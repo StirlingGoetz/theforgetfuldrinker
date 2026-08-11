@@ -197,7 +197,13 @@ Three independent fresh-context review layers ran in parallel: Blind Hunter (adv
 - [x] **Edge #3 (Med)** — merges/cherry-picks bypass pre-commit. Fixed: `pre-merge-commit` + `prepare-commit-msg` (CHERRY_PICK_HEAD-guarded) entrypoints; `test-merge-cherrypick-gates.sh` proves block + clean merge.
 - [x] **Edge #5/#6/#7/#9, L1–L3, F5/F6/F8** — `.gitignore` (+`.envrc`/`.npmrc`/`.netrc`, `!**/*.md` + `!**/fixtures/**/*.key` carve-outs); clear TMPDIR-failure message; scan exit-code discrimination (findings vs infra error); standalone AWS access-key-ID rule + 16-char fixture; bridge token to curl via stdin config (never argv) + real username assertion; docs URL corrected (`.git` suffix); story record updated (this section + Completion Notes + File List).
 - [x] **F9 (documented exception, accepted)** — no `agent/E1-S1` worktree: repo-init chicken-and-egg, recorded in Dev Notes and kickoff deviation; worktree discipline applies from Story 1.2.
-- [ ] **F7** — traceability + quality-gate record: executed as loop step 9 (see story-file Traceability section, added after this review).
+- [x] **F7** — traceability + quality-gate record: executed (see Traceability section below and `_bmad-output/test-artifacts/traceability/traceability-story-1-1.md`).
+
+## Traceability
+
+Traceability matrix + quality-gate decision recorded per loop §3 step 9:
+`_bmad-output/test-artifacts/traceability/traceability-story-1-1.md` — **GATE DECISION: PASS**
+(all 7 ACs green with named tests; 6/6 design risks mitigated with evidence; 15/15 review findings fixed; hardening guardrails green).
 
 ## Change Log
 
