@@ -4,7 +4,7 @@ baseline_commit: NO_VCS
 
 # Story 1.1: Repository Initialization & Secret/PII Hygiene Gates
 
-Status: review
+Status: done
 
 ## Story
 
