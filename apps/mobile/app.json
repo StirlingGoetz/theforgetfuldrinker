@@ -1,0 +1,14 @@
+{
+	"expo": {
+		"name": "The Forgetful Drinker",
+		"slug": "forgetfuldrinker",
+		"version": "0.0.1",
+		"scheme": "forgetfuldrinker",
+		"orientation": "portrait",
+		"userInterfaceStyle": "dark",
+		"newArchEnabled": true,
+		"ios": { "supportsTablet": false },
+		"android": {},
+		"plugins": ["expo-router"]
+	}
+}

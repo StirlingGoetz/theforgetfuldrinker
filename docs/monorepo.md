@@ -1,0 +1,119 @@
+# Monorepo conventions — forgetfuldrinker
+
+Authoritative record for the Turborepo monorepo skeleton (Story 1.2). Derived from
+ARCHITECTURE-SPINE.md (AD-2, Monorepo hygiene convention, Stack) — **the spine wins
+conflicts**. Story 1.4 wires every gate below into CI; Story 1.5 finalizes the
+supply-chain ratchet (`pnpm-workspace.yaml` `allowBuilds` + `minimumReleaseAgeExclude`)
+with Alex validation.
+
+## Layout (AD-2 — no `apps/web`, no `convex/`, enforced by gate)
+
+```text
+apps/mobile/           Expo SDK 57 + Expo Router app (the only app)
+packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize
+packages/validation    pure: zod boundary schemas (Epic 2+)
+packages/design-tokens 12 color · 9 spacing · 9 type, framework-neutral (Epic 2 S1)
+packages/ui-native     the 10 project-owned DS components (Epic 2+)
+packages/config-typescript  shared base tsconfigs (base.json, react-native.json)
+packages/test-utils    shared test helpers (earned on second use)
+```
+
+## Naming & package conventions
+
+- Packages: `@forgetfuldrinker/<dirname>` — app: `mobile` (unscoped, Expo convention).
+- Every package exposes **only** `exports: { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } }`
+  — source-first public entry point. Deep imports (`@forgetfuldrinker/<pkg>/src/...` or
+  relative escapes) are violations (gate: `check-import-boundaries.sh`).
+- Uniform scripts (AC6): `lint` = `biome check .` · `typecheck` = `tsc --noEmit -p tsconfig.json` ·
+  `test` = `node --test` (Node 24 type-stripping, default `*.test.ts` discovery) ·
+  `build` = `tsc -p tsconfig.build.json` (emits `dist/**`, turbo-cached). `config-typescript`
+  ships config only — only `lint` applies.
+- Internal dependencies: `workspace:*` **only** (gate: `check-workspace-protocol.sh`).
+  `config-typescript` must be declared as a `devDependency` of every package that extends it
+  (pnpm strict layout does not link undeclared packages — tsconfig `extends` resolution depends on it).
+
+## Exact pins (frozen at init 2026-08-11; `pnpm-lock.yaml` is the single root lockfile)
+
+| Package | Pin | Source |
+|---|---|---|
+| typescript | `7.0.2` | spine Stack |
+| node | `24.x` engines; `.nvmrc`/`.node-version` = `24.18.0` | spine Stack |
+| pnpm | `11.15.0` via `packageManager` (Corepack) | spine Stack |
+| turbo | `2.10.9` | latest stable at init |
+| @biomejs/biome | `2.5.7` | latest stable at init |
+| expo | `57.0.12` (SDK 57) | spine Stack |
+| expo-router | `6.0.24` | SDK 57 stable |
+| expo-status-bar | `57.0.1` | SDK 57 stable |
+| @expo/metro-runtime | `57.0.9` | required by `expo-router/entry` import graph (even though v1 has no web surface) |
+| react / react-native | `19.2.3` / `0.86.2` | SDK 57 template set |
+| drizzle-orm | `0.45.2` | **locked 2026-08-05** — see rationale below |
+| drizzle-kit | `0.31.10` | matching stable 0.x line |
+| @types/node / @types/react | `24.13.3` / `19.2.18` | type pins for Node 24 / React 19.2 |
+| bmad-method | `6.10.0` | dev tooling installer (never an app dependency) |
+
+**Drizzle 0.x-stable pin rationale (verbatim, 2026-08-05 founder-delegated planning
+decision):** stable line over 1.0-RC per project principles — exact pins, stability over
+novelty, no pre-release in the foundation; 1.0 was RC, not GA, at decision time. Revisit
+trigger = 1.0 GA, evaluated as a "large dependency upgrade" per-task PR. The agent records
+this pin; it does not re-decide. The data layer consuming these pins lands in Epic 2
+(`apps/mobile/src/data`) — they live in the root manifest as locked foundation pins.
+
+## Hygiene gates (`scripts/gates/` — call them as `<gate>.sh [target-root]`)
+
+| Gate | Rule | Story AC |
+|---|---|---|
+| `check-skeleton-shape.sh` | exact package set; no `apps/web`/`convex/`; exact pins; no nested lockfiles; Node 24 version files | AC1 |
+| `check-workspace-protocol.sh` | internal deps `workspace:*` only | AC2 |
+| `check-circular-deps.sh` | workspace graph acyclic; names the cycle | AC3 |
+| `check-import-boundaries.sh` | public-entry imports only; no relative escapes across package roots | AC4 |
+| `check-purity.sh` | `domain`/`validation` import nothing outside themselves (`node:` builtins allowed — plain-Node testability) | AC5 |
+| `check-consistency.sh` | uniform scripts + naming; every tsconfig extends a `config-typescript` base; single root `biome.json`; root `turbo.json` tasks+deps+outputs; no ESLint remnants | AC5/AC6 |
+
+`scripts/check-all.sh` runs every gate, then every `scripts/tests/test-*.sh` (ATDD +
+hardening + Story 1.1 regression) — the loop's terminal check entry point.
+
+**Purity-rule reconciliation (recorded 2026-08-11, not re-decided):** AC5's strict reading
+("anything outside the package itself") conflicts with the stack's Zod-in-`validation`
+assignment when Epic 2 first adds zod. The allowed carve-out today is `node:` builtins
+only. Narrowing the rule for zod (and only declared npm deps) is a correct-course
+decision when Epic 2 lands the first zod schema — documented here so it is decided, never drifted into.
+
+## Turborepo pipeline (`turbo.json`)
+
+Tasks: `build` (explicit `dependsOn: ["^build"]`, outputs `dist/**` — cached), `typecheck`,
+`test`, `lint` (explicit empty `dependsOn`). Local cache only; 1.4 considers remote cache.
+Proven: repeat runs hit `FULL TURBO`.
+
+## Biome (single root `biome.json`, v2.5.7)
+
+Formatter (tab indent) + linter (`preset: recommended`) + import organization; covers the
+whole workspace via per-package `lint` tasks through the root config. Excludes vendored
+trees (`_bmad*`, `design-artifacts`, `deliverables`, `_deck_build`), build outputs, and
+planted fixture trees (`scripts/tests/fixtures/**`).
+
+## TypeScript (7.0.2 native)
+
+`config-typescript/base.json`: strict + `moduleResolution: bundler` +
+`allowImportingTsExtensions` + `noEmit` + `types: ["node"]` (test files use `node:` builtins).
+`react-native.json`: base + `jsx: react-jsx`. `apps/mobile/tsconfig.json` extends the array
+`["expo/tsconfig.base", "@forgetfuldrinker/config-typescript/base.json"]` — pnpm's strict
+layout cannot resolve `expo/tsconfig.base` from inside `packages/config-typescript`, so the
+app composes both bases. Build configs (`tsconfig.build.json`) re-enable emit with explicit
+`rootDir: "src"` (TS 7 requires it) and `allowImportingTsExtensions: false`.
+
+## apps/mobile scaffold
+
+Expo SDK 57 + Expo Router, development builds (never Expo Go — SQLCipher later). Placeholder
+route only (`app/_layout.tsx`, `app/index.tsx` consuming a `design-tokens` value via the
+public entry). pnpm monorepo Metro config (`watchFolders` + `nodeModulesPaths`).
+**Headless cold-start proxy:** the devcontainer has no emulator/simulator, so "cold-starts
+and renders placeholder" is proven by full Metro bundle compile (`expo export --platform
+android --platform ios`) emitting Hermes `.hbc` bundles for both platforms; runtime render
+proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
+
+## Supply-chain state (interim, finalized in Story 1.5)
+
+`pnpm-workspace.yaml` carries `allowBuilds: esbuild: true` (platform binary link required
+by the toolchain — narrowest allowlist) and pnpm's recorded `minimumReleaseAgeExclude`
+pins for fresh expo packages. S5 audits/finalizes `onlyBuiltDependencies`/`allowBuilds` +
+minimum release age with Alex.

@@ -11,7 +11,7 @@ cd "$REPO_ROOT"
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
-[ -d .git ] || fail "no git repository at workspace root"
+git rev-parse --git-dir >/dev/null 2>&1 || fail "no git repository at workspace root"
 git remote get-url origin >/dev/null 2>&1 || fail "remote 'origin' not configured"
 
 # Non-interactive auth: prompts disabled — the bridge must supply credentials

@@ -1,0 +1,12 @@
+{
+	"name": "@forgetfuldrinker/config-typescript",
+	"private": true,
+	"version": "0.0.0",
+	"files": [
+		"base.json",
+		"react-native.json"
+	],
+	"scripts": {
+		"lint": "biome check ."
+	}
+}
