@@ -24,13 +24,17 @@ if printenv | grep -qE "^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)="; then
   fail "a GitHub token is present as an environment variable inside the container"
 fi
 
-# Remote repo properties via API using the bridge credential held only in memory
+# Remote repo properties via API using the bridge credential held only in memory.
+# The token is passed to curl via stdin config (-K -), never as an argv entry
+# (argv is visible to other processes via /proc/*/cmdline).
 CRED="$(printf 'protocol=https\nhost=github.com\n' | timeout 20 git credential fill 2>/dev/null)" \
   || fail "credential helper returned nothing for github.com"
 USER_NAME="$(printf '%s\n' "$CRED" | sed -n 's/^username=//p')"
 TOKEN="$(printf '%s\n' "$CRED" | sed -n 's/^password=//p')"
 [ -n "$TOKEN" ] || fail "bridge supplied no credential"
-API_JSON="$(curl -sf -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+[ -n "$USER_NAME" ] || fail "credential helper returned no username"
+API_JSON="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | curl -sf -K - \
+  -H "Accept: application/vnd.github+json" \
   https://api.github.com/repos/StirlingGoetz/theforgetfuldrinker)" \
   || { unset TOKEN CRED; fail "remote repo API lookup failed (repo missing or no access)"; }
 unset TOKEN CRED
@@ -38,6 +42,5 @@ printf '%s' "$API_JSON" | grep -q '"full_name": *"StirlingGoetz/theforgetfuldrin
   || fail "remote repo full_name mismatch"
 printf '%s' "$API_JSON" | grep -q '"private": *true' \
   || fail "remote repo is not private"
-[ -n "$USER_NAME" ] || true
 
 echo "PASS [$TEST_NAME]: non-interactive bridge auth, no persisted token, remote exists and is private"

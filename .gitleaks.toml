@@ -1,41 +1,92 @@
 title = "theforgetfuldrinker gitleaks config (secrets + PII)"
 
-# Extends the gitleaks default rule set (AWS/GitHub/Slack/private-key/etc. rules).
-# Adds a project PII rule: no personal email address may enter git history;
-# only the GitHub noreply identity is permitted (repo may go public one day).
-# Enforcement layers: .githooks/pre-commit (staged) · CI scan (Story 1.4) ·
+# Extends the gitleaks default rule set (AWS/GitHub/Slack/private-key/generic-api-key etc.).
+# Adds project rules:
+#   pii-personal-email        — personal email in content (incl. fullwidth-@ U+FF20 and
+#                               one-dot-leader U+2024 separator evasions); 1+ char TLDs.
+#   pii-email-homoglyph-domain— email-shaped token with any non-ASCII char after the @
+#                               (homoglyph domains, e.g. Cyrillic 'а').
+#   aws-access-key-id         — standalone AWS access key IDs, not only key+secret pairs.
+# Enforcement layers: .githooks/ (pre-commit, pre-merge-commit, prepare-commit-msg for
+# cherry-picks; commit-metadata identity check) · CI full-history scan (Story 1.4) ·
 # GitHub secret scanning + push protection (GHAS-gated on private repos — deferred-with-trigger).
+#
+# Allowlist policy (all paths root-anchored — a nested lookalike directory never inherits
+# an exemption):
+#   - lockfiles: generated artifacts embedding third-party maintainer emails (PII rule only)
+#   - scripts/tests/: planted ATDD fixtures — fictional secrets/PII by design
+#   - _bmad/wds/: vendored upstream WDS module content (third-party example emails)
+#   - _bmad/_config/files-manifest.csv: installer-generated hash manifest (hex false-positives)
+# Residual documented evasion: a determined author with local control can always bypass
+# client-side gates (--no-verify, hand-forged files); the compensating control is the
+# CI full-history scan + PR review gate (see docs/repo-setup.md §3).
 
 [extend]
 useDefault = true
 
+# --- Standalone AWS access key IDs (default 'aws-access-token' rule matches key+secret
+# pairs/doc-proximity; this project blocks IDs on their own) ---
 [[rules]]
-id = "pii-personal-email"
-description = "Personal email address (PII) — only GitHub noreply identities may be committed"
-regex = '''[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'''
-keywords = ["@"]
+id = "aws-access-key-id"
+description = "AWS access key ID (standalone)"
+regex = '''(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA|ABIA|ACCA)[A-Z0-9]{16}'''
+keywords = ["AKIA", "ASIA", "A3T", "AGPA", "AIDA", "AROA", "AIPA", "ANPA", "ANVA", "ABIA", "ACCA"]
   [[rules.allowlists]]
   regexTarget = "match"
   regexes = [
-    '''[a-zA-Z0-9._%+-]+@users\.noreply\.github\.com''',   # GitHub noreply identity (positive control)
-    '''[a-zA-Z0-9._%+-]+@example\.(com|org|net)''',        # RFC 2606 documentation domains
+    '''AKIAIOSFODNN7EXAMPLE''',   # canonical AWS docs example pair — explicitly non-sensitive
+    '''ASIAIOSFODNN7EXAMPLE''',
+  ]
+  paths = ['''^scripts/tests/''']
+
+# --- Personal email (PII), ASCII + common unicode-separator evasions ---
+[[rules]]
+id = "pii-personal-email"
+description = "Personal email address (PII) — only GitHub noreply identities may be committed"
+# No `keywords` prefilter: the U+FF20 (fullwidth @) variant must not be skipped.
+regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
+  [[rules.allowlists]]
+  regexTarget = "match"
+  # End-anchored: `x@example.com.evil.com` and noreply-lookalike suffix domains must NOT pass.
+  regexes = [
+    '''[a-zA-Z0-9._%+-]+@users\.noreply\.github\.com$''',  # GitHub noreply identity (positive control)
+    '''[a-zA-Z0-9._%+-]+@example\.(com|org|net)$''',       # RFC 2606 documentation domains
   ]
   paths = [
-    '''(^|/)pnpm-lock\.yaml$''',                           # generated lockfile: embeds third-party maintainer emails
-    '''(^|/)package-lock\.json$''',
-    '''(^|/)yarn\.lock$''',
-    '''(^|/)scripts/tests/''',                             # planted ATDD fixtures (fictional emails by design)
-    '''(^|/)_bmad/wds/''',                                 # vendored WDS module data/skills (upstream example content)
+    '''^pnpm-lock\.yaml$''',      # generated lockfile: embeds third-party maintainer emails
+    '''^package-lock\.json$''',
+    '''^yarn\.lock$''',
+    '''^scripts/tests/''',        # planted ATDD fixtures (fictional addresses, by design)
+    '''^_bmad/wds/''',            # vendored WDS module data/skills (upstream example content)
   ]
 
-# Global allowlist (applies to every rule, incl. the gitleaks default set):
+# --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an
+# email-shaped token (e.g. Cyrillic 'а' in 'gаil.com') ---
+[[rules]]
+id = "pii-email-homoglyph-domain"
+description = "Email-shaped token with non-ASCII characters after the @ (homoglyph evasion)"
+regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]*[^\x00-\x7F\s][^\s]*'''
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [
+    '''[a-zA-Z0-9._%+-]+@users\.noreply\.github\.com$''',
+    '''[a-zA-Z0-9._%+-]+@example\.(com|org|net)$''',
+  ]
+  paths = ['''^scripts/tests/''']
+
+# Scoped suppression of a DEFAULT rule inside planted-fixture territory only.
+# Same-id definition merges an allowlist into the default rule (verified on 8.30.1):
+# detection everywhere else is preserved; fixtures under scripts/tests/ don't self-trigger.
+[[rules]]
+id = "generic-api-key"
+  [[rules.allowlists]]
+  paths = ['''^scripts/tests/''']
+
+# Global allowlist (every rule incl. the extended defaults; root-anchored paths only):
 # - this config file (its own patterns must not self-trigger)
-# - scripts/tests/: planted ATDD fixtures — real-looking secrets/PII by design
-# - _bmad/_config/files-manifest.csv: installer-generated hash manifest (SHA-256
-#   hex strings false-positive the generic-api-key rule)
+# - _bmad/_config/files-manifest.csv: SHA-256 hex false-positives generic-api-key
 [allowlist]
 paths = [
-  '''(^|/)\.gitleaks\.toml$''',
-  '''(^|/)scripts/tests/''',
-  '''(^|/)_bmad/_config/files-manifest\.csv$''',
+  '''^\.gitleaks\.toml$''',
+  '''^_bmad/_config/files-manifest\.csv$''',
 ]

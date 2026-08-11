@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Merge commits don't fire pre-commit — gate them here (branch-borne PII/secrets).
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/.githooks/secret-pii-gate.sh"

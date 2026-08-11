@@ -13,7 +13,7 @@ fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
 run_gates() {
   local verdicts=""
-  for t in test-precommit-secret-gate test-precommit-pii-gate test-precommit-clean-pass; do
+  for t in test-precommit-secret-gate test-precommit-pii-gate test-precommit-clean-pass test-merge-cherrypick-gates; do
     if "scripts/tests/$t.sh" >/dev/null 2>&1; then verdicts="$verdicts $t=PASS"; else verdicts="$verdicts $t=FAIL"; fi
   done
   echo "$verdicts"

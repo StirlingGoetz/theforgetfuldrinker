@@ -14,12 +14,20 @@ fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 git rev-parse -q --verify HEAD >/dev/null || fail "no commits to scan"
 [ -f .gitleaks.toml ] || fail ".gitleaks.toml does not exist"
 
-# Full-history secret+PII scan (CI-equivalent of the pre-commit gate)
+# Full-history secret+PII scan (CI-equivalent of the pre-commit gate).
+# Exit-code discrimination: gitleaks exits 1 = findings (report them); any other
+# non-zero = tool/infrastructure error (say so — don't misreport as a leak).
+command -v gitleaks >/dev/null 2>&1 || fail "gitleaks not installed — scan cannot run (infrastructure error)"
 SCAN_OUT="$(mktemp)"; trap 'rm -f "$SCAN_OUT"' EXIT
-if ! gitleaks git --config .gitleaks.toml --redact --report-format json --report-path "$SCAN_OUT" . >/dev/null 2>&1; then
-  FINDINGS="$(wc -c < "$SCAN_OUT" 2>/dev/null || echo 0)"
-  fail "gitleaks full-history scan found leaks (report bytes: $FINDINGS)"
-fi
+set +e
+gitleaks git --config .gitleaks.toml --redact --report-format json --report-path "$SCAN_OUT" . >/dev/null 2>&1
+GL_EXIT=$?
+set -e
+case "$GL_EXIT" in
+  0) : ;;
+  1) fail "gitleaks full-history scan found leaks (see: gitleaks git --config .gitleaks.toml .)";;
+  *) fail "gitleaks full-history scan errored (exit $GL_EXIT) — infrastructure error, not a finding";;
+esac
 
 # Author/committer identity: noreply only, across all of history
 EMAILS="$(git log --all --format='%ae%n%ce' | sort -u)"

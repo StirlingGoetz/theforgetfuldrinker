@@ -17,6 +17,9 @@ fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 [ -n "$(git config --local user.name || true)" ] || fail "repo-local user.name unset"
 [ "$(git config --local core.hooksPath || true)" = ".githooks" ] \
   || fail "core.hooksPath is not '.githooks' (repo-local)"
+for hook in pre-commit pre-merge-commit prepare-commit-msg secret-pii-gate.sh; do
+  [ -x ".githooks/$hook" ] || fail ".githooks/$hook missing or not executable"
+done
 [ "$(git remote get-url origin 2>/dev/null || true)" = "https://github.com/StirlingGoetz/theforgetfuldrinker.git" ] \
   || fail "remote 'origin' is not wired to the private repo (got: $(git remote get-url origin 2>/dev/null || echo '<none>'))"
 git rev-parse -q --verify HEAD >/dev/null || fail "no initial commit exists"

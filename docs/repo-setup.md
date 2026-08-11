@@ -37,10 +37,12 @@ Credential requests are proxied out of the container to the host VS Code server,
 | Layer | Where | State |
 |---|---|---|
 | `.gitignore` secret/PII patterns | repo | ✅ active (this story) |
-| Pre-commit hook: gitleaks (defaults) + PII rule (`.gitleaks.toml`), repo-local via `core.hooksPath` | repo | ✅ active (this story) |
+| Commit gate: gitleaks (defaults) + project rules (`.gitleaks.toml`), repo-local via `core.hooksPath`; entrypoints `pre-commit`, `pre-merge-commit` (merges), `prepare-commit-msg` (cherry-picks); staged-content scan with named findings (`--verbose --redact`) + author/committer noreply metadata check + gate-config integrity sentinels | `.githooks/` | ✅ active (this story) |
 | Full-history scan gate | `scripts/tests/test-history-hygiene.sh` | ✅ active; **CI wiring is Story 1.4** |
 | GitHub secret scanning + push protection | GitHub | ⚠️ **GHAS-gated — deferred-with-trigger** (see §4) |
 | GitHub-side scans for public repos | GitHub | deferred-with-trigger (activates if repo goes public) |
+
+**Residual client-side gaps (documented, compensated):** a local author can always bypass hooks (`--no-verify`, hand-forged commits on other machines). Compensating controls: the CI full-history scan (wired by Story 1.4) + the batch-PR review gate (loop manual §3). The `core.hooksPath` bootstrap (below) is required once per clone until Story 1.3 automates it in the devcontainer.
 
 **Fresh-clone bootstrap (until Story 1.3 automates it):** after cloning, run once:
 
@@ -50,7 +52,7 @@ git config core.hooksPath .githooks
 
 (The hooks directory itself is tracked; only the pointer is repo-local config.)
 
-**PII rule policy (`.gitleaks.toml`):** any email address in staged content is a finding, except (a) `*@users.noreply.github.com` identities, (b) RFC 2606 documentation domains (`example.com/org/net`). Generated lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) are path-excluded because they embed third-party maintainer emails beyond project control; `scripts/tests/` is path-excluded as planted-fixture territory. Hand-edited lockfile smuggling is caught by PR review (manual loop batch gate).
+**PII rule policy (`.gitleaks.toml`):** any email address in staged content is a finding — including fullwidth-@ (U+FF20), one-dot-leader (U+2024) separators, and non-ASCII homoglyph domains — except (a) `*@users.noreply.github.com` identities, (b) RFC 2606 documentation domains (`example.com/org/net`). Allowlist regexes are end-anchored (a noreply-*lookalike* suffix domain is a finding) and all allowlist paths are root-anchored (a nested lookalike directory inherits no exemption). Exempted paths are limited to: root lockfiles (generated; embed third-party maintainer emails; PII rule only), `scripts/tests/` (planted-fixture territory — fixtures use RFC 6761 `.invalid` addresses, fictional by construction), `_bmad/wds/` (vendored upstream example content), `_bmad/_config/files-manifest.csv` (hash-manifest false positives). Hand-edited lockfile smuggling is caught by PR review (manual loop batch gate). Standalone AWS access key IDs are blocked by a dedicated rule (not only key+secret pairs).
 
 ## 4. GHAS-gating classification (Story 1.1 AC7; verified 2026-08-04, re-stated 2026-08-10)
 
@@ -64,6 +66,6 @@ On a **GitHub Free private repository**, GitHub secret scanning and push protect
 
 ## 5. Provenance
 
-- Remote: `https://github.com/StirlingGoetz/theforgetfuldrinker` (private, GitHub Free) — created 2026-08-10 via GitHub API using the bridge credential held in memory only.
+- Remote: `https://github.com/StirlingGoetz/theforgetfuldrinker.git` (private, GitHub Free) — created 2026-08-10 via GitHub API using the bridge credential held in memory only.
 - Gate tests: `scripts/tests/` (ATDD scaffolds from Story 1.1; CI wiring is Story 1.4).
 - Validation: Alex (BMAD Infrastructure & DevOps lead) validates this configuration at Story 1.5; every finding remediated before Epic 1 closes.

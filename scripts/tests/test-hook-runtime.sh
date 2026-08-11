@@ -17,8 +17,7 @@ git config user.email "StirlingGoetz@users.noreply.github.com"
 git config user.name "StirlingGoetz"
 git config core.autocrlf false
 cp "$REPO_ROOT/.gitleaks.toml" .
-mkdir .githooks
-cp "$REPO_ROOT/.githooks/pre-commit" .githooks/
+cp -r "$REPO_ROOT/.githooks" .
 git config core.hooksPath .githooks
 git add .gitleaks.toml
 git commit -q --no-verify -m "baseline"

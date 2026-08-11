@@ -41,6 +41,7 @@ Thumbs.db
 # --- Secret patterns (defense in depth; hook is the enforcement layer) ---
 *.pem
 *.key
+!**/fixtures/**/*.key
 *.keystore
 *.p12
 *.pfx
@@ -53,7 +54,11 @@ id_ed25519.*
 .env
 .env.*
 !.env.example
+.envrc
+.npmrc
+.netrc
 *credentials*
+!**/*.md
 *credentials*.json
 *.secret
 secrets/
