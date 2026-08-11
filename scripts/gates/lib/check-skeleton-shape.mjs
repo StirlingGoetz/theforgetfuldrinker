@@ -1,9 +1,11 @@
 // AC1 — skeleton shape + exact foundation pins.
+// Shape: exact package set, apps/ allowlist (mobile only), no convex/, no lockfile
+// duplicates ANYWHERE (pnpm-lock/yarn.lock/package-lock outside root), Node 24 files.
 import fs from "node:fs";
 import path from "node:path";
-import { makeReporter, readJson } from "./scan.mjs";
+import { makeReporter, readJson, walkAllFiles } from "./scan.mjs";
 
-const root = process.argv[2];
+const root = path.resolve(process.argv[2] ?? ".");
 const r = makeReporter("shape");
 
 const REQUIRED_PACKAGES = [
@@ -14,13 +16,14 @@ const REQUIRED_PACKAGES = [
 	"config-typescript",
 	"test-utils",
 ];
+const LOCKFILE_NAMES = new Set(["pnpm-lock.yaml", "yarn.lock", "package-lock.json"]);
 
-if (!root || !fs.existsSync(root)) {
+if (!fs.existsSync(root)) {
 	console.error(`VIOLATION: shape: ${root}: target root does not exist`);
 	process.exit(1);
 }
 
-// Required directories
+// Required package dirs + apps/mobile
 for (const pkg of REQUIRED_PACKAGES) {
 	if (!fs.existsSync(path.join(root, "packages", pkg, "package.json"))) {
 		r.add(`packages/${pkg}`, `required package missing (expected packages/${pkg})`);
@@ -30,23 +33,28 @@ if (!fs.existsSync(path.join(root, "apps", "mobile", "package.json"))) {
 	r.add("apps/mobile", "required app missing (expected apps/mobile)");
 }
 
-// Forbidden directories (AD-2)
-if (fs.existsSync(path.join(root, "apps", "web")))
-	r.add("apps/web", "forbidden directory exists (AD-2: apps/mobile only)");
+// apps/ allowlist: mobile is the ONLY app (AD-2). Forbid convex/ at root.
+const appsDir = path.join(root, "apps");
+if (fs.existsSync(appsDir)) {
+	for (const entry of fs.readdirSync(appsDir)) {
+		if (entry !== "mobile")
+			r.add(
+				`apps/${entry}`,
+				"unexpected app directory (AD-2: apps/mobile only — no apps/web, no others)",
+			);
+	}
+}
 if (fs.existsSync(path.join(root, "convex")))
 	r.add("convex/", "forbidden directory exists (AD-2: no convex/)");
 
-// No nested lockfiles (single root lockfile)
-for (const group of ["apps", "packages"]) {
-	const base = path.join(root, group);
-	if (!fs.existsSync(base)) continue;
-	for (const entry of fs.readdirSync(base)) {
-		if (fs.existsSync(path.join(base, entry, "pnpm-lock.yaml"))) {
-			r.add(
-				path.join(group, entry, "pnpm-lock.yaml"),
-				"nested lockfile — single root pnpm-lock.yaml only",
-			);
-		}
+// Single root lockfile: no pnpm-lock/yarn.lock/package-lock anywhere except the root's own pnpm-lock.yaml.
+for (const abs of walkAllFiles(root)) {
+	const rel = path.relative(root, abs);
+	// Planted-violation fixture trees are intentional and excluded from gate sweeps.
+	if (rel.startsWith(`scripts/tests/fixtures/`)) continue;
+	const base = path.basename(abs);
+	if (LOCKFILE_NAMES.has(base) && rel !== "pnpm-lock.yaml") {
+		r.add(rel, "lockfile outside the root — single root pnpm-lock.yaml only");
 	}
 }
 
@@ -55,32 +63,39 @@ const rootManifestPath = path.join(root, "package.json");
 if (!fs.existsSync(rootManifestPath)) {
 	r.add("package.json", "root manifest missing");
 } else {
-	const m = readJson(rootManifestPath);
-	const pins = [
-		["packageManager", "pnpm@11.15.0"],
-		["engines.node", "24.x"],
-		["devDependencies.typescript", "7.0.2"],
-		["devDependencies.drizzle-orm", "0.45.2"],
-		["devDependencies.drizzle-kit", "0.31.10"],
-	];
-	for (const [key, expected] of pins) {
-		const actual = key.split(".").reduce((o, k) => (o ? o[k] : undefined), m);
-		if (actual !== expected) {
-			r.add(
-				"package.json",
-				`"${key}" must be exactly "${expected}", found ${JSON.stringify(actual)}`,
-			);
+	let m = null;
+	try {
+		m = readJson(rootManifestPath);
+	} catch (e) {
+		r.add("package.json", `unparseable manifest (${e.message})`);
+	}
+	if (m) {
+		const pins = [
+			["packageManager", "pnpm@11.15.0"],
+			["engines.node", "24.x"],
+			["devDependencies.typescript", "7.0.2"],
+			["devDependencies.drizzle-orm", "0.45.2"],
+			["devDependencies.drizzle-kit", "0.31.10"],
+		];
+		for (const [key, expected] of pins) {
+			const actual = key.split(".").reduce((o, k) => (o ? o[k] : undefined), m);
+			if (actual !== expected) {
+				r.add(
+					"package.json",
+					`"${key}" must be exactly "${expected}", found ${JSON.stringify(actual)}`,
+				);
+			}
 		}
 	}
 }
 
-// Node version files on the 24 line
+// Node version files on the 24 line (tolerate nvm's canonical leading "v")
 for (const f of [".nvmrc", ".node-version"]) {
 	const p = path.join(root, f);
 	if (!fs.existsSync(p)) {
 		r.add(f, "Node version file missing (Node 24 Active LTS declaration)");
 	} else {
-		const first = fs.readFileSync(p, "utf8").trim().split(/\s+/)[0] ?? "";
+		const first = (fs.readFileSync(p, "utf8").trim().split(/\s+/)[0] ?? "").replace(/^v/, "");
 		if (!first.startsWith("24")) r.add(f, `must declare Node 24 Active LTS, found "${first}"`);
 	}
 }

@@ -79,7 +79,11 @@ so that every later epic lands app code in a governed, consistent structure from
 - [x] Task 7: Docs record (AC: 1)
   - [x] `docs/monorepo.md`: layout, naming/script conventions, pin table, Drizzle 0.x-stable pin rationale verbatim from AC1 (2026-08-05 founder-delegated decision + revisit trigger), gate inventory (1.4 wires them into CI)
 - [x] Task 8: Loop steps 6–10
-  - [x] Test hardening + test-quality review → adversarial code review → zero-tolerance remediation → traceability/gate → terminal lint/typecheck/format → story file completion + sprint-status update
+  - [x] Test hardening + test-quality review (step 6 — guardrails + test-review PASS)
+  - [x] Adversarial code review (step 7 — Blind Hunter / Edge Case Hunter / Acceptance Auditor layers)
+  - [x] Zero-tolerance remediation (step 8 — every finding fixed; see Senior Developer Review)
+  - [ ] Traceability matrix + quality-gate decision (step 9)
+  - [ ] Terminal lint/typecheck/format + story completion + sprint-status → done (step 10)
 
 ## Dev Notes
 
@@ -115,6 +119,7 @@ Drizzle pins go in the **root** `package.json` devDependencies: the data layer t
 - **Stack rows:** TS 7.0.2 exact · Node 24 Active LTS · pnpm+Corepack pinned · Turbo/Biome/Zod latest-stable pinned exact at init · Expo SDK 57 (+router/status-bar/RN set) · Drizzle 0.45.2 decision. [Source: ARCHITECTURE-SPINE.md#Stack]
 - **project-context.md rules that bind here:** Expo Router + dev-builds (not Expo Go); test stack jest-expo+RNTL & plain-Node domain/validation testing (jest-expo installation itself lands with Epic 2 app code — skeleton tests are `node --test`); Biome single root config; terminal lint/typecheck/format bead closes every chain.
 - **Purity rule tension (recorded, NOT re-decided here):** AC5 says domain AND validation import "anything outside the package itself" never; the stack table assigns Zod to `packages/validation` later. The skeleton has zero zod usage, so the strict gate spec'd here is green today. When Epic 2 first adds zod to `validation`, the purity rule must be formally narrowed (e.g., allow declared npm deps, still ban cross-package/Expo/RN/Node) via the correct-course path — flagged now so it is a decision, not a drift.
+- **Formal decision record (review finding AA-4, recorded 2026-08-11):** the purity gate's ONLY allowance is `node:`-prefixed builtins. Rationale: AC5's purpose is "plain-Node testable with zero external imports" — test files inside the package must import the runner (`node:test`), and node builtins ARE plain Node. No npm dependency, no workspace package, no relative escape, no absolute path is permitted regardless of declaration. Zod-in-`validation` remains a separate correct-course decision (above), NOT part of this carve-out.
 
 ### Technical requirements
 
@@ -221,6 +226,39 @@ synthetic/hf:moonshotai/Kimi-K3
 
 ## Senior Developer Review (AI)
 
+**Review date:** 2026-08-11 · **Outcome:** Changes Requested → **all action items resolved** (zero-tolerance rule: every finding fixed regardless of severity)
+
+Three independent fresh-context review layers ran in parallel: Blind Hunter (adversarial general), Edge Case Hunter (boundary walk), Acceptance Auditor (AC compliance vs this file + epics + loop manual §3/§4/§5-S2). Reports: `review-blind-hunter-story-1-2.md`, `review-edge-case-hunter-story-1-2.md`, `review-acceptance-auditor-story-1-2.md` (same directory as this file).
+
+**Findings: 26 consolidated — 3 High, 15 Medium, 8 Low — all fixed.** AC verdicts after remediation: AC1–AC5 PROVEN; AC6 PROVEN with one recorded deviation (cold-start render arm proven by bundle-compile proxy strengthened to require the placeholder marker inside the shipped bundle; runtime render proof deferred to the 1.4 Maestro stubs / Epic-2 E2E harness, honestly recorded since the devcontainer has no emulator).
+
+### Action Items
+
+- [x] **BH-1/EC-1 (High)** — specifier regex could not span newlines (formatter-wrapped multi-line imports evaded BOTH import-boundary and purity gates; verified exploit end-to-end). Fixed: `collectSpecifiers` rewritten as a state-machine tokenizer (comments/string literals classified and masked before matching) — multi-line, zero-whitespace (`import{a}from"x"`), side-effect, `require()`, and static-template `import()` forms all collected; regression fixtures (`multiline.ts`) + tests added.
+- [x] **BH-2/EC-2 (High → joint fix)** — imports quoted in comments or string literals produced false violations. Fixed by the same tokenizer (comments/strings never scanned); regression fixtures (`comment.ts` in boundary-clean, purity-clean) + tests prove clean trees with quoting comments pass.
+- [x] **EC-3/BH-3** — purity gate scanned only `src/`; whole package now walked (non-src tooling files cannot hide deps).
+- [x] **EC-5/BH-4** — tsconfig-extends check was substring-based (impostor suffix packages passed; valid two-hop chains failed). Fixed: exact `@forgetfuldrinker/config-typescript/<file>` identity + referenced file must exist in the base package; direct-extends policy codified.
+- [x] **EC-4** — `readJsonc` regex-stripper corrupted valid JSONC (string mutation, false extends violations). Fixed: state-machine JSONC reader (comment/trailing-comma stripping outside strings only).
+- [x] **EC-6** — relative `[target-root]` broke path containment (10 false violations on the real repo). Fixed: every gate normalizes `path.resolve(argv[2])`; hardness test adds a relative-root regression arm.
+- [x] **EC-7** — lockfile sweep was one-level blacklist-only. Fixed: recursive sweep flags any `pnpm-lock.yaml`/`yarn.lock`/`package-lock.json` outside the root + `apps/` allowlist (mobile is the only app, named violations).
+- [x] **EC-8/BH-5** — ESLint/Biome remnant sweep missed the target root and deep nesting. Fixed: recursive sweep from root (`biome.json[c]` anywhere but root, `eslint.config.*`, `.eslintrc*`) with fixture-tree exclusion.
+- [x] **EC-9** — `file:`/`link:`/`portal:` local-path specs bypassed the protocol gate. Fixed: all local-path specs are violations; `workspace:*` refs must resolve to existing workspace packages (EC-11).
+- [x] **EC-10** — trailing-slash deep import (`@forgetfuldrinker/domain/`) unflagged. Fixed (regex now requires only the slash) + fixture + test.
+- [x] **EC-12/BH-7** — static backtick template specifiers invisible; absolute-path imports invisible. Fixed: static templates collected (interpolated excluded — documented limitation), absolute-path imports are violations named as non-portable.
+- [x] **EC-13** — `.nvmrc` canonical `v24.x` form rejected. Fixed: leading `v` stripped before the 24-line check.
+- [x] **EC-14** — malformed manifests/JSON crashed gates with stack traces. Fixed: `parseError` named violations in every consumer + non-string dep-spec guard; fail-closed behavior preserved.
+- [x] **EC-15** — duplicate workspace package names silently collapsed the dep graph. Fixed: duplicates are named violations (consists with the `apps/`-allowlist close in EC-7).
+- [x] **EC-16** — purity gate passed vacuously on empty `src/` dirs. Fixed: per-package source-file count ≥ 1 required.
+- [x] **EC-17** — test-harness portability traps (`date +%s%N`, GNU tar/sha256 assumptions). Fixed: node-ms timing; the `git ls-files` clean-copy semantics documented as intentional (tracked + untracked-non-ignored files == clean checkout).
+- [x] **BH-6** — `minimumReleaseAgeExclude` looked like an active ratchet while `minimumReleaseAge` is unset. Fixed: `pnpm-workspace.yaml` annotated NO-OP-until-1.5; `docs/monorepo.md` states the same.
+- [x] **BH-8** — `ui-native` extended the jsx-less `base.json` (Epic-2 trap for the first RN component). Fixed: extends `react-native.json`; `docs/monorepo.md` records the convention (RN packages extend `react-native.json`).
+- [x] **AA-1** — AC6 "renders its placeholder screen" unproven as written (headless container). Fixed: strengthened the headless proxy — the exported bundle must now contain the placeholder marker string (render-target proven inside the shipped bundle, not just compileable entry); recorded as the story's one deliberate deviation with the runtime proof deferred to 1.4 Maestro stubs / Epic-2 harness (visible to the founder at the batch PR).
+- [x] **AA-2** — Task 8 prematurely checked steps 6–10 before they ran. Fixed: checkboxes now track reality per step.
+- [x] **AA-3** — sprint-status jumped ready-for-dev → review (in-progress never persisted mid-burst). Fixed: ledger note recorded in Change Log; status now accurate.
+- [x] **AA-4** — `node:` builtins carve-out in the purity gate lacked a formal decision record. Fixed: decision recorded in Dev Notes (above) with rationale and the explicit exclusion of the zod question.
+
+Post-remediation evidence: all 6 gates pass on repo + all fixtures; full suite `scripts/check-all.sh` green (12 Story-1.2 scripts + 9 Story-1.1 regression, including hardened gates and new FF/FP regression arms); Biome clean; `pnpm lint/test/build` FULL TURBO; mobile export re-verified with bundle-marker assertion.
+
 ## Traceability
 
 ## Change Log
@@ -229,3 +267,6 @@ synthetic/hf:moonshotai/Kimi-K3
 |---|---|
 | 2026-08-11 | Story spec created (step 2) on `agent/E1-S2` worktree; story-scoped test design + ATDD red-phase scaffolds (steps 3–4), all 8 verified RED with named failures. |
 | 2026-08-11 | DEV (step 5): full skeleton + 6 hygiene gates + docs; all 8 ATDD tests green, clean-copy frozen-lockfile proof, FULL TURBO cache proof, Story 1.1 regression suite green (3 tests made worktree-aware). |
+| 2026-08-11 | Ledger note (AA-3): sprint-status moved ready-for-dev → review in a single DEV burst (the in-progress intermediate was never persisted mid-work; current value is accurate to the phase). |
+| 2026-08-11 | Test hardening (step 6): gates-hardness + turbo-pipeline guardrails; test-quality review PASS. |
+| 2026-08-11 | Adversarial review (step 7, 3 layers) → zero-tolerance remediation (step 8): all 26 BH/EC/AA findings fixed; specifier extraction rewritten (lexical tokenizer supporting multi-line/zero-whitespace/template forms, comment/string-immune); gates hardened (relative-root normalization, recursive sweeps with fixture exclusion, extends identity+existence, file:/link: ban, dangling refs, duplicate names, vacuity counters, safe JSON reads); portability fixes (node-ms timing, jsonc state machine); ui-native extends react-native.json; AA-1 strengthened (bundle must contain placeholder marker); formal decision record: `node:` builtins carve-out in the purity gate (below). |

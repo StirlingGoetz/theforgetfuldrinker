@@ -6,6 +6,9 @@ allowBuilds:
   # Narrowest allowlist; Story 1.5 finalizes the supply-chain ratchet (allowlist + minimum
   # release age) and Alex validates it.
   esbuild: true
+# Recorded by pnpm 11.15. NO-OP until `minimumReleaseAge` itself is set — Story 1.5 owns
+# the supply-chain ratchet (finalizes allowBuilds/onlyBuiltDependencies + release age),
+# validated by Alex (E1 S5 gate).
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.14'
   - '@expo/fingerprint@0.20.7'

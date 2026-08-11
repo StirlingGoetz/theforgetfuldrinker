@@ -10,5 +10,6 @@ FIX="$REPO_ROOT/scripts/tests/fixtures"
 expect_pass       "$GATE" "$REPO_ROOT"              "repo: workspace protocol"
 expect_fail_named "$GATE" "$FIX/protocol-bad"       "@forgetfuldrinker/domain" "fixture: offending dep named"
 expect_fail_named "$GATE" "$FIX/protocol-bad"       "^1.0.0"                   "fixture: offending spec named"
+expect_fail_named "$GATE" "$FIX/protocol-bad"       "file:"                    "fixture: local-path specifier named"
 
 summarize "check-workspace-protocol gate (AC2)"

@@ -13,18 +13,176 @@ export function readJson(absPath) {
 	return JSON.parse(fs.readFileSync(absPath, "utf8"));
 }
 
-// tsconfig.json is JSONC: strip // and /* */ comments plus trailing commas before parsing.
-export function readJsonc(absPath) {
-	const src = fs
-		.readFileSync(absPath, "utf8")
-		.replace(/\/\*[\s\S]*?\*\//g, "")
-		.replace(/(^|[^:"'])\/\/[^\n"]*/g, "$1")
-		.replace(/,(\s*[}\]])/g, "$1");
-	return JSON.parse(src);
+// ---------------------------------------------------------------------------
+// Character tokenizer: classifies every char as code / comment / string.
+// Provides (a) a masked code copy (comments + string literals -> spaces,
+// length-preserving) and (b) recorded string-literal spans for value lookups.
+// ---------------------------------------------------------------------------
+
+function tokenize(src) {
+	const n = src.length;
+	const masked = src.split("");
+	const strings = [];
+	const maskRange = (a, b) => {
+		for (let k = a; k < b; k++) if (masked[k] !== "\n") masked[k] = " ";
+	};
+	let i = 0;
+	while (i < n) {
+		const pair = src.slice(i, i + 2);
+		if (pair === "//") {
+			let j = src.indexOf("\n", i);
+			if (j === -1) j = n;
+			maskRange(i, j);
+			i = j;
+			continue;
+		}
+		if (pair === "/*") {
+			let j = src.indexOf("*/", i + 2);
+			j = j === -1 ? n : j + 2;
+			maskRange(i, j);
+			i = j;
+			continue;
+		}
+		const c = src[i];
+		if (c === "'" || c === '"' || c === "`") {
+			const quote = c;
+			let j = i + 1;
+			let content = "";
+			while (j < n && src[j] !== quote) {
+				if (src[j] === "\\" && j + 1 < n) {
+					content += src[j + 1];
+					j += 2;
+				} else {
+					content += src[j];
+					j++;
+				}
+			}
+			strings.push({ start: i, end: Math.min(j, n - 1), quote, content });
+			maskRange(i, Math.min(j + 1, n));
+			i = j + 1;
+			continue;
+		}
+		i++;
+	}
+	return { code: masked.join(""), strings };
 }
 
+// Given the ORIGINAL source (strings intact), the mask position where a specifier
+// slot ends, and the tokenized string table, return the specifier value.
+function specifierAfter(src, strings, slotEnd) {
+	let pos = slotEnd;
+	while (pos < src.length && /\s/.test(src[pos])) pos++;
+	const ch = src[pos];
+	if (ch !== "'" && ch !== '"' && ch !== "`") return null;
+	const entry = strings.find((s) => s.start === pos);
+	if (!entry) return null;
+	return {
+		value: entry.content,
+		interpolated: entry.quote === "`" && entry.content.includes("${"),
+	};
+}
+
+// Extract import/export-from/require/dynamic-import specifiers from a source file.
+// Handles multi-line and zero-whitespace clauses; ignores comments and string
+// literals entirely (no false matches from documentation quoting imports).
+//
+// Known limitation (documented in docs/monorepo.md): specifiers built from
+// interpolations (`` `...${x}...` ``) and code inside template interpolations are
+// not scanned — dynamic composition cannot be statically attributed.
+export function collectSpecifiers(absFile) {
+	const src = fs.readFileSync(absFile, "utf8");
+	const { code, strings } = tokenize(src);
+	const specifiers = [];
+
+	// 1) import/export ... from "x" (multi-line allowed; no assignment between
+	//    keyword and `from` so variable named `from` cannot false-match).
+	const fromRe = /\b(?:import|export)\b[^;=]*?\bfrom\b/g;
+	for (const m of code.matchAll(fromRe)) {
+		const got = specifierAfter(src, strings, m.index + m[0].length);
+		if (got && !got.interpolated) specifiers.push(got.value);
+	}
+
+	// 2) side-effect import "x"  /  dynamic import("x")  /  require("x")
+	const callRe = /\bimport\s*\(|\bimport\b|\brequire\s*\(/g;
+	for (const m of code.matchAll(callRe)) {
+		const kw = m[0].startsWith("require") ? "require" : "import";
+		const isCall = m[0].includes("(");
+		if (kw === "import" && !isCall) {
+			// bare `import` opening a declaration: if it's an import...from statement,
+			// arm 1 already collected the specifier — skip to avoid duplication.
+			const tail = code.slice(m.index).match(/^import\b[^;=]*?\bfrom\b/);
+			if (tail) continue;
+		}
+		const got = specifierAfter(src, strings, m.index + m[0].length);
+		if (got && !got.interpolated) specifiers.push(got.value);
+	}
+
+	return specifiers;
+}
+
+// ---------------------------------------------------------------------------
+// JSONC reader: strips comments + trailing commas WITHOUT touching string
+// contents (state-machine tokenizer, not regex).
+// ---------------------------------------------------------------------------
+
+export function readJsonc(absPath) {
+	const src = fs.readFileSync(absPath, "utf8");
+	const n = src.length;
+	const out = src.split("");
+	let i = 0;
+	let inString = false;
+	const maskRange = (a, b) => {
+		for (let k = a; k < b; k++) if (out[k] !== "\n") out[k] = " ";
+	};
+	while (i < n) {
+		const c = src[i];
+		if (inString) {
+			if (c === "\\") i += 2;
+			else if (c === '"') {
+				inString = false;
+				i++;
+			} else i++;
+			continue;
+		}
+		if (c === '"') {
+			inString = true;
+			i++;
+			continue;
+		}
+		const pair = src.slice(i, i + 2);
+		if (pair === "//") {
+			let j = src.indexOf("\n", i);
+			if (j === -1) j = n;
+			maskRange(i, j);
+			i = j;
+			continue;
+		}
+		if (pair === "/*") {
+			let j = src.indexOf("*/", i + 2);
+			j = j === -1 ? n : j + 2;
+			maskRange(i, j);
+			i = j;
+			continue;
+		}
+		if (c === ",") {
+			// trailing comma before } or ] (outside strings)
+			let j = i + 1;
+			while (j < n && /\s/.test(src[j]) && src[j] !== '"') j++;
+			if (src[j] === "}" || src[j] === "]") out[i] = " ";
+			i++;
+			continue;
+		}
+		i++;
+	}
+	return JSON.parse(out.join(""));
+}
+
+// ---------------------------------------------------------------------------
+// Workspace enumeration + safe readers
+// ---------------------------------------------------------------------------
+
 // All workspace manifests under target root: apps/* and packages/* (one level deep).
-// Returns [{ relDir, absDir, name, manifest }]
+// Returns [{ relDir, absDir, name, manifest, parseError }]
 export function workspacePackages(root) {
 	const out = [];
 	for (const group of ["apps", "packages"]) {
@@ -35,8 +193,20 @@ export function workspacePackages(root) {
 			const absDir = path.join(base, entry.name);
 			const manifestPath = path.join(absDir, "package.json");
 			if (!fs.existsSync(manifestPath)) continue;
-			const manifest = readJson(manifestPath);
-			out.push({ relDir: path.relative(root, absDir), absDir, name: manifest.name, manifest });
+			let manifest = null;
+			let parseError = null;
+			try {
+				manifest = readJson(manifestPath);
+			} catch (e) {
+				parseError = e.message;
+			}
+			out.push({
+				relDir: path.relative(root, absDir),
+				absDir,
+				name: manifest?.name,
+				manifest,
+				parseError,
+			});
 		}
 	}
 	return out;
@@ -58,14 +228,17 @@ export function* walkSources(dir) {
 	}
 }
 
-// Extract import/export-from/require/dynamic-import specifiers from a source file.
-export function collectSpecifiers(absFile) {
-	const src = fs.readFileSync(absFile, "utf8");
-	const specifiers = [];
-	const re =
-		/(?:import\s*(?:[^;'"()\n]*?\sfrom\s*)?|export\s[^;'"()\n]*?\sfrom\s*|require\(\s*|import\(\s*)["']([^"']+)["']/g;
-	for (const m of src.matchAll(re)) specifiers.push(m[1]);
-	return specifiers;
+// Recursive ALL-files walk (does not descend into SKIP_DIRS). For config/lockfile sweeps.
+export function* walkAllFiles(dir) {
+	const entries = fs.readdirSync(dir, { withFileTypes: true });
+	for (const entry of entries) {
+		const abs = path.join(dir, entry.name);
+		if (entry.isDirectory()) {
+			if (!SKIP_DIRS.has(entry.name)) yield* walkAllFiles(abs);
+		} else {
+			yield abs;
+		}
+	}
 }
 
 export function makeReporter(gateName) {
@@ -84,3 +257,5 @@ export function makeReporter(gateName) {
 		},
 	};
 }
+
+export { SKIP_DIRS };

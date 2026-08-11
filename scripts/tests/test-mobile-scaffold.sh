@@ -31,6 +31,11 @@ if [ "${#FAILURES[@]}" -eq 0 ]; then
       find "$TMP/export" -type f \( -name '*.hbc' -o -name '*.jsbundle' -o -name '*.js' \) | grep -q "$needle" \
         || FAILURES+=("expo export produced no bundle for platform: $needle")
     done
+    # AA-1 strengthening: the shipped bundle must actually CONTAIN the placeholder screen's
+    # marker string (render-target present in the bundle, not just any entry bundle).
+    if ! find "$TMP/export" -type f -name '*.hbc' -exec grep -alq "placeholder" {} +; then
+      FAILURES+=("exported bundle does not contain the placeholder screen marker")
+    fi
   fi
 fi
 

@@ -2,6 +2,7 @@
   "name": "@forgetfuldrinker/design-tokens",
   "private": true,
   "dependencies": {
-    "@forgetfuldrinker/domain": "^1.0.0"
+    "@forgetfuldrinker/domain": "^1.0.0",
+    "sneaky-alias": "file:../domain"
   }
 }
