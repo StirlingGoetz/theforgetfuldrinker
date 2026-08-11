@@ -1,0 +1,69 @@
+# Repository Setup — theforgetfuldrinker
+
+*Authored 2026-08-10 by Story 1.1 (Repository Initialization & Secret/PII Hygiene Gates). Story 1.3 (devcontainer) makes the durable parts of this configuration rebuild-safe; this document is its input.*
+
+## 1. Git authentication — Windows GCM bridge (Story 1.1 AC1, recorded verbatim)
+
+**Goal:** `git` inside the devcontainer authenticates to GitHub through the Windows 11 host's Git Credential Manager (GCM). No token exists as a file or environment variable inside the container.
+
+**Verified behavior (2026-08-10):** `git credential fill` for `https://github.com` returns the identity `StirlingGoetz` non-interactively; `git ls-remote https://github.com/StirlingGoetz/theforgetfuldrinker` authenticates with `GIT_TERMINAL_PROMPT=0`.
+
+**Mechanism in effect (this WSL2 devcontainer):** the container has **no Windows filesystem interop** (`/mnt/c` absent), so the classic `credential.helper = /mnt/c/.../git-credential-manager.exe` path is unreachable. The operative bridge is the **VS Code remote-containers credential helper**, injected into the container's *global* git config by VS Code:
+
+```
+credential.helper = !f() { /home/node/.vscode-server/bin/<commit>/node /tmp/vscode-remote-containers-<id>.js git-credential-helper $*; }; f
+```
+
+Credential requests are proxied out of the container to the host VS Code server, which resolves them through the host's credential stack (GCM on the Windows 11 host). The token transits the helper channel **in memory only** — it is never written to a file, env var, or git config inside the container.
+
+**Manual steps, verbatim (as performed 2026-08-10; input to Story 1.3's durable config):**
+
+1. Prereq on the Windows 11 host: Git Credential Manager installed and already authenticated to GitHub (proven by another devcontainer).
+2. Open the devcontainer through VS Code Dev Containers; the remote-containers extension injects the credential helper above into the container's global git config. (This step's durability across rebuilds is Story 1.3's job — the helper path embeds a session-id and is NOT stable.)
+3. Verify the bridge: `printf 'protocol=https\nhost=github.com\n' | git credential fill` returns `username=StirlingGoetz` without any prompt.
+4. Verify end-to-end: `GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/StirlingGoetz/theforgetfuldrinker` exits 0.
+5. Gate: `scripts/tests/test-git-auth-bridge.sh` re-proves steps 3–4 plus "no token materialized in the container" on demand, and is wired into CI by Story 1.4.
+
+**Fallback risk (recorded for 1.3):** outside a VS Code-attached session (e.g. plain `docker exec`), the injected helper may be absent. Story 1.3 must either pin a durable helper arrangement or document the VS Code-session requirement; it must never substitute an embedded credential (fail closed).
+
+## 2. Commit identity (PII discipline)
+
+- Repo-local `user.email = StirlingGoetz@users.noreply.github.com`, `user.name = StirlingGoetz` — set at repo init, overriding the global identity. No personal email may appear in commit metadata, configs, or CI logs; full history stays publishable (repo may go public one day).
+- Repo-local `core.autocrlf = input` (LF in repo; overrides the container's global `core.autocrlf=true`).
+- Repo-local `core.hooksPath = .githooks` (see §3).
+
+## 3. Secret & PII prevention layers
+
+| Layer | Where | State |
+|---|---|---|
+| `.gitignore` secret/PII patterns | repo | ✅ active (this story) |
+| Pre-commit hook: gitleaks (defaults) + PII rule (`.gitleaks.toml`), repo-local via `core.hooksPath` | repo | ✅ active (this story) |
+| Full-history scan gate | `scripts/tests/test-history-hygiene.sh` | ✅ active; **CI wiring is Story 1.4** |
+| GitHub secret scanning + push protection | GitHub | ⚠️ **GHAS-gated — deferred-with-trigger** (see §4) |
+| GitHub-side scans for public repos | GitHub | deferred-with-trigger (activates if repo goes public) |
+
+**Fresh-clone bootstrap (until Story 1.3 automates it):** after cloning, run once:
+
+```
+git config core.hooksPath .githooks
+```
+
+(The hooks directory itself is tracked; only the pointer is repo-local config.)
+
+**PII rule policy (`.gitleaks.toml`):** any email address in staged content is a finding, except (a) `*@users.noreply.github.com` identities, (b) RFC 2606 documentation domains (`example.com/org/net`). Generated lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) are path-excluded because they embed third-party maintainer emails beyond project control; `scripts/tests/` is path-excluded as planted-fixture territory. Hand-edited lockfile smuggling is caught by PR review (manual loop batch gate).
+
+## 4. GHAS-gating classification (Story 1.1 AC7; verified 2026-08-04, re-stated 2026-08-10)
+
+On a **GitHub Free private repository**, GitHub secret scanning and push protection are not available — they are **GHAS-gated** (require GitHub Advanced Security on private repos, or a public repo).
+
+**Classification: DEFERRED-WITH-TRIGGER.**
+
+- **Trigger:** the repository becoming public (or the plan tier gaining GHAS). On that event, enable secret scanning + push protection in repo settings immediately.
+- **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4 wires `scripts/tests/test-history-hygiene.sh` into `ci.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
+- Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table.
+
+## 5. Provenance
+
+- Remote: `https://github.com/StirlingGoetz/theforgetfuldrinker` (private, GitHub Free) — created 2026-08-10 via GitHub API using the bridge credential held in memory only.
+- Gate tests: `scripts/tests/` (ATDD scaffolds from Story 1.1; CI wiring is Story 1.4).
+- Validation: Alex (BMAD Infrastructure & DevOps lead) validates this configuration at Story 1.5; every finding remediated before Epic 1 closes.

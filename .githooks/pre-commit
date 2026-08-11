@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# theforgetfuldrinker pre-commit gate — secret + PII scan of staged changes.
+# Repo-local via core.hooksPath=.githooks so it applies to every clone and the devcontainer.
+# Fails closed: missing/ancient gitleaks blocks the commit (never silently skip a security gate).
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+CONFIG="$REPO_ROOT/.gitleaks.toml"
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "COMMIT BLOCKED: gitleaks is not installed — the secret+PII gate cannot run." >&2
+  echo "Install gitleaks >= 8 (the devcontainer provides it) and retry. Never bypass with --no-verify." >&2
+  exit 1
+fi
+
+GL_MAJOR="$(gitleaks version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
+if [ -z "${GL_MAJOR:-}" ] || [ "$GL_MAJOR" -lt 8 ]; then
+  echo "COMMIT BLOCKED: gitleaks >= 8 required (found: ${GL_MAJOR:-unknown})." >&2
+  exit 1
+fi
+
+SCAN_OUTPUT="$(mktemp)"
+trap 'rm -f "$SCAN_OUTPUT"' EXIT
+
+if ! gitleaks protect --staged --config "$CONFIG" --redact >"$SCAN_OUTPUT" 2>&1; then
+  echo "COMMIT BLOCKED: secret or PII finding(s) in staged changes (gitleaks, values redacted):" >&2
+  # Name each finding: rule id + file, never the secret value
+  grep -E "Finding:|RuleID|File:" "$SCAN_OUTPUT" >&2 || cat "$SCAN_OUTPUT" >&2
+  echo "" >&2
+  echo "Remove the finding and re-stage. If you believe this is a false positive, raise it —" >&2
+  echo "do NOT bypass the gate with --no-verify." >&2
+  exit 1
+fi
+
+exit 0

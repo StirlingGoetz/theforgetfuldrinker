@@ -1,0 +1,6 @@
+{
+	"packageManager": "pnpm@11.15.0",
+	"dependencies": {
+		"bmad-method": "^6.10.0"
+	}
+}

@@ -1,0 +1,66 @@
+# theforgetfuldrinker — .gitignore
+# Layers: Node · pnpm · React Native/Expo · OS noise · secret patterns · credential material.
+# Secret/PII enforcement is layered: this file + .githooks/pre-commit (gitleaks + PII rules)
+# + CI scan (Story 1.4) + GitHub secret scanning/push protection (GHAS-gated, deferred-with-trigger).
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# --- pnpm ---
+.pnpm-store/
+.pnpm-debug.log*
+
+# --- React Native / Expo ---
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.orig.*
+.metro-health-check*
+
+# --- Build / coverage / cache ---
+build/
+coverage/
+.turbo/
+.cache/
+*.tsbuildinfo
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+*.swp
+
+# --- Secret patterns (defense in depth; hook is the enforcement layer) ---
+*.pem
+*.key
+*.keystore
+*.p12
+*.pfx
+*.asc
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.kubeconfig
+.env
+.env.*
+!.env.example
+*credentials*
+*credentials*.json
+*.secret
+secrets/
+
+# --- Tooling local state ---
+.kilo/local/
+
+# --- Vendored/toolchain installs (installer-managed, reproducible — contains upstream
+# doc fixtures that trip secret/PII scanners; reinstalled by the devcontainer, Story 1.3) ---
+.agents/

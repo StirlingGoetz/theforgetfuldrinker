@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ATDD gate — Story 1.1 AC6 + AC7: full history is secret/PII-clean with noreply-only commit
+# identity, and docs/repo-setup.md records the GHAS deferred-with-trigger classification.
+# Red-phase scaffold: FAILS until history exists, is clean, and the doc block is written.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TEST_NAME="AC6/AC7 history hygiene + GHAS record"
+cd "$REPO_ROOT"
+
+fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
+
+[ -d .git ] || fail "no git repository at workspace root"
+git rev-parse -q --verify HEAD >/dev/null || fail "no commits to scan"
+[ -f .gitleaks.toml ] || fail ".gitleaks.toml does not exist"
+
+# Full-history secret+PII scan (CI-equivalent of the pre-commit gate)
+SCAN_OUT="$(mktemp)"; trap 'rm -f "$SCAN_OUT"' EXIT
+if ! gitleaks git --config .gitleaks.toml --redact --report-format json --report-path "$SCAN_OUT" . >/dev/null 2>&1; then
+  FINDINGS="$(wc -c < "$SCAN_OUT" 2>/dev/null || echo 0)"
+  fail "gitleaks full-history scan found leaks (report bytes: $FINDINGS)"
+fi
+
+# Author/committer identity: noreply only, across all of history
+EMAILS="$(git log --all --format='%ae%n%ce' | sort -u)"
+[ -n "$EMAILS" ] || fail "no commit emails found"
+while IFS= read -r email; do
+  case "$email" in
+    *@users.noreply.github.com) : ;;
+    *) fail "non-noreply email in commit metadata: $email" ;;
+  esac
+done <<< "$EMAILS"
+
+# GHAS classification record (AC7)
+DOC="docs/repo-setup.md"
+[ -f "$DOC" ] || fail "$DOC missing (manual bridge steps + GHAS classification record)"
+grep -qi "GHAS" "$DOC" || fail "$DOC does not record the GHAS-gating classification"
+grep -qi "deferred-with-trigger" "$DOC" || fail "$DOC missing deferred-with-trigger classification"
+grep -qiE "secret scanning" "$DOC" || fail "$DOC missing secret-scanning classification"
+grep -qiE "push protection" "$DOC" || fail "$DOC missing push-protection classification"
+grep -qiE "gitleaks" "$DOC" || fail "$DOC missing compensating-layer naming (gitleaks)"
+
+echo "PASS [$TEST_NAME]: history scan clean, noreply-only identity, GHAS deferred-with-trigger recorded"

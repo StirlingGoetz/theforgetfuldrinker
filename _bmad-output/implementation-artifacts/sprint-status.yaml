@@ -1,0 +1,107 @@
+# generated: 2026-08-09T18:22:26+00:00
+# last_updated: 2026-08-10T04:58:59+00:00
+# project: forgetfuldrinker
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: /workspace/_bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; sprint-status surfaces open ones
+
+generated: 2026-08-09T18:22:26+00:00
+last_updated: 2026-08-10T04:58:59+00:00
+project: forgetfuldrinker
+project_key: NOKEY
+tracking_system: file-system
+story_location: /workspace/_bmad-output/implementation-artifacts
+
+development_status:
+  epic-1: in-progress
+  1-1-repository-initialization-secret-pii-hygiene-gates: in-progress
+  1-2-monorepo-skeleton-hygiene-gates: backlog
+  1-3-devcontainer-toolchain-persistence-secret-management: backlog
+  1-4-ci-cd-release-machinery: backlog
+  1-5-security-posture-completion-alex-validation-gate: backlog
+  epic-1-retrospective: optional
+  epic-2: backlog
+  2-1-design-tokens-design-system-chrome-components: backlog
+  2-2-quiet-error-externalized-copy-infrastructure: backlog
+  2-3-encrypted-local-store-ota-safe-schema: backlog
+  2-4-app-shell-navigation-launch-routing-cold-open: backlog
+  2-5-bundled-data-artifacts: backlog
+  2-6-performance-budgets-e2e-harness: backlog
+  epic-2-retrospective: optional
+  epic-3: backlog
+  3-1-log-flow-shell-type-cascade-entries-table: backlog
+  3-2-distillery-picker-from-bundled-data: backlog
+  3-3-expression-capture-with-own-catalog-autocomplete: backlog
+  3-4-adaptive-origin-selection: backlog
+  3-5-closed-lexicon-flavor-tagging: backlog
+  3-6-unset-by-default-intensity-sliders: backlog
+  3-7-derived-entry-naming: backlog
+  3-8-draft-continuity-discard: backlog
+  3-9-verdict-as-save-write-failure-handling: backlog
+  epic-3-retrospective: optional
+  epic-4: backlog
+  4-1-activity-ordered-catalog-listing: backlog
+  4-2-live-local-search: backlog
+  4-3-verdict-filter: backlog
+  4-4-query-state-continuity-catalog-states: backlog
+  4-5-entry-detail-complete-fresh-read-view: backlog
+  4-6-detail-actions-entry-missing-handling: backlog
+  4-7-edit-entry-full-editability-type-re-key: backlog
+  4-8-edit-save-cancel-semantics-failure-interruption-safety: backlog
+  epic-4-retrospective: optional
+  epic-5: backlog
+  5-1-pure-palate-derivation-engine: backlog
+  5-2-locked-thresholds-five-data-driven-states: backlog
+  5-3-evidence-honesty-claim-rows: backlog
+  5-4-claim-to-catalog-navigation: backlog
+  5-5-one-time-milestone-suggestion: backlog
+  epic-5-retrospective: optional
+  epic-6: backlog
+  6-1-share-entry-point-three-targets: backlog
+  6-2-locked-payload-composition: backlog
+  6-3-preview-is-the-promise: backlog
+  6-4-share-mechanics-compose-failure-handling: backlog
+  epic-6-retrospective: optional
+  epic-7: backlog
+  7-1-backup-engine-one-time-setup: backlog
+  7-2-automatic-snapshot-after-every-save: backlog
+  7-3-change-folder-plain-file-format: backlog
+  7-4-manual-export: backlog
+  7-5-restore-validate-before-touch-confirm-before-replace: backlog
+  7-6-exhaustive-settings-page: backlog
+  epic-7-retrospective: optional

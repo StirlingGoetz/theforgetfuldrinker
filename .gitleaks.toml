@@ -1,0 +1,41 @@
+title = "theforgetfuldrinker gitleaks config (secrets + PII)"
+
+# Extends the gitleaks default rule set (AWS/GitHub/Slack/private-key/etc. rules).
+# Adds a project PII rule: no personal email address may enter git history;
+# only the GitHub noreply identity is permitted (repo may go public one day).
+# Enforcement layers: .githooks/pre-commit (staged) · CI scan (Story 1.4) ·
+# GitHub secret scanning + push protection (GHAS-gated on private repos — deferred-with-trigger).
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pii-personal-email"
+description = "Personal email address (PII) — only GitHub noreply identities may be committed"
+regex = '''[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'''
+keywords = ["@"]
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [
+    '''[a-zA-Z0-9._%+-]+@users\.noreply\.github\.com''',   # GitHub noreply identity (positive control)
+    '''[a-zA-Z0-9._%+-]+@example\.(com|org|net)''',        # RFC 2606 documentation domains
+  ]
+  paths = [
+    '''(^|/)pnpm-lock\.yaml$''',                           # generated lockfile: embeds third-party maintainer emails
+    '''(^|/)package-lock\.json$''',
+    '''(^|/)yarn\.lock$''',
+    '''(^|/)scripts/tests/''',                             # planted ATDD fixtures (fictional emails by design)
+    '''(^|/)_bmad/wds/''',                                 # vendored WDS module data/skills (upstream example content)
+  ]
+
+# Global allowlist (applies to every rule, incl. the gitleaks default set):
+# - this config file (its own patterns must not self-trigger)
+# - scripts/tests/: planted ATDD fixtures — real-looking secrets/PII by design
+# - _bmad/_config/files-manifest.csv: installer-generated hash manifest (SHA-256
+#   hex strings false-positive the generic-api-key rule)
+[allowlist]
+paths = [
+  '''(^|/)\.gitleaks\.toml$''',
+  '''(^|/)scripts/tests/''',
+  '''(^|/)_bmad/_config/files-manifest\.csv$''',
+]

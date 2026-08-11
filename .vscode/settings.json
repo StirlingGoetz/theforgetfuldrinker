@@ -1,0 +1,10 @@
+{
+  "files.eol": "\n",
+  "terminal.integrated.defaultProfile.linux": "bash",
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "editor.formatOnSave": true,
+  "[javascript][javascriptreact][typescript][typescriptreact][json][jsonc]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  }
+}

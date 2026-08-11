@@ -1,0 +1,205 @@
+ARG NODE_VERSION=24.18.0
+ARG NODE_IMAGE_DIGEST=sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
+ARG UV_VERSION=0.11.31
+ARG UV_IMAGE_DIGEST=sha256:ecd4de2f060c64bea0ff8ecb182ddf46ba3fcccdc8a60cfdbaf20d1a047d7437
+ARG PYTHON_VERSION=3.14.6
+ARG PYTHON_IMAGE_DIGEST=sha256:86f975aca15cf04a40b399eebede9aea7c82eae084d1f1a0a6ef6bcaae871a30
+
+FROM ghcr.io/astral-sh/uv:${UV_VERSION}@${UV_IMAGE_DIGEST} AS uv
+
+FROM python:${PYTHON_VERSION}-slim-bookworm@${PYTHON_IMAGE_DIGEST} AS python
+# Avoid replacing the Node base image's entrypoint when /usr/local is merged.
+RUN rm -f /usr/local/bin/docker-entrypoint.sh
+
+FROM node:${NODE_VERSION}-bookworm-slim@${NODE_IMAGE_DIGEST}
+
+ARG NODE_VERSION
+ARG DEBIAN_SNAPSHOT=20260713T000000Z
+ARG COREPACK_VERSION=0.35.0
+ARG PNPM_VERSION=11.15.0
+ARG PNPM_SHA512=266f8957a30d2be6e9468e5e66bcdedd35a794175f71b067ba8504d686cce1d0c0f429b33c323c3c569ad4891e667574a49ff71d1b89a22cc66f13c65818c578
+ARG UV_VERSION
+ARG PYTHON_VERSION
+ARG BMAD_LOOP_VERSION=0.9.0
+ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+ARG CODEX_VERSION=0.145.0
+ARG KILO_CLI_VERSION=7.4.15
+ARG GH_VERSION=2.96.0
+ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
+ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    COREPACK_DEFAULT_TO_LATEST=0 \
+    COREPACK_ENABLE_AUTO_PIN=0 \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    COREPACK_ENABLE_STRICT=1 \
+    COREPACK_HOME=/opt/corepack \
+    PNPM_HOME=/home/node/.local/share/pnpm
+
+ENV PATH="${PNPM_HOME}/bin:${PNPM_HOME}:${PATH}"
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# A dated Debian snapshot makes OS packages reproducible across rebuilds.
+RUN printf '%s\n' \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bookworm main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bookworm-updates main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT} bookworm-security main" \
+      > /etc/apt/sources.list \
+    && rm -f /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      git \
+      jq \
+      libbluetooth3 \
+      libbz2-1.0 \
+      libdb5.3 \
+      libffi8 \
+      libgdbm-compat4 \
+      libgdbm6 \
+      liblzma5 \
+      libncursesw6 \
+      libreadline8 \
+      libsqlite3-0 \
+      libssl3 \
+      libuuid1 \
+      libzstd1 \
+      openssh-client \
+      procps \
+      ripgrep \
+      sudo \
+      tmux \
+      util-linux \
+      zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+# Supply Python for BMAD Loop without importing the Python image's moving
+# Debian package graph into the final image.
+COPY --from=python /usr/local/ /usr/local/
+RUN for python_command in python python3 python3.14; do \
+      command_path="$(command -v "${python_command}")"; \
+      test -n "${command_path}"; \
+      test "$("${command_path}" --version 2>&1)" = "Python ${PYTHON_VERSION}"; \
+    done \
+    && python3.14 -c \
+      'import bz2, compression.zstd, ctypes, curses, dbm.gnu, dbm.ndbm, lzma, readline, socket, sqlite3, ssl, uuid, zlib'
+
+RUN architecture="$(dpkg --print-architecture)" \
+    && case "${architecture}" in \
+      amd64) gh_architecture="amd64"; gh_sha256="${GH_AMD64_SHA256}" ;; \
+      arm64) gh_architecture="arm64"; gh_sha256="${GH_ARM64_SHA256}" ;; \
+      *) printf 'Unsupported architecture for GitHub CLI: %s\n' "${architecture}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/gh.tar.gz \
+      "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${gh_architecture}.tar.gz" \
+    && printf '%s  %s\n' "${gh_sha256}" /tmp/gh.tar.gz | sha256sum --check --strict - \
+    && tar -xzf /tmp/gh.tar.gz \
+      --strip-components=2 \
+      --directory=/usr/local/bin \
+      "gh_${GH_VERSION}_linux_${gh_architecture}/bin/gh" \
+    && rm /tmp/gh.tar.gz \
+    && gh --version | head -n 1 | grep -F "gh version ${GH_VERSION}"
+
+RUN architecture="$(dpkg --print-architecture)" \
+    && case "${architecture}" in \
+      amd64) gitleaks_architecture="x64"; gitleaks_sha256="${GITLEAKS_AMD64_SHA256}" ;; \
+      arm64) gitleaks_architecture="arm64"; gitleaks_sha256="${GITLEAKS_ARM64_SHA256}" ;; \
+      *) printf 'Unsupported architecture for Gitleaks: %s\n' "${architecture}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/gitleaks.tar.gz \
+      "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${gitleaks_architecture}.tar.gz" \
+    && printf '%s  %s\n' "${gitleaks_sha256}" /tmp/gitleaks.tar.gz | sha256sum --check --strict - \
+    && tar -xzf /tmp/gitleaks.tar.gz --directory=/usr/local/bin gitleaks \
+    && rm /tmp/gitleaks.tar.gz \
+    && test "$(gitleaks version)" = "${GITLEAKS_VERSION}"
+
+RUN test "$(node --version)" = "v${NODE_VERSION}" \
+    && test "$(corepack --version)" = "${COREPACK_VERSION}" \
+    && corepack enable pnpm \
+    && corepack install --global "pnpm@${PNPM_VERSION}+sha512.${PNPM_SHA512}" \
+    && test "$(pnpm --version)" = "${PNPM_VERSION}"
+
+COPY --from=uv /uv /uvx /usr/local/bin/
+RUN test "$(uv --version | cut -d ' ' -f 1-2)" = "uv ${UV_VERSION}" \
+    && test "$(uvx --version | cut -d ' ' -f 1-2)" = "uvx ${UV_VERSION}"
+
+# BMAD Loop is pinned to an immutable commit and every direct runtime addition
+# is pinned. Project-specific BMAD modules remain owned by the repository.
+COPY bmad-loop-build-constraints.txt /tmp/bmad-loop-build-constraints.txt
+RUN UV_TOOL_DIR=/opt/uv-tools \
+    UV_TOOL_BIN_DIR=/usr/local/bin \
+    UV_PYTHON_DOWNLOADS=never \
+    uv tool install \
+      --python /usr/local/bin/python3.14 \
+      --build-constraints /tmp/bmad-loop-build-constraints.txt \
+      --default-index https://pypi.org/simple \
+      --index-strategy first-index \
+      --keyring-provider disabled \
+      --with linkify-it-py==2.1.0 \
+      --with markdown-it-py==4.2.0 \
+      --with mdit-py-plugins==0.6.1 \
+      --with mdurl==0.1.2 \
+      --with platformdirs==4.11.0 \
+      --with pygments==2.20.0 \
+      --with pyte==0.8.2 \
+      --with pyyaml==6.0.3 \
+      --with rich==15.0.0 \
+      --with textual==8.2.8 \
+      --with tomlkit==0.15.1 \
+      --with typing-extensions==4.16.0 \
+      --with uc-micro-py==2.0.0 \
+      --with wcwidth==0.8.2 \
+      "bmad-loop[tui] @ git+https://github.com/bmad-code-org/bmad-loop.git@${BMAD_LOOP_COMMIT}" \
+    && test "$(bmad-loop --version)" = "bmad-loop ${BMAD_LOOP_VERSION}" \
+    && rm /tmp/bmad-loop-build-constraints.txt
+
+# Codex and Kilo Code are environment tools. Application and framework dependencies are
+# deliberately not global so the repository lockfile remains authoritative.
+# Kilo's reviewed post-install script selects and verifies its exact platform binary.
+# pnpm v11 links global packages into its store by content hash, but the default
+# store is shadowed at runtime by the persistent 015-pnpm-store volume whose
+# hashes come from an earlier image build. A dedicated image-internal store keeps
+# the environment tools self-contained so a stale store volume cannot break them.
+RUN pnpm add --global --store-dir=/opt/pnpm-global-store --ignore-scripts "@openai/codex@${CODEX_VERSION}" \
+    && pnpm add --global --store-dir=/opt/pnpm-global-store "@kilocode/cli@${KILO_CLI_VERSION}" \
+    && codex --version | grep -F "${CODEX_VERSION}" \
+    && test "$(kilo --version)" = "${KILO_CLI_VERSION}" \
+    && pnpm store prune --store-dir=/opt/pnpm-global-store
+
+RUN printf '%s\n' \
+      'export PATH="${PNPM_HOME}/bin:${PNPM_HOME}:${PATH}"' \
+      > /etc/profile.d/pnpm-path.sh \
+    && chmod 0644 /etc/profile.d/pnpm-path.sh \
+    && printf 'node ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/node \
+    && chmod 0440 /etc/sudoers.d/node \
+    && mkdir -p \
+      /home/node/.codex \
+      /home/node/.config/gh \
+      /home/node/.config/kilo \
+      /home/node/.git-credentials.d \
+      /home/node/.local/share/pnpm/store \
+      /home/node/.vscode-server/extensions \
+      /workspace \
+    && touch /home/node/.git-credentials.d/git-credentials \
+    && ln -sf /home/node/.git-credentials.d/git-credentials /home/node/.git-credentials \
+    && chown -R node:node \
+      /home/node/.codex \
+      /home/node/.config \
+      /home/node/.git-credentials.d \
+      /home/node/.local \
+      /home/node/.vscode-server \
+      /workspace \
+    && chmod 600 /home/node/.git-credentials.d/git-credentials \
+    && chmod -R a+rX "${COREPACK_HOME}"
+
+LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
+      org.opencontainers.image.description="Reproducible forgetfuldrinker TypeScript development environment" \
+      devcontainer.workspace="015"
+
+USER node
+WORKDIR /workspace
