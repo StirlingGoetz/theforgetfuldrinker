@@ -56,7 +56,7 @@ so that the full history stays publishable from commit zero and no secret or per
   - [x] `git init` at `/workspace` on default branch `main`; repo-local `user.email` = `StirlingGoetz@users.noreply.github.com`, `user.name` = `StirlingGoetz`
   - [x] Author `.gitignore`: RN/Expo/pnpm/Node base + secret patterns (`*.pem`, `*.key`, `.env*`, `*credentials*`, `*.keystore`) + PII patterns
   - [x] Create the private remote repo `github.com/StirlingGoetz/theforgetfuldrinker` via the bridged credential (repo did not exist at story authoring — verified 404; created 2026-08-10 via `POST /user/repos`, HTTP 201)
-  - [x] Initial commit (`4685aac`) + initial push through the bridge
+  - [x] Initial commit + initial push through the bridge *(SHAs invalidated by the review-remediation history purge; see Change Log — current root commit is `30c9d02`)*
 - [x] Task 3: Install repo-local pre-commit secret+PII hook (AC: 3, 4, 5)
   - [x] `.githooks/pre-commit` invoking gitleaks with a repo-local config that adds PII rules (personal-email detection that exempts the GitHub `noreply` address)
   - [x] `core.hooksPath` = `.githooks` set in repo-local config and made self-applying for clones (documented bootstrap step in `docs/repo-setup.md` §3)
@@ -142,7 +142,7 @@ synthetic/hf:moonshotai/Kimi-K3
   5. Story file dev note contained literal example gmail/outlook addresses — rewritten to abstract description (fixtures live only under `scripts/tests/`).
   Post-remediation staged scan: clean; hook re-verified green on all three gate tests with the final config.
 - **Test-design correction during ATDD:** the canonical AWS docs example key is allowlisted in gitleaks' default config — the planted-secret fixture uses a non-allowlisted AKIA-pattern key (verified against gitleaks 8.30.1 detection; literal keys live only under `scripts/tests/`).
-- **PII discipline:** a personal (non-noreply) email exists in the container's global git config; it was overridden repo-locally and deliberately never reproduced in tracked content. Two history commits (`4685aac`, `17d0fce`) both carry noreply-only author/committer identity.
+- **PII discipline:** a personal (non-noreply) email exists in the container's global git config; it was overridden repo-locally. The address is deliberately never reproduced in current tracked content — **but see the review section: it briefly entered history via a bad fixture choice and was purged by full history rewrite + force push (finding F1).**
 - **Worktree note honored:** S1 executed in the main workspace (repo-init chicken-and-egg); `agent/<task-id>` worktree discipline starts with Story 1.2.
 
 ### File List
@@ -150,28 +150,59 @@ synthetic/hf:moonshotai/Kimi-K3
 **Created:**
 - `.gitignore`
 - `.gitleaks.toml`
-- `.githooks/pre-commit` (executable)
+- `.githooks/secret-pii-gate.sh` (executable — shared gate: staged-content scan, metadata identity check, config-integrity sentinels)
+- `.githooks/pre-commit` / `.githooks/pre-merge-commit` / `.githooks/prepare-commit-msg` (executable entrypoints)
 - `docs/repo-setup.md`
 - `scripts/tests/test-precommit-secret-gate.sh`
 - `scripts/tests/test-precommit-pii-gate.sh`
 - `scripts/tests/test-precommit-clean-pass.sh`
+- `scripts/tests/test-merge-cherrypick-gates.sh`
 - `scripts/tests/test-repo-config.sh`
 - `scripts/tests/test-git-auth-bridge.sh`
 - `scripts/tests/test-history-hygiene.sh`
+- `scripts/tests/test-hook-runtime.sh`
+- `scripts/tests/test-gate-idempotence.sh`
 - `_bmad-output/implementation-artifacts/1-1-repository-initialization-secret-pii-hygiene-gates.md` (this file)
 - `_bmad-output/test-artifacts/test-design/test-design-story-1-1.md`
+- `_bmad-output/test-artifacts/test-reviews/test-review-story-1-1.md`
 - `_bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md`
 
 **Modified:**
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (epic-1 → in-progress; 1-1 → ready-for-dev → in-progress)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (epic-1 → in-progress; 1-1 through ready-for-dev → in-progress → review)
 
 **Git operations:**
 - `git init -b main` at `/workspace`; repo-local config (noreply identity, `core.hooksPath=.githooks`, `core.autocrlf=input`)
-- Initial commit `4685aac` + test-hygiene commit `17d0fce`, pushed to `origin/main` (remote created 2026-08-10, private)
+- Private remote created 2026-08-10 (GitHub API, bridge credential in-memory only)
 - `.agents/` unstaged and gitignored (vendored toolchain, reproducible)
+- 2026-08-10: **full history rewrite + force push** to purge a personal email from a fixture (review finding F1); all commit SHAs changed (root `30c9d02`, HEAD `3925628` as of remediation)
+
+## Senior Developer Review (AI)
+
+**Review date:** 2026-08-10 · **Outcome:** Changes Requested → **all action items resolved** (zero-tolerance rule: every finding fixed regardless of severity)
+
+Three independent fresh-context review layers ran in parallel: Blind Hunter (adversarial general), Edge Case Hunter (boundary walk), Acceptance Auditor (AC compliance vs this file + loop manual §3/§4/§5-S1).
+
+**Findings (15 consolidated): 2 Critical/High-urgency, 6 High/Med, 7 Low — all fixed; full evidence trail in the remediation commit message.**
+
+### Action Items
+
+- [x] **F1 (Critical)** — founder's real personal email reached history + remote via a bad fixture choice (real address used in the PII test). Fixed: all fixtures now RFC 6761 `.invalid` (fictional by construction); **full history rewritten, reflog expired, gc pruned, force-pushed; zero occurrences verified across all commits/blob content.** (Lesson: fixtures must be fictional even when "more realistic" seems better. The rewrite was safe: repo < 1 day old, single branch, no collaborators.)
+- [x] **H1 (High)** — `(^|/)scripts/tests/` global allowlist bypassed ALL rules incl. nested lookalike dirs. Fixed: every allowlist path root-anchored; no global scripts/tests exemption; `generic-api-key` suppression scoped per-rule, verified it still detects outside fixtures.
+- [x] **H2 (High)** — hook never validated commit author/committer identity. Fixed: shared gate checks both (env override or resolved ident) must be `*@users.noreply.github.com`; PII test covers the metadata case.
+- [x] **M1/Edge#1** — unanchored allowlist regexes allowed lookalike suffix-domain bypasses (an allowlisted domain as a proper prefix of a deeper subdomain). Fixed: end-anchored; tests prove lookalikes blocked (fixture addresses live in `scripts/tests/` only).
+- [x] **M2/F4** — gate tests could pass vacuously (wrapper text self-matching). Fixed: assertions require a real `RuleID:` finding line / explicit metadata-PII message.
+- [x] **M3/F2/F3** — rejection never named the finding (`--verbose` missing; dead grep). Fixed: hook runs `--redact --verbose`; RuleID/File/Line surfaced.
+- [x] **M4/Edge#4** — fullwidth-@/one-dot-leader/homoglyph (Cyrillic) evasions. Fixed: separator classes + dedicated homoglyph-domain rule; TLD `{1,}`; tests cover all three evasions. (Residual: no rule covers dotless `user@host` — documented in `.gitleaks.toml`; not an email-address class.)
+- [x] **Edge #2 (High)** — single-commit self-disarm (weaken config + plant PII together). Fixed: staged `.gitleaks.toml` must contain sentinels (`useDefault`, both project rule ids); staged `.githooks/` change must preserve the `gitleaks protect --staged` invocation; staged config is what the scan uses.
+- [x] **Edge #3 (Med)** — merges/cherry-picks bypass pre-commit. Fixed: `pre-merge-commit` + `prepare-commit-msg` (CHERRY_PICK_HEAD-guarded) entrypoints; `test-merge-cherrypick-gates.sh` proves block + clean merge.
+- [x] **Edge #5/#6/#7/#9, L1–L3, F5/F6/F8** — `.gitignore` (+`.envrc`/`.npmrc`/`.netrc`, `!**/*.md` + `!**/fixtures/**/*.key` carve-outs); clear TMPDIR-failure message; scan exit-code discrimination (findings vs infra error); standalone AWS access-key-ID rule + 16-char fixture; bridge token to curl via stdin config (never argv) + real username assertion; docs URL corrected (`.git` suffix); story record updated (this section + Completion Notes + File List).
+- [x] **F9 (documented exception, accepted)** — no `agent/E1-S1` worktree: repo-init chicken-and-egg, recorded in Dev Notes and kickoff deviation; worktree discipline applies from Story 1.2.
+- [ ] **F7** — traceability + quality-gate record: executed as loop step 9 (see story-file Traceability section, added after this review).
 
 ## Change Log
 
 | Date | Change |
 |---|---|
-| 2026-08-10 | Story implemented end-to-end: repo initialized, private remote created and pushed, pre-commit secret+PII gate proven on planted fixtures, history hygiene verified, GHAS deferred-with-trigger recorded. All 6 ATDD gates green. |
+| 2026-08-10 | Story implemented end-to-end: repo initialized, private remote created and pushed, pre-commit secret+PII gate proven on planted fixtures, history hygiene verified, GHAS deferred-with-trigger recorded. Initial ATDD gates green. |
+| 2026-08-10 | Test hardening (step 6): hook-runtime + gate-idempotence guardrails added; test-quality review PASS (8 scripts). |
+| 2026-08-10 | Adversarial code review (3 layers, step 7) → zero-tolerance remediation (step 8): all 15 findings fixed; gate architecture reworked (shared gate script, 3 hook entrypoints, metadata + config-integrity checks, evasion-resistant rules); **history rewritten + force-pushed to purge a real personal email from a fixture (F1)**; full 9-script suite green on rewritten history. |
