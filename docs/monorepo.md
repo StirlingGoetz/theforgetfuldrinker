@@ -120,9 +120,13 @@ and renders placeholder" is proven by full Metro bundle compile (`expo export --
 android --platform ios`) emitting Hermes `.hbc` bundles for both platforms; runtime render
 proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
 
-## Supply-chain state (interim, finalized in Story 1.5)
+## Supply-chain state (policy active; fine-tuning finalized in Story 1.5)
 
 `pnpm-workspace.yaml` carries `allowBuilds: esbuild: true` (platform binary link required
-by the toolchain — narrowest allowlist) and pnpm's recorded `minimumReleaseAgeExclude`
-pins for fresh expo packages. S5 audits/finalizes `onlyBuiltDependencies`/`allowBuilds` +
-minimum release age with Alex.
+by the toolchain — narrowest allowlist) and an **active 7-day `minimumReleaseAge: 10080`**
+policy (minutes), adopted 2026-08-11 per founder directive rather than deferred to S5.
+`minimumReleaseAgeExclude` lists the exact pins younger than 7 days at adoption — each
+entry is dated (`turbo@2.10.9` removable after 2026-08-14; the 2026-08-10 expo-fleet
+entries after 2026-08-17) so the exclude list shrinks to zero as pins age out; fresh
+re-resolution of anything else is gated by the cooling period. S5 audits/finalizes
+`onlyBuiltDependencies`/`allowBuilds` + policy tuning with Alex (E1 S5 gate).
