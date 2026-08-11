@@ -430,9 +430,10 @@ so that every agent and developer gets an identical, rebuild-safe environment an
 **When** the toolchain install path is inspected
 **Then** every installed tool is pinned to an exact recorded version (recorded in the repo docs), installed from an explicit, tested build context — a contract test asserts the assets exist after build — and any change baked into the image requires a documented rebuild before validation (sibling-implementation lesson: incorrect/incomplete build context caused build failures)
 
-**Given** the devcontainer definition
-**When** a hostile-rebuild scenario is simulated (fresh clone → rebuild on a machine with no host secrets present)
-**Then** the container builds and all tooling installs successfully, with secret-dependent operations failing closed (clear error naming the missing host env var/mount), never falling back to embedded credentials
+**Given** the founder runs an Android emulator via Android Studio on the Windows 11 host (founder-confirmed 2026-08-11; proven pattern on other devcontainer projects)
+**When** the adb-over-TCP connectivity is configured — container-side `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` and host-assisted adb TCP listener setup (manual host steps recorded verbatim like the 1.1 GCM bridge), with `host.docker.internal` rerouted to the host gateway that actually works from this devcontainer if the default proves wrong
+**Then** the container can verify attachment to the host emulator (`adb devices` confirms the device line from inside the container) — providing groundwork for Story 1.4's Maestro E2E stubs and Story 1.2's deferred runtime-render proof
+**And** the manual host-side steps are recorded verbatim in the repo docs (same durability rule as the 1.1 GCM bridge), and founder host-side assistance is requested during the story since the listener setup happens off-container
 
 **Out of scope:** CI workflows (1.4), Alex validation gate (1.5), Gas City/OpenCode installation and orchestration (separate workstream).
 

@@ -106,7 +106,9 @@ Connectivity (added 2026-08-11): founder runs an Android emulator via Android
 Studio on the Windows 11 host; the devcontainer must reach it (adb-over-TCP
 pattern, proven on other devcontainer projects) — request founder host-side
 assistance during the story. Groundwork for S4's Maestro stubs and the Story 1.2
-runtime-render deferred proof.
+runtime-render deferred proof. Baked into epics.md Story 1.3 as an AC
+(ADB_SERVER_SOCKET / host.docker.internal adb-over-TCP with verbatim-recorded
+manual host steps), so a fresh session picks it up from the story definition.
 Loop per §3; zero-tolerance; agent/E1-S3 under <repo>/.worktrees/ (§3 rule).
 ```
 
