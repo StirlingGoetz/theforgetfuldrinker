@@ -1,0 +1,6 @@
+{
+  "$schema": "https://turborepo.dev/schemas/v2.json",
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }
+  }
+}

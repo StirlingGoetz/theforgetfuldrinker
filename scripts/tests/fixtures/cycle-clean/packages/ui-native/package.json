@@ -1,0 +1,5 @@
+{
+  "name": "@forgetfuldrinker/ui-native",
+  "private": true,
+  "dependencies": { "@forgetfuldrinker/design-tokens": "workspace:*" }
+}
