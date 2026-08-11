@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# P2 guardrail — Story 1.2: hygiene gates are non-vacuous, read-only/idempotent, and fast.
+#   (a) every gate FAILS on an empty target root (no silent green)
+#   (b) running all gates twice leaves the working tree/index untouched and verdicts stable
+#   (c) every gate completes within a sane budget (10s each on the real repo)
+set -uo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+. "$REPO_ROOT/scripts/tests/lib/expect.sh"
+cd "$REPO_ROOT"
+
+GATES=("$REPO_ROOT"/scripts/gates/check-*.sh)
+EMPTY="$(mktemp -d)"
+trap 'rm -rf "$EMPTY"' EXIT
+
+for gate in "${GATES[@]}"; do
+  name="$(basename "$gate")"
+
+  # (a) non-vacuity: empty root must fail
+  if bash "$gate" "$EMPTY" >/dev/null 2>&1; then
+    FAILURES+=("$name: passed vacuously on an empty target root")
+  fi
+
+  # (c) runtime budget (real repo)
+  start=$(( $(date +%s%N) / 1000000 ))
+  if ! bash "$gate" "$REPO_ROOT" >/dev/null 2>&1; then
+    FAILURES+=("$name: failed on the real repo during hardness run")
+  fi
+  end=$(( $(date +%s%N) / 1000000 ))
+  if [ $(( end - start )) -gt 10000 ]; then
+    FAILURES+=("$name: exceeded 10s budget ($(( end - start ))ms)")
+  fi
+done
+
+# (b) read-only + idempotent: two full gate passes leave no side effects, same verdicts
+run_gates() {
+  local verdicts=""
+  for gate in "${GATES[@]}"; do
+    if bash "$gate" "$REPO_ROOT" >/dev/null 2>&1; then verdicts="$verdicts $(basename "$gate")=PASS"; else verdicts="$verdicts $(basename "$gate")=FAIL"; fi
+  done
+  echo "$verdicts"
+}
+TREE_BEFORE="$(git status --porcelain)"
+V1="$(run_gates)"
+V2="$(run_gates)"
+[ "$V1" = "$V2" ] || FAILURES+=("non-identical gate verdicts across two runs: [$V1] vs [$V2]")
+printf '%s' "$V1" | grep -q 'FAIL' && FAILURES+=("a gate FAILED on the real repo:$V1")
+[ "$(git status --porcelain)" = "$TREE_BEFORE" ] || FAILURES+=("working tree/index polluted by gate runs")
+
+summarize "gates hardness (non-vacuity, read-only idempotence, runtime budget)"
