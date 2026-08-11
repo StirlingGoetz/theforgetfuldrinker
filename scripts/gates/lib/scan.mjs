@@ -212,7 +212,17 @@ export function workspacePackages(root) {
 	return out;
 }
 
-const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".turbo", "coverage", ".expo", ".git"]);
+const SKIP_DIRS = new Set([
+	"node_modules",
+	"dist",
+	"build",
+	".turbo",
+	"coverage",
+	".expo",
+	".git",
+	// story worktrees live under <repo>/.worktrees/ (loop manual §3) — never scan them
+	".worktrees",
+]);
 const SOURCE_EXTS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 
 // Recursive source-file walk (does not descend into SKIP_DIRS).
