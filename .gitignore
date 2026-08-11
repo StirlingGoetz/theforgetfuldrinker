@@ -64,7 +64,12 @@ id_ed25519.*
 secrets/
 
 # --- Tooling local state ---
+# .kilo/command & .kilo/agent (shared agent configs) stay trackable; runtime/tooling state does not.
 .kilo/local/
+.kilo/node_modules/
+.kilo/package.json
+.kilo/package-lock.json
+.kilo/agent-manager.json
 # Story worktrees (agent/<task-id>) — persistent volume; never scan or track
 /.worktrees/
 
