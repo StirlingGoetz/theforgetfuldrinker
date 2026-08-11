@@ -1,0 +1,4 @@
+# Planted fixture (fictional) — a personal email address embedded in tracked
+# content. RFC 6761 .invalid TLD: fictional by construction. The sweep must FAIL
+# and name the finding.
+Maintainer: s.goetz@example.invalid

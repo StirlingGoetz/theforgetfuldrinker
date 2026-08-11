@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# ATDD gate — Story 1.3 AC5 (+ risk R-002/R-006): adb-over-TCP connectivity.
+# Static arms (binary pinned, env wired, host steps documented) always run.
+# The live arm runs `adb devices` and, when the host TCP listener is not yet up,
+# FAILS WITH THE NAMED MISSING PRECONDITION — it never skips to green (E1 no-skip
+# rule). Founder host-side assistance turns it green; the green run is recorded.
+# Red-phase scaffold: FAILS until the adb client is installed and configured.
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TEST_NAME="AC5 adb-over-TCP connectivity"
+cd "$REPO_ROOT"
+
+source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+
+SOCKET="tcp:host.docker.internal:5037"
+
+# --- Static: adb binary installed and pinned ------------------------------------
+if ! command -v adb >/dev/null 2>&1; then
+  FAILURES+=("adb client not installed (pinned platform-tools expected in image)")
+else
+  pin="$(node -e 'const dc=require(process.argv[1]); process.stdout.write(dc.build?.args?.PLATFORM_TOOLS_VERSION ?? "");' \
+    "$REPO_ROOT/.devcontainer/devcontainer.json" 2>/dev/null)"
+  [ -n "$pin" ] || FAILURES+=("PLATFORM_TOOLS_VERSION arg missing from devcontainer.json")
+  if [ -n "${pin:-}" ]; then
+    adb version 2>/dev/null | head -1 | grep -qF "$pin" \
+      || FAILURES+=("adb version does not match pinned platform-tools $pin: $(adb version 2>/dev/null | head -1)")
+  fi
+fi
+
+# --- Static: socket env wired in containerEnv -----------------------------------
+grep -qF "ADB_SERVER_SOCKET" "$REPO_ROOT/.devcontainer/devcontainer.json" \
+  || FAILURES+=("devcontainer.json: containerEnv ADB_SERVER_SOCKET missing")
+grep -qF "$SOCKET" "$REPO_ROOT/.devcontainer/devcontainer.json" \
+  || FAILURES+=("devcontainer.json: ADB_SERVER_SOCKET must be $SOCKET")
+
+# --- Static: verbatim host-side steps documented --------------------------------
+if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
+  grep -qiF "Host-side adb TCP listener" "$REPO_ROOT/docs/devcontainer.md" \
+    || FAILURES+=("docs/devcontainer.md: verbatim host-side adb TCP listener steps missing")
+  grep -qiE 'adb (-a )?.*nodaemon|adb (kill-server|start-server)|firewall' "$REPO_ROOT/docs/devcontainer.md" \
+    || FAILURES+=("docs/devcontainer.md: host listener steps lack concrete adb/firewall commands")
+else
+  FAILURES+=("docs/devcontainer.md missing (adb host steps)")
+fi
+
+# --- Live arm: attach to the host emulator ---------------------------------------
+# Fails with the named precondition until the founder enables the host TCP listener;
+# goes green the moment `adb devices` shows a device from inside the container.
+if command -v adb >/dev/null 2>&1; then
+  devices_out="$(timeout 15 adb devices 2>&1)" || true
+  if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]].*\b(device|emulator)\b'; then
+    FAILURES+=("adb devices shows no attached emulator: ${devices_out:-<empty>} — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
+  fi
+fi
+
+summarize "$TEST_NAME"
