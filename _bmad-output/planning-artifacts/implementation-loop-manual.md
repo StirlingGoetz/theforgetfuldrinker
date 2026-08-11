@@ -51,9 +51,11 @@ Binding rules for **all** agentic tooling (`gh`, BMAD tooling, EAS, any LLM prov
 1. **Never in the repo** — no tokens, keys, or credentials in any tracked file; the pre-commit secret+PII hook (E1 S1) and CI scan enforce this.
 2. **Never in the devcontainer image or its persistent container layers** — a rebuild must lose nothing and leak nothing. No `RUN` step, `postCreateCommand`, or Dockerfile may write a secret.
 3. **Host-injected at runtime** — secrets enter the container only via:
-   - devcontainer.json `remoteEnv`/`containerEnv` with `${localEnv:VAR}` references (host environment), or
-   - read-only mounts of host config directories (e.g., `~/.config/gh` for `gh` auth).
+   - devcontainer.json `remoteEnv`/`containerEnv` with `${localEnv:VAR}` references (host environment),
+   - read-only mounts of host config directories (e.g., `~/.config/gh` for `gh` auth), or
+   - **(amended 2026-08-11)** a **per-project named Docker volume** mounted only by this project's devcontainer (e.g., `fd-github-creds` → `~/.credentials/`) for long-lived repo-scoped fine-grained tokens — see rule 4a.
 4. **Documented per tool** — each tool's secret storage mechanism is listed in the devcontainer story (E1 S3) and validated by Alex (E1 S5): git → Windows GCM bridge; `GH_TOKEN`/`GH_HOST` env or mounted `gh` config; EAS → `EXPO_TOKEN` env injection.
+4a. **Cross-devcontainer isolation (replaces the GCM bridge as the GitHub write channel for this project's agentic tooling, 2026-08-11)** — the extension bridge into Windows Credential Manager is a URL-keyed lookup into a *single host namespace*: every devcontainer riding the bridge obtains the same `github.com` credential, which foils repo-specific token isolation. Therefore: for this project, git HTTPS auth uses `credential.helper = store --file <volume path>/git-credentials` (0600) on the **per-project named volume**, the bridge helper is removed inside this container, and `gh` uses `GH_CONFIG_DIR` on the same volume. Tokens placed there must be fine-grained, scoped to `StirlingGoetz/theforgetfuldrinker` only, and their host-side counterparts must be cleared from Windows Credential Manager + orphaned GCM OAuth authorizations revoked on GitHub. Residual risk is explicit: the volume is plaintext on the Docker host (readable by host root and by any container an operator deliberately mounts it into) — accepted, because scope confines blast radius to one repo and no cross-container sharing exists by default. The GCM bridge may still serve *other* projects' devcontainers; it must not serve this one.
 5. **PII discipline** — git author identity is the GitHub `noreply` address; no personal email appears in commit metadata, configs, or CI logs. Full history stays publishable (repo may go public one day).
 6. **Rebuild verification** — E1 S3 acceptance includes: rebuild the devcontainer, confirm tooling works and no secret exists in the image (`docker history` / filesystem sweep), confirm the pre-commit hook still blocks a planted test secret.
 
@@ -98,8 +100,11 @@ Scope: .devcontainer/ on Node 24 Active LTS with Corepack/pnpm pinned; install
 BMAD Method (core, BMM, TEA, CIS +
 community module matthew-on-git/bmad-module-infrastructure-devops)
 via features/postCreateCommand so it survives rebuilds. Secrets per
-§4: host env injection (remoteEnv ${localEnv:...}) and read-only host config
-mounts only — nothing in image or repo; document each tool's secret storage.
+§4: host env injection (remoteEnv ${localEnv:...}), read-only host config
+mounts, and the per-project named-volume GitHub credential channel (§4.4a —
+replaces the GCM bridge for this project's agentic write access; remove the
+bridge helper in-container) — nothing in image or repo; document each tool's
+secret storage.
 Acceptance: rebuild container; tooling functional; image/filesystem sweep finds
 no secret; pre-commit hook still blocks a planted test secret.
 Connectivity (added 2026-08-11): founder runs an Android emulator via Android

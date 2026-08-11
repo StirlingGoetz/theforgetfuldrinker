@@ -419,7 +419,7 @@ so that every agent and developer gets an identical, rebuild-safe environment an
 **Given** the rebuilt container
 **When** the module-install method is inspected
 **Then** the infra-devops module is consumed as vendored markdown/Python only (never `npm install` inside the module repo), a `_bmad/` backup was taken before its install step, and the pin SHA + re-audit-on-update rule are recorded in the repo docs
-**And** every tool's secret storage is documented in a per-tool table: git → Windows GCM bridge; `gh` API → `GH_TOKEN` env (`${localEnv:GH_TOKEN}`) or read-only `~/.config/gh` mount; EAS → `EXPO_TOKEN` env injection — none baked into image or repo (OpenCode's channel is owned by the separate Gas City workstream)
+**And** every tool's secret storage is documented in a per-tool table: git → per-project named Docker volume (`fd-github-creds` → `~/.credentials/`) with file-store credential helper, VS Code Windows-GCM bridge helper removed in-container (loop manual §4.4a, amended 2026-08-11 — the GCM bridge serves this project's read path only if it cannot be fully excluded; the host bridge lookup is cross-devcontainer-shared and must not carry this project's write token); `gh` API → `GH_CONFIG_DIR` on the same volume; EAS → `EXPO_TOKEN` env injection — none baked into image or repo (OpenCode's channel is owned by the separate Gas City workstream)
 
 **Given** the rebuilt container with a developer session active (secrets injected via their channels)
 **When** a no-secret sweep runs — filesystem scan of the image layers and container filesystem, plus environment-variable and git-config inspection
