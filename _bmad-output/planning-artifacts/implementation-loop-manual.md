@@ -12,7 +12,7 @@ Scope: all stories in `epics.md`, starting with Epic 1 (Build & Tooling).
 
 ## 2. Roles
 
-- **Driver (human: Stirling)** — selects the next story, initiates each story with a kickoff prompt (§5), evaluates batch PRs, merges accepted PRs.
+- **Driver (human: Stirling)** — selects the next story, initiates each story with a kickoff prompt (§5). **(Amended 2026-08-11)** PR evaluation and merge authority is **delegated to Kilo** for individual story PRs: Kilo evaluates and merges each story PR unless it disagrees with merging (systemic risk, contract violation, unresolved AC gaps) — in that case the findings become remediation tasks and the decision escalates to Stirling, who remains final authority.
 - **Kilo (this agent)** — executes the BMM and TEA skills for each story in the interleaved sequence (§3), authors story specs, implements, reviews, remediates.
 - **Alex (BMAD Infrastructure & DevOps lead)** — validates Git/GitHub/devcontainer/CI configuration (E1 S5 gate); every finding is remediated before implementation proceeds.
 
@@ -33,16 +33,16 @@ Each story executes this sequence on a short-lived `agent/<task-id>` worktree. *
 | 7 | Review | BMM `code-review` (adversarial) | Blind Hunter + Edge Case Hunter + Acceptance Auditor layers |
 | 8 | Remediate | Fix **all** findings | **Zero-tolerance: every issue is fixed regardless of severity** — no severity-based deferral; loop steps 5–8 until clean |
 | 9 | Trace | TEA `testarch-trace` | Traceability matrix + quality-gate decision recorded in the story file |
-| 10 | Close | **Terminal lint/typecheck/format check** (Biome et al. — lint, typecheck, format, targeted tests for touched packages); any issues found go **back to step 5 (DEV) for remediation** before the chain may close; then update `sprint-status.yaml`; hand branch to integration | Agent does **not** open a per-task GitHub PR. Terminal check is mandatory in every chain (adopted 2026-08-05) |
+| 10 | Close | **Terminal lint/typecheck/format check** (Biome et al. — lint, typecheck, format, targeted tests for touched packages); any issues found go **back to step 5 (DEV) for remediation** before the chain may close; then update `sprint-status.yaml`; open the story PR and merge per §3 integration | Terminal check is mandatory in every chain (adopted 2026-08-05). **Amended 2026-08-11:** the agent opens **one PR per story** at close and merges it under the §2 delegation (replaces the former no-per-task-PR/batch rule) |
 
-### Batch integration
+### Story integration (amended 2026-08-11: per-story PRs, delegated evaluation)
 
-1. Sequentially: rebase each `agent/<task-id>` branch onto `integration/<batch>` → resolve conflicts → retest → merge `--ff-only`.
-2. Full validation once per integrated batch: lint, typecheck, test, build.
-3. Open **one PR per coherent batch** to `main`.
-4. **Stirling evaluates the PR**: accept → merge `rebase-and-merge` via `gh` once CI is green (GitHub Free: no enforced required checks — verify checks manually); reject → findings become remediation tasks, the loop re-runs from step 5 for affected stories, PR updated and re-evaluated. **The rejection loop is bounded: 3 rejections on the same batch escalate to an explicit Stirling decision** (fix, re-scope, or force-merge with recorded rationale). Human authority here is final. (Party-review condition, 2026-08-03.)
+1. Rebase the `agent/<task-id>` branch onto `main` → resolve conflicts → retest (or rely on server-side rebase-merge when the delta is conflict-free).
+2. Full validation at integration: lint, typecheck, test, build on the merged `main`.
+3. Open **one PR per story** to `main` carrying the loop record (steps, findings, deviations, decision records).
+4. **Kilo evaluates and merges the story PR under the §2 delegation**: accept → merge `rebase-and-merge` via `gh` once CI is green (GitHub Free: no enforced required checks — verify checks manually); do-not-merge → findings become remediation tasks, the loop re-runs from step 5 for the affected story, PR updated and re-evaluated. **The do-not-merge loop is bounded: 3 do-not-merge rulings on the same story escalate to an explicit Stirling decision** (fix, re-scope, or force-merge with recorded rationale). Human authority here is final. (Party-review condition, 2026-08-03, adapted 2026-08-11.)
 5. After merge: pull `main --ff-only`; remove agent worktrees and branches.
-6. Per-task PRs only for the eight sensitive-change categories (migrations, auth/security, large dependency upgrades, architecture changes, shared central files, independent-rollback features, long-running branches) — same evaluation rules.
+6. All stories now receive per-story PRs under this rule; the eight sensitive-change categories (migrations, auth/security, large dependency upgrades, architecture changes, shared central files, independent-rollback features, long-running branches) retain stricter evaluation — any mixed-scope ambiguity escalates to Stirling rather than being merged silently.
 
 ## 4. Secrets & PII handling — survives devcontainer rebuilds
 
@@ -87,7 +87,7 @@ test-utils}; workspace:*-only internal deps; single frozen root lockfile; shared
 base tsconfigs; single root Biome config; Turborepo pipeline with explicit task
 deps + caching; CI-gated circular-dependency check; consistent package
 scripts/naming per the spine's Monorepo hygiene convention.
-Loop per §3; zero-tolerance remediation; agent/E1-S2 worktree; no PR.
+Loop per §3; zero-tolerance remediation; agent/E1-S2 worktree under <repo>/.worktrees/ (§3 rule).
 ```
 
 ### S3 — Devcontainer with persistent agentic toolchain
@@ -102,7 +102,12 @@ via features/postCreateCommand so it survives rebuilds. Secrets per
 mounts only — nothing in image or repo; document each tool's secret storage.
 Acceptance: rebuild container; tooling functional; image/filesystem sweep finds
 no secret; pre-commit hook still blocks a planted test secret.
-Loop per §3; zero-tolerance; agent/E1-S3; no PR.
+Connectivity (added 2026-08-11): founder runs an Android emulator via Android
+Studio on the Windows 11 host; the devcontainer must reach it (adb-over-TCP
+pattern, proven on other devcontainer projects) — request founder host-side
+assistance during the story. Groundwork for S4's Maestro stubs and the Story 1.2
+runtime-render deferred proof.
+Loop per §3; zero-tolerance; agent/E1-S3 under <repo>/.worktrees/ (§3 rule).
 ```
 
 ### S4 — CI/CD & release machinery
@@ -116,7 +121,7 @@ mobile-preview.yml + mobile-e2e.yml (Maestro) as runnable stubs, release.yml
 weekly grouped, security immediate; full-SHA action pinning; read-only
 GITHUB_TOKEN; OIDC. GitHub Free tier: no enforced required checks — document the
 compensating control (gh-gated merge) in the story file.
-Loop per §3; zero-tolerance; agent/E1-S4; no PR.
+Loop per §3; zero-tolerance; agent/E1-S4 under <repo>/.worktrees/ (§3 rule).
 ```
 
 ### S5 — Git/GitHub security posture & Alex validation gate
@@ -129,9 +134,9 @@ no long-lived tokens; confirm Free-tier feature availability and document every
 unavailable control as deferred-with-trigger. Then hand the full Git/GitHub/
 devcontainer/CI configuration to Alex (BMAD Infrastructure & DevOps lead) for
 validation; remediate EVERY finding before closing the story.
-Loop per §3; zero-tolerance; agent/E1-S5; no PR.
+Loop per §3; zero-tolerance; agent/E1-S5 under <repo>/.worktrees/ (§3 rule).
 ```
 
 ## 6. Relationship to automation (separate Gas City workstream)
 
-Gas City/OpenCode automation is a **separate workstream** (founder decision, 2026-08-08) and out of scope for this document. If it is later stood up, it adopts this document as its written contract: the same per-story sequence (§3), the same zero-tolerance remediation, the same worktree and batch-PR discipline (§3 batch integration), and the same secrets rules (§4). Both party-review conditions carry over to any future automation: the **E1 no-skip ATDD rule** (every Epic 1 story ATDD'd against observable behavior) and the **3-rejection escalation bound** remain required behaviors of whatever drives the loop, manual or automated.
+Gas City/OpenCode automation is a **separate workstream** (founder decision, 2026-08-08) and out of scope for this document. If it is later stood up, it adopts this document as its written contract: the same per-story sequence (§3), the same zero-tolerance remediation, the same worktree (§3 `.worktrees/` rule) and per-story-PR discipline (§3 integration), and the same secrets rules (§4). Both party-review conditions carry over to any future automation: the **E1 no-skip ATDD rule** (every Epic 1 story ATDD'd against observable behavior) and the **3-rejection escalation bound** remain required behaviors of whatever drives the loop, manual or automated.
