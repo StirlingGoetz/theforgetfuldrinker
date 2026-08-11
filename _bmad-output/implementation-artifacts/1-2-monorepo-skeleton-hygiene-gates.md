@@ -261,6 +261,11 @@ Post-remediation evidence: all 6 gates pass on repo + all fixtures; full suite `
 
 ## Traceability
 
+Traceability matrix + quality-gate decision recorded per loop §3 step 9:
+`_bmad-output/test-artifacts/traceability/traceability-story-1-2.md` — **GATE DECISION: PASS**
+(all 6 ACs green with named tests (AC6 render arm via recorded-deviation proxy); 6/6 design risks
+mitigated with evidence; 26/26 review findings fixed with post-remediation re-verification).
+
 ## Change Log
 
 | Date | Change |
