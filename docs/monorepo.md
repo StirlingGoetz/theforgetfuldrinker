@@ -62,12 +62,20 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 
 | Gate | Rule | Story AC |
 |---|---|---|
-| `check-skeleton-shape.sh` | exact package set; no `apps/web`/`convex/`; exact pins; no nested lockfiles; Node 24 version files | AC1 |
-| `check-workspace-protocol.sh` | internal deps `workspace:*` only | AC2 |
-| `check-circular-deps.sh` | workspace graph acyclic; names the cycle | AC3 |
-| `check-import-boundaries.sh` | public-entry imports only; no relative escapes across package roots | AC4 |
-| `check-purity.sh` | `domain`/`validation` import nothing outside themselves (`node:` builtins allowed — plain-Node testability) | AC5 |
-| `check-consistency.sh` | uniform scripts + naming; every tsconfig extends a `config-typescript` base; single root `biome.json`; root `turbo.json` tasks+deps+outputs; no ESLint remnants | AC5/AC6 |
+| `check-skeleton-shape.sh` | exact package set; `apps/` allowlist (mobile only); no `convex/`; exact pins; no lockfile anywhere but the root `pnpm-lock.yaml` (recursive sweep, incl. rival `yarn.lock`/`package-lock.json`); Node 24 version files | AC1 |
+| `check-workspace-protocol.sh` | internal deps `workspace:*` only (exact); refs must resolve to existing workspace packages; no `file:`/`link:`/`portal:` specs | AC2 |
+| `check-circular-deps.sh` | workspace graph acyclic; names the cycle; duplicate package names rejected | AC3 |
+| `check-import-boundaries.sh` | public-entry imports only; no deep subpaths (incl. trailing slash); no relative escapes; no absolute-path imports; multi-line/zero-whitespace/template forms all detected; comments and string literals never false-match | AC4 |
+| `check-purity.sh` | `domain`/`validation` import nothing outside themselves — whole package scanned, not just `src/` (`node:` builtins allowed — plain-Node testability, formal decision record in story 1.2) | AC5 |
+| `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
+
+Gate invariants: optional `[target-root]` argument (relative or absolute — normalized);
+`VIOLATION:` line per offender naming file + value; non-zero exit; non-vacuous (fails on
+missing input). Planted fixture trees under `scripts/tests/fixtures/` are intentional and
+excluded from repo sweeps. Specifier extraction is a state-machine tokenizer (comments and
+strings classified before matching), so formatter-wrapped multi-line imports are caught and
+imports quoted in docs/comments are ignored — **known limitation:** specifiers composed via
+template interpolation (`` `...${x}...` ``) and code inside interpolations are not scanned.
 
 `scripts/check-all.sh` runs every gate, then every `scripts/tests/test-*.sh` (ATDD +
 hardening + Story 1.1 regression) — the loop's terminal check entry point.
@@ -95,10 +103,11 @@ planted fixture trees (`scripts/tests/fixtures/**`).
 
 `config-typescript/base.json`: strict + `moduleResolution: bundler` +
 `allowImportingTsExtensions` + `noEmit` + `types: ["node"]` (test files use `node:` builtins).
-`react-native.json`: base + `jsx: react-jsx`. `apps/mobile/tsconfig.json` extends the array
-`["expo/tsconfig.base", "@forgetfuldrinker/config-typescript/base.json"]` — pnpm's strict
-layout cannot resolve `expo/tsconfig.base` from inside `packages/config-typescript`, so the
-app composes both bases. Build configs (`tsconfig.build.json`) re-enable emit with explicit
+`react-native.json`: base + `jsx: react-jsx` — **RN-component packages (`ui-native`, and any
+future RN package) extend `react-native.json`, not `base.json`.** `apps/mobile/tsconfig.json`
+extends the array `["expo/tsconfig.base", "@forgetfuldrinker/config-typescript/base.json"]` —
+pnpm's strict layout cannot resolve `expo/tsconfig.base` from inside `packages/config-typescript`,
+so the app composes both bases. Build configs (`tsconfig.build.json`) re-enable emit with explicit
 `rootDir: "src"` (TS 7 requires it) and `allowImportingTsExtensions: false`.
 
 ## apps/mobile scaffold

@@ -20,14 +20,19 @@ for gate in "${GATES[@]}"; do
     FAILURES+=("$name: passed vacuously on an empty target root")
   fi
 
-  # (c) runtime budget (real repo)
-  start=$(( $(date +%s%N) / 1000000 ))
+  # (c) runtime budget (real repo) — node for ms timing (portable; no GNU date %N)
+  start="$(node -e 'console.log(Date.now())')"
   if ! bash "$gate" "$REPO_ROOT" >/dev/null 2>&1; then
     FAILURES+=("$name: failed on the real repo during hardness run")
   fi
-  end=$(( $(date +%s%N) / 1000000 ))
+  end="$(node -e 'console.log(Date.now())')"
   if [ $(( end - start )) -gt 10000 ]; then
     FAILURES+=("$name: exceeded 10s budget ($(( end - start ))ms)")
+  fi
+
+  # (d) relative target-root must behave identically (EC-6 regression)
+  if ! (cd "$REPO_ROOT" && bash "$gate" . >/dev/null 2>&1); then
+    FAILURES+=("$name: failed when invoked with a relative target root")
   fi
 done
 

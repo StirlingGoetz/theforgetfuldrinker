@@ -14,5 +14,6 @@ expect_fail_named "$GATE" "$FIX/purity-bad"         "zod"                       
 expect_fail_named "$GATE" "$FIX/purity-bad"         "@forgetfuldrinker/design-tokens" "fixture: cross-package import in domain named"
 expect_fail_named "$GATE" "$FIX/purity-bad"         "../../validation/src/index"      "fixture: relative escape in domain named"
 expect_fail_named "$GATE" "$FIX/purity-bad"         "drizzle-orm"                     "fixture: npm import in validation named"
+expect_fail_named "$GATE" "$FIX/purity-bad"         "multiline.ts"                    "fixture: multi-line npm import in domain detected"
 
 summarize "check-purity gate (AC5)"

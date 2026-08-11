@@ -1,26 +1,45 @@
 // AC3 — no circular dependencies between workspace packages (names the cycle).
+// Also rejects duplicate package names (they silently collapse the dep graph).
+
+import path from "node:path";
 import { DEP_SECTIONS, makeReporter, workspacePackages } from "./scan.mjs";
 
-const root = process.argv[2];
+const root = path.resolve(process.argv[2] ?? ".");
 const r = makeReporter("circular-deps");
 
 const pkgs = workspacePackages(root);
-if (pkgs.length === 0) {
+for (const p of pkgs) {
+	if (p.parseError) r.add(`${p.relDir}/package.json`, `unparseable manifest (${p.parseError})`);
+}
+if (r.violations.length === 0 && pkgs.length === 0) {
 	r.add(
 		root,
 		"no workspace package.json found under apps/ or packages/ — gate would pass vacuously",
 	);
-	r.finish("");
 }
 
-const internalNames = new Set(pkgs.map((p) => p.name));
+const byName = new Map();
+for (const pkg of pkgs) {
+	if (!pkg.manifest || !pkg.name) continue;
+	if (byName.has(pkg.name)) {
+		r.add(
+			pkg.relDir,
+			`duplicate workspace package name "${pkg.name}" (also at ${byName.get(pkg.name).relDir}) — names must be unique`,
+		);
+	} else {
+		byName.set(pkg.name, pkg);
+	}
+}
+
 const graph = new Map(); // name -> internal dep names
 for (const pkg of pkgs) {
+	if (!pkg.manifest || !pkg.name) continue;
 	const edges = new Set();
 	for (const section of DEP_SECTIONS) {
 		const deps = pkg.manifest[section] ?? {};
 		for (const [dep, spec] of Object.entries(deps)) {
-			if (spec.startsWith("workspace:") && internalNames.has(dep)) edges.add(dep);
+			if (typeof spec === "string" && spec.startsWith("workspace:") && byName.has(dep))
+				edges.add(dep);
 		}
 	}
 	graph.set(pkg.name, [...edges]);
@@ -58,4 +77,4 @@ for (const name of graph.keys()) {
 	if (!inStack.has(name)) dfs(name, [name]);
 }
 
-r.finish("workspace dependency graph is acyclic");
+r.finish("workspace dependency graph is acyclic and names unique");

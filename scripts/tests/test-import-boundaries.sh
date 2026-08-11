@@ -12,5 +12,8 @@ expect_pass       "$GATE" "$REPO_ROOT"              "repo: import boundaries"
 expect_pass       "$GATE" "$FIX/boundary-clean"     "fixture: public-entry import green"
 expect_fail_named "$GATE" "$FIX/boundary-bad"       "@forgetfuldrinker/domain/src/internal/thing" "fixture: deep subpath import named"
 expect_fail_named "$GATE" "$FIX/boundary-bad"       "../../domain/src/index"                      "fixture: relative escape import named"
+expect_fail_named "$GATE" "$FIX/boundary-bad"       "multiline.ts"                                "fixture: multi-line deep import detected and file named"
+expect_fail_named "$GATE" "$FIX/boundary-bad"       "@forgetfuldrinker/domain/\""                 "fixture: trailing-slash deep import named"
+expect_fail_named "$GATE" "$FIX/boundary-bad"       "absolute-path"                               "fixture: absolute-path import named"
 
 summarize "check-import-boundaries gate (AC4)"
