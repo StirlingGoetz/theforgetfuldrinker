@@ -4,7 +4,7 @@ baseline_commit: c224968
 
 # Story 1.2: Monorepo Skeleton & Hygiene Gates
 
-Status: review
+Status: done
 
 ## Story
 
@@ -82,8 +82,8 @@ so that every later epic lands app code in a governed, consistent structure from
   - [x] Test hardening + test-quality review (step 6 — guardrails + test-review PASS)
   - [x] Adversarial code review (step 7 — Blind Hunter / Edge Case Hunter / Acceptance Auditor layers)
   - [x] Zero-tolerance remediation (step 8 — every finding fixed; see Senior Developer Review)
-  - [ ] Traceability matrix + quality-gate decision (step 9)
-  - [ ] Terminal lint/typecheck/format + story completion + sprint-status → done (step 10)
+  - [x] Traceability matrix + quality-gate decision PASS (step 9)
+  - [x] Terminal lint/typecheck/format bead green (Biome + FULL TURBO ×4 + CHECK-ALL) + story completion + sprint-status → done (step 10)
 
 ## Dev Notes
 
@@ -212,11 +212,14 @@ synthetic/hf:moonshotai/Kimi-K3
 - `scripts/check-all.sh`
 - `docs/monorepo.md`
 
-**Created (ATDD/test design — steps 3–4):**
+**Created (ATDD/test design — steps 3–4; hardening — step 6; review — step 7):**
 - `_bmad-output/test-artifacts/test-design/test-design-story-1-2.md`
 - `_bmad-output/test-artifacts/atdd-checklist-1-2-monorepo-skeleton-hygiene-gates.md`
-- `scripts/tests/lib/expect.sh` + `scripts/tests/test-{skeleton-shape,frozen-lockfile,workspace-protocol,circular-deps,import-boundaries,purity,consistency,mobile-scaffold}.sh`
-- `scripts/tests/fixtures/` {shape-base-good, protocol-bad, cycle-bad, cycle-clean, boundary-bad, boundary-clean, purity-bad, purity-clean, consistency-good, consistency-bad}
+- `_bmad-output/test-artifacts/test-reviews/test-review-story-1-2.md`
+- `_bmad-output/test-artifacts/traceability/traceability-story-1-2.md`
+- `scripts/tests/lib/expect.sh` + `scripts/tests/test-{skeleton-shape,frozen-lockfile,workspace-protocol,circular-deps,import-boundaries,purity,consistency,mobile-scaffold,gates-hardness,turbo-pipeline}.sh`
+- `scripts/tests/fixtures/` {shape-base-good, protocol-bad, cycle-bad, cycle-clean, boundary-bad, boundary-clean, purity-bad, purity-clean, consistency-good, consistency-bad} (+ remediation regression fixtures: multi-line/trailing/absolute boundary plants, multi-line purity plant, comment-quoting FP twins)
+- `review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-2.md` (this directory)
 
 **Modified:**
 - `pnpm-lock.yaml` (regenerated — single root lockfile)
@@ -275,3 +278,4 @@ mitigated with evidence; 26/26 review findings fixed with post-remediation re-ve
 | 2026-08-11 | Ledger note (AA-3): sprint-status moved ready-for-dev → review in a single DEV burst (the in-progress intermediate was never persisted mid-work; current value is accurate to the phase). |
 | 2026-08-11 | Test hardening (step 6): gates-hardness + turbo-pipeline guardrails; test-quality review PASS. |
 | 2026-08-11 | Adversarial review (step 7, 3 layers) → zero-tolerance remediation (step 8): all 26 BH/EC/AA findings fixed; specifier extraction rewritten (lexical tokenizer supporting multi-line/zero-whitespace/template forms, comment/string-immune); gates hardened (relative-root normalization, recursive sweeps with fixture exclusion, extends identity+existence, file:/link: ban, dangling refs, duplicate names, vacuity counters, safe JSON reads); portability fixes (node-ms timing, jsonc state machine); ui-native extends react-native.json; AA-1 strengthened (bundle must contain placeholder marker); formal decision record: `node:` builtins carve-out in the purity gate (below). |
+| 2026-08-11 | Traceability + quality-gate PASS (step 9); terminal lint/typecheck/format bead green (step 10); story done. Branch `agent/E1-S2` handed to integration (sequential rebase per loop §3 batch integration — no per-task PR; not a sensitive-change category). |
