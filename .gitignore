@@ -65,6 +65,8 @@ secrets/
 
 # --- Tooling local state ---
 .kilo/local/
+# Story worktrees (agent/<task-id>) — persistent volume; never scan or track
+/.worktrees/
 
 # --- Vendored/toolchain installs (installer-managed, reproducible — contains upstream
 # doc fixtures that trip secret/PII scanners; reinstalled by the devcontainer, Story 1.3) ---

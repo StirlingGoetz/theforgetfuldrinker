@@ -20,6 +20,8 @@ Scope: all stories in `epics.md`, starting with Epic 1 (Build & Tooling).
 
 Each story executes this sequence on a short-lived `agent/<task-id>` worktree. **Each numbered step is one unit of the loop contract** (a future automation bead, if the separate Gas City workstream lands).
 
+**Worktree location rule (amended 2026-08-11):** all `agent/*` worktrees live under `<repo>/.worktrees/agent-<task-id>` — the `/workspace` volume is the only storage that survives a devcontainer rebuild (`/tmp` and the container root are ephemeral; `/tmp/worktrees` was used for S1/S2 and is hereby retired). `.worktrees/` is gitignored, and gate/Biome scans exclude it so nested worktrees never break root scans.
+
 | # | Phase | Skill / action | Rule |
 |---|-------|----------------|------|
 | 1 | Select | Next ready story from `sprint-status.yaml` | Source of truth for story state; updated at step 10 |
