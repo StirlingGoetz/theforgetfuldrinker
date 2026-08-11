@@ -1,6 +1,10 @@
+---
+baseline_commit: NO_VCS
+---
+
 # Story 1.1: Repository Initialization & Secret/PII Hygiene Gates
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -45,25 +49,25 @@ so that the full history stays publishable from commit zero and no secret or per
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: Establish git credential bridge (AC: 1)
-  - [ ] Verify effective bridge in this container: VS Code remote-containers credential helper proxies to host GCM; `git credential fill` for `github.com` returns identity `StirlingGoetz` without prompting, and the token exists only in memory (never as file/env var in the container)
-  - [ ] Record the manual setup steps verbatim in `docs/repo-setup.md` as input to Story 1.3 (durable bridge config)
-- [ ] Task 2: Initialize repository and wire remote (AC: 2)
-  - [ ] `git init` at `/workspace` on default branch `main`; repo-local `user.email` = `StirlingGoetz@users.noreply.github.com`, `user.name` = `StirlingGoetz`
-  - [ ] Author `.gitignore`: RN/Expo/pnpm/Node base + secret patterns (`*.pem`, `*.key`, `.env*`, `*credentials*`, `*.keystore`) + PII patterns
-  - [ ] Create the private remote repo `github.com/StirlingGoetz/theforgetfuldrinker` via the bridged credential (repo does not exist as of story authoring — verified 404)
-  - [ ] Initial commit + initial push through the bridge
-- [ ] Task 3: Install repo-local pre-commit secret+PII hook (AC: 3, 4, 5)
-  - [ ] `.githooks/pre-commit` invoking gitleaks with a repo-local config that adds PII rules (personal-email detection that exempts the GitHub `noreply` address)
-  - [ ] `core.hooksPath` = `.githooks` set in repo-local config and made self-applying for clones (documented bootstrap step)
-  - [ ] Plain-language rejection messages naming the finding
-- [ ] Task 4: Prove gates against planted violations (AC: 3, 4, 5)
-  - [ ] Planted-secret commit rejected, no commit object created
-  - [ ] Planted-PII (personal email) commit rejected, no commit object created
-  - [ ] Clean commit succeeds
-- [ ] Task 5: History hygiene verification + docs (AC: 6, 7)
-  - [ ] CI-equivalent full-history gitleaks scan + author/committer email check: zero findings, noreply-only
-  - [ ] `docs/repo-setup.md` records GHAS-gating classification (secret scanning + push protection deferred-with-trigger on private repo; gitleaks pre-commit + CI scan as compensating layers)
+- [x] Task 1: Establish git credential bridge (AC: 1)
+  - [x] Verify effective bridge in this container: VS Code remote-containers credential helper proxies to host GCM; `git credential fill` for `github.com` returns identity `StirlingGoetz` without prompting, and the token exists only in memory (never as file/env var in the container)
+  - [x] Record the manual setup steps verbatim in `docs/repo-setup.md` as input to Story 1.3 (durable bridge config)
+- [x] Task 2: Initialize repository and wire remote (AC: 2)
+  - [x] `git init` at `/workspace` on default branch `main`; repo-local `user.email` = `StirlingGoetz@users.noreply.github.com`, `user.name` = `StirlingGoetz`
+  - [x] Author `.gitignore`: RN/Expo/pnpm/Node base + secret patterns (`*.pem`, `*.key`, `.env*`, `*credentials*`, `*.keystore`) + PII patterns
+  - [x] Create the private remote repo `github.com/StirlingGoetz/theforgetfuldrinker` via the bridged credential (repo did not exist at story authoring — verified 404; created 2026-08-10 via `POST /user/repos`, HTTP 201)
+  - [x] Initial commit (`4685aac`) + initial push through the bridge
+- [x] Task 3: Install repo-local pre-commit secret+PII hook (AC: 3, 4, 5)
+  - [x] `.githooks/pre-commit` invoking gitleaks with a repo-local config that adds PII rules (personal-email detection that exempts the GitHub `noreply` address)
+  - [x] `core.hooksPath` = `.githooks` set in repo-local config and made self-applying for clones (documented bootstrap step in `docs/repo-setup.md` §3)
+  - [x] Plain-language rejection messages naming the finding
+- [x] Task 4: Prove gates against planted violations (AC: 3, 4, 5)
+  - [x] Planted-secret commit rejected, no commit object created (`test-precommit-secret-gate.sh`)
+  - [x] Planted-PII (personal email) commit rejected, no commit object created (`test-precommit-pii-gate.sh`; plain, plus-aliased, and personal-domain variants)
+  - [x] Clean commit succeeds (`test-precommit-clean-pass.sh`, incl. noreply positive control)
+- [x] Task 5: History hygiene verification + docs (AC: 6, 7)
+  - [x] CI-equivalent full-history gitleaks scan + author/committer email check: zero findings, noreply-only (`test-history-hygiene.sh`)
+  - [x] `docs/repo-setup.md` records GHAS-gating classification (secret scanning + push protection deferred-with-trigger on private repo; gitleaks pre-commit + CI scan as compensating layers)
 
 ## Dev Notes
 
@@ -122,6 +126,52 @@ synthetic/hf:moonshotai/Kimi-K3
 
 ### Debug Log References
 
+- ATDD red-phase run (pre-implementation): all 6 scaffolds FAIL (`_bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md`)
+- Green-phase run (post-implementation): all 6 gates PASS, ALL_EXIT=0
+- Commit-zero gate activation: hook blocked the initial commit with 132 findings (187 files) — triaged to 5 root causes, all remediated before commit zero (see Completion Notes)
+
 ### Completion Notes List
 
+- **Bridge reality vs story premise:** this container lacks Windows filesystem interop; the operative GCM bridge is the VS Code remote-containers credential helper (proxies to host GCM). Verified non-interactive auth as `StirlingGoetz`; push of `main` succeeded with `GIT_TERMINAL_PROMPT=0`. No token persisted as file/env var (asserted by `test-git-auth-bridge.sh`). Session-ephemeral helper path risk recorded in `docs/repo-setup.md` §1 as a Story 1.3 input.
+- **Remote creation:** repo did not exist (verified 404 for the authenticated user); created private via GitHub API 201 with the bridge credential held in memory only (single shell invocation, `unset` at end; nothing written to disk/env/config).
+- **Commit-zero gate activation (R-001 realized and mitigated):** the hook blocked the first `git commit` attempt with 132 findings. Triage, all remediated before commit zero:
+  1. `.agents/skills/bmad-*` (x132→ vendored installer-managed toolchain doc fixtures) — resolved by gitignoring `.agents/` entirely (reproducible via BMAD/devcontainer install, Story 1.3); documented in `.gitignore`.
+  2. `scripts/tests/` secret fixture trips gitleaks *default* `generic-api-key` rule (rule-level PII paths don't cover default rules) — resolved with global `[allowlist]` path for planted-fixture territory.
+  3. `_bmad/_config/files-manifest.csv` SHA-256 hashes false-positive `generic-api-key` — global `[allowlist]` path (installer-generated manifest).
+  4. `_bmad/wds/` vendored upstream content contains third-party example emails (a Swedish-business contact example in the SEO guide; a well-known tooling noreply address in a Co-Authored-By teaching example) — PII-rule path exclusion, documented.
+  5. Story file dev note contained literal example gmail/outlook addresses — rewritten to abstract description (fixtures live only under `scripts/tests/`).
+  Post-remediation staged scan: clean; hook re-verified green on all three gate tests with the final config.
+- **Test-design correction during ATDD:** the canonical AWS docs example key is allowlisted in gitleaks' default config — the planted-secret fixture uses a non-allowlisted AKIA-pattern key (verified against gitleaks 8.30.1 detection; literal keys live only under `scripts/tests/`).
+- **PII discipline:** a personal (non-noreply) email exists in the container's global git config; it was overridden repo-locally and deliberately never reproduced in tracked content. Two history commits (`4685aac`, `17d0fce`) both carry noreply-only author/committer identity.
+- **Worktree note honored:** S1 executed in the main workspace (repo-init chicken-and-egg); `agent/<task-id>` worktree discipline starts with Story 1.2.
+
 ### File List
+
+**Created:**
+- `.gitignore`
+- `.gitleaks.toml`
+- `.githooks/pre-commit` (executable)
+- `docs/repo-setup.md`
+- `scripts/tests/test-precommit-secret-gate.sh`
+- `scripts/tests/test-precommit-pii-gate.sh`
+- `scripts/tests/test-precommit-clean-pass.sh`
+- `scripts/tests/test-repo-config.sh`
+- `scripts/tests/test-git-auth-bridge.sh`
+- `scripts/tests/test-history-hygiene.sh`
+- `_bmad-output/implementation-artifacts/1-1-repository-initialization-secret-pii-hygiene-gates.md` (this file)
+- `_bmad-output/test-artifacts/test-design/test-design-story-1-1.md`
+- `_bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md`
+
+**Modified:**
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (epic-1 → in-progress; 1-1 → ready-for-dev → in-progress)
+
+**Git operations:**
+- `git init -b main` at `/workspace`; repo-local config (noreply identity, `core.hooksPath=.githooks`, `core.autocrlf=input`)
+- Initial commit `4685aac` + test-hygiene commit `17d0fce`, pushed to `origin/main` (remote created 2026-08-10, private)
+- `.agents/` unstaged and gitignored (vendored toolchain, reproducible)
+
+## Change Log
+
+| Date | Change |
+|---|---|
+| 2026-08-10 | Story implemented end-to-end: repo initialized, private remote created and pushed, pre-commit secret+PII gate proven on planted fixtures, history hygiene verified, GHAS deferred-with-trigger recorded. All 6 ATDD gates green. |
