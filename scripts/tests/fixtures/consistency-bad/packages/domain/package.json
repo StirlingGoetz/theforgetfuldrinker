@@ -1,0 +1,9 @@
+{
+  "name": "domain",
+  "private": true,
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json"
+  }
+}

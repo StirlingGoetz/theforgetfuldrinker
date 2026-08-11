@@ -1,0 +1,10 @@
+{
+  "name": "mobile",
+  "private": true,
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test",
+    "build": "expo export"
+  }
+}

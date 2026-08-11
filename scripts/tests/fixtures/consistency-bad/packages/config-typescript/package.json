@@ -1,0 +1,5 @@
+{
+  "name": "@forgetfuldrinker/config-typescript",
+  "private": true,
+  "scripts": { "lint": "biome check ." }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@forgetfuldrinker/design-tokens",
+  "private": true,
+  "dependencies": {
+    "@forgetfuldrinker/domain": "^1.0.0"
+  }
+}
