@@ -10,7 +10,7 @@ cd "$REPO_ROOT"
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
-[ -d .git ] || fail "no git repository at workspace root"
+git rev-parse --git-dir >/dev/null 2>&1 || fail "no git repository at workspace root"
 git rev-parse -q --verify HEAD >/dev/null || fail "no commits to scan"
 [ -f .gitleaks.toml ] || fail ".gitleaks.toml does not exist"
 

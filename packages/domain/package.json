@@ -1,0 +1,21 @@
+{
+	"name": "@forgetfuldrinker/domain",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	},
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"test": "node --test",
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"devDependencies": {
+		"@forgetfuldrinker/config-typescript": "workspace:*"
+	}
+}

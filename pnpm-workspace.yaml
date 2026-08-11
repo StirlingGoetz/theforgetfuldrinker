@@ -1,3 +1,20 @@
 packages:
   - "apps/*"
   - "packages/*"
+allowBuilds:
+  # esbuild's install script links its platform binary (required by the RN/Expo toolchain).
+  # Narrowest allowlist; Story 1.5 finalizes the supply-chain ratchet (allowlist + minimum
+  # release age) and Alex validates it.
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@expo/cli@57.0.14'
+  - '@expo/fingerprint@0.20.7'
+  - '@expo/inline-modules@0.1.5'
+  - '@expo/local-build-cache-provider@57.0.6'
+  - '@expo/metro-config@57.0.8'
+  - '@expo/prebuild-config@57.0.11'
+  - expo-asset@57.0.10
+  - expo-constants@57.0.10
+  - expo-server@57.0.2
+  - expo@57.0.12
+  - '@expo/metro-runtime@57.0.9'

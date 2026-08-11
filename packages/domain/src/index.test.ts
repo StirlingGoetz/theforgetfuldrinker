@@ -1,0 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { PACKAGE_NAME } from "./index.ts";
+
+test("domain public entry loads in plain Node (purity-proof smoke)", () => {
+	assert.equal(PACKAGE_NAME, "domain");
+});

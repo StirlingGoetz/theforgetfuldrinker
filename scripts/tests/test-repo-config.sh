@@ -9,8 +9,10 @@ cd "$REPO_ROOT"
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
-[ -d .git ] || fail "no git repository at workspace root"
-[ "$(git symbolic-ref --short HEAD 2>/dev/null || git branch --show-current)" = "main" ] \
+git rev-parse --git-dir >/dev/null 2>&1 || fail "no git repository at workspace root"
+# Default branch is 'main' (repo initialized with -b main). Worktree-safe: agent worktrees
+# check out agent/<task-id> branches, so assert the main ref exists rather than HEAD == main.
+git rev-parse --verify --quiet refs/heads/main >/dev/null \
   || fail "default branch is not 'main'"
 [ "$(git config --local user.email || true)" = "StirlingGoetz@users.noreply.github.com" ] \
   || fail "repo-local user.email is not the GitHub noreply address (got: $(git config --local user.email || echo '<unset>'))"
@@ -30,4 +32,4 @@ for pat in "node_modules" ".expo" ".env" "*.pem" "*.key" "*credentials*" "*.keys
   grep -qF "$pat" .gitignore || fail ".gitignore missing required pattern: $pat"
 done
 
-echo "PASS [$TEST_NAME]: repo on main, noreply identity, hooksPath, remote, initial commit, .gitignore patterns"
+echo "PASS [$TEST_NAME]: default branch main, noreply identity, hooksPath, remote, initial commit, .gitignore patterns"
