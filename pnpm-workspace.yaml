@@ -6,9 +6,14 @@ allowBuilds:
   # Narrowest allowlist; Story 1.5 finalizes the supply-chain ratchet (allowlist + minimum
   # release age) and Alex validates it.
   esbuild: true
-# Recorded by pnpm 11.15. NO-OP until `minimumReleaseAge` itself is set — Story 1.5 owns
-# the supply-chain ratchet (finalizes allowBuilds/onlyBuiltDependencies + release age),
-# validated by Alex (E1 S5 gate).
+# 7-day cooling period for new dependency versions (adopted 2026-08-11, founder directive;
+# originally deferred to Story 1.5). Value is in minutes: 10080 = 7 days. Story 1.5 keeps
+# ownership of the full supply-chain ratchet (allowBuilds/onlyBuiltDependencies + tuning),
+# validated by Alex (E1 S5 gate) — the policy itself simply starts now.
+minimumReleaseAge: 10080
+# Exclusions: exact pins younger than 7 days at adoption, with published-date evidence and
+# removal dates. npm `time` checked 2026-08-11 (@biomejs/biome@2.5.7 crossed 7 days on
+# 2026-08-11 itself and needs no exclusion).
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.14'
   - '@expo/fingerprint@0.20.7'
@@ -21,3 +26,4 @@ minimumReleaseAgeExclude:
   - expo-server@57.0.2
   - expo@57.0.12
   - '@expo/metro-runtime@57.0.9'
+  - turbo@2.10.9 # published 2026-08-07 (<7d at policy adoption) — remove after 2026-08-14
