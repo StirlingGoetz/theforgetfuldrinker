@@ -57,7 +57,10 @@ assert_pin() {
 # Wire the 4.4a credential channel into the effective global gitconfig:
 # remove any inherited helper (in particular the VS Code Windows-GCM bridge
 # helper, which is a cross-devcontainer shared lookup and must not serve this
-# project's write token), then install the file-store helper on the volume.
+# project's write token) at global AND URL-scoped subsections, scrub credentialed
+# url.*.insteadOf rewrites, best-effort scrub the system scope (new images ignore
+# it entirely via GIT_CONFIG_NOSYSTEM=true in containerEnv), then install the
+# file-store helper on the volume.
 setup_credential_channel() {
   local creds_dir="${FD_CREDENTIALS_DIR:-$CANON_CREDENTIALS_DIR}"
 
@@ -67,7 +70,37 @@ setup_credential_channel() {
   chmod 600 "${creds_dir}/git-credentials"
 
   if git config --global --unset-all credential.helper 2>/dev/null; then :; fi
+
+  # EC-2: [credential "<url>"] scoped helpers survive a plain helper unset —
+  # remove every scoped helper as well.
+  local scoped_key
+  while IFS= read -r scoped_key; do
+    git config --global --unset-all "$scoped_key" 2>/dev/null || true
+  done < <(git config --global --get-regexp '^credential\..*\.helper$' 2>/dev/null | awk '{print $1}' || true)
+
+  # BH-7: url."<credentialed-base>".insteadOf / pushInsteadOf rewrites smuggle
+  # credentials through every https op; this project sanctions no rewrites at
+  # the global layer.
+  local url_key
+  while IFS= read -r url_key; do
+    git config --global --unset-all "$url_key" 2>/dev/null || true
+  done < <(git config --global --get-regexp '^url\..*insteadof$' 2>/dev/null | awk '{print $1}' || true)
+
+  # EC-2: the current image carries the VS Code bridge at system scope
+  # (/etc/gitconfig, root-owned). New images set GIT_CONFIG_NOSYSTEM=true; scrub
+  # the current image's system helper best-effort as well.
+  if sudo -n true 2>/dev/null; then
+    sudo -n git config --system --unset-all credential.helper 2>/dev/null || true
+  fi
+
   git config --global credential.helper "${STORE_HELPER}"
+
+  # Post-condition (BH-7): no credential-embedded URL may survive at the global
+  # layer — a violation here means an evasion path this scrub did not cover.
+  if git config --global --list 2>/dev/null | grep -qE '[a-zA-Z][a-zA-Z0-9+.-]*://[^/@[:space:]]+:[^/@[:space:]]+@'; then
+    printf '%s\n' "global gitconfig still contains a credential-embedded URL after scrub" >&2
+    return 1
+  fi
 
   # PII discipline at the global layer: the container must never carry a
   # personal email in its default git identity (dev.containers.copyGitConfigToContainer
@@ -153,10 +186,19 @@ install_project_deps() {
 }
 
 main() {
-  if [[ "${1:-}" == "--credential-channel-only" ]]; then
-    setup_credential_channel
-    return 0
-  fi
+  # EC-10: an unknown argument must never fall through into the full flow
+  # (the full flow mutates the live global gitconfig).
+  case "${1:-}" in
+    --credential-channel-only)
+      setup_credential_channel
+      return 0
+      ;;
+    "") ;;
+    *)
+      printf 'unknown argument: %s (expected no args or --credential-channel-only)\n' "$1" >&2
+      return 2
+      ;;
+  esac
 
   cd /workspace
 
@@ -167,10 +209,14 @@ main() {
   setup_credential_channel
   bootstrap_repo_git
 
+  # BH-1: the BMAD installer is repo-frozen inside node_modules — the locked
+  # dependency graph must exist BEFORE install-bmad.sh ensure runs, or a
+  # fresh-clone container (no node_modules on the bind mount) fails its
+  # postCreateCommand outright.
+  install_project_deps
+
   # BMAD toolchain contract (verify-first; installs only what is missing).
   bash .devcontainer/install-bmad.sh ensure --workspace /workspace
-
-  install_project_deps
 }
 
 main "$@"

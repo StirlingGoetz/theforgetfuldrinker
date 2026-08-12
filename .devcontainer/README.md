@@ -32,8 +32,12 @@ the dated `20260713T000000Z` snapshot.
 
 VS Code installs both the Codex (`openai.chatgpt`) and Kilo Code
 (`kilocode.Kilo-Code`) extensions in the remote container, plus the Biome
-extension. The `dev.containers.copyGitConfigToContainer` setting is disabled:
-no host git configuration (including identity) is synced into the container.
+extension. Host git configuration (including identity) is kept out of the
+container by two layers: `dev.containers.copyGitConfigToContainer: false` in
+the **host** VS Code `settings.json` (the setting is host-evaluated — placing
+it in this file would be inert), and a post-create scrub of any inherited
+config, with `GIT_CONFIG_NOSYSTEM=true` in `containerEnv` making the
+image/system git scope inert.
 
 TypeScript, Turborepo, Expo, Drizzle, Biome, and test frameworks are not
 installed globally. They live in the repository's exact-version
@@ -48,15 +52,19 @@ tracked Node/Python version files, then:
 1. wires the per-project credential channel (loop manual §4.4a): the
    `fd-github-creds` named volume at `/home/node/.credentials` carries git's
    file-store credential helper (0600) and the `gh` config; any inherited
-   helper — including the VS Code/Git-Credential-Manager bridge — is removed,
-   and the global git identity is pinned to the GitHub `noreply` address;
+   helper — including the VS Code/Git-Credential-Manager bridge — is removed at
+   global and URL-scoped subsections (system scope best-effort; inert in new
+   images), credentialed `url.insteadOf` rewrites are scrubbed, and the global
+   git identity is pinned to the GitHub `noreply` address;
 2. sets repo-local `core.hooksPath=.githooks` (pre-commit secret+PII gate) and
    the `noreply` repo identity;
-3. ensures the BMAD toolchain (core, BMM, TEA, CIS + the pinned community
-   infra-devops module) via `.devcontainer/install-bmad.sh` — verify-first, so
-   a working materialization is never clobbered;
-4. installs the locked project dependency graph (`pnpm install
-   --frozen-lockfile --ignore-scripts`).
+3. installs the locked project dependency graph (`pnpm install
+   --frozen-lockfile --ignore-scripts`) — this must precede step 4, because the
+   repo-frozen BMAD installer lives inside `node_modules`;
+4. ensures the BMAD toolchain (core, BMM, TEA, CIS + the pinned community
+   infra-devops module) via `.devcontainer/install-bmad.sh` — verify-first at
+   content level (skill front matter, scoped manifest pin, vendored-digest
+   fidelity), so a working materialization is never clobbered.
 
 `containerEnv` sets `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` so adb
 attaches to the Windows host's emulator (host listener setup is a documented

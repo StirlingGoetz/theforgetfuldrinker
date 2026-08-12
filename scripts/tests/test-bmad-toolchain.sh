@@ -41,10 +41,12 @@ done
 MANIFEST="$REPO_ROOT/_bmad/_config/manifest.yaml"
 infra_block=""
 if [ -f "$MANIFEST" ]; then
+  # EC-8: exact "- name: infra" entry only ("infra-extra" must NOT match);
+  # block ends at the next module entry or the ides: section.
   infra_block="$(awk '
-    /- name: infra/ { in_infra = 1 }
-    in_infra && /^\nides:/ { in_infra = 0 }
-    /^ides:/ { in_infra = 0 }
+    /^[[:space:]]*- name:[[:space:]]*infra[[:space:]]*$/ { in_infra = 1; print; next }
+    in_infra && /^[[:space:]]*- name:/ { in_infra = 0 }
+    in_infra && /^ides:/ { in_infra = 0 }
     in_infra { print }
   ' "$MANIFEST")"
   printf '%s' "$infra_block" | grep -qF "b867f45" \
@@ -75,6 +77,20 @@ fi
 grep -qE '^(verify|main|ensure)\(\)|^usage\(\)|case ' "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no command structure (verify/ensure modes expected)")
 
+# BH-1 ordering: post-create must install project deps (node_modules carries the
+# repo-frozen bmad installer) BEFORE install-bmad.sh ensure, or fresh-clone
+# containers fail postCreateCommand.
+POST_CREATE="$REPO_ROOT/.devcontainer/post-create.sh"
+if [ -f "$POST_CREATE" ]; then
+  deps_line="$(grep -n '^  install_project_deps$' "$POST_CREATE" | tail -1 | cut -d: -f1)"
+  ensure_line="$(grep -n 'install-bmad.sh ensure' "$POST_CREATE" | tail -1 | cut -d: -f1)"
+  if [ -z "$deps_line" ] || [ -z "$ensure_line" ]; then
+    FAILURES+=("post-create.sh: cannot locate install_project_deps / install-bmad.sh ensure invocations (BH-1 ordering check)")
+  elif [ "$deps_line" -ge "$ensure_line" ]; then
+    FAILURES+=("post-create.sh runs install-bmad.sh ensure before pnpm install — fresh-clone containers cannot find the repo-frozen installer (BH-1)")
+  fi
+fi
+
 # --- Dynamic arms (scratch-safe — the live tree is never passed to ensure) ------
 if [ -f "$ENSURE" ]; then
   # verify on a workspace missing all assets → must fail naming missing assets
@@ -87,27 +103,65 @@ if [ -f "$ENSURE" ]; then
     printf '%s' "$out" | grep -qE "missing|MISSING" \
       || FAILURES+=("install-bmad.sh verify: failure output does not name missing assets: $(printf '%s' "$out" | head -2)")
   fi
-  # ensure on a scratch composite (live skills linked + repo manifest) must be a
-  # verify-first no-op: output confirms it, and nothing is written anywhere.
-  mkdir -p "$scratch/composite/_bmad/_config"
+
+  # BH-5: presence-without-content must NOT verify — emptied SKILL.md shells and
+  # an absent vendor digest are missing assets, not a toolchain.
+  mkdir -p "$scratch/empty/_bmad/_config" "$scratch/empty/skills"
+  for s in bmad-brainstorming bmad-create-story bmad-testarch-atdd bmad-cis-storytelling bmad-agent-devops; do
+    mkdir -p "$scratch/empty/skills/$s"
+    : > "$scratch/empty/skills/$s/SKILL.md"
+  done
+  cp "$MANIFEST" "$scratch/empty/_bmad/_config/manifest.yaml"
+  if out="$(BMAD_SKILLS_DIR="$scratch/empty/skills" bash "$ENSURE" verify --workspace "$scratch/empty" 2>&1)"; then
+    FAILURES+=("verify passed on emptied SKILL.md shells — content verification missing (BH-5)")
+  else
+    printf '%s' "$out" | grep -q "MISSING" \
+      || FAILURES+=("emptied-shell verify failure does not name MISSING assets: $(printf '%s' "$out" | head -2)")
+  fi
+
+  # Proof-reading note: building the composite copies only the 5 module-canonical
+  # skills; the digest of record is seeded exactly the way vendor_infra seeds it
+  # (same computation), emulating a verified vendored state without network.
+  mkdir -p "$scratch/composite/_bmad/_config" "$scratch/composite/skills"
   cp "$MANIFEST" "$scratch/composite/_bmad/_config/manifest.yaml"
-  ln -s "$SKILLS_DIR" "$scratch/composite/skills"
+  for s in bmad-brainstorming bmad-create-story bmad-testarch-atdd bmad-cis-storytelling bmad-agent-devops; do
+    cp -a "$SKILLS_DIR/$s" "$scratch/composite/skills/"
+  done
+  ( cd "$scratch/composite/skills/bmad-agent-devops" \
+      && find . -type f ! -name .vendor-sha256sums -print0 | sort -z | xargs -0 sha256sum ) \
+      > "$scratch/composite/skills/bmad-agent-devops/.vendor-sha256sums"
+
+  # ensure on the complete composite must be a verify-first no-op: output
+  # confirms it, and nothing is written anywhere.
   before_manifest="$(sha256sum "$scratch/composite/_bmad/_config/manifest.yaml" | cut -d' ' -f1)"
-  before_skills="$(find -L "$SKILLS_DIR" -type f -newermt '5 seconds ago' | head -1)"
+  snap_before="$(cd "$scratch/composite" && find . -type f -exec sha256sum {} + | sha256sum | cut -d' ' -f1)"
   if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" ensure --workspace "$scratch/composite" 2>&1)"; then
     printf '%s' "$out" | grep -qiE "no-op|present|verify" \
       || FAILURES+=("install-bmad.sh ensure (complete scratch composite): output does not confirm verify-first path: $(printf '%s' "$out" | head -2)")
     after_manifest="$(sha256sum "$scratch/composite/_bmad/_config/manifest.yaml" | cut -d' ' -f1)"
-    after_skills="$(find -L "$SKILLS_DIR" -type f -newermt '5 seconds ago' | head -1)"
     [ "$before_manifest" = "$after_manifest" ] \
       || FAILURES+=("install-bmad.sh ensure modified the scratch manifest (verify-first violated)")
-    [ -z "$after_skills" ] || [ "$before_skills" = "$after_skills" ] \
-      || FAILURES+=("install-bmad.sh ensure modified the skills materialization (verify-first violated): $after_skills")
+    snap_after="$(cd "$scratch/composite" && find . -type f -exec sha256sum {} + | sha256sum | cut -d' ' -f1)"
+    [ "$snap_before" = "$snap_after" ] \
+      || FAILURES+=("install-bmad.sh ensure modified the composite workspace (verify-first violated)")
     [ ! -d "$scratch/composite/_bmad-backup" ] \
       || FAILURES+=("install-bmad.sh ensure took a backup on a passing verify (should be no-op)")
   else
     FAILURES+=("install-bmad.sh ensure on complete scratch composite must be a no-op green, got: $(printf '%s' "$out" | head -3)")
   fi
+
+  # BH-5/AA-2 fidelity: tamper with one vendored file → verify must fail and
+  # name the digest drift (the no-op green above plus this arm bracket the
+  # fidelity contract).
+  victim="$(cd "$scratch/composite/skills/bmad-agent-devops" && find . -type f ! -name .vendor-sha256sums | head -1)"
+  printf 'tampered\n' >> "$scratch/composite/skills/bmad-agent-devops/${victim#./}"
+  if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" 2>&1)"; then
+    FAILURES+=("verify passed after vendored-content tamper — digest fidelity missing (BH-5/AA-2)")
+  else
+    printf '%s' "$out" | grep -qi "fidelity\|digest" \
+      || FAILURES+=("tamper verify failure does not name digest drift: $(printf '%s' "$out" | head -2)")
+  fi
+
   rm -rf "$scratch"
   trap - EXIT
 fi

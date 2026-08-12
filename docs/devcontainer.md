@@ -4,7 +4,7 @@
 
 ## 1. Toolchain pins (single source assertion)
 
-Every environment tool is pinned to an exact version, installed from an explicit build context, verified at image build (`test`-style `RUN` assertions) and again at container creation (`post-create.sh`). The contract test (`scripts/tests/test-devcontainer-contract.sh`) asserts each value below appears in `devcontainer.json` **and** the `Dockerfile` **and** this table — pin changes require updating all three plus a rebuild (image changes are never live-edited).
+Every environment tool is pinned to an exact version, installed from an explicit build context, verified at image build (`test`-style `RUN` assertions) and again at container creation (`post-create.sh`). The contract test (`scripts/tests/test-devcontainer-contract.sh`) asserts each build arg below has parsed-value equality across `devcontainer.json` **and** the `Dockerfile` ARG set (plus a runtime `EXPECTED_*` in `post-create.sh` for runtime-checked tools) **and** appears in this table — pin changes require updating all three plus a rebuild (image changes are never live-edited). Two entries are runtime-pinned instead of build-arg-pinned: the BMAD Method installer (repo lockfile) and the infra-devops tarball (fetched and sha256-verified at container runtime by `install-bmad.sh`; a Dockerfile ARG for a runtime artifact would be a dead pin — the script constant and this table are the two records).
 
 | Tool | Pin | Verified by |
 |---|---|---|
@@ -21,7 +21,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | Kilo Code CLI | 7.4.15 | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
 | BMAD Method installer | 6.10.0 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
-| BMAD infra-devops module (MIT) | commit b867f450cb66ec758a9926211577610cc35e85b6 (tarball sha256 dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede) | `install-bmad.sh` verify |
+| BMAD infra-devops module (MIT) | commit b867f450cb66ec758a9926211577610cc35e85b6 (tarball sha256 dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede) | `install-bmad.sh` verify (content digest of record `.vendor-sha256sums`; drift re-vendors from the pinned tarball) |
 
 Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizzle 0.45.2 pins, etc.) are **not** image tools — they live in the repo lockfile (`docs/monorepo.md` pins table), installed frozen at post-create with lifecycle scripts disabled.
 
@@ -31,7 +31,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 | Tool | Channel | Where the secret lives | Notes |
 |---|---|---|---|
-| git (HTTPS to github.com) | Named Docker volume `fd-github-creds` → `/home/node/.credentials/`; `credential.helper = store --file /home/node/.credentials/git-credentials` (0600) | `git-credentials` file on the volume — a fine-grained PAT scoped to `StirlingGoetz/theforgetfuldrinker` **only** | Post-create removes any inherited helper (including the VS Code bridge) and installs this one. VS Code setting `dev.containers.copyGitConfigToContainer: false` stops host gitconfig sync; global identity additionally pinned to the `users.noreply.github.com` address. |
+| git (HTTPS to github.com) | Named Docker volume `fd-github-creds` → `/home/node/.credentials/`; `credential.helper = store --file /home/node/.credentials/git-credentials` (0600) | `git-credentials` file on the volume — a fine-grained PAT scoped to `StirlingGoetz/theforgetfuldrinker` **only** | Post-create removes any inherited helper (including the VS Code bridge) at global **and** URL-scoped subsections, scrubs credentialed `url.insteadOf` rewrites, and best-effort removes the system-scope bridge (new images ignore the system scope entirely via `containerEnv` `GIT_CONFIG_NOSYSTEM=true`), then installs this helper. Host-side VS Code setting `dev.containers.copyGitConfigToContainer: false` stops the host gitconfig being copied in — it is a **host client** setting and must live in the host's VS Code `settings.json` (see step 0 below); post-create's scrub is the in-container backstop either way. Global identity additionally pinned to the `users.noreply.github.com` address. |
 | `gh` CLI (API) | `GH_CONFIG_DIR=/home/node/.credentials/gh` (same volume, `containerEnv`) | `hosts.yml` on the volume (same repo-scoped fine-grained token) | Never `GH_TOKEN` env; never in-repo. |
 | EAS (Expo) | `EXPO_TOKEN` env injection only (`remoteEnv`/`containerEnv ${localEnv:EXPO_TOKEN}` when needed, 1.4 owns CI usage) | Host environment at session start | Transient by design; never written to a file. |
 | Codex / Kilo CLI | Their own named volumes (`015-codex-home`, `forgetfuldrinker-kilo-config`) | Tool-owned auth blobs on those volumes | Treated as credential-bearing data: never copy, commit, or share. |
@@ -40,6 +40,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 **Founder host actions (§4.4a) — verbatim:**
 
+0. In the **host** VS Code `settings.json`, set `"dev.containers.copyGitConfigToContainer": false`. The setting is evaluated by the Dev Containers extension on the host before container creation — placing it inside `devcontainer.json` customizations is inert (BH-7). Post-create scrubs any leaked config regardless, so this is belt-and-braces.
 1. Create a fine-grained GitHub PAT scoped to `StirlingGoetz/theforgetfuldrinker` only (contents: read/write; metadata: read; pull requests: read/write — minimum needed for story PRs).
 2. Write it into the volume file: `docker run --rm -v fd-github-creds:/creds alpine sh -c 'umask 077 && printf "https://StirlingGoetz:<TOKEN>@github.com\n" > /creds/git-credentials && chmod 600 /creds/git-credentials'` — or, from inside a running container with the volume mounted, `umask 077 && printf ...` into `/home/node/.credentials/git-credentials`.
 3. `gh auth login` once inside the container with the same token (`GH_CONFIG_DIR` is already on the volume).
@@ -50,9 +51,10 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 - **Pins:** `_bmad/_config/manifest.yaml` records every module's source SHA; the infra entry carries `matthew-on-git/bmad-module-infrastructure-devops` @ `b867f45` (full `b867f450cb66ec758a9926211577610cc35e85b6`, tarball sha256 in §1).
 - **Vendored-only:** the infra module is consumed as markdown/Python assets copied from the pinned, sha256-verified tarball — **never** `npm install` inside the module repo (its `package.json`/`package-lock.json` are module-development tooling and are not consumed).
-- **Backup-before-(re)install:** `install-bmad.sh ensure` copies `_bmad/` to `_bmad-backup/<utc-timestamp>/` (gitignored) before any module (re)install.
+- **Backup-before-(re)install:** `install-bmad.sh ensure` copies `_bmad/` to `_bmad-backup/<utc-timestamp>-<pid>/` (gitignored) before any module (re)install — and only then (a verify-passing run takes no backup; an installer-missing abort takes none either).
 - **Re-audit on update:** any module update (especially the community infra module) requires a content re-audit of the new commit before pinning it ( diff review on top of the vendored files), recorded in the story/PR that adopts it.
-- **Verify-first:** re-running post-create never clobbers a working materialization — `install-bmad.sh ensure` no-ops when `verify` passes (proven in-session against the live materialization and a scratch workspace by `test-bmad-toolchain.sh`).
+- **Verify-first:** re-running post-create never clobbers a working materialization — `install-bmad.sh ensure` no-ops when `verify` passes (proven in-session against a scratch composite mirroring the live materialization by `test-bmad-toolchain.sh`). Verification is content-level: SKILL.md non-emptiness + front matter, the manifest pin scoped to the exact `- name: infra` entry, and the vendored infra tree checked against its `.vendor-sha256sums` digest of record — drift/tamper re-vendors from the pinned tarball without touching module installs.
+- **Runtime pin source:** the infra tarball sha256 lives in `install-bmad.sh` (`INFRA_TARBALL_SHA256`) and this table only — there is deliberately no Dockerfile ARG for a runtime-fetched artifact.
 
 ## 4. Rebuild & acceptance procedure (host-side, verbatim)
 
@@ -62,6 +64,10 @@ The running container cannot rebuild itself (no Docker socket). Rebuild is a hos
 1. VS Code: Dev Containers: Rebuild Container (or `devcontainer up --remove-existing-container` from the host CLI).
 2. Post-create completes green (pinned toolchain asserts + credential channel wiring + BMAD verify + frozen `pnpm install`).
 3. In-container no-secret sweep:            bash scripts/gates/check-no-secrets.sh /workspace   → clean
+                                            (scans the git-publishable worktree corpus AND full git
+                                            history, plus env names/token-shaped values, plus local/
+                                            global/system git-config scopes; symlinks are never
+                                            dereferenced; subdirectory targets are refused)
 4. Image-layer audit (host):                docker history --no-trunc <image> | grep -iE 'token|secret|ghp_|expo'  → no matches
                                             and filesystem sweep of the image: no /home/node/.credentials content in image layers (the volume masks the dir — image dir must be empty/0700).
 5. Pre-commit hook re-proof:                attempt a commit with a planted test secret → hook rejects, names the finding.
@@ -96,10 +102,10 @@ If `host.docker.internal` ever stops resolving from the container (host networki
 
 - Volumes `forgetfuldrinker-gh-config` (`/home/node/.config/gh`) and `forgetfuldrinker-git-credentials` (`/home/node/.git-credentials.d` + `~/.git-credentials` symlink) — both empty in practice (`gh` was never authenticated; the credentials file was a 0600 placeholder). Superseded by `fd-github-creds`. Volume cleanup on the host is optional (`docker volume rm forgetfuldrinker-gh-config forgetfuldrinker-git-credentials`).
 - Forwarded ports 3000 (TanStack), 3210 (Convex), 5173 (Vite) — TravelSync-era leftovers; the project is `apps/mobile`-only (Expo). 8081 (Expo Metro) remains.
-- Global git identity via host gitconfig sync — replaced by the pinned `noreply` identity (post-create enforces; copy-to-container disabled).
+- Global git identity via host gitconfig sync — replaced by the pinned `noreply` identity (post-create enforces; sync is disabled host-side via `dev.containers.copyGitConfigToContainer: false` in the host VS Code settings, §2 step 0, and `containerEnv` `GIT_CONFIG_NOSYSTEM=true` makes the image/system scope inert).
 
 ## 7. New-clone / fresh-container behavior
 
 1. Clone → open in VS Code → *Reopen in Container*.
-2. Build installs every pinned tool (§1); post-create verifies them, wires the §4.4a credential channel, pins the noreply identity, sets `core.hooksPath=.githooks`, ensures the BMAD toolchain (`install-bmad.sh` verify-first), and installs the frozen dependency graph.
+2. Build installs every pinned tool (§1); post-create verifies them, wires the §4.4a credential channel, pins the noreply identity, sets `core.hooksPath=.githooks`, installs the frozen dependency graph, then ensures the BMAD toolchain (`install-bmad.sh` verify-first — the repo-frozen installer lives in `node_modules`, so dependencies land first).
 3. Place the repo-scoped token per §2 founder steps; `git`/`gh` work immediately; nothing sensitive ever touches the image or repo.

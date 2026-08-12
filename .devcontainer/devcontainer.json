@@ -25,8 +25,7 @@
       "GH_AMD64_SHA256": "83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60",
       "GH_ARM64_SHA256": "06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909",
       "PLATFORM_TOOLS_VERSION": "37.0.1",
-      "PLATFORM_TOOLS_SHA256": "d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1",
-      "INFRA_MODULE_SHA256": "dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede"
+      "PLATFORM_TOOLS_SHA256": "d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1"
     }
   },
   "workspaceFolder": "/workspace",
@@ -54,6 +53,7 @@
     "CODEX_HOME": "/home/node/.codex",
     "CODEX_SQLITE_HOME": "/home/node/.codex",
     "GH_CONFIG_DIR": "/home/node/.credentials/gh",
+    "GIT_CONFIG_NOSYSTEM": "true",
     "ADB_SERVER_SOCKET": "tcp:host.docker.internal:5037",
     "COREPACK_DEFAULT_TO_LATEST": "0",
     "COREPACK_ENABLE_AUTO_PIN": "0",
@@ -89,7 +89,6 @@
         "ms-playwright.playwright"
       ],
       "settings": {
-        "dev.containers.copyGitConfigToContainer": false,
         "files.eol": "\n",
         "terminal.integrated.defaultProfile.linux": "bash",
         "typescript.tsdk": "node_modules/typescript/lib",

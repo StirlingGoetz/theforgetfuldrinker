@@ -18,18 +18,24 @@ POST="$REPO_ROOT/.devcontainer/post-create.sh"
 # --- Static arms: devcontainer.json wiring -------------------------------------
 [ -f "$JSON" ] || { FAILURES+=("missing .devcontainer/devcontainer.json"); summarize "$TEST_NAME"; }
 shape="$(node -e '
-  const dc = require(process.argv[1]);
+  const fs = require("fs");
+  let s = fs.readFileSync(process.argv[1], "utf8").replace(/^﻿/, "");
+  s = s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/([^:"'"'"'])\/\/[^\n"]*/g, "$1").replace(/,(\s*[}\]])/g, "$1");
+  const dc = JSON.parse(s);
   const mounts = (dc.mounts ?? []).join(" ");
   const env = dc.containerEnv ?? {};
   process.stdout.write([
     "fdvol=" + mounts.includes("fd-github-creds") + ":" + mounts.includes("/home/node/.credentials"),
     "ghcfg=" + (env.GH_CONFIG_DIR ?? ""),
+    "gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""),
   ].join("\n"));
 ' "$JSON")"
 printf '%s\n' "$shape" | grep -qx 'fdvol=true:true' \
   || FAILURES+=("devcontainer.json: named volume fd-github-creds -> /home/node/.credentials missing")
 printf '%s\n' "$shape" | grep -qx 'ghcfg=/home/node/.credentials/gh' \
   || FAILURES+=("devcontainer.json: GH_CONFIG_DIR must resolve to the fd-github-creds volume")
+printf '%s\n' "$shape" | grep -qx 'gitnosys=true' \
+  || FAILURES+=("devcontainer.json: containerEnv GIT_CONFIG_NOSYSTEM must be true (system-scope smuggling guard, EC-2)")
 
 # --- Static arms: post-create carries the channel setup ------------------------
 [ -f "$POST" ] || { FAILURES+=("missing .devcontainer/post-create.sh"); summarize "$TEST_NAME"; }
@@ -50,6 +56,10 @@ cat > "$GITCFG" <<'SEED'
 	name = StirlingGoetz
 [credential]
 	helper = !f() { /home/node/.vscode-server/bin/deadbeef/node /tmp/vscode-remote-containers-deadbeef.js git-credential-helper $*; }; f
+[credential "https://github.com"]
+	helper = !f() { /home/node/.vscode-server/bin/deadbeef/node /tmp/vscode-remote-containers-deadbeef.js git-credential-helper $*; }; f
+[url "https://oauth2:0123456789abcdef0123456789abcdef01234567@github.com/"]
+	insteadOf = https://github.com/
 SEED
 
 GIT_CONFIG_GLOBAL="$GITCFG" FD_CREDENTIALS_DIR="$CREDS" \
@@ -64,10 +74,18 @@ if [ "${#FAILURES[@]}" -eq 0 ]; then
   # file-store helper set on the volume path
   grep -qF "store --file /home/node/.credentials/git-credentials" "$GITCFG" \
     || FAILURES+=("file-store helper (store --file /home/node/.credentials/git-credentials) not set after setup")
-  # exactly one helper line
+  # exactly one helper line (global and URL-scoped alike — EC-2 scrub)
   helpers="$(grep -cE '^\s*helper\s*=' "$GITCFG")"
   [ "$helpers" -eq 1 ] \
     || FAILURES+=("expected exactly 1 credential.helper after setup, found $helpers")
+  # URL-scoped helper keys removed (EC-2; an emptied section header may remain,
+  # which is inert — the single-helper count above is the authoritative check)
+  if git config --file "$GITCFG" --get-regexp '^credential\..*\.helper$' 2>/dev/null | grep -qF "vscode-remote-containers"; then
+    FAILURES+=("URL-scoped bridge helper survived setup (EC-2)")
+  fi
+  # credentialed url.insteadOf rewrite scrubbed (BH-7)
+  ! grep -qE '^\s*(push)?[iI]nstead[oO]f\s*=' "$GITCFG" \
+    || FAILURES+=("url.insteadOf rewrite survived setup (credentialed-rewrite evasion, BH-7)")
   # credentials dir + file modes
   mode_dir="$(stat -c '%a' "$CREDS")"
   [ "$mode_dir" = "700" ] \

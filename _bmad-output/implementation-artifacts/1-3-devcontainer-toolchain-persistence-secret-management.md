@@ -4,7 +4,7 @@ baseline_commit: f692fcf
 
 # Story 1.3: Devcontainer Toolchain Persistence & Secret Management
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -42,30 +42,30 @@ so that every agent and developer gets an identical, rebuild-safe environment an
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-3.md`
-- [ ] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable)
-  - [ ] `scripts/tests/test-devcontainer-contract.sh` (AC1, AC4) — pins/assets contract
-  - [ ] `scripts/tests/test-bmad-toolchain.sh` (AC1, AC2) — BMAD modules functional, infra pin `b867f45`, vendored-only + `backup-then-install` + re-audit records
-  - [ ] `scripts/tests/test-credential-channel.sh` (AC2) — §4.4a channel static + scratch-config live assertions (never mutates the live global gitconfig)
-  - [ ] `scripts/tests/test-no-secret-sweep.sh` (AC3) — sweep script exists, passes on repo, fails loudly on planted fixtures
-  - [ ] `scripts/tests/test-adb-connectivity.sh` (AC5) — config assertions + HOST-ASSISTED live `adb devices` arm that fails with the named missing host precondition instead of skipping green
-  - [ ] Update `scripts/tests/test-git-auth-bridge.sh` (Story 1.1 regression, superseded semantics per §4.4a amendment — recorded rationale)
-- [ ] Task 3: `.devcontainer/` rewrite (AC1, AC2, AC4, AC5)
-  - [ ] `Dockerfile`: add pinned Android platform-tools (adb client only, exact version + sha256, arch handling); remove legacy `forgetfuldrinker-git-credentials`/`~/.git-credentials` symlink scaffolding; add `/home/node/.credentials` dirs; keep every existing pin/assert intact
-  - [ ] `devcontainer.json`: add `fd-github-creds` → `/home/node/.credentials` volume; `containerEnv.GH_CONFIG_DIR=/home/node/.credentials/gh`; `containerEnv.ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`; remove stale ports (3000/3210/5173 — TravelSync-era), keep 8081 (Expo Metro); chown the new volume dir
-  - [ ] `post-create.sh`: idempotent credential-channel setup (create `~/.credentials/{,gh}` 0700, `git-credentials` 0600; unset the VS Code bridge helper from the *effective* global gitconfig; set `credential.helper = store --file ~/.credentials/git-credentials`); adb assertion; BMAD contract verification hook; all steps idempotent and safe to re-run
-  - [ ] `.devcontainer/install-bmad.sh` (new): idempotent BMAD toolchain ensure — verify `.agents/skills/bmad-*` assets (Kilo materialization) + `_bmad` module configs; if missing, install from the repo-frozen `bmad-method@6.10.0` installer; back up `_bmad/` before any infra-module (re)install; vendor the infra module at pinned `b867f45` (markdown/Python only — never `npm install` inside the module repo)
-  - [ ] `.devcontainer/README.md`: purge TravelSync-era stale content (TanStack/Convex ports, Codex-centric gh path claim, "no Android SDK" line), document new startup behavior + credential channel + adb + contract test
-- [ ] Task 4: No-secret sweep gate (AC3)
-  - [ ] `scripts/gates/check-no-secrets.sh`: scans repo tracked files (gitleaks-driven + PII rules reuse), env vars for token-shaped values, git configs (local+global) for embedded credentials — flags anything token-like outside designated channels; fails on planted fixtures, passes on clean repo; `--root`/fixture-parameterized like the 1.2 gates
-- [ ] Task 5: Docs records (AC1, AC2, AC4, AC5)
-  - [ ] `docs/devcontainer.md` (new): toolchain pins table; per-tool secret-storage table (git/gh/EAS/Codex-Kilo volumes); BMAD module pins table incl. infra `b867f45` + re-audit-on-update + backup-before-install + vendored-only rules; rebuild procedure (host-side verbatim: rebuild command, `docker history` image sweep, sweep-script run, planted-secret hook re-prove); adb-over-TCP host manual steps verbatim + host-gateway fallback note
-  - [ ] `docs/repo-setup.md` §1: mark the GCM bridge **superseded** for this project by the §4.4a channel (dated), point to `docs/devcontainer.md`; keep verbatim record of the retired mechanism
+- [x] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-3.md`
+- [x] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable)
+  - [x] `scripts/tests/test-devcontainer-contract.sh` (AC1, AC4) — pins/assets contract
+  - [x] `scripts/tests/test-bmad-toolchain.sh` (AC1, AC2) — BMAD modules functional, infra pin `b867f45`, vendored-only + `backup-then-install` + re-audit records
+  - [x] `scripts/tests/test-credential-channel.sh` (AC2) — §4.4a channel static + scratch-config live assertions (never mutates the live global gitconfig)
+  - [x] `scripts/tests/test-no-secret-sweep.sh` (AC3) — sweep script exists, passes on repo, fails loudly on planted fixtures
+  - [x] `scripts/tests/test-adb-connectivity.sh` (AC5) — config assertions + HOST-ASSISTED live `adb devices` arm that fails with the named missing host precondition instead of skipping green
+  - [x] Update `scripts/tests/test-git-auth-bridge.sh` (Story 1.1 regression, superseded semantics per §4.4a amendment — recorded rationale)
+- [x] Task 3: `.devcontainer/` rewrite (AC1, AC2, AC4, AC5)
+  - [x] `Dockerfile`: add pinned Android platform-tools (adb client only, exact version + sha256, arch handling); remove legacy `forgetfuldrinker-git-credentials`/`~/.git-credentials` symlink scaffolding; add `/home/node/.credentials` dirs; keep every existing pin/assert intact
+  - [x] `devcontainer.json`: add `fd-github-creds` → `/home/node/.credentials` volume; `containerEnv.GH_CONFIG_DIR=/home/node/.credentials/gh`; `containerEnv.ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`; remove stale ports (3000/3210/5173 — TravelSync-era), keep 8081 (Expo Metro); chown the new volume dir
+  - [x] `post-create.sh`: idempotent credential-channel setup (create `~/.credentials/{,gh}` 0700, `git-credentials` 0600; unset the VS Code bridge helper from the *effective* global gitconfig; set `credential.helper = store --file ~/.credentials/git-credentials`); adb assertion; BMAD contract verification hook; all steps idempotent and safe to re-run
+  - [x] `.devcontainer/install-bmad.sh` (new): idempotent BMAD toolchain ensure — verify `.agents/skills/bmad-*` assets (Kilo materialization) + `_bmad` module configs; if missing, install from the repo-frozen `bmad-method@6.10.0` installer; back up `_bmad/` before any infra-module (re)install; vendor the infra module at pinned `b867f45` (markdown/Python only — never `npm install` inside the module repo)
+  - [x] `.devcontainer/README.md`: purge TravelSync-era stale content (TanStack/Convex ports, Codex-centric gh path claim, "no Android SDK" line), document new startup behavior + credential channel + adb + contract test
+- [x] Task 4: No-secret sweep gate (AC3)
+  - [x] `scripts/gates/check-no-secrets.sh`: scans repo tracked files (gitleaks-driven + PII rules reuse), env vars for token-shaped values, git configs (local+global) for embedded credentials — flags anything token-like outside designated channels; fails on planted fixtures, passes on clean repo; `--root`/fixture-parameterized like the 1.2 gates
+- [x] Task 5: Docs records (AC1, AC2, AC4, AC5)
+  - [x] `docs/devcontainer.md` (new): toolchain pins table; per-tool secret-storage table (git/gh/EAS/Codex-Kilo volumes); BMAD module pins table incl. infra `b867f45` + re-audit-on-update + backup-before-install + vendored-only rules; rebuild procedure (host-side verbatim: rebuild command, `docker history` image sweep, sweep-script run, planted-secret hook re-prove); adb-over-TCP host manual steps verbatim + host-gateway fallback note
+  - [x] `docs/repo-setup.md` §1: mark the GCM bridge **superseded** for this project by the §4.4a channel (dated), point to `docs/devcontainer.md`; keep verbatim record of the retired mechanism
 - [ ] Task 6: Founder host-side assistance — adb listener on Windows host (AC5) + §4.4a host actions (token on volume, WCM cleanup, GCM OAuth revocation). Author the verbatim step lists; request execution; record outcomes (executed / deferred-with-named-owner).
 - [ ] Task 7: Loop steps 6–10
-  - [ ] Test hardening + test-quality review (step 6)
-  - [ ] Adversarial code review (step 7 — Blind Hunter / Edge Case Hunter / Acceptance Auditor)
-  - [ ] Zero-tolerance remediation (step 8)
+  - [x] Test hardening + test-quality review (step 6)
+  - [x] Adversarial code review (step 7 — Blind Hunter / Edge Case Hunter / Acceptance Auditor)
+  - [x] Zero-tolerance remediation (step 8)
   - [ ] Traceability matrix + quality-gate decision (step 9)
   - [ ] Terminal lint/typecheck/format bead + `scripts/check-all.sh` + story completion + sprint-status + per-story PR merged per §3 integration (step 10)
 
@@ -154,12 +154,24 @@ synthetic/hf:moonshotai/Kimi-K3
 
 ### Debug Log References
 
+- Session runs INSIDE the live devcontainer (no docker CLI); every host-side step is delegated verbatim via `docs/devcontainer.md` §2/§4/§5 and recorded below.
+- Live credential-state transition during step 8 (2026-08-12): legacy VS Code GCM bridge helper removed from the in-session global gitconfig (it was already dead — `git ls-remote` failed closed); canonical §4.4a store helper `store --file /home/node/.credentials/git-credentials` installed. Bridge is absent from system scope (`/etc/gitconfig` not present at check time).
+
 ### Completion Notes List
 
+Interim notes through loop step 8 (final close at step 10):
+
+1. **adb live arm GREEN in-session 2026-08-12** (also observed independently by the Acceptance Auditor): `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 adb devices` → `emulator-5554	device`; adb 37.0.1 matches the pin. Caveat (AA-5): the running container predates the rebuilt image — the post-rebuild `containerEnv` wiring is asserted by the contract test, and the pre-final green is a faithful proxy recorded here, not a rebuild substitute. The arm now probes the contract socket unconditionally, overriding any ambient `ADB_SERVER_SOCKET` (EC-7).
+2. **Git auth (AC1) interim state is intentional:** State A wiring is present and the test fails with the named reason "volume token not placed" until the founder executes `docs/devcontainer.md` §2 step 2; the test fails closed and is part of `scripts/check-all.sh`, so story closure requires the founder step + State A green (AA-5).
+3. **Step-7 adversarial review findings (AA-1..5, BH-1..12, EC-1..12) remediated with zero deferrals except the two host-delegated items** (AA-4 accepted-honest with mechanical sunset added; AA-5 host rebuild acceptance — tracked, gates story closure). Structural remediations: sweep now covers git history (`gitleaks git`), all three git-config credential channels (helper-carried secrets, `extraHeader`, credentialed `insteadOf`), system-scope config, env value shapes + git-config-injecting env names; refuses subdirectory-of-repo targets; never dereferences tracked symlinks; corpus incompleteness is an operational error. Post-create scrubs scoped/system helpers + credentialed rewrites and orders `pnpm install` before the BMAD ensure; `install-bmad.sh` verifies content (front matter, scoped manifest pin, vendored digest of record) with minimal-surface repair; dead `INFRA_MODULE_SHA256` build arg removed (runtime pin single-sourced in the script + docs); `GIT_CONFIG_NOSYSTEM=true` added to `containerEnv`; `copyGitConfigToContainer` documented as host-side-only. `epics.md` Story 1.3 statement/AC1 amended for §4.4a (AA-3).
+
 ### File List
+
+Updated at step-10 close.
 
 ## Change Log
 
 | Date | Change |
 |---|---|
 | 2026-08-11 | Story spec created (loop §3 step 2) on `agent/E1-S3` worktree at baseline `f692fcf`; exhaustive context analysis: epics Story 1.3, loop manual §3/§4/§4.4a/§5-S3, spine Stack/Devcontainer/Repo-security rows, addendum §A, repo-setup.md verbatim bridge record, 1.1/1.2 story precedents, live devcontainer state (running container, bridge helper active, no adb, manifest infra SHA absent). |
+| 2026-08-12 | Loop steps 3–8 executed: test design (`856581d`) → ATDD red scaffolds (`bcf40c7`) → red record (`cafbd2e`) → implementation (`58ae8bd`) → test hardening + quality review PASS (`a60ef75`) → adversarial review artifacts (`0a4ee03`) → zero-tolerance remediation (this session): 29 review findings fixed and regression-armed; story file status/checkboxes synchronized (AA-1); in-session helper flipped to the §4.4a store channel (bridge removed). |

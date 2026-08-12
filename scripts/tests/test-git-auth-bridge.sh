@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 # Regression gate — Story 1.1 AC1, superseded 2026-08-11 by loop manual §4.4a
 # (per-project named-volume credential channel; the VS Code GCM bridge no longer
-# serves this project's write path). Dual-state during the transition window:
-#   State A (rebuilt container): credential.helper is the file-store on the
-#     fd-github-creds volume; auth succeeds through it.
-#   State B (pre-rebuild session): the legacy bridge helper still serves auth
-#     until the founder rebuilds + places the volume token (verbatim steps in
-#     docs/devcontainer.md). Accepted ONLY as the in-session transition state.
-# Any third state (no helper, stacked helpers, unknown helper) FAILS.
+# serves this project's write path).
+#
+# Helpers are enumerated across ALL config scopes (local/global/system; EC-3 —
+# the VS Code bridge lives at system scope in the current image) and URL-scoped
+# subsections ([credential "<url>"]).
+#
+#   State A (target): the ONLY effective helper is the §4.4a file-store on the
+#     fd-github-creds volume; auth succeeds through it. This is the only
+#     unconditioned pass.
+#   State B (transition): the legacy bridge is the only helper. Accepted ONLY
+#     pre-rebuild (GH_CONFIG_DIR unset) AND with explicit transition acceptance
+#     (FD_GIT_AUTH_TRANSITION_OK=1) — B is a sunset path, never a default green
+#     (BH-4/AA-4).
+#   Bridge + store stacked, bridge in a post-rebuild container (GH_CONFIG_DIR
+#     set), unknown helpers, or no helper at all: FAIL.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,22 +32,43 @@ if printenv | grep -qE "^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)="; then
   fail "a GitHub token is present as an environment variable inside the container"
 fi
 
-helpers="$(git config --global --get-all credential.helper 2>/dev/null || true)"
-helper_count="$(printf '%s\n' "$helpers" | grep -cE '\S' || true)"
-[ "$helper_count" -le 1 ] || fail "stacked credential helpers ($helper_count) — ambiguous auth channel"
+STORE_HELPER_VALUE="store --file /home/node/.credentials/git-credentials"
 
-STORE_HELPER="store --file /home/node/.credentials/git-credentials"
+# All scopes + URL-scoped helpers. Output shape: "<scope>\t<key> <value>".
+raw_helpers="$(git config --show-scope --get-regexp '^credential\..*\.helper$|^credential\.helper$' 2>/dev/null || true)"
+[ -z "$raw_helpers" ] && fail "no credential.helper configured in any scope — fail closed (repo-setup.md §1 fallback rule)"
+
+helpers=""
+while IFS= read -r line; do
+  kv="${line#*$'\t'}"        # strip scope
+  val="${kv#* }"             # strip key ("<section>.helper <value>")
+  [ -n "$val" ] || continue  # helper = "" is a reset entry, inert
+  helpers+="$val"$'\n'
+done <<< "$raw_helpers"
+helpers="${helpers%$'\n'}"
+[ -n "$helpers" ] || fail "no effective credential.helper (only reset entries) in any scope — fail closed"
+
+helper_count="$(printf '%s\n' "$helpers" | grep -cE '\S' || true)"
+is_store() { [ "$1" = "$STORE_HELPER_VALUE" ]; }
+
 state=""
-if printf '%s' "$helpers" | grep -qF "$STORE_HELPER"; then
+if [ "$helper_count" -eq 1 ] && is_store "$(printf '%s\n' "$helpers" | head -1)"; then
   state="A"
   [ -s /home/node/.credentials/git-credentials ] \
-    || fail "State A wiring present but /home/node/.credentials/git-credentials is empty (volume token not placed)"
-elif printf '%s' "$helpers" | grep -qF "vscode-remote-containers"; then
+    || fail "State A wiring present but /home/node/.credentials/git-credentials is empty (volume token not placed — founder step, docs/devcontainer.md §2)"
+elif [ "$helper_count" -eq 1 ] && printf '%s' "$helpers" | grep -qF "vscode-remote-containers"; then
+  # Legacy transition state — sunset-guarded (BH-4/AA-4).
+  if [ -n "${GH_CONFIG_DIR:-}" ]; then
+    fail "legacy VS Code bridge helper present in a post-rebuild container (GH_CONFIG_DIR is set) — the bridge is sunset by §4.4a; post-create must have removed it"
+  fi
+  if [ "${FD_GIT_AUTH_TRANSITION_OK:-0}" != "1" ]; then
+    fail "state B (legacy bridge only) requires explicit transition acceptance: set FD_GIT_AUTH_TRANSITION_OK=1, or rebuild + place the volume token for state A (docs/devcontainer.md §2/§4)"
+  fi
   state="B"
-elif printf '%s' "$helpers" | grep -qE '\S'; then
-  fail "unknown credential.helper '$helpers' — neither the 4.4a file-store channel nor the legacy transition bridge"
+  echo "WARN [$TEST_NAME]: transition state B accepted via FD_GIT_AUTH_TRANSITION_OK=1 — schedule rebuild+token placement; B is removed soon"
 else
-  fail "no credential.helper configured — fail closed (repo-setup.md §1 fallback rule)"
+  enumerated="$(printf '%s\n' "$raw_helpers" | sed 's/ /…/' | tr '\n' '; ')"
+  fail "ambiguous or unknown credential channel across scopes ($helper_count effective helper(s): ${enumerated}) — neither the single 4.4a file-store channel nor the legacy transition bridge"
 fi
 
 # Non-interactive auth through the active channel

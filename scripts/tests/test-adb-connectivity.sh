@@ -19,8 +19,12 @@ SOCKET="tcp:host.docker.internal:5037"
 if ! command -v adb >/dev/null 2>&1; then
   FAILURES+=("adb client not installed (pinned platform-tools expected in image)")
 else
-  pin="$(node -e 'const dc=require(process.argv[1]); process.stdout.write(dc.build?.args?.PLATFORM_TOOLS_VERSION ?? "");' \
-    "$REPO_ROOT/.devcontainer/devcontainer.json" 2>/dev/null)"
+  pin="$(node -e '
+    const fs = require("fs");
+    let s = fs.readFileSync(process.argv[1], "utf8").replace(/^﻿/, "");
+    s = s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/([^:"'"'"'])\/\/[^\n"]*/g, "$1").replace(/,(\s*[}\]])/g, "$1");
+    process.stdout.write(JSON.parse(s).build?.args?.PLATFORM_TOOLS_VERSION ?? "");
+  ' "$REPO_ROOT/.devcontainer/devcontainer.json" 2>/dev/null)"
   [ -n "$pin" ] || FAILURES+=("PLATFORM_TOOLS_VERSION arg missing from devcontainer.json")
   if [ -n "${pin:-}" ]; then
     adb version 2>/dev/null | grep -qF "${pin}-" \
@@ -48,12 +52,18 @@ fi
 # Fails with the named precondition until the founder enables the host TCP listener;
 # goes green the moment `adb devices` shows a device from inside the container.
 if command -v adb >/dev/null 2>&1; then
-  # Pre-rebuild sessions lack the containerEnv var; probe the contract socket regardless.
-  devices_out="$(ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-$SOCKET}" timeout 15 adb devices 2>&1)" || true
+  # EC-7: ALWAYS probe the contract socket. An ambient ADB_SERVER_SOCKET (stale
+  # export, another container's env) must never redirect the probe or green an
+  # arm the contract socket can't satisfy.
+  ambient="${ADB_SERVER_SOCKET:-}"
+  devices_out="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb devices 2>&1)" || true
   # Only a fully attached device counts: lines are '<serial>\t<state>' and the
   # state must be exactly 'device' (never offline/unauthorized/no-permissions).
   if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]]+[[:space:]]+device$'; then
-    FAILURES+=("adb devices shows no attached emulator: ${devices_out:-<empty>} — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
+    ambient_note=""
+    [ -n "$ambient" ] && [ "$ambient" != "$SOCKET" ] \
+      && ambient_note=" (ambient ADB_SERVER_SOCKET=$ambient was overridden; the probe used the contract socket)"
+    FAILURES+=("adb devices on $SOCKET shows no attached emulator: ${devices_out:-<empty>}$ambient_note — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
   fi
 fi
 
