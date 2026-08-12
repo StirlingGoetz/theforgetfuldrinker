@@ -50,7 +50,9 @@ fi
 if command -v adb >/dev/null 2>&1; then
   # Pre-rebuild sessions lack the containerEnv var; probe the contract socket regardless.
   devices_out="$(ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-$SOCKET}" timeout 15 adb devices 2>&1)" || true
-  if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]].*\b(device|emulator)\b'; then
+  # Only a fully attached device counts: lines are '<serial>\t<state>' and the
+  # state must be exactly 'device' (never offline/unauthorized/no-permissions).
+  if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]]+[[:space:]]+device$'; then
     FAILURES+=("adb devices shows no attached emulator: ${devices_out:-<empty>} — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
   fi
 fi
