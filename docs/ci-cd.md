@@ -8,7 +8,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 
 | File | Trigger | Purpose |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), 1.1–1.3 hygiene gates, network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST |
+| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), 1.1–1.3 hygiene gates, network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
 | `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro placeholder smoke flow on Android emulator (real flow from day one; see tripwire below) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
@@ -53,7 +53,12 @@ Node: `node-version-file: .nvmrc` (24.18.0) everywhere. pnpm: Corepack +
 - Every workflow: top-level `permissions: contents: read` (read-only default).
 - Named job-level elevations only:
   - `release.yml` release job: `id-token: write` (OIDC — cosign keyless via
-    Fulcio; no stored keys, no long-lived tokens) + `attestations: write`.
+    Fulcio; no stored keys, no long-lived tokens). Provenance is a cosign
+    `sign-blob` bundle; no `gh`/artifact attestation step exists in v1, so
+    `attestations: write` is deliberately NOT granted (least privilege —
+    asserted by the release-gate test). If a real attestation step lands, the
+    permission is re-declared with it. Inputs to `run:` steps arrive via `env:`
+    only (no raw `${{ inputs.* }}` shell interpolation — injection hardening).
   - `scheduled-security.yml` report job: `issues: write` (tracking issue only).
   - `codeql.yml` analyze job: `security-events: write` — consumed only when
     GHAS is active (job is dormant otherwise).
@@ -114,6 +119,11 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
    `gh variable set GHAS_ENABLED --body true` to activate the two gated
    workflows. Only after repo goes public.
 
+## Known-evasion surface of static gates (recorded limitation — review findings BH-5/EC-6/EC-7)
+
+Static, name-shaped detectors cannot see indirect network usage by design:
+`const f = fetch; f(...)`, `globalThis.fetch(...)`, `Reflect.construct(WebSocket, ...)`, bare `XMLHttpRequest()` without `new`, and import specifiers composed via template interpolation are NOT caught (same class as the import-boundaries tokenizer limitation in docs/monorepo.md). Computationally-composed strings are unprovable statically — that class is owned by the constitution's dependency policy plus the manual-loop PR review, not by these gates. JSX display text containing a literal banned token would false-flag; the constitution's externalized-strings rule keeps real copy out of inline JSX, and a genuine hit is resolved by extraction. These limitations are recorded in `scripts/gates/lib/check-network-ban.mjs` header and owned as constitution-level decisions if ever changed.
+
 ## Maestro tripwire (contract)
 
 - `.maestro/placeholder-smoke.yaml` is a REAL flow from day one: cold-open the
@@ -129,9 +139,20 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
   tripwire as the E2E harness lands. Both are named tripwire consumers.
 - `mobile-e2e.yml` runs dispatch + weekly (not PR-gated): emulator + native
   build cost is disproportionate to Epic 1 placeholder value — recorded
-  decision (test design §Not in Scope). First-dispatch verification after the
-  story merge is a recorded follow-up (dispatch requires the workflow on the
-  default branch).
+  decision (test design §Not in Scope).
+
+### Mandatory post-merge verification items (AA-2 — close conditions of Story 1.4)
+
+1. **release.yml dry-run dispatch** — after the story PR merges (dispatch is
+   only possible from the default branch): Actions → Release → Run workflow
+   with the default confirmation. Assert: build proof green, SBOM +
+   provenance bundle artifacts uploaded, every publish-shaped step skipped
+   (gate blocked). Then a second dispatch typing `RELEASE` (exact): publish-
+   shaped steps unblock (in v1 they print the defer record — still no real
+   publish). Record both run URLs in the story file.
+2. **First mobile-e2e dispatch** — Actions → Mobile E2E → Run workflow;
+   Maestro placeholder smoke on emulator. Record the run URL and any runner-
+   image adjustments needed (api-level/profile) in the story file.
 
 ## EAS channels + runtime-version compatibility
 
@@ -176,6 +197,9 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
   runners); Free tier includes 2,000 minutes/month private — monitored against
   the tooling cost policy. Dependabot groups keep PR volume small.
 - **Vulnerability allowlist**: `osv-scanner.toml` + `pnpm-workspace.yaml`
-  `auditConfig.ignoreGhsas` carry the dated (2026-09-12) image-size acceptance;
-  the four overridable advisories are pinned to patched releases in
-  `pnpm-workspace.yaml` `overrides:`. Both halves expire and re-validate at S5.
+  `auditConfig.ignoreGhsas` carry the image-size acceptance; the four
+  overridable advisories are pinned to patched releases in
+  `pnpm-workspace.yaml` `overrides:`. Expiry semantics (EC-15): the OSV half
+  auto-expires 2026-09-12 (`ignoreUntil`); the audit half has no expiry field
+  — manual removal dated 2026-09-12 (`REMOVE 2026-09-12` marker, asserted by
+  `test-ci-structure.sh`) and re-validation at S5 for both.

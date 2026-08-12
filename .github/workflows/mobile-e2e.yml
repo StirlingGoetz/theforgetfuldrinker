@@ -43,8 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$(mktemp -d)"
-          curl -fsSLO https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/maestro.zip
-          curl -fsSLO https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/checksums_sha256.txt
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/maestro.zip
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/checksums_sha256.txt
           grep "maestro.zip" checksums_sha256.txt | sha256sum -c -
           unzip -q maestro.zip
           echo "$PWD/maestro/bin" >> "$GITHUB_PATH"

@@ -74,6 +74,40 @@ export function maskedSource(absFile) {
 	return tokenize(fs.readFileSync(absFile, "utf8")).code;
 }
 
+// Masked-code copies of every top-level template-literal ${...} interpolation
+// body in a file. Template prose stays masked; only the code INSIDE ${...}
+// bodies is exposed (Story 1.4 network-ban: `` `${fetch(u)}` `` must not be
+// invisible while still never flagging prose). Nested strings/templates are
+// honored (their braces never disturb depth counting — they are masked).
+export function* interpolationBodies(absFile) {
+	const src = fs.readFileSync(absFile, "utf8");
+	const { strings } = tokenize(src);
+	for (const s of strings) {
+		if (s.quote !== "`") continue;
+		const inner = src.slice(s.start + 1, s.end);
+		const masked = tokenize(inner).code;
+		const n = inner.length;
+		let i = 0;
+		while (i < n - 1) {
+			if (masked[i] === "$" && masked[i + 1] === "{") {
+				const bodyStart = i + 2;
+				let depth = 1;
+				let j = bodyStart;
+				while (j < n && depth > 0) {
+					if (masked[j] === "{") depth++;
+					else if (masked[j] === "}") depth--;
+					if (depth === 0) break;
+					j++;
+				}
+				yield tokenize(inner.slice(bodyStart, j)).code;
+				i = j + 1;
+			} else {
+				i++;
+			}
+		}
+	}
+}
+
 // Given the ORIGINAL source (strings intact), the mask position where a specifier
 // slot ends, and the tokenized string table, return the specifier value.
 function specifierAfter(src, strings, slotEnd) {
