@@ -92,9 +92,11 @@ mkcase() { # <case-name> — creates branch + scratch worktree at story HEAD
 		FAILURES+=("$case_name: could not prepare scratch worktree/branch"); return 1; }
 }
 
-# run_case <case> <wf-to-watch> -> echoes "<conclusion> <run-id>" (rc 1 on probe error)
+# run_case <case> <wf-to-watch> — sets RES_CONCL/RES_RID (no command
+# substitution: PROBE_RECORD/CLEANUPS entries must persist in this shell).
 run_case() {
 	local case_name="$1" wf="$2" pr_url="" rid="" concl=""
+	RES_CONCL=""; RES_RID=""
 	git -C "$SCRATCH_REPO" add -A
 	if ! git -C "$SCRATCH_REPO" diff --cached --quiet; then
 		git -C "$SCRATCH_REPO" commit -qm "ci-probe: $case_name" || return 1
@@ -107,19 +109,31 @@ run_case() {
 	rid="$(poll_run "$BRANCH" "$wf")" || { FAILURES+=("$case_name: no $wf run appeared for $BRANCH within 5 min"); return 1; }
 	PROBE_RECORD+=("$case_name run: $(gh run view "$rid" --json url --jq .url)")
 	concl="$(wait_done "$rid")" || { FAILURES+=("$case_name: run $rid did not complete within 25 min"); return 1; }
-	echo "$concl $rid"
+	RES_CONCL="$concl"; RES_RID="$rid"
+}
+
+# fetch_log <run-id> — `gh run view --log` archives only become readable a
+# short while after run completion; retry up to 2 min (fixes the empty-log
+# window that falsified the first replay).
+fetch_log() {
+	local i
+	for i in $(seq 1 12); do
+		out="$(gh run view "$1" --log 2>/dev/null || true)"
+		if [ -n "$out" ]; then printf '%s' "$out"; return 0; fi
+		sleep 10
+	done
+	return 1
 }
 
 # --- Case a: lockfile drift -----------------------------------------------------
 if mkcase lockfile-drift; then
 	sed -i '0,/  version: /s/  version: .*/  version: 0.0.0-ci-probe/' "$SCRATCH_REPO/pnpm-lock.yaml"
-	res="$(run_case "lockfile-drift" "ci.yml")" || res=""
-	if [ -n "$res" ]; then
-		concl="${res%% *}"; rid="${res##* }"
-		if [ "$concl" != "failure" ]; then
-			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$concl'")
+	if run_case "lockfile-drift" "ci.yml"; then
+		if [ "$RES_CONCL" != "failure" ]; then
+			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
-			log="$(gh run view "$rid" --log 2>/dev/null || true)"
+			log="$(fetch_log "$RES_RID")" \
+				|| FAILURES+=("lockfile-drift: run log never became readable (2 min retries)")
 			printf '%s' "$log" | grep -qF "pnpm-lock.yaml drift" \
 				|| FAILURES+=("lockfile-drift: failure log does not name the drift diagnostic")
 		fi
@@ -131,13 +145,12 @@ if mkcase vuln-dep; then
 	( cd "$SCRATCH_REPO" && corepack pnpm add minimist@0.0.8 -w >/dev/null 2>&1 ) || {
 		FAILURES+=("vuln-dep: could not plant minimist@0.0.8 (pnpm add failed)"); }
 	if [ "${#FAILURES[@]}" -eq 0 ] || ! printf '%s\n' "${FAILURES[@]}" | grep -q "vuln-dep: could not plant"; then
-		res="$(run_case "vuln-dep" "ci.yml")" || res=""
-		if [ -n "$res" ]; then
-			concl="${res%% *}"; rid="${res##* }"
-			if [ "$concl" != "failure" ]; then
-				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$concl'")
+		if run_case "vuln-dep" "ci.yml"; then
+			if [ "$RES_CONCL" != "failure" ]; then
+				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
 			else
-				log="$(gh run view "$rid" --log 2>/dev/null || true)"
+				log="$(fetch_log "$RES_RID")" \
+					|| FAILURES+=("vuln-dep: run log never became readable (2 min retries)")
 				printf '%s' "$log" | grep -qiF "minimist" \
 					|| FAILURES+=("vuln-dep: failure log does not name the vulnerable package (minimist)")
 			fi
@@ -153,13 +166,12 @@ export async function probe(): Promise<Response> {
 	return fetch("https://example.invalid/");
 }
 EOF
-	res="$(run_case "network-ban" "ci.yml")" || res=""
-	if [ -n "$res" ]; then
-		concl="${res%% *}"; rid="${res##* }"
-		if [ "$concl" != "failure" ]; then
-			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$concl'")
+	if run_case "network-ban" "ci.yml"; then
+		if [ "$RES_CONCL" != "failure" ]; then
+			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
-			log="$(gh run view "$rid" --log 2>/dev/null || true)"
+			log="$(fetch_log "$RES_RID")" \
+				|| FAILURES+=("network-ban: run log never became readable (2 min retries)")
 			printf '%s' "$log" | grep -qF "network-ban" \
 				|| FAILURES+=("network-ban: failure log does not name the network-ban gate")
 			printf '%s' "$log" | grep -qF "network-probe.ts" \
@@ -170,10 +182,8 @@ fi
 
 # --- Case d: clean PR green -------------------------------------------------------
 if mkcase clean; then
-	res="$(run_case "clean" "ci.yml")" || res=""
-	if [ -n "$res" ]; then
-		concl="${res%% *}"
-		[ "$concl" = "success" ] || FAILURES+=("clean: expected ci.yml SUCCESS, got '$concl'")
+	if run_case "clean" "ci.yml"; then
+		[ "$RES_CONCL" = "success" ] || FAILURES+=("clean: expected ci.yml SUCCESS, got '$RES_CONCL'")
 	fi
 	rid2="$(poll_run "$BRANCH" "mobile-preview.yml" 2>/dev/null)" || rid2=""
 	if [ -z "$rid2" ]; then
