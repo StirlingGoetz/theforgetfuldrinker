@@ -33,11 +33,22 @@ the dated `20260713T000000Z` snapshot.
 VS Code installs both the Codex (`openai.chatgpt`) and Kilo Code
 (`kilocode.Kilo-Code`) extensions in the remote container, plus the Biome
 extension. Host git configuration (including identity) is kept out of the
-container by two layers: `dev.containers.copyGitConfigToContainer: false` in
-the **host** VS Code `settings.json` (the setting is host-evaluated — placing
-it in this file would be inert), and a post-create scrub of any inherited
-config, with `GIT_CONFIG_NOSYSTEM=true` in `containerEnv` making the
-image/system git scope inert.
+container by three layers:
+
+1. **host** VS Code `settings.json`: `dev.containers.copyGitConfigToContainer:
+   false` and `dev.containers.gitCredentialHelperConfigLocation: "none"` —
+   both are host-evaluated (placing them here is inert); the second stops the
+   Dev Containers extension from re-injecting its credential-helper bridge
+   into the container's global gitconfig *after* post-create cleaned it;
+2. `containerEnv`: `GIT_CONFIG_NOSYSTEM=true` makes the image/system git scope
+   inert, and `GIT_CONFIG_GLOBAL=/home/node/.git-config.d/gitconfig` moves the
+   effective global config to a controlled location;
+3. in-container: post-create scrubs any inherited config and **re-freezes**
+   the global gitconfig (0444 file / 0555 dir via `gitconfig-lock.sh`), so a
+   later bridge write fails with EACCES. Writers that legitimately change the
+   global config (post-create wiring, `setup-github-auth.sh`) thaw and
+   re-freeze; the manual escape hatch is documented in
+   `.devcontainer/gitconfig-lock.sh`.
 
 TypeScript, Turborepo, Expo, Drizzle, Biome, and test frameworks are not
 installed globally. They live in the repository's exact-version

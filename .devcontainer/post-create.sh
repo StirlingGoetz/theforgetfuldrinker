@@ -8,7 +8,14 @@
 # Honors GIT_CONFIG_GLOBAL (defaults to the user-global gitconfig) and
 # FD_CREDENTIALS_DIR (defaults to /home/node/.credentials) so tests can exercise
 # the wiring against a scratch config without mutating the live session.
+# When the target IS the canonical /home/node/.git-config.d/gitconfig (the
+# containerEnv GIT_CONFIG_GLOBAL), the location is thawed before mutation and
+# re-frozen after (0555 dir / 0444 file) — the backstop against Dev Containers
+# re-injecting its credential-helper bridge post-attach (see gitconfig-lock.sh).
 set -euo pipefail
+
+# shellcheck source=.devcontainer/gitconfig-lock.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)/gitconfig-lock.sh"
 
 readonly EXPECTED_NODE_VERSION="v24.18.0"
 readonly EXPECTED_COREPACK_VERSION="0.35.0"
@@ -63,7 +70,9 @@ assert_pin() {
 # file-store helper on the volume.
 setup_credential_channel() {
   local creds_dir="${FD_CREDENTIALS_DIR:-$CANON_CREDENTIALS_DIR}"
+  local gcfg="${GIT_CONFIG_GLOBAL:-$HOME/.gitconfig}"
 
+  gitconfig_thaw "$gcfg"
 
   mkdir -p "${creds_dir}/gh"
   touch "${creds_dir}/git-credentials"
@@ -108,6 +117,10 @@ setup_credential_channel() {
   # is disabled; this enforces the same rule if a config arrives any other way).
   git config --global user.email "StirlingGoetz@users.noreply.github.com"
   git config --global user.name "StirlingGoetz"
+
+  # Bridge re-injection backstop: re-freeze the canonical location so a later
+  # write (e.g. the Dev Containers helper on attach/server restart) fails.
+  gitconfig_freeze "$gcfg"
 
   printf '%s\n' "Credential channel wired: ${STORE_HELPER} (bridge helpers removed; global identity pinned to noreply)."
 }

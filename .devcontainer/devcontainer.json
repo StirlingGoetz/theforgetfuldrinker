@@ -56,6 +56,7 @@
     "CODEX_SQLITE_HOME": "/home/node/.codex",
     "GH_CONFIG_DIR": "/home/node/.credentials/gh",
     "GIT_CONFIG_NOSYSTEM": "true",
+    "GIT_CONFIG_GLOBAL": "/home/node/.git-config.d/gitconfig",
     "ADB_SERVER_SOCKET": "tcp:host.docker.internal:5037",
     "COREPACK_DEFAULT_TO_LATEST": "0",
     "COREPACK_ENABLE_AUTO_PIN": "0",

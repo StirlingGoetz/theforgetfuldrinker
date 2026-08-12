@@ -5,6 +5,13 @@
 # repository access to be corrected on GitHub without pasting the token again.
 set -euo pipefail
 
+# Thaw the frozen canonical global gitconfig (gitconfig-lock.sh) before the
+# persistence block and re-freeze on every exit path — the re-freeze is
+# idempotent even if post-create already froze it, so no early-exit branch
+# (volume preflight, network failure, bad token) leaves the lock writable.
+# shellcheck source=.devcontainer/gitconfig-lock.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)/gitconfig-lock.sh"
+
 readonly CREDS_DIR="${FD_CREDENTIALS_DIR:-/home/node/.credentials}"
 readonly GH_DIR="${CREDS_DIR}/gh"
 readonly STORE_FILE="${CREDS_DIR}/git-credentials"
@@ -12,6 +19,10 @@ readonly STORE_HELPER="store --file ${STORE_FILE}"
 readonly EXPECTED_VOLUME="${FD_EXPECTED_CREDENTIAL_SOURCE:-fd-github-creds}"
 readonly API_ROOT="${FD_GITHUB_API_ROOT:-https://api.github.com}"
 readonly REPOSITORY="StirlingGoetz/theforgetfuldrinker"
+
+GCFG="${GIT_CONFIG_GLOBAL:-$HOME/.gitconfig}"
+gitconfig_thaw "$GCFG"
+trap 'gitconfig_freeze "$GCFG"' EXIT
 
 usage() {
   printf '%s\n' \

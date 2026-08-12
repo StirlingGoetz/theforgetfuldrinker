@@ -45,6 +45,10 @@ grep -qF "store --file" "$POST" \
   || FAILURES+=("post-create.sh: file-store credential helper (store --file) not configured")
 grep -qF "unset-all credential.helper" "$POST" \
   || FAILURES+=("post-create.sh: VS Code bridge helper removal (git config --global --unset-all credential.helper) missing")
+grep -qF "gitconfig-lock.sh" "$POST" \
+  || FAILURES+=("post-create.sh: gitconfig lock (thaw/freeze bridge re-injection backstop) not sourced")
+grep -qF "gitconfig_freeze" "$POST" \
+  || FAILURES+=("post-create.sh: canonical gitconfig is not re-frozen after wiring")
 
 # --- Dynamic arm: scratch config + scratch credentials dir ---------------------
 scratch="$(mktemp -d)"
@@ -103,6 +107,35 @@ if [ "${#FAILURES[@]}" -eq 0 ]; then
   snap2="$(sha256sum "$GITCFG" | cut -d' ' -f1)"
   [ "$snap" = "$snap2" ] \
     || FAILURES+=("second --credential-channel-only run changed the config (not idempotent)")
+
+  # Non-canonical targets are never locked (scratch/test freedom).
+  GIT_CONFIG_GLOBAL="$GITCFG" git config --global fd.test value \
+    || FAILURES+=("wiring must not lock a non-canonical GIT_CONFIG_GLOBAL")
+  git config --unset --file="$GITCFG" fd.test
+
+  # Freeze semantics (bridge re-injection backstop): when the target IS the
+  # canonical location (FD_CANON_GITCFG override for tests), a pre-locked
+  # location must be thawed, written, and re-frozen; external writes then fail.
+  LOCKDIR="$scratch/locked"
+  LOCKCFG="$LOCKDIR/gitconfig"
+  mkdir -p "$LOCKDIR"
+  cp "$GITCFG" "$LOCKCFG"
+  chmod 0444 "$LOCKCFG"
+  chmod 0555 "$LOCKDIR"
+  FD_CANON_GITCFG="$LOCKCFG" GIT_CONFIG_GLOBAL="$LOCKCFG" FD_CREDENTIALS_DIR="$CREDS" \
+    bash "$POST" --credential-channel-only >/dev/null 2>"$scratch/err2.log" \
+    || FAILURES+=("wiring against a pre-frozen canonical location failed (thaw broken): $(head -3 "$scratch/err2.log")")
+  grep -qF "store --file /home/node/.credentials/git-credentials" "$LOCKCFG" \
+    || FAILURES+=("frozen-target wiring lost the file-store helper")
+  [ "$(stat -c '%a' "$LOCKCFG")" = "444" ] \
+    || FAILURES+=("canonical gitconfig must be re-frozen to 0444, found $(stat -c '%a' "$LOCKCFG")")
+  [ "$(stat -c '%a' "$LOCKDIR")" = "555" ] \
+    || FAILURES+=("canonical gitconfig dir must be re-frozen to 0555, found $(stat -c '%a' "$LOCKDIR")")
+  if GIT_CONFIG_NOSYSTEM=true GIT_CONFIG_GLOBAL="$LOCKCFG" \
+      git config --global fd.test value 2>/dev/null; then
+    FAILURES+=("external write to the frozen canonical gitconfig succeeded (lock not holding)")
+  fi
+  chmod 0755 "$LOCKDIR"
 fi
 
 summarize "$TEST_NAME"

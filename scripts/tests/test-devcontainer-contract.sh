@@ -18,7 +18,7 @@ DC="$REPO_ROOT/.devcontainer"
 JSON="$DC/devcontainer.json"
 
 # --- Required build-context assets -------------------------------------------
-for f in Dockerfile devcontainer.json post-create.sh setup-github-auth.sh install-bmad.sh README.md \
+for f in Dockerfile devcontainer.json post-create.sh setup-github-auth.sh install-bmad.sh gitconfig-lock.sh README.md \
   seccomp-bwrap.json seccomp-bwrap.LICENSE bmad-loop-build-constraints.txt; do
   [ -f "$DC/$f" ] || FAILURES+=("missing build-context asset: .devcontainer/$f")
 done
@@ -95,6 +95,7 @@ shape.push("kilocfgvol=" + /forgetfuldrinker-kilo-config[^"]*\/home\/node\/\.con
 shape.push("kilodatavol=" + /forgetfuldrinker-kilo-data[^"]*\/home\/node\/\.local\/share\/kilo/.test(mounts));
 shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
 shape.push("gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""));
+shape.push("gitglobal=" + (env.GIT_CONFIG_GLOBAL ?? ""));
 shape.push("adbsock=" + (env.ADB_SERVER_SOCKET ?? ""));
 shape.push("legacygh=" + mounts.includes("forgetfuldrinker-gh-config"));
 shape.push("legacycreds=" + mounts.includes("forgetfuldrinker-git-credentials"));
@@ -126,6 +127,8 @@ NODEEOF
       || FAILURES+=("devcontainer.json: containerEnv GH_CONFIG_DIR must be /home/node/.credentials/gh")
     printf '%s' "$shape_lines" | grep -qx 'gitnosys=true' \
       || FAILURES+=("devcontainer.json: containerEnv GIT_CONFIG_NOSYSTEM must be true (image/system-scope git config smuggling guard, EC-2)")
+    printf '%s' "$shape_lines" | grep -qx 'gitglobal=/home/node/.git-config.d/gitconfig' \
+      || FAILURES+=("devcontainer.json: containerEnv GIT_CONFIG_GLOBAL must be /home/node/.git-config.d/gitconfig (frozen location; blocks post-attach bridge re-injection)")
     printf '%s' "$shape_lines" | grep -qx 'adbsock=tcp:host.docker.internal:5037' \
       || FAILURES+=("devcontainer.json: containerEnv ADB_SERVER_SOCKET must be tcp:host.docker.internal:5037")
     printf '%s' "$shape_lines" | grep -q '^legacygh=true' \
