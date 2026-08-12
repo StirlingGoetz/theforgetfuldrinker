@@ -68,8 +68,10 @@ modules:
     lastUpdated: 2026-07-28T22:14:13.914Z
     source: unknown
     npmPackage: null
-    repoUrl: null
+    repoUrl: https://github.com/matthew-on-git/bmad-module-infrastructure-devops
     channel: next
+    sha: b867f450cb66ec758a9926211577610cc35e85b6
+
 ides:
   - codex
   - kilo

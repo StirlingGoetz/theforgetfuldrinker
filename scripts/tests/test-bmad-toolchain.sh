@@ -39,10 +39,17 @@ done
 
 # --- Infra module pin + install-method records (AC2) ---------------------------
 MANIFEST="$REPO_ROOT/_bmad/_config/manifest.yaml"
+infra_block=""
 if [ -f "$MANIFEST" ]; then
-  awk '/- name: infra/,/^  - name: [a-z]/' "$MANIFEST" | grep -qF "b867f45" \
+  infra_block="$(awk '
+    /- name: infra/ { in_infra = 1 }
+    in_infra && /^\nides:/ { in_infra = 0 }
+    /^ides:/ { in_infra = 0 }
+    in_infra { print }
+  ' "$MANIFEST")"
+  printf '%s' "$infra_block" | grep -qF "b867f45" \
     || FAILURES+=("manifest: infra module entry does not record pin sha b867f45")
-  awk '/- name: infra/,/^  - name: [a-z]/' "$MANIFEST" | grep -qF "matthew-on-git/bmad-module-infrastructure-devops" \
+  printf '%s' "$infra_block" | grep -qF "matthew-on-git/bmad-module-infrastructure-devops" \
     || FAILURES+=("manifest: infra module entry does not record repoUrl matthew-on-git/bmad-module-infrastructure-devops")
 fi
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
@@ -62,16 +69,17 @@ grep -qF "_bmad-backup" "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no _bmad-backup step before module (re)install (AC2)")
 grep -qF "b867f45" "$ENSURE" \
   || FAILURES+=("install-bmad.sh: infra pin b867f45 not baked into the ensure path")
-if grep -qE '(^|[^-])npm install' "$ENSURE"; then
+if grep -vE '^\s*#' "$ENSURE" | grep -qE '(^|[^a-zA-Z-])npm install'; then
   FAILURES+=("install-bmad.sh invokes 'npm install' — infra module must be vendored markdown/Python only (AC2)")
 fi
 grep -qE '^(verify|main|ensure)\(\)|^usage\(\)|case ' "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no command structure (verify/ensure modes expected)")
 
-# --- Dynamic arms (scratch-safe) -----------------------------------------------
+# --- Dynamic arms (scratch-safe — the live tree is never passed to ensure) ------
 if [ -f "$ENSURE" ]; then
-  # verify on a workspace missing all assets → must fail naming a missing module
+  # verify on a workspace missing all assets → must fail naming missing assets
   scratch="$(mktemp -d)"
+  trap 'rm -rf "$scratch"' EXIT
   mkdir -p "$scratch/_bmad" "$scratch/.agents/skills"
   if out="$(BMAD_SKILLS_DIR="$scratch/.agents/skills" bash "$ENSURE" verify --workspace "$scratch" 2>&1)"; then
     FAILURES+=("install-bmad.sh verify: passed vacuously on an empty scratch workspace")
@@ -79,18 +87,29 @@ if [ -f "$ENSURE" ]; then
     printf '%s' "$out" | grep -qE "missing|MISSING" \
       || FAILURES+=("install-bmad.sh verify: failure output does not name missing assets: $(printf '%s' "$out" | head -2)")
   fi
-  # ensure on the live materialization → verify-first no-op: no writes anywhere
-  before="$(find "$SKILLS_DIR" -newer "$ENSURE" -type f 2>/dev/null | head -1)"
-  if out="$(BMAD_SKILLS_DIR="$SKILLS_DIR" bash "$ENSURE" ensure --workspace "$MAIN_ROOT" 2>&1)"; then
-    printf '%s' "$out" | grep -qiE "present|already|verify|no-op|ok" \
-      || FAILURES+=("install-bmad.sh ensure on live materialization: output does not confirm verify-first path: $(printf '%s' "$out" | head -2)")
-    after="$(find "$SKILLS_DIR" -newer "$ENSURE" -type f 2>/dev/null | head -1)"
-    [ "$before" = "$after" ] \
-      || FAILURES+=("install-bmad.sh ensure modified the working skills materialization (verify-first violated): $after")
+  # ensure on a scratch composite (live skills linked + repo manifest) must be a
+  # verify-first no-op: output confirms it, and nothing is written anywhere.
+  mkdir -p "$scratch/composite/_bmad/_config"
+  cp "$MANIFEST" "$scratch/composite/_bmad/_config/manifest.yaml"
+  ln -s "$SKILLS_DIR" "$scratch/composite/skills"
+  before_manifest="$(sha256sum "$scratch/composite/_bmad/_config/manifest.yaml" | cut -d' ' -f1)"
+  before_skills="$(find -L "$SKILLS_DIR" -type f -newermt '5 seconds ago' | head -1)"
+  if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" ensure --workspace "$scratch/composite" 2>&1)"; then
+    printf '%s' "$out" | grep -qiE "no-op|present|verify" \
+      || FAILURES+=("install-bmad.sh ensure (complete scratch composite): output does not confirm verify-first path: $(printf '%s' "$out" | head -2)")
+    after_manifest="$(sha256sum "$scratch/composite/_bmad/_config/manifest.yaml" | cut -d' ' -f1)"
+    after_skills="$(find -L "$SKILLS_DIR" -type f -newermt '5 seconds ago' | head -1)"
+    [ "$before_manifest" = "$after_manifest" ] \
+      || FAILURES+=("install-bmad.sh ensure modified the scratch manifest (verify-first violated)")
+    [ -z "$after_skills" ] || [ "$before_skills" = "$after_skills" ] \
+      || FAILURES+=("install-bmad.sh ensure modified the skills materialization (verify-first violated): $after_skills")
+    [ ! -d "$scratch/composite/_bmad-backup" ] \
+      || FAILURES+=("install-bmad.sh ensure took a backup on a passing verify (should be no-op)")
   else
-    FAILURES+=("install-bmad.sh ensure on live materialization must be a no-op green, got: $(printf '%s' "$out" | head -3)")
+    FAILURES+=("install-bmad.sh ensure on complete scratch composite must be a no-op green, got: $(printf '%s' "$out" | head -3)")
   fi
   rm -rf "$scratch"
+  trap - EXIT
 fi
 
 summarize "$TEST_NAME"

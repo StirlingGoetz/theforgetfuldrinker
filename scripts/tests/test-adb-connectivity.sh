@@ -23,8 +23,8 @@ else
     "$REPO_ROOT/.devcontainer/devcontainer.json" 2>/dev/null)"
   [ -n "$pin" ] || FAILURES+=("PLATFORM_TOOLS_VERSION arg missing from devcontainer.json")
   if [ -n "${pin:-}" ]; then
-    adb version 2>/dev/null | head -1 | grep -qF "$pin" \
-      || FAILURES+=("adb version does not match pinned platform-tools $pin: $(adb version 2>/dev/null | head -1)")
+    adb version 2>/dev/null | grep -qF "${pin}-" \
+      || FAILURES+=("adb version does not match pinned platform-tools $pin: $(adb version 2>/dev/null | head -2 | tr '\n' ' ')")
   fi
 fi
 
@@ -48,7 +48,8 @@ fi
 # Fails with the named precondition until the founder enables the host TCP listener;
 # goes green the moment `adb devices` shows a device from inside the container.
 if command -v adb >/dev/null 2>&1; then
-  devices_out="$(timeout 15 adb devices 2>&1)" || true
+  # Pre-rebuild sessions lack the containerEnv var; probe the contract socket regardless.
+  devices_out="$(ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-$SOCKET}" timeout 15 adb devices 2>&1)" || true
   if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]].*\b(device|emulator)\b'; then
     FAILURES+=("adb devices shows no attached emulator: ${devices_out:-<empty>} — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
   fi

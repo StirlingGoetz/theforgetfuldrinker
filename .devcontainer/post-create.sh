@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+# Devcontainer post-create. Verifies the pinned toolchain, wires the per-project
+# credential channel (loop manual 4.4a), bootstraps repo-local git settings, and
+# installs the frozen dependency graph (scripts disabled). Idempotent: safe to
+# re-run. Modes:
+#   (no args)                  full post-create flow
+#   --credential-channel-only  run only the 4.4a credential-channel wiring
+# Honors GIT_CONFIG_GLOBAL (defaults to the user-global gitconfig) and
+# FD_CREDENTIALS_DIR (defaults to /home/node/.credentials) so tests can exercise
+# the wiring against a scratch config without mutating the live session.
 set -euo pipefail
 
 readonly EXPECTED_NODE_VERSION="v24.18.0"
@@ -11,6 +20,13 @@ readonly EXPECTED_GITLEAKS_VERSION="8.30.1"
 readonly EXPECTED_CODEX_VERSION="0.145.0"
 readonly EXPECTED_KILO_CLI_VERSION="7.4.15"
 readonly EXPECTED_GH_VERSION="gh version 2.96.0 (2026-07-02)"
+readonly EXPECTED_PLATFORM_TOOLS_VERSION="37.0.1"
+
+# The canonical per-project credential channel (4.4a). The fd-github-creds named
+# volume mounts here; everything sensitive lives only on the volume, never in
+# the image, the repo, or other containers.
+readonly CANON_CREDENTIALS_DIR="/home/node/.credentials"
+readonly STORE_HELPER="store --file ${CANON_CREDENTIALS_DIR}/git-credentials"
 
 assert_equal() {
   local label="$1"
@@ -38,62 +54,123 @@ assert_pin() {
   assert_equal "$path" "$expected" "$actual"
 }
 
-sudo chown -R node:node /home/node/.codex /home/node/.config/gh /home/node/.config/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.git-credentials.d
-sudo chown node:node /home/node/.git-credentials.d/git-credentials
-sudo chmod 600 /home/node/.git-credentials.d/git-credentials
+# Wire the 4.4a credential channel into the effective global gitconfig:
+# remove any inherited helper (in particular the VS Code Windows-GCM bridge
+# helper, which is a cross-devcontainer shared lookup and must not serve this
+# project's write token), then install the file-store helper on the volume.
+setup_credential_channel() {
+  local creds_dir="${FD_CREDENTIALS_DIR:-$CANON_CREDENTIALS_DIR}"
 
-assert_equal "Node.js" "$EXPECTED_NODE_VERSION" "$(node --version)"
-assert_equal "Corepack" "$EXPECTED_COREPACK_VERSION" "$(corepack --version)"
-assert_equal "pnpm" "$EXPECTED_PNPM_VERSION" "$(pnpm --version)"
-assert_equal "Python" "$EXPECTED_PYTHON_VERSION" "$(python3.14 --version)"
-assert_equal "uv" "$EXPECTED_UV_VERSION" "$(uv --version | cut -d ' ' -f 1-2)"
-assert_equal "BMAD Loop" "$EXPECTED_BMAD_LOOP_VERSION" "$(bmad-loop --version)"
-assert_equal "Gitleaks" "$EXPECTED_GITLEAKS_VERSION" "$(gitleaks version)"
-assert_equal "GitHub CLI" "$EXPECTED_GH_VERSION" "$(gh --version | head -n 1)"
-assert_equal "Kilo Code CLI" "$EXPECTED_KILO_CLI_VERSION" "$(kilo --version)"
+  mkdir -p "${creds_dir}/gh"
+  touch "${creds_dir}/git-credentials"
+  chmod 700 "${creds_dir}" "${creds_dir}/gh"
+  chmod 600 "${creds_dir}/git-credentials"
 
-codex_version="$(codex --version)"
-if [[ "$codex_version" != *"$EXPECTED_CODEX_VERSION"* ]]; then
-  printf 'Expected Codex CLI %s, found %s.\n' \
-    "$EXPECTED_CODEX_VERSION" "$codex_version" >&2
-  exit 1
-fi
+  if git config --global --unset-all credential.helper 2>/dev/null; then :; fi
+  git config --global credential.helper "${STORE_HELPER}"
 
-assert_pin ".nvmrc" "24.18.0"
-assert_pin ".node-version" "24.18.0"
-assert_pin ".python-version" "3.14.6"
+  # PII discipline at the global layer: the container must never carry a
+  # personal email in its default git identity (dev.containers.copyGitConfigToContainer
+  # is disabled; this enforces the same rule if a config arrives any other way).
+  git config --global user.email "StirlingGoetz@users.noreply.github.com"
+  git config --global user.name "StirlingGoetz"
 
-if ! unshare --user --map-root-user true; then
-  printf '%s\n' \
-    "Codex sandbox prerequisite failed: unprivileged user namespaces are unavailable." >&2
-  exit 1
-fi
+  printf '%s\n' "Credential channel wired: ${STORE_HELPER} (bridge helpers removed; global identity pinned to noreply)."
+}
 
-if [[ ! -f package.json ]]; then
-  printf '%s\n' \
-    "Devcontainer toolchain verified." \
-    "No package.json exists yet, so no project dependencies were installed."
-  exit 0
-fi
+verify_toolchain() {
+  assert_equal "Node.js" "$EXPECTED_NODE_VERSION" "$(node --version)"
+  assert_equal "Corepack" "$EXPECTED_COREPACK_VERSION" "$(corepack --version)"
+  assert_equal "pnpm" "$EXPECTED_PNPM_VERSION" "$(pnpm --version)"
+  assert_equal "Python" "$EXPECTED_PYTHON_VERSION" "$(python3.14 --version)"
+  assert_equal "uv" "$EXPECTED_UV_VERSION" "$(uv --version | cut -d ' ' -f 1-2)"
+  assert_equal "BMAD Loop" "$EXPECTED_BMAD_LOOP_VERSION" "$(bmad-loop --version)"
+  assert_equal "Gitleaks" "$EXPECTED_GITLEAKS_VERSION" "$(gitleaks version)"
+  assert_equal "GitHub CLI" "$EXPECTED_GH_VERSION" "$(gh --version | head -n 1)"
 
-package_manager="$(
-  node -e 'const p = require("./package.json"); process.stdout.write(p.packageManager ?? "")'
-)"
-assert_equal "package.json packageManager" \
-  "pnpm@${EXPECTED_PNPM_VERSION}" "$package_manager"
+  local codex_version
+  codex_version="$(codex --version)"
+  if [[ "$codex_version" != *"$EXPECTED_CODEX_VERSION"* ]]; then
+    printf 'Expected Codex CLI %s, found %s.\n' \
+      "$EXPECTED_CODEX_VERSION" "$codex_version" >&2
+    exit 1
+  fi
 
-if [[ ! -f pnpm-lock.yaml ]]; then
-  printf '%s\n' \
-    "package.json exists but pnpm-lock.yaml does not." \
-    "Refusing to create an unreviewed dependency graph during container creation." >&2
-  exit 1
-fi
+  adb version | grep -qF "${EXPECTED_PLATFORM_TOOLS_VERSION}-" \
+    || { printf 'Expected Android platform-tools %s, found: %s\n' \
+        "$EXPECTED_PLATFORM_TOOLS_VERSION" "$(adb version | head -n 2 | tr '\n' ' ')" >&2; exit 1; }
 
-if [[ ! -f pnpm-workspace.yaml ]]; then
-  printf '%s\n' \
-    "pnpm-workspace.yaml is required for the proposed monorepo and pnpm trust policies." >&2
-  exit 1
-fi
+  assert_pin ".nvmrc" "24.18.0"
+  assert_pin ".node-version" "24.18.0"
+  assert_pin ".python-version" "3.14.6"
 
-pnpm install --frozen-lockfile --ignore-scripts
-printf '%s\n' "Devcontainer toolchain and locked project dependencies verified."
+  if ! unshare --user --map-root-user true; then
+    printf '%s\n' \
+      "Codex sandbox prerequisite failed: unprivileged user namespaces are unavailable." >&2
+    exit 1
+  fi
+}
+
+bootstrap_repo_git() {
+  # Repo-local settings that live in .git (untracked) but are required for the
+  # gates to apply on every clone (previously a manual bootstrap — automated
+  # here per Story 1.3).
+  git config core.hooksPath .githooks
+  git config user.email "StirlingGoetz@users.noreply.github.com"
+  git config user.name "StirlingGoetz"
+}
+
+install_project_deps() {
+  if [[ ! -f package.json ]]; then
+    printf '%s\n' \
+      "Devcontainer toolchain verified." \
+      "No package.json exists yet, so no project dependencies were installed."
+    return 0
+  fi
+
+  local package_manager
+  package_manager="$(
+    node -e 'const p = require("./package.json"); process.stdout.write(p.packageManager ?? "")'
+  )"
+  assert_equal "package.json packageManager" \
+    "pnpm@${EXPECTED_PNPM_VERSION}" "$package_manager"
+
+  if [[ ! -f pnpm-lock.yaml ]]; then
+    printf '%s\n' \
+      "package.json exists but pnpm-lock.yaml does not." \
+      "Refusing to create an unreviewed dependency graph during container creation." >&2
+    exit 1
+  fi
+
+  if [[ ! -f pnpm-workspace.yaml ]]; then
+    printf '%s\n' \
+      "pnpm-workspace.yaml is required for the proposed monorepo and pnpm trust policies." >&2
+    exit 1
+  fi
+
+  pnpm install --frozen-lockfile --ignore-scripts
+  printf '%s\n' "Devcontainer toolchain and locked project dependencies verified."
+}
+
+main() {
+  if [[ "${1:-}" == "--credential-channel-only" ]]; then
+    setup_credential_channel
+    return 0
+  fi
+
+  cd /workspace
+
+  sudo chown -R node:node /home/node/.codex /home/node/.config/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.credentials
+  chmod 700 "${CANON_CREDENTIALS_DIR}" "${CANON_CREDENTIALS_DIR}/gh" 2>/dev/null || true
+
+  verify_toolchain
+  setup_credential_channel
+  bootstrap_repo_git
+
+  # BMAD toolchain contract (verify-first; installs only what is missing).
+  bash .devcontainer/install-bmad.sh ensure --workspace /workspace
+
+  install_project_deps
+}
+
+main "$@"

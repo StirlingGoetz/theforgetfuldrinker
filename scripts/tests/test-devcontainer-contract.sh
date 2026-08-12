@@ -28,35 +28,35 @@ command -v node >/dev/null || { echo "node required for JSON assertions" >&2; ex
 # and (for runtime-asserted tools) an EXPECTED_<key> in post-create.sh; every pin
 # value must appear verbatim in docs/devcontainer.md.
 if [ -f "$JSON" ] && [ -f "$DC/Dockerfile" ] && [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
-  pins_json="$(node -e '
-    const dc = require(process.argv[1]);
-    process.stdout.write(JSON.stringify(dc.build?.args ?? {}));
-  ' "$JSON" 2>/dev/null)" || FAILURES+=("devcontainer.json not parseable")
-  mapfile -t runtime_pins < <(printf '%s' "${pins_json:-{}}" | node -e '
-    let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
-      const a=JSON.parse(s);
-      for (const k of Object.keys(a)) console.log(`${k}=${a[k]}`);
-    });
-  ')
-  for pair in "${runtime_pins[@]}"; do
-    key="${pair%%=*}"; val="${pair#*=}"
-    grep -qF "$val" "$DC/Dockerfile" \
-      || FAILURES+=("pin drift: $key=$val absent from Dockerfile")
-    grep -qF "$val" "$REPO_ROOT/docs/devcontainer.md" \
-      || FAILURES+=("pin drift: $key=$val absent from docs/devcontainer.md pins table")
-  done
-  # runtime-asserted tools must also appear in post-create.sh EXPECTED_*
-  for key in NODE_VERSION COREPACK_VERSION PNPM_VERSION PYTHON_VERSION UV_VERSION \
-    BMAD_LOOP_VERSION GITLEAKS_VERSION GH_VERSION CODEX_VERSION KILO_CLI_VERSION \
-    PLATFORM_TOOLS_VERSION; do
-    val="$(printf '%s\n' "${runtime_pins[@]}" | sed -n "s/^${key}=//p" | head -1)"
-    if [ -n "$val" ]; then
-      grep -qF "$val" "$DC/post-create.sh" \
-        || FAILURES+=("pin drift: EXPECTED $key=$val absent from post-create.sh")
-    else
-      FAILURES+=("required build arg missing from devcontainer.json: $key")
-    fi
-  done
+  pin_violations="$(node - "$JSON" "$DC/Dockerfile" "$DC/post-create.sh" "$REPO_ROOT/docs/devcontainer.md" <<'NODEEOF'
+const fs = require("fs");
+const [, , jsonPath, dockerPath, postPath, docsPath] = process.argv;
+const dc = JSON.parse(fs.readFileSync(jsonPath, "utf8").replace(/^\uFEFF/, ""));
+const docker = fs.readFileSync(dockerPath, "utf8");
+const post = fs.readFileSync(postPath, "utf8");
+const docs = fs.readFileSync(docsPath, "utf8");
+const args = (dc.build && dc.build.args) || {};
+const runtimeChecked = [
+  "NODE_VERSION", "COREPACK_VERSION", "PNPM_VERSION", "PYTHON_VERSION",
+  "UV_VERSION", "BMAD_LOOP_VERSION", "GITLEAKS_VERSION", "GH_VERSION",
+  "CODEX_VERSION", "KILO_CLI_VERSION", "PLATFORM_TOOLS_VERSION",
+];
+const out = [];
+for (const [key, val] of Object.entries(args)) {
+  if (!docker.includes(val)) out.push(`pin drift: ${key}=${val} absent from Dockerfile`);
+  if (!docs.includes(val)) out.push(`pin drift: ${key}=${val} absent from docs/devcontainer.md pins table`);
+}
+for (const key of runtimeChecked) {
+  const val = args[key];
+  if (!val) { out.push(`required build arg missing from devcontainer.json: ${key}`); continue; }
+  if (!post.includes(val)) out.push(`pin drift: EXPECTED ${key}=${val} absent from post-create.sh`);
+}
+process.stdout.write(out.join("\n"));
+NODEEOF
+)"
+  if [ -n "$pin_violations" ]; then
+    while IFS= read -r v; do FAILURES+=("$v"); done <<< "$pin_violations"
+  fi
 fi
 
 # --- Env / mount / port shape (AC2 + AC5) -------------------------------------
@@ -65,7 +65,7 @@ if [ -f "$JSON" ]; then
     const dc = require(process.argv[1]);
     const mounts = JSON.stringify(dc.mounts ?? []);
     const env = dc.containerEnv ?? {};
-    const ports = Object.keys(dc.forwardPorts ?? {});
+    const ports = (dc.forwardPorts ?? []).map(String);
     const out = [];
     out.push("fdvol=" + (/fd-github-creds[^"]*\/home\/node\/\.credentials|\/home\/node\/\.credentials/.test(mounts)));
     out.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));

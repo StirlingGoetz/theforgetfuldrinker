@@ -19,8 +19,8 @@ FX="$REPO_ROOT/scripts/tests/fixtures"
 expect_pass "$GATE" "$REPO_ROOT" "sweep green on clean repo"
 
 # --- Planted fixtures must fail with named findings -----------------------------
-expect_fail_named "$GATE" "$FX/secrets-repo-bad" "EXPO_TOKEN" \
-  "persisted EAS token in a tracked file must be caught"
+expect_fail_named "$GATE" "$FX/secrets-repo-bad" "post-create-poisoned.sh" \
+  "persisted EAS token in a tracked file must be caught (finding names the file)"
 
 # env channel: token-bearing variable names
 if [ -x "$GATE" ]; then
