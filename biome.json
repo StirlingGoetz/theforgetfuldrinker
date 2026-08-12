@@ -10,9 +10,9 @@
 			"!**/build",
 			"!**/coverage",
 			"!**/.turbo",
-		"!**/.expo",
-		"!**/.worktrees",
-		"!**/_bmad",
+			"!**/.expo",
+			"!**/.worktrees",
+			"!**/_bmad",
 			"!**/_bmad-output",
 			"!**/design-artifacts",
 			"!**/deliverables",
@@ -47,6 +47,12 @@
 									"node:https": "AD-1: no network layer in app code (constitution)",
 									"node:net": "AD-1: no network layer in app code (constitution)",
 									"node:dgram": "AD-1: no network layer in app code (constitution)",
+									"node:tls": "AD-1: no network layer in app code (constitution)",
+									"http": "AD-1: no network layer in app code (constitution)",
+									"https": "AD-1: no network layer in app code (constitution)",
+									"net": "AD-1: no network layer in app code (constitution)",
+									"dgram": "AD-1: no network layer in app code (constitution)",
+									"tls": "AD-1: no network layer in app code (constitution)",
 									"ws": "AD-1: no network layer in app code (constitution)"
 								}
 							}

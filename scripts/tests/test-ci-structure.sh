@@ -30,8 +30,11 @@ grep_req_re() { # <file> <regex> <label>
 }
 grep_forbid() { # <file> <regex> <label>
 	[ -f "$REPO_ROOT/$1" ] || return
-	if grep -nE -- "$2" "$REPO_ROOT/$1" >/dev/null; then
-		FAILURES+=("$3: $1 contains forbidden pattern '$2': $(grep -nE -- "$2" "$REPO_ROOT/$1" | head -2 | cut -c1-160)")
+	# EC-14: forbid-patterns must not match INSIDE YAML comments — strip
+	# trailing " #..." (space-anchored) before matching. Documentation comments
+	# are load-bearing in this repo; they must never false-fire the forbids.
+	if sed 's/[[:space:]]#.*$//' "$REPO_ROOT/$1" | grep -nE -- "$2" >/dev/null; then
+		FAILURES+=("$3: $1 contains forbidden pattern '$2': $(sed 's/[[:space:]]#.*$//' "$REPO_ROOT/$1" | grep -nE -- "$2" | head -2 | cut -c1-160)")
 	fi
 }
 
@@ -115,6 +118,13 @@ if [ -f "$REPO_ROOT/apps/mobile/app/index.tsx" ] && [ -f "$REPO_ROOT/.maestro/pl
 	done <<< "$(grep -oE '>[^<>]{6,}</Text>' "$REPO_ROOT/apps/mobile/app/index.tsx" | head -20)"
 	[ "$flow_hit" -eq 1 ] || FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/app/index.tsx (flow not single-sourced from the placeholder screen)")
 fi
+
+# --- image-size allowlist expiry (EC-15): the OSV half auto-expires ------------
+grep_req "osv-scanner.toml" 'ignoreUntil = 2026-09-12' "allowlist OSV expiry"
+grep_req "osv-scanner.toml" 'GHSA-5p2g-fcmc-qvqq' "allowlist OSV scope"
+grep_req "osv-scanner.toml" 'GHSA-w3rx-r6r6-pgpr' "allowlist OSV scope"
+grep_req "pnpm-workspace.yaml" 'auditConfig:' "allowlist audit half present"
+grep_req "pnpm-workspace.yaml" 'REMOVE 2026-09-12' "allowlist audit half removal marker"
 
 # --- docs/ci-cd.md required sections (AC1/AC4/AC5) -------------------------------
 grep_req "docs/ci-cd.md" "pins" "docs pins table"

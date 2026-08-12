@@ -53,7 +53,13 @@ if [ -f "$REPO_ROOT/$F" ]; then
 	req_re "$F" 'cosign' "provenance step"
 	req_re "$F" 'actions/upload-artifact' "artifact upload"
 	req_re "$F" 'id-token: write' "oidc permission"
-	req_re "$F" 'attestations: write' "attestation permission"
+	# least privilege: no unconsumed permission grants (provenance is a cosign
+	# bundle; if a future step uses gh/artifact attestation it must re-declare)
+	forbid "$F" 'attestations: write' "no unconsumed attestation permission"
+	# expression-injection hardening: input reaches run: only via env (shell compare)
+	req "$F" 'CONFIRM: ${{ inputs.confirm }}' "env-indirect confirm"
+	forbid "$F" '\[ "\$\{\{ inputs.confirm \}\}" = ' "no raw inputs interpolation in run"
+	req "$F" '[ "$CONFIRM" = "RELEASE" ]' "shell-literal compare"
 
 	# artifact-producing steps are NOT gated on confirmation; publish-shaped
 	# steps ARE — assert by step-block scan (blocks start at '- name:')
@@ -61,7 +67,11 @@ if [ -f "$REPO_ROOT/$F" ]; then
 const fs = require("node:fs");
 const src = fs.readFileSync(process.argv[2], "utf8");
 const blocks = src.split(/^\s*- name: /m).slice(1).map((b) => "- name: " + b);
-let bad = 0;
+// EC-13: every step MUST be named — step entries never collapse into a
+// previous block, and no unnamed step escapes classification.
+const stepEntries = src.match(/^\s{6}- (name:|uses:|run:)/gm) || [];
+const unnamed = stepEntries.filter((e) => !/^\s{6}- name:/.test(e));
+let bad = unnamed.length;
 for (const b of blocks) {
 	const name = b.split("\n")[0].toLowerCase();
 	const gated = /if:\s*[^\n]*steps\.gate\.outputs\.ok\s*==\s*'true'/.test(b);

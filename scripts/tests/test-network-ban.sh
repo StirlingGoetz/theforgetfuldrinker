@@ -24,6 +24,9 @@ expect_fail_named "$GATE" "$FIX/network-ban/bad" "node:https" "fixture: node:htt
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "undici" "fixture: require('undici') named"
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "got" "fixture: multi-line 'got' import named"
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "node:dgram" "fixture: dynamic import() of banned specifier named (step-6 hardening)"
+expect_fail_named "$GATE" "$FIX/network-ban/bad" "plants2.ts" "fixture: second-file fetch( named (BH-1/EC-4 lastIndex regression)"
+expect_fail_named "$GATE" "$FIX/network-ban/bad" "plants3.ts" "fixture: template-interpolation body plant named by file (BH-2)"
+expect_fail_named "$GATE" "$FIX/network-ban/bad" "https" "fixture: unprefixed core-module import named (EC-5)"
 # step-6 hardening non-violations live inside the clean fixture tree itself:
 #   clean/apps/mobile/src/network-stub.test.ts  — *.test.* excluded (mock stubs)
 #   clean/packages/test-utils/src/fake-server.ts — dev/test tooling excluded

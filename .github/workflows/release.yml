@@ -31,22 +31,30 @@ jobs:
     permissions:
       contents: read
       id-token: write # OIDC for cosign keyless (Fulcio) — no stored keys
-      attestations: write
+      # provenance is a cosign sign-blob bundle (no gh/artifact attestation step
+      # in v1 — least privilege: attestations:write deliberately not granted)
     steps:
       - name: Manual gate (typed confirmation)
         id: gate
+        env:
+          CONFIRM: ${{ inputs.confirm }}
         run: |
-          if [ "${{ inputs.confirm }}" = "RELEASE" ]; then
+          # env-indirect input (never raw ${{ inputs.* }} inside run: — expression
+          # injection hardening; the input is compared by the shell, not expanded
+          # into shell source)
+          if [ "$CONFIRM" = "RELEASE" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
             echo "Typed confirmation accepted — publish-shaped steps are unblocked."
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "No typed confirmation — dry-run/manual-gate mode: artifacts produced, nothing published."
           fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Set up Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
       - name: Enable Corepack

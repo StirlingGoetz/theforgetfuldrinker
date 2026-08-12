@@ -18,10 +18,26 @@ TARGET="$(cd "${1:-.}" 2>/dev/null && pwd)" || error "target root missing: ${1:-
 APP_DIR="$TARGET/apps/mobile/app"
 [ -d "$APP_DIR" ] || error "apps/mobile/app/ not found under $TARGET (vacuous pass refused)"
 
+# real routes = any route DIRECTORY under app/ OR any route FILE other than the
+# placeholder-era/special files (index.*, _layout.*, +html.*, +not-found.*).
+# A file-based first route (e.g. app/log.tsx) is just as real as a directory
+# route (EC-8/BH-7): directories alone would let a growing shell keep the
+# stale placeholder green.
 real_routes=0
 for d in "$APP_DIR"/*/; do
 	[ -d "$d" ] && real_routes=1 && break
 done
+if [ "$real_routes" -eq 0 ]; then
+	for f in "$APP_DIR"/*.tsx "$APP_DIR"/*.ts "$APP_DIR"/*.jsx "$APP_DIR"/*.js; do
+		[ -f "$f" ] || continue
+		base="$(basename "$f")"
+		case "$base" in
+			index.*|_layout.*|+html.*|+not-found.*) continue ;;
+		esac
+		real_routes=1
+		break
+	done
+fi
 
 MAESTRO_DIR="$TARGET/.maestro"
 
@@ -40,7 +56,9 @@ if [ ! -d "$MAESTRO_DIR" ]; then
 	printf 'VIOLATION: maestro-tripwire: .maestro/: tripwire fired — app shell has real routes but .maestro/ is missing; make the Maestro flow real (epics.md Stories 1.4 / 2.4 / 2.6)\n' >&2
 	exit 1
 fi
-real_flows="$(find "$MAESTRO_DIR" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'placeholder-smoke.yaml' | wc -l)"
+# a real flow = any Maestro flow file (recursed) that is not the placeholder
+# smoke — in ANY name variant (.yaml/.yml), so renames can't fake green (EC-9)
+real_flows="$(find "$MAESTRO_DIR" -type f \( -name '*.yml' -o -name '*.yaml' \) ! -name 'placeholder-smoke.yaml' ! -name 'placeholder-smoke.yml' | wc -l)"
 if [ "$real_flows" -eq 0 ]; then
 	printf 'VIOLATION: maestro-tripwire: .maestro/: tripwire fired — app shell has real routes but only the placeholder smoke flow exists; a placeholder that no-ops green forever is forbidden (epics.md Stories 1.4 / 2.4 / 2.6)\n' >&2
 	exit 1

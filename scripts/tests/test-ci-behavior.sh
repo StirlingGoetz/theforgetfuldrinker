@@ -99,12 +99,14 @@ run_case() {
 	RES_CONCL=""; RES_RID=""
 	git -C "$SCRATCH_REPO" add -A
 	if ! git -C "$SCRATCH_REPO" diff --cached --quiet; then
-		git -C "$SCRATCH_REPO" commit -qm "ci-probe: $case_name" || return 1
+		git -C "$SCRATCH_REPO" commit -qm "ci-probe: $case_name" 			|| { FAILURES+=("$case_name: scratch commit failed — probe NOT executed (fail-loud, never silent)"); return 1; }
 	fi
-	git -C "$SCRATCH_REPO" push -q -u origin "$BRANCH" || return 1
+	git -C "$SCRATCH_REPO" push -q -u origin "$BRANCH" 		|| { FAILURES+=("$case_name: scratch push failed — probe NOT executed (fail-loud)"); return 1; }
+	# register branch cleanup IMMEDIATELY after a successful push — a later
+	# failure (incl. PR-create) must never leak the remote branch
 	pr_url="$(gh pr create --base main --head "$BRANCH" \
 		--title "[ci-probe DO-NOT-MERGE] $case_name" \
-		--body "Automated Story 1.4 AC2/AC3 behavior probe — never merge. Case: $case_name")" || return 1
+		--body "Automated Story 1.4 AC2/AC3 behavior probe — never merge. Case: $case_name")" 		|| { CLEANUPS+=(" $BRANCH"); FAILURES+=("$case_name: gh pr create failed — probe NOT executed (fail-loud; branch cleanup registered)"); return 1; }
 	CLEANUPS+=("$pr_url $BRANCH")
 	rid="$(poll_run "$BRANCH" "$wf")" || { FAILURES+=("$case_name: no $wf run appeared for $BRANCH within 5 min"); return 1; }
 	PROBE_RECORD+=("$case_name run: $(gh run view "$rid" --json url --jq .url)")
@@ -112,15 +114,18 @@ run_case() {
 	RES_CONCL="$concl"; RES_RID="$rid"
 }
 
-# fetch_log <run-id> — `gh run view --log` archives only become readable a
-# short while after run completion; retry up to 2 min (fixes the empty-log
-# window that falsified the first replay).
-fetch_log() {
-	local i
-	for i in $(seq 1 12); do
-		out="$(gh run view "$1" --log 2>/dev/null || true)"
-		if [ -n "$out" ]; then printf '%s' "$out"; return 0; fi
-		sleep 10
+# fetch_log_needle <run-id> <needle> — `gh run view --log` archives propagate
+# job-by-job after a run completes: an early non-empty archive can still lack the
+# later jobs' lines (minimist/network-ban evidence lives in the last jobs).
+# Retry until the archive contains the needle (6 min bound), then emit the log.
+fetch_log_needle() {
+	local rid="$1" needle="$2" out="" i
+	for i in $(seq 1 24); do
+		out="$(gh run view "$rid" --log 2>/dev/null || true)"
+		if [ -n "$out" ] && printf '%s' "$out" | grep -qiF -- "$needle"; then
+			printf '%s' "$out"; return 0
+		fi
+		sleep 15
 	done
 	return 1
 }
@@ -132,27 +137,24 @@ if mkcase lockfile-drift; then
 		if [ "$RES_CONCL" != "failure" ]; then
 			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
-			log="$(fetch_log "$RES_RID")" \
-				|| FAILURES+=("lockfile-drift: run log never became readable (2 min retries)")
-			printf '%s' "$log" | grep -qF "pnpm-lock.yaml drift" \
-				|| FAILURES+=("lockfile-drift: failure log does not name the drift diagnostic")
+			log="$(fetch_log_needle "$RES_RID" "pnpm-lock.yaml drift")" \
+				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (6 min retries)")
 		fi
 	fi
 fi
 
 # --- Case b: vulnerable dependency ----------------------------------------------
 if mkcase vuln-dep; then
+	plant_ok=1
 	( cd "$SCRATCH_REPO" && corepack pnpm add minimist@0.0.8 -w >/dev/null 2>&1 ) || {
-		FAILURES+=("vuln-dep: could not plant minimist@0.0.8 (pnpm add failed)"); }
-	if [ "${#FAILURES[@]}" -eq 0 ] || ! printf '%s\n' "${FAILURES[@]}" | grep -q "vuln-dep: could not plant"; then
+		plant_ok=0; FAILURES+=("vuln-dep: could not plant minimist@0.0.8 (pnpm add failed)"); }
+	if [ "$plant_ok" -eq 1 ]; then
 		if run_case "vuln-dep" "ci.yml"; then
 			if [ "$RES_CONCL" != "failure" ]; then
 				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
 			else
-				log="$(fetch_log "$RES_RID")" \
-					|| FAILURES+=("vuln-dep: run log never became readable (2 min retries)")
-				printf '%s' "$log" | grep -qiF "minimist" \
-					|| FAILURES+=("vuln-dep: failure log does not name the vulnerable package (minimist)")
+				log="$(fetch_log_needle "$RES_RID" "minimist")" \
+					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (6 min retries)")
 			fi
 		fi
 	fi
@@ -170,12 +172,10 @@ EOF
 		if [ "$RES_CONCL" != "failure" ]; then
 			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
-			log="$(fetch_log "$RES_RID")" \
-				|| FAILURES+=("network-ban: run log never became readable (2 min retries)")
+			log="$(fetch_log_needle "$RES_RID" "network-probe.ts")" \
+				|| FAILURES+=("network-ban: failure log never named the planted file (6 min retries)")
 			printf '%s' "$log" | grep -qF "network-ban" \
 				|| FAILURES+=("network-ban: failure log does not name the network-ban gate")
-			printf '%s' "$log" | grep -qF "network-probe.ts" \
-				|| FAILURES+=("network-ban: failure log does not name the planted file")
 		fi
 	fi
 fi
