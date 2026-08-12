@@ -23,5 +23,9 @@ expect_fail_named "$GATE" "$FIX/network-ban/bad" "axios" "fixture: axios import 
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "node:https" "fixture: node:https import named"
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "undici" "fixture: require('undici') named"
 expect_fail_named "$GATE" "$FIX/network-ban/bad" "got" "fixture: multi-line 'got' import named"
+expect_fail_named "$GATE" "$FIX/network-ban/bad" "node:dgram" "fixture: dynamic import() of banned specifier named (step-6 hardening)"
+# step-6 hardening non-violations live inside the clean fixture tree itself:
+#   clean/apps/mobile/src/network-stub.test.ts  — *.test.* excluded (mock stubs)
+#   clean/packages/test-utils/src/fake-server.ts — dev/test tooling excluded
 
 summarize "network-import ban gate (AC1/AC3)"
