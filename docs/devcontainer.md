@@ -34,7 +34,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 | git (HTTPS to github.com) | Named Docker volume `fd-github-creds` → `/home/node/.credentials/`; `credential.helper = store --file /home/node/.credentials/git-credentials` (0600) | `git-credentials` file on the volume — a fine-grained PAT scoped to `StirlingGoetz/theforgetfuldrinker` **only** | Post-create removes any inherited helper (including the VS Code bridge) at global **and** URL-scoped subsections, scrubs credentialed `url.insteadOf` rewrites, and best-effort removes the system-scope bridge (new images ignore the system scope entirely via `containerEnv` `GIT_CONFIG_NOSYSTEM=true`), then installs this helper. Host-side VS Code setting `dev.containers.copyGitConfigToContainer: false` stops the host gitconfig being copied in — it is a **host client** setting and must live in the host's VS Code `settings.json` (see step 0 below); post-create's scrub is the in-container backstop either way. Global identity additionally pinned to the `users.noreply.github.com` address. |
 | `gh` CLI (API) | `GH_CONFIG_DIR=/home/node/.credentials/gh` (same volume, `containerEnv`) | `hosts.yml` on the volume (same repo-scoped fine-grained token) | Never `GH_TOKEN` env; never in-repo. |
 | EAS (Expo) | `EXPO_TOKEN` env injection only (`remoteEnv`/`containerEnv ${localEnv:EXPO_TOKEN}` when needed, 1.4 owns CI usage) | Host environment at session start | Transient by design; never written to a file. |
-| Codex / Kilo CLI | Their own named volumes (`015-codex-home`, `forgetfuldrinker-kilo-config`) | Tool-owned auth blobs on those volumes | Treated as credential-bearing data: never copy, commit, or share. |
+| Codex / Kilo CLI | Their own named volumes (`015-codex-home`, `forgetfuldrinker-kilo-config`); VS Code user/workspace state on `015-vscode-user-data` → `/home/node/.vscode-server/data/User` | Tool-owned auth/session blobs and editor-side history on those volumes | Both Codex's CLI state and editor-side state survive container replacement. Treated as credential-bearing data: never copy, commit, or share. |
 
 **Residual risk (accepted 2026-08-11, quoted from §4.4a):** the volume is plaintext on the Docker host (readable by host root and by any container an operator deliberately mounts it into) — accepted, because token scope confines blast radius to one repo and no cross-container sharing exists by default.
 
@@ -42,8 +42,8 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 0. In the **host** VS Code `settings.json`, set `"dev.containers.copyGitConfigToContainer": false`. The setting is evaluated by the Dev Containers extension on the host before container creation — placing it inside `devcontainer.json` customizations is inert (BH-7). Post-create scrubs any leaked config regardless, so this is belt-and-braces.
 1. Create a fine-grained GitHub PAT scoped to `StirlingGoetz/theforgetfuldrinker` only (contents: read/write; metadata: read; pull requests: read/write — minimum needed for story PRs).
-2. Write it into the volume file: `docker run --rm -v fd-github-creds:/creds alpine sh -c 'umask 077 && printf "https://StirlingGoetz:<TOKEN>@github.com\n" > /creds/git-credentials && chmod 600 /creds/git-credentials'` — or, from inside a running container with the volume mounted, `umask 077 && printf ...` into `/home/node/.credentials/git-credentials`.
-3. `gh auth login` once inside the container with the same token (`GH_CONFIG_DIR` is already on the volume).
+2. After the rebuild, run `bash .devcontainer/setup-github-auth.sh` inside the container. Paste the token at its hidden prompt once; the script validates the account, exact repository selection, and effective write access **before** storing it for git, then configures both git and `gh` and performs final access checks without displaying the token. Re-running checks the stored token first, so a repository-selection or permission correction made on GitHub requires no second paste. Use `--replace` only to replace the token itself.
+3. No separate `gh auth login` step is required; the setup script owns it.
 4. Clear this project's GitHub entries from Windows Credential Manager on the host and revoke the orphaned GCM OAuth authorization at https://github.com/settings/applications (the bridge no longer serves this project's write token — retired mechanism record in `docs/repo-setup.md` §1).
 5. Verify from inside the container: `bash scripts/tests/test-git-auth-bridge.sh` (State A green).
 
@@ -62,6 +62,7 @@ The running container cannot rebuild itself (no Docker socket). Rebuild is a hos
 
 ```text
 1. VS Code: Dev Containers: Rebuild Container (or `devcontainer up --remove-existing-container` from the host CLI).
+   Do not choose a command or cleanup option that deletes named volumes. Confirm both `015-codex-home` and `015-vscode-user-data` remain present; the former holds Codex CLI sessions/auth and the latter holds VS Code-side user/workspace history.
 2. Post-create completes green (pinned toolchain asserts + credential channel wiring + BMAD verify + frozen `pnpm install`).
 3. In-container no-secret sweep:            bash scripts/gates/check-no-secrets.sh /workspace   → clean
                                             (scans the git-publishable worktree corpus AND full git

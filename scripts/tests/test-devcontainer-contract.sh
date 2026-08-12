@@ -18,10 +18,12 @@ DC="$REPO_ROOT/.devcontainer"
 JSON="$DC/devcontainer.json"
 
 # --- Required build-context assets -------------------------------------------
-for f in Dockerfile devcontainer.json post-create.sh install-bmad.sh README.md \
+for f in Dockerfile devcontainer.json post-create.sh setup-github-auth.sh install-bmad.sh README.md \
   seccomp-bwrap.json seccomp-bwrap.LICENSE bmad-loop-build-constraints.txt; do
   [ -f "$DC/$f" ] || FAILURES+=("missing build-context asset: .devcontainer/$f")
 done
+[ -x "$REPO_ROOT/.devcontainer/setup-github-auth.sh" ] \
+  || FAILURES+=(".devcontainer/setup-github-auth.sh must be executable")
 [ -f "$REPO_ROOT/docs/devcontainer.md" ] || FAILURES+=("missing docs/devcontainer.md (pins table + per-tool secret storage + rebuild + adb host steps)")
 
 command -v node >/dev/null || { echo "node required for JSON assertions" >&2; exit 2; }
@@ -87,6 +89,8 @@ const env = dc.containerEnv ?? {};
 const ports = (dc.forwardPorts ?? []).map(String);
 const shape = [];
 shape.push("fdvol=" + /fd-github-creds[^"]*\/home\/node\/\.credentials/.test(mounts));
+shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts));
+shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
 shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
 shape.push("gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""));
 shape.push("adbsock=" + (env.ADB_SERVER_SOCKET ?? ""));
@@ -108,6 +112,10 @@ NODEEOF
     done <<< "$contract_out"
     printf '%s' "$shape_lines" | grep -q '^fdvol=true' \
       || FAILURES+=("devcontainer.json: fd-github-creds -> /home/node/.credentials volume missing (loop manual 4.4a)")
+    printf '%s' "$shape_lines" | grep -q '^codexvol=true' \
+      || FAILURES+=("devcontainer.json: 015-codex-home -> /home/node/.codex volume missing (Codex sessions/auth durability)")
+    printf '%s' "$shape_lines" | grep -q '^vscodeuserdata=true' \
+      || FAILURES+=("devcontainer.json: 015-vscode-user-data -> /home/node/.vscode-server/data/User volume missing (Codex UI/workspace history durability)")
     printf '%s' "$shape_lines" | grep -qx 'ghcfg=/home/node/.credentials/gh' \
       || FAILURES+=("devcontainer.json: containerEnv GH_CONFIG_DIR must be /home/node/.credentials/gh")
     printf '%s' "$shape_lines" | grep -qx 'gitnosys=true' \

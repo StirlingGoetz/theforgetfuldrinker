@@ -8,7 +8,7 @@ toolchain checks to pass before opening the remote workspace.
 
 The first build downloads several digest- or checksum-pinned inputs and can
 take a few minutes. Later rebuilds reuse Docker layers and the named pnpm,
-Codex, credential, and VS Code extension volumes.
+Codex, credential, VS Code user-data, and VS Code extension volumes.
 
 ## Image toolchain
 
@@ -72,9 +72,11 @@ host action — `docs/devcontainer.md` §5). No credentials, Docker socket,
 elevated Linux capabilities, background services, or Android SDK are added
 automatically.
 
-The Codex, Kilo Code, credential, and VS Code extension named volumes persist
-local editor/tool state between rebuilds. `fd-github-creds` and the Codex/Kilo
-volumes are credential-bearing: do not copy, commit, or share them.
+The Codex, Kilo Code, credential, VS Code user-data, and VS Code extension named
+volumes persist local editor/tool state between rebuilds. `fd-github-creds` and
+the Codex/Kilo volumes are credential-bearing: do not copy, commit, or share
+them. Run `bash .devcontainer/setup-github-auth.sh` after the first corrected
+rebuild; its hidden prompt configures git and GitHub CLI together.
 
 The included seccomp profile retains Docker's default-deny posture and adds
 only the namespace-related syscalls required for the agent sandbox. The
