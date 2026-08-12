@@ -219,7 +219,7 @@ else
 fi
 
 # 3a: credential embedded in ANY config value carrying a URL — remote urls and
-# url.*.insteadOf / pushInsteadOf rewrites alike (BH-3a/EC: scheme://user:pass@host).
+# url.*.insteadOf / pushInsteadOf rewrites alike (BH-3a/EC: userinfo-in-URL form).
 while IFS= read -r line; do
   case "$line" in
     *=*) key="${line%%=*}" ;;
