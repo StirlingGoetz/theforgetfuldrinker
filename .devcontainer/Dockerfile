@@ -184,6 +184,7 @@ RUN printf '%s\n' \
       /home/node/.git-credentials.d \
       /home/node/.local/share/pnpm/store \
       /home/node/.vscode-server/extensions \
+      /home/node/.vscode-server/data/User \
       /workspace \
     && touch /home/node/.git-credentials.d/git-credentials \
     && ln -sf /home/node/.git-credentials.d/git-credentials /home/node/.git-credentials \

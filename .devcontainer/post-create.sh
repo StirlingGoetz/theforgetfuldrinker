@@ -38,9 +38,23 @@ assert_pin() {
   assert_equal "$path" "$expected" "$actual"
 }
 
-sudo chown -R node:node /home/node/.codex /home/node/.config/gh /home/node/.config/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.git-credentials.d
-sudo chown node:node /home/node/.git-credentials.d/git-credentials
-sudo chmod 600 /home/node/.git-credentials.d/git-credentials
+sudo chown node:node /home/node/.vscode-server/data
+sudo chown -R node:node /home/node/.codex /home/node/.config/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.vscode-server/data/User /home/node/.credentials
+mkdir -p /home/node/.credentials/gh
+touch /home/node/.credentials/git-credentials
+chmod 700 /home/node/.credentials /home/node/.credentials/gh
+chmod 600 /home/node/.credentials/git-credentials
+
+# This project uses one isolated named volume for git and gh credentials. Remove
+# the cross-container VS Code/GCM helper and wire the volume-backed file store.
+git config --global --unset-all credential.helper 2>/dev/null || true
+while IFS= read -r scoped_key; do
+  git config --global --unset-all "$scoped_key" 2>/dev/null || true
+done < <(git config --global --get-regexp '^credential\..*\.helper$' 2>/dev/null | awk '{print $1}' || true)
+sudo -n git config --system --unset-all credential.helper 2>/dev/null || true
+git config --global credential.helper "store --file /home/node/.credentials/git-credentials"
+git config --global user.email "StirlingGoetz@users.noreply.github.com"
+git config --global user.name "StirlingGoetz"
 
 assert_equal "Node.js" "$EXPECTED_NODE_VERSION" "$(node --version)"
 assert_equal "Corepack" "$EXPECTED_COREPACK_VERSION" "$(corepack --version)"
