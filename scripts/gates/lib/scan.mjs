@@ -67,6 +67,13 @@ function tokenize(src) {
 	return { code: masked.join(""), strings };
 }
 
+// Masked-code copy of a source file: comments and string literals replaced by
+// spaces (length-preserving). Used by gates that ban CODE usages (e.g. the
+// network-ban gate) without matching comments/string literals (Story 1.4).
+export function maskedSource(absFile) {
+	return tokenize(fs.readFileSync(absFile, "utf8")).code;
+}
+
 // Given the ORIGINAL source (strings intact), the mask position where a specifier
 // slot ends, and the tokenized string table, return the specifier value.
 function specifierAfter(src, strings, slotEnd) {

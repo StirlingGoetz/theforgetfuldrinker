@@ -1,0 +1,92 @@
+# Story 1.4 — release machinery with manual gate.
+# Manual release gate (AC5): this workflow fires ONLY on workflow_dispatch, and
+# every publish-shaped step is gated on an explicit typed confirmation
+# ("RELEASE", exact literal match). Dry-run/manual-gate mode (any other value)
+# still produces the SBOM and provenance attestation as artifacts and publishes
+# NOTHING. Environment protection rules with required reviewers were verified
+# against the actual plan tier (GitHub Free, private repo — unavailable; see
+# docs/ci-cd.md §plan-tier verification): the compensating control is this
+# typed confirmation plus the human-controlled main branch, deferred-with-
+# trigger on plan upgrade / repo going public.
+# OIDC (no long-lived tokens): cosign keyless signing rides the job's OIDC
+# token (id-token: write) — there are no signing keys to store and no secrets
+# consumed anywhere in this file.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type exactly "RELEASE" to authorize publish-shaped steps. Any other value runs dry-run/manual-gate mode: build proof + SBOM + provenance artifacts only.'
+        required: true
+        type: string
+        default: "DRY-RUN"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release (build proof + SBOM + provenance + manual gate)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC for cosign keyless (Fulcio) — no stored keys
+      attestations: write
+    steps:
+      - name: Manual gate (typed confirmation)
+        id: gate
+        run: |
+          if [ "${{ inputs.confirm }}" = "RELEASE" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "Typed confirmation accepted — publish-shaped steps are unblocked."
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "No typed confirmation — dry-run/manual-gate mode: artifacts produced, nothing published."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Build proof (lint, typecheck, test, build)
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      - name: Build SBOM (Syft)
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: ./
+          format: spdx-json
+          output-file: sbom.spdx.json
+      - name: Install cosign (pinned installer)
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Attest provenance (cosign keyless via job OIDC)
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes --bundle provenance.bundle.json sbom.spdx.json
+      - name: Upload artifacts (SBOM + provenance + export bundles)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-artifacts
+          path: |
+            sbom.spdx.json
+            provenance.bundle.json
+            apps/mobile/dist/export/**
+          retention-days: 90
+      - name: "PUBLISH: EAS Submit/Update (deferred-with-trigger)"
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          echo "Publish-shaped steps are deferred-with-trigger: EAS Submit/Update"
+          echo "activate when EAS credentials (EXPO_TOKEN env injection) are"
+          echo "provisioned — docs/ci-cd.md §EAS channels + §deferred-with-trigger"
+          echo "inventory. No publish is performed in v1 (pre-store)."
+      - name: Manual-gate blocked record
+        if: steps.gate.outputs.ok != 'true'
+        run: echo "Manual gate not passed — nothing published (as designed)."

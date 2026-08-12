@@ -52,9 +52,10 @@ for wf in $WORKFLOWS; do
 	f=".github/workflows/$wf.yml"
 	[ -f "$REPO_ROOT/$f" ] || continue
 	# every uses: line is pinned to a full 40-hex commit SHA with a version comment
-	if grep -nE '^[[:space:]]*-?[[:space:]]*uses:' "$REPO_ROOT/$f" | \
-		grep -vE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(@|/)[A-Za-z0-9_./-]*@[0-9a-f]{40}[[:space:]]*#' >/dev/null; then
-		FAILURES+=("$wf: a uses: line is not pinned to a 40-hex SHA with a version comment: $(grep -nE '^[[:space:]]*-?[[:space:]]*uses:' "$REPO_ROOT/$f" | grep -vE '@[0-9a-f]{40}[[:space:]]*#' | head -2 | cut -c1-160)")
+	PIN_RE='[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}[[:space:]]*#'
+	if grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$REPO_ROOT/$f" | \
+		grep -vE "^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*$PIN_RE" | grep -n . >/dev/null 2>&1; then
+		FAILURES+=("$wf: a uses: line is not pinned to a 40-hex SHA with a version comment: $(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$REPO_ROOT/$f" | grep -vE '@[0-9a-f]{40}[[:space:]]*#' | head -2)")
 	fi
 	grep_forbid "$f" 'pull_request_target' "$wf"
 	grep_forbid "$f" '\$\{\{[^}]*secrets\.' "$wf long-lived-secret"
@@ -94,15 +95,24 @@ for wf in $WORKFLOWS; do
 done
 
 # --- Maestro flow single-source (AC1) --------------------------------------------
+# Extract the visible placeholder text from app/index.tsx (JSX text nodes) and
+# require at least one 6+ char assertion string from the file to appear in the
+# flow — the flow is single-sourced from the placeholder screen, never drifted.
 if [ -f "$REPO_ROOT/apps/mobile/app/index.tsx" ] && [ -f "$REPO_ROOT/.maestro/placeholder-smoke.yaml" ]; then
-	marker="$(grep -oE '"[^"]+"' "$REPO_ROOT/apps/mobile/app/index.tsx" | grep -vE '"(import|from|export|return)' | head -20)"
 	flow_hit=0
 	while IFS= read -r s; do
-		s="${s#\"}"; s="${s%\"}"
-		if [ ${#s} -ge 6 ] && grep -qF -- "$s" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
+		s="$(printf '%s' "$s" | sed 's/^>//; s|</Text>$||; s/^[[:space:]]*//; s/[[:space:]]*$//')"
+		[ ${#s} -ge 6 ] || continue
+		if grep -qF -- "$s" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
 			flow_hit=1; break
 		fi
-	done <<< "$marker"
+		# interpolation prefix: ">design tokens {tokensVersion}</Text>" -> "design tokens"
+		prefix="${s%%\{*}"
+		prefix="$(printf '%s' "$prefix" | sed 's/[[:space:]]*$//')"
+		if [ ${#prefix} -ge 6 ] && grep -qF -- "$prefix" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
+			flow_hit=1; break
+		fi
+	done <<< "$(grep -oE '>[^<>]{6,}</Text>' "$REPO_ROOT/apps/mobile/app/index.tsx" | head -20)"
 	[ "$flow_hit" -eq 1 ] || FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/app/index.tsx (flow not single-sourced from the placeholder screen)")
 fi
 

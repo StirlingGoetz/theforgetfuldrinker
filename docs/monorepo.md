@@ -68,6 +68,9 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-import-boundaries.sh` | public-entry imports only; no deep subpaths (incl. trailing slash); no relative escapes; no absolute-path imports; multi-line/zero-whitespace/template forms all detected; comments and string literals never false-match | AC4 |
 | `check-purity.sh` | `domain`/`validation` import nothing outside themselves — whole package scanned, not just `src/` (`node:` builtins allowed — plain-Node testability, formal decision record in story 1.2) | AC5 |
 | `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
+| `check-no-secrets.sh` (1.3) | no-secret sweep: repo corpus + git history + env + git-config channels; `CI=true` CI mode (repo+history+local config only — scope split documented in the script header) | 1.3 AC3 |
+| `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages + network-capable imports (axios, node-fetch, undici, cross-fetch, got, node:http, node:https, node:net, node:dgram, ws) banned in app code (`apps/**/app`, `apps/**/src`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` covers the import half | 1.4 AC1/AC3 |
+| `check-maestro-tripwire.sh` (1.4) | placeholder romance: once route directories exist under `apps/mobile/app/`, `.maestro/` must carry a real (non-placeholder) flow — tripwire contract in docs/ci-cd.md | 1.4 AC1 |
 
 Gate invariants: optional `[target-root]` argument (relative or absolute — normalized);
 `VIOLATION:` line per offender naming file + value; non-zero exit; non-vacuous (fails on
@@ -119,6 +122,18 @@ public entry). pnpm monorepo Metro config (`watchFolders` + `nodeModulesPaths`).
 and renders placeholder" is proven by full Metro bundle compile (`expo export --platform
 android --platform ios`) emitting Hermes `.hbc` bundles for both platforms; runtime render
 proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
+
+## Supply-chain state additions (Story 1.4, 2026-08-12)
+
+- `pnpm-workspace.yaml` `overrides:` pins four OSV/pnpm-audit advisories to
+  patched releases (brace-expansion 5.0.9, js-yaml 4.3.1, uuid 11.1.1,
+  esbuild 0.28.2 for the drizzle-kit chain). `auditConfig.ignoreGhsas` +
+  root `osv-scanner.toml` carry the **dated (2026-09-12)** image-size acceptance
+  (no patched upstream release; build tooling only). Full record + both halves
+  documented in `docs/ci-cd.md` §deferred inventory / vulnerability allowlist.
+- CI wiring landed: every gate above runs in `.github/workflows/ci.yml` (see
+  `docs/ci-cd.md` for the full pipeline record, pins table, and Free-tier
+  compensating controls).
 
 ## Supply-chain state (policy active; fine-tuning finalized in Story 1.5)
 

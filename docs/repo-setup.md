@@ -73,7 +73,7 @@ On a **GitHub Free private repository**, GitHub secret scanning and push protect
 
 - **Trigger:** the repository becoming public (or the plan tier gaining GHAS). On that event, enable secret scanning + push protection in repo settings immediately.
 - **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4 wires `scripts/tests/test-history-hygiene.sh` into `ci.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
-- Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table.
+- Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table. **Story 1.4 delivered the CI security posture** — full pipeline record (workflow inventory, SHA pins, permissions model, deferred-with-trigger inventory incl. GHAS gate-off activation, Dependabot state) lives in `docs/ci-cd.md`.
 
 ## 5. Provenance
 
