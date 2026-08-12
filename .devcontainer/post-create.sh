@@ -64,6 +64,7 @@ assert_pin() {
 setup_credential_channel() {
   local creds_dir="${FD_CREDENTIALS_DIR:-$CANON_CREDENTIALS_DIR}"
 
+
   mkdir -p "${creds_dir}/gh"
   touch "${creds_dir}/git-credentials"
   chmod 700 "${creds_dir}" "${creds_dir}/gh"
@@ -202,6 +203,7 @@ main() {
 
   cd /workspace
 
+  sudo chown node:node /home/node/.vscode-server/data
   sudo chown -R node:node /home/node/.codex /home/node/.config/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.vscode-server/data/User /home/node/.credentials
   chmod 700 "${CANON_CREDENTIALS_DIR}" "${CANON_CREDENTIALS_DIR}/gh" 2>/dev/null || true
 

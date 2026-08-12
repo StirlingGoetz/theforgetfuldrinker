@@ -202,6 +202,7 @@ RUN printf '%s\n' \
       /home/node/.credentials/gh \
       /home/node/.local/share/pnpm/store \
       /home/node/.vscode-server/extensions \
+      /home/node/.vscode-server/data/User \
       /workspace \
     && chown -R node:node \
       /home/node/.codex \

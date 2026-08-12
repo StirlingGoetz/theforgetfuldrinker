@@ -67,7 +67,7 @@
     "credentials-owner": "sudo chown -R node:node /home/node/.credentials",
     "pnpm-store-owner": "sudo chown -R node:node /home/node/.local/share/pnpm/store",
     "vscode-extensions-owner": "sudo chown -R node:node /home/node/.vscode-server/extensions",
-    "vscode-user-data-owner": "sudo chown -R node:node /home/node/.vscode-server/data/User"
+    "vscode-user-data-owner": "sudo chown node:node /home/node/.vscode-server/data && sudo chown -R node:node /home/node/.vscode-server/data/User"
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "waitFor": "postCreateCommand",
