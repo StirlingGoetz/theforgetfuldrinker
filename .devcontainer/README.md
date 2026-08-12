@@ -73,7 +73,10 @@ elevated Linux capabilities, background services, or Android SDK are added
 automatically.
 
 The Codex, Kilo Code, credential, VS Code user-data, and VS Code extension named
-volumes persist local editor/tool state between rebuilds. `fd-github-creds` and
+volumes persist local editor/tool state between rebuilds. Kilo Code spans **two**
+volumes: `forgetfuldrinker-kilo-config` (`~/.config/kilo`) and
+`forgetfuldrinker-kilo-data` (`~/.local/share/kilo` — CLI auth and session
+history database). Both must survive a rebuild. `fd-github-creds` and
 the Codex/Kilo volumes are credential-bearing: do not copy, commit, or share
 them. Run `bash .devcontainer/setup-github-auth.sh` after the first corrected
 rebuild; its hidden prompt configures git and GitHub CLI together.
