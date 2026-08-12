@@ -1,0 +1,60 @@
+# Story 1.4 — mobile E2E stub (runnable; Maestro trivial flow, REAL from day one).
+# Runs the cold-open smoke flow (.maestro/placeholder-smoke.yaml) against the
+# Expo placeholder screen on an Android emulator. PR-gating is deliberately NOT
+# used (emulator + native build cost is disproportionate for Epic 1 placeholder
+# value — recorded decision, docs/ci-cd.md §mobile-e2e); it fires weekly and on
+# demand. The cheap, PR-gated honesty control against placeholder-stagnation is
+# the tripwire job in ci.yml (scripts/gates/check-maestro-tripwire.sh).
+# First-dispatch verification is a recorded follow-up in the story file (the
+# workflow only becomes dispatchable on the default branch after the story PR
+# merges).
+name: Mobile E2E
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1" # Mondays 04:41 UTC — off-peak slot, recorded in docs/ci-cd.md
+
+permissions:
+  contents: read
+
+jobs:
+  maestro-smoke:
+    name: Maestro placeholder smoke (dev build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Prebuild native Android project (dev build, not Expo Go — constitution)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Install Maestro 2.8.0 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/maestro.zip
+          curl -fsSLO https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/checksums_sha256.txt
+          grep "maestro.zip" checksums_sha256.txt | sha256sum -c -
+          unzip -q maestro.zip
+          echo "$PWD/maestro/bin" >> "$GITHUB_PATH"
+          ./maestro/bin/maestro --version
+      - name: Boot emulator + run smoke flow
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            maestro test .maestro/placeholder-smoke.yaml

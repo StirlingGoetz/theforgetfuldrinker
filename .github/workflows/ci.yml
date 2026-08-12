@@ -1,0 +1,136 @@
+# Story 1.4 (CI/CD & release machinery) — PR/push quality gate.
+# Every action is pinned to a full commit SHA (pins table: docs/ci-cd.md);
+# GITHUB_TOKEN defaults to read-only; zero long-lived secrets in this file;
+# checkout never persists runner credentials (the no-secret sweep reads the
+# local git config). The frozen-lockfile step is the AC2 check: lockfile
+# modified without install fails here with a named drift diagnostic.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install (frozen lockfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack (pnpm pin from packageManager field)
+        run: |
+          corepack enable
+          pnpm --version
+      - name: pnpm install --frozen-lockfile
+        run: |
+          if ! pnpm install --frozen-lockfile; then
+            echo "::error::pnpm-lock.yaml drift — lockfile modified without install (run pnpm install and commit the lockfile)"
+            exit 1
+          fi
+
+  quality:
+    name: Quality (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Biome lint (includes noRestrictedImports — AD-1 network-ban, app code scope)
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  gates:
+    name: Hygiene gates + network ban + tripwire + no-secret sweep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # full history — the sweep's gitleaks git arm scans the whole history
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install gitleaks 8.30.1 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+          grep "gitleaks_8.30.1_linux_x64.tar.gz" gitleaks_8.30.1_checksums.txt | sha256sum -c -
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+      - name: Story 1.1/1.2 hygiene gates
+        run: |
+          set -euo pipefail
+          for g in check-skeleton-shape check-workspace-protocol check-circular-deps check-import-boundaries check-purity check-consistency; do
+            bash "scripts/gates/$g.sh"
+          done
+      - name: Network-import ban (constitution AD-1)
+        run: bash scripts/gates/check-network-ban.sh
+      - name: Maestro placeholder tripwire
+        run: bash scripts/gates/check-maestro-tripwire.sh
+      - name: No-secret sweep (CI mode — corpus + git history + local git config)
+        run: CI=true bash scripts/gates/check-no-secrets.sh "$PWD"
+
+  deps:
+    name: Dependencies (pnpm audit + OSV-Scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: pnpm audit (≥ moderate fails, names the package)
+        run: pnpm audit --audit-level=moderate
+      - name: Install OSV-Scanner v2.5.0 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO https://github.com/google/osv-scanner/releases/download/v2.5.0/osv-scanner_linux_amd64
+          curl -fsSLO https://github.com/google/osv-scanner/releases/download/v2.5.0/osv-scanner_SHA256SUMS
+          grep "linux_amd64$" osv-scanner_SHA256SUMS | sha256sum -c -
+          chmod +x osv-scanner_linux_amd64
+          sudo install -m 0755 osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
+          osv-scanner --version
+      - name: OSV-Scanner over the frozen lockfile tree
+        run: osv-scanner scan source .
+
+  semgrep:
+    name: Semgrep CE SAST
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Semgrep CE 1.172.0 (pinned)
+        run: pipx install "semgrep==1.172.0"
+      - name: Semgrep scan (local ruleset .semgrep.yml — hermetic, no registry login)
+        run: semgrep scan --config .semgrep.yml --error apps packages scripts

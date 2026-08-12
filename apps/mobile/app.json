@@ -7,8 +7,9 @@
 		"orientation": "portrait",
 		"userInterfaceStyle": "dark",
 		"newArchEnabled": true,
-		"ios": { "supportsTablet": false },
-		"android": {},
+		"runtimeVersion": { "policy": "appVersion" },
+		"ios": { "supportsTablet": false, "bundleIdentifier": "com.forgetfuldrinker" },
+		"android": { "package": "com.forgetfuldrinker" },
 		"plugins": ["expo-router"]
 	}
 }

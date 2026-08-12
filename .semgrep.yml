@@ -1,0 +1,21 @@
+# Story 1.4 — local Semgrep CE ruleset (hermetic; no registry login).
+# Compensating control for GHAS-gated CodeQL on the Free private repo.
+# Rules are deliberately few and unambiguous; extend via the same gate-review
+# discipline as other gates. Fixtures (planted offenders for the gate tests)
+# are excluded by scan-target selection in ci.yml, not here.
+rules:
+  - id: tfd-no-eval
+    message: eval() is forbidden (supply-chain hygiene)
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern: eval(...)
+  - id: tfd-no-new-function
+    message: new Function() is forbidden (eval-equivalent)
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern: new Function(...)
+  - id: tfd-no-inline-credential-url
+    message: hardcoded credential-bearing URL (scheme://user:pass@host)
+    severity: ERROR
+    languages: [generic]
+    pattern-regex: "[a-zA-Z][a-zA-Z0-9+.-]*://[^/\\s:@]+:[^/\\s@]+@"

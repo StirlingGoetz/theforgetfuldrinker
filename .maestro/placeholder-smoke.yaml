@@ -1,0 +1,11 @@
+# Story 1.4 AC1 — trivial Maestro flow against the Expo placeholder screen.
+# Cold-open the app and assert the placeholder screen renders. This is a REAL
+# flow from day one, not a no-op: the tripwire (scripts/gates/check-maestro-tripwire.sh,
+# contract in docs/ci-cd.md §Maestro tripwire) fails loudly once the app shell
+# outgrows the placeholder while this remains the only flow. Made real against
+# the live shell by Story 2.4 and retired as harness by Story 2.6 (epics.md).
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "The Forgetful Drinker — placeholder"
+- assertVisible: "design tokens"

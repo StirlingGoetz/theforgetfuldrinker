@@ -27,5 +27,33 @@
 	"formatter": { "enabled": true, "indentStyle": "tab", "lineWidth": 100 },
 	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
 	"javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
-	"assist": { "actions": { "source": { "organizeImports": "on" } } }
+	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"overrides": [
+		{
+			"includes": ["apps/**/*", "packages/*/src/**/*"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"axios": "AD-1: no network layer in app code (constitution)",
+									"node-fetch": "AD-1: no network layer in app code (constitution)",
+									"undici": "AD-1: no network layer in app code (constitution)",
+									"cross-fetch": "AD-1: no network layer in app code (constitution)",
+									"got": "AD-1: no network layer in app code (constitution)",
+									"node:http": "AD-1: no network layer in app code (constitution)",
+									"node:https": "AD-1: no network layer in app code (constitution)",
+									"node:net": "AD-1: no network layer in app code (constitution)",
+									"node:dgram": "AD-1: no network layer in app code (constitution)",
+									"ws": "AD-1: no network layer in app code (constitution)"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }

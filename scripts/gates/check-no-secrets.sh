@@ -29,6 +29,16 @@
 # secret location; it is excluded from the tree scan (lives outside the repo)
 # and its contents are never read by this gate.
 #
+# CI mode (CI=true in the environment — set automatically on GitHub runners,
+# Story 1.4): the repo corpus + git history (channel 1a/1b) and the LOCAL git
+# config of the checked-out repo (channel 3, local scope only) are swept; the
+# environment channel (2) and the global/system git-config scopes are skipped
+# because a runner environment legitimately contains CI-injected variables
+# (e.g. GITHUB_TOKEN-adjacent plumbing) that are not the repo's publishable
+# surface. This is a deliberate scope split — the CI job must check out with
+# `persist-credentials: false` so the runner never writes its token into the
+# local git config this sweep reads. Documented in docs/ci-cd.md.
+#
 # Usage: check-no-secrets.sh [target-root] [--env-file FILE] [--gitconfig FILE]
 # Exit: 0 clean · 1 findings (VIOLATION: lines) · 2 operational error / vacuity.
 set -euo pipefail
@@ -63,6 +73,12 @@ done
 TARGET="${TARGET:-.}"
 [ -d "$TARGET" ] || error "target root missing: $TARGET"
 TARGET="$(cd "$TARGET" && pwd)"
+
+CI_MODE=0
+if [ "${CI:-}" = "true" ]; then
+	CI_MODE=1
+	echo ".. no-secret sweep CI mode: repo corpus + git history + LOCAL git config only (env channel + global/system git-config scopes skipped — documented scope split)"
+fi
 
 findings=0
 finding() { printf 'VIOLATION: %s\n' "$1"; findings=$((findings + 1)); }
@@ -150,8 +166,11 @@ if [ "$in_repo" -eq 1 ]; then
   esac
 fi
 
-# --- Channel 2: environment -----------------------------------------------------
+# --- Channel 2: environment (skipped in CI mode — runner env is CI-owned) -------
 dump="$(mktemp)"; _tmp_files+=("$dump")
+if [ "$CI_MODE" -eq 0 ]; then
+echo ".. sweep: environment channel"
+
 if [ -n "$ENV_FILE" ]; then
   [ -f "$ENV_FILE" ] || error "env-file missing: $ENV_FILE"
   cat "$ENV_FILE" > "$dump"
@@ -177,8 +196,9 @@ while IFS= read -r line; do
     finding "GitHub-token-shaped value persisted in environment variable: $name (value redacted)"
   fi
 done < "$dump"
+fi # CI_MODE=0 (channel 2)
 
-# --- Channel 3: git configuration (local + global + system scopes) --------------
+# --- Channel 3: git configuration (local; global + system scopes, local-only in CI mode)
 cfg="$(mktemp)"; _tmp_files+=("$cfg")
 if [ -n "$GITCONFIG" ]; then
   [ -f "$GITCONFIG" ] || error "gitconfig missing: $GITCONFIG"
@@ -191,9 +211,11 @@ else
   else
     : > "$cfg"
   fi
-  git config --global --list >> "$cfg" 2>/dev/null || true
-  # BH-12: system scope is writable at image build / by root processes — sweep it.
-  GIT_CONFIG_NOSYSTEM= git config --system --list >> "$cfg" 2>/dev/null || true
+    if [ "$CI_MODE" -eq 0 ]; then
+      git config --global --list >> "$cfg" 2>/dev/null || true
+      # BH-12: system scope is writable at image build / by root processes — sweep it.
+      GIT_CONFIG_NOSYSTEM= git config --system --list >> "$cfg" 2>/dev/null || true
+    fi
 fi
 
 # 3a: credential embedded in ANY config value carrying a URL — remote urls and

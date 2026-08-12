@@ -129,6 +129,28 @@ if [ -x "$GATE" ]; then
 
   rm -rf "$scratch"
   trap - EXIT
+
+  # --- Story 1.4 arm: CI mode scope split --------------------------------------
+  # Rationale (recorded per 1.2/1.3 update precedent): Story 1.4 wires the sweep
+  # into ci.yml where the runner environment and global/system git config are
+  # CI-owned, so CI=true confines the sweep to repo corpus + git history +
+  # local git config. These arms prove: (a) CI mode announces its scope line,
+  # (b) a planted env file does NOT trip the skipped channel in CI mode but
+  # DOES in local mode, (c) CI mode stays green on the clean repo.
+  if out="$(CI=true bash "$GATE" "$REPO_ROOT" --env-file "$FX/secrets-env.env" 2>&1)"; then
+    printf '%s' "$out" | grep -qF "CI mode" \
+      || FAILURES+=("CI mode: scope announcement line missing from sweep output")
+    printf '%s' "$out" | grep -q "GH_TOKEN" \
+      && FAILURES+=("CI mode: skipped env channel reported a finding (scope split violated)")
+  else
+    FAILURES+=("CI mode: sweep failed although the only plant was in the skipped env channel")
+  fi
+  if CI=true bash "$GATE" "$REPO_ROOT" >/dev/null 2>&1; then :; else
+    FAILURES+=("CI mode: sweep not green on the clean repo")
+  fi
+  if bash "$GATE" "$REPO_ROOT" --env-file "$FX/secrets-env.env" >/dev/null 2>&1; then
+    FAILURES+=("local mode regression: env-channel plant no longer caught")
+  fi
 fi
 
 summarize "$TEST_NAME"
