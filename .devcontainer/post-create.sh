@@ -113,8 +113,8 @@ setup_credential_channel() {
   fi
 
   # PII discipline at the global layer: the container must never carry a
-  # personal email in its default git identity (dev.containers.copyGitConfigToContainer
-  # is disabled; this enforces the same rule if a config arrives any other way).
+  # personal email in its default git identity (dev.containers.copyGitConfig
+  # is disabled host-side; this enforces the same rule if a config arrives any other way).
   git config --global user.email "StirlingGoetz@users.noreply.github.com"
   git config --global user.name "StirlingGoetz"
 

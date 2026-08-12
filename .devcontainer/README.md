@@ -35,11 +35,12 @@ VS Code installs both the Codex (`openai.chatgpt`) and Kilo Code
 extension. Host git configuration (including identity) is kept out of the
 container by three layers:
 
-1. **host** VS Code `settings.json`: `dev.containers.copyGitConfigToContainer:
+1. **host** VS Code `settings.json`: `dev.containers.copyGitConfig:
    false` and `dev.containers.gitCredentialHelperConfigLocation: "none"` —
-   both are host-evaluated (placing them here is inert); the second stops the
-   Dev Containers extension from re-injecting its credential-helper bridge
-   into the container's global gitconfig *after* post-create cleaned it;
+   both are host-evaluated (placing them here is inert); the first stops the
+   host gitconfig being copied in, the second stops the Dev Containers
+   extension from re-injecting its credential-helper bridge into the
+   container's global gitconfig *after* post-create cleaned it;
 2. `containerEnv`: `GIT_CONFIG_NOSYSTEM=true` makes the image/system git scope
    inert, and `GIT_CONFIG_GLOBAL=/home/node/.git-config.d/gitconfig` moves the
    effective global config to a controlled location;

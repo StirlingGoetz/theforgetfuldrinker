@@ -155,7 +155,7 @@ fi
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
   for section in "Per-tool secret storage" "Rebuild" "docker history" "b867f45" \
     "Host-side adb TCP listener" "EXPO_TOKEN" "GH_CONFIG_DIR" "fd-github-creds" \
-    "GIT_CONFIG_NOSYSTEM" "dev.containers.copyGitConfigToContainer"; do
+    "GIT_CONFIG_NOSYSTEM" "dev.containers.copyGitConfig"; do
     grep -qF "$section" "$REPO_ROOT/docs/devcontainer.md" \
       || FAILURES+=("docs/devcontainer.md missing required section/pin: '$section'")
   done
