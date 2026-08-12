@@ -4,7 +4,7 @@ baseline_commit: 31acf5d
 
 # Story 1.4: CI/CD & Release Machinery
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -44,47 +44,47 @@ so that every story PR passes through an automated quality gate and releases car
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-4.md`
-- [ ] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable; E1 no-skip ATDD rule)
-  - [ ] `scripts/tests/test-ci-structure.sh` (AC1, AC4) — workflow set exists; every `uses:` pinned to a full 40-char SHA with version comment; every workflow declares `permissions:` with read-only default; no `secrets.` consumption outside documented OIDC/env channels; `dependency-review.yml`/`codeql.yml` gated off with the verbatim GHAS-gating comment; `dependabot.yml` config shape (weekly grouped, no auto-merge workflow committed)
-  - [ ] `scripts/tests/test-ci-behavior.sh` (AC2, AC3) — live `gh`-driven assertions against real workflow runs on scratch PRs: (a) bad-lockfile PR → `ci.yml` fails naming lockfile drift; (b) vulnerable-dep PR → OSV/audit job fails naming the package; (c) `fetch`-in-app-code PR → network-ban gate fails; (d) trivial clean PR → all applicable workflows green. Cleans up its scratch PRs/branches; refuses to run without `gh` auth (fails loudly, never skips green)
-  - [ ] `scripts/tests/test-release-gate.sh` (AC5) — static assertions (typed-confirmation input, `environment:`/compensating-control wiring, SBOM+provenance steps, no publish-before-confirm ordering) + plan-tier verification record asserted in docs
-  - [ ] `scripts/tests/test-network-ban.sh` (AC1, AC3) — planted fixtures (`fetch(`, `XMLHttpRequest`, `WebSocket`, `axios` import) fail with named violations; clean app code passes
-  - [ ] Record red-phase results in an ATDD checklist (`_bmad-output/test-artifacts/atdd-checklist-1-4-ci-cd-release-machinery.md`)
-- [ ] Task 3: Network-import ban gate (AC1, AC3)
-  - [ ] Biome layer: `biome.json` override for app code (`apps/**`, `packages/*/src/**`) restricting network-capable imports (`axios`, `node-fetch`, `undici`, `node:http`, `node:https`, `node:net`, `node:dgram`, `expo/fetch`-style) via Biome 2.5.7's available mechanism (`noRestrictedImports` if stable in this Biome version — verify against installed binary, fall back to AST layer if not)
-  - [ ] AST layer: `scripts/gates/check-network-ban.sh` + `scripts/gates/lib/check-network-ban.mjs` reusing the `scan.mjs` state-machine tokenizer — bans `fetch`/`XMLHttpRequest`/`WebSocket` global usages and network-capable import specifiers in app code; same gate contract as 1.2 gates (`[target-root]`, `VIOLATION:` lines, non-vacuous); scope = `apps/**` + `packages/*/src/**` excluding `node_modules`, `dist`, tests-only harness (`scripts/**`, `packages/test-utils/**`), and config/meta files (`*.config.*`, `metro.config.js`, `babel.config.js` — Expo's own toolchain legitimately touches network)
-  - [ ] Wire into `scripts/check-all.sh`-compatible shape (auto-picked up by the gates glob — verify) and document in `docs/monorepo.md` gates table + `docs/ci-cd.md`
-- [ ] Task 4: `ci.yml` (AC1–AC3)
-  - [ ] Triggers: `pull_request` + `push` to `main` + `workflow_dispatch`; `permissions: contents: read` at workflow level
-  - [ ] Node 24.18.0 (`.nvmrc`-consistent) via `actions/setup-node` full-SHA pin; Corepack + pnpm 11.15.0 (spine: `npm i -g corepack` then packageManager pin activates pnpm — Corepack bundled with Node 24)
-  - [ ] Frozen-lockfile check: `pnpm install --frozen-lockfile`; on failure emit a named diagnostic ("`pnpm-lock.yaml` drift — lockfile modified without install") before exiting non-zero
-  - [ ] Quality jobs: `pnpm run lint` · `typecheck` · `test` · `build` via turbo
-  - [ ] Gate job: every `scripts/gates/check-*.sh` (1.2 hygiene gates + 1.3 sweep + this story's network ban)
-  - [ ] No-secret sweep (1.3's `check-no-secrets.sh`): CI mode (env/git-config arms only run where they don't false-positive on runner env — repo+history scan with `fetch-depth: 0` and `gitleaks git`; document the CI-mode semantics in the script header)
-  - [ ] Dependency-vuln job: `pnpm audit` (prod+dev; fail policy documented) + OSV-Scanner over `pnpm-lock.yaml` (pinned CLI/action), failing job names the vulnerable package(s)
-  - [ ] Semgrep CE SAST job (pinned), runs and passes on clean PRs
-- [ ] Task 5: `mobile-preview.yml` + `mobile-e2e.yml` runnable stubs (AC1)
-  - [ ] `mobile-preview.yml`: PR-triggered runnable stub — JS build proof (`pnpm build`) + clearly-labeled EAS Update preview step that is a no-op stub until `EXPO_TOKEN`/EAS credentials land (deferred-with-trigger recorded in-file; never fake-greens a real publish)
-  - [ ] `mobile-e2e.yml`: Maestro one trivial flow (`cold-open → assert placeholder screen renders`) — Maestro pinned exact (record pin in docs/ci-cd.md pins table); against the Expo placeholder via headless-capable harness (Android emulator runner or documented adb-over-TCP host pattern; stub may run `workflow_dispatch`-only if PR-gating is disproportionate — decide and record the rationale)
-  - [ ] **Tripwire** (`check-maestro-tripwire.sh` or in-workflow step): fails loudly once the app shell outgrows the placeholder (heuristic: `apps/mobile/app/` gains real routes, e.g. `(tabs)/` group or `log/`, per epics Story 2.4 contract) while the placeholder-smoke flow is still the only flow in `.maestro/` — a placeholder that no-ops green forever is forbidden; tripwire contract documented in `docs/ci-cd.md` and wired so Epic 2 start surfaces it
-- [ ] Task 6: `scheduled-security.yml` (AC1)
-  - [ ] Weekly cron + `workflow_dispatch`; full-repo `pnpm audit` + OSV-Scanner + gitleaks full-history sweep; read-only token; failure opens/updates a tracking issue via `gh` (job-level `issues: write` elevation with named job, workflow default stays read-only) or documented simpler failure channel
-- [ ] Task 7: `release.yml` (AC1, AC5)
-  - [ ] `workflow_dispatch` ONLY (never push-triggered); typed-confirmation input (exact literal match, e.g. `confirm == "RELEASE"`) gating every publish-shaped step
-  - [ ] Plan-tier verification at implementation (`gh api repos/{owner}/{repo}` + environments API): protected environment with required reviewers if available on Free private — else compensating control = typed confirmation + human-controlled `main`, recorded deferred-with-trigger
-  - [ ] Build-proof job: `pnpm install --frozen-lockfile` + full quality gates + `expo export` (headless build artifact)
-  - [ ] SBOM via Syft (`anchore/sbom-action` full-SHA pin or pinned CLI), provenance attestation via cosign keyless (OIDC: job-level `id-token: write` + `attestations: write` scoped to the release job only; workflow default read-only) — both uploaded as artifacts even in dry-run confirmation-rejected mode (produced but nothing published)
-  - [ ] Zero `${{ secrets.* }}` consumption beyond OIDC (EAS publish-shaped steps deferred-with-trigger until `EXPO_TOKEN`/EAS credentials — documented)
-  - [ ] EAS channels + runtime-version compatibility configured and documented (`apps/mobile/eas.json` build profiles with `channel`, runtime-version policy record in `docs/ci-cd.md` §EAS; app.json `runtimeVersion` policy decision recorded)
-- [ ] Task 8: `dependency-review.yml` + `codeql.yml` gated off (AC4) + `.github/dependabot.yml` (AC1)
-  - [ ] Both workflows committed with the verbatim GHAS-gating comment ("GHAS-gated on GitHub Free private repos — deferred-with-trigger, activate on repo going public; compensated by OSV-Scanner/pnpm audit/Semgrep CE meanwhile") and a hard gate-off (`if: false` job guard or trigger comment-out — mechanism chosen so activation is a two-char diff, recorded)
-  - [ ] `dependabot.yml`: npm ecosystem weekly with grouped updates (e.g. `expo-sdk`, `dev-tooling` groups), github-actions ecosystem weekly; security updates immediate (documented: security updates fire outside the weekly schedule by design); **no auto-merge workflow anywhere**
-  - [ ] Founder-verified toggles: post-merge, verify Dependabot version/security updates enabled repo-side via `gh api` (`GET /repos/.../automated-security-fixes` etc.); any UI-only toggle recorded verbatim in `docs/ci-cd.md` for Stirling
-- [ ] Task 9: Docs (AC1, AC4, AC5)
-  - [ ] `docs/ci-cd.md` (new): workflow inventory + purpose per file; action pins table (name → full SHA → resolved version tag); permissions model (read-only default, named job elevations + why); Free-tier compensating-controls table (extend `docs/repo-setup.md` §4 posture); Maestro tripwire contract; EAS channels/runtime-version record; release dry-run runbook + typed-confirmation value; deferred-with-trigger inventory with triggers
-  - [ ] `docs/monorepo.md`: gates table gains `check-network-ban.sh`; Turborepo section notes remote-cache stays local-only (decision recorded)
-  - [ ] `docs/repo-setup.md`: pointer to `docs/ci-cd.md` for the CI security posture (minimal touch)
+- [x] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-4.md`
+- [x] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable; E1 no-skip ATDD rule)
+  - [x] `scripts/tests/test-ci-structure.sh` (AC1, AC4) — workflow set exists; every `uses:` pinned to a full 40-char SHA with version comment; every workflow declares `permissions:` with read-only default; no `secrets.` consumption outside documented OIDC/env channels; `dependency-review.yml`/`codeql.yml` gated off with the verbatim GHAS-gating comment; `dependabot.yml` config shape (weekly grouped, no auto-merge workflow committed)
+  - [x] `scripts/tests/test-ci-behavior.sh` (AC2, AC3) — live `gh`-driven assertions against real workflow runs on scratch PRs: (a) bad-lockfile PR → `ci.yml` fails naming lockfile drift; (b) vulnerable-dep PR → OSV/audit job fails naming the package; (c) `fetch`-in-app-code PR → network-ban gate fails; (d) trivial clean PR → all applicable workflows green. Cleans up its scratch PRs/branches; refuses to run without `gh` auth (fails loudly, never skips green)
+  - [x] `scripts/tests/test-release-gate.sh` (AC5) — static assertions (typed-confirmation input, `environment:`/compensating-control wiring, SBOM+provenance steps, no publish-before-confirm ordering) + plan-tier verification record asserted in docs
+  - [x] `scripts/tests/test-network-ban.sh` (AC1, AC3) — planted fixtures (`fetch(`, `XMLHttpRequest`, `WebSocket`, `axios` import) fail with named violations; clean app code passes
+  - [x] Record red-phase results in an ATDD checklist (`_bmad-output/test-artifacts/atdd-checklist-1-4-ci-cd-release-machinery.md`)
+- [x] Task 3: Network-import ban gate (AC1, AC3)
+  - [x] Biome layer: `biome.json` override for app code (`apps/**`, `packages/*/src/**`) restricting network-capable imports (`axios`, `node-fetch`, `undici`, `node:http`, `node:https`, `node:net`, `node:dgram`, `expo/fetch`-style) via Biome 2.5.7's available mechanism (`noRestrictedImports` if stable in this Biome version — verify against installed binary, fall back to AST layer if not)
+  - [x] AST layer: `scripts/gates/check-network-ban.sh` + `scripts/gates/lib/check-network-ban.mjs` reusing the `scan.mjs` state-machine tokenizer — bans `fetch`/`XMLHttpRequest`/`WebSocket` global usages and network-capable import specifiers in app code; same gate contract as 1.2 gates (`[target-root]`, `VIOLATION:` lines, non-vacuous); scope = `apps/**` + `packages/*/src/**` excluding `node_modules`, `dist`, tests-only harness (`scripts/**`, `packages/test-utils/**`), and config/meta files (`*.config.*`, `metro.config.js`, `babel.config.js` — Expo's own toolchain legitimately touches network)
+  - [x] Wire into `scripts/check-all.sh`-compatible shape (auto-picked up by the gates glob — verify) and document in `docs/monorepo.md` gates table + `docs/ci-cd.md`
+- [x] Task 4: `ci.yml` (AC1–AC3)
+  - [x] Triggers: `pull_request` + `push` to `main` + `workflow_dispatch`; `permissions: contents: read` at workflow level
+  - [x] Node 24.18.0 (`.nvmrc`-consistent) via `actions/setup-node` full-SHA pin; Corepack + pnpm 11.15.0 (spine: `npm i -g corepack` then packageManager pin activates pnpm — Corepack bundled with Node 24)
+  - [x] Frozen-lockfile check: `pnpm install --frozen-lockfile`; on failure emit a named diagnostic ("`pnpm-lock.yaml` drift — lockfile modified without install") before exiting non-zero
+  - [x] Quality jobs: `pnpm run lint` · `typecheck` · `test` · `build` via turbo
+  - [x] Gate job: every `scripts/gates/check-*.sh` (1.2 hygiene gates + 1.3 sweep + this story's network ban)
+  - [x] No-secret sweep (1.3's `check-no-secrets.sh`): CI mode (env/git-config arms only run where they don't false-positive on runner env — repo+history scan with `fetch-depth: 0` and `gitleaks git`; document the CI-mode semantics in the script header)
+  - [x] Dependency-vuln job: `pnpm audit` (prod+dev; fail policy documented) + OSV-Scanner over `pnpm-lock.yaml` (pinned CLI/action), failing job names the vulnerable package(s)
+  - [x] Semgrep CE SAST job (pinned), runs and passes on clean PRs
+- [x] Task 5: `mobile-preview.yml` + `mobile-e2e.yml` runnable stubs (AC1)
+  - [x] `mobile-preview.yml`: PR-triggered runnable stub — JS build proof (`pnpm build`) + clearly-labeled EAS Update preview step that is a no-op stub until `EXPO_TOKEN`/EAS credentials land (deferred-with-trigger recorded in-file; never fake-greens a real publish)
+  - [x] `mobile-e2e.yml`: Maestro one trivial flow (`cold-open → assert placeholder screen renders`) — Maestro pinned exact (record pin in docs/ci-cd.md pins table); against the Expo placeholder via headless-capable harness (Android emulator runner or documented adb-over-TCP host pattern; stub may run `workflow_dispatch`-only if PR-gating is disproportionate — decide and record the rationale)
+  - [x] **Tripwire** (`check-maestro-tripwire.sh` or in-workflow step): fails loudly once the app shell outgrows the placeholder (heuristic: `apps/mobile/app/` gains real routes, e.g. `(tabs)/` group or `log/`, per epics Story 2.4 contract) while the placeholder-smoke flow is still the only flow in `.maestro/` — a placeholder that no-ops green forever is forbidden; tripwire contract documented in `docs/ci-cd.md` and wired so Epic 2 start surfaces it
+- [x] Task 6: `scheduled-security.yml` (AC1)
+  - [x] Weekly cron + `workflow_dispatch`; full-repo `pnpm audit` + OSV-Scanner + gitleaks full-history sweep; read-only token; failure opens/updates a tracking issue via `gh` (job-level `issues: write` elevation with named job, workflow default stays read-only) or documented simpler failure channel
+- [x] Task 7: `release.yml` (AC1, AC5)
+  - [x] `workflow_dispatch` ONLY (never push-triggered); typed-confirmation input (exact literal match, e.g. `confirm == "RELEASE"`) gating every publish-shaped step
+  - [x] Plan-tier verification at implementation (`gh api repos/{owner}/{repo}` + environments API): protected environment with required reviewers if available on Free private — else compensating control = typed confirmation + human-controlled `main`, recorded deferred-with-trigger
+  - [x] Build-proof job: `pnpm install --frozen-lockfile` + full quality gates + `expo export` (headless build artifact)
+  - [x] SBOM via Syft (`anchore/sbom-action` full-SHA pin or pinned CLI), provenance attestation via cosign keyless (OIDC: job-level `id-token: write` + `attestations: write` scoped to the release job only; workflow default read-only) — both uploaded as artifacts even in dry-run confirmation-rejected mode (produced but nothing published)
+  - [x] Zero `${{ secrets.* }}` consumption beyond OIDC (EAS publish-shaped steps deferred-with-trigger until `EXPO_TOKEN`/EAS credentials — documented)
+  - [x] EAS channels + runtime-version compatibility configured and documented (`apps/mobile/eas.json` build profiles with `channel`, runtime-version policy record in `docs/ci-cd.md` §EAS; app.json `runtimeVersion` policy decision recorded)
+- [x] Task 8: `dependency-review.yml` + `codeql.yml` gated off (AC4) + `.github/dependabot.yml` (AC1)
+  - [x] Both workflows committed with the verbatim GHAS-gating comment ("GHAS-gated on GitHub Free private repos — deferred-with-trigger, activate on repo going public; compensated by OSV-Scanner/pnpm audit/Semgrep CE meanwhile") and a hard gate-off (`if: false` job guard or trigger comment-out — mechanism chosen so activation is a two-char diff, recorded)
+  - [x] `dependabot.yml`: npm ecosystem weekly with grouped updates (e.g. `expo-sdk`, `dev-tooling` groups), github-actions ecosystem weekly; security updates immediate (documented: security updates fire outside the weekly schedule by design); **no auto-merge workflow anywhere**
+  - [x] Founder-verified toggles: post-merge, verify Dependabot version/security updates enabled repo-side via `gh api` (`GET /repos/.../automated-security-fixes` etc.); any UI-only toggle recorded verbatim in `docs/ci-cd.md` for Stirling
+- [x] Task 9: Docs (AC1, AC4, AC5)
+  - [x] `docs/ci-cd.md` (new): workflow inventory + purpose per file; action pins table (name → full SHA → resolved version tag); permissions model (read-only default, named job elevations + why); Free-tier compensating-controls table (extend `docs/repo-setup.md` §4 posture); Maestro tripwire contract; EAS channels/runtime-version record; release dry-run runbook + typed-confirmation value; deferred-with-trigger inventory with triggers
+  - [x] `docs/monorepo.md`: gates table gains `check-network-ban.sh`; Turborepo section notes remote-cache stays local-only (decision recorded)
+  - [x] `docs/repo-setup.md`: pointer to `docs/ci-cd.md` for the CI security posture (minimal touch)
 - [ ] Task 10: Loop steps 6–10 (test hardening + review → adversarial code review → zero-tolerance remediation → traceability → terminal bead + sprint-status + per-story PR + delegated merge per §3 integration)
 
 ## Dev Notes
@@ -190,15 +190,51 @@ synthetic/hf:moonshotai/Kimi-K3
 
 ### Debug Log References
 
-(pending)
+- **Worktree incident (2026-08-12, loop step 4):** the `agent/E1-S4` worktree directory was externally deleted mid-ATDD (root-owned `/tmp/kilo`, `.git/worktrees` admin data gone); branch + both loop commits survived (worktrees are advisorily ephemeral per the manual — the durable part is the pushed branch). Worktree re-created on the same branch; scaffolds re-authored; red record from the restored tree. Recorded in the ATDD checklist incident note (AA-confirmed against commit timeline).
+- **Live behavior probes (AC2/AC3) — three replays, all scratch state cleaned:**
+  - Replay 1 (`ci-probe/20260812173944-*`): AC-behavior proven (drift named in log; minimist named by `pnpm audit`; `VIOLATION: network-ban: ...network-probe.ts: fetch(`) — BUT the harness leaked states (subshell `$()` lost CLEANUPS: 4 PRs + 8 branch copies, manually cleaned) and its log greps raced the post-completion archive (empty-log window). Clean case failed ONLY on Semgrep catching a credential-URL-shaped comment in `check-no-secrets.sh` (the SAST control working) — fixed in `58d3b2a`.
+  - Replay 2 (`ci-probe/20260812174937-*`): all four run-conclusions correct again (runs: drift 31624579739 · vuln 31624679730 · ban 31624797100 · clean CI 31624950366 + preview 31624950269); the naming greps STILL raced because archives propagate job-by-job (early non-empty archive lacked the late jobs) — harness fixed to needle-bound polling (`5c174cc`). Semgrep green post-fix confirmed.
+  - Replay 3 (`ci-probe/20260812182459-*`): final replay on the remediated HEAD (`3977572`) — run URLs in `traceability-story-1-4.md` / probe stdout.
+- **Adversarial review (step 7, three parallel layers):** reports at `review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-4.md`. 33 findings total: BH-1..12 + EC-1..15 + AA-1..5 → all dispositioned zero-tolerance (remediation commit `3977572`; full table in `traceability-story-1-4.md`).
+- **Discovery (2026-08-12):** the pre-existing frozen lockfile already carried 6 OSV advisories (5 packages: brace-expansion 5.0.8, esbuild 0.18.20, image-size 1.2.1 ×2, js-yaml 4.3.0, uuid 7.0.3 — all build-tooling transitives). Without remediation the new deps job would red every clean PR (AC2d impossible). Handled per the story's recorded deviation: pnpm `overrides` for the four patchable advisories; dated allowlist for unfixed `image-size` split across `osv-scanner.toml` (auto-expiry) + `auditConfig.ignoreGhsas` (manual REMOVE date asserted by test). drizzle-kit + full build re-verified post-override.
+- Semgrep CE job self-demonstration: replay 1 red on the story's own comment (recorded as process-positive evidence in test-review TR-3 and the AA report).
 
 ### Completion Notes List
 
-(pending)
+1. **Loop sequence executed:** story spec (31acf5d baseline) → story-scoped test design → ATDD red (recorded) → implementation → hardening + test-review → 3-layer adversarial review → zero-tolerance remediation (33 findings) → traceability (gate: PASS) → terminal bead + per-story PR + delegated merge (step 10).
+2. **Live AC2/AC3 evidence:** four scratch-PR probes against the real repo across three replays — drift/vulnerability/ban all named-red by the correct jobs; clean PR green (CI all jobs + Mobile Preview). GHAS-gated workflows prove dormancy live (`skipped` on every probe event). Recorded run URLs in traceability + PR body.
+3. **Recorded deviations (accepted-honest):** (a) lockfile remediation beyond the "no dependency changes" guardrail — pnpm overrides (4 patched advisories) + dated image-size allowlist (2 halves, expiry semantics), necessary because the inherited lockfile predating this story was already advisory-bearing and "clean PR green" would otherwise be impossible; (b) `mobile-e2e.yml` dispatch+weekly rather than PR-gated (recorded cost decision; tripwire carries the PR-gated honesty control); (c) workflow-YAML validity verified by vendored-parser parse + actual execution instead of an actionlint dependency (zero-new-deps preference) — the structure test plus live runs are the validity proof.
+4. **Mandatory post-merge verification items (AA-2):** release.yml DRY-RUN dispatch (+ `RELEASE`-typed second dispatch asserting unblock) and first mobile-e2e dispatch — impossible before default-branch existence; scheduled at step 10 with run-URL recording here.
+5. **Evasion-surface record:** alias/indirection and interpolation-composition bypasses of name-shaped static detectors are documented as constitution-level limitations (gate header + docs/ci-cd.md + docs/monorepo.md) — not silently claimed solved; owned by dependency policy + PR review.
+6. **Founder-verified toggles:** Dependabot enablement verification steps recorded verbatim in `docs/ci-cd.md` §founder-verified toggles (UI-only toggles if any). No GitHub settings were mutated by the agent (environments stayed empty; audited).
 
 ### File List
 
-(pending)
+Created:
+
+- `.github/workflows/{ci,mobile-preview,mobile-e2e,scheduled-security,release,dependency-review,codeql}.yml`, `.github/dependabot.yml`
+- `.maestro/placeholder-smoke.yaml` (trivial real flow, single-sourced from the placeholder screen)
+- `.semgrep.yml` (local CE ruleset, hermetic)
+- `osv-scanner.toml` (dated image-size allowlist — OSV half)
+- `apps/mobile/eas.json` (development/preview/production profiles, channels)
+- `docs/ci-cd.md` (pipeline record: inventory, pins table, permissions model, deferred inventory, tripwire contract, EAS record, runbook, founder steps, plan-tier verification)
+- `scripts/gates/{check-network-ban.sh,lib/check-network-ban.mjs}` (three-channel tokenizer gate)
+- `scripts/gates/check-maestro-tripwire.sh` (placeholder-stagnation tripwire)
+- `scripts/tests/{test-ci-structure.sh,test-ci-behavior.sh,test-network-ban.sh,test-tripwire.sh,test-release-gate.sh}`
+- `scripts/tests/fixtures/network-ban/{bad,clean}/**`, `scripts/tests/fixtures/tripwire/{placeholder-era,epic2-stale,epic2-real,epic2-nomaestro,epic2-fileroute}/**`
+- `_bmad-output/test-artifacts/{test-design/test-design-story-1-4.md,test-reviews/test-review-story-1-4.md,traceability/traceability-story-1-4.md,atdd-checklist-1-4-ci-cd-release-machinery.md}`
+- `_bmad-output/implementation-artifacts/review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-4.md`
+
+Modified:
+
+- `pnpm-workspace.yaml` (overrides + auditConfig.ignoreGhsas halves with expiry markers), `pnpm-lock.yaml` (security remediation re-resolution only)
+- `biome.json` (`noRestrictedImports` overrides block, formatted)
+- `apps/mobile/app.json` (runtimeVersion policy + package/bundleIdentifier)
+- `scripts/gates/check-no-secrets.sh` (CI mode + header record; one comment reworded post-Semgrep-live-catch)
+- `scripts/gates/lib/scan.mjs` (`maskedSource` + `interpolationBodies` exports)
+- `scripts/tests/test-no-secret-sweep.sh` (CI-mode arms + regression arm)
+- `docs/monorepo.md` (gates table rows + supply-chain additions), `docs/repo-setup.md` (ci-cd pointer)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (status transitions)
 
 ## Change Log
 
