@@ -402,7 +402,7 @@ so that every later epic lands app code in a governed, consistent structure from
 ### Story 1.3: Devcontainer Toolchain Persistence & Secret Management
 
 As a project founder,
-I want the devcontainer to install the complete BMAD toolchain with durable GCM-bridge git authentication and zero persisted secrets,
+I want the devcontainer to install the complete BMAD toolchain with durable per-project named-volume git authentication (loop manual §4.4a, amended 2026-08-11 — story statement amended 2026-08-12 per AA-3; the GCM bridge is retired as this project's write path) and zero persisted secrets,
 so that every agent and developer gets an identical, rebuild-safe environment and no credential can survive in an image or the repo.
 
 **Requirements grounded:** Additional Requirements — BMAD Method toolchain (devcontainer-persistent: core, BMM, TEA, CIS + community infra-devops module) · Tool secrets persist across rebuilds (GCM bridge for git; env-injection/read-only mounts for `gh`/EAS) · Community-module security audit controls (SHA-pin `b867f45`, re-audit on update, scoped write permissions, `_bmad/` backup before upgrade, never `npm install` inside module repo). **Spine rows cited (for Alex's S5 checklist):** Stack (BMAD/devcontainer rows) · Repo security conventions.
@@ -414,7 +414,7 @@ so that every agent and developer gets an identical, rebuild-safe environment an
 **Given** the repository from Story 1.2 and the recorded manual GCM-bridge steps from Story 1.1
 **When** the `.devcontainer/` configuration is authored and the container is rebuilt from scratch
 **Then** BMAD Method (core, BMM, TEA, CIS) and the community infra-devops module **pinned to commit SHA `b867f45`** are installed and functional
-**And** the GCM bridge is configured durably in the image/config (the manual steps from 1.1 baked in) — `git ls-remote` authenticates after rebuild with no manual step
+**And** the §4.4a per-project credential channel is configured durably in the image/config (amended 2026-08-12 per AA-3 — the GCM bridge helper is removed in-container; git auth uses the `fd-github-creds` volume file-store helper) — `git ls-remote` authenticates after rebuild with no manual step beyond the founder's one-time volume-token placement
 
 **Given** the rebuilt container
 **When** the module-install method is inspected

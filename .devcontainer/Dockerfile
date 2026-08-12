@@ -30,6 +30,8 @@ ARG KILO_CLI_VERSION=7.4.15
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
+ARG PLATFORM_TOOLS_VERSION=37.0.1
+ARG PLATFORM_TOOLS_SHA256=d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1
 
 ENV DEBIAN_FRONTEND=noninteractive \
     COREPACK_DEFAULT_TO_LATEST=0 \
@@ -74,6 +76,7 @@ RUN printf '%s\n' \
       ripgrep \
       sudo \
       tmux \
+      unzip \
       util-linux \
       zlib1g \
     && rm -rf /var/lib/apt/lists/*
@@ -117,6 +120,22 @@ RUN architecture="$(dpkg --print-architecture)" \
     && tar -xzf /tmp/gitleaks.tar.gz --directory=/usr/local/bin gitleaks \
     && rm /tmp/gitleaks.tar.gz \
     && test "$(gitleaks version)" = "${GITLEAKS_VERSION}"
+
+# Android platform-tools client (adb/fastboot only — no SDK, no emulator; the
+# emulator lives host-side via Android Studio and is reached adb-over-TCP).
+# linux x86_64 archive only; other arches are unsupported (devcontainer is amd64).
+RUN architecture="$(dpkg --print-architecture)" \
+    && case "${architecture}" in \
+      amd64) : ;; \
+      *) printf 'Unsupported architecture for Android platform-tools: %s\n' "${architecture}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/platform-tools.zip \
+      "https://dl.google.com/android/repository/platform-tools_r${PLATFORM_TOOLS_VERSION}-linux.zip" \
+    && printf '%s  %s\n' "${PLATFORM_TOOLS_SHA256}" /tmp/platform-tools.zip | sha256sum --check --strict - \
+    && unzip -q /tmp/platform-tools.zip -d /tmp \
+    && install -m 0755 /tmp/platform-tools/adb /tmp/platform-tools/fastboot /usr/local/bin/ \
+    && rm -rf /tmp/platform-tools /tmp/platform-tools.zip \
+    && adb version | grep -F "${PLATFORM_TOOLS_VERSION}-"
 
 RUN test "$(node --version)" = "v${NODE_VERSION}" \
     && test "$(corepack --version)" = "${COREPACK_VERSION}" \
@@ -179,23 +198,20 @@ RUN printf '%s\n' \
     && chmod 0440 /etc/sudoers.d/node \
     && mkdir -p \
       /home/node/.codex \
-      /home/node/.config/gh \
       /home/node/.config/kilo \
-      /home/node/.git-credentials.d \
+      /home/node/.credentials/gh \
       /home/node/.local/share/pnpm/store \
       /home/node/.vscode-server/extensions \
       /home/node/.vscode-server/data/User \
       /workspace \
-    && touch /home/node/.git-credentials.d/git-credentials \
-    && ln -sf /home/node/.git-credentials.d/git-credentials /home/node/.git-credentials \
     && chown -R node:node \
       /home/node/.codex \
       /home/node/.config \
-      /home/node/.git-credentials.d \
+      /home/node/.credentials \
       /home/node/.local \
       /home/node/.vscode-server \
       /workspace \
-    && chmod 600 /home/node/.git-credentials.d/git-credentials \
+    && chmod 700 /home/node/.credentials /home/node/.credentials/gh \
     && chmod -R a+rX "${COREPACK_HOME}"
 
 LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \

@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# ATDD gate — Story 1.3 AC1/AC4 (+ risks R-002/R-004): devcontainer contract.
+# Single-source pin assertions (devcontainer.json args == Dockerfile ARG values
+# == post-create.sh EXPECTED_* == docs pins table), required build-context
+# assets, env/mount/port shape, stale-doc purge. Pin comparisons are parsed-value
+# equality / bounded-token matches — never raw substring (EC-9). devcontainer.json
+# is loaded JSONC-tolerantly; an unparseable file is a named red, never a silent
+# skip (EC-11).
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TEST_NAME="AC1/AC4 devcontainer contract"
+cd "$REPO_ROOT"
+
+source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+
+DC="$REPO_ROOT/.devcontainer"
+JSON="$DC/devcontainer.json"
+
+# --- Required build-context assets -------------------------------------------
+for f in Dockerfile devcontainer.json post-create.sh setup-github-auth.sh install-bmad.sh README.md \
+  seccomp-bwrap.json seccomp-bwrap.LICENSE bmad-loop-build-constraints.txt; do
+  [ -f "$DC/$f" ] || FAILURES+=("missing build-context asset: .devcontainer/$f")
+done
+[ -x "$REPO_ROOT/.devcontainer/setup-github-auth.sh" ] \
+  || FAILURES+=(".devcontainer/setup-github-auth.sh must be executable")
+[ -f "$REPO_ROOT/docs/devcontainer.md" ] || FAILURES+=("missing docs/devcontainer.md (pins table + per-tool secret storage + rebuild + adb host steps)")
+
+command -v node >/dev/null || { echo "node required for JSON assertions" >&2; exit 2; }
+
+# --- Single evaluation: pins + shape from one JSONC-tolerant parse --------------
+if [ -f "$JSON" ] && [ -f "$DC/Dockerfile" ] && [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
+  if ! contract_out="$(node - "$JSON" "$DC/Dockerfile" "$DC/post-create.sh" "$REPO_ROOT/docs/devcontainer.md" <<'NODEEOF'
+const fs = require("fs");
+const [, , jsonPath, dockerPath, postPath, docsPath] = process.argv;
+
+// JSONC-tolerant load (devcontainer spec permits comments/trailing commas);
+// a parse failure must surface, never silently skip the pin block (EC-11).
+function loadJsonc(p) {
+  let s = fs.readFileSync(p, "utf8").replace(/^﻿/, "");
+  s = s.replace(/\/\*[\s\S]*?\*\//g, " ");
+  s = s.replace(/([^:"'])\/\/[^\n"]*/g, "$1");
+  s = s.replace(/,(\s*[}\]])/g, "$1");
+  return JSON.parse(s);
+}
+const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Bounded-token containment: "0.35.015".includes("0.35.0") must NOT pass (EC-9).
+// Left boundary allows a version-letter prefix (v24.18.0) but not digits;
+// right boundary rejects any trailing alnum/dot-run.
+const boundedContains = (hay, val) =>
+  new RegExp("(^|[^0-9])" + esc(val) + "($|[^A-Za-z0-9])").test(hay);
+
+const dc = loadJsonc(jsonPath);
+const docker = fs.readFileSync(dockerPath, "utf8");
+const post = fs.readFileSync(postPath, "utf8");
+const docs = fs.readFileSync(docsPath, "utf8");
+
+const args = (dc.build && dc.build.args) || {};
+const dmap = {};
+for (const m of docker.matchAll(/^ARG ([A-Z0-9_]+)=(\S*)$/gm)) dmap[m[1]] = m[2];
+const emap = {};
+for (const m of post.matchAll(/^readonly EXPECTED_([A-Z0-9_]+)="([^"]*)"$/gm)) emap[m[1]] = m[2];
+
+const runtimeChecked = [
+  "NODE_VERSION", "COREPACK_VERSION", "PNPM_VERSION", "PYTHON_VERSION",
+  "UV_VERSION", "BMAD_LOOP_VERSION", "GITLEAKS_VERSION", "GH_VERSION",
+  "CODEX_VERSION", "KILO_CLI_VERSION", "PLATFORM_TOOLS_VERSION",
+];
+
+const pins = [];
+for (const [key, val] of Object.entries(args)) {
+  if (!(key in dmap)) pins.push(`pin drift: ${key} has no Dockerfile ARG (dead or renamed arg)`);
+  else if (dmap[key] !== val)
+    pins.push(`pin drift: ${key} devcontainer.json=${val} != Dockerfile ARG=${dmap[key]} (parsed-value mismatch)`);
+  if (!boundedContains(docs, val))
+    pins.push(`pin drift: ${key}=${val} absent from docs/devcontainer.md (bounded-token check)`);
+}
+for (const key of runtimeChecked) {
+  const val = args[key];
+  if (!val) { pins.push(`required build arg missing from devcontainer.json: ${key}`); continue; }
+  if (!emap[key]) { pins.push(`pin drift: no EXPECTED_${key} in post-create.sh`); continue; }
+  if (!boundedContains(emap[key], val))
+    pins.push(`pin drift: EXPECTED_${key}="${emap[key]}" does not contain build-arg value ${val}`);
+}
+
+// Env / mount / port shape (AC2 + AC5)
+const mounts = JSON.stringify(dc.mounts ?? []);
+const env = dc.containerEnv ?? {};
+const ports = (dc.forwardPorts ?? []).map(String);
+const shape = [];
+shape.push("fdvol=" + /fd-github-creds[^"]*\/home\/node\/\.credentials/.test(mounts));
+shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts));
+shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
+shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
+shape.push("gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""));
+shape.push("adbsock=" + (env.ADB_SERVER_SOCKET ?? ""));
+shape.push("legacygh=" + mounts.includes("forgetfuldrinker-gh-config"));
+shape.push("legacycreds=" + mounts.includes("forgetfuldrinker-git-credentials"));
+shape.push("ports=" + ports.join(","));
+
+process.stdout.write(pins.map((p) => "PIN:" + p).concat(shape.map((s) => "SHAPE:" + s)).join("\n") + "\n");
+NODEEOF
+)"; then
+    FAILURES+=("devcontainer contract evaluation failed (unparseable devcontainer.json or evaluator error)")
+  else
+    shape_lines=""
+    while IFS= read -r line; do
+      case "$line" in
+        PIN:?*) FAILURES+=("${line#PIN:}") ;;
+        SHAPE:*) shape_lines+="${line#SHAPE:}"$'\n' ;;
+      esac
+    done <<< "$contract_out"
+    printf '%s' "$shape_lines" | grep -q '^fdvol=true' \
+      || FAILURES+=("devcontainer.json: fd-github-creds -> /home/node/.credentials volume missing (loop manual 4.4a)")
+    printf '%s' "$shape_lines" | grep -q '^codexvol=true' \
+      || FAILURES+=("devcontainer.json: 015-codex-home -> /home/node/.codex volume missing (Codex sessions/auth durability)")
+    printf '%s' "$shape_lines" | grep -q '^vscodeuserdata=true' \
+      || FAILURES+=("devcontainer.json: 015-vscode-user-data -> /home/node/.vscode-server/data/User volume missing (Codex UI/workspace history durability)")
+    printf '%s' "$shape_lines" | grep -qx 'ghcfg=/home/node/.credentials/gh' \
+      || FAILURES+=("devcontainer.json: containerEnv GH_CONFIG_DIR must be /home/node/.credentials/gh")
+    printf '%s' "$shape_lines" | grep -qx 'gitnosys=true' \
+      || FAILURES+=("devcontainer.json: containerEnv GIT_CONFIG_NOSYSTEM must be true (image/system-scope git config smuggling guard, EC-2)")
+    printf '%s' "$shape_lines" | grep -qx 'adbsock=tcp:host.docker.internal:5037' \
+      || FAILURES+=("devcontainer.json: containerEnv ADB_SERVER_SOCKET must be tcp:host.docker.internal:5037")
+    printf '%s' "$shape_lines" | grep -q '^legacygh=true' \
+      && FAILURES+=("devcontainer.json: legacy forgetfuldrinker-gh-config volume must be removed (superseded per 4.4a)")
+    printf '%s' "$shape_lines" | grep -q '^legacycreds=true' \
+      && FAILURES+=("devcontainer.json: legacy forgetfuldrinker-git-credentials volume must be removed (superseded per 4.4a)")
+    ports_line="$(printf '%s' "$shape_lines" | sed -n 's/^ports=//p')"
+    for p in 3000 3210 5173; do
+      case ",$ports_line," in *",$p,"*) FAILURES+=("stale TravelSync-era forwarded port still present: $p");; esac
+    done
+    case ",$ports_line," in *",8081,"*) : ;; *) FAILURES+=("Expo Metro port 8081 must remain forwarded");; esac
+  fi
+fi
+
+# --- Stale-doc purge (TravelSync-era claims) -----------------------------------
+if [ -f "$DC/README.md" ]; then
+  for stale in "TanStack" "Convex" "codex/gh" "no Android SDK"; do
+    grep -qF "$stale" "$DC/README.md" \
+      && FAILURES+=(".devcontainer/README.md still carries stale claim: '$stale'")
+  done
+fi
+
+# --- docs/devcontainer.md required sections ------------------------------------
+if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
+  for section in "Per-tool secret storage" "Rebuild" "docker history" "b867f45" \
+    "Host-side adb TCP listener" "EXPO_TOKEN" "GH_CONFIG_DIR" "fd-github-creds" \
+    "GIT_CONFIG_NOSYSTEM" "dev.containers.copyGitConfigToContainer"; do
+    grep -qF "$section" "$REPO_ROOT/docs/devcontainer.md" \
+      || FAILURES+=("docs/devcontainer.md missing required section/pin: '$section'")
+  done
+fi
+
+# --- BMAD manifest: infra module pin recorded (AC1/AC2) ------------------------
+MANIFEST="$REPO_ROOT/_bmad/_config/manifest.yaml"
+if [ -f "$MANIFEST" ]; then
+  grep -qF "b867f45" "$MANIFEST" \
+    || FAILURES+=("_bmad/_config/manifest.yaml: infra module pin SHA b867f45 not recorded")
+  grep -qF "bmad-module-infrastructure-devops" "$MANIFEST" \
+    || FAILURES+=("_bmad/_config/manifest.yaml: infra module repoUrl not recorded")
+else
+  FAILURES+=("missing _bmad/_config/manifest.yaml")
+fi
+
+summarize "$TEST_NAME"

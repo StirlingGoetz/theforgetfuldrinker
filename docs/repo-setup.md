@@ -4,6 +4,17 @@
 
 ## 1. Git authentication — Windows GCM bridge (Story 1.1 AC1, recorded verbatim)
 
+> **SUPERSEDED 2026-08-11 (Story 1.3, loop manual §4.4a):** the VS Code/GCM bridge no
+> longer serves this project's write path — it is a URL-keyed lookup into a single
+> host credential namespace shared by every devcontainer riding the bridge, which
+> foils repo-specific token isolation. This project's git HTTPS auth now uses the
+> per-project named volume `fd-github-creds` → `/home/node/.credentials/` with a
+> file-store credential helper and a repo-scoped fine-grained PAT; `gh` uses
+> `GH_CONFIG_DIR` on the same volume; the bridge helper is removed in-container at
+> post-create; host-side counterparts are cleared from Windows Credential Manager.
+> See `docs/devcontainer.md` §2 (per-tool secret storage) and §6 (removed legacy
+> wiring). The record below is retained verbatim as the retired mechanism.
+
 **Goal:** `git` inside the devcontainer authenticates to GitHub through the Windows 11 host's Git Credential Manager (GCM). No token exists as a file or environment variable inside the container.
 
 **Verified behavior (2026-08-10):** `git credential fill` for `https://github.com` returns the identity `StirlingGoetz` non-interactively; `git ls-remote https://github.com/StirlingGoetz/theforgetfuldrinker` authenticates with `GIT_TERMINAL_PROMPT=0`.

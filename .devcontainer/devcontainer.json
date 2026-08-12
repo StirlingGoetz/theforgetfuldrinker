@@ -23,7 +23,9 @@
       "KILO_CLI_VERSION": "7.4.15",
       "GH_VERSION": "2.96.0",
       "GH_AMD64_SHA256": "83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60",
-      "GH_ARM64_SHA256": "06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909"
+      "GH_ARM64_SHA256": "06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909",
+      "PLATFORM_TOOLS_VERSION": "37.0.1",
+      "PLATFORM_TOOLS_SHA256": "d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1"
     }
   },
   "workspaceFolder": "/workspace",
@@ -53,6 +55,7 @@
     "CODEX_SQLITE_HOME": "/home/node/.codex",
     "GH_CONFIG_DIR": "/home/node/.credentials/gh",
     "GIT_CONFIG_NOSYSTEM": "true",
+    "ADB_SERVER_SOCKET": "tcp:host.docker.internal:5037",
     "COREPACK_DEFAULT_TO_LATEST": "0",
     "COREPACK_ENABLE_AUTO_PIN": "0",
     "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
@@ -70,24 +73,9 @@
   "waitFor": "postCreateCommand",
   "shutdownAction": "stopContainer",
   "forwardPorts": [
-    3000,
-    3210,
-    5173,
     8081
   ],
   "portsAttributes": {
-    "3000": {
-      "label": "TanStack Start web application",
-      "onAutoForward": "notify"
-    },
-    "3210": {
-      "label": "Convex development server",
-      "onAutoForward": "silent"
-    },
-    "5173": {
-      "label": "Vite development server",
-      "onAutoForward": "notify"
-    },
     "8081": {
       "label": "Expo Metro bundler",
       "onAutoForward": "notify"
