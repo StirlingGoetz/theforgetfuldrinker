@@ -29,12 +29,19 @@ case "$GL_EXIT" in
   *) fail "gitleaks full-history scan errored (exit $GL_EXIT) — infrastructure error, not a finding";;
 esac
 
-# Author/committer identity: noreply only, across all of history
+# Author/committer identity: noreply only, across all of history.
+# Rationale (hardened 2026-08-12, per 1.2/1.3 recorded-rationale precedent):
+# `noreply@github.com` is GitHub's own server-side identity (committer of every
+# PR merge commit created through the GitHub API/web UI, e.g. `gh pr merge`).
+# It carries no personal information and is unavoidable for per-story PR merges
+# under the loop manual's §2 delegation — the PII rule targets human-authored
+# identities, which remain restricted to *@users.noreply.github.com.
 EMAILS="$(git log --all --format='%ae%n%ce' | sort -u)"
 [ -n "$EMAILS" ] || fail "no commit emails found"
 while IFS= read -r email; do
   case "$email" in
     *@users.noreply.github.com) : ;;
+    noreply@github.com) : ;;
     *) fail "non-noreply email in commit metadata: $email" ;;
   esac
 done <<< "$EMAILS"
