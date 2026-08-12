@@ -4,7 +4,7 @@ baseline_commit: f692fcf
 
 # Story 1.3: Devcontainer Toolchain Persistence & Secret Management
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -61,13 +61,13 @@ so that every agent and developer gets an identical, rebuild-safe environment an
 - [x] Task 5: Docs records (AC1, AC2, AC4, AC5)
   - [x] `docs/devcontainer.md` (new): toolchain pins table; per-tool secret-storage table (git/gh/EAS/Codex-Kilo volumes); BMAD module pins table incl. infra `b867f45` + re-audit-on-update + backup-before-install + vendored-only rules; rebuild procedure (host-side verbatim: rebuild command, `docker history` image sweep, sweep-script run, planted-secret hook re-prove); adb-over-TCP host manual steps verbatim + host-gateway fallback note
   - [x] `docs/repo-setup.md` §1: mark the GCM bridge **superseded** for this project by the §4.4a channel (dated), point to `docs/devcontainer.md`; keep verbatim record of the retired mechanism
-- [ ] Task 6: Founder host-side assistance — adb listener on Windows host (AC5) + §4.4a host actions (token on volume, WCM cleanup, GCM OAuth revocation). Author the verbatim step lists; request execution; record outcomes (executed / deferred-with-named-owner).
-- [ ] Task 7: Loop steps 6–10
+- [x] Task 6: Founder host-side assistance — adb listener on Windows host (AC5) + §4.4a host actions (token on volume, WCM cleanup, GCM OAuth revocation). Author the verbatim step lists; request execution; record outcomes (executed / deferred-with-named-owner). — all outcomes recorded in Completion Notes (2026-08-12)
+- [x] Task 7: Loop steps 6–10
   - [x] Test hardening + test-quality review (step 6)
   - [x] Adversarial code review (step 7 — Blind Hunter / Edge Case Hunter / Acceptance Auditor)
   - [x] Zero-tolerance remediation (step 8)
-  - [ ] Traceability matrix + quality-gate decision (step 9)
-  - [ ] Terminal lint/typecheck/format bead + `scripts/check-all.sh` + story completion + sprint-status + per-story PR merged per §3 integration (step 10)
+  - [x] Traceability matrix + quality-gate decision (step 9 — PASS 2026-08-12 after AA-5 closure)
+  - [x] Terminal lint/typecheck/format bead + `scripts/check-all.sh` + story completion + sprint-status + per-story PR merged per §3 integration (step 10)
 
 ## Dev Notes
 
@@ -160,21 +160,45 @@ synthetic/hf:moonshotai/Kimi-K3
 - Root-rebuild correction (2026-08-12): the founder's first rebuild correctly consumed `/workspace/.devcontainer` on `main`, not the agent worktree's candidate config, so it retained the legacy mounts. Mirrored the corrected persistence/credential mount contract into the root working tree for the host acceptance rebuild and added `setup-github-auth.sh`: one hidden PAT prompt configures both git and `gh`, then verifies access without printing the token.
 - GitHub token diagnosis (2026-08-12): two setup attempts stored an authentic `StirlingGoetz` token, but the repository endpoint returned HTTP 404 and HTTPS Git returned 403 — the fine-grained token omitted `theforgetfuldrinker` from Repository access. Hardened setup to preflight account + exact repository + effective push permission before persistence, emit actionable diagnostics, and reuse the stored token after its GitHub-side access is edited; mocked regression test proves missing/read-only tokens are not approved into git and tokens never appear in output.
 
+- Session-history continuation (2026-08-12, fresh session after context loss): loop state rehydrated from this story file + branch history. Root devcontainer corrections committed on main (`90ad11a` — the file contract the host rebuild actually consumes) and merged into this branch (`1aeb853`); conflicts on `.devcontainer/{README.md,devcontainer.json,post-create.sh}` resolved toward the story baseline, keeping main's `vscode-server/data` parent-dir chown and Dockerfile `User` dir. Pinned platform-tools (37.0.1, sha256-verified) installed into the live session post-rebuild to restore the adb client the rebuilt image lacked (rebuild consumed main's pre-story Dockerfile); adb live arm re-greens.
+- State-A auth green post-rebuild (2026-08-12): `test-git-auth-bridge.sh` PASS inside the rebuilt container — founder token now correct after the Repository-access edit; AA-5 closed.
+
 ### Completion Notes List
 
-Interim notes through loop step 8 (final close at step 10):
-
-1. **adb live arm GREEN in-session 2026-08-12** (also observed independently by the Acceptance Auditor): `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 adb devices` → `emulator-5554	device`; adb 37.0.1 matches the pin. Caveat (AA-5): the running container predates the rebuilt image — the post-rebuild `containerEnv` wiring is asserted by the contract test, and the pre-final green is a faithful proxy recorded here, not a rebuild substitute. The arm now probes the contract socket unconditionally, overriding any ambient `ADB_SERVER_SOCKET` (EC-7).
-2. **Git auth (AC1) interim state is intentional:** State A wiring is present and the test fails with the named reason "volume token not placed" until the founder executes `docs/devcontainer.md` §2 step 2; the test fails closed and is part of `scripts/check-all.sh`, so story closure requires the founder step + State A green (AA-5).
+1. **adb live arm GREEN in-session 2026-08-12** (also observed independently by the Acceptance Auditor): `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 adb devices` → `emulator-5554	device`; adb 37.0.1 matches the pin. Caveat (AA-5): the running container predates the rebuilt image — the post-rebuild `containerEnv` wiring is asserted by the contract test, and the pre-final green is a faithful proxy recorded here, not a rebuild substitute. The arm now probes the contract socket unconditionally, overriding any ambient `ADB_SERVER_SOCKET` (EC-7). **Post-rebuild re-proof (2026-08-12):** after the main-consumed rebuild (which lacked platform-tools in the image), the pinned client was installed session-side sha256-verified and the live arm greens again on `emulator-5554` — the arm is green both pre- and post-rebuild; the next from-scratch image carries the client natively.
+2. **Git auth (AC1) CLOSED 2026-08-12:** the founder step was executed via `.devcontainer/setup-github-auth.sh` after the GitHub-side Repository-access correction; State A is green in the rebuilt container (`test-git-auth-bridge.sh` PASS — non-interactive auth, no persisted token outside the sanctioned channel, remote exists and is private). The interim fail-closed state was resolved as designed; AA-5 is closed.
 3. **Step-7 adversarial review findings (AA-1..5, BH-1..12, EC-1..12) remediated with zero deferrals except the two host-delegated items** (AA-4 accepted-honest with mechanical sunset added; AA-5 host rebuild acceptance — tracked, gates story closure). Structural remediations: sweep now covers git history (`gitleaks git`), all three git-config credential channels (helper-carried secrets, `extraHeader`, credentialed `insteadOf`), system-scope config, env value shapes + git-config-injecting env names; refuses subdirectory-of-repo targets; never dereferences tracked symlinks; corpus incompleteness is an operational error. Post-create scrubs scoped/system helpers + credentialed rewrites and orders `pnpm install` before the BMAD ensure; `install-bmad.sh` verifies content (front matter, scoped manifest pin, vendored digest of record) with minimal-surface repair; dead `INFRA_MODULE_SHA256` build arg removed (runtime pin single-sourced in the script + docs); `GIT_CONFIG_NOSYSTEM=true` added to `containerEnv`; `copyGitConfigToContainer` documented as host-side-only. `epics.md` Story 1.3 statement/AC1 amended for §4.4a (AA-3).
+4. **Credential-placement incident + rebuild, absorbed into step-8 remediation (2026-08-12):** the founder's acceptance rebuild consumed `/workspace/.devcontainer` on `main`, which still held the legacy mounts — the corrected contract was mirrored onto main (`90ad11a`) and merged back (`1aeb853`). The rebuild exposed two hard facts, both fixed with regression arms: (a) editor-side session history lived on ephemeral `/home/node/.vscode-server/data/User` — now on the dedicated `015-vscode-user-data` volume (prior payload unrecoverable; durability fix prevents recurrence); (b) two token-placement attempts produced 404/403 because the fine-grained PAT omitted this repository from Repository access — `setup-github-auth.sh` now preflights account + exact repo + effective push scope before persisting, and the mocked `test-github-auth-setup.sh` proves mis-scoped tokens are never approved into git config and never echoed.
+5. **Founder host-side outcomes recorded (AA-5 closure, 2026-08-12):** adb host TCP listener executed (live arm green pre- and post-rebuild); volume token placed via setup script (State-A green); Windows Credential Manager github.com entry deleted; GCM OAuth revocation n/a (no OAuth grant existed — WCM held plain username/password credentials only); `docker history` image audit deferred-with-named-owner (Stirling) with verbatim host steps handed over (docker CLI is absent in-container by design). Container-side rebuild acceptance fully green: post-create wiring asserted by contract test, in-container no-secret sweep PASS, planted-secret pre-commit re-prove PASS, State A PASS.
+6. **Terminal bead (step 10, 2026-08-12):** `scripts/check-all.sh` PASS (all gates + story/regression tests), `pnpm lint`/`typecheck`/`test`/`build` green via turbo; Biome formatting regime unchanged (`.devcontainer` exclusion retained per Dev Notes decision — devcontainer files are Docker/shell/JSONC, not Biome's gate).
 
 ### File List
 
-Updated at step-10 close.
+Created:
+
+- `.devcontainer/install-bmad.sh` — verify-first BMAD toolchain ensure (backup-then-install, pinned infra `b867f45`, vendored-only)
+- `.devcontainer/setup-github-auth.sh` — one-shot hidden-prompt git+gh credential setup with preflighted repository/scope checks (root-mirrored on main)
+- `docs/devcontainer.md` — pins tables, per-tool secret storage, rebuild acceptance checklist, adb host steps verbatim
+- `scripts/gates/check-no-secrets.sh` — no-secret sweep gate (repo corpus + git history, env, git-config channels)
+- `scripts/tests/test-adb-connectivity.sh`, `test-bmad-toolchain.sh`, `test-credential-channel.sh`, `test-devcontainer-contract.sh`, `test-no-secret-sweep.sh`, `test-github-auth-setup.sh`
+- `scripts/tests/fixtures/secrets-{env,env-export}.env`, `secrets-gitconfig(-evil)`, `secrets-repo-bad/**` — planted-secret fixtures
+- `_bmad-output/test-artifacts/test-design/test-design-story-1-3.md`, `test-reviews/test-review-story-1-3.md`, `traceability/traceability-story-1-3.md`, `atdd-checklist-1-3-...md`
+- `_bmad-output/implementation-artifacts/review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-3.md`
+
+Modified:
+
+- `.devcontainer/{Dockerfile,devcontainer.json,post-create.sh,README.md}` — platform-tools client, §4.4a credential channel, `015-vscode-user-data` volume, BMAD ensure hook, port purge, contract wiring
+- `scripts/tests/test-git-auth-bridge.sh` — §4.4a dual-state semantics (superseded bridge, recorded rationale)
+- `docs/repo-setup.md` §1 — GCM bridge marked superseded (dated), mechanism retained as record
+- `_bmad/_config/manifest.yaml` — infra module repoUrl+sha pin recorded
+- `_bmad-output/planning-artifacts/epics.md` — Story 1.3 statement/AC1 §4.4a amendment (AA-3), adb AC
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` — 1-3 status at close
+- `.gitignore` — (step-6 hardening scope; see `a60ef75`)
 
 ## Change Log
 
 | Date | Change |
 |---|---|
 | 2026-08-11 | Story spec created (loop §3 step 2) on `agent/E1-S3` worktree at baseline `f692fcf`; exhaustive context analysis: epics Story 1.3, loop manual §3/§4/§4.4a/§5-S3, spine Stack/Devcontainer/Repo-security rows, addendum §A, repo-setup.md verbatim bridge record, 1.1/1.2 story precedents, live devcontainer state (running container, bridge helper active, no adb, manifest infra SHA absent). |
-| 2026-08-12 | Loop steps 3–8 executed: test design (`856581d`) → ATDD red scaffolds (`bcf40c7`) → red record (`cafbd2e`) → implementation (`58ae8bd`) → test hardening + quality review PASS (`a60ef75`) → adversarial review artifacts (`0a4ee03`) → zero-tolerance remediation (this session): 29 review findings fixed and regression-armed; story file status/checkboxes synchronized (AA-1); in-session helper flipped to the §4.4a store channel (bridge removed). |
+| 2026-08-12 | Loop steps 3–8 executed: test design (`856581d`) → ATDD red scaffolds (`bcf40c7`) → red record (`cafbd2e`) → implementation (`58ae8bd`) → test hardening + quality review PASS (`a60ef75`) → adversarial review artifacts (`0a4ee03`) → zero-tolerance remediation (session 1): 29 review findings fixed and regression-armed; story file status/checkboxes synchronized (AA-1); in-session helper flipped to the §4.4a store channel (bridge removed). |
+| 2026-08-12 | Step 9 committed CONCERNS (`4172792`) pending AA-5 host outcomes; credential-incident remediation + session-history durability fix (`528143a`); main root-mirror committed (`90ad11a`, pushed) and merged back (`1aeb853`); fresh session rehydrated loop state from this file + branch history (pre-rebuild session history unrecoverable — `015-vscode-user-data` now prevents recurrence); State-A green post-rebuild; step 9 gate flipped to PASS; step 10 terminal bead green; story closed as `done`. |
