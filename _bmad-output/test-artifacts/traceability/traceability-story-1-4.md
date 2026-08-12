@@ -3,7 +3,7 @@ story: '1.4'
 storyKey: '1-4-ci-cd-release-machinery'
 date: '2026-08-12'
 phase: 'loop §3 steps 9-10 (trace + close)'
-gateDecision: PASS (with two mandatory post-merge verification items, AA-2 — recorded close conditions, scheduled at step 10)
+gateDecision: PASS — merge integration held open by an external GitHub Actions execution block (escalated to Stirling 2026-08-12; evidence + decision options in the story file); two mandatory post-merge verification items (AA-2) remain scheduled
 ---
 
 # Traceability Matrix & Quality Gate — Story 1.4
@@ -54,4 +54,6 @@ Artifacts: `_bmad-output/implementation-artifacts/review-{blind-hunter,edge-case
 | File-route tripwire arm (EC-8 remediation) | `test-tripwire.sh` | ✅ PASS |
 | Template-interpolation + unprefixed + second-file arms | `test-network-ban.sh` | ✅ PASS |
 
-Post-remediation proof: all gates + all non-live tests green via the full local suite (equivalent to `scripts/check-all.sh` minus the live probe); final live replay 3 PASS at close.
+Post-remediation proof: all gates + all non-live tests green via the full local suite (equivalent to `scripts/check-all.sh` minus the live probe) at final HEAD (contains main's tip — equals the post-merge tree).
+
+**External execution block note (2026-08-12):** replay 3's cases b/c/d and PR #15's own run were blocked by a GitHub-side zero-step job failure (provisioning/billing window from ~18:35Z — no steps, no logs, rerun reproduces; discriminating analysis in the story Debug Log). Replay 3 case a executed fully at the final HEAD and named the drift. The AC2/AC3 evidence set stands on replays 1–2 (full job-conclusion fidelity, auditor-verified) + replay-3 case a; the *merge* integration, whose gate rule requires verified-green checks on the candidate, is escalated to Stirling per loop §3 (do-not-normalize a red-unverifiable gate). This note does not change the test/evidence verdict — it changes who decides the merge under a documented external block.
