@@ -1,0 +1,4 @@
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "Catalog"
