@@ -36,7 +36,7 @@ jobs:
       - name: Prebuild native Android project (dev build, not Expo Go — constitution)
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
-      - name: Provision 8G swap (runner is 7.8 GiB; RN native build OOM-kills the agent)
+      - name: Provision 4G swap (runner is 7.8 GiB; RN native build OOM-kills the agent)
         run: |
           set -euo pipefail
           # ubuntu-latest measured 7.8 GiB total (free -h in run 31661635993). RN debug
@@ -99,6 +99,12 @@ jobs:
           ./maestro/bin/maestro --version
       - name: Boot emulator + run smoke flow
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          # Maestro 2.8.0 default driver-startup budget is 15 s (SERVER_LAUNCH_TIMEOUT_MS,
+          # AndroidDriver.awaitLaunch) — unreachable on a cold-boot x86_64 emulator on a
+          # 7.8 GiB swapped runner (run 31665284795 timed out AFTER a successful install).
+          # 120 s is the honest budget here; raise again only with evidence.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "120000"
         with:
           api-level: 35
           arch: x86_64
