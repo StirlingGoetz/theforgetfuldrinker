@@ -101,10 +101,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           # Maestro 2.8.0 default driver-startup budget is 15 s (SERVER_LAUNCH_TIMEOUT_MS,
-          # AndroidDriver.awaitLaunch) — unreachable on a cold-boot x86_64 emulator on a
-          # 7.8 GiB swapped runner (run 31665284795 timed out AFTER a successful install).
-          # 120 s is the honest budget here; raise again only with evidence.
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: "120000"
+          # AndroidDriver.awaitLaunch) — unreachable on this KVM-less software-rendered
+          # emulator where adb install alone takes 3 min: 31665284795 timed out post-install,
+          # 31669177775 exhausted a 120 s budget across both await loops (309 s total).
+          # 10 min × 2 loops is the honest headroom for this host shape.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000"
         with:
           api-level: 35
           arch: x86_64
