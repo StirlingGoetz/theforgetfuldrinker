@@ -53,7 +53,11 @@ jobs:
           org.gradle.workers.max=2
           kotlin.compiler.execution.strategy=in-process
           EOF
-          ./gradlew assembleDebug --no-daemon --max-workers=2
+          # --stacktrace: configuration-time node exec failures are swallowed by the
+          # expo/RN gradle plugins without it (run 31661635993: 'Process node finished
+          # with exit value 1', zero stdout/stderr forwarding). Keep until the smoke
+          # green-streaks, then drop for log size.
+          ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace
           df -h && free -h
       - name: Install Maestro 2.8.0 (pinned, checksum-verified)
         run: |
