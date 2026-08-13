@@ -36,6 +36,20 @@ jobs:
       - name: Prebuild native Android project (dev build, not Expo Go — constitution)
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
+      - name: Provision 8G swap (runner is 7.8 GiB; RN native build OOM-kills the agent)
+        run: |
+          set -euo pipefail
+          # ubuntu-latest measured 7.8 GiB total (free -h in run 31661635993). RN debug
+          # builds peak during NDK clang/hermesc phase; the kernel OOM-killer then takes
+          # the RUNNER AGENT (job dies mid-step, zero log upload — runs 31658119054
+          # attempt 1+2, 31662893763; all ~29-30 min in). Swap is the standard mitigation
+          # — slower, alive. JVM stays capped at 3g so swap absorbs transient peaks only.
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=10
+          free -h && swapon --show
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: |
