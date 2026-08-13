@@ -36,15 +36,23 @@ jobs:
       - name: Prebuild native Android project (dev build, not Expo Go — constitution)
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
-      - name: "DIAG: mirror-kotlin-inline-modules repro (temporary)"
-        working-directory: apps/mobile/android
-        run: |
-          set -x
-          node --no-warnings --eval "require('expo/bin/autolinking')" expo-modules-autolinking mirror-kotlin-inline-modules --kotlin-files-mirror-directory "$PWD/src/main/java/inline/modules" --inline-modules-list-directory "$PWD/build/inline/modules" --watched-directories-serialized "[]"; echo "mirror exit=$?"
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: |
           set -euo pipefail
+          # DIAG (temporary): shadow `node` with a stderr-capturing wrapper. Expo's
+          # autolinking plugin (ExpoAutolinkingPlugin.kt:69) spawns node via Gradle
+          # providers.exec, which captures stderr into ExecOutput and DROPS it when
+          # asserting the exit code — runners 31661933899/31661635993 exit 1 with zero
+          # forwarded error text, while the identical command exits 0 in a plain
+          # workflow step. The wrapper forwards stdout, tees stderr to a file, and
+          # preserves the exit code; "Show captured node stderr" (if: always()) dumps it.
+          REAL_NODE="$(command -v node)"
+          mkdir -p "$RUNNER_TEMP/nodewrap"
+          printf '#!/bin/bash\nout=$("%s" "$@" 2>>"%s/nodewrap/stderr.log"); rc=$?; printf "%%s" "$out"; echo "node rc=%%s args=%%s" "$rc" "$*" >> "%s/nodewrap/calls.log"; exit $rc\n' "$REAL_NODE" "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/nodewrap/node"
+          chmod +x "$RUNNER_TEMP/nodewrap/node"
+          echo "$RUNNER_TEMP/nodewrap" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/nodewrap:$PATH"
           # Runner-resource caps (2026-08-13): the uncapped build was deterministically
           # killed mid-step (runs 31658119054 attempt 1+2 — job died at ~29 min with a
           # pending-conclusion step and NO log upload => host OOM-kill of the runner
@@ -64,6 +72,11 @@ jobs:
           # green-streaks, then drop for log size.
           ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace
           df -h && free -h
+      - name: Show captured node stderr (DIAG, temporary)
+        if: always()
+        run: |
+          echo "== calls =="; cat "$RUNNER_TEMP/nodewrap/calls.log" 2>/dev/null || echo "(no node calls captured)"
+          echo "== stderr =="; cat "$RUNNER_TEMP/nodewrap/stderr.log" 2>/dev/null || true
       - name: Install Maestro 2.8.0 (pinned, checksum-verified)
         run: |
           set -euo pipefail
