@@ -109,6 +109,10 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          # GitHub runners lack KVM (ProbeKVM: no permission) → software-rendered
+          # API 35 cold boot took 670 s in run 31665284795, systematically past
+          # the 600 s action default (run 31667449446 died at the boot timeout).
+          emulator-boot-timeout: 1800
           script: |
             adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
             maestro test .maestro/placeholder-smoke.yaml
