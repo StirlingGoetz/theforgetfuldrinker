@@ -21,7 +21,11 @@ jobs:
   maestro-smoke:
     name: Maestro placeholder smoke (dev build)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 60 min (story-era assumption) cancelled real runs 31733944332 @60m22s and
+    # 31739190488 @~62m midsmul-step. Measured reality on this KVM-less host:
+    # build ~30 min + up to 2 fresh-AVD attempts (boot ~11 min + install ~3 min
+    # + Maestro up to ~15 + capture). 120 is the honest budget.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
