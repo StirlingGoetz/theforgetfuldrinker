@@ -44,10 +44,11 @@ jobs:
           # the RUNNER AGENT (job dies mid-step, zero log upload — runs 31658119054
           # attempt 1+2, 31662893763; all ~29-30 min in). Swap is the standard mitigation
           # — slower, alive. JVM stays capped at 3g so swap absorbs transient peaks only.
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          # /swapfile on the runner rootfs: ETXTBSY (run 31664520638) — provision on /mnt.
+          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
           sudo sysctl vm.swappiness=10
           free -h && swapon --show
       - name: Build debug APK
