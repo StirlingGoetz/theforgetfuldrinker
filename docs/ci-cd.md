@@ -39,7 +39,7 @@ inline version comment — enforced by `scripts/tests/test-ci-structure.sh`
 | sigstore/cosign-installer | `6f9f17788090df1f26f669e9d70d6ae9567deba6` | v4.1.2 | 2026-08-12 |
 | actions/dependency-review-action | `a1d282b36b6f3519aa1f3fc636f609c47dddb294` | v5.0.0 | 2026-08-12 |
 | github/codeql-action | `5595ccaf912efad79be6eef63a5619ff05969be3` | v4.37.6 | 2026-08-12 |
-| reactivecircus/android-emulator-runner | `a421e43855164a8197daf9d8d40fe71c6996bb0d` | v2.38.0 | 2026-08-12 |
+| ~~reactivecircus/android-emulator-runner~~ | removed 2026-08-13 — replaced by native emulator management in `scripts/e2e/run-android-smoke.sh` (action killed the emulator before post-failure diagnostics, ran each script line as a separate `sh -c`, and its post-boot setup wedged with `Broken pipe (32)` on KVM-less hosts; evidence: runs 31667449446–31731103004) | | |
 | gitleaks | v8.30.1 (`linux_x64` tarball + `checksums.txt`, sha256-verified at install) | matches devcontainer pin | 2026-08-12 |
 | OSV-Scanner | v2.5.0 (`linux_amd64` + `osv-scanner_SHA256SUMS`, sha256-verified) | | 2026-08-12 |
 | Maestro | cli-2.8.0 (`maestro.zip` + `checksums_sha256.txt`, sha256-verified) | | 2026-08-12 |
