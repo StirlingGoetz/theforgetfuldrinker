@@ -30,6 +30,13 @@ minimumReleaseAgeExclude:
   - '@expo/config-plugins@57.0.7'
   - expo-asset@57.0.10
   - expo-constants@57.0.10
+  # --- expo-router SDK 57 alignment (published 2026-08-10) — fix for SDK-54 router (6.0.24)
+  # pinned against SDK 57, which compiled expo-constants@18.0.13 against expo-modules-core@57
+  # and failed the first mobile-e2e dispatch (run 31656616239). Remove after 2026-08-17.
+  - expo-router@57.0.12
+  # --- its new transitive peers (peer consequence of the router alignment, not new surface)
+  - '@expo/ui@57.0.10' # published 2026-08-10 — remove after 2026-08-17
+  - expo-symbols@57.0.2 # published 2026-08-06T11:24Z — remove after 2026-08-13T11:24Z
   - expo-file-system@57.0.2
   - expo-modules-core@57.0.10
   - expo-server@57.0.2

@@ -14,7 +14,7 @@
 		"@expo/metro-runtime": "57.0.9",
 		"@forgetfuldrinker/design-tokens": "workspace:*",
 		"expo": "57.0.12",
-		"expo-router": "6.0.24",
+		"expo-router": "57.0.12",
 		"expo-status-bar": "57.0.1",
 		"react": "19.2.3",
 		"react-native": "0.86.2"
