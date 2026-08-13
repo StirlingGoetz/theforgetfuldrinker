@@ -117,3 +117,19 @@ jobs:
           script: |
             adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
             maestro test .maestro/placeholder-smoke.yaml
+      - name: Capture emulator diagnostics (on failure)
+        if: failure()
+        run: |
+          mkdir -p .kilo-e2e-diag
+          adb -s emulator-5554 logcat -d > .kilo-e2e-diag/logcat.txt || true
+          adb -s emulator-5554 shell uiautomator dump /sdcard/window.xml || true
+          adb -s emulator-5554 pull /sdcard/window.xml .kilo-e2e-diag/window.xml || true
+          adb -s emulator-5554 exec-out screencap -p > .kilo-e2e-diag/screen.png || true
+          cp -r ~/.maestro/tests .kilo-e2e-diag/maestro 2>/dev/null || true
+          ls -la .kilo-e2e-diag .kilo-e2e-diag/maestro 2>/dev/null || true
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-e2e-diagnostics
+          path: .kilo-e2e-diag
