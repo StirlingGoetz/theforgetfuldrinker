@@ -38,7 +38,23 @@ jobs:
         run: pnpm exec expo prebuild --platform android --no-install
       - name: Build debug APK
         working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          set -euo pipefail
+          # Runner-resource caps (2026-08-13): the uncapped build was deterministically
+          # killed mid-step (runs 31658119054 attempt 1+2 — job died at ~29 min with a
+          # pending-conclusion step and NO log upload => host OOM-kill of the runner
+          # agent, not a step failure). In-process Kotlin + bounded Gradle JVM prevent
+          # daemon overcommit on ubuntu-latest. Diagnostics retained so any recurrence
+          # leaves disk/memory evidence in the log.
+          df -h && free -h
+          cat >> gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError
+          org.gradle.daemon=false
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+          ./gradlew assembleDebug --no-daemon --max-workers=2
+          df -h && free -h
       - name: Install Maestro 2.8.0 (pinned, checksum-verified)
         run: |
           set -euo pipefail
