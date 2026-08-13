@@ -29,9 +29,17 @@ emu_kill() { timeout 20 "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || true; sl
 boot_emulator() {
   "$AVDMANAGER" delete avd -n "$AVD_NAME" >/dev/null 2>&1 || true
   # pixel_6 profile, api-35 default x86_64 — same shape as the action used.
-  echo no | "$AVDMANAGER" create avd -n "$AVD_NAME" -k "$IMAGE" --device pixel_6 --force
+  if ! echo no | "$AVDMANAGER" create avd -n "$AVD_NAME" -k "$IMAGE" --device pixel_6 --force; then
+    echo "AVD creation failed (system image missing?)" >&2
+    return 1
+  fi
   "$EMULATOR" -avd "$AVD_NAME" $EMULATOR_FLAGS >/dev/null 2>&1 &
-  "$ADB" wait-for-device
+  # wait-for-device has NO built-in timeout — a dead emulator launch hung
+  # run 31744526906 silently for 75 min until the step timeout. Fail fast.
+  if ! timeout 120 "$ADB" wait-for-device; then
+    echo "no adb device within 120s of emulator launch" >&2
+    return 1
+  fi
   local deadline=$((SECONDS + BOOT_BUDGET_S))
   while true; do
     local bc

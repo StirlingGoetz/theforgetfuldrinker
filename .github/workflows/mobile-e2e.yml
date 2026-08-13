@@ -22,7 +22,7 @@ jobs:
     name: Maestro placeholder smoke (dev build)
     runs-on: ubuntu-latest
     # 60 min (story-era assumption) cancelled real runs 31733944332 @60m22s and
-    # 31739190488 @~62m midsmul-step. Measured reality on this KVM-less host:
+    # 31739190488 @~62m mid-step. Measured reality on this KVM-less host:
     # build ~30 min + up to 2 fresh-AVD attempts (boot ~11 min + install ~3 min
     # + Maestro up to ~15 + capture). 120 is the honest budget.
     timeout-minutes: 120
@@ -101,6 +101,12 @@ jobs:
           unzip -q maestro.zip
           echo "$PWD/maestro/bin" >> "$GITHUB_PATH"
           ./maestro/bin/maestro --version
+      # ubuntu-latest does NOT ship the API 35 default x86_64 system image
+      # (run 31744526906: avdmanager "Package path is not valid... null").
+      # android-emulator-runner installed it per-run; we must too. Idempotent.
+      - name: Install Android 35 system image
+        timeout-minutes: 15
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "system-images;android-35;default;x86_64" > /dev/null
       - name: Boot emulator + run smoke flow
         env:
           # Maestro 2.8.0 default driver-startup budget is 15 s (SERVER_LAUNCH_TIMEOUT_MS,
