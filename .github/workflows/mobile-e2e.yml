@@ -45,12 +45,21 @@ jobs:
           # attempt 1+2, 31662893763; all ~29-30 min in). Swap is the standard mitigation
           # — slower, alive. JVM stays capped at 3g so swap absorbs transient peaks only.
           # /swapfile on the runner rootfs: ETXTBSY (run 31664520638) — provision on /mnt.
-          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192
+          # 8G exhausted the disk (run 31664570120: NDK write "No space left on device")
+          # — 4G swap + disk-reclaim step below is the balanced point.
+          df -h
+          sudo fallocate -l 4G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=4096
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
           sudo sysctl vm.swappiness=10
           free -h && swapon --show
+      - name: Reclaim disk (unused runner toolchains ~10G)
+        run: |
+          set -x
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/boost /usr/local/share/powershell /usr/local/lib/android/sdk/ndk/2[0-6]* /usr/local/share/chromium /opt/microsoft/msedge 2>/dev/null || true
+          sudo docker system prune -af --volumes || true
+          df -h
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: |
@@ -73,6 +82,9 @@ jobs:
           org.gradle.daemon=false
           org.gradle.workers.max=2
           kotlin.compiler.execution.strategy=in-process
+          # x86_64-only: the emulator smoke never runs arm ABIs; default RN builds
+          # compile worklets/screens/v8×4 ABIs (~4× the native-compile disk+RAM peak).
+          reactNativeArchitectures=x86_64
           EOF
           ./gradlew assembleDebug --no-daemon --max-workers=2
       - name: Install Maestro 2.8.0 (pinned, checksum-verified)
