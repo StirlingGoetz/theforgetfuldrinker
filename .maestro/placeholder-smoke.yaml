@@ -8,4 +8,9 @@ appId: com.forgetfuldrinker
 ---
 - launchApp
 - assertVisible: "The Forgetful Drinker — placeholder"
-- assertVisible: "design tokens"
+# Rendered text is "design tokens {tokensVersion}" (app/index.tsx) — e.g.
+# "design tokens 0.0.0-placeholder". assertVisible without a regex is an exact
+# match and never fires on the interpolated version string (proven red in
+# local AA-2 run 2026-08-14, debug+release builds; root cause recorded in the
+# story file). ".*" is a regex in Maestro and matches the prefix.
+- assertVisible: "design tokens.*"
