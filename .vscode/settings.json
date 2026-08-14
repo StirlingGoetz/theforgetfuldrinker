@@ -8,5 +8,17 @@
   "dev.containers.gitCredentialHelperConfigLocation": "none",
   "[javascript][javascriptreact][typescript][typescriptreact][json][jsonc]": {
     "editor.defaultFormatter": "biomejs.biome"
+  },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/.pnpm-store/**": true,
+    "**/.turbo/**": true,
+    "**/.agents/**": true,
+    "**/.kilo/**": true,
+    "**/.kilo-tmp/**": true,
+    "**/_bmad-backup/**": true,
+    "**/.worktrees/**": true
   }
 }
