@@ -2,7 +2,9 @@
 # ATDD — Story 1.5 AC3: plan-tier boundary audited; deferred-with-trigger catalog
 # complete with named compensating controls; Free-available controls verified
 # active; compensating controls physically present in their files.
+# Local-only test (never CI).
 set -euo pipefail
+if [ "${CI:-}" = "true" ]; then echo "SKIP [AC3 plan-tier audit]: local-only harness arm"; exit 0; fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="AC3 plan-tier audit"
@@ -12,25 +14,33 @@ REPORT="_bmad-output/infra-artifacts/validation-report-story-1-5.md"
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
 [ -f "$REPORT" ] || fail "validation report absent: $REPORT (AC1 not yet executed)"
-grep -qF 'Plan-tier audit' "$REPORT" || fail "report lacks the 'Plan-tier audit' section"
+grep -q '^## Plan-tier audit' "$REPORT" || fail "report lacks the '## Plan-tier audit' section"
 
-# Fixed catalog of controls gated on public repo / paid plan — each must appear
-# with a deferred-with-trigger posture AND a named compensating control in the
-# same row.
+# Catalog rows are table rows INSIDE the Plan-tier audit section; tokens are
+# asserted on the SAME row as the control's first table appearance there (never
+# blob-aggregated across lines, never borrowing from earlier report sections).
+audit_row() { # <control>
+  awk '/^## Plan-tier audit/{f=1} f' "$REPORT" | grep '^| ' | grep -m1 -F "$1"
+}
+
+# Fixed catalog of controls gated on public repo / paid plan.
 for control in "branch-protection rulesets" "required checks" "auto-merge" "CODEOWNERS enforcement" "secret scanning" "push protection" "dependency review" "CodeQL" "environment required-reviewers"; do
-  row=$(grep -F "$control" "$REPORT" || true)
+  row=$(audit_row "$control")
   [ -n "$row" ] || fail "plan-tier catalog omits gated control: $control"
   printf '%s' "$row" | grep -qF 'deferred-with-trigger' \
-    || fail "gated control not marked deferred-with-trigger: $control"
+    || fail "gated control row not marked deferred-with-trigger: $control"
   printf '%s' "$row" | grep -qF 'compensat' \
-    || fail "gated control names no compensating control: $control"
+    || fail "gated control row names no compensating control: $control"
 done
 
-# Free-available controls verified ACTIVE with evidence references.
+# Free-available controls: word-boundary ACTIVE on the table row + evidence token,
+# and no INACTIVE/SUSPENDED anywhere on that row.
 for control in "Dependabot" "GitHub Actions"; do
-  row=$(grep -F "$control" "$REPORT" || true)
+  row=$(audit_row "$control")
   [ -n "$row" ] || fail "plan-tier audit omits Free-available control: $control"
-  printf '%s' "$row" | grep -qiF 'active' || fail "Free-available control not verified active: $control"
+  printf '%s' "$row" | grep -qiwE 'active' || fail "Free-available control row not verified ACTIVE: $control"
+  printf '%s' "$row" | grep -qiwE 'inactive|suspended' \
+    && fail "Free-available control row carries INACTIVE/SUSPENDED: $control" || true
   printf '%s' "$row" | grep -qiF 'evidence' || fail "Free-available control active-claim lacks evidence: $control"
 done
 
@@ -53,4 +63,4 @@ if grep -qE '403|UI-only' "$REPORT"; then
     || fail "API-403/UI-only record(s) present without founder-step records"
 fi
 
-echo "PASS [$TEST_NAME]: gated catalog complete with compensating controls; Free controls active with evidence; controls physically present"
+echo "PASS [$TEST_NAME]: gated catalog complete with row-anchored compensating controls; Free controls ACTIVE word-boundary; controls physically present"

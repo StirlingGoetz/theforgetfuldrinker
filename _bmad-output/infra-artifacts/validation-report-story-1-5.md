@@ -48,13 +48,15 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 
 | Finding | Disposition |
 |---|---|
-| F-1: supply-chain policy-record imprecision. `minimumReleaseAgeExclude` entries carried **date-only** "remove after 2026-08-1x" comments and several were stale: at 2026-08-14T04:54Z the posed prune of everything dated ≤ 2026-08-14 made pnpm's live frozen-install check REJECT three packages still inside the rolling 7-day window — turbo@2.10.9 (published 2026-08-07T20:55Z), ws@8.21.3 (T14:10Z), react-native-screens@4.27.0 (T06:58Z); `test-frozen-lockfile.sh` FAILED with named offenders. The record semantics were wrong in two ways at once: stale entries past their window (terser/core-js-compat/multitars — published 8-04/8-05, window complete) still listed, and boundary entries due 8-14 still within their window. | **Closed.** Remediation: stale entries genuinely past (publish+7d ≤ now) pruned (terser, core-js-compat, multitars, postcss, node-releases, update-browserslist-db, expo-symbols p2026-08-06T11:24Z +7d = 2026-08-13T11:24Z < now); the 2026-08-07 boundary batch restored as a single timestamp-precise group (remove after 2026-08-14T23:59Z conservative; entries become inert per-package as each publish+7d completes); ratchet test rewritten to timestamp semantics (date-only records interpreted as end-of-day UTC) in `scripts/tests/test-supply-chain-ratchet.sh`. Re-validation evidence: test-frozen-lockfile.sh PASS (clean copy, tsc delivered), test-supply-chain-ratchet.sh PASS, `pnpm audit` rc=0 with only the dated-ignored image-size halves, OSV-Scanner v2.5.0 checksum-verified local re-run green (only the dated allowlist entries filtered) — all 2026-08-14. |
+| F-1: supply-chain policy-record imprecision. `minimumReleaseAgeExclude` entries carried **date-only** "remove after 2026-08-1x" comments and several were stale: at 2026-08-14T04:54Z the posed prune of everything dated ≤ 2026-08-14 made pnpm's live frozen-install check REJECT three packages still inside the rolling 7-day window — turbo@2.10.9 (published 2026-08-07T20:56:34Z), ws@8.21.3 (T14:10:25Z), react-native-screens@4.27.0 (T07:03:35Z) (publish times live-verified against the npm registry in the remediation pass); `test-frozen-lockfile.sh` FAILED with named offenders. The record semantics were wrong in two ways at once: stale entries past their window (terser/core-js-compat/multitars — published 8-04/8-05, window complete) still listed, and boundary entries due 8-14 still within their window. | **Closed.** Remediation: stale entries genuinely past (publish+7d ≤ now) pruned (terser, core-js-compat, multitars, postcss, node-releases, update-browserslist-db, expo-symbols p2026-08-06T11:24:51Z +7d = 2026-08-13T11:24:51Z < now); the 2026-08-07 boundary batch retained with per-entry inline remove-after records (uniform 2026-08-14T23:59Z conservative bound; each entry becomes inert per-package as its real publish+7d completes: screens 2026-08-14T07:03Z+, ws 14:10Z, bottom-tabs 16:30Z, turbo 20:56Z — all complete during 2026-08-14); every exclusion entry now carries an inline `remove after` record and the ratchet test asserts entry/date parity (no undated exclusions can ever form). Ratchet test rewritten to timestamp semantics (date-only records interpreted as end-of-day UTC). Re-validation evidence: test-frozen-lockfile.sh PASS (clean copy, tsc delivered), test-supply-chain-ratchet.sh PASS, `pnpm audit` rc=0 with only the dated-ignored image-size halves, OSV-Scanner v2.5.0 checksum-verified local re-run green (only the dated allowlist entries filtered) — all 2026-08-14. **Scheduled state (by design, ratchet-by-red semantics):** the 8-07 batch must be pruned after 2026-08-14T20:56Z (all publish+7d complete); the ratchet test deliberately reds from 2026-08-14T23:59Z until pruned — expiry-by-red is the same mechanism as the dated image-size allowlist; recorded in docs/repo-setup.md §5. |
 
 **Informational notes** (no action — recorded for the auditor's eyes):
 
 1. **Two author forms of the same noreply identity in history** — early commits carry `<id>+StirlingGoetz@users.noreply.github.com` (GitHub's ID-prefixed noreply form), later commits `StirlingGoetz@users.noreply.github.com`. Both are GitHub noreply addresses; no personal email ever entered history (loop manual §4 rule 5 satisfied). Not a finding; the ID prefix is public metadata, not PII of concern here.
 2. **Concurrent founder session** — PR #24 `[ci-probe DO-NOT-MERGE] lockfile-drift` (branch `ci-probe/20260814044958-*`) appeared during this pass from a parallel founder-authored probe session; external to this story's record set. Actions runs observed: CI structure of the repo unchanged by it.
 3. **Actions-minute posture** — founder raised the billing limit 2026-08-13; today's runs execute normally (zero-step exhaustion signature not observed since).
+4. **Expiry-instant skew (image-size halves)** — `auditConfig.ignoreGhsas` half carries a REMOVE 2026-09-12 marker; the `osv-scanner.toml` half uses *date-granular* `ignoreUntil = 2026-09-12` (calendar day). ~24h semantic skew across the two halves at the boundary is recorded; both halves flip on day 2026-09-12 and the ratchet test asserts the exact `ignoreUntil = 2026-09-12` line plus the REMOVE marker. Supply-chain naming: the repo pins the install-allowlist under the key `allowBuilds` (this pnpm's equivalent of `onlyBuiltDependencies`, named in kickoff scope) — alias recorded for cross-spec grepability.
+5. **GATE NOTE durability** — the sprint-status gate note is a comment block; a future `bmad-sprint-planning` regeneration may drop it (template preserves statuses + `action_items` only). The canonical gate record is `docs/repo-setup.md` §5; if the note is regenerated away, re-add the pointer next sprint plan. Recorded in docs §5.
 
 ---
 
@@ -67,13 +69,13 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §1.1.2 Service accounts have minimal required permissions | COMPLIANT — evidence: every workflow declares a top-level permissions block with contents: read (2026-08-14 scan, all 7 workflow files); job-level elevations only where named/justified in docs/ci-cd.md (release job id-token: write + attestations: write for OIDC-only cosign keyless; scheduled-security job issues: write) |
 | §1.1.3 Secrets management solution properly implemented | COMPLIANT — evidence: loop manual §4/§4.4a channels verified live 2026-08-14 — git credential.helper=store --file /home/node/.credentials/git-credentials (file mode 0600 on named volume fd-github-creds), GH_CONFIG_DIR set on the same volume, /etc/gitconfig exists but is EMPTY (GCM bridge helper absent inside this container — §4.4a requirement), pre-commit secret+PII hooks live (test-precommit-secret-gate.sh PASS, test-precommit-pii-gate.sh PASS 2026-08-14), full no-secret sweep clean (check-no-secrets.sh PASS) |
 | §1.1.4 IAM policies and roles documented and reviewed | COMPLIANT — evidence: permissions model documented in docs/ci-cd.md (deferred-with-trigger inventory + per-job elevations) and per-tool secret storage table in docs/devcontainer.md §2; both re-read and found current during this pass |
-| §1.1.5 Access audit mechanisms configured | N/A — N/A — inapplicable to this project scope |
+| §1.1.5 Access audit mechanisms configured | N/A — GitHub repo audit logs and enterprise IAM are unavailable on the Free private tier — recorded in the Plan-tier audit; compensating audit trail asserted instead at §7.2.4 (non-destructive git history + PR records) |
 
 ### 1.2 Data Protection
 
 | §1.2.1 Data at rest encryption enabled for all applicable services | N/A — no managed cloud datastore in infra scope; app-level encrypted local store is Story 2.3 app-code scope |
-| §1.2.2 Data in transit encryption (TLS 1.2+) enforced | COMPLIANT — evidence: all external traffic is TLS-enforced endpoints (github.com/npm registry/pypi over HTTPS); the app itself must never carry a network layer — constitution gate check-network-ban.sh PASS 2026-08-14 (check-purity.sh, check-import-boundaries.sh also PASS) |
-| §1.2.3 Sensitive data identified and protected appropriately | COMPLIANT — evidence: secret/PII classes are enumerated and gated at three layers — .gitignore pre-ignore patterns, pre-commit gitleaks+PII gate blocking planted secrets with named RuleIDs (test-precommit-secret-gate.sh PASS), CI sweep with history mode (ci.yml + scheduled-security.yml, CI-mode arm), full local sweep clean 2026-08-14 |
+| §1.2.2 Data in transit encryption (TLS 1.2+) enforced | COMPLIANT — evidence: all external traffic is TLS-enforced endpoints (github.com/npm registry/pypi over HTTPS); the app itself must never carry a network layer — constitution gate scripts/gates/check-network-ban.sh PASS 2026-08-14 (scripts/gates/check-purity.sh, scripts/gates/check-import-boundaries.sh also PASS) |
+| §1.2.3 Sensitive data identified and protected appropriately | COMPLIANT — evidence: secret/PII classes are enumerated and gated at three layers — .gitignore pre-ignore patterns, pre-commit gitleaks+PII gate blocking planted secrets with named RuleIDs (scripts/tests/test-precommit-secret-gate.sh PASS), CI sweep with history mode (ci.yml + scheduled-security.yml, CI-mode arm), full local sweep clean 2026-08-14 |
 | §1.2.4 Backup encryption configured where required | N/A — no infra backups exist to encrypt; user-data backup/restore is Epic 7 app scope |
 | §1.2.5 Data access audit trails implemented where required | N/A — no datastore access layer exists to audit |
 
@@ -92,7 +94,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §1.4.3 Compliance evidence collection automated where possible | COMPLIANT — evidence: compliance records are generated per story close — test-designs, ATDD checklists, traceability + gate decisions committed to _bmad-output/test-artifacts/** for Stories 1.1–1.4, and this report for 1.5 |
 | §1.4.4 Privacy requirements addressed in infrastructure design | COMPLIANT — evidence: PII discipline live — git identity is users.noreply.github.com in local + global config (2026-08-14), history author scan shows ONLY noreply forms, pre-commit PII gate evasions tested PASS (Story 1.1), no personal email in tracked content or CI logs by construction |
 | §1.4.5 Security monitoring and alerting enabled | COMPLIANT — evidence: in-slice alerting = scheduled-security.yml opens/updates a deduplicated tracking issue on failure + GH UI CI status surfaces (single-consumer scale); 24/7 monitoring product monitors nothing because nothing is deployed — stated honestly |
-
 
 ## Section 2. INFRASTRUCTURE AS CODE
 
@@ -120,7 +121,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §2.3.4 Naming conventions followed consistently | N/A — no Terraform/Bicep/ARM and no cloud resources; the config-as-code equivalent (workflows, devcontainer.json, biome/turbo/pnpm config) is versioned, PR-reviewed and pinned — asserted at §7.1/§11, not bent into form here |
 | §2.3.5 Resource dependencies explicitly managed | N/A — no Terraform/Bicep/ARM and no cloud resources; the config-as-code equivalent (workflows, devcontainer.json, biome/turbo/pnpm config) is versioned, PR-reviewed and pinned — asserted at §7.1/§11, not bent into form here |
 
-
 ## Section 3. RESILIENCE & AVAILABILITY
 
 ### 3.1 High Availability
@@ -145,8 +145,7 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §3.3.2 Recovery point objectives (RPOs) verified | N/A — no RTO/RPO targets exist for a dev/CI-only infrastructure; rebuild recovery retained at §3.3.5 |
 | §3.3.3 Resilience testing completed and documented | N/A — no RTO/RPO targets exist for a dev/CI-only infrastructure; rebuild recovery retained at §3.3.5 |
 | §3.3.4 Chaos engineering principles applied where appropriate | N/A — no RTO/RPO targets exist for a dev/CI-only infrastructure; rebuild recovery retained at §3.3.5 |
-| §3.3.5 Recovery procedures documented and tested | COMPLIANT — evidence: recovery = from-scratch devcontainer rebuild loses nothing and leaks nothing — Story 1.3 acceptance closed with docker-history audit clean (AA-5, 2026-08-12, docs/devcontainer.md §4); toolchain self-heals: install-bmad.sh verify PASS 2026-08-14 ('BMAD toolchain assets present') |
-
+| §3.3.5 Recovery procedures documented and tested | COMPLIANT — evidence: recovery = from-scratch devcontainer rebuild loses nothing and leaks nothing — Story 1.3 acceptance closed with docker-history audit clean (AA-5, 2026-08-12, docs/devcontainer.md §4); toolchain self-heals: .devcontainer/install-bmad.sh verify --workspace /workspace PASS 2026-08-14 ('BMAD toolchain assets present (workspace: /workspace)') — note: executes against the populated workspace root; agent worktrees carry the scripts but not the gitignored .agents/ tree |
 
 ## Section 4. BACKUP & DISASTER RECOVERY
 
@@ -174,7 +173,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §4.3.4 Recovery roles and responsibilities defined | N/A — no infrastructure backup/DR duty at this scale; app-level user backup/restore is planned app scope (Epic 7 backlog), not infrastructure |
 | §4.3.5 Communication plan for recovery scenarios established | N/A — no infrastructure backup/DR duty at this scale; app-level user backup/restore is planned app scope (Epic 7 backlog), not infrastructure |
 
-
 ## Section 5. MONITORING & OBSERVABILITY
 
 ### 5.1 Monitoring Implementation
@@ -200,7 +198,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §5.3.3 Cost monitoring implemented | N/A — no operational dashboards to build at this scale; Actions usage + CI history surfaces suffice (§7.2.1) |
 | §5.3.4 Performance baselines established | N/A — no operational dashboards to build at this scale; Actions usage + CI history surfaces suffice (§7.2.1) |
 | §5.3.5 Operational runbooks available for common issues | N/A — no operational dashboards to build at this scale; Actions usage + CI history surfaces suffice (§7.2.1) |
-
 
 ## Section 6. PERFORMANCE & OPTIMIZATION
 
@@ -228,7 +225,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §6.3.4 Database performance tuned | N/A — no runtime exists to performance-engineer; app performance budgets are Story 2.6 app scope |
 | §6.3.5 Compute resource efficiency validated | N/A — no runtime exists to performance-engineer; app performance budgets are Story 2.6 app scope |
 
-
 ## Section 7. OPERATIONS & GOVERNANCE
 
 ### 7.1 Documentation
@@ -254,7 +250,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §7.3.3 Architectural decision records updated | COMPLIANT — evidence: ADR trail = ARCHITECTURE-SPINE.md decisions + docs change records + story change logs (every story file carries a Change Log table) |
 | §7.3.4 Post-implementation review scheduled | COMPLIANT — evidence: post-implementation review = this gate (Epic 1's closing condition per epics Story 1.5 AC4); retrospective channel remains available (sprint-status epic-1-retrospective: optional) |
 | §7.3.5 Operations team handover completed | N/A — single-human project — no operations team to hand over to; loop manual + docs are the written equivalent |
-
 
 ## Section 8. CI/CD & DEPLOYMENT
 
@@ -282,7 +277,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §8.3.4 Integration tests with dependent systems | N/A — no deployed dependent systems exist (Maestro e2e covers the app on Epic 2/2.6 backlog) |
 | §8.3.5 Canary/blue-green deployment configured (if applicable) | N/A — no canary/blue-green surface exists |
 
-
 ## Section 9. NETWORKING & CONNECTIVITY
 
 ### 9.1 Network Design
@@ -309,7 +303,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §9.3.4 Network monitoring configured | N/A — no VNet/DNS/firewall/public-IP architecture exists in project scope |
 | §9.3.5 DDoS protection implemented where needed | N/A — no VNet/DNS/firewall/public-IP architecture exists in project scope |
 
-
 ## Section 10. COMPLIANCE & DOCUMENTATION
 
 ### 10.1 Compliance Verification
@@ -317,8 +310,8 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §10.1.1 Required compliance evidence collected | COMPLIANT — evidence: this report — 16 sections enumerated with per-item verdicts; no item marked compliant without inline evidence (enforced again by test-validation-report.sh) |
 | §10.1.2 Non-functional requirements verified | COMPLIANT — evidence: NFRs verified at their infra slice — offline-always constitution mechanically gated (network ban PASS); stack NFRs pinned exactly (Node 24.18.0 .nvmrc, TS 7.0.2 exact, pnpm 11.15.0 via Corepack — devcontainer contract test PASS) |
 | §10.1.3 License compliance verified | COMPLIANT — evidence: third-party/dependency license inventory verified 2026-08-04 and recorded (epics.md 'Tooling cost policy': MIT/Apache-2.0/BSD/LGPL-2.1 enumeration incl. Semgrep CE LGPL-2.1 and vendored module MIT with tarball digest in install-bmad.sh); the repo itself has NO declared LICENSE by design while private — recorded as a plan-tier/deferred item in the Plan-tier audit below (trigger: repo going public; founder decision pending, default-copyright intact) |
-| §10.1.4 Third-party dependencies documented | N/A — N/A — inapplicable to this project scope |
-| §10.1.5 Security posture reviewed | N/A — N/A — inapplicable to this project scope |
+| §10.1.4 Third-party dependencies documented | COMPLIANT — evidence: the full dependency set is pinned+locked (pnpm-lock.yaml, single frozen root lockfile, 740 packages); tool pins recorded in docs/ci-cd.md + docs/devcontainer.md; package-install policy is pnpm-workspace.yaml's allowBuilds minimal allowlist (pnpm's onlyBuiltDependencies equivalent — the repo pins the allowlist key as allowBuilds) + minimumReleaseAge 10080 cooling |
+| §10.1.5 Security posture reviewed | COMPLIANT — evidence: security posture reviewed — this report is precisely that review (16 sections, Findings Register, Plan-tier audit, gate decision) |
 
 ### 10.2 Documentation Completeness
 
@@ -335,7 +328,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §10.3.3 Security team reviews completed | COMPLIANT — evidence: security review = this report (single-person security function) + the 3-layer adversarial code review preceding it in the loop (story 1.4 executed 33-finding zero-tolerance pass — precedent for this story's own step 7-8) |
 | §10.3.4 Business stakeholders informed of changes | N/A — no external business stakeholders |
 | §10.3.5 Feedback loops established for continuous improvement | COMPLIANT — evidence: feedback mechanisms = sprint-status action_items preservation (loop manual §1 precondition) + epic retrospective channel + loop-manual amendment history (2026-08-03/08/09/11 amendments in-file) |
-
 
 ## Section 11. BMAD WORKFLOW INTEGRATION
 
@@ -362,7 +354,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §11.3.4 Infrastructure changes support documented design patterns | N/A — the infrastructure's design patterns are the loop/toolchain conventions themselves — asserted at §11.1 |
 | §11.3.5 Performance requirements from architecture verified in implementation | N/A — no runtime performance requirements exist at infra level (app budgets: Story 2.6 backlog) |
 
-
 ## Section 12. ARCHITECTURE DOCUMENTATION VALIDATION
 
 ### 12.1 Completeness Assessment
@@ -388,7 +379,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §12.3.3 Implementation guidance clear for development teams | COMPLIANT — evidence: implementation guidance complete — loop manual §5 kickoff prompts + per-story context-carrying files (1.1–1.5) |
 | §12.3.4 Operations considerations explicitly addressed | COMPLIANT — evidence: operations considerations recorded for each infra story (incidents, quota, founder steps) — story completion notes 1.3/1.4 |
 | §12.3.5 Future evolution pathways documented | COMPLIANT — evidence: evolution paths recorded — Gas City adoption contract (loop manual §6), go-public GHAS triggers (repo-setup §4, ci-cd deferred inventory), exclusion decay dates (pnpm-workspace comments) |
-
 
 ## Section 13. CONTAINER PLATFORM VALIDATION
 
@@ -424,7 +414,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §13.4.4 Backup and disaster recovery procedures for cluster state configured | N/A — as §13 |
 | §13.4.5 Operational runbooks and troubleshooting guides created | N/A — as §13 |
 
-
 ## Section 14. GITOPS WORKFLOWS VALIDATION
 
 ### 14.1 GitOps Operator & Configuration
@@ -459,7 +448,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §14.4.4 Security scanning for configuration changes implemented | N/A — no GitOps operators/pipelines; the loop's own PR+status+record discipline is the Git-centric workflow at this scale |
 | §14.4.5 Audit logging and compliance monitoring configured | N/A — no GitOps operators/pipelines; the loop's own PR+status+record discipline is the Git-centric workflow at this scale |
 
-
 ## Section 15. SERVICE MESH VALIDATION
 
 ### 15.1 Service Mesh Architecture & Installation
@@ -493,7 +481,6 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §15.4.3 Service mesh observability (metrics, logs, traces) implemented | N/A — no service mesh/no microservices exist |
 | §15.4.4 Distributed tracing for service communication operational | N/A — no service mesh/no microservices exist |
 | §15.4.5 Service dependency mapping and topology visualization available | N/A — no service mesh/no microservices exist |
-
 
 ## Section 16. DEVELOPER EXPERIENCE PLATFORM VALIDATION
 
@@ -536,19 +523,21 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §16.5.3 Development workflow optimization tools available | N/A — no developer-platform analytics product exists for one project |
 | §16.5.4 Platform usage monitoring and analytics configured | N/A — no developer-platform analytics product exists for one project |
 | §16.5.5 User feedback collection and analysis mechanisms operational | N/A — no developer-platform analytics product exists for one project |
-| §16.5.6 All checklist sections reviewed (1-16) | N/A — no developer-platform analytics product exists for one project |
-| §16.5.7 No outstanding critical or high-severity issues | N/A — no developer-platform analytics product exists for one project |
-| §16.5.8 All infrastructure changes tested in non-production environment | N/A — no developer-platform analytics product exists for one project |
-| §16.5.9 Rollback plan documented and tested | N/A — no developer-platform analytics product exists for one project |
-| §16.5.10 Required approvals obtained | N/A — no developer-platform analytics product exists for one project |
-| §16.5.11 Infrastructure changes verified against architectural decisions | N/A — no developer-platform analytics product exists for one project |
-| §16.5.12 Development environment impacts identified and mitigated | N/A — no developer-platform analytics product exists for one project |
-| §16.5.13 Infrastructure changes mapped to relevant user stories and epics | N/A — no developer-platform analytics product exists for one project |
-| §16.5.14 Release coordination planned with development teams | N/A — no developer-platform analytics product exists for one project |
-| §16.5.15 Local development environment compatibility verified | N/A — no developer-platform analytics product exists for one project |
-| §16.5.16 Platform component integration validated | N/A — no developer-platform analytics product exists for one project |
-| §16.5.17 Cross-platform functionality tested and verified | N/A — no developer-platform analytics product exists for one project |
 
+## Prerequisites Verified (checklist sign-off block)
+
+| Prerequisites-1 All checklist sections reviewed (1-16) | COMPLIANT — evidence: all 16 sections reviewed with every item dispositioned in this report (281 item rows + this block) |
+| Prerequisites-2 No outstanding critical or high-severity issues | COMPLIANT — evidence: Findings Register shows zero open findings (open_findings: 0, front-matter); F-1 closed with mechanical re-validation |
+| Prerequisites-3 All infrastructure changes tested in non-production environment | COMPLIANT — evidence: every change in Epic 1 was built and tested in non-production environments only (devcontainer = non-prod; CI green gates on every merge candidate — run records cited in Stories 1.2/1.4) |
+| Prerequisites-4 Rollback plan documented and tested | COMPLIANT — evidence: rollback discipline = PR-granular reverts on linear main, precedent executed 2026-08-14 (a3ecaf7) — 'documented AND tested' honestly maps to documented-and-exercised-once; no infra-state beyond git exists to roll back |
+| Prerequisites-5 Required approvals obtained | COMPLIANT — evidence: authority chain — loop manual §2 (Stirling final authority; Kilo delegated evaluator), founder decisions recorded: billing resolution 2026-08-13, local-evidence acceptance 2026-08-14, cooling-period ratchet adoption (founder directive) 2026-08-11 |
+| Prerequisites-6 Infrastructure changes verified against architectural decisions | COMPLIANT — evidence: spine coverage matrix of this report + contract tests (test-devcontainer-contract.sh, test-ci-structure.sh PASS 2026-08-14) |
+| Prerequisites-7 Development environment impacts identified and mitigated | COMPLIANT — evidence: dev-environment impacts enumerated and closed across 1.3 devcontainer acceptance (rebuild checklist AA-5) + this pass's container-side re-verification (§1.1.3) |
+| Prerequisites-8 Infrastructure changes mapped to relevant user stories and epics | COMPLIANT — evidence: every Epic 1 story maps its changes via 'Spine rows cited' (epics.md 1.1–1.4); this story's matrix verifies the mapping against live state |
+| Prerequisites-9 Release coordination planned with development teams | COMPLIANT — evidence: release coordination = release.yml workflow_dispatch dry-run runbook executed twice with artifact evidence (runs 31656412795/31656517165) + per-story PR protocol (loop manual §3 integration) |
+| Prerequisites-10 Local development environment compatibility verified | COMPLIANT — evidence: local environment compatibility = Story 1.3 rebuild acceptance closed AA-5 (rebuild, post-create green, sweep, planted-secret re-prove, docker-history audit) |
+| Prerequisites-11 Platform component integration validated | N/A — no platform-component integration exists to validate (a single devcontainer is the entire platform); component-contract is instead asserted by the devcontainer contract test (§8.3.3) |
+| Prerequisites-12 Cross-platform functionality tested and verified | COMPLIANT — evidence: cross-platform = Windows 11 host (Docker Desktop + Android Studio emulator over ADB_SERVER_SOCKET) ← Linux devcontainer (this session) ← GitHub ubuntu-latest runners (CI records) — all three verified functioning with live evidence across Stories 1.3/1.4 |
 
 
 ## Plan-tier audit (GitHub Free private repo — AC3)
@@ -579,7 +568,7 @@ the repo-scoped fine-grained PAT — scope proof, not control evidence).
 |---|---|---|
 | Dependabot (version updates) | ACTIVE — config committed, never disabled | evidence: `.github/dependabot.yml` (npm weekly grouped + github-actions weekly; no auto-merge workflow anywhere — policy verified); repo-side toggle read is 403 under the session PAT, so UI confirmation is a **founder step** (below); Dependabot security updates are GitHub-immediate by design (documented in-file) |
 | Dependabot security/pr alerts | ACTIVE-ASSUMED — UI verification required | evidence: fine-grained PAT gets 403 on `vulnerability-alerts` + `automated-security-fixes` endpoints — **founder steps** below; compensating layers (OSV/audit/weekly) are verifiably live regardless |
-| GitHub Actions | ACTIVE | evidence: live runs today (run 31769363025 SUCCESS mobile-preview on main push; CI run 31632278111 SUCCESS on 1.4 merge candidate; runs visible via `gh run list` 2026-08-14); minutes-quota posture managed (§7.2.1) |
+| GitHub Actions | ACTIVE | evidence: live runs verified green — CI run 31632278111 SUCCESS (1.4 merge candidate, 2026-08-13) and Mobile Preview run 31769363025 SUCCESS on today's `chore/vscode-watcher-excludes` PR; runs visible via `gh run list` 2026-08-14; minutes-quota posture managed (§7.2.1) |
 
 ### Founder steps (UI-only, verbatim — the session token may not preview/writer these; loop §4 precedent)
 
