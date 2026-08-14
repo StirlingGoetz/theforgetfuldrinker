@@ -18,23 +18,39 @@ fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
 [ -f "$WS" ] || fail "$WS missing"
 
-# (a) Stale-date prune: every "remove after D" recorded date must be > today.
+# (a) Stale-date prune: every "remove after D" record must not be in the past.
+# Date-only records are interpreted as end-of-day UTC; full timestamps compared
+# precisely. (S5 finding F-1: a date-only 2026-08-14 prune at 04:54Z was
+# premature for 2026-08-07-published packages still inside the rolling window —
+# hence timestamp-precision for boundary batches.)
 today="$(date -u +%s)"
 stale=$(
-  grep -oE 'remove after [0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}[zZ]?)?' "$WS" | while read -r _ _ d; do
-    base="${d:0:10}"
-    if [ "$(date -u -d "$base" +%s 2>/dev/null || echo 0)" -le "$today" ]; then
-      echo "$base"
-    fi
-  done | sort -u
+  python3 - "$WS" <<'PYEOF'
+import re, sys, datetime
+ws = sys.argv[1]
+now = datetime.datetime.now(datetime.timezone.utc).timestamp()
+stale = []
+for line in open(ws):
+    m = re.search(r'remove after ([0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2}Z)?)', line)
+    if not m:
+        continue
+    d = m.group(1)
+    if 'T' in d:
+        t = datetime.datetime.strptime(d, '%Y-%m-%dT%H:%MZ').replace(tzinfo=datetime.timezone.utc).timestamp()
+    else:
+        t = datetime.datetime.strptime(d, '%Y-%m-%d').replace(tzinfo=datetime.timezone.utc).timestamp() + 86399
+    if t <= now:
+        stale.append(d)
+print('\n'.join(sorted(set(stale))))
+PYEOF
 ) || true
-[ -z "$stale" ] || fail "stale-dated minimumReleaseAgeExclude entries not pruned (dates: $(echo "$stale" | tr '\n' ' '))"
+[ -z "$stale" ] || fail "stale-dated minimumReleaseAgeExclude entries not pruned (records: $(echo "$stale" | tr '\n' ' '))"
 
 # (b1) Cooling period intact.
 grep -q '^minimumReleaseAge: 10080$' "$WS" || fail "minimumReleaseAge: 10080 altered — cooling period must be final at 7 days"
 
 # (b2) Build allowlist minimal — exactly esbuild:true under allowBuilds.
-allowlist=$(awk '/^allowBuilds:/,/^[^ #]/' "$WS" | grep -E '^  [a-z@]' || true)
+allowlist=$(awk '/^allowBuilds:/{f=1;next} /^[a-zA-Z]/{f=0} f' "$WS" | grep -E '^  [a-z@]' || true)
 [ "$allowlist" = "  esbuild: true" ] || fail "allowBuilds not minimal — expected only 'esbuild: true', got: $(echo "$allowlist" | tr '\n' ' | ')"
 
 # (b3) 1.4 patch overrides preserved (regression guard — never decayed by this story).

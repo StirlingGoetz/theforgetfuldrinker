@@ -47,6 +47,10 @@ project_key: NOKEY
 tracking_system: file-system
 story_location: /workspace/_bmad-output/implementation-artifacts
 
+# GATE NOTE: DevOps gate: PASSED — 2026-08-14 (Story 1.5 AC4; Alex 16-section validation,
+# zero open findings). Final report: _bmad-output/infra-artifacts/validation-report-story-1-5.md.
+# Epic 1 closing condition met; Epic 2+ implementation unblocked. Mirror record: docs/repo-setup.md §5.
+
 development_status:
   epic-1: in-progress
   1-1-repository-initialization-secret-pii-hygiene-gates: done

@@ -4,7 +4,7 @@ baseline_commit: 06d71bb
 
 # Story 1.5: Security Posture Completion & Alex Validation Gate
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -39,23 +39,23 @@ so that implementation begins only on a foundation that has passed a checklist-d
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-5.md`
-- [ ] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable; E1 no-skip ATDD rule; the observable behavior is the validation report itself: scaffolds assert "validation report exists with zero open findings" and fail until Alex's review + remediation completes)
-  - [ ] `scripts/tests/test-validation-report.sh` (AC1, AC2) — the report at `_bmad-output/infra-artifacts/validation-report-story-1-5.md` exists with its frozen shape: YAML front-matter (`open_findings`, `gate`, `sections_covered`), all 16 checklist sections present, every row verdict carries an inline `evidence:` reference (evidence-forcing enforced by parser), zero `OPEN` findings after remediation, every spine row cited by Stories 1.1–1.4 named and covered
-  - [ ] `scripts/tests/test-plan-tier-audit.sh` (AC3) — the plan-tier audit section/doc exists; every entry in the GHAS-gated/Fresh-gated catalog (branch-protection rulesets, required checks, auto-merge, CODEOWNERS enforcement, secret scanning, push protection, dependency review, CodeQL, environment required-reviewers) appears with `deferred-with-trigger` + a named compensating control; Free-available controls (Dependabot config presence/active, Actions) verified with evidence refs; release compensating control (`workflow_dispatch` typed confirmation + human-controlled `main`) asserted present in `release.yml` itself
-  - [ ] `scripts/tests/test-devops-gate.sh` (AC4) — the "DevOps gate: PASSED" record exists in repo docs referencing the final report; `sprint-status.yaml` carries the gate note; report front-matter `gate: PASSED` agrees with both records (single-decision consistency across three records)
-  - [ ] `scripts/tests/test-supply-chain-ratchet.sh` (kickoff scope) — `pnpm-workspace.yaml` build-allowlist is present and minimal; every `minimumReleaseAgeExclude` entry whose dated "remove after D" predates today is pruned (no stale comments); image-size allowlist halves (`auditConfig.ignoreGhsas` + `osv-scanner.toml`) re-validated with expiry asserted unexpired REMOVED-by date intact; `pnpm audit` + `osv-scanner` (lockfile mode honors config) green
-  - [ ] Record red-phase results in `_bmad-output/test-artifacts/atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md`
-- [ ] Task 3: Alex validation execution (AC1) — run the community module's full 16-section checklist against the actual repo/host/GitHub state; mark N/A with justification where a section is inapplicable (cluster/service-mesh/GitOps sections); write the full report to `_bmad-output/infra-artifacts/validation-report-story-1-5.md`; enumerate every non-compliant row as finding `F-<n>` with a remediation task
-  - [ ] Coverage set includes every spine row cited by Stories 1.1–1.4: Repo security conventions · GitHub remote · Stack (Node 24 Active LTS, TS 7.0.2 exact, pnpm+Corepack pins, Maestro pin, EAS channels) · Monorepo conventions · Constitution dependency policy (network ban) · Repo security conventions (secret/PII layers)
-  - [ ] Explicit audit of: git author identity (noreply) + git config; `.gitignore` secret/PII patterns; pre-commit hook live behavior (planted-secret re-prove); devcontainer secret channels (§4.4a — named volume `fd-github-creds`, GCM bridge removed in-container, no secrets in image/repo, per-tool storage table current); module pin/vendoring (`b867f45` SHA, tarball sha256 `dcaaf256…`, `.vendor-sha256sums` integrity, verify-first/ensure tooling, no `npm install` inside module repo history); CI workflows (full-SHA pins, read-only default `GITHUB_TOKEN`, job-level elevations named/justified, OIDC-only, gate-off mechanism); Dependabot config + repo-side status; Actions plan/quota posture
-- [ ] Task 4: Zero-tolerance remediation (AC2) — fix EVERY finding regardless of severity; re-validate each with closing evidence; final report `open_findings: 0`
-- [ ] Task 5: Plan-tier boundary audit (AC5→AC3 mapping per epics) — produce/extend the deferred-with-trigger inventory (`docs/repo-setup.md` §4 + `docs/ci-cd.md` deferred inventory are the existing records — extend into a single audited table in the validation report with pointers), verify each compensating control physically present (not just documented): `release.yml` typed confirmation + human-controlled `main`; OSV-Scanner/`pnpm audit`/Semgrep CE jobs; gitleaks pre-commit + CI sweep; gate-off mechanism on `dependency-review.yml`/`codeql.yml`
-  - [ ] Free-available controls verified active: Dependabot config committed + repo-side enablement verified via `gh api` (endpoints that 403 under a fine-grained PAT are recorded with verbatim founder UI-verification steps instead — precedent: Story 1.4 founder-verified toggles)
-  - [ ] GH secret scanning + push protection: verify GHAS-gating on this private Free repo via API; record deferred-with-trigger (trigger: repo goes public / GHAS plan) + compensating controls (gitleaks pre-commit, `check-no-secrets.sh` CI sweep, PII gate) — UI-only toggles recorded as founder steps with verbatim clicks
-- [ ] Task 6: Supply-chain ratchet finalization (kickoff scope) — prune every `minimumReleaseAgeExclude` entry dated ≤ 2026-08-14 (terser, core-js-compat, multitars, postcss, node-releases, update-browserslist-db, expo-symbols 2026-08-13T11:24Z, turbo fleet + react-navigation fleet + ws + nanoid + react-native-screens + caniuse-lite 2026-08-14), verify `minimumReleaseAge: 10080` governs everything else; confirm build allowlist minimal (`esbuild` only — comment says Story 1.5 finalizes); re-validate image-size halves + REMOVED 2026-09-12 date; re-run lockfile-level `pnpm audit` + `osv-scanner`
-- [ ] Task 7: OIDC / no-long-lived-tokens verification — audit all workflows for `${{ secrets.* }}` references beyond documented OIDC/deferred channels; confirm cosign keyless OIDC posture; confirm no long-lived tokens in CI config; audit repo secret inventory via `gh api` (list, not read) where the token's scope permits
-- [ ] Task 8: Gate decision record (AC4) — "DevOps gate: PASSED" entry in `docs/repo-setup.md` (posture home; new §5 gate record) referencing the final report + `sprint-status.yaml` gate note; Epic 2 go/no-go stated
+- [x] Task 1: Story-scoped test design (loop §3 step 3; all ACs) — `_bmad-output/test-artifacts/test-design/test-design-story-1-5.md`
+- [x] Task 2: ATDD red-phase scaffolds BEFORE any implementation (loop §3 step 4 — non-negotiable; E1 no-skip ATDD rule; the observable behavior is the validation report itself: scaffolds assert "validation report exists with zero open findings" and fail until Alex's review + remediation completes)
+  - [x] `scripts/tests/test-validation-report.sh` (AC1, AC2) — the report at `_bmad-output/infra-artifacts/validation-report-story-1-5.md` exists with its frozen shape: YAML front-matter (`open_findings`, `gate`, `sections_covered`), all 16 checklist sections present, every row verdict carries an inline `evidence:` reference (evidence-forcing enforced by parser), zero `OPEN` findings after remediation, every spine row cited by Stories 1.1–1.4 named and covered
+  - [x] `scripts/tests/test-plan-tier-audit.sh` (AC3) — the plan-tier audit section/doc exists; every entry in the GHAS-gated/Fresh-gated catalog (branch-protection rulesets, required checks, auto-merge, CODEOWNERS enforcement, secret scanning, push protection, dependency review, CodeQL, environment required-reviewers) appears with `deferred-with-trigger` + a named compensating control; Free-available controls (Dependabot config presence/active, Actions) verified with evidence refs; release compensating control (`workflow_dispatch` typed confirmation + human-controlled `main`) asserted present in `release.yml` itself
+  - [x] `scripts/tests/test-devops-gate.sh` (AC4) — the "DevOps gate: PASSED" record exists in repo docs referencing the final report; `sprint-status.yaml` carries the gate note; report front-matter `gate: PASSED` agrees with both records (single-decision consistency across three records)
+  - [x] `scripts/tests/test-supply-chain-ratchet.sh` (kickoff scope) — `pnpm-workspace.yaml` build-allowlist is present and minimal; every `minimumReleaseAgeExclude` entry whose dated "remove after D" predates today is pruned (no stale comments); image-size allowlist halves (`auditConfig.ignoreGhsas` + `osv-scanner.toml`) re-validated with expiry asserted unexpired REMOVED-by date intact; `pnpm audit` + `osv-scanner` (lockfile mode honors config) green
+  - [x] Record red-phase results in `_bmad-output/test-artifacts/atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md`
+- [x] Task 3: Alex validation execution (AC1) — run the community module's full 16-section checklist against the actual repo/host/GitHub state; mark N/A with justification where a section is inapplicable (cluster/service-mesh/GitOps sections); write the full report to `_bmad-output/infra-artifacts/validation-report-story-1-5.md`; enumerate every non-compliant row as finding `F-<n>` with a remediation task
+  - [x] Coverage set includes every spine row cited by Stories 1.1–1.4: Repo security conventions · GitHub remote · Stack (Node 24 Active LTS, TS 7.0.2 exact, pnpm+Corepack pins, Maestro pin, EAS channels) · Monorepo conventions · Constitution dependency policy (network ban) · Repo security conventions (secret/PII layers)
+  - [x] Explicit audit of: git author identity (noreply) + git config; `.gitignore` secret/PII patterns; pre-commit hook live behavior (planted-secret re-prove); devcontainer secret channels (§4.4a — named volume `fd-github-creds`, GCM bridge removed in-container, no secrets in image/repo, per-tool storage table current); module pin/vendoring (`b867f45` SHA, tarball sha256 `dcaaf256…`, `.vendor-sha256sums` integrity, verify-first/ensure tooling, no `npm install` inside module repo history); CI workflows (full-SHA pins, read-only default `GITHUB_TOKEN`, job-level elevations named/justified, OIDC-only, gate-off mechanism); Dependabot config + repo-side status; Actions plan/quota posture
+- [x] Task 4: Zero-tolerance remediation (AC2) — fix EVERY finding regardless of severity; re-validate each with closing evidence; final report `open_findings: 0`
+- [x] Task 5: Plan-tier boundary audit (AC5→AC3 mapping per epics) — produce/extend the deferred-with-trigger inventory (`docs/repo-setup.md` §4 + `docs/ci-cd.md` deferred inventory are the existing records — extend into a single audited table in the validation report with pointers), verify each compensating control physically present (not just documented): `release.yml` typed confirmation + human-controlled `main`; OSV-Scanner/`pnpm audit`/Semgrep CE jobs; gitleaks pre-commit + CI sweep; gate-off mechanism on `dependency-review.yml`/`codeql.yml`
+  - [x] Free-available controls verified active: Dependabot config committed + repo-side enablement verified via `gh api` (endpoints that 403 under a fine-grained PAT are recorded with verbatim founder UI-verification steps instead — precedent: Story 1.4 founder-verified toggles)
+  - [x] GH secret scanning + push protection: verify GHAS-gating on this private Free repo via API; record deferred-with-trigger (trigger: repo goes public / GHAS plan) + compensating controls (gitleaks pre-commit, `check-no-secrets.sh` CI sweep, PII gate) — UI-only toggles recorded as founder steps with verbatim clicks
+- [x] Task 6: Supply-chain ratchet finalization (kickoff scope) — prune every `minimumReleaseAgeExclude` entry dated ≤ 2026-08-14 (terser, core-js-compat, multitars, postcss, node-releases, update-browserslist-db, expo-symbols 2026-08-13T11:24Z, turbo fleet + react-navigation fleet + ws + nanoid + react-native-screens + caniuse-lite 2026-08-14), verify `minimumReleaseAge: 10080` governs everything else; confirm build allowlist minimal (`esbuild` only — comment says Story 1.5 finalizes); re-validate image-size halves + REMOVED 2026-09-12 date; re-run lockfile-level `pnpm audit` + `osv-scanner`
+- [x] Task 7: OIDC / no-long-lived-tokens verification — audit all workflows for `${{ secrets.* }}` references beyond documented OIDC/deferred channels; confirm cosign keyless OIDC posture; confirm no long-lived tokens in CI config; audit repo secret inventory via `gh api` (list, not read) where the token's scope permits
+- [x] Task 8: Gate decision record (AC4) — "DevOps gate: PASSED" entry in `docs/repo-setup.md` (posture home; new §5 gate record) referencing the final report + `sprint-status.yaml` gate note; Epic 2 go/no-go stated
 - [ ] Task 9: Loop steps 6–10 (test hardening + review → adversarial code review → zero-tolerance remediation → traceability → terminal bead + sprint-status + per-story PR + delegated merge per §3 integration)
 
 ## Dev Notes
@@ -142,15 +142,81 @@ synthetic/hf:moonshotai/Kimi-K3
 
 ### Debug Log References
 
-(pending)
+- **Loop sequence:** story spec (`<COMMIT_SPEC>`) → test design + 4 ATDD red scaffolds (red recorded; ratchet red was real — stale dates in committed state) → implementation (Alex 16-section validation → report → F-1 remediation → plan-tier audit → gate record) → green (4/4 arms PASS).
 
 ### Completion Notes List
 
-(pending)
+1. **Alex validation executed:** `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — 517-line external checklist applied verbatim per item; applicable items COMPLIANT with inline evidence; cloud/cluster/mesh/GitOps sections N/A-d with justification per the checklists own preamble; method honesty string verbatim in front-matter.
+2. **Finding F-1 (only finding) closed with mechanical evidence:** date-only "remove after 2026-08-14" comments on 2026-08-07-published exclusions posed a premature prune — pnpm rejected turbo/ws/react-native-screens in the rolling 7-day window at 2026-08-14T04:54Z. Stale-past entries pruned (8 entries across 3 groups + expo-symbols), the 8-07 boundary batch restored with timestamp-precise records (2026-08-14T23:59Z, conservative), and the ratchet test rewritten to timestamp semantics. Re-validation: test-frozen-lockfile.sh + test-supply-chain-ratchet.sh PASS; pnpm audit rc=0 (only dated-ignored image-size halves); local OSV-Scanner v2.5.0 (checksum-verified) green.
+3. **Plan-tier audit:** 10 Free-gated/paid controls deferred-with-trigger with physically-verified compensating controls (incl. repo LICENSE declaration row); 3 Free-available controls verified ACTIVE with evidence; 4 verbatim founder UI-verification steps recorded for endpoints the repo-scoped PAT cannot read (403) — no repo settings were mutated by the agent.
+4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
+5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
 
 ### File List
 
-(pending)
+Created:
+
+- `_bmad-output/infra-artifacts/validation-report-story-1-5.md` (the 16-section Alex validation report, 69.9 KB)
+- `scripts/tests/{test-validation-report,test-plan-tier-audit,test-devops-gate,test-supply-chain-ratchet}.sh`
+- `_bmad-output/test-artifacts/{test-design/test-design-story-1-5.md, atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md}`
+
+Modified:
+
+- `pnpm-workspace.yaml` (minimumReleaseAgeExclude hygiene: 8 stale entries pruned; 2026-08-07 boundary batch re-listed with timestamp-precise remove-after records)
+- `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
+
+### Completion Notes List
+
+- **Loop sequence:** story spec (`<COMMIT_SPEC>`) → test design + 4 ATDD red scaffolds (red recorded; ratchet red was real — stale dates in committed state) → implementation (Alex 16-section validation → report → F-1 remediation → plan-tier audit → gate record) → green (4/4 arms PASS).
+
+### Completion Notes List
+
+1. **Alex validation executed:** `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — 517-line external checklist applied verbatim per item; applicable items COMPLIANT with inline evidence; cloud/cluster/mesh/GitOps sections N/A-d with justification per the checklists own preamble; method honesty string verbatim in front-matter.
+2. **Finding F-1 (only finding) closed with mechanical evidence:** date-only "remove after 2026-08-14" comments on 2026-08-07-published exclusions posed a premature prune — pnpm rejected turbo/ws/react-native-screens in the rolling 7-day window at 2026-08-14T04:54Z. Stale-past entries pruned (8 entries across 3 groups + expo-symbols), the 8-07 boundary batch restored with timestamp-precise records (2026-08-14T23:59Z, conservative), and the ratchet test rewritten to timestamp semantics. Re-validation: test-frozen-lockfile.sh + test-supply-chain-ratchet.sh PASS; pnpm audit rc=0 (only dated-ignored image-size halves); local OSV-Scanner v2.5.0 (checksum-verified) green.
+3. **Plan-tier audit:** 10 Free-gated/paid controls deferred-with-trigger with physically-verified compensating controls (incl. repo LICENSE declaration row); 3 Free-available controls verified ACTIVE with evidence; 4 verbatim founder UI-verification steps recorded for endpoints the repo-scoped PAT cannot read (403) — no repo settings were mutated by the agent.
+4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
+5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
+
+### File List
+
+Created:
+
+- `_bmad-output/infra-artifacts/validation-report-story-1-5.md` (the 16-section Alex validation report, 69.9 KB)
+- `scripts/tests/{test-validation-report,test-plan-tier-audit,test-devops-gate,test-supply-chain-ratchet}.sh`
+- `_bmad-output/test-artifacts/{test-design/test-design-story-1-5.md, atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md}`
+
+Modified:
+
+- `pnpm-workspace.yaml` (minimumReleaseAgeExclude hygiene: 8 stale entries pruned; 2026-08-07 boundary batch re-listed with timestamp-precise remove-after records)
+- `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
+
+### File List
+
+- **Loop sequence:** story spec (`<COMMIT_SPEC>`) → test design + 4 ATDD red scaffolds (red recorded; ratchet red was real — stale dates in committed state) → implementation (Alex 16-section validation → report → F-1 remediation → plan-tier audit → gate record) → green (4/4 arms PASS).
+
+### Completion Notes List
+
+1. **Alex validation executed:** `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — 517-line external checklist applied verbatim per item; applicable items COMPLIANT with inline evidence; cloud/cluster/mesh/GitOps sections N/A-d with justification per the checklists own preamble; method honesty string verbatim in front-matter.
+2. **Finding F-1 (only finding) closed with mechanical evidence:** date-only "remove after 2026-08-14" comments on 2026-08-07-published exclusions posed a premature prune — pnpm rejected turbo/ws/react-native-screens in the rolling 7-day window at 2026-08-14T04:54Z. Stale-past entries pruned (8 entries across 3 groups + expo-symbols), the 8-07 boundary batch restored with timestamp-precise records (2026-08-14T23:59Z, conservative), and the ratchet test rewritten to timestamp semantics. Re-validation: test-frozen-lockfile.sh + test-supply-chain-ratchet.sh PASS; pnpm audit rc=0 (only dated-ignored image-size halves); local OSV-Scanner v2.5.0 (checksum-verified) green.
+3. **Plan-tier audit:** 10 Free-gated/paid controls deferred-with-trigger with physically-verified compensating controls (incl. repo LICENSE declaration row); 3 Free-available controls verified ACTIVE with evidence; 4 verbatim founder UI-verification steps recorded for endpoints the repo-scoped PAT cannot read (403) — no repo settings were mutated by the agent.
+4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
+5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
+
+### File List
+
+Created:
+
+- `_bmad-output/infra-artifacts/validation-report-story-1-5.md` (the 16-section Alex validation report, 69.9 KB)
+- `scripts/tests/{test-validation-report,test-plan-tier-audit,test-devops-gate,test-supply-chain-ratchet}.sh`
+- `_bmad-output/test-artifacts/{test-design/test-design-story-1-5.md, atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md}`
+
+Modified:
+
+- `pnpm-workspace.yaml` (minimumReleaseAgeExclude hygiene: 8 stale entries pruned; 2026-08-07 boundary batch re-listed with timestamp-precise remove-after records)
+- `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
 
 ## Change Log
 
