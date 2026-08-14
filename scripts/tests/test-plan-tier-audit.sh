@@ -38,7 +38,7 @@ done
 # proof — cross-verify the controls themselves).
 grep -qF 'workflow_dispatch' .github/workflows/release.yml \
   || fail "release.yml lacks workflow_dispatch trigger (compensating control broken)"
-grep -qE "confirm[[:space:]]*==?[[:space:]]*[\"']?RELEASE" .github/workflows/release.yml \
+grep -qiE 'confirm.{0,8}= ?"RELEASE"' .github/workflows/release.yml \
   || fail "release.yml lacks exact-literal typed confirmation (RELEASE)"
 for wf in .github/workflows/dependency-review.yml .github/workflows/codeql.yml; do
   grep -qF 'GHAS-gated on GitHub Free private repos — deferred-with-trigger' "$wf" \

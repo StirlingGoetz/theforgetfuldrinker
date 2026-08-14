@@ -26,9 +26,10 @@ for n in $(seq 1 16); do
   grep -qE "^## (Section )?$n[. ]" "$REPORT" || fail "checklist section $n missing from report"
 done
 
-# Evidence-forcing: every COMPLIANT verdict row carries an inline evidence reference.
-if grep -nF 'COMPLIANT' "$REPORT" | grep -vF 'NON-COMPLIANT' | grep -vqF 'evidence:'; then
-  fail "COMPLIANT verdict(s) without inline 'evidence:' — evidence-forcing rule violated (line(s): $(grep -nF 'COMPLIANT' "$REPORT" | grep -vF 'NON-COMPLIANT' | grep -vF 'evidence:' | cut -d: -f1 | tr '\n' ' '))"
+# Evidence-forcing: every COMPLIANT verdict row ("| §…" table rows only — prose
+# may mention the vocabulary) carries an inline evidence reference.
+if grep -E '^\| §' "$REPORT" | grep -F 'COMPLIANT' | grep -vF 'NON-COMPLIANT' | grep -vqF 'evidence:'; then
+  fail "COMPLIANT verdict(s) without inline 'evidence:' — evidence-forcing rule violated (line(s): $(grep -nE '^\| §' "$REPORT" | grep -F 'COMPLIANT' | grep -vF 'NON-COMPLIANT' | grep -vF 'evidence:' | cut -d: -f1 | tr '\n' ' '))"
 fi
 
 # Findings register: zero OPEN rows; every finding row carries evidence of closing.

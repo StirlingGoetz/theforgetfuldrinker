@@ -75,8 +75,26 @@ On a **GitHub Free private repository**, GitHub secret scanning and push protect
 - **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4 wires `scripts/tests/test-history-hygiene.sh` into `ci.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
 - Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table. **Story 1.4 delivered the CI security posture** — full pipeline record (workflow inventory, SHA pins, permissions model, deferred-with-trigger inventory incl. GHAS gate-off activation, Dependabot state) lives in `docs/ci-cd.md`.
 
-## 5. Provenance
+## 5. DevOps gate record (Story 1.5 AC4)
+
+**DevOps gate: PASSED — 2026-08-14.** Alex's full infrastructure validation (the community
+module's 16-section checklist applied to git/GitHub config, hooks, `.gitignore`, CI security
+posture, secret/PII hygiene, vulnerability scanning, supply-chain hardening, devcontainer secret
+management, GCM bridge posture, module pin/vendoring) completed with **zero open findings**.
+Final report: `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — evidence-forcing is
+mechanical (every COMPLIANT row carries inline evidence; `scripts/tests/test-validation-report.sh`
+asserts it), and the plan-tier audit records every Free-gated control as deferred-with-trigger
+with its named compensating control (extends §4). Naming honesty (from the story AC): structured
+self-review against an external checklist — **not an independent audit**. Recorded here and in
+`sprint-status.yaml`; Epic 2+ implementation is unblocked (Epic 1 closing condition).
+
+Verification hooks (re-runnable): `test-validation-report.sh` (report shape + evidence-forcing),
+`test-plan-tier-audit.sh` (deferred catalog + physically-present compensating controls),
+`test-devops-gate.sh` (triple-record consistency), `test-supply-chain-ratchet.sh`
+(cooling-period/exclusion state).
+
+## 6. Provenance
 
 - Remote: `https://github.com/StirlingGoetz/theforgetfuldrinker.git` (private, GitHub Free) — created 2026-08-10 via GitHub API using the bridge credential held in memory only.
 - Gate tests: `scripts/tests/` (ATDD scaffolds from Story 1.1; CI wiring is Story 1.4).
-- Validation: Alex (BMAD Infrastructure & DevOps lead) validates this configuration at Story 1.5; every finding remediated before Epic 1 closes.
+- Validation: **completed at Story 1.5 (§5 above)** — the full 16-section validation report lives at `_bmad-output/infra-artifacts/validation-report-story-1-5.md`; every finding remediated before Epic 1 closed.
