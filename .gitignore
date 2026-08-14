@@ -74,6 +74,9 @@ secrets/
 .kilo/package.json
 .kilo/package-lock.json
 .kilo/agent-manager.json
+.kilo/kilo.jsonc
+# Agent scratch/toolchain dir (reproducible installs — JDK/SDK/Maestro; never a git payload)
+.kilo-tmp/
 # Story worktrees (agent/<task-id>) — persistent volume; never scan or track
 /.worktrees/
 
