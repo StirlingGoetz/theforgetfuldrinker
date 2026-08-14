@@ -114,13 +114,28 @@ run_case() {
 	RES_CONCL="$concl"; RES_RID="$rid"
 }
 
-# fetch_log_needle <run-id> <needle> — `gh run view --log` archives propagate
-# job-by-job after a run completes: an early non-empty archive can still lack the
-# later jobs' lines (minimist/network-ban evidence lives in the last jobs).
-# Retry until the archive contains the needle (6 min bound), then emit the log.
+# fetch_log_needle <run-id> <needle> — two channels, in order:
+#  1. per-job logs via the Jobs API (`gh api .../actions/jobs/<id>/logs`) — the
+#     definitive stream for the RED-expected needles, available as soon as the
+#     specific job completes (no archive propagation dependency);
+#  2. `gh run view --log` archive — kept as fallback: archives propagate
+#     job-by-job after a run completes (1.4 replay-2 evidence) and can lag past
+#     the poll bound on slow GitHub days (1.5 terminal-bead evidence 2026-08-14:
+#     drift/vuln/ban conclusions correct at ~T+35 s, archive needles missing
+#     for > 6 min).
+# Retry until either channel yields the needle (6 min bound), then emit the log.
 fetch_log_needle() {
-	local rid="$1" needle="$2" out="" i
+	local rid="$1" needle="$2" out="" jid i slug
+	slug="$(gh repo view --json nameWithOwner --jq '.nameWithOwner')"
 	for i in $(seq 1 24); do
+		out=""
+		while IFS= read -r jid; do
+			[ -n "$jid" ] || continue
+			out+="$(gh api "repos/$slug/actions/jobs/$jid/logs" 2>/dev/null || true)"
+		done < <(gh run view "$rid" --json jobs --jq '.jobs[] | select(.conclusion=="failure") | .databaseId' 2>/dev/null)
+		if [ -n "$out" ] && printf '%s' "$out" | grep -qiF -- "$needle"; then
+			printf '%s' "$out"; return 0
+		fi
 		out="$(gh run view "$rid" --log 2>/dev/null || true)"
 		if [ -n "$out" ] && printf '%s' "$out" | grep -qiF -- "$needle"; then
 			printf '%s' "$out"; return 0
