@@ -18,78 +18,80 @@ minimumReleaseAge: 10080
 # (@biomejs/biome@2.5.7 crossed 7 days on 2026-08-11 itself and was never non-compliant.)
 minimumReleaseAgeExclude:
   # --- expo SDK 57.0.x release train (published 2026-08-10 / 2026-08-06) — remove after 2026-08-17
-  - expo@57.0.12
-  - '@expo/cli@57.0.14'
-  - '@expo/fingerprint@0.20.7'
-  - '@expo/inline-modules@0.1.5'
-  - '@expo/local-build-cache-provider@57.0.6'
-  - '@expo/metro-config@57.0.8'
-  - '@expo/metro-runtime@57.0.9'
-  - '@expo/prebuild-config@57.0.11'
-  - '@expo/config@57.0.7'
-  - '@expo/config-plugins@57.0.7'
-  - expo-asset@57.0.10
-  - expo-constants@57.0.10
+  - expo@57.0.12 # remove after 2026-08-17
+  - '@expo/cli@57.0.14' # remove after 2026-08-17
+  - '@expo/fingerprint@0.20.7' # remove after 2026-08-17
+  - '@expo/inline-modules@0.1.5' # remove after 2026-08-17
+  - '@expo/local-build-cache-provider@57.0.6' # remove after 2026-08-17
+  - '@expo/metro-config@57.0.8' # remove after 2026-08-17
+  - '@expo/metro-runtime@57.0.9' # remove after 2026-08-17
+  - '@expo/prebuild-config@57.0.11' # remove after 2026-08-17
+  - '@expo/config@57.0.7' # remove after 2026-08-17
+  - '@expo/config-plugins@57.0.7' # remove after 2026-08-17
+  - expo-asset@57.0.10 # remove after 2026-08-17
+  - expo-constants@57.0.10 # remove after 2026-08-17
   # --- expo-router SDK 57 alignment (published 2026-08-10) — fix for SDK-54 router (6.0.24)
   # pinned against SDK 57, which compiled expo-constants@18.0.13 against expo-modules-core@57
   # and failed the first mobile-e2e dispatch (run 31656616239). Remove after 2026-08-17.
-  - expo-router@57.0.12
+  - expo-router@57.0.12 # remove after 2026-08-17
   # --- its new transitive peers (peer consequence of the router alignment, not new surface)
   - '@expo/ui@57.0.10' # published 2026-08-10 — remove after 2026-08-17
-  - expo-file-system@57.0.2
-  - expo-modules-core@57.0.10
-  - expo-server@57.0.2
-  - babel-preset-expo@57.0.6
-  - tsx@4.23.12
+  - expo-file-system@57.0.2 # remove after 2026-08-17
+  - expo-modules-core@57.0.10 # remove after 2026-08-17
+  - expo-server@57.0.2 # remove after 2026-08-17
+  - babel-preset-expo@57.0.6 # remove after 2026-08-17
+  - tsx@4.23.12 # remove after 2026-08-17
   # --- esbuild 0.28.2 + platform binaries (published 2026-08-08) — remove after 2026-08-15
-  - esbuild@0.28.2
-  - '@esbuild/aix-ppc64@0.28.2'
-  - '@esbuild/android-arm@0.28.2'
-  - '@esbuild/android-arm64@0.28.2'
-  - '@esbuild/android-x64@0.28.2'
-  - '@esbuild/darwin-arm64@0.28.2'
-  - '@esbuild/darwin-x64@0.28.2'
-  - '@esbuild/freebsd-arm64@0.28.2'
-  - '@esbuild/freebsd-x64@0.28.2'
-  - '@esbuild/linux-arm@0.28.2'
-  - '@esbuild/linux-arm64@0.28.2'
-  - '@esbuild/linux-ia32@0.28.2'
-  - '@esbuild/linux-loong64@0.28.2'
-  - '@esbuild/linux-mips64el@0.28.2'
-  - '@esbuild/linux-ppc64@0.28.2'
-  - '@esbuild/linux-riscv64@0.28.2'
-  - '@esbuild/linux-s390x@0.28.2'
-  - '@esbuild/linux-x64@0.28.2'
-  - '@esbuild/netbsd-arm64@0.28.2'
-  - '@esbuild/netbsd-x64@0.28.2'
-  - '@esbuild/openbsd-arm64@0.28.2'
-  - '@esbuild/openbsd-x64@0.28.2'
-  - '@esbuild/openharmony-arm64@0.28.2'
-  - '@esbuild/sunos-x64@0.28.2'
-  - '@esbuild/win32-arm64@0.28.2'
-  - '@esbuild/win32-ia32@0.28.2'
-  - '@esbuild/win32-x64@0.28.2'
+  - esbuild@0.28.2 # remove after 2026-08-15
+  - '@esbuild/aix-ppc64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/android-arm@0.28.2' # remove after 2026-08-15
+  - '@esbuild/android-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/android-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/darwin-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/darwin-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/freebsd-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/freebsd-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-arm@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-ia32@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-loong64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-mips64el@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-ppc64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-riscv64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-s390x@0.28.2' # remove after 2026-08-15
+  - '@esbuild/linux-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/netbsd-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/netbsd-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/openbsd-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/openbsd-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/openharmony-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/sunos-x64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/win32-arm64@0.28.2' # remove after 2026-08-15
+  - '@esbuild/win32-ia32@0.28.2' # remove after 2026-08-15
+  - '@esbuild/win32-x64@0.28.2' # remove after 2026-08-15
   # --- 2026-08-07 publish batch — rolling exclusion restore (S5, 2026-08-14): pnpm's
-  # live check proved screens/ws/turbo still inside the rolling 7-day window at
-  # 2026-08-14T04:54Z; remove-after times set conservatively to end-of-day UTC for
-  # the whole batch (worst member: turbo 2026-08-07T20:55Z + 7d). Remove after
-  # 2026-08-14T23:59Z (entries become inert as each publish+7d passes).
-  - react-native-screens@4.27.0 # published 2026-08-07T06:58Z — remove after 2026-08-14T23:59Z
+  # live check rejected screens/ws/turbo inside the rolling 7-day window at
+  # 2026-08-14T04:54Z; remove-after times set conservatively to end-of-day UTC for the
+  # whole batch (worst member: turbo 2026-08-07T20:56:34Z + 7d = 2026-08-14T20:56Z, times
+  # registry-verified in the F-1 remediation pass). Remove-after 2026-08-14T23:59Z —
+  # prune the whole batch any time after 2026-08-14T20:56Z (records go stale by design
+  # at 23:59Z; ratchet reds as the reminder).
+  - react-native-screens@4.27.0 # published 2026-08-07T07:03Z — remove after 2026-08-14T23:59Z
   - nanoid@3.3.18 # published 2026-08-07 — remove after 2026-08-14T23:59Z
   - ws@8.21.3 # published 2026-08-07T14:10Z — remove after 2026-08-14T23:59Z
   - caniuse-lite@1.0.30001809 # published 2026-08-07 — remove after 2026-08-14T23:59Z
-  - turbo@2.10.9 # published 2026-08-07T20:55Z — remove after 2026-08-14T23:59Z
-  - '@turbo/darwin-64@2.10.9'
-  - '@turbo/darwin-arm64@2.10.9'
-  - '@turbo/linux-64@2.10.9'
-  - '@turbo/linux-arm64@2.10.9'
-  - '@turbo/windows-64@2.10.9'
-  - '@turbo/windows-arm64@2.10.9'
-  - '@react-navigation/bottom-tabs@7.18.16'
-  - '@react-navigation/core@7.21.12'
-  - '@react-navigation/elements@2.9.38'
-  - '@react-navigation/native@7.3.16'
-  - '@react-navigation/native-stack@7.18.8'
+  - turbo@2.10.9 # published 2026-08-07T20:56Z — remove after 2026-08-14T23:59Z
+  - '@turbo/darwin-64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@turbo/darwin-arm64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@turbo/linux-64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@turbo/linux-arm64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@turbo/windows-64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@turbo/windows-arm64@2.10.9' # remove after 2026-08-14T23:59Z
+  - '@react-navigation/bottom-tabs@7.18.16' # remove after 2026-08-14T23:59Z
+  - '@react-navigation/core@7.21.12' # remove after 2026-08-14T23:59Z
+  - '@react-navigation/elements@2.9.38' # remove after 2026-08-14T23:59Z
+  - '@react-navigation/native@7.3.16' # remove after 2026-08-14T23:59Z
+  - '@react-navigation/native-stack@7.18.8' # remove after 2026-08-14T23:59Z
   # --- misc fresh transitive deps — remove after (date in comment)
   - browserslist@4.28.8 # 2026-08-08 → remove after 2026-08-15
   - electron-to-chromium@1.5.403 # 2026-08-09 → remove after 2026-08-16

@@ -72,7 +72,7 @@ On a **GitHub Free private repository**, GitHub secret scanning and push protect
 **Classification: DEFERRED-WITH-TRIGGER.**
 
 - **Trigger:** the repository becoming public (or the plan tier gaining GHAS). On that event, enable secret scanning + push protection in repo settings immediately.
-- **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4 wires `scripts/tests/test-history-hygiene.sh` into `ci.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
+- **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4: `scripts/gates/check-no-secrets.sh` CI-mode arm in `ci.yml`, plus the weekly full-history gitleaks arm in `scheduled-security.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
 - Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table. **Story 1.4 delivered the CI security posture** — full pipeline record (workflow inventory, SHA pins, permissions model, deferred-with-trigger inventory incl. GHAS gate-off activation, Dependabot state) lives in `docs/ci-cd.md`.
 
 ## 5. DevOps gate record (Story 1.5 AC4)
@@ -86,7 +86,22 @@ mechanical (every COMPLIANT row carries inline evidence; `scripts/tests/test-val
 asserts it), and the plan-tier audit records every Free-gated control as deferred-with-trigger
 with its named compensating control (extends §4). Naming honesty (from the story AC): structured
 self-review against an external checklist — **not an independent audit**. Recorded here and in
-`sprint-status.yaml`; Epic 2+ implementation is unblocked (Epic 1 closing condition).
+`sprint-status.yaml`; Epic 2+ implementation is unblocked **upon this story's loop-§3 close
+(steps 8–10)**, which is Epic 1's closing condition.
+
+Canonical-record note: **this section is the canonical gate record.** The `sprint-status.yaml`
+gate note is a comment block; a future `bmad-sprint-planning` regeneration may drop it (that
+workflow preserves statuses + `action_items` only) — if it disappears, re-add the pointer during
+the next sprint plan; the record here stands regardless.
+
+License note: the repo carries **no LICENSE file while private** (default copyright; legitimate) —
+a deferred-with-trigger decision recorded in the report's plan-tier audit; the founder's license
+choice is a release-blocker when the repository goes public.
+
+Scheduled hygiene note: the 2026-08-07-publish exclusion batch in `pnpm-workspace.yaml` must be
+pruned after 2026-08-14T20:56Z (all publish+7d complete by then; `test-supply-chain-ratchet.sh`
+deliberately reds from 2026-08-14T23:59Z as the reminder — expiry-by-red, same mechanism as the
+dated image-size allowlist).
 
 Verification hooks (re-runnable): `test-validation-report.sh` (report shape + evidence-forcing),
 `test-plan-tier-audit.sh` (deferred catalog + physically-present compensating controls),

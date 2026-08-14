@@ -71,6 +71,13 @@ Node: `node-version-file: .nvmrc` (24.18.0) everywhere. pnpm: Corepack +
 
 ## Free-tier compensating controls + deferred-with-trigger inventory
 
+> **Canon note (Story 1.5, 2026-08-14):** the segment below is the 1.4-era record.
+  The **canonical, audited plan-tier table** (10 Free-gated controls + LICENSE row,
+  each with physically-verified compensating control; Free-available controls with
+  evidence) now lives in `_bmad-output/infra-artifacts/validation-report-story-1-5.md`
+  §Plan-tier audit, with the gate record in `docs/repo-setup.md` §5. Keep this file's
+  table consistent on future edits.
+
 Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
 - **No enforced required checks on a Free private repo** → compensating
   control: the manual loop's delegated PR evaluation merges via `gh` only
