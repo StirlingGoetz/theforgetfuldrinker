@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-14T05:00:00+00:00
+# last_updated: 2026-08-14T06:30:00+00:00
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-14T05:00:00+00:00
+last_updated: 2026-08-14T06:30:00+00:00
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -53,12 +53,12 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # Canonical record: docs/repo-setup.md §5 (regeneration of this file may drop this comment block).
 
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
   1-2-monorepo-skeleton-hygiene-gates: done
   1-3-devcontainer-toolchain-persistence-secret-management: done
   1-4-ci-cd-release-machinery: done
-  1-5-security-posture-completion-alex-validation-gate: ready-for-dev
+  1-5-security-posture-completion-alex-validation-gate: done
   epic-1-retrospective: optional
   epic-2: backlog
   2-1-design-tokens-design-system-chrome-components: backlog

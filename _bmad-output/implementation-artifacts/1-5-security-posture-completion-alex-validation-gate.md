@@ -4,7 +4,7 @@ baseline_commit: 06d71bb
 
 # Story 1.5: Security Posture Completion & Alex Validation Gate
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -152,10 +152,10 @@ synthetic/hf:moonshotai/Kimi-K3
 4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
 5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
 
-6. **Adversarial review (step 7, three fresh-context layers):** reports at `review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-5.md`. 27 findings (BH-1..7 · EC-1..15 · AA-1..7) — all dispositioned zero-tolerance in one remediation commit `<REM_COMMIT>` (AA-1 HIGH + AA-2 MEDIUM were the structural catches: the checklist's 12-item Prerequisites Verified block had been mis-branded/N/A-filler'd by the report generator; regenerated with honest per-item verdicts).
+6. **Adversarial review (step 7, three fresh-context layers):** reports at `review-{blind-hunter,edge-case-hunter,acceptance-auditor}-story-1-5.md`. 27 findings (BH-1..7 · EC-1..15 · AA-1..7) — all dispositioned zero-tolerance in one remediation commit `a58c570` (AA-1 HIGH + AA-2 MEDIUM were the structural catches: the checklist's 12-item Prerequisites Verified block had been mis-branded/N/A-filler'd by the report generator; regenerated with honest per-item verdicts).
 7. **Traceability (step 9):** `_bmad-output/test-artifacts/traceability/traceability-story-1-5.md` — GATE DECISION: PASS.
 8. **Founder steps pending (from report Plan-tier audit §Founder steps):** Dependabot/GHAS UI verifications (4 verbatim steps); scheduled hygiene: prune the 2026-08-07 exclusion batch after 2026-08-14T20:56Z (ratchet reds at 23:59Z by design); image-size halves REMOVE 2026-09-12; license choice due at go-public.
-9. **Terminal bead (step 10):** full `scripts/check-all.sh` + four story tests + sprint-status transitions (1-5 → done; epic-1 → done — all five stories complete) + per-story PR + delegated merge per §§2–3.
+9. **Terminal bead (step 10) EXECUTED:** first full `scripts/check-all.sh` run surfaced a terminal-bead finding — the red-expected CI-behavior probes concluded correctly (all three red cases red, clean green) but the archive channel lagged past the 6-min needle bound (same class as 1.4 replay-2). Went back per §3-10: hardened `fetch_log_needle` with the definitive Jobs-API per-job logs channel (archive kept as fallback), re-proved (probes 31774632990/31774680040/31774773431/31774880741 + preview 31774880665), then the final full bead: **CHECK-ALL: PASS** at `c47aa91` — gates 9/9, tests 33/33 incl. re-verified live probes (drift 31775164003, vuln 31775216682, ban 31775315435, clean 31775414496, preview 31775414498) + turbo lint/typecheck/test/build green. Sprint-status transitions (1-5 → done; epic-1 → done) + per-story PR + delegated merge follow.
 
 ### File List
 
@@ -227,4 +227,5 @@ Modified:
 
 | Date | Change |
 |---|---|
+| 2026-08-14 | Loop close (steps 5–10): Alex validation + F-1 remediation + gate record (`0d4927c`) → adversarial review 27 findings all remediated (`a58c570`) → traceability PASS → terminal bead: first run red (channel-lag finding) → harness hardening (`c47aa91`) → final full CHECK-ALL PASS → sprint-status done + per-story PR. |
 | 2026-08-14 | Story spec created (loop §3 step 2) on `agent/E1-S5` worktree at baseline `06d71bb`; context analysis: epics Story 1.5 (+ 1.1–1.4 spine-row citations), loop manual §2–§5-S5, spine Stack/Repo-security/Constitution rows, addendum §A, docs/{repo-setup,ci-cd,devcontainer,monorepo}.md, 1.1–1.4 full story + test + review artifacts, community-module 16-section checklist, live `gh` auth + repo plan + PAT endpoint-scope behavior verified in-session. |
