@@ -61,6 +61,14 @@ describe("BottomBar — mode matrix (DS components/navigation/bottom-bar)", () =
 		}
 	});
 
+	test("active palate mirrors the matrix: palate indicator rendered, catalog's absent, palate label accent (selected state)", () => {
+		render(<BottomBar activeTab="palate" {...baseProps} />);
+		expect(screen.getByTestId("global-tab-palate-indicator")).toBeTruthy();
+		expect(screen.queryByTestId("global-tab-catalog-indicator")).toBeNull();
+		const label = flatStyle("global-tab-palate-label");
+		expect(label.color).toBe(colors.accent);
+	});
+
 	test("chrome: hairline top separator + safe-area padding on the container", () => {
 		render(<BottomBar activeTab="catalog" {...baseProps} />);
 		const root = flatStyle("global-bottom-bar");
