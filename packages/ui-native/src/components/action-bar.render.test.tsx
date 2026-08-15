@@ -75,6 +75,11 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 		expect(() => render(<ActionBar actions={[]} />)).toThrow();
 	});
 
+	test("4 actions throws (overflow menus are out of v1 — the throw names the capacity)", () => {
+		const overflow = Array.from({ length: 4 }, (_, i) => ({ key: `a${i}`, label: `A${i}`, onPress: () => {} }));
+		expect(() => render(<ActionBar actions={overflow} />)).toThrow(/1–3 actions/);
+	});
+
 	test("chrome: hairline top separator + safe-area padding", () => {
 		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
 		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<
