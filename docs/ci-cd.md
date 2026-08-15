@@ -126,6 +126,16 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
    `gh variable set GHAS_ENABLED --body true` to activate the two gated
    workflows. Only after repo goes public.
 
+**API-verified 2026-08-15 (Epic-1 retro action #5; temp read-only PAT, since
+deleted):** branch protection **confirmed absent** (endpoint 403s
+"Upgrade to GitHub Pro…" — feature nonexistent on Free private);
+`security_and_analysis: null` (secret scanning GHAS-gated as designed);
+**Dependabot alerts OFF** (`vulnerability-alerts` → 404) and **security
+updates OFF** (`automated-security-fixes` → `{enabled:false}`);
+`visibility: private` confirmed. The two Dependabot toggles remain founder
+actions at Settings → Advanced Security — the agent does not mutate repo
+settings. Full record: `_bmad-output/infra-artifacts/founder-checklist-story-1-5-ui-verification.md`.
+
 ## Known-evasion surface of static gates (recorded limitation — review findings BH-5/EC-6/EC-7)
 
 Static, name-shaped detectors cannot see indirect network usage by design:
@@ -190,6 +200,39 @@ Static, name-shaped detectors cannot see indirect network usage by design:
    statically enforced by `scripts/tests/test-release-gate.sh`.
 3. Verify provenance offline:
    `cosign verify-blob --bundle provenance.bundle.json --certificate-identity-regexp ... --certificate-oidc-issuer ...` — the certificate binds the signing identity to this repo's GitHub Actions OIDC claims (inspect via `cosign verify-blob --bundle ... --offline` output / Fulcio extension fields).
+
+## Actions-minutes governance & E2E economics (ratified 2026-08-15 — Epic-1 retro action #7)
+
+Canonical: `docs/decisions/dr-2026-08-14-actions-minutes-e2e-economics-DRAFT.md`
+(founder-ratified). Decision input for Story 2.6 (E2E harness; tripwire retirement).
+
+**Zero-step failure signature** (Actions-minutes/billing exhaustion — diagnose in
+minutes, not days): (1) EVERY new job fails in 3–12 s with ZERO executed steps
+(empty `steps[]`) and no log blob (`BlobNotFound`); (2) workflow-content-independent
+— reruns of previously healthy runs fail identically, while positive controls
+already running execute fully; (3) the billing API 403s on the repo-scoped PAT —
+cause is confirmed founder-side at Settings → Billing; (4) `githubstatus.com`
+all-operational does NOT rule it out (failure is account-bounded). Response rule:
+on this signature, STOP dispatching (each attempt burns remaining minutes), check
+the billing dashboard, escalate to Stirling per loop §2.
+
+**Governance rulings:**
+
+1. **Dispatch-budget discipline** — emulator/native-build CI dispatches are
+   metered; each story kickoff records a dispatch budget; live-probe replays are
+   batch-planned against remaining minutes; no blind `gh run rerun` storms. Quota
+   posture is a first-class verified-environment-fact (loop kickoff section).
+2. **Host-emulator-primary evidence path** — E2E evidence is produced primarily on
+   Stirling's host emulator from the devcontainer (prebuild → `assembleDebug`
+   6m31s vs ~30 min on the KVM-less GH runner; Maestro via the `ADB_SERVER_SOCKET`
+   bridge + 127.0.0.1:5037 forwarder). Zero Actions minutes per iteration.
+   (Standing form of the 2026-08-14 founder-accepted deviation.)
+3. **CI emulator at controlled cadence** — `mobile-e2e.yml` stays
+   `workflow_dispatch` + weekly (Mon 04:41 UTC), never PR-gated; the PR-gated
+   honesty control remains the static tripwire until Story 2.6 retires it.
+4. **Known-defects register for 2.6** — debug variants carry no JS bundle (Maestro
+   flows must run against a release build or live Metro); exact-match asserts
+   break on interpolated copy (use regex forms in `.maestro` flows).
 
 ## Local/CI scope notes
 

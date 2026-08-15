@@ -11,7 +11,7 @@ agent: Saga (Analyst)
 
 > Technical boundaries & platform decisions. These constrain what Phase 4 (UX Design) can propose and what Phase 5 (development) must build.
 
-**Related:** [Product Brief](./01-product-brief.md) · [Approved Technology Stack](../../docs/architecture/technology-stack.md)
+**Related:** [Product Brief](./01-product-brief.md) · [Approved Technology Stack](../../docs/architecture/technology-stack.md) *(removed 2026-08-11 via `a3200a9` — superseded TravelSync doc; canonical: ARCHITECTURE-SPINE.md + project-context.md — annotation per retro action #8 ruling, 2026-08-15)*
 
 ---
 
@@ -25,7 +25,7 @@ Resolved during Phase 1 validation (2026-07-28). These reconcile the Product Bri
 | F2 | Telemetry | **Strict zero telemetry.** No Sentry, no PostHog, no analytics of any kind. Store-provided crash reports only. | The brief bans v1 telemetry outright; honoring it literally makes "collects no data" an enforceable, verifiable store-listing claim. |
 | F3 | Web surface | **Mobile-only v1.** No TanStack Start web app, no Vercel deployment. | Shared entries travel as text/images through the OS share sheet; no web destination is needed. |
 
-**Consequence for the stack doc:** `docs/architecture/technology-stack.md` remains the approved *full* reference stack. This document defines the **v1 scoped profile** of it. Deferred sections are listed in §9 and only re-enter scope by explicit decision.
+**Consequence for the stack doc:** `docs/architecture/technology-stack.md` remains the approved *full* reference stack. This document defines the **v1 scoped profile** of it. Deferred sections are listed in §9 and only re-enter scope by explicit decision. *(Stack doc removed 2026-08-11 via `a3200a9`, founder-directed — the v1 scoped profile here stands independently; annotation per retro action #8 ruling, 2026-08-15.)*
 
 ---
 

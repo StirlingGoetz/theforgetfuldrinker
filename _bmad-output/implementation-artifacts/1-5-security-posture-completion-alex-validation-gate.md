@@ -171,61 +171,10 @@ Modified:
 - `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
 
-### Completion Notes List
-
-- **Loop sequence:** story spec (`5d95df3`) → test design + 4 ATDD red scaffolds (red recorded; ratchet red was real — stale dates in committed state) → implementation (Alex 16-section validation → report → F-1 remediation → plan-tier audit → gate record) → green (4/4 arms PASS).
-
-### Completion Notes List
-
-1. **Alex validation executed:** `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — 517-line external checklist applied verbatim per item; applicable items COMPLIANT with inline evidence; cloud/cluster/mesh/GitOps sections N/A-d with justification per the checklists own preamble; method honesty string verbatim in front-matter.
-2. **Finding F-1 (only finding) closed with mechanical evidence:** date-only "remove after 2026-08-14" comments on 2026-08-07-published exclusions posed a premature prune — pnpm rejected turbo/ws/react-native-screens in the rolling 7-day window at 2026-08-14T04:54Z. Stale-past entries pruned (8 entries across 3 groups + expo-symbols), the 8-07 boundary batch restored with timestamp-precise records (2026-08-14T23:59Z, conservative), and the ratchet test rewritten to timestamp semantics. Re-validation: test-frozen-lockfile.sh + test-supply-chain-ratchet.sh PASS; pnpm audit rc=0 (only dated-ignored image-size halves); local OSV-Scanner v2.5.0 (checksum-verified) green.
-3. **Plan-tier audit:** 10 Free-gated/paid controls deferred-with-trigger with physically-verified compensating controls (incl. repo LICENSE declaration row); 3 Free-available controls verified ACTIVE with evidence; 4 verbatim founder UI-verification steps recorded for endpoints the repo-scoped PAT cannot read (403) — no repo settings were mutated by the agent.
-4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
-5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
-
-### File List
-
-Created:
-
-- `_bmad-output/infra-artifacts/validation-report-story-1-5.md` (the 16-section Alex validation report, 69.9 KB)
-- `scripts/tests/{test-validation-report,test-plan-tier-audit,test-devops-gate,test-supply-chain-ratchet}.sh`
-- `_bmad-output/test-artifacts/{test-design/test-design-story-1-5.md, atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md}`
-
-Modified:
-
-- `pnpm-workspace.yaml` (minimumReleaseAgeExclude hygiene: 8 stale entries pruned; 2026-08-07 boundary batch re-listed with timestamp-precise remove-after records)
-- `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
-
-### File List
-
-- **Loop sequence:** story spec (`5d95df3`) → test design + 4 ATDD red scaffolds (red recorded; ratchet red was real — stale dates in committed state) → implementation (Alex 16-section validation → report → F-1 remediation → plan-tier audit → gate record) → green (4/4 arms PASS).
-
-### Completion Notes List
-
-1. **Alex validation executed:** `_bmad-output/infra-artifacts/validation-report-story-1-5.md` — 517-line external checklist applied verbatim per item; applicable items COMPLIANT with inline evidence; cloud/cluster/mesh/GitOps sections N/A-d with justification per the checklists own preamble; method honesty string verbatim in front-matter.
-2. **Finding F-1 (only finding) closed with mechanical evidence:** date-only "remove after 2026-08-14" comments on 2026-08-07-published exclusions posed a premature prune — pnpm rejected turbo/ws/react-native-screens in the rolling 7-day window at 2026-08-14T04:54Z. Stale-past entries pruned (8 entries across 3 groups + expo-symbols), the 8-07 boundary batch restored with timestamp-precise records (2026-08-14T23:59Z, conservative), and the ratchet test rewritten to timestamp semantics. Re-validation: test-frozen-lockfile.sh + test-supply-chain-ratchet.sh PASS; pnpm audit rc=0 (only dated-ignored image-size halves); local OSV-Scanner v2.5.0 (checksum-verified) green.
-3. **Plan-tier audit:** 10 Free-gated/paid controls deferred-with-trigger with physically-verified compensating controls (incl. repo LICENSE declaration row); 3 Free-available controls verified ACTIVE with evidence; 4 verbatim founder UI-verification steps recorded for endpoints the repo-scoped PAT cannot read (403) — no repo settings were mutated by the agent.
-4. **Hardening (step 6):** three precision fixes driven by hardening passes — (a) evidence-forcing arm scoped to `| §` verdict rows so prose vocabulary never false-fires; (b) release-confirmation grep matched the actual `CONFIRM" = "RELEASE"` form; (c) allowBuilds extractor rewritten (awk range idiom stopped at the header; section-aware now). All captured in the committed test files.
-5. **Environment note:** PR #24 (`ci-probe/20260814044958-lockfile-drift`) appeared mid-pass from a parallel founder-authored probe session; unrelated to this storys record set; recorded as informational note 2 in the report.
-
-### File List
-
-Created:
-
-- `_bmad-output/infra-artifacts/validation-report-story-1-5.md` (the 16-section Alex validation report, 69.9 KB)
-- `scripts/tests/{test-validation-report,test-plan-tier-audit,test-devops-gate,test-supply-chain-ratchet}.sh`
-- `_bmad-output/test-artifacts/{test-design/test-design-story-1-5.md, atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md}`
-
-Modified:
-
-- `pnpm-workspace.yaml` (minimumReleaseAgeExclude hygiene: 8 stale entries pruned; 2026-08-07 boundary batch re-listed with timestamp-precise remove-after records)
-- `docs/repo-setup.md` (new §5 DevOps gate record; provenance renumbered §6 with validation-closed line)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (gate note; status transitions)
-
 ## Change Log
 
 | Date | Change |
 |---|---|
+| 2026-08-14 | Record-hygiene repair (Epic-1 retro action #1): Dev Agent Record shipped with triplicated `### Completion Notes List` / `### File List` sections (4 occurrences each, incl. two fragments carrying the Debug-Log loop-sequence line under wrong headers). Deduped to the canonical shape — one Completion Notes List (the full 9-item list), one File List; no content lost (the loop-sequence line lives in Debug Log References). Guard convention: loop manual §3 step 10 record-shape self-check. |
 | 2026-08-14 | Loop close (steps 5–10): Alex validation + F-1 remediation + gate record (`0d4927c`) → adversarial review 27 findings all remediated (`a58c570`) → traceability PASS → terminal bead: first run red (channel-lag finding) → harness hardening (`c47aa91`) → final full CHECK-ALL PASS → sprint-status done + per-story PR. |
 | 2026-08-14 | Story spec created (loop §3 step 2) on `agent/E1-S5` worktree at baseline `06d71bb`; context analysis: epics Story 1.5 (+ 1.1–1.4 spine-row citations), loop manual §2–§5-S5, spine Stack/Repo-security/Constitution rows, addendum §A, docs/{repo-setup,ci-cd,devcontainer,monorepo}.md, 1.1–1.4 full story + test + review artifacts, community-module 16-section checklist, live `gh` auth + repo plan + PAT endpoint-scope behavior verified in-session. |

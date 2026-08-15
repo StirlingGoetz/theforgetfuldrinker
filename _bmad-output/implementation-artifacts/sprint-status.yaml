@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-14T06:30:00+00:00
+# last_updated: 2026-08-15T14:03Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-14T06:30:00+00:00
+last_updated: 2026-08-15T14:03Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -59,7 +59,7 @@ development_status:
   1-3-devcontainer-toolchain-persistence-secret-management: done
   1-4-ci-cd-release-machinery: done
   1-5-security-posture-completion-alex-validation-gate: done
-  epic-1-retrospective: optional
+  epic-1-retrospective: done
   epic-2: backlog
   2-1-design-tokens-design-system-chrome-components: backlog
   2-2-quiet-error-externalized-copy-infrastructure: backlog
@@ -110,3 +110,75 @@ development_status:
   7-5-restore-validate-before-touch-confirm-before-replace: backlog
   7-6-exhaustive-settings-page: backlog
   epic-7-retrospective: optional
+
+# Action items committed during retrospectives. Status: open | in-progress | done.
+# Epic-1 retro (2026-08-14): all 8 items gate Epic 2 kickoff per founder ruling.
+# Full record: epic-1-retro-2026-08-14.md in this directory.
+# Remediation pass 2026-08-14T14:33Z (Kilo):
+#   #1 done — story 1.5 file deduped (1 Completion Notes List / 1 File List, checkbox reality);
+#             loop manual §3 step 10 amended with the record-shape self-check.
+#   #3 done — no-false-green conventions codified (loop manual §3, "No-false-green evidence conventions").
+#   #4 done — probe-hygiene convention recorded (loop manual §3, "Parallel probe-session hygiene").
+# Founder rulings + execution 2026-08-15T05:19Z (Kilo):
+#   #2 done — Stirling APPROVED the narrowing 2026-08-15; DR ratified + gate exception list
+#             updated (check-purity.mjs: declared `dependencies` allowed exact/subpath, Expo/RN
+#             categorically banned, undeclared named; purity-declared-{clean,bad} fixtures;
+#             test-purity 9/9 PASS; docs/monorepo.md updated). Zod imports legal from Story 2.5 on.
+#   #7 done — Stirling APPROVED 2026-08-15; DR ratified and landed as docs/ci-cd.md
+#             "Actions-minutes governance & E2E economics" (Story 2.6 decision input).
+#   #8 done — Stirling ruled "add this-was-deleted notes" 2026-08-15; annotations applied to
+#             ARCHITECTURE-SPINE.md sources, addendum.md, 02-platform-requirements.md (x2),
+#             and story 1.2's two noted-for-the-founder notes (append-only + Change Log row);
+#             brief marked RULED + EXECUTED.
+#   #6 open — first dated gate CLOSED on schedule 2026-08-15: 2026-08-07 batch (16 entries)
+#             pruned from minimumReleaseAgeExclude; cooling period now governs (frozen install:
+#             716 entries policy-clean; test-frozen-lockfile + test-supply-chain-ratchet PASS).
+#             Remaining dated gates: image-size halves REMOVE 2026-09-12; LICENSE at go-public.
+#             (Next decay-list prunes, not part of this item: 2026-08-15 esbuild/browserslist
+#             batch after 23:59Z; electron-to-chromium 2026-08-16; expo-57 train 2026-08-17.)
+#   #5 done — token flow executed end-to-end 2026-08-15 ~14:02Z: founder staged a 7-day
+#             Administration-read PAT via the credentials volume (never in chat); four read-only
+#             GETs returned — branch protection ABSENT (403 "Upgrade to GitHub Pro" = feature
+#             nonexistent on Free private), security_and_analysis null (GHAS-gated as designed),
+#             visibility private; Dependabot alerts + security updates found OFF and handed back
+#             as founder toggles (agents never mutate repo settings). Outcomes recorded in
+#             docs/ci-cd.md founder-verified toggles + the checklist outcome table; token file
+#             rm'd ~14:03Z; founder deletes fd-item5-verify-tmp on GitHub (delete-by-owner,
+#             expiry backstop). Two residual hygiene notes from the same pass: VS Code Server's
+#             credential bridge had re-injected into /etc/gitconfig (tripped BH-12 as designed;
+#             root-caused to dev.containers.gitCredentialHelperConfigLocation, founder set
+#             "none"; postAttach scrub ready as repo-side belt) and a stale ~/.gitconfig personal
+#             email (inert under GIT_CONFIG_GLOBAL; scrubbed same pass).
+action_items:
+  - epic: 1
+    action: "Fix Story 1.5 story-file record hygiene (triplicated Completion Notes / File List sections) and add a loop section-3 record-shape self-check (single Completion Notes List, single File List, checkbox reality) to story completion"
+    owner: "Amelia"
+    status: done
+  - epic: 1
+    action: "Zod-in-validation correct-course decision record: narrow the purity gate (allow declared npm deps; still ban cross-package/Expo/RN/Node), founder-signed, BEFORE any zod import; hard deadline = Story 2.5 kickoff"
+    owner: "Winston"
+    status: done
+  - epic: 1
+    action: "Codify no-false-green conventions in implementation-loop-manual.md: live arms fail loudly naming the external precondition (never skip green); non-vacuous assertion requirement; needle/vacuity guards on harness greps"
+    owner: "Murat"
+    status: done
+  - epic: 1
+    action: "Write probe-hygiene convention for parallel repo probe sessions (ci-probe/ prefix contract, scratch-state cleanup, parallel human probes registered) — triggered by PR #24 pollution incident"
+    owner: "Amelia"
+    status: done
+  - epic: 1
+    action: "Stage the 4 pending founder UI-verification steps (Dependabot enablement, GHAS secret-scanning/push-protection posture, PAT 403-scope items) as one verbatim host checklist for Stirling"
+    owner: "Alex"
+    status: done
+  - epic: 1
+    action: "Scheduled supply-chain hygiene clock: prune the 2026-08-07 dated minimumReleaseAgeExclude batch after 2026-08-14T20:56Z (ratchet reds at 23:59Z by design); image-size allowlist halves REMOVE 2026-09-12; LICENSE choice due at go-public"
+    owner: "Amelia"
+    status: open
+  - epic: 1
+    action: "Actions-minutes governance + E2E economics decision record (permanent fix for the x2 quota exhaustion): zero-step failure signature documented, dispatch-budget discipline, host-emulator-primary evidence path, CI emulator at controlled cadence — decision input for Story 2.6"
+    owner: "Alex (with Murat)"
+    status: done
+  - epic: 1
+    action: "Legacy clutter disposition call: superseded TravelSync docs/architecture/technology-stack.md and package.json.orig — recorded twice in Epic 1 stories as 'noted for the founder'"
+    owner: "Paige (decision: Stirling)"
+    status: done

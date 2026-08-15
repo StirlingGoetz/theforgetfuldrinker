@@ -1,6 +1,6 @@
 # Manual BMAD Implementation Loop
 
-*Status: adopted 2026-08-03; amended 2026-08-08 — this is the **standing** implementation method for the stories in `epics.md`. Gas City/OpenCode build automation was moved to a separate workstream on 2026-08-08 (founder decision); if that workstream later stands up the automation, it adopts this document as its written contract. (Renamed 2026-08-09 from `implementation-loop-manual-pre-gascity.md`; all cross-references updated.)*
+*Status: adopted 2026-08-03; amended 2026-08-08, 2026-08-11, 2026-08-14 (Epic-1 retro actions #1/#3/#4 — record-shape self-check, no-false-green conventions, probe hygiene) — this is the **standing** implementation method for the stories in `epics.md`. Gas City/OpenCode build automation was moved to a separate workstream on 2026-08-08 (founder decision); if that workstream later stands up the automation, it adopts this document as its written contract. (Renamed 2026-08-09 from `implementation-loop-manual-pre-gascity.md`; all cross-references updated.)*
 
 ## 1. Purpose and scope
 
@@ -33,7 +33,7 @@ Each story executes this sequence on a short-lived `agent/<task-id>` worktree. *
 | 7 | Review | BMM `code-review` (adversarial) | Blind Hunter + Edge Case Hunter + Acceptance Auditor layers |
 | 8 | Remediate | Fix **all** findings | **Zero-tolerance: every issue is fixed regardless of severity** — no severity-based deferral; loop steps 5–8 until clean |
 | 9 | Trace | TEA `testarch-trace` | Traceability matrix + quality-gate decision recorded in the story file |
-| 10 | Close | **Terminal lint/typecheck/format check** (Biome et al. — lint, typecheck, format, targeted tests for touched packages); any issues found go **back to step 5 (DEV) for remediation** before the chain may close; then update `sprint-status.yaml`; open the story PR and merge per §3 integration | Terminal check is mandatory in every chain (adopted 2026-08-05). **Amended 2026-08-11:** the agent opens **one PR per story** at close and merges it under the §2 delegation (replaces the former no-per-task-PR/batch rule) |
+| 10 | Close | **Terminal lint/typecheck/format check** (Biome et al. — lint, typecheck, format, targeted tests for touched packages); any issues found go **back to step 5 (DEV) for remediation** before the chain may close; then update `sprint-status.yaml`; open the story PR and merge per §3 integration | Terminal check is mandatory in every chain (adopted 2026-08-05). **Amended 2026-08-11:** the agent opens **one PR per story** at close and merges it under the §2 delegation (replaces the former no-per-task-PR/batch rule). **Amended 2026-08-14 (Epic-1 retro action #1):** before marking the story done, run the **record-shape self-check** on the story file — exactly ONE `### Completion Notes List` and exactly ONE `### File List` in the Dev Agent Record (no duplicated, truncated, or mislabeled fragments), and checkbox reality: every `[x]` reflects actually completed work and no completed work sits unchecked |
 
 ### Story integration (amended 2026-08-11: per-story PRs, delegated evaluation)
 
@@ -43,6 +43,22 @@ Each story executes this sequence on a short-lived `agent/<task-id>` worktree. *
 4. **Kilo evaluates and merges the story PR under the §2 delegation**: accept → merge `rebase-and-merge` via `gh` once CI is green (GitHub Free: no enforced required checks — verify checks manually); do-not-merge → findings become remediation tasks, the loop re-runs from step 5 for the affected story, PR updated and re-evaluated. **The do-not-merge loop is bounded: 3 do-not-merge rulings on the same story escalate to an explicit Stirling decision** (fix, re-scope, or force-merge with recorded rationale). Human authority here is final. (Party-review condition, 2026-08-03, adapted 2026-08-11.)
 5. After merge: pull `main --ff-only`; remove agent worktrees and branches.
 6. All stories now receive per-story PRs under this rule; the eight sensitive-change categories (migrations, auth/security, large dependency upgrades, architecture changes, shared central files, independent-rollback features, long-running branches) retain stricter evaluation — any mixed-scope ambiguity escalates to Stirling rather than being merged silently.
+
+### No-false-green evidence conventions (adopted 2026-08-14 — Epic-1 retro action #3; owner: Murat)
+
+These conventions generalize the five vacuity/false-green classes hit in Epic 1 (wrapper self-match 1.1; purity green on empty `src/` 1.2; skip-green temptation on host preconditions 1.3; racing log greps 1.4; evidence-parse false-fires 1.5). They bind every test arm, gate, and live probe in the loop:
+
+1. **Fail loudly naming the precondition — never skip green.** Any arm whose external precondition is absent (host adb listener, `gh` auth, billing quota, a running container) MUST fail with the named precondition, and MAY NOT skip, vacuously pass, or print green. A skip is a test defect, not a result.
+2. **Non-vacuous assertion requirement.** Every arm must assert a positive observable over a non-empty target: a corpus was actually scanned (file/line counts > 0), a run actually executed steps, a report actually contains the rows parsed. An arm whose target is empty or absent is RED (names the emptiness), never a pass. Gates and reporters carry counters (files scanned, rows parsed, steps seen) exactly so vacuity is visible.
+3. **Needle/vacuity guards on harness greps.** Every grep-based proof is guarded three ways: (a) the haystack is proven present and non-empty before any match is attempted; (b) the needle is unique to the real event — never a wrapper/self-match (the harness must not be able to match its own command lines, log labels, or source text) and never a pattern loose enough to false-fire on neighboring prose; (c) racing channels (log archives, eventually-consistent APIs) are not trusted for close-out — use the definitive channel (e.g. per-job logs via the Jobs API) with the slow channel kept as fallback with a bounded wait and a named timeout failure.
+
+### Parallel probe-session hygiene (adopted 2026-08-14 — Epic-1 retro action #4; owner: Amelia; trigger: PR #24 mid-gate-pass pollution incident)
+
+The repo, remote, and CI quota are SHARED with the founder's own sessions. Any probe — agent- or human-run — that opens PRs, branches, or workflow runs against this repo while a story loop is in flight obeys this contract:
+
+1. **`ci-probe/` prefix contract.** Every scratch/probe branch is named `ci-probe/<UTCstamp>-<case>` (existing 1.4 scratch-PR convention, now universal — applies to founder-run probes too). Non-`ci-probe/` branches are story/loop work only; a probe without the prefix is a hygiene violation.
+2. **Scratch-state cleanup.** Probe PRs are closed and branches deleted (local + remote) when the probe concludes — automated probes do this in `trap` cleanup; human probes on completion. Probes never leave the repo/remote dirty, never consume a story's evidence window, and never merge.
+3. **Parallel probes are registered.** Any probe expected to overlap a running story loop (gate passes, validation reviews, terminal beads) is registered with the running session BEFORE it fires — one line naming branch/PR + purpose, recorded in the running story file or report. A probe discovered mid-pass unregistered (as PR #24 was) is treated as a precondition event: the loop pauses on any collision with its evidence surface, identifies and registers the probe, and records it — never silently ignores foreign repo state mid-gate-pass.
 
 ## 4. Secrets & PII handling — survives devcontainer rebuilds
 

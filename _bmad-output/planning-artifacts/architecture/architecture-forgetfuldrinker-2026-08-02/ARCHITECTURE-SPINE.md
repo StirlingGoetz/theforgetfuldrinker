@@ -10,7 +10,7 @@ created: '2026-08-02'
 updated: '2026-08-02'
 binds: [FR-1..FR-49, NFR-1..NFR-14]
 sources:
-  - docs/architecture/technology-stack.md (approved full stack, 2026-07-26)
+  - docs/architecture/technology-stack.md (approved full stack, 2026-07-26) — superseded TravelSync doc, REMOVED 2026-08-11 (`a3200a9`, founder-directed); this spine + project-context.md are canonical (annotation per retro action #8 ruling, 2026-08-15)
   - _bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md (+ addendum.md)
   - design-artifacts/C-UX-Scenarios/ (7 validated page specs)
   - design-artifacts/_progress/validation-report.md (5.1 binding Phase 5 notes)

@@ -94,6 +94,7 @@ so that every later epic lands app code in a governed, consistent structure from
 - Existing root state to fold in (do NOT clobber): `package.json` (`packageManager: pnpm@11.15.0` + `bmad-method` dep), `pnpm-workspace.yaml` (`apps/*`, `packages/*` — correct, keep), `pnpm-lock.yaml` (BMAD-install vintage — regenerate), `.nvmrc`/`.node-version` = `24.18.0`, `.gitleaks.toml` + `.githooks/` + `docs/repo-setup.md` (Story 1.1 artifacts — untouched).
 - Pre-commit secret+PII hook is ACTIVE (repo-local `core.hooksPath=.githooks`). No literal example emails in any new file; fixture addresses, if ever needed, live only under `scripts/tests/` per Story 1.1 conventions.
 - **Legacy doc landmine:** `docs/architecture/technology-stack.md` is a superseded *TravelSync* document (Convex/web/backend/Sentry/PostHog). Do NOT follow it — spine + `project-context.md` win (canonical-sources rule). Its disposition is out of scope for this story (no cross-story edits); noted for the founder.
+  - **Resolved (close-out appended 2026-08-15, retro action #8):** the file was deleted 2026-08-11 via `a3200a9` (founder-directed); dead references in spine/addendum/design artifacts annotated per Stirling's 2026-08-15 ruling.
 
 ### Latest versions (verified against npm registry 2026-08-11 — pins land exact at init per spine Stack)
 
@@ -198,7 +199,7 @@ synthetic/hf:moonshotai/Kimi-K3
 - **Purity carve-out:** `node:` builtins allowed in `domain`/`validation` (`node:test` in test files) — the only interpretation under which AC5's "plain-Node testable" is attainable; zod-in-`validation` reconciliation formally deferred to Epic 2 via correct-course (recorded in story Dev Notes + `docs/monorepo.md`).
 - **Story 1.1 test hardening (worktree discipline):** three 1.1 scripts asserted `[ -d .git ]` / `HEAD == main`, which fail inside `agent/<task-id>` worktrees — made worktree-aware (`git rev-parse --git-dir`; `refs/heads/main` existence). Full 1.1 suite green in the worktree after the patch.
 - **Biome cross-story churn prevented:** first `biome check --write` reformatted Story-1.1-owned `.devcontainer`/`.vscode` files; reverted, and both paths are now excluded from the formatter (1.3 owns the devcontainer).
-- **`package.json.orig` (tracked, BMAD-install vintage)** left untouched — harmless clutter, disposition out of story scope (noted for the founder).
+- **`package.json.orig` (tracked, BMAD-install vintage)** left untouched — harmless clutter, disposition out of story scope (noted for the founder). **Resolved (close-out appended 2026-08-15, retro action #8):** deleted 2026-08-11 via `a3200a9` (founder-directed).
 
 ### File List
 
@@ -281,3 +282,4 @@ mitigated with evidence; 26/26 review findings fixed with post-remediation re-ve
 | 2026-08-11 | Traceability + quality-gate PASS (step 9); terminal lint/typecheck/format bead green (step 10); story done. Branch `agent/E1-S2` handed to integration (sequential rebase per loop §3 batch integration — no per-task PR; not a sensitive-change category). |
 | 2026-08-11 | Post-close founder directives: (1) AC6 cold-start deviation **formally accepted by founder** (recorded in Completion Notes + AA-1 line) with host-side Android emulator planned for 1.3/1.4; (2) 7-day `minimumReleaseAge: 10080` policy adopted immediately in `pnpm-workspace.yaml` with dated exclusions for all 69 locked entries younger than 7 days at adoption (full registry `time` audit of all 740 locked packages; exclude list decays to empty by 2026-08-17; `@biomejs/biome@2.5.7` had already crossed 7 days and needs none) — supersedes the NO-OP-until-1.5 note; (3) story-PR evaluation/merge delegated to the agent henceforth (loop manual amended on main); (4) `.worktrees/` scan exclusions added for the new worktree convention. |
 | 2026-08-11 | **Founder ratified the AA-4 `node:` builtins carve-out** (purity gate: only `node:`-prefixed builtins allowed in domain/validation) — open ratification closed; decision record above is now founder-confirmed binding. |
+| 2026-08-15 | Retro action #8 close-out annotations appended (append-only): both "noted for the founder" legacy-clutter notes resolved — files already deleted 2026-08-11 via `a3200a9` (founder-directed); pointer debt in spine/addendum/design artifacts annotated per Stirling's 2026-08-15 ruling (brief: `docs/decisions/legacy-clutter-disposition-brief-2026-08-14.md`). |

@@ -1,14 +1,36 @@
-// AC5 — packages/domain and packages/validation import NOTHING outside themselves
-// (no npm deps, no cross-package imports, no relative escapes, no absolute paths).
-// Whole package scanned (tools/scripts can't hide deps outside src/); node: builtins
-// allowed — they are the definition of plain-Node testability (decision record:
-// story 1.2 + docs/monorepo.md).
+// AC5 — packages/domain and packages/validation stay plain-Node testable:
+// intra-package relative imports + node: builtins allowed (founder-ratified AA-4
+// carve-out, 2026-08-11); npm packages DECLARED in the scanned package's own
+// package.json `dependencies` allowed — exact match or subpath (founder-ratified
+// correct-course narrowing for zod-in-validation, 2026-08-15; decision record:
+// docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md).
+// Still banned: Expo / React Native imports (even if declared), undeclared npm
+// packages (incl. devDependencies), cross-package imports, relative escapes,
+// absolute paths. A missing package.json declares nothing (strictest reading —
+// keeps planted fixture trees honest). Whole package scanned (tools/scripts can't
+// hide deps outside src/); vacuity guard: ≥1 source file required.
 import fs from "node:fs";
 import path from "node:path";
 import { collectSpecifiers, makeReporter, walkSources } from "./scan.mjs";
 
 const root = path.resolve(process.argv[2] ?? ".");
 const r = makeReporter("purity");
+
+// Expo/RN class is categorically banned in plain-Node packages — declaration does
+// NOT excuse it (ratified DR: these packages must stay runnable under plain Node).
+const ALWAYS_BANNED = ["expo", "@expo/", "react-native", "@react-native/"];
+const matchesClass = (spec, cls) =>
+	spec === cls || spec.startsWith(`${cls}/`) || (!cls.endsWith("/") && spec.startsWith(`${cls}-`));
+
+function declaredDeps(pkgRoot) {
+	try {
+		const parsed = JSON.parse(fs.readFileSync(path.join(pkgRoot, "package.json"), "utf8"));
+		const deps = parsed?.dependencies;
+		return deps && typeof deps === "object" && deps !== null ? Object.keys(deps) : [];
+	} catch {
+		return []; // no (or unreadable) package.json → nothing declared
+	}
+}
 
 for (const pkgName of ["domain", "validation"]) {
 	const pkgRoot = path.join(root, "packages", pkgName);
@@ -20,6 +42,7 @@ for (const pkgName of ["domain", "validation"]) {
 		);
 		continue;
 	}
+	const declared = declaredDeps(pkgRoot);
 	let filesScanned = 0;
 	for (const file of walkSources(pkgRoot)) {
 		filesScanned += 1;
@@ -27,9 +50,17 @@ for (const pkgName of ["domain", "validation"]) {
 		for (const spec of collectSpecifiers(file)) {
 			if (spec.startsWith("node:")) continue; // plain-Node builtins: allowed
 			if (!spec.startsWith(".")) {
+				if (ALWAYS_BANNED.some((cls) => matchesClass(spec, cls))) {
+					r.add(
+						rel,
+						`forbidden import "${spec}" — Expo/React Native is categorically banned in packages/${pkgName} (plain-Node testability)`,
+					);
+					continue;
+				}
+				if (declared.some((dep) => spec === dep || spec.startsWith(`${dep}/`))) continue;
 				r.add(
 					rel,
-					`forbidden import "${spec}" — packages/${pkgName} imports nothing outside itself`,
+					`forbidden import "${spec}" — not declared in packages/${pkgName}/package.json dependencies (devDependencies do not count)`,
 				);
 				continue;
 			}
@@ -44,4 +75,4 @@ for (const pkgName of ["domain", "validation"]) {
 	}
 }
 
-r.finish("domain and validation import nothing outside themselves");
+r.finish("domain/validation purity: node: + declared deps only, Expo/RN banned, no escapes");

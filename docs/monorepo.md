@@ -66,7 +66,7 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-workspace-protocol.sh` | internal deps `workspace:*` only (exact); refs must resolve to existing workspace packages; no `file:`/`link:`/`portal:` specs | AC2 |
 | `check-circular-deps.sh` | workspace graph acyclic; names the cycle; duplicate package names rejected | AC3 |
 | `check-import-boundaries.sh` | public-entry imports only; no deep subpaths (incl. trailing slash); no relative escapes; no absolute-path imports; multi-line/zero-whitespace/template forms all detected; comments and string literals never false-match | AC4 |
-| `check-purity.sh` | `domain`/`validation` import nothing outside themselves — whole package scanned, not just `src/` (`node:` builtins allowed — plain-Node testability, formal decision record in story 1.2) | AC5 |
+| `check-purity.sh` | `domain`/`validation` stay plain-Node testable — whole package scanned, not just `src/`. Allowed: intra-package relative imports, `node:` builtins (AA-4, ratified 2026-08-11), and npm packages declared in the package's OWN `package.json` `dependencies` (exact or subpath; narrowing ratified 2026-08-15 — decision record `docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md`). Banned: Expo/RN class categorically, undeclared npm (devDependencies don't count), cross-package, relative escapes, absolute paths | AC5 |
 | `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
 | `check-no-secrets.sh` (1.3) | no-secret sweep: repo corpus + git history + env + git-config channels; `CI=true` CI mode (repo+history+local config only — scope split documented in the script header) | 1.3 AC3 |
 | `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages (incl. inside template `${}` bodies) + network-capable imports (axios, node-fetch, undici, cross-fetch, got, ws; node:http/https/net/dgram/tls prefixed AND unprefixed) banned in app code (`apps/`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. **Recorded evasion surface:** alias/indirection (`globalThis.fetch`, `Reflect.construct`, bare `XMLHttpRequest()`), interpolation-composed imports, JSX text treated as code — owned by dependency policy + PR review, documented in the gate header and docs/ci-cd.md. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` (same banned list) covers the import half in the lint gap | 1.4 AC1/AC3 |
@@ -83,11 +83,17 @@ template interpolation (`` `...${x}...` ``) and code inside interpolations are n
 `scripts/check-all.sh` runs every gate, then every `scripts/tests/test-*.sh` (ATDD +
 hardening + Story 1.1 regression) — the loop's terminal check entry point.
 
-**Purity-rule reconciliation (recorded 2026-08-11, not re-decided):** AC5's strict reading
-("anything outside the package itself") conflicts with the stack's Zod-in-`validation`
-assignment when Epic 2 first adds zod. The allowed carve-out today is `node:` builtins
-only. Narrowing the rule for zod (and only declared npm deps) is a correct-course
-decision when Epic 2 lands the first zod schema — documented here so it is decided, never drifted into.
+**Purity-rule reconciliation (recorded 2026-08-11; RESOLVED 2026-08-15):** AC5's strict
+reading ("anything outside the package itself") conflicted with the stack's Zod-in-
+`validation` assignment. The correct-course decision was taken and founder-ratified
+2026-08-15 (Epic-1 retro action #2): the purity gate now permits npm packages declared
+in the scanned package's own `dependencies` (exact match or subpath) on top of the
+`node:` builtins carve-out (AA-4, ratified 2026-08-11). Expo/RN imports remain
+categorically banned; undeclared npm, devDependencies, cross-package imports, and
+relative escapes remain violations named by the gate. Canonical record:
+`docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md`; gate +
+fixtures implemented in `scripts/gates/lib/check-purity.mjs` /
+`scripts/tests/test-purity.sh`.
 
 ## Turborepo pipeline (`turbo.json`)
 
