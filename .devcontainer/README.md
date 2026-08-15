@@ -58,8 +58,11 @@ authoritative for the compatibility set.
 
 ## Startup behavior
 
-On creation, the container verifies every pinned environment tool and the
-tracked Node/Python version files, then:
+On creation, `.devcontainer/on-create.sh` first normalizes named-volume
+mount-point ownership to the remote user (serialized, tolerant of the
+extension manager's concurrent cleanup — a plain `chown -R` object command
+raced it and skipped post-create). The container then verifies every pinned
+environment tool and the tracked Node/Python version files, and:
 
 1. wires the per-project credential channel (loop manual §4.4a): the
    `fd-github-creds` named volume at `/home/node/.credentials` carries git's

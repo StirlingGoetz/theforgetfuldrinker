@@ -216,8 +216,9 @@ main() {
 
   cd /workspace
 
-  sudo chown node:node /home/node/.vscode-server/data
-  sudo chown -R node:node /home/node/.codex /home/node/.config/kilo /home/node/.local/share/kilo /home/node/.local/share/pnpm/store /home/node/.vscode-server/extensions /home/node/.vscode-server/data/User /home/node/.credentials
+  # Same volume-ownership normalization as onCreateCommand — single
+  # implementation, tolerant of the extension manager's concurrent cleanup.
+  bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)/on-create.sh"
   chmod 700 "${CANON_CREDENTIALS_DIR}" "${CANON_CREDENTIALS_DIR}/gh" 2>/dev/null || true
 
   verify_toolchain

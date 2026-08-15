@@ -18,7 +18,7 @@ DC="$REPO_ROOT/.devcontainer"
 JSON="$DC/devcontainer.json"
 
 # --- Required build-context assets -------------------------------------------
-for f in Dockerfile devcontainer.json post-create.sh setup-github-auth.sh install-bmad.sh gitconfig-lock.sh README.md \
+for f in Dockerfile devcontainer.json on-create.sh post-create.sh setup-github-auth.sh install-bmad.sh gitconfig-lock.sh README.md \
   seccomp-bwrap.json seccomp-bwrap.LICENSE bmad-loop-build-constraints.txt; do
   [ -f "$DC/$f" ] || FAILURES+=("missing build-context asset: .devcontainer/$f")
 done

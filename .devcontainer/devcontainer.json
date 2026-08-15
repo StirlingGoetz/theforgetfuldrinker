@@ -63,15 +63,7 @@
     "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
     "COREPACK_ENABLE_STRICT": "1"
   },
-  "onCreateCommand": {
-    "codex-home-owner": "sudo chown -R node:node /home/node/.codex",
-    "kilo-config-owner": "sudo chown -R node:node /home/node/.config/kilo",
-    "kilo-data-owner": "sudo chown -R node:node /home/node/.local/share/kilo",
-    "credentials-owner": "sudo chown -R node:node /home/node/.credentials",
-    "pnpm-store-owner": "sudo chown -R node:node /home/node/.local/share/pnpm/store",
-    "vscode-extensions-owner": "sudo chown -R node:node /home/node/.vscode-server/extensions",
-    "vscode-user-data-owner": "sudo chown node:node /home/node/.vscode-server/data && sudo chown -R node:node /home/node/.vscode-server/data/User"
-  },
+  "onCreateCommand": "bash .devcontainer/on-create.sh",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "waitFor": "postCreateCommand",
   "shutdownAction": "stopContainer",
