@@ -2,6 +2,7 @@ import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { BottomBar } from "../index.ts";
 
@@ -76,5 +77,19 @@ describe("BottomBar — mode matrix (DS components/navigation/bottom-bar)", () =
 		expect(root.borderTopColor).toBe(colors.borderHairline);
 		expect(root.backgroundColor).toBe(colors.bgBase);
 		expect(typeof root.paddingBottom).toBe("number");
+	});
+
+	test("safe-area insets actually flow to the bottom padding (positive proof, not just typeof)", () => {
+		const metrics = {
+			insets: { top: 0, left: 0, right: 0, bottom: 24 },
+			frame: { x: 0, y: 0, width: 390, height: 844 },
+		};
+		render(
+			<SafeAreaProvider initialMetrics={metrics}>
+				<BottomBar activeTab="catalog" {...baseProps} />
+			</SafeAreaProvider>,
+		);
+		const root = flatStyle("global-bottom-bar");
+		expect(root.paddingBottom).toBe(24);
 	});
 });
