@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-15T17:10Z
+# last_updated: 2026-08-15T17:40Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-15T17:10Z
+last_updated: 2026-08-15T17:40Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -61,7 +61,7 @@ development_status:
   1-5-security-posture-completion-alex-validation-gate: done
   epic-1-retrospective: done
   epic-2: in-progress
-  2-1-design-tokens-design-system-chrome-components: review
+  2-1-design-tokens-design-system-chrome-components: done
   2-2-quiet-error-externalized-copy-infrastructure: backlog
   2-3-encrypted-local-store-ota-safe-schema: backlog
   2-4-app-shell-navigation-launch-routing-cold-open: backlog
