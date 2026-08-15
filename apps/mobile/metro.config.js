@@ -1,6 +1,7 @@
 // pnpm monorepo Metro configuration. See https://docs.expo.dev/guides/monorepos/
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
+const { withUniwindConfig } = require("uniwind/metro");
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, "../..");
@@ -16,4 +17,8 @@ config.resolver.nodeModulesPaths = [
 	path.resolve(workspaceRoot, "node_modules"),
 ];
 
-module.exports = config;
+// Uniwind (AD-8 styling glue, Story 2.1): outermost wrapper, per uniwind docs.
+module.exports = withUniwindConfig(config, {
+	cssEntryFile: "./global.css",
+	dtsFile: "./src/uniwind-types.d.ts",
+});

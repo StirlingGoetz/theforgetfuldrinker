@@ -1,22 +1,16 @@
-import { tokensVersion } from "@forgetfuldrinker/design-tokens";
+import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
 import { StatusBar } from "expo-status-bar";
 import { Text, View } from "react-native";
 
-// Placeholder screen for the monorepo skeleton (Story 1.2). App navigation routes land in
-// Epic 2+. Consuming a design-tokens value through the package's public entry point proves
-// cross-package source resolution end-to-end from the first commit.
+// Placeholder screen (Story 1.2 scaffold). App navigation routes land in 2.4;
+// since Story 2.1 it renders on the real dark-first token baseline (UX-DR1/DR5)
+// two ways that stay in lockstep: design-tokens values via the public entry
+// (style prop), and Uniwind tailwind classes over the same @theme palette
+// (AD-8 styling glue validated here — Story 2.1 Task 3).
 export default function PlaceholderScreen() {
 	return (
-		<View
-			style={{
-				flex: 1,
-				alignItems: "center",
-				justifyContent: "center",
-				backgroundColor: "#0B0B0C",
-			}}
-		>
-			<Text style={{ color: "#E8E6E3" }}>The Forgetful Drinker — placeholder</Text>
-			<Text style={{ color: "#E8E6E3" }}>design tokens {tokensVersion}</Text>
+		<View className="flex-1 items-center justify-center bg-bg-base">
+			<Text className="text-base" style={{ color: colors.textPrimary, fontSize: typeScale["text-md"] }}>The Forgetful Drinker — placeholder</Text>
 			<StatusBar style="light" />
 		</View>
 	);

@@ -1,8 +1,7 @@
+import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-
-import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 
 import { BottomBar } from "../index.ts";
 

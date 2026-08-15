@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* Monorepo sources (uniwind docs/monorepos): shared DS chrome components live
+ * outside the app dir — scan them for classNames. */
+@source '../../packages/ui-native';
+
+/* UX-DR1 palette as Tailwind theme tokens (dark-first; THE dark baseline — no
+ * light-mode tokens in v1). Mirror of packages/design-tokens/src/colors.ts —
+ * the TS package is the source of truth; sync enforced by
+ * apps/mobile/src/global-css-tokens.test.ts (exact names + hex). */
+@theme {
+	--color-bg-base: #14100D;
+	--color-bg-surface: #1E1813;
+	--color-bg-raised: #26201A;
+	--color-border-hairline: #2E2620;
+	--color-text-primary: #F2EAE0;
+	--color-text-muted: #A89884;
+	--color-text-disabled: #6B5F53;
+	--color-accent: #E8A33D;
+	--color-accent-press: #C9852A;
+	--color-on-accent: #1A1208;
+	--color-track-dim: #3A302A;
+	--color-error: #D97B6C;
+}
+
+/* UX-DR1 8px-grid spacing maps onto Tailwind's 0.25rem numeric scale:
+ * space-3xs → p-0.5 · space-2xs → p-1 · space-xs → p-2 · space-sm → p-3 ·
+ * space-md → p-4 · space-lg → p-6 · space-xl → p-8 · space-2xl → p-12 ·
+ * space-3xl → p-16. Off-grid raw values carry units and are banned by
+ * scripts/gates/check-token-only-styling.sh (arbitrary-value rule). */
