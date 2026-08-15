@@ -4,7 +4,7 @@ baseline_commit: 685a0ac
 
 # Story 2.1: Design Tokens & Design-System Chrome Components
 
-Status: review
+Status: done
 
 ## Story
 
@@ -74,7 +74,7 @@ so that every screen inherits calm, consistent, token-based chrome from the firs
   - [x] `apps/mobile/app/index.tsx` placeholder consumes a real token (e.g. base background color) through the design-tokens public entry; placeholder screen still renders; `expo export` both platforms still compiles (headless cold-start proxy per monorepo.md)
   - [x] `pnpm install` regenerates `pnpm-lock.yaml`; `test-frozen-lockfile` + `test-supply-chain-ratchet` green; audit new transitives for OSV + publish age (do NOT prune the 2026-08-15 esbuild/browserslist exclusion batch — that prune is scheduled after 23:59Z under retro action #6, out of story scope)
   - [x] `docs/monorepo.md` — design-tokens/ui-native rows updated (real contents), new gate row, `test:render` convention note; `docs/ci-cd.md` — render-test step recorded
-  - [ ] `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace
+  - [x] `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace
 
 ## Dev Notes
 
