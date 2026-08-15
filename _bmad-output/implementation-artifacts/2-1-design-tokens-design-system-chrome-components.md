@@ -156,6 +156,7 @@ Install-time audits required: every new transitive's OSV status (scheduled-secur
 | 2026-08-15 | 1.0 | Implementation complete (loop step 5): tokens package, 5 chrome components + 23 render tests, token-only gate + purity extension, Uniwind + jest-expo/RNTL harness, repo wiring + docs. Status → review | Kilo (dev-story) |
 | 2026-08-15 | 1.1 | Test hardening (loop step 6): gate edge fixtures + render contract mirrors (27 render tests); test-review record filed | Kilo (testarch-automate + testarch-test-review) |
 | 2026-08-15 | 1.2 | Adversarial review (loop step 7) + zero-tolerance remediation of all 31 findings (loop step 8): DS gaps fixed (ActionBar 56dp, SectionLabel space-md + testID prop, multi-icon rule, tab role, tap-to-top signal channel), gate evasion classes closed (17 new fixture arms), a11y invariant guards, android-branch proof, record drift fixed. 35/35 render + 13/13 node tests | Kilo (code-review BH/EC/AA layers + remediation) |
+| 2026-08-15 | 1.3 | Traceability PASS (loop step 9) — AC↔test matrix + quality-gate decision recorded (`_bmad-output/test-artifacts/traceability/traceability-story-2-1.md`). CI-behavior round-trip re-proved after a probe-caught lint miss (machine worked: GitHub Actions caught the unformatted edit, fixed, re-probed green) | Kilo (testarch-trace) |
 
 ## Dev Agent Record
 
@@ -218,6 +219,8 @@ Kilo (hf:moonshotai/Kimi-K3) — manual loop §3 steps 1–5, worktree `.worktre
 - `biome.json` (M — `!**/*.css` exclusion for Tailwind v4 at-rules; comment-free (strict JSON))
 - `scripts/gates/check-purity.sh` (M — header/pass labels for the scanned-set extension)
 - `_bmad-output/test-artifacts/test-reviews/test-review-story-2-1.md` (A — loop step 6 record)
+- `_bmad-output/test-artifacts/traceability/traceability-story-2-1.md` (A — loop step 9 matrix + gate decision)
+- `_bmad-output/implementation-artifacts/review-blind-hunter-story-2-1.md` (A), `review-edge-case-hunter-story-2-1.md` (A), `review-acceptance-auditor-story-2-1.md` (A — loop step 7 layer reports with dispositions)
 - `pnpm-lock.yaml` (M), `pnpm-workspace.yaml` (M — one dated jest-expo exclusion)
 - `scripts/gates/check-token-only-styling.sh` (A), `scripts/gates/lib/check-token-only-styling.mjs` (A)
 - `scripts/gates/lib/check-purity.mjs` (M — scanned set +design-tokens), `scripts/gates/lib/scan.mjs` (M — additive `classifySource` export)
