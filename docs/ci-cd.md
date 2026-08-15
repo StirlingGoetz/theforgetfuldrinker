@@ -257,3 +257,8 @@ the billing dashboard, escalate to Stirling per loop §2.
   auto-expires 2026-09-12 (`ignoreUntil`); the audit half has no expiry field
   — manual removal dated 2026-09-12 (`REMOVE 2026-09-12` marker, asserted by
   `test-ci-structure.sh`) and re-validation at S5 for both.
+  **Re-validated 2026-08-15**: Dependabot's first scan after enablement (2
+  high) is exactly this image-size pair — no third-party finding exists.
+  Still unfixable upstream: 1.2.1 is the latest 1.x release and OSV lists
+  2.0.2 as last-affected, so NO version to bump to exists today; Dependabot
+  cannot auto-PR a nonexistent patch. Acceptance stands unchanged.
