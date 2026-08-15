@@ -140,8 +140,10 @@ development_status:
 #             Administration-read PAT via the credentials volume (never in chat); four read-only
 #             GETs returned — branch protection ABSENT (403 "Upgrade to GitHub Pro" = feature
 #             nonexistent on Free private), security_and_analysis null (GHAS-gated as designed),
-#             visibility private; Dependabot alerts + security updates found OFF and handed back
-#             as founder toggles (agents never mutate repo settings). Outcomes recorded in
+#             visibility private. Dependabot alerts + security updates found OFF; Stirling then
+#             delegated a second one-time token (fd-dependabot-enable-tmp, Administration: write)
+#             and both were enabled ~14:21Z same day (PUT → 204, PUT → 204; token destroyed
+#             in-container + deleted at GitHub). Outcomes recorded in
 #             docs/ci-cd.md founder-verified toggles + the checklist outcome table; token file
 #             rm'd ~14:03Z; founder deletes fd-item5-verify-tmp on GitHub (delete-by-owner,
 #             expiry backstop). Two residual hygiene notes from the same pass: VS Code Server's

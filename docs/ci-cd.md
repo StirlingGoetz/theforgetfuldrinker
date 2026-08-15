@@ -130,11 +130,15 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
 deleted):** branch protection **confirmed absent** (endpoint 403s
 "Upgrade to GitHub Pro…" — feature nonexistent on Free private);
 `security_and_analysis: null` (secret scanning GHAS-gated as designed);
-**Dependabot alerts OFF** (`vulnerability-alerts` → 404) and **security
-updates OFF** (`automated-security-fixes` → `{enabled:false}`);
-`visibility: private` confirmed. The two Dependabot toggles remain founder
-actions at Settings → Advanced Security — the agent does not mutate repo
-settings. Full record: `_bmad-output/infra-artifacts/founder-checklist-story-1-5-ui-verification.md`.
+`visibility: private` confirmed. **Dependabot toggles enabled 2026-08-15
+~14:21Z by founder-delegated one-time scoped PAT (Administration: write,
+7-day expiry, destroyed in-container + deleted at GitHub):** `PUT
+vulnerability-alerts` → 204 (alerts ON) and `PUT automated-security-fixes` →
+204 (security updates ON); version updates follow the committed
+`.github/dependabot.yml` — no separate toggle. The "agents never mutate repo
+settings" rule stands; this mutation was the sanctioned escalation path —
+explicit founder delegation via a narrowly-scoped, self-expiring token.
+Full record: `_bmad-output/infra-artifacts/founder-checklist-story-1-5-ui-verification.md`.
 
 ## Known-evasion surface of static gates (recorded limitation — review findings BH-5/EC-6/EC-7)
 
