@@ -75,6 +75,9 @@ minimumReleaseAgeExclude:
   - browserslist@4.28.8 # 2026-08-08 → remove after 2026-08-15
   - electron-to-chromium@1.5.403 # 2026-08-09 → remove after 2026-08-16
   - baseline-browser-mapping@2.11.13 # 2026-08-08 → remove after 2026-08-15
+  # --- Story 2.1 ATDD harness install — published 2026-08-10T15:51Z (SDK-57 line pin;
+  # inside 7-day cooling at adoption 2026-08-15). Remove after 2026-08-17T15:52Z.
+  - jest-expo@57.0.4 # remove after 2026-08-17T15:52Z
 
 # Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
 # carried OSV/pnpm-audit findings in build-tooling transitives. Overrides pin the

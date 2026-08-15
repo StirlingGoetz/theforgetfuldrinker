@@ -4,6 +4,7 @@
 		"build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
 		"typecheck": { "dependsOn": [], "outputs": [] },
 		"test": { "dependsOn": [], "outputs": [] },
+		"test:render": { "dependsOn": [], "outputs": [] },
 		"lint": { "dependsOn": [], "outputs": [] }
 	}
 }

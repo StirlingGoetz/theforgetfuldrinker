@@ -24,4 +24,9 @@ expect_fail_named "$GATE" "$FIX/purity-declared-bad"   "expo-symbols"           
 expect_fail_named "$GATE" "$FIX/purity-declared-bad"   "react-native"                   "fixture: React Native banned even with deps declared"
 expect_fail_named "$GATE" "$FIX/purity-declared-bad"   "lodash"                         "fixture: undeclared npm import named despite zod declaration"
 
-summarize "check-purity gate (AC5)"
+# Story 2.1 AC1 — design-tokens is a scanned pure package (framework-neutral, zero deps):
+# planted RN import must be caught by name; relative + node:-builtin-only tree stays green.
+expect_pass       "$GATE" "$FIX/purity-clean-design-tokens"       "fixture: design-tokens relative + node: imports green"
+expect_fail_named "$GATE" "$FIX/purity-bad-design-tokens"         "react-native"          "fixture: RN import in design-tokens named"
+
+summarize "check-purity gate (AC5, Story 2.1 design-tokens coverage)"

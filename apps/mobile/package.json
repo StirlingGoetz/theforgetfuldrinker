@@ -8,19 +8,24 @@
 		"lint": "biome check .",
 		"typecheck": "tsc --noEmit -p tsconfig.json",
 		"test": "node --test",
+		"test:render": "jest",
 		"build": "expo export --platform android --platform ios --output-dir dist/export"
 	},
 	"dependencies": {
 		"@expo/metro-runtime": "57.0.9",
 		"@forgetfuldrinker/design-tokens": "workspace:*",
+		"@forgetfuldrinker/ui-native": "workspace:*",
 		"expo": "57.0.12",
 		"expo-router": "57.0.12",
 		"expo-status-bar": "57.0.1",
 		"react": "19.2.3",
-		"react-native": "0.86.2"
+		"react-native": "0.86.2",
+		"react-native-safe-area-context": "5.8.1"
 	},
 	"devDependencies": {
 		"@types/react": "19.2.18",
-		"@forgetfuldrinker/config-typescript": "workspace:*"
+		"@forgetfuldrinker/config-typescript": "workspace:*",
+		"jest": "29.7.0",
+		"jest-expo": "57.0.4"
 	}
 }
