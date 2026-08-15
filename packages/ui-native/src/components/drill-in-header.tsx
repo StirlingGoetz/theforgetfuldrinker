@@ -1,6 +1,8 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { requireNonEmpty } from "../invariant.ts";
+
 // Mode matrix: design-artifacts/D-Design-System/components/navigation/drill-in-header.md
 // Pinned top chrome for drill-in pages: exactly one leading exit action (← back or
 // ✕ cancel), optional quiet title, nothing else — no trailing actions, no menus.
@@ -27,6 +29,8 @@ const EXIT_GLYPHS: Record<DrillInHeaderExit["kind"], string> = {
 };
 
 export function DrillInHeader({ exit, title }: DrillInHeaderProps) {
+	requireNonEmpty(exit.accessibilityLabel, "DrillInHeader exit accessibilityLabel");
+	if (title !== undefined) requireNonEmpty(title, "DrillInHeader title");
 	return (
 		<View testID="drill-in-header" style={styles.root}>
 			<Pressable

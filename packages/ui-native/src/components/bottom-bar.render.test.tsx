@@ -1,6 +1,6 @@
 import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
-import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { describe, expect, jest, test } from "@jest/globals";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -68,6 +68,36 @@ describe("BottomBar — mode matrix (DS components/navigation/bottom-bar)", () =
 		expect(screen.queryByTestId("global-tab-catalog-indicator")).toBeNull();
 		const label = flatStyle("global-tab-palate-label");
 		expect(label.color).toBe(colors.accent);
+	});
+
+	test("active-tab tap reports reselection (tap-to-top channel for 2.4 page wiring): onTabPress receives wasActive", () => {
+		const calls: Array<[string, boolean]> = [];
+		render(
+			<BottomBar
+				activeTab="catalog"
+				{...baseProps}
+				onTabPress={(tab, wasActive) => calls.push([tab, wasActive])}
+			/>,
+		);
+		fireEvent.press(screen.getByTestId("global-tab-catalog"));
+		fireEvent.press(screen.getByTestId("global-tab-palate"));
+		expect(calls).toEqual([
+			["catalog", true],
+			["palate", false],
+		]);
+	});
+
+	test("android branch wires 48dp: Platform.select called with ios 44 / default 48 (BH-6)", () => {
+		jest.isolateModules(() => {
+			const { Platform } = require("react-native") as typeof import("react-native");
+			const spy = jest.spyOn(Platform, "select").mockReturnValue(platformConstants.tapTarget.minDp);
+			require("../components/bottom-bar.tsx");
+			expect(spy).toHaveBeenCalledWith({
+				ios: platformConstants.tapTarget.minPt,
+				default: platformConstants.tapTarget.minDp,
+			});
+			spy.mockRestore();
+		});
 	});
 
 	test("chrome: hairline top separator + safe-area padding on the container", () => {

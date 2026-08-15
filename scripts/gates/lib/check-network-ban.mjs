@@ -36,7 +36,13 @@
 //   it is a constitution-level decision (docs/monorepo.md gates table).
 import fs from "node:fs";
 import path from "node:path";
-import { walkSources, collectSpecifiers, maskedSource, interpolationBodies, makeReporter } from "./scan.mjs";
+import {
+	collectSpecifiers,
+	interpolationBodies,
+	makeReporter,
+	maskedSource,
+	walkSources,
+} from "./scan.mjs";
 
 const targetRoot = path.resolve(process.argv[2] ?? ".");
 process.chdir(targetRoot);
@@ -121,7 +127,9 @@ for (const dir of scopeDirs(targetRoot)) {
 }
 
 if (scanned === 0) {
-	console.error(`ERROR: network-ban: no app-code files found in scope under ${targetRoot} (vacuous pass refused)`);
+	console.error(
+		`ERROR: network-ban: no app-code files found in scope under ${targetRoot} (vacuous pass refused)`,
+	);
 	process.exit(2);
 }
 

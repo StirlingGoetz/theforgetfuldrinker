@@ -2,10 +2,14 @@ import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { requireNonEmpty } from "../invariant.ts";
+
 // Mode matrix: design-artifacts/D-Design-System/components/interactive/action-bar.md
 // Pinned bottom bar carrying a drill-in page's calm actions: 1–3 equal-width,
-// icon + label, never primary-filled; a single action is full-width and never
-// disabled (save-with-no-changes is a harmless no-op).
+// NEVER primary-filled; height 56dp + safe-area inset (BH-1: chrome height is a
+// DS rule, not a style choice). Icon-with-label rule per DS Behaviors — reconciled
+// with the usage rows: multi-action rows require an icon per action (2.2 Share·Edit
+// pattern); the single full-width action may omit it (2.3 Save pattern).
 
 export interface ActionBarAction {
 	key: string;
@@ -29,6 +33,22 @@ export function ActionBar({ actions }: ActionBarProps) {
 		throw new Error(
 			`ActionBar carries 1–3 actions (got ${actions.length}); overflow menus are out of v1 (DS action-bar)`,
 		);
+	}
+	const multi = actions.length > 1;
+	for (const action of actions) {
+		requireNonEmpty(action.key, "ActionBar action key");
+		requireNonEmpty(action.label, `ActionBar action "${action.key}" label`);
+		if (action.accessibilityLabel !== undefined) {
+			requireNonEmpty(
+				action.accessibilityLabel,
+				`ActionBar action "${action.key}" accessibilityLabel`,
+			);
+		}
+		if (multi && (action.icon === undefined || action.icon.trim() === "")) {
+			throw new Error(
+				`ActionBar multi-action "${action.key}" requires an icon (DS: icon + label; only the single full-width action may omit it)`,
+			);
+		}
 	}
 	const insets = useSafeAreaInsets();
 	const single = actions.length === 1;
@@ -59,6 +79,7 @@ export function ActionBar({ actions }: ActionBarProps) {
 
 const styles = StyleSheet.create({
 	root: {
+		height: platformConstants.chromeHeightDp,
 		backgroundColor: colors.bgBase,
 		borderTopWidth: StyleSheet.hairlineWidth,
 		borderTopColor: colors.borderHairline,

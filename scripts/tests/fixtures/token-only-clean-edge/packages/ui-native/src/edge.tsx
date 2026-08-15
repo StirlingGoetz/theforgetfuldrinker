@@ -10,7 +10,8 @@ export const styles = StyleSheet.create({
 		flex: 2,
 		opacity: 0.5,
 		zIndex: 3,
-		elevation: 4,
+		elevation: 0,
+		// flat palette — non-zero elevation is a raw-length violation (flat design language)
 		padding: 0,
 		margin: spacing["space-md"],
 		borderWidth: 0,

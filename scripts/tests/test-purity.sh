@@ -28,5 +28,6 @@ expect_fail_named "$GATE" "$FIX/purity-declared-bad"   "lodash"                 
 # planted RN import must be caught by name; relative + node:-builtin-only tree stays green.
 expect_pass       "$GATE" "$FIX/purity-clean-design-tokens"       "fixture: design-tokens relative + node: imports green"
 expect_fail_named "$GATE" "$FIX/purity-bad-design-tokens"         "react-native"          "fixture: RN import in design-tokens named"
+expect_fail_named "$GATE" "$FIX/purity-bad-empty-src"             "no source files"       "fixture: config-only package with empty src/ fails src-scoped vacuity (EC-12)"
 
 summarize "check-purity gate (AC5, Story 2.1 design-tokens coverage)"
