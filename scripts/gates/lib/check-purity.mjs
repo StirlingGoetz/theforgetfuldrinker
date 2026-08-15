@@ -1,4 +1,4 @@
-// AC5 — packages/domain and packages/validation stay plain-Node testable:
+// AC5 (+ Story 2.1 AC1) — packages/domain, packages/validation and packages/design-tokens stay plain-Node testable:
 // intra-package relative imports + node: builtins allowed (founder-ratified AA-4
 // carve-out, 2026-08-11); npm packages DECLARED in the scanned package's own
 // package.json `dependencies` allowed — exact match or subpath (founder-ratified
@@ -32,7 +32,9 @@ function declaredDeps(pkgRoot) {
 	}
 }
 
-for (const pkgName of ["domain", "validation"]) {
+// Scanned set (additive, Story 2.1 AC1): design-tokens is framework-neutral and
+// plain-Node testable alongside domain/validation — same rules, zero deps by design.
+for (const pkgName of ["domain", "validation", "design-tokens"]) {
 	const pkgRoot = path.join(root, "packages", pkgName);
 	const srcDir = path.join(pkgRoot, "src");
 	if (!fs.existsSync(srcDir)) {

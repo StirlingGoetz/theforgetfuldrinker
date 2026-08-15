@@ -1,8 +1,7 @@
+import { typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-
-import { typeScale } from "@forgetfuldrinker/design-tokens";
 
 import { SectionLabel } from "../index.ts";
 

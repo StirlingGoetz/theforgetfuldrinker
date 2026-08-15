@@ -1,8 +1,7 @@
+import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-
-import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 
 import { DrillInHeader } from "../index.ts";
 
@@ -12,21 +11,32 @@ import { DrillInHeader } from "../index.ts";
 
 describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-header)", () => {
 	test("back mode: ← glyph with SR label (read-context back)", () => {
-		render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />);
+		render(
+			<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />,
+		);
 		expect(screen.getByLabelText("Back")).toBeTruthy();
 		expect(screen.getByText("←")).toBeTruthy();
 	});
 
 	test("cancel mode: ✕ glyph with SR label (edit-context cancel)", () => {
-		render(<DrillInHeader exit={{ kind: "cancel", accessibilityLabel: "Cancel", onPress: () => {} }} />);
+		render(
+			<DrillInHeader exit={{ kind: "cancel", accessibilityLabel: "Cancel", onPress: () => {} }} />,
+		);
 		expect(screen.getByLabelText("Cancel")).toBeTruthy();
 		expect(screen.getByText("✕")).toBeTruthy();
 	});
 
 	test("optional title: quiet-chrome text-lg semibold when provided; absent otherwise", () => {
-		const { rerender } = render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />);
+		const { rerender } = render(
+			<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />,
+		);
 		expect(screen.queryByTestId("drill-in-header-title")).toBeNull();
-		rerender(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} title="Share" />);
+		rerender(
+			<DrillInHeader
+				exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }}
+				title="Share"
+			/>,
+		);
 		const title = screen.getByTestId("drill-in-header-title");
 		expect(title).toHaveTextContent("Share");
 		const flat = StyleSheet.flatten(title.props.style) as Record<string, unknown>;
@@ -35,7 +45,9 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 	});
 
 	test("exit target >= 44x44pt; never trailing actions", () => {
-		render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />);
+		render(
+			<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />,
+		);
 		const exitBtn = screen.getByLabelText("Back");
 		const flat = StyleSheet.flatten(exitBtn.props.style) as Record<string, unknown>;
 		expect(flat.minWidth as number).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
@@ -44,8 +56,13 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 	});
 
 	test("chrome: pinned 56dp height + hairline separator in the hairline token", () => {
-		render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />);
-		const root = StyleSheet.flatten(screen.getByTestId("drill-in-header").props.style) as Record<string, unknown>;
+		render(
+			<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />,
+		);
+		const root = StyleSheet.flatten(screen.getByTestId("drill-in-header").props.style) as Record<
+			string,
+			unknown
+		>;
 		expect(root.height).toBe(platformConstants.chromeHeightDp);
 		expect(root.borderBottomWidth).toBe(StyleSheet.hairlineWidth);
 		expect(root.borderBottomColor).toBe(colors.borderHairline);

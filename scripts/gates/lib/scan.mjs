@@ -74,6 +74,15 @@ export function maskedSource(absFile) {
 	return tokenize(fs.readFileSync(absFile, "utf8")).code;
 }
 
+// Full tokenizer result for gates that need both channels: the masked code copy
+// (comments + strings -> spaces) AND the recorded string-literal table
+// ({ start, end, quote, content }) — e.g. the token-only styling gate reads
+// className/style string contents without ever matching inside comments.
+// Additive export (Story 2.1); maskedSource semantics unchanged.
+export function classifySource(absFile) {
+	return tokenize(fs.readFileSync(absFile, "utf8"));
+}
+
 // Masked-code copies of every top-level template-literal ${...} interpolation
 // body in a file. Template prose stays masked; only the code INSIDE ${...}
 // bodies is exposed (Story 1.4 network-ban: `` `${fetch(u)}` `` must not be

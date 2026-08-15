@@ -50,17 +50,29 @@ const EXPECTED_TYPE: Record<string, number> = {
 	"text-3xl": 30,
 };
 
-function assertExactRecord(actual: Record<string, string | number>, expected: Record<string, string | number>, setName: string) {
+function assertExactRecord(
+	actual: Record<string, string | number>,
+	expected: Record<string, string | number>,
+	setName: string,
+) {
 	const actualKeys = Object.keys(actual).sort();
 	const expectedKeys = Object.keys(expected).sort();
-	assert.deepEqual(actualKeys, expectedKeys, `${setName}: token KEY set must be exactly ${expectedKeys.length} tokens`);
+	assert.deepEqual(
+		actualKeys,
+		expectedKeys,
+		`${setName}: token KEY set must be exactly ${expectedKeys.length} tokens`,
+	);
 	for (const key of expectedKeys) {
 		const value = actual[key];
 		assert.ok(
 			typeof value === "string" || typeof value === "number",
 			`${setName}.${key} must be a plain value (string/number), not a wrapper object — export shape contract`,
 		);
-		assert.equal(value, expected[key], `${setName}.${key} must equal ${JSON.stringify(expected[key])}`);
+		assert.equal(
+			value,
+			expected[key],
+			`${setName}.${key} must equal ${JSON.stringify(expected[key])}`,
+		);
 	}
 	console.log(`[${setName}] tokens scanned: ${actualKeys.length} (all values asserted)`);
 }

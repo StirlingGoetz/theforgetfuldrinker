@@ -1,8 +1,7 @@
+import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-
-import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
 
 import { ActionBar } from "../index.ts";
 
@@ -20,14 +19,20 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 				]}
 			/>,
 		);
-		const share = StyleSheet.flatten(screen.getByTestId("action-bar-action-share").props.style) as Record<string, unknown>;
-		const edit = StyleSheet.flatten(screen.getByTestId("action-bar-action-edit").props.style) as Record<string, unknown>;
+		const share = StyleSheet.flatten(
+			screen.getByTestId("action-bar-action-share").props.style,
+		) as Record<string, unknown>;
+		const edit = StyleSheet.flatten(
+			screen.getByTestId("action-bar-action-edit").props.style,
+		) as Record<string, unknown>;
 		expect(share.flex).toBe(1);
 		expect(edit.flex).toBe(1);
 		expect(screen.getByText("Share")).toBeTruthy();
 		expect(screen.getByText("Edit")).toBeTruthy();
 		expect(screen.getByTestId("action-bar-action-share-icon")).toBeTruthy();
-		const labelStyle = StyleSheet.flatten(screen.getByTestId("action-bar-action-share-label").props.style) as Record<string, unknown>;
+		const labelStyle = StyleSheet.flatten(
+			screen.getByTestId("action-bar-action-share-label").props.style,
+		) as Record<string, unknown>;
 		expect(labelStyle.fontSize).toBe(typeScale["text-md"]);
 	});
 
@@ -41,7 +46,9 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 			/>,
 		);
 		for (const key of ["share", "edit"]) {
-			const flat = StyleSheet.flatten(screen.getByTestId(`action-bar-action-${key}`).props.style) as Record<string, unknown>;
+			const flat = StyleSheet.flatten(
+				screen.getByTestId(`action-bar-action-${key}`).props.style,
+			) as Record<string, unknown>;
 			expect(flat.backgroundColor).not.toBe(colors.accent);
 		}
 	});
@@ -70,7 +77,10 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 
 	test("chrome: hairline top separator + safe-area padding", () => {
 		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
-		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<string, unknown>;
+		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<
+			string,
+			unknown
+		>;
 		expect(root.borderTopWidth).toBe(StyleSheet.hairlineWidth);
 		expect(root.borderTopColor).toBe(colors.borderHairline);
 		expect(root.backgroundColor).toBe(colors.bgBase);

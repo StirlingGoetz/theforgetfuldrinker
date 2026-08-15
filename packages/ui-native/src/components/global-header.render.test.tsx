@@ -1,8 +1,7 @@
+import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-
-import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 
 import { GlobalHeader } from "../index.ts";
 
@@ -27,7 +26,12 @@ describe("GlobalHeader — mode matrix (DS components/navigation/global-header)"
 	});
 
 	test("1-action mode: ⚙ carries SR label verbatim 'Settings' (FR-18 contract string)", () => {
-		render(<GlobalHeader title="Your Record" action={{ icon: "⚙", accessibilityLabel: "Settings", onPress: () => {} }} />);
+		render(
+			<GlobalHeader
+				title="Your Record"
+				action={{ icon: "⚙", accessibilityLabel: "Settings", onPress: () => {} }}
+			/>,
+		);
 		const btn = screen.getByLabelText("Settings");
 		expect(btn).toBeTruthy();
 		const flat = StyleSheet.flatten(btn.props.style) as Record<string, unknown>;
@@ -36,7 +40,12 @@ describe("GlobalHeader — mode matrix (DS components/navigation/global-header)"
 	});
 
 	test("icon never replaces text semantics: action exposes its SR label through the a11y tree", () => {
-		render(<GlobalHeader title="Your Record" action={{ icon: "⚙", accessibilityLabel: "Settings", onPress: () => {} }} />);
+		render(
+			<GlobalHeader
+				title="Your Record"
+				action={{ icon: "⚙", accessibilityLabel: "Settings", onPress: () => {} }}
+			/>,
+		);
 		expect(screen.getByLabelText("Settings")).toBeTruthy();
 	});
 

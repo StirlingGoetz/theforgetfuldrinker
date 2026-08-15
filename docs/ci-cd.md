@@ -8,7 +8,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 
 | File | Trigger | Purpose |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), 1.1–1.3 hygiene gates, network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
+| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), render tests (`pnpm --filter mobile test:render` — jest-expo + RNTL chrome suites, Story 2.1), 1.1–1.3 + 2.1 hygiene gates (incl. `check-token-only-styling.sh`), network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
 | `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro placeholder smoke flow on Android emulator (real flow from day one; see tripwire below) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
@@ -150,7 +150,9 @@ Static, name-shaped detectors cannot see indirect network usage by design:
 - `.maestro/placeholder-smoke.yaml` is a REAL flow from day one: cold-open the
   app (package `com.forgetfuldrinker`, dev build — never Expo Go), assert the
   placeholder screen renders (single-sourced from `apps/mobile/app/index.tsx`;
-  CI asserts the flow text against the app source).
+  CI asserts the flow text against the app source). Story 2.1 retired the
+  interpolated `design tokens {tokensVersion}` line — the flow is back to a
+  single static `assertVisible` (comment in the flow file).
 - **Tripwire**: `scripts/gates/check-maestro-tripwire.sh` (PR-gated in ci.yml).
   Once any route directory appears under `apps/mobile/app/` (Story 2.4 seeds
   `(tabs)/`, `log/`, `entry/[id].tsx`, `settings` per epics.md), the tripwire

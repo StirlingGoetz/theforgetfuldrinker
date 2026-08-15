@@ -9,13 +9,24 @@ with Alex validation.
 ## Layout (AD-2 — no `apps/web`, no `convex/`, enforced by gate)
 
 ```text
-apps/mobile/           Expo SDK 57 + Expo Router app (the only app)
+apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind tailwind
+                       styling glue via global.css @theme (AD-8; mirrors design-tokens,
+                       sync-locked by apps/mobile/src/global-css-tokens.test.ts)
 packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize
 packages/validation    pure: zod boundary schemas (Epic 2+)
-packages/design-tokens 12 color · 9 spacing · 9 type, framework-neutral (Epic 2 S1)
-packages/ui-native     the 10 project-owned DS components (Epic 2+)
+packages/design-tokens 12 color · 9 spacing · 9 type + platformConstants, framework-neutral
+                       (Story 2.1 delivered; plain-Node tested; purity-scanned third package)
+packages/ui-native     the 10 project-owned DS components (chrome shipped 2.1:
+                       global-header · bottom-bar · drill-in-header · action-bar · section-label)
 packages/config-typescript  shared base tsconfigs (base.json, react-native.json)
 packages/test-utils    shared test helpers (earned on second use)
+
+Styling convention (Story 2.1, AD-8): Uniwind is the styling glue for app/screen styling
+(global.css @theme mapped 1:1 from design-tokens; tailwind's 0.25rem numeric utilities
+carry the 8px grid — p-4 = space-md). DS components' internal static styles use
+StyleSheet over token identifiers (resolved-value tests; the token-only styling gate
+only scans packages/ui-native). className arbitrary values with raw units/hex are
+banned repo-wide for shared components by that gate.
 ```
 
 ## Naming & package conventions
@@ -27,7 +38,12 @@ packages/test-utils    shared test helpers (earned on second use)
 - Uniform scripts (AC6): `lint` = `biome check .` · `typecheck` = `tsc --noEmit -p tsconfig.json` ·
   `test` = `node --test` (Node 24 type-stripping, default `*.test.ts` discovery) ·
   `build` = `tsc -p tsconfig.build.json` (emits `dist/**`, turbo-cached). `config-typescript`
-  ships config only — only `lint` applies.
+  ships config only — only `lint` applies. Story 2.1 adds one app-scoped extra script:
+  `mobile test:render` = `jest` (jest-expo + RNTL per spine Stack — node stays RN-free;
+  ui-native's `node --test` is the structural export-surface contract, behavior lives in
+  the render suite rooted at `../../packages/ui-native/src`). Build configs use
+  `rewriteRelativeImportExtensions: true` (TS 5.7+/7 — `.ts`-suffixed relative source
+  imports required by Node type-stripping now emit as `.js`).
 - Internal dependencies: `workspace:*` **only** (gate: `check-workspace-protocol.sh`).
   `config-typescript` must be declared as a `devDependency` of every package that extends it
   (pnpm strict layout does not link undeclared packages — tsconfig `extends` resolution depends on it).
@@ -66,7 +82,8 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-workspace-protocol.sh` | internal deps `workspace:*` only (exact); refs must resolve to existing workspace packages; no `file:`/`link:`/`portal:` specs | AC2 |
 | `check-circular-deps.sh` | workspace graph acyclic; names the cycle; duplicate package names rejected | AC3 |
 | `check-import-boundaries.sh` | public-entry imports only; no deep subpaths (incl. trailing slash); no relative escapes; no absolute-path imports; multi-line/zero-whitespace/template forms all detected; comments and string literals never false-match | AC4 |
-| `check-purity.sh` | `domain`/`validation` stay plain-Node testable — whole package scanned, not just `src/`. Allowed: intra-package relative imports, `node:` builtins (AA-4, ratified 2026-08-11), and npm packages declared in the package's OWN `package.json` `dependencies` (exact or subpath; narrowing ratified 2026-08-15 — decision record `docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md`). Banned: Expo/RN class categorically, undeclared npm (devDependencies don't count), cross-package, relative escapes, absolute paths | AC5 |
+| `check-purity.sh` | `domain`/`validation`/`design-tokens` stay plain-Node testable — whole package scanned, not just `src/`. Allowed: intra-package relative imports, `node:` builtins (AA-4, ratified 2026-08-11), and npm packages declared in the package's OWN `package.json` `dependencies` (exact or subpath; narrowing ratified 2026-08-15 — decision record `docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md`). Banned: Expo/RN class categorically, undeclared npm (devDependencies don't count), cross-package, relative escapes, absolute paths. (`design-tokens` added to the scanned set by Story 2.1 AC1) | AC5 / 2.1 AC1 |
+| `check-token-only-styling.sh` (2.1) | `packages/ui-native/src` non-test sources carry no raw color/length values: hex literals in any string, numeric literals on length properties (exact `0` = space-zero flush allowed), className arbitrary values with raw hex/units. Comments never fire (tokenizer-classified); platformConstants + annotated identifier-only token math are the sole sanctuaries; zero scanned files = violation naming the emptiness | 2.1 AC2 |
 | `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
 | `check-no-secrets.sh` (1.3) | no-secret sweep: repo corpus + git history + env + git-config channels; `CI=true` CI mode (repo+history+local config only — scope split documented in the script header) | 1.3 AC3 |
 | `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages (incl. inside template `${}` bodies) + network-capable imports (axios, node-fetch, undici, cross-fetch, got, ws; node:http/https/net/dgram/tls prefixed AND unprefixed) banned in app code (`apps/`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. **Recorded evasion surface:** alias/indirection (`globalThis.fetch`, `Reflect.construct`, bare `XMLHttpRequest()`), interpolation-composed imports, JSX text treated as code — owned by dependency policy + PR review, documented in the gate header and docs/ci-cd.md. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` (same banned list) covers the import half in the lint gap | 1.4 AC1/AC3 |
