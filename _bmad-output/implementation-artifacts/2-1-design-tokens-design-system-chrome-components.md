@@ -1,0 +1,164 @@
+---
+baseline_commit: 685a0ac
+---
+
+# Story 2.1: Design Tokens & Design-System Chrome Components
+
+Status: ready-for-dev
+
+## Story
+
+As a user,
+I want the app's design-token package delivered and the navigation chrome built from the design system on those token sets,
+so that every screen inherits calm, consistent, token-based chrome from the first route.
+
+## Acceptance Criteria
+
+1. **Given** the monorepo skeleton from Epic 1
+   **When** `packages/design-tokens` is authored
+   **Then** it implements the full UX-DR1 token sets — 12 color tokens (dark-first, warm near-black base + scarce amber), 9-token spacing scale (`space-md`=16px), 9-token type scale (`text-md`=16px) — framework-neutral, plain-Node testable, purity-gate clean (no app-code or network-capable imports), importable through its public entry point, with its tests passing in the monorepo pipeline
+
+2. **Given** the delivered tokens package and the DS hub component specs
+   **When** the chrome components are implemented in `packages/ui-native`
+   **Then** global-header, bottom-bar, drill-in-header, action-bar, and section-label exist, each implementing the mode matrix in its DS file, importing tokens only through the `packages/design-tokens` public entry point
+   **And** a planted raw color/spacing value (non-token, non-platform-constant) fails the token-only styling gate; optical adjustments appear only as annotated token math (`base ± correction`)
+
+3. **Given** the components exist
+   **When** they render on the dark baseline
+   **Then** all interactive pairs meet WCAG AA 4.5:1, tap targets measure ≥ 44×44pt / 48×48dp, and amber appears only on commitment-moment states (selected/active), never as decoration or large fills
+   **And** the bottom-bar ＋ action carries the SR label "Log a pour" and the global-header ⚙ carries the SR label "Settings" (FR-18 contract strings), asserted in the RNTL render tests
+   **And** `packages/ui-native` imports no app code and no network-capable modules (purity + Biome network ban green)
+
+**Out of scope:** screen/route wiring (2.4), Quiet Error component (2.2), field components — chip-group, bipolar slider, verdict-selector, text-field (first-used in E3/E4 with full mode matrices), cta-button (first-used with catalog empty states in E4). Localization/strings module lands in 2.2 — components are copy-free and take all labels/SR labels as props; the AC's verbatim SR strings are asserted by passing them in render tests.
+
+**Interleave contract (BMAD×TEA story sequence):** TEA ATDD red-phase scaffolds before DEV — token-set completeness/purity tests and RNTL render and mode-matrix tests for all five components exist and fail before the tokens and components are built.
+
+## Tasks / Subtasks
+
+- [ ] Task 1: Author ATDD red-phase scaffolds BEFORE any implementation (loop §3 steps 3–4; all ACs)
+  - [ ] design-tokens completeness + contrast tests red (tokens modules absent)
+  - [ ] RNTL render/mode-matrix tests for all five chrome components red (components absent)
+  - [ ] Token-only styling gate + planted-violation fixture harness red against a planted raw value
+- [ ] Task 2: Author `packages/design-tokens` — full UX-DR1 sets (AC: 1)
+  - [ ] `src/colors.ts` — 12 tokens, exact hex values from Dev Notes token table (verbatim, source-verbatim)
+  - [ ] `src/spacing.ts` — 9 tokens: `space-3xs`=2, `space-2xs`=4, `space-xs`=8, `space-sm`=12, `space-md`=16, `space-lg`=24, `space-xl`=32, `space-2xl`=48, `space-3xl`=64
+  - [ ] `src/type.ts` — 9 tokens: `text-3xs`=10, `text-2xs`=11, `text-xs`=12, `text-sm`=14, `text-md`=16, `text-lg`=18, `text-xl`=20, `text-2xl`=24, `text-3xl`=30
+  - [ ] `src/platform-constants.ts` — the ONLY home of raw dp/pt constants (UX-DR3): `tapTarget.minPt`=44, `tapTarget.minDp`=48, `chromeHeightDp`=56, `breakpoint.compactDp`=360, `breakpoint.expandedDp`=480
+  - [ ] `src/index.ts` — public entry re-exporting all four modules; remove the placeholder (`tokensVersion`) and update its consumers (apps/mobile placeholder route, ui-native placeholder fn + both placeholder tests) so the repo stays end-to-end green
+  - [ ] Completeness test (node --test): exactly 12 colors with the exact hex values, exactly 9 spacing + 9 type tokens with exact values, baselines `space-md`=16 / `text-md`=16 asserted; non-vacuous counters printed
+  - [ ] Contrast matrix test (pure, node --test): compute WCAG relative-luminance ratios from token hex; assert interactive pairs ≥ 4.5:1 — text-primary/base, text-muted/base, accent/base, on-accent/accent, error/base; assert text-disabled/base < 4.5 by design (AA-exempt, non-interactive signal only — assertion documents the exemption, per token table)
+  - [ ] Extend `check-purity` scanned-package list `["domain","validation"]` to include `"design-tokens"`; update gate header + `docs/monorepo.md` gate table; keep fixture harness green (additive coverage only — zero deps keep the package trivially pure)
+- [ ] Task 3: Uniwind adoption + validation (AD-8 maturity controls) (AC: 2, 3)
+  - [ ] Install `uniwind@1.10.1` + peer `tailwindcss` (4.x exact pin verified cooling-clean at install time) per Dev Notes pins
+  - [ ] Validate against Expo SDK 57, pnpm-monorepo Metro discovery (`metro.config.js` watchFolders), safe-area insets (bottom-bar/action-bar requirement), and `expo export` release-build compile proof for both platforms
+  - [ ] If validation materially fails: HALT this task, write a decision record under `docs/decisions/`, escalate to Stirling — do NOT silently substitute StyleSheet (AD-8 names Uniwind the styling glue; un-adopting it is a founder-level call)
+- [ ] Task 4: jest-expo + RNTL render-test harness (AC: 3)
+  - [ ] apps/mobile devDependencies exact pins per Dev Notes registry research: `jest-expo@57.0.4` + dated `minimumReleaseAgeExclude` entry (published 2026-08-10 → inside 7-day cooling; remove after 2026-08-17T15:52Z), `jest@29.7.0`, `@testing-library/react-native@13.3.3`, `react-test-renderer@19.2.3`, `@types/react-test-renderer@19.1.0`, `babel-jest@29.7.0`
+  - [ ] `apps/mobile/jest.config.js` — preset `jest-expo`; roots include `../../packages/ui-native/src`; testMatch `*.render.test.tsx`; transformIgnorePatterns tuned for RN/Expo
+  - [ ] New script `test:render` in apps/mobile only (`test` stays `node --test` — uniform-scripts convention untouched); `turbo.json` gains `test:render` task; `ci.yml` gains a render-test step
+  - [ ] RNTL render tests pass for all five components
+- [ ] Task 5: Author the five chrome components in `packages/ui-native` (AC: 2, 3)
+  - [ ] `src/components/global-header.tsx` — mode matrix per Dev Notes (title text-lg semibold; 0–1 trailing icon action; 56dp; hairline)
+  - [ ] `src/components/bottom-bar.tsx` — Catalog · ＋Log · Palate; icon+label always both; active = icon+label+indicator (never color alone); center ＋ prominent by size/placement, NOT amber-filled ("never large fills"); safe-area inset; hairline; SR labels via props
+  - [ ] `src/components/drill-in-header.tsx` — exactly one leading exit action (← back or ✕ cancel), ≥44×44 target, space-md inset, SR label always; optional quiet title text-lg semibold; 56dp; hairline; never trailing actions
+  - [ ] `src/components/action-bar.tsx` — 1–3 actions, equal-width, text-md, icon+label, calm (not primary-filled); single-action = full-width never-disabled; 56dp + safe-area; hairline top
+  - [ ] `src/components/section-label.tsx` — text-xs caps, tracking wide, weight 600, heading a11y role, space-md below per DS file
+  - [ ] Manifest: `peerDependencies` react + react-native (host-provided), `dependencies` stays `@forgetfuldrinker/design-tokens: workspace:*` only; devDeps react/react-native at repo pins for local typecheck/build
+  - [ ] `src/index.ts` public entry exports all five; ui-native imports tokens ONLY via `@forgetfuldrinker/design-tokens` public entry
+- [ ] Task 6: Token-only styling gate (AC: 2)
+  - [ ] `scripts/gates/check-token-only-styling.sh` + `lib/check-token-only-styling.mjs` — scan `packages/ui-native/src` non-test sources; violations: hex color literals (`#rgb`/`#rrggbb`/alpha forms), raw numeric length literals in style contexts (StyleSheet.create values, style props, className arbitrary values like `bg-[#E8A33D]` / `p-[13px]`); allowlist: the platform-constants module itself, annotated token math (`base ± correction` over token identifiers), platform constants imported from design-tokens
+  - [ ] Gate invariants per monorepo.md: optional `[target-root]`, `VIOLATION:` lines naming file+value, non-zero exit, non-vacuous (fail on zero files scanned, counters printed)
+  - [ ] `scripts/tests/test-token-only-styling.sh` + planted fixtures under `scripts/tests/fixtures/` — planted raw value fails; clean tree passes; follows existing gate-harness conventions (idempotence, naming)
+  - [ ] Wire into `scripts/check-all.sh` and `.github/workflows/ci.yml` hygiene steps
+- [ ] Task 7: Repo-end-to-end + docs (AC: 1, 2, 3)
+  - [ ] `apps/mobile/app/index.tsx` placeholder consumes a real token (e.g. base background color) through the design-tokens public entry; placeholder screen still renders; `expo export` both platforms still compiles (headless cold-start proxy per monorepo.md)
+  - [ ] `pnpm install` regenerates `pnpm-lock.yaml`; `test-frozen-lockfile` + `test-supply-chain-ratchet` green; audit new transitives for OSV + publish age (do NOT prune the 2026-08-15 esbuild/browserslist exclusion batch — that prune is scheduled after 23:59Z under retro action #6, out of story scope)
+  - [ ] `docs/monorepo.md` — design-tokens/ui-native rows updated (real contents), new gate row, `test:render` convention note; `docs/ci-cd.md` — render-test step recorded
+  - [ ] `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace
+
+## Dev Notes
+
+### Spine rows touched (cite-for-review checklist)
+
+AD-2 (monorepo shape — no new packages; existing six only) · AD-8 (design system as project-owned components + tokens; Uniwind styling glue with maturity controls; dark-first; platform constants; extraction rules) · AD-10 (constitution dependency policy — every new dep recorded with role; zero telemetry stays true) · Stack (jest-expo + React Native Testing Library per SDK 57; Uniwind OSS pinned exact; Biome single root) · Consistency Conventions (Styling: token names only, raw values only as platform constants, optical adjustments as annotated token math; Components: DS hub first, extract on second use; Monorepo hygiene) · NFR-7 (dark baseline, token-based values only) · NFR-12 groundwork (44×44pt/48×48dp, WCAG AA 4.5:1 interactive pairs).
+
+### Token table — source-verbatim (DS hub, ADOPTED 2026-08-02)
+
+| Token | Value | Role | Contrast |
+|---|---|---|---|
+| `colorBgBase` (`color-bg-base`) | #14100D | Page background — warm near-black | — |
+| `colorBgSurface` (`color-bg-surface`) | #1E1813 | Fields, sheets | — |
+| `colorBgRaised` (`color-bg-raised`) | #26201A | Picker sheet, dialogs | — |
+| `colorBorderHairline` (`color-border-hairline`) | #2E2620 | Pinned-chrome separators, field borders | — |
+| `colorTextPrimary` (`color-text-primary`) | #F2EAE0 | Warm off-white | ~14:1 on base ✔ AA |
+| `colorTextMuted` (`color-text-muted`) | #A89884 | Placeholders, hints (never sole carrier of meaning) | ~7:1 on base ✔ AA |
+| `colorTextDisabled` (`color-text-disabled`) | #6B5F53 | Disabled labels (non-interactive signal only; AA-exempt) | ~3.2:1 — monitor on real devices; fallback #7D6F61 |
+| `colorAccent` (`color-accent`) | #E8A33D | Amber — selected/active commitment states ONLY | ~8:1 on base ✔ AA |
+| `colorAccentPress` (`color-accent-press`) | #C9852A | Pressed state on amber affordances | — |
+| `colorOnAccent` (`color-on-accent`) | #1A1208 | Text/glyphs on amber | ~8:1 ✔ AA |
+| `colorTrackDim` (`color-track-dim`) | #3A302A | Unset slider tracks, unselected chip borders | — |
+| `colorError` (`color-error`) | #D97B6C | Quiet red — error notices, never sole signal | ~4.6:1 on base ✔ AA |
+
+TS export identifiers are the implementer's choice within repo style (camelCase keys mirroring the semantic names above); the semantic names are contract (UX-DR1). Usage rules are contract: amber scarce (commitment moments only, never decoration/large fills); color never sole signal; dark is the baseline (no light-mode tokens); `color-text-disabled` monitor entry preserved as a comment next to the token.
+
+### Component mode matrices (distilled from the five DS files — the sources win conflicts)
+
+- **global-header** (`design-artifacts/D-Design-System/components/navigation/global-header.md`): pinned top, 56dp, hairline separator (space-zero chrome pattern); title left, text-lg semibold; 0–1 trailing icon action (2.1 usage: ⚙ → settings, SR label "Settings"); home-level pages only.
+- **bottom-bar** (`components/navigation/bottom-bar.md`): pinned bottom + safe-area inset, hairline; three tabs Catalog / ＋Log / Palate, icon+label always both; active tab = icon + label + indicator (never color alone); center ＋ visually prominent (→ log flow); home-level only (visibility itself is a 2.4 routing concern — the component renders when mounted).
+- **drill-in-header** (`components/navigation/drill-in-header.md`): pinned top, 56dp, hairline; exactly one leading exit (← back OR ✕ cancel), ≥44×44, space-md inset, SR label always; optional title text-lg semibold; never more than the exit action.
+- **action-bar** (`components/interactive/action-bar.md`): pinned bottom, 56dp + safe-area, hairline top; 1–3 actions, equal-width, text-md, icon+label, calm styling (NOT primary-filled); single action = full-width, never disabled.
+- **section-label** (`components/content/section-label.md`): 1–3 words ALL CAPS copy (caller-supplied), text-xs, caps, tracking wide, weight 600, space-md below, exposed as heading to assistive tech, no punctuation styling.
+
+### Registry-verified pins (verified against npm 2026-08-15; cooling = 7-day minimumReleaseAge)
+
+| Package | Pin | Published | Cooling |
+|---|---|---|---|
+| `uniwind` | 1.10.1 (exact) | 2026-08-03 | ✔ policy-clean |
+| `tailwindcss` | 4.x exact at install (verify ≥7d old before pinning; uniwind's own deps pin @tailwindcss/node+oxide 4.3.2) | check at install | add dated exclusion only if fresh |
+| `jest-expo` | 57.0.4 (exact — SDK-57 line) | 2026-08-10 | inside cooling → dated `minimumReleaseAgeExclude` entry, remove after 2026-08-17T15:52Z |
+| `jest` | 29.7.0 (exact) | old | ✔ |
+| `babel-jest` | 29.7.0 (exact) | old | ✔ |
+| `@testing-library/react-native` | 13.3.3 (exact) | 2025-08-26 | ✔ (14.x rejected: new `test-renderer@^1.0.0` peer unvalidated; expo-router peer range `>=13.2.0` satisfied) |
+| `react-test-renderer` | 19.2.3 (exact — matches repo react pin AND jest-expo's bundled dep) | old | ✔ |
+| `@types/react-test-renderer` | 19.1.0 (already in lockfile transitively) | old | ✔ |
+
+Install-time audits required: every new transitive's OSV status (scheduled-security green) and publish age (ratchet test green); `allowBuilds` additions ONLY if a new package actually declares install scripts (uniwind's @tailwindcss/oxide + lightningcss ship prebuilt binaries — expected none; if install output shows a build script, add the narrowest allowBuilds entry and record it). All additions are devDependencies of `apps/mobile` (jest/RNTL/babel-jest) or app-toolchain styling (uniwind + tailwindcss, AD-8 glue) — constitution check: OSS, no telemetry, AD-10 satisfied.
+
+### Architecture compliance
+
+- Public-entry-point imports only (`check-import-boundaries.sh`); no deep cross-package imports; workspace graph stays acyclic: `mobile → ui-native → design-tokens` (and `mobile → design-tokens` today).
+- `packages/ui-native/src/index.ts` remains the only public surface; the placeholder `uiKitVersion` fn + its test are replaced by real exports/tests.
+- design-tokens ships zero runtime dependencies (purity trivially clean; framework-neutral; plain `node --test`).
+- tsconfig: `ui-native` extends `@forgetfuldrinker/config-typescript/react-native.json` already (RN-component packages use that base, per monorepo.md) — devDeps react + `@types/react` at repo pins (`react@19.2.3`, `@types/react@19.2.18`).
+- jest in `apps/mobile` only; ESLint remnants forbidden (biome-only stack) — jest config is plain JS, linted by Biome.
+- Biome `noRestrictedImports` realm covers `packages/*/src/**` for the network-ban import half — ui-native component sources stay green by construction (no network-capable imports ever).
+- Guard: `prefer-const`, tab indent, root Biome format — run `pnpm lint` before any gate run expects clean format.
+
+### Testing standards (repo canon)
+
+- Node-side tests: `node --test` with TS type-stripping (Node 24), `*.test.ts` colocated, explicit `node:assert/strict`; non-vacuous (counters printed; empty corpus = RED naming the emptiness) — no-false-green canon, loop manual §3.
+- Render tests: jest-expo + RNTL under `apps/mobile`, mocha-free explicit imports from `@jest/globals`; assert behavior (labels, roles, states), not snapshots.
+- Gates: bash wrapper + `.mjs` lib under `scripts/gates/`, fixture-driven harness under `scripts/tests/` with planted-violation fixtures in `scripts/tests/fixtures/`; every gate: optional `[target-root]`, `VIOLATION:` per offender naming file+value, non-zero exit, non-vacuous.
+- ATDD order is contractual (loop §3 step 4): red scaffolds land and are proven failing BEFORE implementation.
+
+### Worktree & loop bookkeeping
+
+- Work on worktree `.worktrees/agent-E2-S1` (created with `git worktree add`, branch `agent/E2-S1` off `main`); zero cross-story edits; per-story PR at close (loop §3 integration), merged under the §2 delegation after CI green.
+- Register any parallel probe per loop-manual §3 probe-hygiene convention before it fires.
+- Epic-2 kickoff note: Epic-1 retro action #6 (supply-chain dated-gates clock) remains open as a perpetual ticker — today's installment (2026-08-07 batch) closed on schedule 2026-08-15; the 2026-08-15 esbuild/browserslist batch prunes after 23:59Z tonight, the image-size allowlist halves REMOVE 2026-09-12, LICENSE decision at go-public. None block this story; all seven other retro items are done and this story honors their codified outcomes (record-shape self-check at close; no-false-green canon; probe hygiene; zod-purity DR; actions-minutes DR; legacy-clutter annotations).
+
+## Change Log
+
+| Date | Version | Description | Author |
+|---|---|---|---|
+| 2026-08-15 | 0.1 | Story created (loop step 2) from epics.md §Story 2.1 + DS hub + spine; registry-verified pins embedded | Kilo (create-story) |
+
+## Dev Agent Record
+
+### Agent Model Used
+
+### Debug Log References
+
+### Completion Notes List
+
+### File List
