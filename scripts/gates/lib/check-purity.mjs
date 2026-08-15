@@ -77,4 +77,4 @@ for (const pkgName of ["domain", "validation", "design-tokens"]) {
 	}
 }
 
-r.finish("domain/validation purity: node: + declared deps only, Expo/RN banned, no escapes");
+r.finish("domain/validation/design-tokens purity: node: + declared deps only, Expo/RN banned, no escapes");

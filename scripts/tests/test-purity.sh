@@ -8,7 +8,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 GATE="$REPO_ROOT/scripts/gates/check-purity.sh"
 FIX="$REPO_ROOT/scripts/tests/fixtures"
 
-expect_pass       "$GATE" "$REPO_ROOT"              "repo: domain/validation purity"
+expect_pass       "$GATE" "$REPO_ROOT"              "repo: domain/validation/design-tokens purity"
 expect_pass       "$GATE" "$FIX/purity-clean"       "fixture: intra-package relative imports green"
 expect_fail_named "$GATE" "$FIX/purity-bad"         "zod"                            "fixture: npm import in domain named"
 expect_fail_named "$GATE" "$FIX/purity-bad"         "@forgetfuldrinker/design-tokens" "fixture: cross-package import in domain named"
