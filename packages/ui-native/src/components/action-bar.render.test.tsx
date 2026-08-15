@@ -1,0 +1,79 @@
+import { describe, expect, test } from "@jest/globals";
+import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+
+import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
+
+import { ActionBar } from "../index.ts";
+
+// Mode matrix: design-artifacts/D-Design-System/components/interactive/action-bar.md
+// pinned bottom 56dp + safe-area · 1–3 actions equal-width icon+label · calm styling
+// (NOT primary-filled) · single action full-width never disabled · hairline top.
+
+describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () => {
+	test("2 actions: equal-width, icon + label both visible (labels never replaced by icons)", () => {
+		render(
+			<ActionBar
+				actions={[
+					{ key: "share", label: "Share", icon: "↑", onPress: () => {} },
+					{ key: "edit", label: "Edit", icon: "✎", onPress: () => {} },
+				]}
+			/>,
+		);
+		const share = StyleSheet.flatten(screen.getByTestId("action-bar-action-share").props.style) as Record<string, unknown>;
+		const edit = StyleSheet.flatten(screen.getByTestId("action-bar-action-edit").props.style) as Record<string, unknown>;
+		expect(share.flex).toBe(1);
+		expect(edit.flex).toBe(1);
+		expect(screen.getByText("Share")).toBeTruthy();
+		expect(screen.getByText("Edit")).toBeTruthy();
+		expect(screen.getByTestId("action-bar-action-share-icon")).toBeTruthy();
+		const labelStyle = StyleSheet.flatten(screen.getByTestId("action-bar-action-share-label").props.style) as Record<string, unknown>;
+		expect(labelStyle.fontSize).toBe(typeScale["text-md"]);
+	});
+
+	test("actions are CALM — never primary/amber filled (the page content is the hero)", () => {
+		render(
+			<ActionBar
+				actions={[
+					{ key: "share", label: "Share", icon: "↑", onPress: () => {} },
+					{ key: "edit", label: "Edit", icon: "✎", onPress: () => {} },
+				]}
+			/>,
+		);
+		for (const key of ["share", "edit"]) {
+			const flat = StyleSheet.flatten(screen.getByTestId(`action-bar-action-${key}`).props.style) as Record<string, unknown>;
+			expect(flat.backgroundColor).not.toBe(colors.accent);
+		}
+	});
+
+	test("1 action: full-width and NEVER disabled (save-with-no-changes is a harmless no-op)", () => {
+		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
+		const save = screen.getByTestId("action-bar-action-save");
+		expect(save.props.accessibilityState?.disabled ?? false).toBe(false);
+		const flat = StyleSheet.flatten(save.props.style) as Record<string, unknown>;
+		expect(flat.alignSelf).toBe("stretch");
+	});
+
+	test("3 actions render; 0 actions throws (capacity 1–3 by contract)", () => {
+		render(
+			<ActionBar
+				actions={[
+					{ key: "a", label: "A", onPress: () => {} },
+					{ key: "b", label: "B", onPress: () => {} },
+					{ key: "c", label: "C", onPress: () => {} },
+				]}
+			/>,
+		);
+		expect(screen.getByTestId("action-bar-action-c")).toBeTruthy();
+		expect(() => render(<ActionBar actions={[]} />)).toThrow();
+	});
+
+	test("chrome: hairline top separator + safe-area padding", () => {
+		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
+		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<string, unknown>;
+		expect(root.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+		expect(root.borderTopColor).toBe(colors.borderHairline);
+		expect(root.backgroundColor).toBe(colors.bgBase);
+		expect(typeof root.paddingBottom).toBe("number");
+	});
+});
