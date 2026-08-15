@@ -2,6 +2,7 @@ import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ActionBar } from "../index.ts";
 
@@ -76,7 +77,11 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 	});
 
 	test("4 actions throws (overflow menus are out of v1 — the throw names the capacity)", () => {
-		const overflow = Array.from({ length: 4 }, (_, i) => ({ key: `a${i}`, label: `A${i}`, onPress: () => {} }));
+		const overflow = Array.from({ length: 4 }, (_, i) => ({
+			key: `a${i}`,
+			label: `A${i}`,
+			onPress: () => {},
+		}));
 		expect(() => render(<ActionBar actions={overflow} />)).toThrow(/1–3 actions/);
 	});
 
@@ -90,5 +95,22 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 		expect(root.borderTopColor).toBe(colors.borderHairline);
 		expect(root.backgroundColor).toBe(colors.bgBase);
 		expect(typeof root.paddingBottom).toBe("number");
+	});
+
+	test("safe-area insets actually flow to the bottom padding (positive proof, not just typeof)", () => {
+		const metrics = {
+			insets: { top: 0, left: 0, right: 0, bottom: 24 },
+			frame: { x: 0, y: 0, width: 390, height: 844 },
+		};
+		render(
+			<SafeAreaProvider initialMetrics={metrics}>
+				<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />
+			</SafeAreaProvider>,
+		);
+		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(root.paddingBottom).toBe(24);
 	});
 });
