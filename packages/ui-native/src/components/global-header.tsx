@@ -1,6 +1,8 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { requireNonEmpty } from "../invariant.ts";
+
 // Mode matrix: design-artifacts/D-Design-System/components/navigation/global-header.md
 // Pinned top chrome for home-level pages: quiet title, at most one trailing action.
 
@@ -21,6 +23,8 @@ const tapTargetMin = Platform.select({
 });
 
 export function GlobalHeader({ title, action }: GlobalHeaderProps) {
+	requireNonEmpty(title, "GlobalHeader title");
+	if (action) requireNonEmpty(action.accessibilityLabel, "GlobalHeader action accessibilityLabel");
 	return (
 		<View testID="global-header" style={styles.root}>
 			<Text testID="global-header-title" style={styles.title}>

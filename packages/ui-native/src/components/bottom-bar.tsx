@@ -2,10 +2,14 @@ import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { requireNonEmpty } from "../invariant.ts";
+
 // Mode matrix: design-artifacts/D-Design-System/components/navigation/bottom-bar.md
 // Pinned bottom chrome for home-level pages: Catalog · ＋Log · Palate. Icons never
 // replace text; active tab = icon + label + indicator (never color alone); the
 // center ＋ is visually prominent (size/weight) — never amber-filled (large fills).
+// "Active-tab tap" (tap-to-top): the component reports reselection through the
+// second onTabPress argument; the PAGE owns scrolling (wired by Story 2.4).
 
 export type BottomBarTab = "catalog" | "palate";
 
@@ -13,7 +17,7 @@ export interface BottomBarProps {
 	activeTab: BottomBarTab;
 	labels: { catalog: string; log: string; palate: string };
 	logAccessibilityLabel: string;
-	onTabPress: (tab: BottomBarTab) => void;
+	onTabPress: (tab: BottomBarTab, wasActive: boolean) => void;
 	onLogPress: () => void;
 }
 
@@ -38,7 +42,7 @@ function Tab({
 	return (
 		<Pressable
 			testID={`global-tab-${tab}`}
-			accessibilityRole="button"
+			accessibilityRole="tab"
 			accessibilityLabel={label}
 			accessibilityState={{ selected: active }}
 			onPress={onPress}
@@ -68,6 +72,10 @@ export function BottomBar({
 	onTabPress,
 	onLogPress,
 }: BottomBarProps) {
+	requireNonEmpty(labels.catalog, "BottomBar labels.catalog");
+	requireNonEmpty(labels.log, "BottomBar labels.log");
+	requireNonEmpty(labels.palate, "BottomBar labels.palate");
+	requireNonEmpty(logAccessibilityLabel, "BottomBar logAccessibilityLabel");
 	const insets = useSafeAreaInsets();
 	return (
 		<View testID="global-bottom-bar" style={[styles.root, { paddingBottom: insets.bottom }]}>
@@ -76,7 +84,7 @@ export function BottomBar({
 				label={labels.catalog}
 				icon="▤"
 				active={activeTab === "catalog"}
-				onPress={() => onTabPress("catalog")}
+				onPress={() => onTabPress("catalog", activeTab === "catalog")}
 			/>
 			<Pressable
 				testID="global-log-button"
@@ -95,7 +103,7 @@ export function BottomBar({
 				label={labels.palate}
 				icon="◍"
 				active={activeTab === "palate"}
-				onPress={() => onTabPress("palate")}
+				onPress={() => onTabPress("palate", activeTab === "palate")}
 			/>
 		</View>
 	);

@@ -24,4 +24,19 @@ describe("SectionLabel — mode matrix (DS components/content/section-label)", (
 		render(<SectionLabel label="EXPORT / RESTORE" />);
 		expect(screen.getByRole("header")).toHaveTextContent("EXPORT / RESTORE");
 	});
+
+	test("space-md below to its controls (DS spacing rule — BH-2)", () => {
+		render(<SectionLabel label="AUTOMATIC BACKUP" />);
+		const flat = StyleSheet.flatten(screen.getByTestId("section-label").props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(flat.marginBottom).toBe(16);
+	});
+
+	test("testID prop honored (component is multi-instance per DS birth — BH-8)", () => {
+		render(<SectionLabel label="EXPORT / RESTORE" testID="section-label-export" />);
+		expect(screen.getByTestId("section-label-export")).toBeTruthy();
+		expect(screen.queryByTestId("section-label")).toBeNull();
+	});
 });

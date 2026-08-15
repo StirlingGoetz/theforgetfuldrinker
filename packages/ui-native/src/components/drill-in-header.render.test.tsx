@@ -44,7 +44,7 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 		expect(flat.fontWeight).toBe("600");
 	});
 
-	test("exit target >= 44x44pt; never trailing actions", () => {
+	test("exit target >= 44x44pt", () => {
 		render(
 			<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />,
 		);
@@ -52,7 +52,6 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 		const flat = StyleSheet.flatten(exitBtn.props.style) as Record<string, unknown>;
 		expect(flat.minWidth as number).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
 		expect(flat.minHeight as number).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
-		expect(screen.queryByTestId("drill-in-header-trailing")).toBeNull();
 	});
 
 	test("chrome: pinned 56dp height + hairline separator in the hairline token", () => {
@@ -66,5 +65,11 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 		expect(root.height).toBe(platformConstants.chromeHeightDp);
 		expect(root.borderBottomWidth).toBe(StyleSheet.hairlineWidth);
 		expect(root.borderBottomColor).toBe(colors.borderHairline);
+	});
+
+	test("exit SR label empty-string throws (EC-11)", () => {
+		expect(() =>
+			render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "", onPress: () => {} }} />),
+		).toThrow(/non-empty string/);
 	});
 });

@@ -1,4 +1,4 @@
-import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
+import { colors } from "@forgetfuldrinker/design-tokens";
 import { StatusBar } from "expo-status-bar";
 import { Text, View } from "react-native";
 
@@ -12,7 +12,7 @@ export default function PlaceholderScreen() {
 		<View className="flex-1 items-center justify-center bg-bg-base">
 			{/* biome-ignore format: single-line text node required — the Maestro single-source
 				extractor (scripts/tests/test-ci-structure.sh) reads JSX text nodes line-wise. */}
-			<Text className="text-base" style={{ color: colors.textPrimary, fontSize: typeScale["text-md"] }}>The Forgetful Drinker — placeholder</Text>
+			<Text className="text-base" style={{ color: colors.textPrimary }}>The Forgetful Drinker — placeholder</Text>
 			<StatusBar style="light" />
 		</View>
 	);

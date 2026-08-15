@@ -46,8 +46,10 @@ for (const pkgName of ["domain", "validation", "design-tokens"]) {
 	}
 	const declared = declaredDeps(pkgRoot);
 	let filesScanned = 0;
+	let srcFilesScanned = 0;
 	for (const file of walkSources(pkgRoot)) {
 		filesScanned += 1;
+		if (file.startsWith(srcDir + path.sep) || file === srcDir) srcFilesScanned += 1;
 		const rel = path.relative(root, file);
 		for (const spec of collectSpecifiers(file)) {
 			if (spec.startsWith("node:")) continue; // plain-Node builtins: allowed
@@ -72,9 +74,17 @@ for (const pkgName of ["domain", "validation", "design-tokens"]) {
 				r.add(rel, `forbidden import "${spec}" — relative import escapes packages/${pkgName}`);
 		}
 	}
-	if (filesScanned === 0) {
-		r.add(`packages/${pkgName}`, "no source files found in package — gate would pass vacuously");
+	// Vacuity is judged on the package's own src tree (EC-12): a package whose
+	// src/ exists but carries no sources is unacceptable even if auxiliary files
+	// (configs) elsewhere keep the whole-package count non-zero.
+	if (srcFilesScanned === 0) {
+		r.add(
+			`packages/${pkgName}/src`,
+			`no source files found in packages/${pkgName}/src — gate would pass vacuously (${filesScanned} non-src files do not count)`,
+		);
 	}
 }
 
-r.finish("domain/validation/design-tokens purity: node: + declared deps only, Expo/RN banned, no escapes");
+r.finish(
+	"domain/validation/design-tokens purity: node: + declared deps only, Expo/RN banned, no escapes",
+);

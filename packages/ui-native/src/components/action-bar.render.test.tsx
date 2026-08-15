@@ -62,13 +62,13 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 		expect(flat.alignSelf).toBe("stretch");
 	});
 
-	test("3 actions render; 0 actions throws (capacity 1–3 by contract)", () => {
+	test("3 actions (icons required per DS icon+label rule) render; 0 actions throws (capacity 1–3 by contract)", () => {
 		render(
 			<ActionBar
 				actions={[
-					{ key: "a", label: "A", onPress: () => {} },
-					{ key: "b", label: "B", onPress: () => {} },
-					{ key: "c", label: "C", onPress: () => {} },
+					{ key: "a", label: "A", icon: "•", onPress: () => {} },
+					{ key: "b", label: "B", icon: "•", onPress: () => {} },
+					{ key: "c", label: "C", icon: "•", onPress: () => {} },
 				]}
 			/>,
 		);
@@ -85,6 +85,25 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 		expect(() => render(<ActionBar actions={overflow} />)).toThrow(/1–3 actions/);
 	});
 
+	test("multi-action WITHOUT an icon throws and names the action (DS icon + label)", () => {
+		expect(() =>
+			render(
+				<ActionBar
+					actions={[
+						{ key: "plain", label: "Plain", onPress: () => {} },
+						{ key: "edit", label: "Edit", icon: "✎", onPress: () => {} },
+					]}
+				/>,
+			),
+		).toThrow(/multi-action "plain" requires an icon/);
+	});
+
+	test("empty/whitespace label throws (EC-11 — accessible name can never be empty)", () => {
+		expect(() =>
+			render(<ActionBar actions={[{ key: "x", label: "   ", onPress: () => {} }]} />),
+		).toThrow(/non-empty string/);
+	});
+
 	test("chrome: hairline top separator + safe-area padding", () => {
 		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
 		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<
@@ -95,6 +114,15 @@ describe("ActionBar — mode matrix (DS components/interactive/action-bar)", () 
 		expect(root.borderTopColor).toBe(colors.borderHairline);
 		expect(root.backgroundColor).toBe(colors.bgBase);
 		expect(typeof root.paddingBottom).toBe("number");
+	});
+
+	test("chrome: pinned height IS the DS-mandated 56dp (BH-1 — like both header specs)", () => {
+		render(<ActionBar actions={[{ key: "save", label: "Save", onPress: () => {} }]} />);
+		const root = StyleSheet.flatten(screen.getByTestId("action-bar").props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(root.height).toBe(56);
 	});
 
 	test("safe-area insets actually flow to the bottom padding (positive proof, not just typeof)", () => {
