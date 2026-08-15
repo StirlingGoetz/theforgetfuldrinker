@@ -18,21 +18,26 @@ const CONTRACT_EXPORTS = [
 	"SectionLabel",
 ];
 
-test("public entry exports exactly the five DS chrome components (contract, loop 2.1)", () => {
-	let found = 0;
+test("public entry exports EXACTLY the five DS chrome components (contract, loop 2.1; BH-9)", () => {
+	// Parse-and-count, not substring presence: a sixth export must fail this test.
+	const exportMatches = [...indexSrc.matchAll(/export \{ ([A-Za-z]+) \} from "\.\/components\//g)].map((m) => m[1]);
+	assert.deepEqual(
+		exportMatches.sort(),
+		[...CONTRACT_EXPORTS].sort(),
+		`public entry must export exactly the 5 contract components (got ${JSON.stringify(exportMatches)})`,
+	);
+	let checked = 0;
 	for (const name of CONTRACT_EXPORTS) {
-		const needle = `export { ${name} }`;
-		assert.ok(indexSrc.includes(needle), `index.ts must contain named export "${needle}"`);
 		const componentFile = path.join(
 			here,
 			"components",
 			`${name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}.tsx`,
 		);
 		assert.ok(existsSync(componentFile), `component file ${componentFile} must exist`);
-		found += 1;
+		checked += 1;
 	}
-	assert.equal(found, 5, "expected exactly 5 contract exports verified");
-	console.log(`[ui-native] contract exports verified: ${found}/5`);
+	assert.equal(checked, 5, "expected exactly 5 contract component files verified");
+	console.log(`[ui-native] contract exports verified exact: ${checked}/5`);
 });
 
 test("public entry carries NO placeholder marker (Story 1.2 placeholder fully retired)", () => {
