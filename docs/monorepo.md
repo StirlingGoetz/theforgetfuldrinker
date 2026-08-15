@@ -123,7 +123,12 @@ Proven: repeat runs hit `FULL TURBO`.
 Formatter (tab indent) + linter (`preset: recommended`) + import organization; covers the
 whole workspace via per-package `lint` tasks through the root config. Excludes vendored
 trees (`_bmad*`, `design-artifacts`, `deliverables`, `_deck_build`), build outputs, and
-planted fixture trees (`scripts/tests/fixtures/**`).
+planted fixture trees (`scripts/tests/fixtures/**`). Story 2.1: `*.css` is excluded —
+Tailwind v4 at-rules (`@theme`/`@source`/`@import 'tailwindcss'`) are outside Biome's
+CSS grammar; `apps/mobile/global.css` is guarded instead by the design-tokens sync test
+(`apps/mobile/src/global-css-tokens.test.ts`). Watch out: `biome.json` accepts NO `//`
+comments — Biome silently ascends to the next config upward on parse failure (this
+tripped a worktree-located run mid-story; keep comments out).
 
 ## TypeScript (7.0.2 native)
 

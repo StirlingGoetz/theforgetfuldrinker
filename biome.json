@@ -19,9 +19,6 @@
 			"!**/_deck_build",
 			"!**/android",
 			"!**/ios",
-			// Tailwind v4 at-rules (@theme/@source/@import 'tailwindcss') are outside
-			// Biome's CSS grammar — global.css is checked by the design-tokens sync
-			// test (apps/mobile/src/global-css-tokens.test.ts), not by Biome (Story 2.1).
 			"!**/*.css",
 			"!.devcontainer",
 			"!.vscode",
