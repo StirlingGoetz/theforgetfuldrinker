@@ -20,7 +20,9 @@ const CONTRACT_EXPORTS = [
 
 test("public entry exports EXACTLY the five DS chrome components (contract, loop 2.1; BH-9)", () => {
 	// Parse-and-count, not substring presence: a sixth export must fail this test.
-	const exportMatches = [...indexSrc.matchAll(/export \{ ([A-Za-z]+) \} from "\.\/components\//g)].map((m) => m[1]);
+	const exportMatches = [
+		...indexSrc.matchAll(/export \{ ([A-Za-z]+) \} from "\.\/components\//g),
+	].map((m) => m[1]);
 	assert.deepEqual(
 		exportMatches.sort(),
 		[...CONTRACT_EXPORTS].sort(),
