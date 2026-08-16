@@ -4,7 +4,7 @@ baseline_commit: 3940ff5
 
 # Story 2.2: Quiet Error & Externalized-Copy Infrastructure
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -56,9 +56,9 @@ so that errors never blank or crash the app and localization stays additive late
 - [x] Task 5: Author the externalized-strings gate (AC: 3)
   - [x] `scripts/gates/check-externalized-strings.sh` + `lib/check-externalized-strings.mjs` — scan `apps/mobile` app-code sources (`app/`, `src/`) excluding the strings module, tests, and fixtures; channels per Dev Notes §Gate design; gate invariants honored (optional `[target-root]`; `VIOLATION:` per offender naming file+value; non-zero exit; non-vacuous — zero scanned files = violation naming the emptiness; counters printed)
   - [x] Fixture trees under `scripts/tests/fixtures/strings-*/**` (clean, bad-jsx-text, bad-a11y-prop, empty — expand on hardening per 2.1 precedent) + harness `scripts/tests/test-externalized-strings.sh` (planted hardcoded string fails; clean passes; idempotence conventions)
-  - [x] Wire: `scripts/check-all.sh` pickup verified, `.github/workflows/ci.yml` hygiene gate loop list += the new gate (CI names gates explicitly — 2.1 lesson), `docs/monorepo.md` gate-table row, `docs/ci-cd.md` inventory
+  - [x] Wire: `scripts/check-all.sh` pickup verified (glob pickup: gate + harness both run; 10/10 gates PASS), `.github/workflows/ci.yml` hygiene gate loop list += the new gate (CI names gates explicitly — 2.1 lesson), `docs/monorepo.md` gate-table row, `docs/ci-cd.md` inventory
 - [ ] Task 6: Repo end-to-end + docs (AC: 1, 2, 3)
-  - [ ] `docs/monorepo.md` — `packages/domain` row note (error vocabulary), `apps/mobile` scaffold note (strings scaffold), gate-table row; `docs/ci-cd.md` — CI gate inventory
+  - [x] `docs/monorepo.md` — `packages/domain` row note (error vocabulary), `apps/mobile` scaffold note (strings scaffold), gate-table row; `docs/ci-cd.md` — CI gate inventory
   - [ ] Terminal lint/typecheck/format step (loop canon): `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace; `test:render` green; `expo export` both platforms still compiles (headless cold-start proxy)
 
 ## Dev Notes
@@ -207,7 +207,12 @@ hf:moonshotai/Kimi-K3 (Kilo subagent `bmad-dev`, persona Amelia — loop step 5,
 
 - Baseline red reproduced before implementation (evidence parity with ATDD): domain `node --test` fail 1 (`ERR_MODULE_NOT_FOUND …/packages/domain/src/errors.ts`); mobile `node --test` fail 2 (`…/apps/mobile/src/strings/en.ts`) — worktree transcript, 2026-08-16.
 - Green evidence per red-arm inventory: ① domain `tests 11 · pass 11 · fail 0` (7-code set 7/7, classifier 3 suppress + 6 surface, founder-gate mutation probe, 9-runtime-export entry exactness); ② mobile `tests 12 · pass 12 · fail 0` (13 keys, 12/12 frozen pins, voice 4 rules × sweeps+probes, every key round-trips); ③ jest-expo 6 suites · 53/53 (quiet-error 18 incl. matrix ×2 variants, chrome, testID, no-ERR sweep, composition suppression); ④ `PASS [check-externalized-strings gate (Story 2.2 AC3)]` (real tree PASS scanned 2 files, strings-clean PASS, 2 planted fixtures fail naming file+value, strings-empty named emptiness, `scanned 2 source files` counter arm, idempotence, ci.yml wiring).
-- Terminal chain: `pnpm lint` rc 0 (turbo 7/7) · `pnpm typecheck` (turbo 6/6) · `pnpm test` suites above · `pnpm --filter mobile test:render` 53/53 · `pnpm build` — mobile `expo export` iOS bundled 1312 modules + Android bundled 1448 modules (post-migration cold-start proxy) · `scripts/check-all.sh` (record below).
+- Terminal chain: `pnpm lint` rc 0 (turbo 7/7) · `pnpm typecheck` (turbo 6/6) · `pnpm test` suites above · `pnpm --filter mobile test:render` 53/53 · `pnpm build` — mobile `expo export` iOS bundled 1312 modules + Android bundled 1448 modules (post-migration cold-start proxy) · `scripts/check-all.sh` second full run (after story commit `1de5a3f` made the live-probe precondition hold): **10/10 gates PASS · 35 test-harness arms PASS · 1 arm red**.
+
+### Terminal findings (loop findings channel — evidence, not deferral)
+
+- **F1 (High — pre-existing, founder-owned, scope-forbidden):** `scripts/tests/test-supply-chain-ratchet.sh` fails `stale:2026-08-15` — the esbuild 0.28.2 exclusion fleet in `pnpm-workspace.yaml` carries `# remove after 2026-08-15`; today is 2026-08-16 UTC, so the dated exclusion batch is stale. Evidence: arm fails standalone (rc 1); `git show main:pnpm-workspace.yaml` sha256 `9216d994…` is BYTE-IDENTICAL to the worktree file → the failure reproduces on untouched baseline at this UTC instant; zero story causality; the file is outside this story's scope twice over (Story 2.1 recorded directive "do NOT edit exclusion batches in this story"; loop §3 integration names shared central files a Stirling-escalated category). Proposed resolution (orchestrator/founder): prune the esbuild batch per Epic-1 retro action #6 on main — semantically safe now (published 2026-08-08, >7 days old, so the 7-day minimumReleaseAge allows it) — then re-run the arm.
+- **F2 (Info — live-probe precondition):** first `check-all.sh` run: `test-ci-behavior.sh` case (d) failed `gh pr create: No commits between main and ci-probe/…-clean` — the clean-PR case requires the story branch to carry commits (scratch = worktree HEAD vs main). Restated, committed the story work (`1de5a3f`, hook-verified), re-ran: **all four live cases green** — lockfile-drift CI failure, vuln-dep CI failure naming minimist, network-ban CI failure naming the planted file, clean PR ci.yml SUCCESS + mobile-preview.yml SUCCESS (run URLs in the check-all2 log, e.g. `actions/runs/31967690817` and `…90793`), branches/PRs trap-cleaned per §3 probe hygiene (branches `ci-probe/20260816192406-*`).
 - Mid-state recording (never terminal): between the strings migration landing and the extractor re-point, the 1.4-era line-wise extractor arm named the migrated placeholder title — resolved same-pass per R-003 (re-point + planted-drift fixture `scripts/tests/fixtures/maestro-flow-drift/` + negative mutation probe: real tree rc 0, drift pair rc 1, swapped-title module rc 1).
 
 ### Completion Notes List
@@ -220,6 +225,8 @@ hf:moonshotai/Kimi-K3 (Kilo subagent `bmad-dev`, persona Amelia — loop step 5,
 - `packages/domain/tsconfig.build.json` aligned to the design-tokens 2.1 build shape (`rewriteRelativeImportExtensions: true`) — required by the first relative import the package ever had (`./errors.ts`); emitted `dist/index.js` verified to rewrite `./errors.js`; `check-consistency` + `test-consistency.sh` stay green.
 - Zero new npm dependencies: no manifest/lockfile edits anywhere (gate + suites stdlib/harness-only); `@forgetfuldrinker/domain` is NOT imported from `apps/mobile` or `packages/ui-native` (edge is 2.3's per Amendment #1 — an initial type-only import attempt in `en.ts` was caught and removed).
 - Pre-existing green preserved: domain/ui-native index smokes, mobile smoke + global-css-tokens, all 5 prior RNTL suites (35/53), all shell gates + harnesses incl. ci-structure with the re-pointed extractor; placeholder smoke flow text unchanged (`The Forgetful Drinker — placeholder`, U+2014).
+- Terminal verdict: every checkable surface this story owns or touches is green (see Debug Log References). Task 6's terminal checkbox stays UNCHECKED with intent — checkbox reality (loop §3 step 10c): `scripts/check-all.sh` prints CHECK-ALL: FAIL only because of F1 (the stale esbuild exclusion batch) — a byte-identical-on-baseline, founder-owned prune outside this story's scope; no story arm is red, and no arm was weakened, skipped, or silenced to green anything.
+- Story branch carries hook-verified commit `1de5a3f` (loop §3 live-probe precondition; PR integration consumes it at step 10).
 
 ### File List
 
