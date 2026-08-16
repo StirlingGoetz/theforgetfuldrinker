@@ -18,7 +18,7 @@ Scope: all stories in `epics.md`, starting with Epic 1 (Build & Tooling).
 
 ## 3. The per-story loop (the contract)
 
-Each story executes this sequence on a short-lived `agent/<task-id>` worktree. **Each numbered step is one unit of the loop contract** (a future automation bead, if the separate Gas City workstream lands).
+Each story executes this sequence on a short-lived `agent/<task-id>` worktree. **Each numbered step is one unit of the loop contract** (a future automation step, if the separate Gas City workstream lands).
 
 **Worktree location rule (amended 2026-08-11):** all `agent/*` worktrees live under `<repo>/.worktrees/agent-<task-id>` — the `/workspace` volume is the only storage that survives a devcontainer rebuild (`/tmp` and the container root are ephemeral; `/tmp/worktrees` was used for S1/S2 and is hereby retired). `.worktrees/` is gitignored, and gate/Biome scans exclude it so nested worktrees never break root scans.
 
@@ -58,7 +58,7 @@ The repo, remote, and CI quota are SHARED with the founder's own sessions. Any p
 
 1. **`ci-probe/` prefix contract.** Every scratch/probe branch is named `ci-probe/<UTCstamp>-<case>` (existing 1.4 scratch-PR convention, now universal — applies to founder-run probes too). Non-`ci-probe/` branches are story/loop work only; a probe without the prefix is a hygiene violation.
 2. **Scratch-state cleanup.** Probe PRs are closed and branches deleted (local + remote) when the probe concludes — automated probes do this in `trap` cleanup; human probes on completion. Probes never leave the repo/remote dirty, never consume a story's evidence window, and never merge.
-3. **Parallel probes are registered.** Any probe expected to overlap a running story loop (gate passes, validation reviews, terminal beads) is registered with the running session BEFORE it fires — one line naming branch/PR + purpose, recorded in the running story file or report. A probe discovered mid-pass unregistered (as PR #24 was) is treated as a precondition event: the loop pauses on any collision with its evidence surface, identifies and registers the probe, and records it — never silently ignores foreign repo state mid-gate-pass.
+3. **Parallel probes are registered.** Any probe expected to overlap a running story loop (gate passes, validation reviews, terminal steps) is registered with the running session BEFORE it fires — one line naming branch/PR + purpose, recorded in the running story file or report. A probe discovered mid-pass unregistered (as PR #24 was) is treated as a precondition event: the loop pauses on any collision with its evidence surface, identifies and registers the probe, and records it — never silently ignores foreign repo state mid-gate-pass.
 
 ## 4. Secrets & PII handling — survives devcontainer rebuilds
 

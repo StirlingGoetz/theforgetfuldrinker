@@ -40,7 +40,7 @@ gate: PASS
 **GATE DECISION: PASS — Story 1.5 (2026-08-14).** All four ACs satisfied with mechanically
 verified arms; zero-tolerance remediation of 27 adversarial findings complete (each with closing
 evidence, tracked in the disposition register); the validation report stands at zero open
-findings with the DevOps gate recorded consistently across its three records. Terminal bead
+findings with the DevOps gate recorded consistently across its three records. Terminal step
 (step 10) executes next: full check-all + sprint-status transitions + per-story PR + delegated
 merge under loop manual §§2–3. No deferrals except the founder UI steps recorded in the report
 (plan-tier audit §Founder steps) and the dated-hygiene items (docs/repo-setup.md §5 notes —

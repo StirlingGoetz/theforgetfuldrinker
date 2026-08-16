@@ -56,7 +56,7 @@ lastSaved: '2026-08-15'
 | R-004 | OPS | Supply-chain cooling violation: jest-expo@57.0.4 is 5 days old at install; fresh transitive publishes break the ratchet after this week's decays | 2 | 2 | 4 | Dated `minimumReleaseAgeExclude` entry (remove after 2026-08-17T15:52Z); install-time publish-age + OSV audit of ALL new transitives; no pruning of the scheduled 2026-08-15 batch (retro action #6 clock owns it) |
 | R-005 | BUS | Token values drift from DS hub (typo'd hex, off-scale value) → wrong visual identity inherited by every screen downstream | 1 | 3 | 3 | Source-verbatim token table embedded in story file; completeness tests assert exact values AND counts (12/9/9) AND baselines; contrast matrix recomputed independently from the hex values |
 | R-006 | TECH | a11y false-green: tap-target/contrast assertions read props the renderer never applies (uniwind className indirection) → NFR-12 groundwork "proven" vacuously | 2 | 2 | 4 | Assert the resolved contract, not the prop plumbing: min dimensions/hitSlop on the actual interactive element; token-level contrast matrix is pure (no renderer involved); interactive pairs list enumerated in the test itself |
-| R-007 | OPS | `test:render` wired locally but absent from CI/turbo → render suite silently not gating PRs | 1 | 2 | 2 | Same-task wiring of `turbo.json` task + `ci.yml` step; terminal bead runs the full `scripts/check-all.sh` which includes everything CI runs locally |
+| R-007 | OPS | `test:render` wired locally but absent from CI/turbo → render suite silently not gating PRs | 1 | 2 | 2 | Same-task wiring of `turbo.json` task + `ci.yml` step; terminal step runs the full `scripts/check-all.sh` which includes everything CI runs locally |
 
 ---
 

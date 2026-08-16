@@ -34,4 +34,4 @@ against main's committed state (stale dates present in `main:pnpm-workspace.yaml
 - **AC4: PASS** — triple-record consistency (report FM ↔ docs §5 ↔ sprint-status note),
   hazard clause recorded.
 - **Loop steps 1–7: satisfied** · steps 8–10 execute in the same remediation pass (this file +
-  traceability + terminal bead + PR under §§2–3).
+  traceability + terminal step + PR under §§2–3).

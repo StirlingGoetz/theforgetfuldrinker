@@ -56,7 +56,7 @@ all 31+2 adversarial findings (BH ×10, EC ×13 + 1 dead-code note, AA ×8, TR �
 remediation or explicit documented decisions recorded in the gate header — zero open findings.
 Targeted-risk closures: token-only gate evasion classes are fixture-proven closed; DS-spec
 deviations (56dp, space-md, icon rule) are implemented with tests; records now match reality
-(35/35 render, 13/13 node, 29 styling + 14 purity arms). The terminal bead (loop step 10) runs
+(35/35 render, 13/13 node, 29 styling + 14 purity arms). The terminal step (loop step 10) runs
 next: full check-all (its ci-behavior probes registered per probe hygiene), record-shape
 self-check, sprint-status transition, per-story PR, delegated merge under loop manual §§2–3.
 No deferrals beyond the standing retro-clock items (2026-08-15 exclusion batch prunes after

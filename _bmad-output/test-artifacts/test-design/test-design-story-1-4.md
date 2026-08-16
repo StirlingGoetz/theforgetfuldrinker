@@ -112,7 +112,7 @@ inputDocuments:
 - **PR (GitHub CI):** `ci.yml` (install/frozen-lockfile, gates glob incl. sweep CI-mode + network ban, lint/typecheck/test/build, audit+OSV, Semgrep CE, tripwire) + `mobile-preview.yml` stub. Target: < 15 min.
 - **Scratch live probes (loop session only, never in CI):** `test-ci-behavior.sh` — the four-case ATDD/behavior proof against the real repo.
 - **Weekly/Dispatch:** `scheduled-security.yml` (weekly + manual), `mobile-e2e.yml` (dispatch + weekly, Maestro stub), `release.yml` (manual dispatch only).
-- **Local (terminal bead):** `scripts/check-all.sh` — all gates + all tests including the live probes (auth precondition documented).
+- **Local (terminal step):** `scripts/check-all.sh` — all gates + all tests including the live probes (auth precondition documented).
 
 ## Resource Estimates
 

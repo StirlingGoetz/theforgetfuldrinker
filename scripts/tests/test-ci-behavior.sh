@@ -120,7 +120,7 @@ run_case() {
 #     specific job completes (no archive propagation dependency);
 #  2. `gh run view --log` archive — kept as fallback: archives propagate
 #     job-by-job after a run completes (1.4 replay-2 evidence) and can lag past
-#     the poll bound on slow GitHub days (1.5 terminal-bead evidence 2026-08-14:
+#     the poll bound on slow GitHub days (1.5 terminal-step evidence 2026-08-14:
 #     drift/vuln/ban conclusions correct at ~T+35 s, archive needles missing
 #     for > 6 min).
 # Retry until either channel yields the needle (6 min bound), then emit the log.

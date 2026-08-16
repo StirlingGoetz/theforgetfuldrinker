@@ -109,7 +109,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 
 ### Testing & performance
 
-- Mobile unit/component: jest-expo + RNTL. E2E: Maestro. Every implementation-bead chain ends with a terminal lint/typecheck/format bead.
+- Mobile unit/component: jest-expo + RNTL. E2E: Maestro. Every implementation-step chain ends with a terminal lint/typecheck/format step.
 - Performance envelope is a requirement: cold start < 2 s (mid-range); catalog scrolls 60 fps with 500+ entries (virtualized list — FlashList/FlatList, never a plain map); capture < 60 s; single-field edit < 15 s; palate derivation < 100 ms at v1 volumes. No per-row file/store access in render paths.
 
 ### Copy freeze

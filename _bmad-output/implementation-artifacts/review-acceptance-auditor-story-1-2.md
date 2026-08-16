@@ -51,7 +51,7 @@
 - **Required fix:** Take a correct-course/decision record: either (a) driver formally accepts the headless proxy for 1.2 with an explicit, dated acceptance note in the story file that binds Story 1.4/Epic 2 to deliver the runtime render proof, or (b) obtain real render proof (e.g., Maestro stub run) before closing 1.2.
 
 ### AA-2 — MEDIUM — Story Task 8 marked complete while loop steps 7–10 have not executed
-- **Clause:** loop §3 steps 7–10 (adversarial review → zero-tolerance remediation → traceability → terminal bead + sprint-status → hand to integration).
+- **Clause:** loop §3 steps 7–10 (adversarial review → zero-tolerance remediation → traceability → terminal step + sprint-status → hand to integration).
 - **Gap:** `Tasks / Subtasks → Task 8: Loop steps 6–10` is `[x]`; the Change Log's second row presents the tail of the loop as done. Observable reality: empty `Senior Developer Review (AI)` and `Traceability` sections, no step-9 trace matrix, no step-10 commit, status `review`.
 - **Required fix:** Uncheck/narrow Task 8 to the actually-run step 6, then complete steps 7–10 (including this audit's remediation) before any further completion claims.
 
