@@ -1,8 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import * as domainEntry from "./index.ts";
 import { PACKAGE_NAME } from "./index.ts";
 
 test("domain public entry loads in plain Node (purity-proof smoke)", () => {
 	assert.equal(PACKAGE_NAME, "domain");
+});
+
+// Additive extension (Story 2.2, BH-9 precedent): the public entry's runtime export
+// surface is named EXACTLY — a silent ninth value export fails loudly here. Type-only
+// exports (ErrorCode, QuietErrorDecision) are erased at runtime and exempt by design.
+const LOCKED_CODE_KEYS = [
+	"ERR_ENTRY_WRITE_FAILED",
+	"ERR_ENTRY_NOT_FOUND",
+	"ERR_PALATE_DERIVE_FAILED",
+	"ERR_SHARE_COMPOSE_FAILED",
+	"ERR_BACKUP_FAILED",
+	"ERR_RESTORE_INVALID",
+	"ERR_STORE_READ_FAILED",
+] as const;
+
+test("public entry export surface is exact: placeholder const + seven locked codes + one classifier", () => {
+	const keys = Object.keys(domainEntry).sort();
+	const expected = ["PACKAGE_NAME", "classifyOsOutcome", ...LOCKED_CODE_KEYS].sort();
+	assert.deepEqual(
+		keys,
+		expected,
+		`domain public entry exports change additively-by-design (got ${JSON.stringify(keys)}) — any new runtime export extends this set deliberately`,
+	);
+	assert.equal(typeof domainEntry.classifyOsOutcome, "function", "classifier seam is a function");
+	// Static access (biome useStaticAccess): verbatim spelling assert per locked code.
+	const verbatimChecks: ReadonlyArray<[string, string]> = [
+		[domainEntry.ERR_ENTRY_WRITE_FAILED, "ERR_ENTRY_WRITE_FAILED"],
+		[domainEntry.ERR_ENTRY_NOT_FOUND, "ERR_ENTRY_NOT_FOUND"],
+		[domainEntry.ERR_PALATE_DERIVE_FAILED, "ERR_PALATE_DERIVE_FAILED"],
+		[domainEntry.ERR_SHARE_COMPOSE_FAILED, "ERR_SHARE_COMPOSE_FAILED"],
+		[domainEntry.ERR_BACKUP_FAILED, "ERR_BACKUP_FAILED"],
+		[domainEntry.ERR_RESTORE_INVALID, "ERR_RESTORE_INVALID"],
+		[domainEntry.ERR_STORE_READ_FAILED, "ERR_STORE_READ_FAILED"],
+	];
+	let checked = 0;
+	for (const [actual, exact] of verbatimChecks) {
+		assert.equal(actual, exact, `code "${exact}" re-exported with its verbatim spelling`);
+		checked += 1;
+	}
+	console.log(
+		`[domain] public entry exact: 1 placeholder const + ${checked}/7 locked codes + 1 classifier = ${keys.length} runtime exports`,
+	);
 });

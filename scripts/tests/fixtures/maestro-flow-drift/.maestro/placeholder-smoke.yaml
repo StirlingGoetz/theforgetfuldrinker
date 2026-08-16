@@ -1,0 +1,6 @@
+# PLANTED DRIFT FIXTURE (R-003): asserts user-facing text that is NOT sourced from
+# the sibling strings module — the single-source check must fail on this pair.
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "Zephyr drift loom calculist never shipped"

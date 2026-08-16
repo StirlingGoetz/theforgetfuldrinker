@@ -1,0 +1,51 @@
+// Story 2.2 AC3 — single externalized strings module (NFR-6: English-only v1, all
+// user-facing strings externalized from the first commit so localization is additive
+// later BY CONSTRUCTION, never a refactor). One EN copy table, typed keyed lookup —
+// key typos are compile errors (keyof typeof), unknown keys never reach runtime.
+// No ICU/CLDR, no plural/locale negotiation, no runtime locale switching in v1 and no
+// runtime dependencies — plain-Node testable (node --test colocated content/voice suites).
+//
+// Frozen surfaces (PRD §6 + NFR-9/NFR-10): the error-notice copy below is FROZEN —
+// changing any frozen cell is a founder-level decision. Seeded cells are the verbatim
+// ones only (byte-exact: U+2014 em dashes, ASCII apostrophes); the E6/E7-owned cells
+// (ERR_BACKUP_FAILED setup panel; ERR_RESTORE_INVALID panel copy around the frozen
+// sentence) are deliberately NOT seeded here — those epics externalize their own copy
+// through this scaffold; no invented copy.
+// Seeded cell ↔ locked-code mapping (for the epics that raise them):
+// ERR_ENTRY_WRITE_FAILED → errorEntryWriteLog / errorEntryWriteEdit(+Action),
+// ERR_ENTRY_NOT_FOUND → errorEntryNotFound(+Action), ERR_PALATE_DERIVE_FAILED →
+// errorPalateDerive(+Action), ERR_SHARE_COMPOSE_FAILED → errorShareCompose(+Action),
+// ERR_RESTORE_INVALID → errorRestoreInvalidSentence, ERR_STORE_READ_FAILED →
+// errorStoreRead(+Action). ERR_BACKUP_FAILED → E7-owned setup panel, not seeded.
+export const strings = {
+	// Migrated verbatim from apps/mobile/app/index.tsx (Story 1.2 scaffold title).
+	appTitle: "The Forgetful Drinker — placeholder",
+
+	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
+	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
+	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",
+	errorEntryWriteEditAction: "Try again",
+
+	// ERR_ENTRY_NOT_FOUND — 4.3 Detail / 4.4 Edit.
+	errorEntryNotFound: "This entry can't be found.",
+	errorEntryNotFoundAction: "Back",
+
+	// ERR_PALATE_DERIVE_FAILED — 4.5 Palate.
+	errorPalateDerive: "Your pours are still here — the palate view couldn't be drawn.",
+	errorPalateDeriveAction: "Go to Catalog",
+
+	// ERR_SHARE_COMPOSE_FAILED — 4.6 Share-Out.
+	errorShareCompose: "This entry can't be read.",
+	errorShareComposeAction: "Back to entry",
+
+	// ERR_RESTORE_INVALID — 4.7 Settings / Data: the NFR-10-frozen sentence ONLY
+	// (the failure panel around it is E7-owned and lands with Epic 7).
+	errorRestoreInvalidSentence: "Your current record was not changed.",
+
+	// ERR_STORE_READ_FAILED — 4.2 Home / Catalog (page-spec read-error state; FR-17).
+	errorStoreRead: "Couldn't load your record.",
+	errorStoreReadAction: "Try again",
+};
+
+/** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */
+export type StringKey = keyof typeof strings;

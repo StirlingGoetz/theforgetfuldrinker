@@ -11,13 +11,19 @@ with Alex validation.
 ```text
 apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind tailwind
                        styling glue via global.css @theme (AD-8; mirrors design-tokens,
-                       sync-locked by apps/mobile/src/global-css-tokens.test.ts)
-packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize
+                       sync-locked by apps/mobile/src/global-css-tokens.test.ts);
+                       Story 2.2 adds src/strings/ — the single externalized strings
+                       module (EN copy table + typed keyed lookup, NFR-6; content/voice
+                       node --test suites + maintained brand-deny-list fixture)
+packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize;
+                       Story 2.2 ships the locked seven-code error vocabulary +
+                       OS-cancellation classifier seam (errors.ts — NFR-9/AD-11)
 packages/validation    pure: zod boundary schemas (Epic 2+)
 packages/design-tokens 12 color · 9 spacing · 9 type + platformConstants, framework-neutral
                        (Story 2.1 delivered; plain-Node tested; purity-scanned third package)
 packages/ui-native     the 10 project-owned DS components (chrome shipped 2.1:
-                       global-header · bottom-bar · drill-in-header · action-bar · section-label)
+                       global-header · bottom-bar · drill-in-header · action-bar · section-label;
+                       Story 2.2: quiet-error — the only error style, UX-DR8)
 packages/config-typescript  shared base tsconfigs (base.json, react-native.json)
 packages/test-utils    shared test helpers (earned on second use)
 
@@ -84,6 +90,7 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-import-boundaries.sh` | public-entry imports only; no deep subpaths (incl. trailing slash); no relative escapes; no absolute-path imports; multi-line/zero-whitespace/template forms all detected; comments and string literals never false-match | AC4 |
 | `check-purity.sh` | `domain`/`validation`/`design-tokens` stay plain-Node testable — whole package scanned, not just `src/`. Allowed: intra-package relative imports, `node:` builtins (AA-4, ratified 2026-08-11), and npm packages declared in the package's OWN `package.json` `dependencies` (exact or subpath; narrowing ratified 2026-08-15 — decision record `docs/decisions/dr-2026-08-14-zod-in-validation-purity-narrowing-DRAFT.md`). Banned: Expo/RN class categorically, undeclared npm (devDependencies don't count), cross-package, relative escapes, absolute paths. (`design-tokens` added to the scanned set by Story 2.1 AC1) | AC5 / 2.1 AC1 |
 | `check-token-only-styling.sh` (2.1) | `packages/ui-native/src` non-test sources carry no raw color/length values: hex literals in any string, numeric literals on length properties (exact `0` = space-zero flush allowed), className arbitrary values with raw hex/units. Comments never fire (tokenizer-classified); platformConstants + annotated identifier-only token math are the sole sanctuaries; zero scanned files = violation naming the emptiness | 2.1 AC2 |
+| `check-externalized-strings.sh` (2.2) | `apps/mobile/app`+`src` non-test TS/TSX carry no hardcoded user-facing strings: JSX text nodes (tokenizer-masked channel) + string literals passed to the maintained user-facing prop list (`accessibilityLabel`/`accessibilityHint`/`placeholder`) are violations named file+value. Keyed references to the single strings module (`apps/mobile/src/strings/` — sanctuary), className/testID/route/href/import channels, and comments never fire; exclusions: `*.test.*`, `*.d.ts`; zero scanned files = violation naming the emptiness; counters printed (files, named-prop literals, keyed refs) | 2.2 AC3 |
 | `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
 | `check-no-secrets.sh` (1.3) | no-secret sweep: repo corpus + git history + env + git-config channels; `CI=true` CI mode (repo+history+local config only — scope split documented in the script header) | 1.3 AC3 |
 | `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages (incl. inside template `${}` bodies) + network-capable imports (axios, node-fetch, undici, cross-fetch, got, ws; node:http/https/net/dgram/tls prefixed AND unprefixed) banned in app code (`apps/`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. **Recorded evasion surface:** alias/indirection (`globalThis.fetch`, `Reflect.construct`, bare `XMLHttpRequest()`), interpolation-composed imports, JSX text treated as code — owned by dependency policy + PR review, documented in the gate header and docs/ci-cd.md. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` (same banned list) covers the import half in the lint gap | 1.4 AC1/AC3 |
@@ -145,7 +152,8 @@ so the app composes both bases. Build configs (`tsconfig.build.json`) re-enable 
 
 Expo SDK 57 + Expo Router, development builds (never Expo Go — SQLCipher later). Placeholder
 route only (`app/_layout.tsx`, `app/index.tsx` consuming a `design-tokens` value via the
-public entry). pnpm monorepo Metro config (`watchFolders` + `nodeModulesPaths`).
+public entry; Story 2.2: placeholder title referenced by key from `src/strings/en.ts`).
+pnpm monorepo Metro config (`watchFolders` + `nodeModulesPaths`).
 **Headless cold-start proxy:** the devcontainer has no emulator/simulator, so "cold-starts
 and renders placeholder" is proven by full Metro bundle compile (`expo export --platform
 android --platform ios`) emitting Hermes `.hbc` bundles for both platforms; runtime render

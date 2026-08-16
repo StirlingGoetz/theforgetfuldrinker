@@ -1,0 +1,7 @@
+// Brand deny-list for the voice rules (UX-DR6 groundwork; design R-005).
+// MAINTAINED data — not a planted-violation fixture. Curation rule: distinctive
+// marks only; never add a generic word this app's copy legitimately uses (a
+// drinks journal will say "apple", so "Apple" can never live here). Every entry
+// is matched whole-word and case-insensitively, and the voice suite asserts
+// this list is non-empty so the brand arm can never run vacuous.
+["Google", "Meta", "Expo", "Amazon"]
