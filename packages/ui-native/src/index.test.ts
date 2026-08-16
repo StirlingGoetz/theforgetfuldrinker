@@ -16,17 +16,19 @@ const CONTRACT_EXPORTS = [
 	"DrillInHeader",
 	"ActionBar",
 	"SectionLabel",
+	// Additive (Story 2.2): QuietError — the six-component contract, extended not relaxed.
+	"QuietError",
 ];
 
-test("public entry exports EXACTLY the five DS chrome components (contract, loop 2.1; BH-9)", () => {
-	// Parse-and-count, not substring presence: a sixth export must fail this test.
+test("public entry exports EXACTLY the six DS components (contract, loops 2.1+2.2; BH-9)", () => {
+	// Parse-and-count, not substring presence: a seventh export must fail this test.
 	const exportMatches = [
 		...indexSrc.matchAll(/export \{ ([A-Za-z]+) \} from "\.\/components\//g),
 	].map((m) => m[1]);
 	assert.deepEqual(
 		exportMatches.sort(),
 		[...CONTRACT_EXPORTS].sort(),
-		`public entry must export exactly the 5 contract components (got ${JSON.stringify(exportMatches)})`,
+		`public entry must export exactly the 6 contract components (got ${JSON.stringify(exportMatches)})`,
 	);
 	let checked = 0;
 	for (const name of CONTRACT_EXPORTS) {
@@ -38,8 +40,8 @@ test("public entry exports EXACTLY the five DS chrome components (contract, loop
 		assert.ok(existsSync(componentFile), `component file ${componentFile} must exist`);
 		checked += 1;
 	}
-	assert.equal(checked, 5, "expected exactly 5 contract component files verified");
-	console.log(`[ui-native] contract exports verified exact: ${checked}/5`);
+	assert.equal(checked, 6, "expected exactly 6 contract component files verified");
+	console.log(`[ui-native] contract exports verified exact: ${checked}/6`);
 });
 
 test("public entry carries NO placeholder marker (Story 1.2 placeholder fully retired)", () => {

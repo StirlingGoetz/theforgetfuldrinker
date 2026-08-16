@@ -83,10 +83,10 @@ jobs:
           tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
           sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
           gitleaks version
-      - name: Story 1.1/1.2/2.1 hygiene gates
+      - name: Story 1.1/1.2/2.1/2.2 hygiene gates
         run: |
           set -euo pipefail
-          for g in check-skeleton-shape check-workspace-protocol check-circular-deps check-import-boundaries check-purity check-consistency check-token-only-styling; do
+          for g in check-skeleton-shape check-workspace-protocol check-circular-deps check-import-boundaries check-purity check-consistency check-token-only-styling check-externalized-strings; do
             bash "scripts/gates/$g.sh"
           done
       - name: Network-import ban (constitution AD-1)
