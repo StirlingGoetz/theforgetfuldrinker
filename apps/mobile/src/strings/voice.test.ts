@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { strings } from "./en.ts";
+
+// ATDD Story 2.2 AC3 voice rules (UX-DR6 groundwork; design R-005 discipline).
+// Four rejection classes over the REAL seeded module, each with matcher-sensitivity
+// probes (the matcher must FIRE on synthetic violations) and negative-discipline
+// PASS arms (the matcher must NOT false-fire on legitimate neighboring copy).
+// RED phase: this file fails at the import — apps/mobile/src/strings/en.ts is
+// absent until DEV authors the module (never a config failure).
+
+const ALL_VALUES = () => Object.values(strings).filter((v): v is string => typeof v === "string");
+
+/** Whole-word, case-insensitive "Oops" — \b keeps "Scoops"/"Whoops" legal. */
+const OOPS_RE = /\boops\b/i;
+
+/** Bare-label rule: the ban is on a value equal to exactly "OK"/"Cancel", never on the words inside fuller copy. */
+function isBareOkOrCancel(value: string): boolean {
+	const t = value.trim().toLowerCase();
+	return t === "ok" || t === "cancel";
+}
+
+function escapeRegExp(literal: string): string {
+	return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function brandMatcher(brand: string): RegExp {
+	return new RegExp(`\\b${escapeRegExp(brand)}\\b`, "i");
+}
+
+function denyList(): string[] {
+	const raw = readFileSync(join(import.meta.dirname, "brand-denylist.fixture.jsonc"), "utf8");
+	// Tiny JSONC reader (stdlib only): the fixture header carries the curation rule.
+	const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
+	return JSON.parse(stripped) as string[];
+}
+
+test("voice: no value says 'Oops' (case-insensitive, whole-word — no false positives)", () => {
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before the Oops sweep");
+	for (const value of values) {
+		assert.doesNotMatch(
+			value,
+			OOPS_RE,
+			`voice rule breach — blame-free copy never says "Oops": ${JSON.stringify(value)}`,
+		);
+	}
+	// Matcher-sensitivity probes: the rule must FIRE on a synthetic violation.
+	assert.match("Oops — that went wrong.", OOPS_RE, "Oops rule must fire on a genuine breach");
+	assert.match("oops", OOPS_RE, "Oops rule is case-insensitive");
+	// Negative-discipline PASS arms: unrelated words containing the letters must pass.
+	for (const legit of ["Scoops of raspberry ripple", "Whoops there it was", "Hoopla aside"]) {
+		assert.doesNotMatch(
+			legit,
+			OOPS_RE,
+			`Oops rule false-fired on legitimate copy: ${JSON.stringify(legit)}`,
+		);
+	}
+	console.log(
+		`[voice] no-Oops rule: ${values.length} values clean, sensitivity + 3 negatives verified`,
+	);
+});
+
+test("voice: no value contains an exclamation mark", () => {
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before the ! sweep");
+	for (const value of values) {
+		assert.ok(
+			!value.includes("!"),
+			`voice rule breach — calm copy never shouts: ${JSON.stringify(value)}`,
+		);
+	}
+	// Sensitivity probe: synthetic "!" copy must be classified as a breach.
+	assert.ok("Great job!".includes("!"), "exclamation probe sanity (the ! channel is observable)");
+	console.log(`[voice] no-exclamation rule: ${values.length} values clean`);
+});
+
+test("voice: no value names a brand (whole-word, case-insensitive, against the maintained deny-list)", () => {
+	const brands = denyList();
+	// Non-vacuity of the fixture itself — the brand arm must never run against an empty list.
+	assert.ok(brands.length > 0, "brand deny-list fixture must be non-empty (maintained data)");
+	for (const brand of brands) {
+		assert.ok(
+			typeof brand === "string" && brand.length >= 3,
+			`deny-list entries are distinctive marks (≥3 chars): ${JSON.stringify(brand)}`,
+		);
+	}
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before the brand sweep");
+	let checks = 0;
+	for (const value of values) {
+		for (const brand of brands) {
+			assert.doesNotMatch(
+				value,
+				brandMatcher(brand),
+				`voice rule breach — app copy never names brand "${brand}": ${JSON.stringify(value)}`,
+			);
+			checks += 1;
+		}
+	}
+	// Matcher-sensitivity probes: must FIRE on a synthetic brand sentence, for every mark.
+	for (const brand of brands) {
+		assert.match(
+			`Now available via ${brand}.`,
+			brandMatcher(brand),
+			`brand rule must fire on a genuine "${brand}" breach`,
+		);
+	}
+	// Negative-discipline PASS arms: brand substrings inside unrelated words must pass
+	// (word-boundary discipline — "exposition" is not "Expo", "googled" is not "Google").
+	for (const legit of [
+		"A map exposition entry",
+		"metadata fields",
+		"googled maps data",
+		"amazonian heightmaps",
+	]) {
+		for (const brand of brands) {
+			assert.doesNotMatch(
+				legit,
+				brandMatcher(brand),
+				`brand rule false-fired "${brand}" inside legitimate copy: ${JSON.stringify(legit)}`,
+			);
+		}
+	}
+	console.log(
+		`[voice] brand rule: ${values.length} values × ${brands.length} deny-list entries = ${checks} checks clean`,
+	);
+});
+
+test("voice: no value is a BARE 'OK' or 'Cancel' (the ban is on bare labels, not on the words in fuller copy)", () => {
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before the bare-label sweep");
+	for (const value of values) {
+		assert.ok(
+			!isBareOkOrCancel(value),
+			`voice rule breach — bare OK/Cancel labels are forbidden (copy must say what happens): ${JSON.stringify(value)}`,
+		);
+	}
+	// Matcher-sensitivity probes: must FIRE on bare forms (trim + case-insensitive).
+	for (const bare of ["OK", "ok", " OK ", "Cancel", "CANCEL", "  cancel"]) {
+		assert.ok(isBareOkOrCancel(bare), `bare-label rule must fire on ${JSON.stringify(bare)}`);
+	}
+	// Negative-discipline PASS arms: the words inside fuller copy are legal.
+	for (const fuller of [
+		"Cancel anytime — your record stays.",
+		"It's OK to go back.",
+		"Okay, noted",
+	]) {
+		assert.ok(
+			!isBareOkOrCancel(fuller),
+			`bare-label rule false-fired on fuller copy: ${JSON.stringify(fuller)}`,
+		);
+	}
+	console.log(
+		`[voice] bare-OK/Cancel rule: ${values.length} values clean, 6 firing + 3 negative probes verified`,
+	);
+});

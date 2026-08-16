@@ -1,0 +1,242 @@
+---
+baseline_commit: 3940ff5
+---
+
+# Story 2.2: Quiet Error & Externalized-Copy Infrastructure
+
+Status: ready-for-dev
+
+## Story
+
+As a user,
+I want every failure the app can show me to arrive as a plain-language notice with a recovery action, and every word to live outside the code,
+so that errors never blank or crash the app and localization stays additive later.
+
+## Acceptance Criteria
+
+1. **Given** the foundation from Story 2.1
+   **When** the error vocabulary module is authored
+   **Then** exactly seven codes are exported (`ERR_ENTRY_WRITE_FAILED`, `ERR_ENTRY_NOT_FOUND`, `ERR_PALATE_DERIVE_FAILED`, `ERR_SHARE_COMPOSE_FAILED`, `ERR_BACKUP_FAILED`, `ERR_RESTORE_INVALID`, `ERR_STORE_READ_FAILED`), codes are internal-only and never rendered, and a test asserts the set is exactly seven — adding an eighth fails loudly as a founder-level decision gate
+   **And** `ERR_SHARE_SEND_FAILED` is asserted absent (it does not exist, per NFR-9)
+
+2. **Given** the vocabulary module
+   **When** the Quiet Error component is built in `packages/ui-native`
+   **Then** full-page and inline variants render a plain-language message plus a recovery action, token-styled per the 2.1 gates, never a toast as sole confirmation
+   **And** a canceled OS picker/sheet simulation surfaces no error (contract test)
+
+3. **Given** the strings scaffold
+   **When** any user-facing copy is added to the app
+   **Then** it is referenced by key from the single externalized strings module, and a gate fails on a planted hardcoded user-facing string in app code
+   **And** voice-rule tests on the strings module reject "Oops", exclamation marks, brand names (against a maintained deny-list fixture), and bare OK/Cancel
+
+**Out of scope:** page-specific copy surfaces (each epic externalizes its own copy through this scaffold), the 5.1 settings copy table (E7), share payload templates (E6).
+
+**Interleave contract (BMAD×TEA story sequence):** TEA ATDD red-phase scaffolds before DEV — the error-vocabulary set test, Quiet Error render tests, and the hardcoded-string gate test exist and fail before implementation.
+
+## Tasks / Subtasks
+
+- [x] Task 1: ATDD red-phase scaffolds BEFORE any implementation (loop §3 steps 3–4; all ACs — owned by TEA `testarch-test-design` + `testarch-atdd`, fresh worktree sessions; DEV starts only on red evidence)
+  - [x] Error-vocabulary set test red (module absent): exactly-seven set assertion, `ERR_SHARE_SEND_FAILED` asserted absent, codes-internal-only assertion, extension-fails-loudly contract
+  - [x] Quiet Error render tests red (component absent): full-page + inline variants each render message + recovery action; canceled-picker contract test red
+  - [x] Hardcoded-string gate test red: planted hardcoded user-facing string fails; clean tree + counters green exclusively after the gate exists
+  - [x] Voice-rule tests red (strings module absent): the four rejection classes
+- [x] Task 2: Author the error vocabulary module in `packages/domain` (AC: 1)
+  - [x] `packages/domain/src/errors.ts` — the seven locked codes as const + type union + the OS-cancellation classifier seam (contract per Dev Notes §Locations); zero imports, plain-Node testable, purity clean
+  - [x] Export via `packages/domain/src/index.ts` public entry; keep BH-9 exactness precedent in `packages/domain/src/index.test.ts` honest (export-surface assertions updated additively)
+  - [x] `packages/domain/src/errors.test.ts` (`node --test`): exact set of seven with exact spellings; `ERR_SHARE_SEND_FAILED` absent (not a value, not a key, never to be added); classifier contract arms (simulated cancellation → suppress; real failure → surface); non-vacuous counters printed
+- [x] Task 3: Author the strings scaffold `apps/mobile/src/strings/` (AC: 3)
+  - [x] `en.ts` English copy table + typed accessor (lookup by key; no locale machinery in v1 — NFR-6 additive-by-construction); dependency-free pure TS so `node --test` covers it (uniform `test` script exists in `apps/mobile`)
+  - [x] Seed the frozen NFR-9 error-notice copy verbatim (table in Dev Notes §Frozen error-notice copy — seed ONLY the verbatim-given cells; E6/E7-owned cells left for their epics, no invented copy)
+  - [x] Migrate the app's existing user-facing strings into the module (placeholder title "The Forgetful Drinker — placeholder" in `apps/mobile/app/index.tsx` — verbatim copy unchanged; watchpoint: the Maestro single-source extractor reads JSX text nodes line-wise — 2.1 lesson, keep the line-wise shape + `biome-ignore format` note intact or update the extractor test in the same pass)
+  - [x] Voice-rule + content tests (`node --test`, colocated): reject "Oops" (case-insensitive, no word-boundary false-positives), reject `!` in any value, reject brand names against the maintained non-empty deny-list fixture, reject bare OK/Cancel values; plus codes-never-user-visible (no value equals or embeds an `ERR_*` code literal); fixture/counter non-vacuity
+- [x] Task 4: Author the Quiet Error component in `packages/ui-native` (AC: 2)
+  - [x] `src/components/quiet-error.tsx` — `variant: "full-page" | "inline"`; copy-free per 2.1 convention (message + recovery-action label arrive as props, `requireNonEmpty`-guarded per EC-11 precedent); exactly one recovery action (pressable, ≥44×44pt/48×48dp via `platformConstants.tapTarget`, SR label = its label); token-styled only (automatically inside `check-token-only-styling` scope); `colorError` where the DS calls for error notices — color never sole signal; never auto-dismisses (no timer/toast behavior)
+  - [x] Export + types via `packages/ui-native/src/index.ts` (exact export-surface contract test updated additively, BH-9 precedent)
+  - [x] `quiet-error.render.test.tsx` colocated mode/matrix suite rooted at the existing apps/mobile jest-expo + RNTL harness (`test:render`) — behavior assertions, no snapshots
+- [x] Task 5: Author the externalized-strings gate (AC: 3)
+  - [x] `scripts/gates/check-externalized-strings.sh` + `lib/check-externalized-strings.mjs` — scan `apps/mobile` app-code sources (`app/`, `src/`) excluding the strings module, tests, and fixtures; channels per Dev Notes §Gate design; gate invariants honored (optional `[target-root]`; `VIOLATION:` per offender naming file+value; non-zero exit; non-vacuous — zero scanned files = violation naming the emptiness; counters printed)
+  - [x] Fixture trees under `scripts/tests/fixtures/strings-*/**` (clean, bad-jsx-text, bad-a11y-prop, empty — expand on hardening per 2.1 precedent) + harness `scripts/tests/test-externalized-strings.sh` (planted hardcoded string fails; clean passes; idempotence conventions)
+  - [x] Wire: `scripts/check-all.sh` pickup verified, `.github/workflows/ci.yml` hygiene gate loop list += the new gate (CI names gates explicitly — 2.1 lesson), `docs/monorepo.md` gate-table row, `docs/ci-cd.md` inventory
+- [ ] Task 6: Repo end-to-end + docs (AC: 1, 2, 3)
+  - [ ] `docs/monorepo.md` — `packages/domain` row note (error vocabulary), `apps/mobile` scaffold note (strings scaffold), gate-table row; `docs/ci-cd.md` — CI gate inventory
+  - [ ] Terminal lint/typecheck/format step (loop canon): `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace; `test:render` green; `expo export` both platforms still compiles (headless cold-start proxy)
+
+## Dev Notes
+
+### Spine rows touched (cite-for-review checklist)
+
+AD-2 (monorepo shape — `check-skeleton-shape` enforces the **exact package set**: NO new packages this story; the vocabulary module lands as a file inside the existing `packages/domain`, the strings module as a folder inside the existing `apps/mobile`) · AD-8 (ui-native component, project-owned, token-styled on 2.1 infrastructure) · AD-9 (`ERR_SHARE_SEND_FAILED` does not exist and must never be added — spine AD-9 rule line, verbatim) · AD-11 (locked error vocabulary — this story's core; the seventh code `ERR_STORE_READ_FAILED` covers the 2.1 catalog read-error state "Couldn't load your record." + Try again, approved by Stirling 2026-08-02) · Consistency Conventions — **Errors** row (internal codes from the locked set of seven; Quiet Error UI only; canceled OS pickers/sheets are never errors) · **Strings** row (all user-facing strings externalized from the first commit, EN-only v1) · **Vocabulary** row ("Quiet Error" exact term, PRD §3 Glossary) · **Components** row (DS hub first; extract on second use, never invent) · **Styling** row (token names only) · **Monorepo hygiene** row (public-entry imports only; uniform scripts; single frozen root lockfile) · Stack (jest-expo + React Native Testing Library per SDK 57; Biome single root; BMAD×TEA interleave) · NFR-6 (English-only v1; all user-facing strings externalized from the first commit; palate/share copy template-composed later) · NFR-9 (seven locked codes, never user-visible; user-facing forms per frozen table below; extending the set is a founder-level decision) · NFR-12 groundwork (44×44pt/48×48dp targets, WCAG AA 4.5:1 interactive pairs, color never sole signal) · UX-DR6 groundwork (voice rules) · UX-DR8 (Quiet Error as the only error style).
+
+### Requirements grounding (verbatim source text the ACs rest on)
+
+- **UX-DR8** (epics.md requirements inventory): "Quiet Error pattern as the only error style — full-page or inline plain-language notice with recovery action; never blank pages, never crashes, never toasts as sole confirmation; canceled OS pickers/sheets never errors."
+- **NFR-9** (prd.md §5): the product's entire error vocabulary is seven internal codes, each the only error its surface can raise; "Codes are internal-only — never rendered to users. Users get Quiet Errors: plain-language, factual, actionable, blame-free ('no "Oops", no exclamation marks'). `ERR_SHARE_SEND_FAILED` explicitly does not exist and will not (FR-39). Extending the locked set is a founder-level decision."
+- **NFR-6** (prd.md §5): "'English only for v1' … strings file from day one so localization is additive later, not a refactor." (Constitution §7, verbatim.) All user-facing strings externalized from the first commit; palate and share copy is template-composed for future localization.
+- **UX-DR6 groundwork** (epics.md inventory + prd.md §6 Voice): voice rules — **factual, actionable, blame-free**; no "Oops", no exclamation marks, no brand names in app copy, no "Are you sure?" theater, no bare OK/Cancel; honest about absence; first person where it's the user's data ("What I tasted", "My notes"), neutral elsewhere ("Details"); evidence or silence. This story grounds the *mechanism* (voice-rule tests over the single strings module); page-level copy authority remains the page specs (out of scope here).
+
+### Frozen error-notice copy (NFR-9 table — seed into the strings module verbatim; PRD §6 lists error notices among frozen copy surfaces: changing them is a founder-level decision)
+
+| Code | Surface (owner epic) | User-facing form (verbatim) |
+|---|---|---|
+| `ERR_ENTRY_WRITE_FAILED` | 4.1 Log Flow, 4.4 Edit | "Couldn't save — free up space and tap again." / "Couldn't save. Your changes are still here." + Try again |
+| `ERR_ENTRY_NOT_FOUND` | 4.3 Detail, 4.4 Edit | "This entry can't be found." + Back |
+| `ERR_PALATE_DERIVE_FAILED` | 4.5 Palate | "Your pours are still here — the palate view couldn't be drawn." + Go to Catalog |
+| `ERR_SHARE_COMPOSE_FAILED` | 4.6 Share-Out | "This entry can't be read." + Back to entry |
+| `ERR_BACKUP_FAILED` | 4.7 Settings / Data | Setup-time inline panel only; post-setup failures silent (FR-43) — panel copy lands with E7; do NOT invent |
+| `ERR_RESTORE_INVALID` | 4.7 Settings / Data | Failure panel + "Your current record was not changed." (the sentence is NFR-10-frozen; seed the sentence only; panel copy lands with E7) |
+| `ERR_STORE_READ_FAILED` | 4.2 Home / Catalog | "Couldn't load your record." + Try again (FR-17; page-spec state table: "Read error — Local store read fails — Retry; log action preserved") |
+
+Forward consumer: Story 2.3 AC2 — "store-initialization failure raises `ERR_STORE_READ_FAILED` through the 2.2 Quiet Error path — never a crash, never a blank screen."
+
+### Locations & package decision (recorded here so DEV does not re-litigate)
+
+- **Error vocabulary + OS-cancellation classifier → `packages/domain/src/errors.ts`**, exported via the package's public `src/index.ts`. Rationale: `check-skeleton-shape` enforces the exact AD-2 package set (no new packages without a spine amendment — founder-level). Consumers span layers: the 2.3 store wiring (apps/mobile) raises `ERR_STORE_READ_FAILED`, E7 services raise backup codes, E6 `packages/domain` share composition raises `ERR_SHARE_COMPOSE_FAILED` — `domain` is the only existing pure package importable by all of them (`UI → DOM`, `SVC → DOM`, one-way deps down). Zero imports keeps `check-purity` green (domain is already in the scanned set; `node:assert` belongs to tests only).
+- **Strings module → `apps/mobile/src/strings/`** (`en.ts` + typed accessor + colocated `*.test.ts` + maintained brand-deny-list fixture). Rationale: user-facing copy is consumed by app screens; `packages/ui-native` stays copy-free (2.1 convention — all labels/SR labels are props). No new package (AD-2); if E5/E6 domain-side template-composed copy later needs shared key access, promotion to a package becomes that story's second-use decision (monorepo hygiene: new shared code earns a package only on second use) — explicitly NOT this story's call.
+- **Quiet Error component → `packages/ui-native/src/components/quiet-error.tsx`**, exported via public entry; automatically inside the existing `check-token-only-styling` scan scope (`packages/ui-native/src` non-test sources).
+- **Gate → `scripts/gates/` + `scripts/tests/`** following the 2.1 gate conventions (bash wrapper + `.mjs` lib + planted fixtures + shell harness + doc rows).
+- **Deny-list fixture → colocated with the voice-rule tests** (suggested `apps/mobile/src/strings/brand-denylist.fixture.json`): a *maintained* data file (not a planted-violation fixture — those live under `scripts/tests/fixtures/`); the voice test asserts it is non-empty (counter printed) so the brand-name arm is never vacuous.
+
+### What this story consumes from Story 2.1 (reuse — do not reinvent)
+
+- **Token infrastructure**: `packages/design-tokens` public entry — Quiet Error styles reference token identifiers only (incl. `colorError` #D97B6C "error notices, never sole signal"; `platformConstants.tapTarget` 44pt/48dp). The `check-token-only-styling` gate already scans `packages/ui-native/src` — the new component is under it from the first commit.
+- **Component conventions**: copy-free components (labels/SR labels via props), `requireNonEmpty` invariant for required label props (EC-11 precedent), `Platform.select` tap-target pattern, mode-matrix render-test suites with behavior assertions (no snapshots), exact export-surface contract test in `packages/ui-native/src/index.test.ts` (BH-9 precedent — extend additively).
+- **Test harness**: jest-expo 57.0.4 + RNTL 13.3.3 rooted at `apps/mobile` (`jest.config.js` roots already include `../../packages/ui-native/src`; `testMatch: **/*.render.test.{ts,tsx}`; `jest.setup.ts` safe-area mock); plain `node --test` for pure modules (`apps/mobile` `test` script already exists); uniform-scripts convention untouched (`test:render` stays mobile-only).
+- **Gate infrastructure patterns**: bash wrapper + `lib/*.mjs` + state-machine tokenizer shared at `scripts/gates/lib/scan.mjs` (`classifySource` export added 2.1 — reuse for the hardcoded-string gate; comments/strings classified, never false-matched); planted-fixture harness conventions (`scripts/tests/fixtures/`, idempotence, `VIOLATION:` lines, non-vacuous counters); `scripts/check-all.sh` auto-runs every `check-*.sh` gate and every `test-*.sh` harness; **`.github/workflows/ci.yml` names gates explicitly in the hygiene loop — the new gate must be added there** (2.1 precedent).
+- **Doc-update spots**: `docs/monorepo.md` (Layout package rows, Hygiene-gates table, gate-invariants paragraph) and `docs/ci-cd.md` (CI inventory) — same rows the 2.1 gate rows live in.
+
+### Gate design contract (hardcoded-string gate)
+
+- **Scanned corpus**: `apps/mobile/app/**` + `apps/mobile/src/**` non-test TS/TSX (exclude `*.test.*`, `*.render.test.*`, d.ts files, the strings module directory itself — its values are the source-of-truth copies).
+- **Violation channels** (user-facing surfaces only — mirroring the token-only gate's channel discipline):
+  1. JSX text nodes (non-whitespace text children) outside the strings module;
+  2. String literals passed to named user-facing props — `accessibilityLabel`, `accessibilityHint`, `placeholder` (maintained prop list in the gate header);
+  3. Pass-through references are legal: values resolved from the strings module by key, and non-user-facing strings by channel (`className`, `testID`, route paths, hrefs, import specifiers — attribute/channel names, not content guessing).
+- **Sanctuaries**: the strings module directory. Comments never fire (tokenizer-classified).
+- **Invariants (monorepo.md §Hygiene gates, verbatim contract)**: optional `[target-root]`; `VIOLATION:` per offender naming file+value; non-zero exit; non-vacuous (zero scanned files = violation naming the emptiness; counters printed — scanned files, channels checked, keyed references seen). Record any residual evasion classes in the gate header per the network-ban/token-only precedent.
+- **Existing app code must land the gate green**: this story owns migrating today's hardcoded user-facing strings (at minimum the placeholder title) so the real-tree arm is clean, and the planted-bad fixture is the red arm.
+
+### Quiet Error component contract
+
+- **API surface**: `variant: "full-page" | "inline"`; `message` (required, `requireNonEmpty`); recovery action as `{ label, onPress }` (label required+non-empty, rendered ≥44×44pt/48×48dp, SR label = label). **No `code` prop exists** — the component physically cannot render a code; internal codes never reach the UI layer as text (AC1 "never rendered" is enforced by the API shape, the render suite, and the strings-module content test). Property/TS identifier names are the implementer's choice within repo style; the contract points above are not.
+- **Behavior**: renders persistently (no auto-dismiss timer, no toast semantics — "never a toast as sole confirmation"); full-page variant occupies the page content region as the page's sole content; inline variant renders within flow for field/section-local notices.
+- **A11y**: message readable by SR (plain text node + accessible container); recovery action pressable at target size with SR label; color never sole signal (per NFR-12 groundwork; error token is an accent, not the only indicator — the notice text itself carries meaning).
+- **Canceled-picker contract**: OS picker/sheet cancellations are never errors (UX-DR8, Errors convention). The classification seam ships next to the codes (domain errors module — pure): map simulated Expo picker/share cancellation outputs (`expo-document-picker` { canceled: true } shape, share-sheet `dismissedAction`, and code-matching cancellation error classes) to "suppress", and any non-cancellation to "surface". Contract test arms: simulated cancellation → NO Quiet Error; genuine failure → surface. Exact input-type names constrained at test design (step 3) against the pinned Expo API shapes; the AC's contract test exists regardless of naming.
+
+### Strings module shape (scaffold contract — no localization machinery)
+
+- Single EN copy table, keyed lookup, typed (key typos are compile errors), zero dependencies, importable from app screens by key. No ICU/CLDR, no plural/locale negotiation, no runtime locale switching in v1 (NFR-6: additive later *by construction*).
+- Seed content = frozen error-notice copy above (verbatim cells only) + the app's existing hardcoded strings (migrated verbatim). All other page copy stays out (each epic externalizes its own surfaces through this scaffold — Out of scope).
+- Voice-rule tests (UX-DR6 groundwork, AC3): case-insensitive whole-word "Oops" rejection (no false positives inside unrelated words); `!` rejection across every value; brand-name rejection against the maintained deny-list fixture (whole-word, case-insensitive; fixture asserted non-empty); bare OK/Cancel rejection (a value equal to exactly "OK" or "Cancel", trimmed, case-insensitive — the ban is on *bare* labels, not on words occurring inside fuller copy).
+- Content test: no copy value equals or embeds an `ERR_*` code literal (codes never user-visible — NFR-9/AC1).
+
+### Testing standards (repo canon — unchanged from 2.1)
+
+- Node tests: `node --test` with TS type-stripping (Node 24), `*.test.ts` colocated, `node:assert/strict`; non-vacuous (counters printed; empty corpus = RED naming the emptiness — loop manual §3 no-false-green conventions).
+- Render tests: jest-expo + RNTL under `apps/mobile`, explicit `@jest/globals` imports; assert behavior (labels, roles, states), never snapshots.
+- Gates: bash wrapper + `.mjs` lib, fixture-driven harness under `scripts/tests/`, planted violations in `scripts/tests/fixtures/` (Biome-excluded trees); every gate: optional `[target-root]`, `VIOLATION:` lines, non-zero exit, non-vacuous.
+- ATDD order contractual (loop §3 step 4): red scaffolds proven failing BEFORE any implementation.
+- Terminal step: full `scripts/check-all.sh` + Biome lint/format + typecheck; issues return to DEV before close (addendum §A, 2026-08-05 ruling).
+
+### Architecture compliance
+
+- Public-entry-point imports only (`check-import-boundaries.sh`); no deep cross-package imports; no new dependencies for ui-native (manifest stays `@forgetfuldrinker/design-tokens: workspace:*` only); the strings gate is repo tooling (Node stdlib only — no new npm dep warranted; supply-chain ratchet untouched if at all possible).
+- `packages/domain` purity preserved: `errors.ts` imports nothing (the classifier operates on inbound values).
+- Biome `noRestrictedImports` network-ban realm already covers `packages/*/src/**`; app-code scan realm already covers `apps/` — new sources stay green by construction. Biome format (`prefer-const`, tab indent) before any gate run; `biome.json` accepts NO `//` comments (recorded foot-gun).
+- Build configs already use `rewriteRelativeImportExtensions: true`; ensure `tsconfig.build.json` excludes for new render tests where the 2.1 pattern applies.
+- ui-native node suite: extend the exact export-surface count additively (5 → 6 exports incl. types as counted today) — do not relax BH-9 exactness.
+
+### Test-design inputs for loop step 3 (TEA, story-scoped)
+
+- **P0 (AC-critical, ATDD red first)**: exact-seven vocabulary set + exact spellings; `ERR_SHARE_SEND_FAILED` asserted absent; codes-never-rendered API-shape + content assertions; Quiet Error full-page AND inline render (message + one recovery action, label visible, pressable); canceled-picker suppression contract (+ genuine-failure surface arm); hardcoded-string gate planted-violation red (JSX-text and a11y-prop channels) with clean-tree green + printed counters; voice-rule rejections ×4 classes with real fixtures (incl. a brand-name hit from the deny-list, a bare "OK" value, an `!` value, an "Oops" value).
+- **P1**: gate idempotence + zero-scanned-files vacuity arm; extension-fails-loudly arm (an eighth-code fixture fails the set test naming the founder-level gate); strings keyed-lookup contract (unknown key is a compile/type error — assert the type surface, not runtime throw); recovery-action SR label + target-size assertions; "never a toast" = no auto-dismiss observable (persistent after fake-timer advance); frozen NFR-9 copy verbatim assertions over the seeded table.
+- **Levels/risk**: node tests (domain errors test; strings voice/content tests) · RNTL render (component suite) · shell harness (gate fixtures) · repo wiring (check-all, CI list edit — verify by gate-name diff against ci.yml hygiene step). Risks to design around: gate false-positives on non-user-facing strings (channel discipline, sanctuaries); voice-rule false-positives (word-boundary discipline); placeholder-string migration breaking the Maestro line-wise extractor (2.1 lesson — same-pass update); over-invented component API (contract points only); accidental `ERR_*` in user-facing table (content test).
+- Non-vacuity is required everywhere per loop manual §3 (counters: set size, values scanned, files scanned, fixture rows) — an empty corpus is RED, never a pass.
+
+### Previous-story intelligence (2.1 — applied here)
+
+- ATDD→DEV contract amendments must be recorded in-flight (2.1 Change Log 1.2 precedent: three prop-shape amendments emerged at DEV; record any this story generates).
+- Record-shape self-check at close: exactly ONE `### Completion Notes List` and ONE `### File List` (retro action #1, loop §3 step 10c).
+- Probe hygiene: register any parallel probe before it fires (loop §3); `ci-probe/` prefix contract.
+- The 2.1 "Out of scope" note reserves this story explicitly: "Localization/strings module lands in 2.2 — components are copy-free and take all labels/SR labels as props" — the Quiet Error component must honor that convention.
+- Supply-chain ticker (retro action #6): dated `minimumReleaseAgeExclude` prunes march on their own clock — do NOT edit exclusion batches in this story; prefer zero new runtime deps (strings gate: Node stdlib).
+
+### Worktree & loop bookkeeping
+
+- Loop step 2 of §3: this file is the ONLY artifact of this step. TEA (steps 3–4), DEV (5+) run in fresh subagent sessions on this same worktree.
+- Worktree `.worktrees/agent-E2-S2`, branch `agent/E2-S2` off `main` (baseline `3940ff5`); zero cross-story edits; one PR at close (loop §3 integration), merged under §2 delegation after CI green.
+- `sprint-status.yaml` is orchestrator-owned (§3A.3): this step writes the story file only; the `Status:` line above is the in-file record.
+- Secrets (§4): nothing here touches credentials; any CI edit preserves read-only `GITHUB_TOKEN` and full-SHA action pinning posture; no tokens in any artifact.
+
+### References
+
+- epics.md §Story 2.2 (epics.md lines 544–571) + requirements inventory UX-DR6/UX-DR8 (epics.md lines 198, 202) [Source: `_bmad-output/planning-artifacts/epics.md`]
+- NFR-6/NFR-9/NFR-10/NFR-12 [Source: `_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md` §5; §6 Voice]
+- AD-2/AD-8/AD-9/AD-11 + Consistency Conventions (Errors, Strings, Styling, Components, Monorepo hygiene) + Stack [Source: `_bmad-output/planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md`]
+- CI/security posture + BMAD×TEA interleave + terminal lint step [Source: `_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/addendum.md` §A]
+- Loop contract §3 (sequence, no-false-green, probe hygiene) · §3A (subagent contract) · §4 (secrets) [Source: `_bmad-output/planning-artifacts/implementation-loop-manual.md`]
+- Delivery conventions + gate patterns + File List precedent [Source: `_bmad-output/implementation-artifacts/2-1-design-tokens-design-system-chrome-components.md`]
+- Gate invariants + package layout + CI explicit gate list [Source: `docs/monorepo.md`; `docs/ci-cd.md`; `.github/workflows/ci.yml`; `scripts/check-all.sh`; `scripts/gates/check-token-only-styling.sh`]
+- Catalog read-error state copy ("Couldn't load your record." + [Try again]; deliberately absent: loading, transient error toasts) [Source: `design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.1-home-catalog/2.1-home-catalog.md` §Page States]
+- Error token `colorError` #D97B6C [Source: `design-artifacts/D-Design-System/00-design-system.md`; delivered value in `packages/design-tokens/src/colors.ts`]
+- Agent rules canon [Source: `_bmad-output/project-context.md` §Locked vocabulary & error codes, §Design system & styling]
+
+### ATDD→DEV Contract Amendment #2 (recorded in-flight at loop step 5 per 2.1 Change-Log 1.2 precedent)
+
+ATDD red bundles (Amendment #1 territory) hold. Three scaffold type-surface defects emerged at the terminal typecheck — none is satisfiable by ANY implementation shape under `config-typescript/base.json` (`noUncheckedIndexedAccess: true`, strict, excess-property-check positions); all three were remediated with assertion semantics preserved (two strengthened):
+
+1. `packages/domain/src/errors.test.ts` `classifier()` — `return fns[0]` cannot typecheck (`(fn \| undefined)` under `noUncheckedIndexedAccess`). Fix: destructure + `assert.ok(classifierFn)` narrowing (assert.ok is an assertion function; adds a second non-vacuity assert). Semantics unchanged.
+2. `apps/mobile/src/strings/content.test.ts` keyed-lookup — `keys[0]` cannot typecheck (same class). Fix: iterate all keys (every key's lookup now round-trips — strengthened); counter printed. Separately, the seeded module's `as const` on values literal-narrowed the table so the ATDD `(v): v is string` predicates (content L13, voice L15) and `values.includes(string)` (L47) could not typecheck; the contract pins only exact KEYS (typos = compile errors) — the seeded table drops `as const` on values (keys stay exact via property names; the `keyof typeof` unknown-key probe still bites). No content/voice arm's assertions touched.
+3. `packages/ui-native/src/components/quiet-error.render.test.tsx` code-prop probe — the scaffold's `@ts-expect-error` sat above the `const` line while the TS2353 excess-property error lands on the PROPERTY line (multi-line literal) → "unused directive" + unsuppressed error, structurally unreachable. Fix: directive moved immediately above the `code:` property (same position discipline as the content.test.ts unknown-key probe, which bites correctly untouched). Probe semantics unchanged: it is consumed by `tsc` only while `QuietErrorProps` carries no `code` member.
+
+The TEA artifacts (ATDD checklist + test design) are NOT rewritten — contract pins 1–6 all hold; these are scaffold-internal type-surface repairs recorded for step 6a/6b/7 visibility.
+
+## Change Log
+
+| Date | Version | Description | Author |
+|---|---|---|---|
+| 2026-08-16 | 0.1 | Story created (loop step 2) from epics.md §Story 2.2 + NFR-9/UX-DR8/UX-DR6/NFR-6 primary sources + spine + 2.1 delivery conventions; worktree `.worktrees/agent-E2-S2` | Kilo (create-story) |
+| 2026-08-16 | 1.0 | DEV implementation (loop step 5): errors vocabulary + classifier (① green 11/11), strings scaffold + migration + Maestro extractor re-point with planted-drift arm (② green 12/12), QuietError component (③ green 53/53), externalized-strings gate + ci.yml wiring + doc rows (④ green, all arms), terminal chain green; ATDD→DEV Amendment #2 recorded | Amelia (bmad-dev-story) |
+
+## Dev Agent Record
+
+### Agent Model Used
+
+hf:moonshotai/Kimi-K3 (Kilo subagent `bmad-dev`, persona Amelia — loop step 5, fresh worktree session)
+
+### Debug Log References
+
+- Baseline red reproduced before implementation (evidence parity with ATDD): domain `node --test` fail 1 (`ERR_MODULE_NOT_FOUND …/packages/domain/src/errors.ts`); mobile `node --test` fail 2 (`…/apps/mobile/src/strings/en.ts`) — worktree transcript, 2026-08-16.
+- Green evidence per red-arm inventory: ① domain `tests 11 · pass 11 · fail 0` (7-code set 7/7, classifier 3 suppress + 6 surface, founder-gate mutation probe, 9-runtime-export entry exactness); ② mobile `tests 12 · pass 12 · fail 0` (13 keys, 12/12 frozen pins, voice 4 rules × sweeps+probes, every key round-trips); ③ jest-expo 6 suites · 53/53 (quiet-error 18 incl. matrix ×2 variants, chrome, testID, no-ERR sweep, composition suppression); ④ `PASS [check-externalized-strings gate (Story 2.2 AC3)]` (real tree PASS scanned 2 files, strings-clean PASS, 2 planted fixtures fail naming file+value, strings-empty named emptiness, `scanned 2 source files` counter arm, idempotence, ci.yml wiring).
+- Terminal chain: `pnpm lint` rc 0 (turbo 7/7) · `pnpm typecheck` (turbo 6/6) · `pnpm test` suites above · `pnpm --filter mobile test:render` 53/53 · `pnpm build` — mobile `expo export` iOS bundled 1312 modules + Android bundled 1448 modules (post-migration cold-start proxy) · `scripts/check-all.sh` (record below).
+- Mid-state recording (never terminal): between the strings migration landing and the extractor re-point, the 1.4-era line-wise extractor arm named the migrated placeholder title — resolved same-pass per R-003 (re-point + planted-drift fixture `scripts/tests/fixtures/maestro-flow-drift/` + negative mutation probe: real tree rc 0, drift pair rc 1, swapped-title module rc 1).
+
+### Completion Notes List
+
+- Implemented design Execution Order §2 exactly: (1) domain errors → (2) strings + migration + SAME-PASS extractor → (3) QuietError → (4) gate + wiring → (5) terminal. No out-of-scope cells invented (`ERR_BACKUP_FAILED`/`ERR_RESTORE_INVALID` panels remain E7-owned; only the NFR-10-frozen sentence seeded).
+- Language decisions recorded: classifier export name `classifyOsOutcome` (single function export, design §C shapes, tokens "suppress"/"surface" verbatim); codes carrier = seven individual const exports (AD-9 name-absence arm holds as key AND value); strings keys = camelCase surface names (`appTitle`, `errorStoreRead`, `errorRestoreInvalidSentence`, …) — pins respect: table export NAME `strings`, values byte-exact per §D.
+- Maestro extractor (test-ci-structure.sh) re-pointed: `maestro_flow_sourced <module> <flow>` reads `"…"{6,}` values from `apps/mobile/src/strings/en.ts` and requires one in the flow; planted-drift arm fails the pair under `scripts/tests/fixtures/maestro-flow-drift/` and self-asserts the fixture still bites (comment in file).
+- Gate (`scripts/gates/check-externalized-strings.sh` + `lib/check-externalized-strings.mjs`, Node stdlib only on `scan.mjs`): corpus `apps/mobile/{app,src}` minus `*.test.*`/`*.render.test.*`/`*.d.ts`/strings-module sanctuary; channel 1 JSX text from tokenizer-masked code (`>…<`, brace-kills-expression spans, arrow `=>` guard, whitespace-only legal); channel 2 named user-facing props `accessibilityLabel`/`accessibilityHint`/`placeholder` from the string table at named-attribute positions (`attr="…"` and `attr={"…"}`); counters `scanned N source files, M named user-facing prop literals checked, K keyed references seen`; vacuity violation names `no scannable source files`; evasion classes recorded in the lib header.
+- ATDD→DEV Amendment #2 recorded inline in this file (three scaffold type-surface repairs; semantics preserved, two arms strengthened). Contract pins 1–6 all hold; Amendment #1 untouched, with the pair still keyed on the pinned tokens.
+- `packages/domain/tsconfig.build.json` aligned to the design-tokens 2.1 build shape (`rewriteRelativeImportExtensions: true`) — required by the first relative import the package ever had (`./errors.ts`); emitted `dist/index.js` verified to rewrite `./errors.js`; `check-consistency` + `test-consistency.sh` stay green.
+- Zero new npm dependencies: no manifest/lockfile edits anywhere (gate + suites stdlib/harness-only); `@forgetfuldrinker/domain` is NOT imported from `apps/mobile` or `packages/ui-native` (edge is 2.3's per Amendment #1 — an initial type-only import attempt in `en.ts` was caught and removed).
+- Pre-existing green preserved: domain/ui-native index smokes, mobile smoke + global-css-tokens, all 5 prior RNTL suites (35/53), all shell gates + harnesses incl. ci-structure with the re-pointed extractor; placeholder smoke flow text unchanged (`The Forgetful Drinker — placeholder`, U+2014).
+
+### File List
+
+New (story scope):
+- `packages/domain/src/errors.ts` — seven locked codes + `ErrorCode` union + `QuietErrorDecision` + `classifyOsOutcome` seam
+- `apps/mobile/src/strings/en.ts` — externalized EN copy table (13 keys; 12 frozen cells + migrated title) + `StringKey` type
+- `packages/ui-native/src/components/quiet-error.tsx` — Quiet Error component (variants, one recovery action, token-styled, requireNonEmpty)
+- `scripts/gates/check-externalized-strings.sh` + `scripts/gates/lib/check-externalized-strings.mjs` — the new gate (bash wrapper + stdlib lib)
+- `scripts/tests/fixtures/maestro-flow-drift/**` — planted-drift arm pair for the re-pointed extractor (module + flow)
+
+Modified:
+- `packages/domain/src/index.ts` / `index.test.ts` — public re-exports + additive exact-surface smoke (9 runtime exports)
+- `packages/domain/tsconfig.build.json` — design-tokens 2.1 build shape (`rewriteRelativeImportExtensions`)
+- `packages/ui-native/src/index.ts` / `index.test.ts` — QuietError export + CONTRACT_EXPORTS additive 5→6 (BH-9 preserved)
+- `apps/mobile/app/index.tsx` — placeholder title referenced by key; biome-ignore format note retired with the text node
+- `scripts/tests/test-ci-structure.sh` — Maestro single-source extractor re-pointed at the strings module + planted-drift arm
+- `.github/workflows/ci.yml` — hygiene gate loop += `check-externalized-strings` (explicit naming, 2.1 lesson)
+- `docs/monorepo.md` — Layout rows (domain vocabulary, strings scaffold, quiet-error) + gate-table row
+- `docs/ci-cd.md` — CI inventory row + Maestro tripwire single-source note (2.2 re-point)
+- Scaffold repairs per Amendment #2: `packages/domain/src/errors.test.ts` (classifier narrowing), `apps/mobile/src/strings/content.test.ts` (key iteration; biome format), `packages/ui-native/src/components/quiet-error.render.test.tsx` (probe directive position)
