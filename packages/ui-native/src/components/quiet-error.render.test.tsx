@@ -263,6 +263,11 @@ describe("QuietError — composition suppression (AC2, two-part proof with error
 
 describe("QuietError — a11y hardening: color is never the sole signal (NFR-12 groundwork)", () => {
 	test("meaning is carried by plain-language text in both variants; the error token is accent-only", () => {
+		// Named precondition (BH-11/step-8): the accent-only assertions below are
+		// observable only if the two tokens genuinely differ — a token collision
+		// must fail HERE with a named reason, not as a cryptic matcher dump.
+		// Same differs-guard shape as the android arm below (minDp !== minPt).
+		expect(colors.textPrimary).not.toBe(colors.error);
 		for (const variant of BOTH_VARIANTS) {
 			const { unmount } = render(
 				<QuietError

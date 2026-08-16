@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import * as errorsModule from "./errors.ts";
 
-// ATDD Story 2.2 AC1/AC2 (contract pin-downs §A + §C of test-design-story-2-2.mnd).
+// ATDD Story 2.2 AC1/AC2 (contract pin-downs §A + §C of test-design-story-2-2.md).
 // Discovery-based: identifier names are the implementer's choice; the CONTRACT
 // points asserted here are not. Importing anything but "./errors.ts" would make
 // the red phase pass by accident — the suite must fail red ONLY because the
@@ -26,9 +26,35 @@ const CODE_SHAPE = /^ERR_[A-Z_]+$/;
 const FOUNDER_GATE = "locked set of seven is a founder-level decision (NFR-9)";
 
 /**
+ * True when an export VALUE is a contract-pin-4-legal vocabulary carrier:
+ * an individual code string (^ERR_[A-Z_]+$), OR one array of such strings,
+ * OR one object whose every own value is such a string (non-empty).
+ * Object branch added per ATDD→DEV Amendment #3 (review BH-1/AA-1): pin 4
+ * promises "const exports OR one array/object of such strings — both legal",
+ * and discovery must cover every legal carrier it promises.
+ */
+function isVocabularyCarrier(value: unknown): boolean {
+	if (typeof value === "string" && CODE_SHAPE.test(value)) return true;
+	if (
+		Array.isArray(value) &&
+		value.length > 0 &&
+		value.every((v) => typeof v === "string" && CODE_SHAPE.test(v))
+	) {
+		return true;
+	}
+	if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+		const values = Object.values(value);
+		if (values.length > 0 && values.every((v) => typeof v === "string" && CODE_SHAPE.test(v))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Collect every error-code value the module carries, whichever contract-legal
- * carrier the implementer chose: individual code consts (^ERR_[A-Z_]+$ strings)
- * or a single codes array/object of such strings.
+ * carrier the implementer chose: individual code consts (^ERR_[A-Z_]+$ strings),
+ * a single codes array, or a single object of such strings (Amendment #3).
  */
 function collectCodes(namespace: Record<string, unknown>): string[] {
 	const found: string[] = [];
@@ -41,6 +67,11 @@ function collectCodes(namespace: Record<string, unknown>): string[] {
 			value.every((v) => typeof v === "string" && CODE_SHAPE.test(v))
 		) {
 			found.push(...(value as string[]));
+		} else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+			const values = Object.values(value);
+			if (values.length > 0 && values.every((v) => typeof v === "string" && CODE_SHAPE.test(v))) {
+				found.push(...(values as string[]));
+			}
 		}
 	}
 	return [...new Set(found)];
@@ -96,7 +127,12 @@ test("AC1: ERR_SHARE_SEND_FAILED is absent — as a value AND as an export key (
 			"ERR_SHARE_SEND_FAILED must never exist as an export key (spine AD-9)",
 		);
 	}
-	// Source-surface sweep: no export value of ANY shape may embed the forbidden name.
+	// Value/key surface sweep: no export VALUE of any carrier shape (string,
+	// array, object — all serialized) and no export KEY may embed the forbidden
+	// name. Limits of this sweep, honestly: JSON.stringify cannot see inside
+	// function bodies — a code string assembled inside classifyOsOutcome would
+	// be invisible here; that half of the contract is carried by the classifier
+	// arms' behavior assertions and the export-purity arm, not by this sweep.
 	const surface = JSON.stringify(namespace);
 	assert.ok(
 		!surface.includes("ERR_SHARE_SEND_FAILED"),
@@ -116,15 +152,9 @@ test("AC1: module exports nothing but the vocabulary carrier(s) and exactly one 
 			functions.push(key);
 			continue;
 		}
-		if (typeof value === "string" && CODE_SHAPE.test(value)) {
-			sawVocabulary = true;
-			continue;
-		}
-		if (
-			Array.isArray(value) &&
-			value.length > 0 &&
-			value.every((v) => typeof v === "string" && CODE_SHAPE.test(v))
-		) {
+		// Contract pin 4 carriers (Amendment #3): const string, array, or object —
+		// all legal; the classifier function is the only allowed non-carrier export.
+		if (value !== null && typeof value !== "function" && isVocabularyCarrier(value)) {
 			sawVocabulary = true;
 			continue;
 		}
@@ -141,6 +171,38 @@ test("AC1: module exports nothing but the vocabulary carrier(s) and exactly one 
 	console.log(
 		`[errors] export surface exact: vocabulary + 1 classifier (${functions[0]}), 0 unrelated`,
 	);
+});
+
+test("AC1 contract pin 4 (ATDD→DEV Amendment #3): an OBJECT carrier is discovered AND export-purity-legal — anti-rot probe", () => {
+	// Synthetic namespace carrying the seven codes on the OTHER legal carrier
+	// (one object of code strings) + one classifier-shaped function. If the
+	// object branch of collectCodes or isVocabularyCarrier is removed, this arm
+	// fails — the branch can never silently rot (review BH-1/AA-1 remediation).
+	const synthetic = {
+		ERRORS: {
+			ERR_ENTRY_WRITE_FAILED: "ERR_ENTRY_WRITE_FAILED",
+			ERR_ENTRY_NOT_FOUND: "ERR_ENTRY_NOT_FOUND",
+			ERR_PALATE_DERIVE_FAILED: "ERR_PALATE_DERIVE_FAILED",
+			ERR_SHARE_COMPOSE_FAILED: "ERR_SHARE_COMPOSE_FAILED",
+			ERR_BACKUP_FAILED: "ERR_BACKUP_FAILED",
+			ERR_RESTORE_INVALID: "ERR_RESTORE_INVALID",
+			ERR_STORE_READ_FAILED: "ERR_STORE_READ_FAILED",
+		},
+		classify: (value: unknown) => (value ? "surface" : "surface"),
+	};
+	const codes = collectCodes(synthetic as unknown as Record<string, unknown>);
+	assertLockedSet(codes);
+	let carriers = 0;
+	for (const [key, value] of Object.entries(synthetic)) {
+		if (typeof value === "function") continue;
+		assert.ok(
+			isVocabularyCarrier(value),
+			`export-purity classifier must accept the object carrier (export "${key}")`,
+		);
+		carriers += 1;
+	}
+	assert.equal(carriers, 1, "non-vacuity: exactly one carrier export was walked");
+	console.log("[errors] pin-4 probe: object-carrier namespace discovered (7/7) and purity-legal");
 });
 
 /**
