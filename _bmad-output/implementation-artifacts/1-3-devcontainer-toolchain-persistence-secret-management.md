@@ -38,7 +38,7 @@ so that every agent and developer gets an identical, rebuild-safe environment an
    **Then** the container can verify attachment to the host emulator (`adb devices` confirms the device line from inside the container) — groundwork for Story 1.4's Maestro E2E stubs and Story 1.2's deferred runtime-render proof
    **And** the manual host-side steps are recorded verbatim in the repo docs, and founder host-side assistance is requested during the story since the listener setup happens off-container
 
-**Out of scope:** CI workflows (1.4), Alex validation gate (1.5), Gas City/OpenCode installation and orchestration (separate workstream), placing the fine-grained token on the volume / clearing host Windows Credential Manager + revoking GCM OAuth grants (founder host-side actions, documented verbatim here).
+**Out of scope:** CI workflows (1.4), Alex validation gate (1.5), placing the fine-grained token on the volume / clearing host Windows Credential Manager + revoking GCM OAuth grants (founder host-side actions, documented verbatim here).
 
 ## Tasks / Subtasks
 

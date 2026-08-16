@@ -245,7 +245,7 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 
 ### 7.3 Knowledge Transfer
 
-| §7.3.1 Cross-team impacts documented and communicated | COMPLIANT — evidence: cross-workstream boundary written — loop manual §6 (Gas City adoption contract) + §5 shared-context line tells every new session exactly where context lives |
+| §7.3.1 Cross-team impacts documented and communicated | COMPLIANT — evidence: cross-workstream boundary written — loop manual §6 (automation adoption contract) + §5 shared-context line tells every new session exactly where context lives |
 | §7.3.2 Required training/knowledge transfer completed | COMPLIANT — evidence: learnings propagated — each story's Completion/Debug notes are consumed by the next story's Dev Notes (1.5 story file 'Previous story intelligence' sections, consistent with re-run checks today) |
 | §7.3.3 Architectural decision records updated | COMPLIANT — evidence: ADR trail = ARCHITECTURE-SPINE.md decisions + docs change records + story change logs (every story file carries a Change Log table) |
 | §7.3.4 Post-implementation review scheduled | COMPLIANT — evidence: post-implementation review = this gate (Epic 1's closing condition per epics Story 1.5 AC4); retrospective channel remains available (sprint-status epic-1-retrospective: optional) |
@@ -378,7 +378,7 @@ the checklist's own preamble ("marked as N/A with justification") — inapplicab
 | §12.3.2 Complex concepts explained with appropriate analogies or examples | N/A — no analogy burden for the sole technical audience |
 | §12.3.3 Implementation guidance clear for development teams | COMPLIANT — evidence: implementation guidance complete — loop manual §5 kickoff prompts + per-story context-carrying files (1.1–1.5) |
 | §12.3.4 Operations considerations explicitly addressed | COMPLIANT — evidence: operations considerations recorded for each infra story (incidents, quota, founder steps) — story completion notes 1.3/1.4 |
-| §12.3.5 Future evolution pathways documented | COMPLIANT — evidence: evolution paths recorded — Gas City adoption contract (loop manual §6), go-public GHAS triggers (repo-setup §4, ci-cd deferred inventory), exclusion decay dates (pnpm-workspace comments) |
+| §12.3.5 Future evolution pathways documented | COMPLIANT — evidence: evolution paths recorded — automation adoption contract (loop manual §6), go-public GHAS triggers (repo-setup §4, ci-cd deferred inventory), exclusion decay dates (pnpm-workspace comments) |
 
 ## Section 13. CONTAINER PLATFORM VALIDATION
 

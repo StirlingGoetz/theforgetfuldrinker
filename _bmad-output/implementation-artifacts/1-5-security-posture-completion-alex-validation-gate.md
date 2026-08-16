@@ -35,7 +35,7 @@ so that implementation begins only on a foundation that has passed a checklist-d
    **Then** a "DevOps gate: PASSED" entry with the final report reference is recorded in the repo docs and noted in `sprint-status.yaml`
    **And** all Epic 2+ implementation may proceed — the gate is the explicit go/no-go and Epic 1's closing condition
 
-**Out of scope:** Gas City/OpenCode orchestration (separate workstream, 2026-08-08).
+**Out of scope:** external build-automation orchestration (descoped 2026-08-08).
 
 ## Tasks / Subtasks
 

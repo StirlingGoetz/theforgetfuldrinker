@@ -212,7 +212,7 @@ PRD read completely: `prd.md` (810 lines, sections 0–11) + `addendum.md` (comp
 
 - **14/14 NFRs grounded:** NFR-1/2/3/4/5/6/7/9/12/14 → E2 infrastructure stories; NFR-8 → E3/E6; NFR-10 → E7 (7.6 literal-truth gate); NFR-11 → 2.6 harness + per-epic budget gates; NFR-13 → E1 machinery + E6/E7 posture; NFR-14 → 2.3 (OTA migrations) + E7 (atomic writes, Zod restore).
 - **9/9 UX-DRs assigned:** DR1/3/5/7/8 + DR2-partial (chrome) → E2; DR2 remainder + DR4/6/9 → E3–E7 per first-use.
-- **Additional Requirements:** repo init/monorepo/devcontainer/CI/security → E1 (Stories 1.1–1.5, each citing spine rows); bundled data artifacts → 2.5; search contract → 4.2; timestamps/ordering → 4.1; save orchestration → 3.9/4.8/7.2. **Gas City/OpenCode bullets explicitly excluded by founder decision (2026-08-08, separate workstream)** — documented in the coverage-map note, not a gap.
+- **Additional Requirements:** repo init/monorepo/devcontainer/CI/security → E1 (Stories 1.1–1.5, each citing spine rows); bundled data artifacts → 2.5; search contract → 4.2; timestamps/ordering → 4.1; save orchestration → 3.9/4.8/7.2. **External build-automation bullets explicitly excluded by founder decision (2026-08-08, descoped; tooling references retired 2026-08-16)** — documented in the coverage-map note, not a gap.
 - **OQ resolutions carried into stories:** OQ-5 → 2.5; OQ-9 retired-taxonomy rendering → 2.5/5.1, degenerate-payload defaults → 6.1/6.2; OQ-4 (riskiest area) → 7.1 proof round-trip. OQ-2 (real-device contrast) → UX-DR5/2.1 recorded fallback. OQ-1/3/6/7/8 correctly remain open with owners/triggers.
 
 ### Coverage Statistics
