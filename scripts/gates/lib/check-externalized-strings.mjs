@@ -9,11 +9,32 @@
 //
 // Violation channels (user-facing surfaces only — channel discipline per R-001,
 // never content guessing). Each VIOLATION names file + value.
-//   1. JSX TEXT NODES: non-whitespace text children outside the strings module,
-//      read from the TOKENIZER-MASKED code copy (JSX text is not a string literal,
-//      so it survives masking; comments are classified away and never fire).
-//      Matches are carved from `>...<` spans; spans containing { or } are keyed
-//      expressions (pass-through legals — channel 3) and never fire.
+//   1. JSX TEXT NODES: non-whitespace text children outside the strings module.
+//      Candidates are carved from the TOKENIZER-MASKED code copy (`>...<` spans;
+//      JSX text is not a string literal, so it survives masking; comments are
+//      classified away and never fire). Two narrowing refinements (step-8
+//      remediation, reviews EC-1/BH-2/BH-3/EC-4/BH-6):
+//      (a) SLASH-ANCHORED: the span must end at a CLOSING tag `</`. Generic
+//          type-argument adjacency (`useRef<View>(null); return <View…`),
+//          comparison operators (`a > b && b < c` — bare OR inside expression
+//          braces), and arrow `=>` can match the raw `>...<` pattern but never
+//          end at `</`, so they no longer fire. Cost (recorded): JSX text
+//          immediately preceding a sibling element (terminated by `<Tag`, not
+//          `</Tag`) is intentionally not read — see the evasion record below.
+//      (b) RAW-SLICE REPORTING: the reported value is the RAW source slice of
+//          the matched span (the mask is length-preserving, indices map 1:1),
+//          so contractions and quoted sub-spans report byte-intact.
+//      A `=>` immediately preceding the opening `>` is still skipped outright
+//      (arrow token, never a tag close).
+//   1.5. BARE EXPRESSION-BRACE LITERAL: `<Text>{"hardcoded copy"}</Text>` — a
+//      string literal spanning an ENTIRE JSX expression-brace pair. Channel 1's
+//      brace discipline kills those spans, so these are read from the string
+//      table instead (step-8 remediation, review EC-2/BH-5): in the masked code,
+//      the nearest non-space char before the literal is `{`, the nearest
+//      non-space char after it is `}`, and the `{` does not immediately follow
+//      `=` (attribute assignments are channel 2's domain). `{strings.x}` keyed
+//      refs carry no literal at all and stay legal; empty/whitespace literals
+//      ({" "} spacing braces) are not copy and never fire.
 //   2. NAMED USER-FACING PROPS (maintained list, this header):
 //      accessibilityLabel · accessibilityHint · placeholder. A STRING LITERAL
 //      passed directly to one of these props (attr="..." or attr={"..."}) is a
@@ -30,19 +51,53 @@
 // named-prop literals checked, keyed references seen).
 //
 // Recorded evasion surface (owned by constitution + PR review, per network-ban /
-// token-only precedent): copy smuggled via string CONCATENATION or template
-// interpolation across literals ("Pork" + "upine"); computed/member JSX children
-// built from non-literal expressions; comparisons/arithmetic in JSX-bearing
-// files written as bare `a > b … < c` outside braces can read as a text node to
-// the tokenizer-masked channel (corpus discipline: expression-brace comparisons
-// never fire); dynamic prop names (accessibilityLabel composed at runtime);
-// user-facing copy in non-JSX, non-maintained-prop literals (e.g. Alert titles —
-// v1 has none; extending the prop/channel list is a constitution decision).
+// token-only precedent; per-channel record rewritten at step-8 remediation so
+// every class below is true TODAY — each named phrase is record-proof-armed in
+// scripts/tests/test-externalized-strings.sh and cannot silently drift):
+//   - Channel 1: spans containing { or } never fire — computed/member JSX
+//     children built from non-literal expressions; copy smuggled via string
+//     CONCATENATION or template interpolation ACROSS literals inside expression
+//     braces (`{cond ? "a" : "b"}`, `{"Pork" + "upine"}`) is expression-first
+//     and escapes. JSX text immediately preceding a SIBLING ELEMENT (span ends
+//     at `<Tag`, not `</Tag`) is deliberately not read — the cost of the
+//     slash-anchor that keeps generics and comparison operators silent.
+//   - Channel 1.5 covers only a LITERAL-ONLY brace pair: expression-padded forms
+//     (`{"a" + "b"}`, `{cond && "a"}`) escape via the channel-1 record above.
+//   - Channel 2 (96-char raw-source prefix window): EXPRESSION-POSITIONED
+//     literals escape — `placeholder={cond ? "a" : "b"}`, `accessibilityHint=
+//     {cond && "…"}` (the literal is not the direct attr value; literal-FIRST
+//     concatenation `attr={"a" + "b"}` DOES fire on the first literal).
+//     COMMENT-POSITIONED literals escape — `accessibilityLabel={/* note */ "…"}`
+//     (the raw-source prefix regex cannot skip comments). The 96-char window
+//     boundary is exact: 76 whitespace chars between `{` and the literal FIRES,
+//     77 ESCAPES. Dynamic prop names (accessibilityLabel composed at runtime).
+//   - Cross-channel: user-facing copy in non-JSX, non-maintained-prop literals
+//     (e.g. Alert titles — v1 has none; extending the prop/channel list is a
+//     constitution decision).
+// Value-fidelity record (review EC-4/BH-6, fixed at step 8): the tokenizer is
+// CONTRACTION-SAFE — ASCII apostrophes flanked by letters ("Couldn't", "they're")
+// are never string delimiters, so any-count apostrophe JSX text FIRES, and
+// raw-slice reporting keeps every U+0027 byte intact (U+2019 pairs likewise).
 import fs from "node:fs";
 import path from "node:path";
 import { classifySource, makeReporter, walkSources } from "./scan.mjs";
 
 const root = path.resolve(process.argv[2] ?? ".");
+
+// Nearest non-whitespace char walks on any text buffer (masked code is
+// length-preserving, so masked-code indices line up with raw-source spans).
+function prevNonSpace(text, from) {
+	for (let i = from - 1; i >= 0; i--) {
+		if (!/\s/.test(text[i])) return { ch: text[i], index: i };
+	}
+	return null;
+}
+function nextNonSpace(text, from) {
+	for (let i = from; i < text.length; i++) {
+		if (!/\s/.test(text[i])) return { ch: text[i], index: i };
+	}
+	return null;
+}
 const r = makeReporter("externalized-strings");
 
 // Maintained user-facing prop list (channel 2). Changes: constitution-level, and
@@ -84,11 +139,16 @@ for (const file of corpusFiles()) {
 
 	// Channel 1 — JSX text nodes on the masked code copy. `[^<>{}]*` admits
 	// multi-line text children; any brace inside the span is a keyed expression
-	// and kills the match. Arrow `=>` is guarded by the preceding-char check.
-	for (const m of code.matchAll(/>([^<>{}]*)</g)) {
-		const prev = code.slice(0, m.index).match(/(\S)\s*$/);
-		if (prev && prev[1] === "=") continue; // `=>` is an arrow, never a tag close
-		const value = m[1].replace(/\s+/g, " ").trim();
+	// and kills the match. Slash-anchored since step 8: the span must end at a
+	// closing tag `</` (generics/comparison `>...<` shapes never do — header 1a).
+	// Value reporting reads the RAW source slice (mask is length-preserving) so
+	// contractions/quoted sub-spans report byte-intact (header 1b).
+	for (const m of code.matchAll(/>([^<>{}]*)<(?=\/)/g)) {
+		if (m.index > 0 && code[m.index - 1] === "=") continue; // `=>` arrow, never a tag close
+		const value = src
+			.slice(m.index + 1, m.index + 1 + m[1].length)
+			.replace(/\s+/g, " ")
+			.trim();
 		if (value.length === 0) continue; // whitespace between tags is not copy
 		r.add(
 			rel,
@@ -97,14 +157,36 @@ for (const file of corpusFiles()) {
 	}
 
 	// Channel 2 — string literals at named user-facing prop positions.
+	const attributed = new Set();
 	for (const s of strings) {
 		const prefix = src.slice(Math.max(0, s.start - 96), s.start);
 		const hit = NAMED_PROP_RE.exec(prefix);
 		if (!hit) continue;
+		attributed.add(s.start);
 		namedPropChecks += 1;
 		r.add(
 			rel,
 			`hardcoded user-facing string passed to '${hit[1]}': ${JSON.stringify(s.content)} — reference copy by key from apps/mobile/src/strings/`,
+		);
+	}
+
+	// Channel 1.5 — bare string literal spanning an entire JSX expression-brace
+	// pair (<Text>{"hardcoded copy"}</Text>). Discriminators on the masked code
+	// (header §1.5): { and } flank the literal; the { is not an attribute
+	// assignment (`=`); channel-2 hits are not double-reported; whitespace-only
+	// literals ({" "} spacing braces) are not copy.
+	for (const s of strings) {
+		if (attributed.has(s.start)) continue;
+		if (s.content.trim().length === 0) continue;
+		const open = prevNonSpace(code, s.start);
+		if (!open || open.ch !== "{") continue;
+		const before = prevNonSpace(code, open.index);
+		if (before && before.ch === "=") continue;
+		const close = nextNonSpace(code, s.end + 1);
+		if (!close || close.ch !== "}") continue;
+		r.add(
+			rel,
+			`hardcoded user-facing JSX expression-brace literal outside the strings module: ${JSON.stringify(s.content)} — reference copy by key from apps/mobile/src/strings/`,
 		);
 	}
 }

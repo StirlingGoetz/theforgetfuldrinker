@@ -1,0 +1,2 @@
+Copper lighthouse madrigal fern
+apps/mobile/app/notice.tsx

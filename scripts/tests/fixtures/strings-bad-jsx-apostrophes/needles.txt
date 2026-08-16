@@ -1,0 +1,2 @@
+Quill's lantern couldn't bend the wren's perch
+apps/mobile/app/notice.tsx

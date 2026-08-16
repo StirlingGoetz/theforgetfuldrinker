@@ -44,6 +44,25 @@ function tokenize(src) {
 			continue;
 		}
 		const c = src[i];
+		// Contraction-safe ASCII apostrophe (Story 2.2 step-8 remediation, review
+		// EC-4/BH-6): a `'` flanked IMMEDIATELY by letters on both sides is a
+		// textual contraction ("Couldn't", "they're" — ordinary English inside JSX
+		// text), never a string delimiter. Without this rule an apostrophe in JSX
+		// prose opens a bogus string span that eats text: ODD apostrophe counts in
+		// a file mask everything to EOF (a violation escapes entirely); EVEN counts
+		// garble the span the externalized-strings gate later reports. Code-side
+		// this is safe: in valid TS/JS a delimiting `'` is never letter-flanked on
+		// both sides (an identifier touching a quote is a syntax error).
+		if (
+			c === "'" &&
+			i > 0 &&
+			i + 1 < n &&
+			/\p{L}/u.test(src[i - 1]) &&
+			/\p{L}/u.test(src[i + 1])
+		) {
+			i++;
+			continue;
+		}
 		if (c === "'" || c === '"' || c === "`") {
 			const quote = c;
 			let j = i + 1;

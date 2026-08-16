@@ -86,11 +86,37 @@ do
 	expect_fail_named "$GATE" "$FIX/$FX" "$FX_FILE"  "fixture $FX ($FX_LABEL): gate names the offending file"
 done
 
+# --- P1 narrowing/discovery arms (loop step 8, reviews EC-1/BH-2/BH-3): channel 1
+# is slash-anchored — generic/type-argument adjacency and comparison operators
+# (bare or inside expression braces) on copy-free code must stay GREEN, and the
+# two new planted classes must FAIL. Same triple-guard per planted fixture.
+expect_pass "$GATE" "$FIX/strings-clean-generics" "fixture strings-clean-generics: useRef<View> generic/type-arg adjacency on copy-free code stays green (channel-1 slash anchor)"
+expect_pass "$GATE" "$FIX/strings-clean-comparison-braced" "fixture strings-clean-comparison-braced: bare + braced comparisons on copy-free code stay green (channel-1 slash anchor)"
+for SPEC in \
+	"strings-bad-braced-literal|bare literal spanning an entire JSX expression-brace pair fires (channel 1.5; EC-2/BH-5)" \
+	"strings-bad-jsx-apostrophes|ASCII-apostrophe JSX text fires with the value reported byte-intact (contraction-safe tokenizer; EC-4/BH-6)"
+do
+	FX="${SPEC%%|*}"; FX_LABEL="${SPEC#*|}"
+	FX_VALUE=""; FX_FILE=""
+	if [ "$GATE_MISSING" != 1 ]; then
+		mapfile -t FX_NEEDLES < "$FIX/$FX/needles.txt"
+		FX_VALUE="${FX_NEEDLES[0]:-}"
+		FX_FILE="${FX_NEEDLES[1]:-}"
+		[ -n "$FX_VALUE" ] || FAILURES+=("fixture $FX: needles.txt line 1 (planted value) missing — needle guard")
+		[ -n "$FX_FILE" ] || FAILURES+=("fixture $FX: needles.txt line 2 (offending file) missing — needle guard")
+		grep -qF -- "$FX_VALUE" "$FIX/$FX/$FX_FILE" \
+			|| FAILURES+=("fixture $FX: planted value absent from $FX_FILE — needle guard")
+	fi
+	expect_fail_named "$GATE" "$FIX/$FX" "$FX_VALUE" "fixture $FX ($FX_LABEL): gate names the planted value"
+	expect_fail_named "$GATE" "$FIX/$FX" "$FX_FILE"  "fixture $FX ($FX_LABEL): gate names the offending file"
+done
+
 # --- P1 needle-leak guards (loop step 6a): no planted value leaks into gate or
 # harness source (every expect_fail_named arm is a real sweep, never self-match)
 GATE_LIB="$REPO_ROOT/scripts/gates/lib/check-externalized-strings.mjs"
 [ -f "$GATE_LIB" ] || FAILURES+=("needle guards: gate lib missing: $GATE_LIB")
 if [ "$GATE_MISSING" != 1 ]; then
+	NEEDLE_SWEPT=0
 	for NEEDLES_FILE in "$FIX"/strings-bad-*/needles.txt; do
 		PLANTED="$(sed -n 1p "$NEEDLES_FILE")"
 		[ -n "$PLANTED" ] || continue
@@ -98,7 +124,12 @@ if [ "$GATE_MISSING" != 1 ]; then
 			&& FAILURES+=("needle guards: planted value leaks into the gate source: $PLANTED")
 		grep -qF -- "$PLANTED" "${BASH_SOURCE[0]}" \
 			&& FAILURES+=("needle guards: planted value leaks into this harness source: $PLANTED")
+		NEEDLE_SWEPT=$((NEEDLE_SWEPT + 1))
 	done 2>/dev/null
+	[ "$NEEDLE_SWEPT" -ge 1 ] \
+		|| FAILURES+=("needle guards: zero strings-bad-* needles swept — the guard itself is vacuous (named non-vacuity)")
+	# Own counter (loop step 8, BH-12): vacuity backstopped directly, not only indirectly.
+	echo "needle-leak guard: swept $NEEDLE_SWEPT planted needles across gate wrapper + gate lib + harness source (0 leaks required)"
 fi
 
 # --- P1 record-proof (loop step 6a): the gate header's recorded evasion surface
@@ -112,6 +143,24 @@ if [ -f "$GATE_LIB" ]; then
 		|| FAILURES+=("record-proof: concatenation evasion class must stay documented in the gate header")
 	grep -qF "template" "$GATE_LIB" \
 		|| FAILURES+=("record-proof: template-interpolation evasion class must stay documented in the gate header")
+	# --- record-proof extension (loop step 8, reviews BH-2/3/4/5/6 = EC-1/2/3/4):
+	# the per-channel record names every probe-proven class, fixed or residual, so
+	# the header cannot silently drift from the gate's real behavior. Each phrase
+	# below names a class the step-8 probes enumerated; deleting the DOC fails red.
+	grep -qF "slash" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel-1 slash-anchor narrowing (generics/comparison silence) must stay documented")
+	grep -qF "sibling element" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel-1 sibling-element blind spot must stay documented")
+	grep -qF "EXPRESSION-BRACE LITERAL" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel 1.5 bare expression-brace literal detection must stay documented")
+	grep -qF "EXPRESSION-POSITIONED" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel-2 expression-positioned literal evasion class must stay documented")
+	grep -qF "COMMENT-POSITIONED" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel-2 comment-positioned literal evasion class must stay documented")
+	grep -qF "96-char" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: channel-2 96-char window boundary (76 fires / 77 escapes) must stay documented")
+	grep -qF "CONTRACTION-SAFE" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: contraction-safe tokenizer + raw-slice apostrophe fidelity record must stay documented")
 fi
 
 # --- P1: named emptiness — zero scanned files is a violation, never a pass -------
