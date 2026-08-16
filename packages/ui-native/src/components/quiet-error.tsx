@@ -41,7 +41,8 @@ export function QuietError({ variant, message, action, testID = "quiet-error" }:
 	return (
 		<View testID={testID} style={fullPage ? styles.rootFullPage : styles.rootInline}>
 			<Text style={[styles.message, fullPage ? styles.messageCentered : null]}>
-				{requireNonEmpty(message, "QuietError message")}
+				{/* non-empty guaranteed by the requireNonEmpty call above — single-guard discipline */}
+				{message}
 			</Text>
 			<Pressable
 				accessibilityRole="button"
