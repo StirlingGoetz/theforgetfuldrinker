@@ -155,20 +155,37 @@ test("voice: deny-list discipline — entries trimmed, de-duplicated, never mutu
 		folded.length,
 		`deny-list holds no duplicate marks (case-insensitive): ${JSON.stringify(brands)}`,
 	);
-	// Non-subsumption: no entry is a substring of another. A subsumed longer entry
-	// is redundant next to the shorter whole-word mark (it can never fire beyond
-	// what the shorter already catches) and signals un-curated growth.
+	// Non-subsumption under the SAME whole-word semantics the voice arm matches
+	// with (6b TR-2 — handed-over scrutiny item c): a longer entry is redundant
+	// only when the shorter mark's own whole-word matcher fires inside it
+	// ("Meta" inside "Meta Platform" — every firing of the longer phrase is a
+	// firing of the shorter mark). A substring test over-rejects DISTINCT marks:
+	// \bMeta\b never fires inside "MetaMask", so a word-internal extension is
+	// legitimate copy a curated list may legitimately name. The predicate below
+	// therefore applies brandMatcher, never String.includes.
 	let pairs = 0;
 	for (const a of folded) {
 		for (const b of folded) {
-			if (a !== b && b.includes(a)) {
+			if (a === b) continue;
+			pairs += 1;
+			if (brandMatcher(a).test(b)) {
 				assert.fail(
 					`deny-list entry "${a}" subsumes entry "${b}" — keep distinctive, non-nesting marks only`,
 				);
 			}
-			if (a !== b) pairs += 1;
 		}
 	}
+	// Matcher-sensitivity probes: the predicate must FIRE on a genuinely
+	// redundant phrase and stay SILENT on word-internal extensions (the
+	// distinct-mark class the substring form wrongly rejected).
+	assert.ok(
+		brandMatcher("meta").test("meta platform"),
+		"subsumption predicate must fire on a truly redundant phrase",
+	);
+	assert.ok(
+		!brandMatcher("meta").test("metamask"),
+		"subsumption predicate must NOT fire on a word-internal extension (distinct mark)",
+	);
 	console.log(
 		`[voice] deny-list discipline: ${brands.length} marks, ${pairs} ordered pairs checked — trimmed, deduped, non-subsuming`,
 	);

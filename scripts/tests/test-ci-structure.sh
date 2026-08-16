@@ -116,6 +116,10 @@ maestro_flow_sourced() {
 	done <<< "$(grep -oE '"[^"]{6,}"' "$module" | sed 's/^"//; s/"$//' | head -20)"
 	return 1
 }
+# 6b TR-3 (loop manual §3 — fail loudly naming the precondition): the strings
+# module is this arm's precondition; an absent module records a named failure
+# below instead of the arm silently skipping green.
+req_file "apps/mobile/src/strings/en.ts" "maestro flow single-source"
 if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ] && [ -f "$REPO_ROOT/.maestro/placeholder-smoke.yaml" ]; then
 	if ! maestro_flow_sourced "$REPO_ROOT/apps/mobile/src/strings/en.ts" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
 		FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/src/strings/en.ts (flow not single-sourced from the strings module — Story 2.2 externalized copy)")
