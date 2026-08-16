@@ -208,6 +208,85 @@ test("AC2 §C: every non-cancellation surfaces (genuine error, picker success, s
 	);
 });
 
+test("AC2 §C hardening: impostor cancellation shapes never suppress (strict-shape discrimination)", () => {
+	const shouldHandle = classifier();
+	const impostors: Array<[string, unknown]> = [
+		// Stringy booleans must never read as a picker cancellation (strict === true).
+		["stringy canceled 'true'", { canceled: "true", assets: null }],
+		["numeric canceled 1", { canceled: 1, assets: null }],
+		// Case-mutated action strings must never read as a share dismissal.
+		["case-mutated 'DismissedAction'", { action: "DismissedAction" }],
+		["upper 'DISMISSEDACTION'", { action: "DISMISSEDACTION" }],
+		// Nested cancellation is not top-level cancellation: a picker result hidden
+		// one level down is a data shape, never an OS outcome (top-level only).
+		["nested { result: { canceled: true } }", { result: { canceled: true, assets: null } }],
+		// A partial object missing the discriminating key is never a cancellation.
+		["picker-shaped without canceled key", { assets: null }],
+	];
+	let counted = 0;
+	for (const [label, input] of impostors) {
+		assert.equal(
+			shouldHandle(input),
+			"surface",
+			`${label} must SURFACE — only the exact §C shapes suppress (strict discrimination)`,
+		);
+		counted += 1;
+	}
+	console.log(`[errors] impostor discrimination: ${counted} adversarial shapes all surface`);
+});
+
+test("AC2 §C hardening: frozen outcomes, activityType, and non-Error primitives", () => {
+	const shouldHandle = classifier();
+	// Outcomes arriving frozen (Expo/RN results may be foreign objects) still classify.
+	const frozenPicker = Object.freeze({ canceled: true, assets: null });
+	const frozenDismissal = Object.freeze({ action: "dismissedAction", activityType: null });
+	assert.ok(
+		Object.isFrozen(frozenPicker) && Object.isFrozen(frozenDismissal),
+		"vacuity guard: probes are genuinely frozen",
+	);
+	assert.equal(
+		shouldHandle(frozenPicker),
+		"suppress",
+		"frozen picker cancellation still suppresses",
+	);
+	assert.equal(
+		shouldHandle(frozenDismissal),
+		"suppress",
+		"frozen share dismissal still suppresses",
+	);
+	// Real RN Share.dismissedAction results may carry an activityType string — dismissal wins.
+	assert.equal(
+		shouldHandle({
+			action: "dismissedAction",
+			activityType: "com.apple.UIKit.activity.UIActivityType",
+		}),
+		"suppress",
+		"share dismissal with an activityType present still suppresses",
+	);
+	// A share success WITH an activityType is a genuine outcome — it must surface.
+	assert.equal(
+		shouldHandle({
+			action: "sharedAction",
+			activityType: "com.apple.UIKit.activity.CopyToPasteboard",
+		}),
+		"surface",
+		"share success with activityType must surface",
+	);
+	// Non-object primitives can never be cancellations — they always surface.
+	let primitives = 0;
+	for (const primitive of [0, false, "", "canceled", "dismissedAction"]) {
+		assert.equal(
+			shouldHandle(primitive),
+			"surface",
+			`primitive ${JSON.stringify(primitive)} must surface — only object shapes can cancel`,
+		);
+		primitives += 1;
+	}
+	console.log(
+		`[errors] hardening: 2 frozen + 2 activityType outcomes classified, ${primitives} primitives all surface`,
+	);
+});
+
 test("AC1 P1: extending the locked set FAILS LOUDLY — mutation probe naming the founder-level gate", () => {
 	const extended = [...REQUIRED_SEVEN, "ERR_TASTEBUD_MELTDOWN"];
 	assert.throws(
