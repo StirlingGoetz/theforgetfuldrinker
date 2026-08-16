@@ -1,4 +1,4 @@
-import { platformConstants } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
@@ -256,5 +256,99 @@ describe("QuietError — composition suppression (AC2, two-part proof with error
 		expect(screen.queryByText(COMPOSE_MESSAGE)).toBeNull();
 		expect(screen.queryByLabelText(COMPOSE_ACTION)).toBeNull();
 		expect(screen.queryAllByText(/.+/).length).toBe(0);
+	});
+});
+
+// --- Loop step 6a hardening (testarch-automate) --------------------------------
+
+describe("QuietError — a11y hardening: color is never the sole signal (NFR-12 groundwork)", () => {
+	test("meaning is carried by plain-language text in both variants; the error token is accent-only", () => {
+		for (const variant of BOTH_VARIANTS) {
+			const { unmount } = render(
+				<QuietError
+					variant={variant}
+					message={MESSAGE}
+					action={{ label: ACTION_LABEL, onPress: noop }}
+				/>,
+			);
+			// The meaning-carrier: the message text renders in primary body color —
+			// stripping colors.error entirely still leaves a complete, actionable notice.
+			const messageEl = screen.getByText(MESSAGE);
+			const flat = StyleSheet.flatten(messageEl.props.style) as Record<string, unknown>;
+			expect(flat.color).toBe(colors.textPrimary);
+			expect(flat.color).not.toBe(colors.error);
+			// The recovery affordance is color-independent: label visible, SR-labeled
+			// control present and pressable — the notice never relies on hue alone.
+			expect(screen.getAllByText(ACTION_LABEL).length).toBe(1);
+			expect(screen.getAllByLabelText(ACTION_LABEL).length).toBe(1);
+			unmount();
+		}
+	});
+});
+
+describe("QuietError — platform swap: android branch resolves the 48dp minimum (BH-6 precedent)", () => {
+	test("Platform.select is called with ios 44pt / default 48dp and the default branch renders at minDp", () => {
+		// Non-vacuity guard: the swap arm is observable only if the constants differ.
+		expect(platformConstants.tapTarget.minDp).not.toBe(platformConstants.tapTarget.minPt);
+		jest.isolateModules(() => {
+			const { Platform } = require("react-native") as typeof import("react-native");
+			const spy = jest.spyOn(Platform, "select").mockReturnValue(platformConstants.tapTarget.minDp);
+			// Re-executes the component module scope under the mocked default branch so
+			// its module-level tap-target constant resolves through android's arm. The
+			// renderer must live in the SAME isolated registry as the component (a
+			// second React copy breaks hooks; RNTL self-registers afterAll on require
+			// and cannot load mid-test), so react-test-renderer is required here —
+			// it pairs with the isolated react copy and registers no jest hooks.
+			const isolated = require("../components/quiet-error.tsx") as {
+				QuietError: typeof QuietError;
+			};
+			expect(spy).toHaveBeenCalledWith({
+				ios: platformConstants.tapTarget.minPt,
+				default: platformConstants.tapTarget.minDp,
+			});
+			const TestRenderer = require("react-test-renderer") as typeof import("react-test-renderer");
+			let tree: import("react-test-renderer").ReactTestRenderer | undefined;
+			TestRenderer.act(() => {
+				tree = TestRenderer.create(
+					<isolated.QuietError
+						variant="inline"
+						message={MESSAGE}
+						action={{ label: ACTION_LABEL, onPress: noop }}
+					/>,
+				);
+			});
+			const control = tree?.root.findByProps({ accessibilityLabel: ACTION_LABEL });
+			expect(control).toBeTruthy();
+			const flat = StyleSheet.flatten(control?.props.style) as Record<string, unknown>;
+			expect(flat.minHeight).toBeGreaterThanOrEqual(platformConstants.tapTarget.minDp);
+			expect(flat.minWidth).toBeGreaterThanOrEqual(platformConstants.tapTarget.minDp);
+			TestRenderer.act(() => tree?.unmount());
+			spy.mockRestore();
+		});
+	});
+});
+
+describe("QuietError — long copy stays fully visible and wraps (never truncated) in both variants", () => {
+	// Well beyond any single line: proves wrapping, not clipping, carries long NFR-9 notices.
+	const LONG_MESSAGE =
+		"Couldn't save because the journal ran out of room while keeping every pour you wrote down — everything you recorded is still here, untouched and waiting for you to tap again. Nothing you poured was lost along the way.";
+
+	test("a >180-character message renders in full with no numberOfLines truncation, action intact", () => {
+		// Non-vacuity guard: the copy is genuinely long before the wrap proof runs.
+		expect(LONG_MESSAGE.length).toBeGreaterThan(180);
+		for (const variant of BOTH_VARIANTS) {
+			const { unmount } = render(
+				<QuietError
+					variant={variant}
+					message={LONG_MESSAGE}
+					action={{ label: ACTION_LABEL, onPress: noop }}
+				/>,
+			);
+			const messageEl = screen.getByText(LONG_MESSAGE);
+			expect((messageEl.props as { numberOfLines?: number }).numberOfLines).toBeUndefined();
+			// Whole notice stays operable after the wrap: exactly one pressable action.
+			expect(screen.getAllByLabelText(ACTION_LABEL).length).toBe(1);
+			unmount();
+		}
 	});
 });

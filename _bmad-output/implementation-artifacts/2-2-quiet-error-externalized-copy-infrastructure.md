@@ -57,9 +57,9 @@ so that errors never blank or crash the app and localization stays additive late
   - [x] `scripts/gates/check-externalized-strings.sh` + `lib/check-externalized-strings.mjs` — scan `apps/mobile` app-code sources (`app/`, `src/`) excluding the strings module, tests, and fixtures; channels per Dev Notes §Gate design; gate invariants honored (optional `[target-root]`; `VIOLATION:` per offender naming file+value; non-zero exit; non-vacuous — zero scanned files = violation naming the emptiness; counters printed)
   - [x] Fixture trees under `scripts/tests/fixtures/strings-*/**` (clean, bad-jsx-text, bad-a11y-prop, empty — expand on hardening per 2.1 precedent) + harness `scripts/tests/test-externalized-strings.sh` (planted hardcoded string fails; clean passes; idempotence conventions)
   - [x] Wire: `scripts/check-all.sh` pickup verified (glob pickup: gate + harness both run; 10/10 gates PASS), `.github/workflows/ci.yml` hygiene gate loop list += the new gate (CI names gates explicitly — 2.1 lesson), `docs/monorepo.md` gate-table row, `docs/ci-cd.md` inventory
-- [ ] Task 6: Repo end-to-end + docs (AC: 1, 2, 3)
+- [x] Task 6: Repo end-to-end + docs (AC: 1, 2, 3)
   - [x] `docs/monorepo.md` — `packages/domain` row note (error vocabulary), `apps/mobile` scaffold note (strings scaffold), gate-table row; `docs/ci-cd.md` — CI gate inventory
-  - [ ] Terminal lint/typecheck/format step (loop canon): `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace; `test:render` green; `expo export` both platforms still compiles (headless cold-start proxy)
+  - [x] Terminal lint/typecheck/format step (loop canon): `scripts/check-all.sh` full pass; Biome lint/format + typecheck across workspace; `test:render` green; `expo export` both platforms still compiles (headless cold-start proxy) — completed in loop step 6a after the baseline F1 prune (768427c): check-all CHECK-ALL: PASS (10/10 gates + 36/36 arms incl. supply-chain ratchet green), Biome 7/7, typecheck 6/6, test:render 56/56, iOS bundled 1179 modules + Android 1448 modules
 
 ## Dev Notes
 
@@ -196,6 +196,7 @@ The TEA artifacts (ATDD checklist + test design) are NOT rewritten — contract 
 |---|---|---|---|
 | 2026-08-16 | 0.1 | Story created (loop step 2) from epics.md §Story 2.2 + NFR-9/UX-DR8/UX-DR6/NFR-6 primary sources + spine + 2.1 delivery conventions; worktree `.worktrees/agent-E2-S2` | Kilo (create-story) |
 | 2026-08-16 | 1.0 | DEV implementation (loop step 5): errors vocabulary + classifier (① green 11/11), strings scaffold + migration + Maestro extractor re-point with planted-drift arm (② green 12/12), QuietError component (③ green 53/53), externalized-strings gate + ci.yml wiring + doc rows (④ green, all arms), terminal chain green; ATDD→DEV Amendment #2 recorded | Amelia (bmad-dev-story) |
+| 2026-08-16 | 1.1 | TEA automation expansion (loop step 6a): domain node 11→13 (classifier adversarial-shapes + frozen/activityType/primitives arms), mobile node 12→13 (deny-list discipline arm), RNTL 53→56 (color-never-sole-signal explicit arm, android 48dp platform-swap arm, long-copy wrap arm), gate harness +8 fail-named arms (a11yHint/placeholder/brace-form/multiline-jsx fixtures) + needle-leak guards + concatenation-evasion record-proof; Amendment #1 pair KEPT (apps/mobile→domain edge verified absent); Task 6 terminal checkbox ticked (F1-cleared terminal chain fully green: check-all 10/10 + 36/36, Biome 7/7, typecheck 6/6, render 56/56, export iOS 1179 + Android 1448 modules) — artifact `_bmad-output/test-artifacts/automation-expansion-story-2-2.md` | Murat (bmad-testarch-automate) |
 
 ## Dev Agent Record
 

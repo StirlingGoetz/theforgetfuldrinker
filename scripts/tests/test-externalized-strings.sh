@@ -61,6 +61,59 @@ fi
 expect_fail_named "$GATE" "$FIX/strings-bad-a11y-prop" "$A11Y_NEEDLE_VALUE" "fixture strings-bad-a11y-prop: gate names the planted user-facing prop value"
 expect_fail_named "$GATE" "$FIX/strings-bad-a11y-prop" "$A11Y_NEEDLE_FILE"  "fixture strings-bad-a11y-prop: gate names the offending file"
 
+# --- P1 matrix hardening (loop step 6a): remaining maintained props, alternate
+# literal forms, and multi-line JSX text each fire individually ------------------
+# Same triple-guard per fixture: both needles.txt lines present; planted value
+# proven in the planted file before the gate assertion; value+file named.
+for SPEC in \
+	"strings-bad-a11y-hint|maintained prop accessibilityHint direct literal" \
+	"strings-bad-placeholder|maintained prop placeholder direct literal" \
+	"strings-bad-brace-form|attr={...} brace form of accessibilityLabel is still a direct literal" \
+	"strings-bad-multiline-jsx|multi-line JSX text child cannot hide behind a line wrap"
+do
+	FX="${SPEC%%|*}"; FX_LABEL="${SPEC#*|}"
+	FX_VALUE=""; FX_FILE=""
+	if [ "$GATE_MISSING" != 1 ]; then
+		mapfile -t FX_NEEDLES < "$FIX/$FX/needles.txt"
+		FX_VALUE="${FX_NEEDLES[0]:-}"
+		FX_FILE="${FX_NEEDLES[1]:-}"
+		[ -n "$FX_VALUE" ] || FAILURES+=("fixture $FX: needles.txt line 1 (planted value) missing — needle guard")
+		[ -n "$FX_FILE" ] || FAILURES+=("fixture $FX: needles.txt line 2 (offending file) missing — needle guard")
+		grep -qF -- "$FX_VALUE" "$FIX/$FX/$FX_FILE" \
+			|| FAILURES+=("fixture $FX: planted value absent from $FX_FILE — needle guard")
+	fi
+	expect_fail_named "$GATE" "$FIX/$FX" "$FX_VALUE" "fixture $FX ($FX_LABEL): gate names the planted value"
+	expect_fail_named "$GATE" "$FIX/$FX" "$FX_FILE"  "fixture $FX ($FX_LABEL): gate names the offending file"
+done
+
+# --- P1 needle-leak guards (loop step 6a): no planted value leaks into gate or
+# harness source (every expect_fail_named arm is a real sweep, never self-match)
+GATE_LIB="$REPO_ROOT/scripts/gates/lib/check-externalized-strings.mjs"
+[ -f "$GATE_LIB" ] || FAILURES+=("needle guards: gate lib missing: $GATE_LIB")
+if [ "$GATE_MISSING" != 1 ]; then
+	for NEEDLES_FILE in "$FIX"/strings-bad-*/needles.txt; do
+		PLANTED="$(sed -n 1p "$NEEDLES_FILE")"
+		[ -n "$PLANTED" ] || continue
+		grep -qF -- "$PLANTED" "$GATE" "$GATE_LIB" \
+			&& FAILURES+=("needle guards: planted value leaks into the gate source: $PLANTED")
+		grep -qF -- "$PLANTED" "${BASH_SOURCE[0]}" \
+			&& FAILURES+=("needle guards: planted value leaks into this harness source: $PLANTED")
+	done 2>/dev/null
+fi
+
+# --- P1 record-proof (loop step 6a): the gate header's recorded evasion surface
+# stays honest — concatenation/template-interpolation smuggling remains a KNOWN,
+# documented evasion class (owned by constitution + PR review per network-ban /
+# token-only precedent). This arm asserts the record, never silent erosion.
+if [ -f "$GATE_LIB" ]; then
+	grep -qF "Recorded evasion surface" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: gate lib header evasion-surface section vanished")
+	grep -qF "CONCATENATION" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: concatenation evasion class must stay documented in the gate header")
+	grep -qF "template" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: template-interpolation evasion class must stay documented in the gate header")
+fi
+
 # --- P1: named emptiness — zero scanned files is a violation, never a pass -------
 expect_fail_named "$GATE" "$FIX/strings-empty" "no scannable source files" "fixture strings-empty: gate fails naming the emptiness (vacuity guard)"
 

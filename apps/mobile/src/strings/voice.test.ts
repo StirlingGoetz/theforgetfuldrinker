@@ -130,6 +130,50 @@ test("voice: no value names a brand (whole-word, case-insensitive, against the m
 	);
 });
 
+test("voice: deny-list discipline — entries trimmed, de-duplicated, never mutually subsuming (R-005 curation)", () => {
+	// Curation discipline for the MAINTAINED deny-list (fixture header rule). A
+	// list that duplicates a mark, ships untrimmed whitespace, or nests one mark
+	// inside another ("Meta" inside a longer entry) is silently unmaintained data
+	// — this arm keeps the maintained-fixture contract observable.
+	const brands = denyList();
+	assert.ok(brands.length > 0, "deny-list non-empty (non-vacuity guard)");
+	for (const brand of brands) {
+		assert.equal(
+			brand,
+			brand.trim(),
+			`deny-list entries are pre-trimmed: ${JSON.stringify(brand)}`,
+		);
+		assert.ok(
+			brand.length >= 3,
+			`deny-list entries are distinctive marks (>=3 chars): ${JSON.stringify(brand)}`,
+		);
+	}
+	// De-duplication after case-fold: two entries differing only by case are one mark listed twice.
+	const folded = brands.map((b) => b.toLowerCase());
+	assert.equal(
+		new Set(folded).size,
+		folded.length,
+		`deny-list holds no duplicate marks (case-insensitive): ${JSON.stringify(brands)}`,
+	);
+	// Non-subsumption: no entry is a substring of another. A subsumed longer entry
+	// is redundant next to the shorter whole-word mark (it can never fire beyond
+	// what the shorter already catches) and signals un-curated growth.
+	let pairs = 0;
+	for (const a of folded) {
+		for (const b of folded) {
+			if (a !== b && b.includes(a)) {
+				assert.fail(
+					`deny-list entry "${a}" subsumes entry "${b}" — keep distinctive, non-nesting marks only`,
+				);
+			}
+			if (a !== b) pairs += 1;
+		}
+	}
+	console.log(
+		`[voice] deny-list discipline: ${brands.length} marks, ${pairs} ordered pairs checked — trimmed, deduped, non-subsuming`,
+	);
+});
+
 test("voice: no value is a BARE 'OK' or 'Cancel' (the ban is on bare labels, not on the words in fuller copy)", () => {
 	const values = ALL_VALUES();
 	assert.ok(values.length > 0, "non-vacuity: values must exist before the bare-label sweep");
