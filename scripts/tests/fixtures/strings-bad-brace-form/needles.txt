@@ -1,0 +1,2 @@
+Kernel harbinger plumbago sonnet
+apps/mobile/app/notice.tsx

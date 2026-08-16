@@ -1,0 +1,2 @@
+Tangerine wheelbarrow opal freight
+apps/mobile/app/notice.tsx
