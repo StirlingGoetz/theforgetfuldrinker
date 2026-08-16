@@ -1,5 +1,5 @@
 ---
-baseline_commit: 3940ff5
+baseline_commit: 768427c
 ---
 
 # Story 2.2: Quiet Error & Externalized-Copy Infrastructure
@@ -163,7 +163,7 @@ Forward consumer: Story 2.3 AC2 — "store-initialization failure raises `ERR_ST
 ### Worktree & loop bookkeeping
 
 - Loop step 2 of §3: this file is the ONLY artifact of this step. TEA (steps 3–4), DEV (5+) run in fresh subagent sessions on this same worktree.
-- Worktree `.worktrees/agent-E2-S2`, branch `agent/E2-S2` off `main` (baseline `3940ff5`); zero cross-story edits; one PR at close (loop §3 integration), merged under §2 delegation after CI green.
+- Worktree `.worktrees/agent-E2-S2`, branch `agent/E2-S2` off `main` (baseline `768427c` — the ratchet prune was absorbed into branch history before step 5; corrected from `3940ff5` at loop step 8 per AA-4/BH-10); zero cross-story edits; one PR at close (loop §3 integration), merged under §2 delegation after CI green.
 - `sprint-status.yaml` is orchestrator-owned (§3A.3): this step writes the story file only; the `Status:` line above is the in-file record.
 - Secrets (§4): nothing here touches credentials; any CI edit preserves read-only `GITHUB_TOKEN` and full-SHA action pinning posture; no tokens in any artifact.
 
@@ -190,6 +190,15 @@ ATDD red bundles (Amendment #1 territory) hold. Three scaffold type-surface defe
 
 The TEA artifacts (ATDD checklist + test design) are NOT rewritten — contract pins 1–6 all hold; these are scaffold-internal type-surface repairs recorded for step 6a/6b/7 visibility.
 
+### ATDD→DEV Contract Amendment #3 (recorded in-flight at loop step 8 per the remediation mandate — reviews BH-1/AA-1)
+
+**Discovery EXTENDED, pin 4 intact (not narrowed).** Pin 4 promises the set test "discovers either" legal carrier — individual `^ERR_[A-Z_]+$` const exports OR one array/**object** of such strings — but the shipped `collectCodes` + export-purity walk had no object branch (a legal single-object carrier failed three arms with misleading texts, e.g. `got 0: []`). Remediation per the review adjudication (extend discovery; never trim promised implementer freedom ex post): `errors.test.ts` gained (a) an object-carrier branch in `collectCodes` (non-array object whose own values are all code-shaped strings), (b) the matching classifier branch in the export-purity arm — both factored through a shared `isVocabularyCarrier` predicate so the two walks cannot diverge — and (c) an anti-rot probe arm feeding a synthetic object-carrier namespace through both, so deleting the branch fails loud. The shipped const carrier never changes behavior. Pin 4 text stands verbatim.
+
+### Handoff notes for downstream stories (recorded at loop step 8)
+
+- **Story 2.4 (carries BH-13/EC-5 — NO 2.2 code change):** the Maestro single-source extractor (`scripts/tests/test-ci-structure.sh` `maestro_flow_sourced`) was probe-proven at step 7 to anchor on ANY ≥6-char double-quoted span in the module (comment spans included), with a `head -20` cut that can false-red a genuine pair (fail-closed). Sound today (12 long values, title first, flow asserts the title, planted-drift arm bites). **2.4 MUST re-examine per-string anchoring when flows gain a second copy surface** (page copy lands in flows): switch to per-string key-anchored matching rather than any-value, before the anchored-value set grows.
+- **Gate channel-1 slash-anchor consequence for 2.4+ page specs:** JSX text immediately preceding a sibling ELEMENT (terminated by `<Tag`, not `</Tag`) is a recorded blind spot of the externalized-strings gate — page-copy discipline must not rely on the gate for that shape; the record lives in the gate header per evasion-surface convention.
+
 ## Change Log
 
 | Date | Version | Description | Author |
@@ -198,6 +207,8 @@ The TEA artifacts (ATDD checklist + test design) are NOT rewritten — contract 
 | 2026-08-16 | 1.0 | DEV implementation (loop step 5): errors vocabulary + classifier (① green 11/11), strings scaffold + migration + Maestro extractor re-point with planted-drift arm (② green 12/12), QuietError component (③ green 53/53), externalized-strings gate + ci.yml wiring + doc rows (④ green, all arms), terminal chain green; ATDD→DEV Amendment #2 recorded | Amelia (bmad-dev-story) |
 | 2026-08-16 | 1.1 | TEA automation expansion (loop step 6a): domain node 11→13 (classifier adversarial-shapes + frozen/activityType/primitives arms), mobile node 12→13 (deny-list discipline arm), RNTL 53→56 (color-never-sole-signal explicit arm, android 48dp platform-swap arm, long-copy wrap arm), gate harness +8 fail-named arms (a11yHint/placeholder/brace-form/multiline-jsx fixtures) + needle-leak guards + concatenation-evasion record-proof; Amendment #1 pair KEPT (apps/mobile→domain edge verified absent); Task 6 terminal checkbox ticked (F1-cleared terminal chain fully green: check-all 10/10 + 36/36, Biome 7/7, typecheck 6/6, render 56/56, export iOS 1179 + Android 1448 modules) — artifact `_bmad-output/test-artifacts/automation-expansion-story-2-2.md` | Murat (bmad-testarch-automate) |
 | 2026-08-16 | 1.2 | TEA test review (loop step 6b) — verdict PASS; test-review record filed at `_bmad-output/test-artifacts/test-reviews/test-review-story-2-2.md`. Danger items: (a)(b)(d) sound, (e) spot-diff 52ff859..HEAD clean (318+/1−, zero arm edits), (c) defect found. Three test-side repairs in-flight: TR-1 (C3 tautology in content keyed-lookup arm — vacuous self-comparison replaced by per-key type+non-empty round-trip), TR-2 (deny-list subsumption switched to whole-word semantics + firing/silent probes), TR-3 (maestro extractor named-precondition on strings-module absence; bite-proved rc 1↔0). Post-repair chain green: domain 13/13, mobile 13/13, ui-native 4/4, RNTL 56/56, typecheck 6/6, check-all 36/36 PASS verdicts. Handed downstream: F-1 collectCodes object-carrier vs pin 4 (contract-fidelity), F-2 maestro any-value anchoring, F-3/F-4/F-5 prose, M4 adjudication recorded | Murat (bmad-testarch-test-review) |
+| 2026-08-16 | 1.3 | BMM adversarial code review (loop step 7) — three layers filed (review-blind-hunter / review-edge-case-hunter / review-acceptance-auditor): findings BH-1..13, EC-1..5, AA-1..5; verdict SHIP-WITH-AMENDMENTS | Amelia (bmad-code-review) |
+| 2026-08-16 | 1.4 | DEV remediation (loop step 8) — zero tolerance, ALL findings fixed: ATDD→DEV Amendment #3 (object-carrier discovery, pin 4 extended not narrowed — BH-1/AA-1); channel-1 slash-anchored narrowing + green fixtures on generics/comparisons (EC-1); channel 1.5 bare-brace-literal detection (EC-2/BH-5); contraction-safe tokenizer + raw-slice reporting, apostrophe odd/even counts fire byte-intact (EC-4/BH-6); gate header rewritten per-channel + record-proof arms extended to 10 phrases (BH-2/3/4/5 = EC-3); nits BH-7/8/9/11/12; frontmatter baseline corrected to 768427c (AA-4/BH-10); File List completed to the full 57-file diff (AA-3); 2.4 handoff recorded (BH-13/EC-5 — no code, 2.4 owns the re-examination). Full re-proof: domain 14/14, mobile 13/13, ui-native 4/4, RNTL 56/56, harnesses PASS ×2, typecheck 6/6, lint 7/7, check-all CHECK-ALL: PASS | Amelia (bmad-dev-story) |
 
 ## Dev Agent Record
 
@@ -228,24 +239,50 @@ hf:moonshotai/Kimi-K3 (Kilo subagent `bmad-dev`, persona Amelia — loop step 5,
 - Zero new npm dependencies: no manifest/lockfile edits anywhere (gate + suites stdlib/harness-only); `@forgetfuldrinker/domain` is NOT imported from `apps/mobile` or `packages/ui-native` (edge is 2.3's per Amendment #1 — an initial type-only import attempt in `en.ts` was caught and removed).
 - Pre-existing green preserved: domain/ui-native index smokes, mobile smoke + global-css-tokens, all 5 prior RNTL suites (35/53), all shell gates + harnesses incl. ci-structure with the re-pointed extractor; placeholder smoke flow text unchanged (`The Forgetful Drinker — placeholder`, U+2014).
 - Terminal verdict: every checkable surface this story owns or touches is green (see Debug Log References). Task 6's terminal checkbox stays UNCHECKED with intent — checkbox reality (loop §3 step 10c): `scripts/check-all.sh` prints CHECK-ALL: FAIL only because of F1 (the stale esbuild exclusion batch) — a byte-identical-on-baseline, founder-owned prune outside this story's scope; no story arm is red, and no arm was weakened, skipped, or silenced to green anything.
-- Story branch carries hook-verified commit `1de5a3f` (loop §3 live-probe precondition; PR integration consumes it at step 10).
+- Story branch carries hook-verified commit `1de5a3f` (loop §3 live-probe precondition; PR integration consumes it at step 10). Later commits: `52ff859`/`e65196f` (step 5), `9d0393a` (6a), `457b288` (6b), `77047b7` (7 artifacts), step-8 remediation commits (see Task-8 note below).
+- Loop step 8 remediation (zero tolerance — every review finding disposed, none weakened or green-by-config): (a) ATDD→DEV Amendment #3 — object-carrier discovery added to `collectCodes` + export-purity classifier via a shared `isVocabularyCarrier` predicate, plus an anti-rot probe arm (BH-1/AA-1); pin 4 NOT narrowed. (b) Gate channel 1 slash-anchored (`>...<` must end at a closing tag `</`): generics adjacency + bare/braced comparisons go GREEN on copy-free code; two green fixtures prove it and all prior planted arms re-proven (EC-1). (c) Channel 1.5 detects a bare string literal spanning an entire JSX expression-brace pair on the string table, `=`/{`strings.x`}`-safe (EC-2/BH-5 — implemented, beyond the documentation floor). (d) Tokenizer made contraction-safe (letter-flanked U+0027 never delimits) + channel-1 raw-slice reporting: ASCII-apostrophe JSX text fires at ANY count with byte-intact values (EC-4/BH-6 — fixed, not documented). (e) Gate header rewritten per-channel with the real evasion surface (sibling-element blind spot, expression-/comment-positioned classes, exact 96-char boundary, per-channel concat truth); record-proof arms extended to 10 phrases so the record cannot drift (BH-2/3/4/5 = EC-3). (f) Nits: `.md` comment typo (BH-7), sweep wording honest about JSON.stringify limits (BH-8), duplicate `requireNonEmpty` dropped (BH-9), color-arm differs-guard (BH-11), needle-leak counter `8 planted needles swept` (BH-12). (g) Records: frontmatter baseline `768427c` (AA-4/BH-10); File List completed to the full 57-file diff (AA-3); BH-13/EC-5 recorded as a 2.4 handoff note above — no 2.2 code change (2.4 owns the re-examination). Step-8 hook-verified commits: `19f96b4` (code+fixtures+harness), record commit in this file at close.
 
 ### File List
 
-New (story scope):
+Complete against the branch diff vs `main` @ `768427c` (57 files: 47 pre-remediation + 10 step-8 additions; AA-3 completeness).
+
+**New — story scope (implementation):**
 - `packages/domain/src/errors.ts` — seven locked codes + `ErrorCode` union + `QuietErrorDecision` + `classifyOsOutcome` seam
 - `apps/mobile/src/strings/en.ts` — externalized EN copy table (13 keys; 12 frozen cells + migrated title) + `StringKey` type
 - `packages/ui-native/src/components/quiet-error.tsx` — Quiet Error component (variants, one recovery action, token-styled, requireNonEmpty)
 - `scripts/gates/check-externalized-strings.sh` + `scripts/gates/lib/check-externalized-strings.mjs` — the new gate (bash wrapper + stdlib lib)
-- `scripts/tests/fixtures/maestro-flow-drift/**` — planted-drift arm pair for the re-pointed extractor (module + flow)
 
-Modified:
+**New — ATDD/test scaffolds (TEA steps 3–4; scaffold-internal type-surface repairs per Amendment #2 at step 5; hardened at 6a; repaired TR-1/2 at 6b; extended per Amendment #3 + BH-11 at step 8):**
+- `packages/domain/src/errors.test.ts` — set/purity/classifier suite (Amendment #2 classifier narrowing; step-8 object-carrier branch + anti-rot probe, BH-7/BH-8 comment fixes)
+- `apps/mobile/src/strings/content.test.ts` — verbatim/keys/codes sweep (Amendment #2 key iteration; TR-1 per-key round-trip)
+- `apps/mobile/src/strings/voice.test.ts` — voice-rule rejections ×4 + deny-list fixture reader (TR-2 whole-word subsumption + probes)
+- `apps/mobile/src/strings/brand-denylist.fixture.jsonc` — maintained non-empty brand deny-list (JSONC, comment-documented)
+- `packages/ui-native/src/components/quiet-error.render.test.tsx` — RNTL mode/matrix suite (Amendment #2 probe directive; 6a hardening arms; step-8 BH-11 differs-guard)
+
+**New — gate harness + fixtures (steps 4/6a; extended at step 8):**
+- `scripts/tests/test-externalized-strings.sh` — gate harness (planted/red arms ×8 fixtures, green arms ×4 trees, needle-leak guards + counter, record-proof arms ×10 phrases, counters/idempotence/ci-wiring arms)
+- `scripts/tests/fixtures/strings-clean/**` — 6a legal-forms tree (5 files: `apps/mobile/app/index.tsx`, `apps/mobile/app/log.tsx`, `apps/mobile/src/strings/en.ts`, `apps/mobile/src/sample.test.tsx`, `apps/mobile/src/types.d.ts`)
+- `scripts/tests/fixtures/strings-clean-generics/apps/mobile/app/screen.tsx` — step-8 green arm: generic/type-arg adjacency (EC-1)
+- `scripts/tests/fixtures/strings-clean-comparison-braced/apps/mobile/app/screen.tsx` — step-8 green arm: bare + braced comparisons (EC-1/BH-2)
+- `scripts/tests/fixtures/strings-empty/apps/mobile/{app,src}/.gitkeep` — vacuity arm tree (2 files)
+- Planted-violation trees (each `needles.txt` + `apps/mobile/app/notice.tsx`, 2 files): `strings-bad-jsx-text` · `strings-bad-a11y-prop` · `strings-bad-a11y-hint` · `strings-bad-placeholder` · `strings-bad-brace-form` · `strings-bad-multiline-jsx` (6a matrix hardening) · `strings-bad-braced-literal` (step-8, EC-2/BH-5) · `strings-bad-jsx-apostrophes` (step-8, EC-4/BH-6) — 8 trees, 16 files
+- `scripts/tests/fixtures/maestro-flow-drift/**` — planted-drift extractor arm (2 files: `.maestro/placeholder-smoke.yaml`, `apps/mobile/src/strings/en.ts`)
+
+**New — TEA/orchestration artifacts:**
+- `_bmad-output/test-artifacts/test-design/test-design-story-2-2.md` — story-scoped test design (step 3)
+- `_bmad-output/test-artifacts/atdd-checklist-2-2-quiet-error-externalized-copy-infrastructure.md` — ATDD checklist + contract pins 1–6 + Amendment #1 (step 4)
+- `_bmad-output/test-artifacts/automation-expansion-story-2-2.md` — 6a expansion record
+- `_bmad-output/test-artifacts/test-reviews/test-review-story-2-2.md` — 6b review record
+- `_bmad-output/implementation-artifacts/2-2-quiet-error-externalized-copy-infrastructure.md` — this story file (spec; maintained at every step)
+- `_bmad-output/implementation-artifacts/review-blind-hunter-story-2-2.md` · `review-edge-case-hunter-story-2-2.md` · `review-acceptance-auditor-story-2-2.md` — step-7 review layer records
+
+**Modified:**
 - `packages/domain/src/index.ts` / `index.test.ts` — public re-exports + additive exact-surface smoke (9 runtime exports)
 - `packages/domain/tsconfig.build.json` — design-tokens 2.1 build shape (`rewriteRelativeImportExtensions`)
 - `packages/ui-native/src/index.ts` / `index.test.ts` — QuietError export + CONTRACT_EXPORTS additive 5→6 (BH-9 preserved)
 - `apps/mobile/app/index.tsx` — placeholder title referenced by key; biome-ignore format note retired with the text node
-- `scripts/tests/test-ci-structure.sh` — Maestro single-source extractor re-pointed at the strings module + planted-drift arm
+- `scripts/gates/lib/scan.mjs` — step-8 contraction-safe tokenizer rule (`'` letter-flanked never delimits; EC-4/BH-6) — shared lib, all gates re-proven green
+- `scripts/tests/test-ci-structure.sh` — Maestro single-source extractor re-pointed at the strings module + planted-drift arm (+ TR-3 named precondition)
 - `.github/workflows/ci.yml` — hygiene gate loop += `check-externalized-strings` (explicit naming, 2.1 lesson)
 - `docs/monorepo.md` — Layout rows (domain vocabulary, strings scaffold, quiet-error) + gate-table row
 - `docs/ci-cd.md` — CI inventory row + Maestro tripwire single-source note (2.2 re-point)
-- Scaffold repairs per Amendment #2: `packages/domain/src/errors.test.ts` (classifier narrowing), `apps/mobile/src/strings/content.test.ts` (key iteration; biome format), `packages/ui-native/src/components/quiet-error.render.test.tsx` (probe directive position)
