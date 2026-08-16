@@ -1,0 +1,2 @@
+Quicksilver candelabra notebook flute
+apps/mobile/app/notice.tsx

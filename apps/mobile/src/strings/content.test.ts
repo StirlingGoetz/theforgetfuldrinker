@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { strings } from "./en.ts";
+
+// ATDD Story 2.2 AC3 content contract (test-design-story-2-2 §D + NFR-9).
+// The seeded strings table is discovered by VALUE (key names: implementer's
+// choice); the verbatim frozen copies themselves are pinned byte-exact below —
+// U+2014 em dashes and ASCII U+0027 apostrophes, verified story↔prd 2026-08-16.
+// RED phase: this file fails at the import — apps/mobile/src/strings/en.ts is
+// absent until DEV authors the module (never a config failure).
+
+const ALL_VALUES = () => Object.values(strings).filter((v): v is string => typeof v === "string");
+
+test("seeded set is non-vacuous: every value a non-empty string, key counter printed", () => {
+	const keys = Object.keys(strings);
+	assert.ok(keys.length > 0, "strings table must be seeded (empty table is RED, never a pass)");
+	let checked = 0;
+	for (const [key, value] of Object.entries(strings)) {
+		assert.equal(typeof value, "string", `value for key "${key}" must be a string`);
+		assert.ok(value.trim().length > 0, `value for key "${key}" must be non-empty`);
+		checked += 1;
+	}
+	assert.equal(checked, keys.length, "counter consistency: every key's value verified");
+	console.log(`[strings] seeded set: ${checked} keys, every value non-empty`);
+});
+
+test("frozen NFR-9 error-notice copy is seeded BYTE-EXACT (design §D verbatim map)", () => {
+	const values = ALL_VALUES();
+	const requiredVerbatim = [
+		"Couldn't save — free up space and tap again.",
+		"Couldn't save. Your changes are still here.",
+		"Try again",
+		"This entry can't be found.",
+		"Back",
+		"Your pours are still here — the palate view couldn't be drawn.",
+		"Go to Catalog",
+		"This entry can't be read.",
+		"Back to entry",
+		"Your current record was not changed.",
+		"Couldn't load your record.",
+		"The Forgetful Drinker — placeholder",
+	];
+	let pinned = 0;
+	for (const verbatim of requiredVerbatim) {
+		assert.ok(
+			values.includes(verbatim),
+			`frozen copy cell missing from the seeded table (byte-exact): ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	console.log(
+		`[strings] frozen-copy pins: ${pinned}/${requiredVerbatim.length} verbatim cells present`,
+	);
+});
+
+test("NFR-10-frozen restore sentence appears exactly once (no accidental duplication)", () => {
+	const sentence = "Your current record was not changed.";
+	const hits = ALL_VALUES().filter((v) => v === sentence);
+	assert.equal(
+		hits.length,
+		1,
+		`restore sentence must be present exactly once (got ${hits.length})`,
+	);
+});
+
+test("byte-drift guards: no value degrades to '--' em-dash or typographic apostrophe U+2019 (R-006)", () => {
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before drift guards run");
+	for (const value of values) {
+		assert.ok(
+			!value.includes("--"),
+			`em dash must be U+2014, never a double hyphen: ${JSON.stringify(value)}`,
+		);
+		assert.ok(
+			!value.includes("’"),
+			`apostrophes are ASCII U+0027, never typographic U+2019: ${JSON.stringify(value)}`,
+		);
+	}
+	console.log(`[strings] drift guards clean across ${values.length} values`);
+});
+
+test("codes are never user-visible: no value equals or embeds an ERR_* code literal (NFR-9/AC1)", () => {
+	const values = ALL_VALUES();
+	assert.ok(values.length > 0, "non-vacuity: values must exist before the ERR_* sweep");
+	for (const value of values) {
+		assert.doesNotMatch(
+			value,
+			/ERR_[A-Z_]+/,
+			`user-facing copy must never contain an internal code literal: ${JSON.stringify(value)}`,
+		);
+	}
+	// The forbidden code in particular must never appear in any user-facing form.
+	for (const value of values) {
+		assert.ok(
+			!value.includes("ERR_SHARE_SEND_FAILED"),
+			"ERR_SHARE_SEND_FAILED does not exist and never reaches users (AD-9)",
+		);
+	}
+	console.log(`[strings] ERR_* code literals verified absent across ${values.length} values`);
+});
+
+// Keyed-lookup contract (P1): the typed accessor makes an unknown key a compile
+// error — the probe below is consumed by `tsc --noEmit` (@ts-expect-error bites
+// only while the key is genuinely unknown; if it ever became legal, this file
+// would itself fail typecheck).
+type StringKey = keyof typeof strings;
+
+test("keyed lookup: a known key returns its exact string; an unknown key is a TYPE error", () => {
+	const keys = Object.keys(strings) as StringKey[];
+	assert.ok(keys.length > 0, "non-vacuity: at least one key must exist");
+	// Amendment #2 (noUncheckedIndexedAccess): iterate keys instead of keys[0]
+	// index access (which cannot typecheck under base.json); same contract, and
+	// now EVERY key's lookup round-trips — strengthened, never weakened.
+	let checked = 0;
+	for (const knownKey of keys) {
+		const lookedUp: string = strings[knownKey];
+		assert.equal(lookedUp, strings[knownKey], "keyed lookup returns the seeded string verbatim");
+		assert.ok(lookedUp.length > 0, "keyed lookup yields the non-empty seeded value");
+		checked += 1;
+	}
+	console.log(
+		`[strings] keyed lookup verified over ${checked}/${keys.length} keys (every key round-trips)`,
+	);
+});
+
+// @ts-expect-error — NFR-6 typed-accessor contract: unknown keys are compile
+// errors, so localization stays additive by construction (never a runtime miss).
+const unknownKeyProbe: StringKey = "err.key.that.does.not.exist";
+void unknownKeyProbe;

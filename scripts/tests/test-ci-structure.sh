@@ -97,26 +97,38 @@ for wf in $WORKFLOWS; do
 	grep_forbid "$f" 'enablePullRequestAutoMerge' "$wf no-auto-merge"
 done
 
-# --- Maestro flow single-source (AC1) --------------------------------------------
-# Extract the visible placeholder text from app/index.tsx (JSX text nodes) and
-# require at least one 6+ char assertion string from the file to appear in the
-# flow — the flow is single-sourced from the placeholder screen, never drifted.
-if [ -f "$REPO_ROOT/apps/mobile/app/index.tsx" ] && [ -f "$REPO_ROOT/.maestro/placeholder-smoke.yaml" ]; then
-	flow_hit=0
+# --- Maestro flow single-source (AC1; re-pointed Story 2.2, design §E) -------------
+# The placeholder title lives ONCE in the externalized strings module
+# (apps/mobile/src/strings/en.ts); app code renders it by key, so there is no JSX
+# text node to read anymore (the 1.4-era line-wise extractor on app/index.tsx was
+# re-pointed here in the same pass as the migration, per R-003). Assert at least one
+# 6+ char value from the strings module appears in the flow — the flow stays
+# single-sourced from the module, never drifted. Planted-drift arm below proves the
+# check still bites when flow and module disagree.
+# maestro_flow_sourced <strings-module> <flow-yaml> — rc 0 sourced, 1 drifted.
+maestro_flow_sourced() {
+	local module="$1" flow="$2" s
 	while IFS= read -r s; do
-		s="$(printf '%s' "$s" | sed 's/^>//; s|</Text>$||; s/^[[:space:]]*//; s/[[:space:]]*$//')"
 		[ ${#s} -ge 6 ] || continue
-		if grep -qF -- "$s" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
-			flow_hit=1; break
+		if grep -qF -- "$s" "$flow"; then
+			return 0
 		fi
-		# interpolation prefix: ">design tokens {tokensVersion}</Text>" -> "design tokens"
-		prefix="${s%%\{*}"
-		prefix="$(printf '%s' "$prefix" | sed 's/[[:space:]]*$//')"
-		if [ ${#prefix} -ge 6 ] && grep -qF -- "$prefix" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
-			flow_hit=1; break
+	done <<< "$(grep -oE '"[^"]{6,}"' "$module" | sed 's/^"//; s/"$//' | head -20)"
+	return 1
+}
+if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ] && [ -f "$REPO_ROOT/.maestro/placeholder-smoke.yaml" ]; then
+	if ! maestro_flow_sourced "$REPO_ROOT/apps/mobile/src/strings/en.ts" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
+		FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/src/strings/en.ts (flow not single-sourced from the strings module — Story 2.2 externalized copy)")
+	fi
+	# Planted-drift arm (Story 2.2 R-003): a flow that lost its module anchor MUST fail.
+	DRIFT_FIX="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-drift"
+	if [ -f "$DRIFT_FIX/apps/mobile/src/strings/en.ts" ] && [ -f "$DRIFT_FIX/.maestro/placeholder-smoke.yaml" ]; then
+		if maestro_flow_sourced "$DRIFT_FIX/apps/mobile/src/strings/en.ts" "$DRIFT_FIX/.maestro/placeholder-smoke.yaml"; then
+			FAILURES+=("maestro flow planted-drift arm: drifted fixture PASSED the single-source check — the extractor no longer bites (R-003)")
 		fi
-	done <<< "$(grep -oE '>[^<>]{6,}</Text>' "$REPO_ROOT/apps/mobile/app/index.tsx" | head -20)"
-	[ "$flow_hit" -eq 1 ] || FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/app/index.tsx (flow not single-sourced from the placeholder screen)")
+	else
+		FAILURES+=("maestro flow planted-drift fixture missing under scripts/tests/fixtures/maestro-flow-drift/ (R-003 arm cannot run — fail loudly naming the precondition)")
+	fi
 fi
 
 # --- image-size allowlist expiry (EC-15): the OSV half auto-expires ------------
