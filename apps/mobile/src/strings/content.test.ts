@@ -115,7 +115,15 @@ test("keyed lookup: a known key returns its exact string; an unknown key is a TY
 	let checked = 0;
 	for (const knownKey of keys) {
 		const lookedUp: string = strings[knownKey];
-		assert.equal(lookedUp, strings[knownKey], "keyed lookup returns the seeded string verbatim");
+		// 6b TR-1 (registry C3 repair): comparing lookedUp against strings[knownKey]
+		// asserted a value against itself and could never fail. Byte-exactness of every
+		// seeded cell is owned by the frozen-pins arm above (all 13 keys covered);
+		// this arm proves the round-trip resolves a non-empty string for EVERY key.
+		assert.equal(
+			typeof lookedUp,
+			"string",
+			`key "${knownKey}" resolves to a string value in the seeded table`,
+		);
 		assert.ok(lookedUp.length > 0, "keyed lookup yields the non-empty seeded value");
 		checked += 1;
 	}
