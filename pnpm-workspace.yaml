@@ -41,40 +41,15 @@ minimumReleaseAgeExclude:
   - expo-server@57.0.2 # remove after 2026-08-17
   - babel-preset-expo@57.0.6 # remove after 2026-08-17
   - tsx@4.23.12 # remove after 2026-08-17
-  # --- esbuild 0.28.2 + platform binaries (published 2026-08-08) — remove after 2026-08-15
-  - esbuild@0.28.2 # remove after 2026-08-15
-  - '@esbuild/aix-ppc64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/android-arm@0.28.2' # remove after 2026-08-15
-  - '@esbuild/android-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/android-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/darwin-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/darwin-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/freebsd-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/freebsd-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-arm@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-ia32@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-loong64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-mips64el@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-ppc64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-riscv64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-s390x@0.28.2' # remove after 2026-08-15
-  - '@esbuild/linux-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/netbsd-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/netbsd-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/openbsd-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/openbsd-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/openharmony-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/sunos-x64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/win32-arm64@0.28.2' # remove after 2026-08-15
-  - '@esbuild/win32-ia32@0.28.2' # remove after 2026-08-15
-  - '@esbuild/win32-x64@0.28.2' # remove after 2026-08-15
+  # --- esbuild 0.28.2 + platform binaries (published 2026-08-08) — PRUNED 2026-08-16 on
+  # schedule (retro action #6 next-decay list; "remove after 2026-08-15" lapsed 2026-08-15T23:59Z;
+  # cooling period now governs). Pruned during Story 2.2's loop (registered finding F1).
   # --- 2026-08-07 publish batch — PRUNED 2026-08-15 on schedule (retro action #6; all
   # members past their 2026-08-14T23:59Z remove-after records; cooling period governs).
   # --- misc fresh transitive deps — remove after (date in comment)
-  - browserslist@4.28.8 # 2026-08-08 → remove after 2026-08-15
+  # browserslist@4.28.8 + baseline-browser-mapping@2.11.13 (published 2026-08-08) — PRUNED
+  # 2026-08-16 on schedule with the esbuild batch ("remove after 2026-08-15" lapsed).
   - electron-to-chromium@1.5.403 # 2026-08-09 → remove after 2026-08-16
-  - baseline-browser-mapping@2.11.13 # 2026-08-08 → remove after 2026-08-15
   # --- Story 2.1 ATDD harness install — published 2026-08-10T15:51Z (SDK-57 line pin;
   # inside 7-day cooling at adoption 2026-08-15). Remove after 2026-08-17T15:52Z.
   - jest-expo@57.0.4 # remove after 2026-08-17T15:52Z
