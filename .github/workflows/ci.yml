@@ -93,6 +93,11 @@ jobs:
         run: bash scripts/gates/check-network-ban.sh
       - name: Maestro placeholder tripwire
         run: bash scripts/gates/check-maestro-tripwire.sh
+      # Story 2.3 — ATDD sweep companion harness, named here in the same pass per the
+      # 2.1/2.2 wiring lesson (auto-picked by scripts/check-all.sh locally too).
+      # Zero dependencies: node + source greps only; counters vacuity-visible.
+      - name: Story 2.3 key-hygiene sweep (§H)
+        run: bash scripts/tests/test-store-key-sweep.sh
       - name: No-secret sweep (CI mode — corpus + git history + local git config)
         run: CI=true bash scripts/gates/check-no-secrets.sh "$PWD"
 
