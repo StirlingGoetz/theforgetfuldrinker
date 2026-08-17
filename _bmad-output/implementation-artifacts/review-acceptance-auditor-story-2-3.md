@@ -60,3 +60,15 @@
 | Interleave/record discipline | VERIFIED-FULL — bounce #4 owed on F-7re-1 alone (zero-tolerance; bound 3→6 per Stirling's 2026-08-17 amendment, no escalation required) |
 
 **Re-review triage:** D0 / P1 (F-7re-1) / W0 / R0. Original F-7-1..F-7-7: six CLOSED-verified, F-7-2 partially closed with successor F-7re-1. STATUS of this step: findings → step 8 (bounce #4).
+
+## Step-7 re-review #2 acceptance lane (bounce #4 verdict, 2026-08-17 — fresh context-isolated session; HEAD `63f7972`)
+
+| Contract line | Verdict |
+|---|---|
+| F-7re-1 fix expectation (extend needles over template-literal/parenthesized/comment-tolerant forms; bait loud-RED; transient-mutant bite proofs; wording ends true) | SATISFIED for the bound matrix — independently re-derived: pre-fix needles GREEN on the template decoy (counter stuck 4), HEAD RED NAMED; N1–N5/T2/T3/F-series/V1–V4 all conform; single-quote biome closure PROVEN LIVE (rc=1 + double-quote rewrite diff) |
+| AC1/AD-14 second-open-seam invariant — claim text vs enforcement | **REFUTED for one shape family → F-7re2-1**: `import("expo-sqlite", <expr>)` (second-argument/import-attributes forms incl. subpath) silently GREENs the widened needle with biome+tsc also rc=0 while the assert text claims every double-quoted/template call-form site is confined to the pinned ledger and names only {single-quote-biome, alias/assembled, comment-bait} closure classes; two REAL environment closures (tsc TS2554 arity on extra-arg require; biome rewrite of trailing-comma holes) are unrecorded. Zero live exposure (4/4/10 post-probe re-verified; tree byte-clean) |
+| Review-only posture | HELD — zero production/test edits; every decoy/mutant reverted byte-clean (`git status --porcelain` empty at close; final L1 106/106 + §A 4/4 re-verify) |
+| Carried postures (verify-only) | VERIFIED-preserved: F1 environmental rc=1 byte-identical pristine-vs-worktree after root normalization · F2 live-probe pair unrun per posture · L3 rc=1 naming P2 attempted=3 failed=3 · rescue-bail counter 3 · residue scans 0 · 10 gates rc=0 · turbo forced 25/25 0-cached · L1 106/106 · workspace 135/135 · L2 8 suites 72/72 · sweep rc=0 arms A–K+H2/I2 live 13 files 0/0/0 |
+| Record discipline | Amendment #1, bounce count 4 (amended bound 6), Change Log 1.5, F-7re-1 row [x] all verified present and internally consistent |
+
+**Re-review #2 triage:** D0 / P1 (F-7re2-1) / W0 / R0. F-7re-1 itself: CLOSED verified for its bound matrix. Loop-level verdict: **findings** — bounce #4 unclosed; bounce #5 owed (two bounces remain before mandatory Stirling escalation: bound 6, next count would be 5).
