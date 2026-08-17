@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
+import { test } from "node:test";
+
+// ATDD Story 2.3 — L1 static data-layer corpus arms (test-design-story-2-3.md:
+// §D exactly-one canonical PRAGMA key site; §A composition-root purity invariant;
+// A2-schema NEGATIVE (no entries table); §G boundary specifier needle + never
+// string-produced code; A1-securestore channel discipline (static half);
+// A2-schema import whitelist).
+// L1 static (fs-only, zero external imports — runs without node_modules; the
+// corpus-scan arms are RED at baseline ae77ae4 naming the emptiness, never a
+// vacuous pass: the corpus apps/mobile/src/data/** does not exist yet).
+
+const DATA_DIR = join(import.meta.dirname);
+
+function walk(dir: string): string[] {
+	const out: string[] = [];
+	let entries: string[];
+	try {
+		entries = readdirSync(dir);
+	} catch {
+		return out;
+	}
+	for (const name of entries) {
+		const full = join(dir, name);
+		if (statSync(full).isDirectory()) out.push(...walk(full));
+		else out.push(full);
+	}
+	return out;
+}
+
+function corpusFiles() {
+	return walk(DATA_DIR).filter(
+		(f) =>
+			/\.(ts|tsx)$/.test(f) &&
+			!f.includes(".test.") &&
+			!f.includes(".render.test.") &&
+			!f.endsWith(".d.ts"),
+	);
+}
+
+const files = corpusFiles();
+
+test("corpus vacuity guard: apps/mobile/src/data/** has scannable non-test sources (named emptiness)", () => {
+	assert.ok(
+		files.length > 0,
+		"corpus emptiness: apps/mobile/src/data/** holds zero non-test sources " +
+			"— every corpus arm below is RED naming this emptiness (loop §3 no-false-green #2), never a pass",
+	);
+	console.log(`[static-corpus] files scanned: ${files.length}`);
+});
+
+function corpusText() {
+	assert.ok(files.length > 0, "corpus empty — guarded arm reds on the named emptiness");
+	return files.map((f) => ({ file: f, text: readFileSync(f, "utf8") }));
+}
+
+test("§D single canonical site: exactly one PRAGMA-key statement site data-layer-wide", () => {
+	const corpus = corpusText();
+	const sites = [];
+	for (const { file, text } of corpus) {
+		const matches = text.match(/PRAGMA\s+key\b/gi) ?? [];
+		for (const _ of matches) sites.push(basename(file));
+	}
+	assert.equal(
+		sites.length,
+		1,
+		`exactly one PRAGMA key site allowed in the data layer (§D single canonical builder); sites found: [${sites.join(", ")}]`,
+	);
+	console.log(`[§D] PRAGMA key sites: ${sites.length}`);
+});
+
+test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exactly once", () => {
+	const corpus = corpusText();
+	let emissions = 0;
+	const filesWithEmission = new Set();
+	for (const { file, text } of corpus) {
+		const matches = text.match(/PRAGMA\s+key\s*=/gi) ?? [];
+		emissions += matches.length;
+		if (matches.length > 0) filesWithEmission.add(basename(file));
+	}
+	assert.equal(
+		emissions,
+		1,
+		`exactly one key-formatting emission site allowed (§D no string-spliced PRAGMA); ` +
+			`emissions found: ${emissions} in [${[...filesWithEmission].join(", ")}]`,
+	);
+});
+
+test("§A composition-root purity: expo-sqlite/secure-store/crypto imports live ONLY in the open-seam composition root", () => {
+	const corpus = corpusText();
+	// The composition root is the single file permitted to touch the native
+	// modules (§A invariant). Its filename is the pinned open seam.
+	const violations = [];
+	let rootImportSites = 0;
+	for (const { file, text } of corpus) {
+		const nativeImports =
+			text.match(/from\s+"(expo-sqlite(?:\/[\w/.-]*)?|expo-secure-store|expo-crypto)"/g) ?? [];
+		if (nativeImports.length === 0) continue;
+		if (basename(file) === "connection.ts") {
+			rootImportSites += nativeImports.length;
+		} else {
+			violations.push(`${basename(file)} (${nativeImports.length} site(s))`);
+		}
+	}
+	assert.deepEqual(
+		violations,
+		[],
+		"§A invariant: no expo native-module import outside the pinned composition root (connection.ts); " +
+			`violations: ${violations.join("; ")}`,
+	);
+	assert.ok(
+		rootImportSites > 0,
+		"composition root (connection.ts) must be the file importing the native modules (guard: root present with its imports)",
+	);
+	console.log(`[§A] composition-root native import sites: ${rootImportSites}`);
+});
+
+test("A2-schema NEGATIVE: the entries table is never created in this story's schema/migration corpus", () => {
+	const corpus = corpusText();
+	const offenders = [];
+	for (const { file, text } of corpus) {
+		const ddlSites = text.match(
+			/create\s+table\b[^;]*\bentries\b|sqliteTable\(\s*"entries"|DROP\s+TABLE\b[^;]*\bentries\b/gi,
+		);
+		if (ddlSites && ddlSites.length > 0) offenders.push(basename(file));
+	}
+	assert.deepEqual(
+		offenders,
+		[],
+		"the entries table is E3 Story 3.1's migration through this machinery — 2.3 ships draft + meta ONLY (create-tables-when-needed);" +
+			` offenders: ${offenders.join(", ")}`,
+	);
+});
+
+test("§G boundary import specifier needle: exactly one exact public-entry specifier, code never string-produced", () => {
+	const corpus = corpusText();
+	const boundaries = corpus.filter(({ file }) => basename(file) === "init-failure-boundary.ts");
+	assert.equal(
+		boundaries.length,
+		1,
+		"init-failure-boundary.ts absent from the data layer corpus (§G failure surface; the boundary composes REAL QuietError + REAL seeded strings)",
+	);
+	const source = boundaries[0].text;
+	// Needle repair (DEV-in-flight, intent-preserving — loop step 5 recorded decision):
+	// the original lookahead `(?!\/|\S)` after the closing quote is un-satisfiable
+	// under the enforced biome `semicolons: "always"` shape (`";` follows the quote —
+	// biome normalizes every alternate terminator shape away; verified empirically
+	// against space-;/newline-;/import-attributes). The literal's own closing quote
+	// already excludes every NEGATIVE the arm names: deep subpaths
+	// (`...@forgetfuldrinker/domain/errors"`), suffixed aliases (`...domainXYZ"`), and
+	// absolute/escaping specifiers all fail to match the quote-terminated literal; the
+	// count assertion == 1 keeps the exact-public-entry pin. No assertion removed or
+	// loosened; the second half (never string-produced code) is untouched.
+	const specifierSites =
+		source.match(/import\s[^;]*from\s+"@forgetfuldrinker\/domain"/g) ?? [];
+	assert.equal(
+		specifierSites.length,
+		1,
+		'§G: the boundary\'s domain import specifier is EXACTLY "@forgetfuldrinker/domain" (public entry, 2.2 Amendment #1 edge) —' +
+			` deep-subpath/absolute specifiers are red; sites found: ${specifierSites.length}`,
+	);
+	assert.ok(
+		!source.includes('"ERR_STORE_READ_FAILED"') && !source.includes("'ERR_STORE_READ_FAILED'"),
+		"§G: ERR_STORE_READ_FAILED is never string-produced in the boundary — it is consumed as the domain public-entry value (exact-match code equality)",
+	);
+});
+
+test("A1-securestore channel discipline (static half): key storage channel is expo-secure-store only", () => {
+	const corpus = corpusText();
+	const forbidden =
+		/from\s+"(@react-native-async-storage\/async-storage|expo-file-system[^"]*|node:fs)"/g;
+	const offenders = [];
+	for (const { file, text } of corpus) {
+		if (basename(file) === "connection.ts") continue; // composition root may import what it wires
+		const matches = text.match(forbidden) ?? [];
+		if (matches.length > 0) offenders.push(`${basename(file)}: ${matches.join(", ")}`);
+	}
+	assert.deepEqual(
+		offenders,
+		[],
+		"storage channel discipline (§C): the key lives in expo-secure-store ONLY — " +
+			"no AsyncStorage/file/env/node:fs channel beside the composition root; offenders: " +
+			`${offenders.join("; ")}`,
+	);
+});
+
+test("A2-schema import whitelist: schema.ts imports ONLY drizzle-orm/sqlite-core externally", () => {
+	const corpus = corpusText();
+	const schemas = corpus.filter(({ file }) => basename(file) === "schema.ts");
+	assert.equal(schemas.length, 1, "schema.ts absent from the data layer corpus (A2-schema)");
+	const sites = schemas[0].text.match(/import\s[^;]*from\s+"((?:[^./@]|\.)[^"]*)"/g) ?? [];
+	const allowed = /^import\s[^;]*from\s+"drizzle-orm\/sqlite-core"$/;
+	const violations = sites.filter(
+		(site) => !allowed.test(site) && !/^import\s[^;]*from\s+"\./.test(site),
+	);
+	assert.deepEqual(
+		violations,
+		[],
+		"schema.ts stays node-safe composable: external imports limited to drizzle-orm/sqlite-core (design assumption 2); " +
+			`violations: ${violations.join("; ")}`,
+	);
+	console.log(`[A2-schema whitelist] import sites scanned: ${sites.length}`);
+});

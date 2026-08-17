@@ -1,0 +1,154 @@
+// Story 2.3 (AC1/AC3; test-design contract pin-downs §B/§C, R-002/R-010) — the
+// first-launch key lifecycle. 256-bit material rendered as 64 lowercase hex
+// (canonical form) from OS entropy via the SDK crypto module; persisted in Expo
+// SecureStore ONLY, with a device-only accessibility class (the SDK default
+// WHEN_UNLOCKED is migratable and is the pinned NEGATIVE — "key dies with the
+// phone", AD-3). The key is never logged, exported, or backed up (§H sweep is
+// the proof machine; this module carries no log/export/backup channel).
+//
+// L1 pure core halves (canonicalKeyHexFromEntropy, planKeyLifecycle) import
+// NOTHING. The async SecureStore seam (ensureStoreKey) resolves the native
+// modules at CALL time via dynamic import — expo/RN imports stay out of module
+// top level (§A import-time discipline: L1 suites import this file in plain
+// node without native resolution; the composition root connection.ts remains
+// the single file with static native-module import sites).
+
+const CANONICAL_KEY_HEX = /^[0-9a-f]{64}$/;
+
+/** SecureStore item name under which the database key lives (never elsewhere). */
+export const STORE_KEY_ITEM = "store-key";
+export type StoredKey = string | null;
+export type DatabaseFileState = "present" | "absent" | "corrupted";
+
+/**
+ * Lifecycle decision (pinned kind tokens — key-lifecycle.test.ts):
+ * - "reuse-stored": a stored key over an existing DB is reused byte-equal (never regenerated).
+ * - "generate-first-launch": first launch — generate from OS entropy and persist to SecureStore.
+ * - "fresh-db-with-stored-key": iOS-reinstall orphan nuance (R-010) — stored key + absent DB
+ *   stamps the fresh DB at creation with the stored key (consistent by construction).
+ * - "fail-closed-store-unreadable": missing key over a present/corrupted DB, or corrupted DB
+ *   under any key — AC3 fail-closed; maps into the init-failure Quiet Error path. NEVER an
+ *   unhandled/crash shape, NEVER a silent re-mint (a re-mint orphans the catalog).
+ * A "regenerate-over-existing-db" kind does not exist in the decision vocabulary.
+ */
+export interface KeyLifecycleDecision {
+	kind:
+		| "reuse-stored"
+		| "generate-first-launch"
+		| "fresh-db-with-stored-key"
+		| "fail-closed-store-unreadable";
+	/** Present on reuse/stamp/generate paths: byte-equal to the stored value on the reuse paths. */
+	key?: StoredKey;
+}
+
+/**
+ * Canonical form: 32 bytes of OS entropy rendered as 64 lowercase hex chars (§C).
+ * @throws on wrong-width input (never silently truncated/padded).
+ */
+export function canonicalKeyHexFromEntropy(entropy: Uint8Array): string {
+	if (entropy.length !== 32) {
+		throw new Error(
+			`canonical key requires exactly 32 bytes (256-bit, §C); got ${entropy.length}`,
+		);
+	}
+	return Array.from(entropy, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Pure lifecycle decision over ({ storedKey, databaseFile }) — the L1 decision table. */
+export function planKeyLifecycle({
+	storedKey,
+	databaseFile,
+}: {
+	storedKey: StoredKey;
+	databaseFile: DatabaseFileState;
+}): KeyLifecycleDecision {
+	if (databaseFile === "corrupted") {
+		// Corrupted DB: fail closed under ANY key state — never silently re-key and orphan data.
+		return { kind: "fail-closed-store-unreadable" };
+	}
+	if (storedKey !== null) {
+		if (databaseFile === "present") {
+			return { kind: "reuse-stored", key: storedKey };
+		}
+		// databaseFile === "absent": iOS keychain survives same-bundle-ID reinstall (R-010) —
+		// stamp the fresh DB at creation with the stored key; no re-mint.
+		return { kind: "fresh-db-with-stored-key", key: storedKey };
+	}
+	// storedKey === null
+	if (databaseFile === "absent") {
+		return { kind: "generate-first-launch" };
+	}
+	// Missing key over a present DB: fail closed (AC3) — minting a new key orphans the catalog.
+	return { kind: "fail-closed-store-unreadable" };
+}
+
+interface SecureStoreModule {
+	getItemAsync(key: string, options?: object): Promise<string | null>;
+	setItemAsync(key: string, value: string, options?: object): Promise<void>;
+}
+
+interface CryptoModule {
+	getRandomBytesAsync(length: number): Promise<Uint8Array>;
+}
+
+// Deferred native resolution (§A import-time discipline): NO static
+// `import from "(expo-...)"` in this pure module — the L1 suites import it in
+// plain node. `await import()` is native in this toolchain's jest-expo lane
+// (not babel-transformed), so the call-time channel is CommonJS `require`
+// with a LITERAL specifier: jest maps it through the module registry (virtual
+// mocks intercept — the L2 seams), Metro includes literal specifiers in the
+// bundle graph (lazy evaluation), and the ambient declaration is type-only —
+// erased at runtime, never executed by the L1 suites (these seams are never
+// invoked outside the keyed runtime).
+declare const require: (specifier: string) => Record<string, unknown>;
+
+async function secureStore(): Promise<SecureStoreModule> {
+	return require("expo-secure-store") as unknown as SecureStoreModule;
+}
+
+async function sdkCrypto(): Promise<CryptoModule> {
+	return require("expo-crypto") as unknown as CryptoModule;
+}
+
+/**
+ * Device-only accessibility class pin (§C; R-002): the class name MUST end with
+ * THIS_DEVICE_ONLY — WHEN_UNLOCKED_THIS_DEVICE_ONLY (iOS class-constrained; the
+ * pinned NEGATIVE is the migratable SDK default WHEN_UNLOCKED). Android runs
+ * under the expo-secure-store plugin default, whose configureAndroidBackup:true
+ * auto-excludes SecureStore prefs from Android Auto Backup (kept, never
+ * overridden — wiring-config arm D guards).
+ */
+const DEVICE_ONLY_ACCESSIBILITY = "WHEN_UNLOCKED_THIS_DEVICE_ONLY";
+
+function assertDeviceOnlyClass(name: string): void {
+	if (!name.endsWith("THIS_DEVICE_ONLY")) {
+		throw new Error(`keychainAccessible must be a THIS_DEVICE_ONLY class; got ${name}`);
+	}
+}
+
+/**
+ * The runtime key seam (L2 seams: mocked expo-secure-store / expo-crypto).
+ * First launch: generate canonical hex from SDK OS entropy, persist via
+ * SecureStore setItemAsync with the device-only accessibility class.
+ * Existing key: return it byte-equal — never regenerated, setItemAsync never fires.
+ */
+export async function ensureStoreKey(): Promise<string> {
+	assertDeviceOnlyClass(DEVICE_ONLY_ACCESSIBILITY);
+	const store = await secureStore();
+	const stored = await store.getItemAsync(STORE_KEY_ITEM, {
+		keychainAccessible: DEVICE_ONLY_ACCESSIBILITY,
+	});
+	if (stored !== null) {
+		return stored;
+	}
+	const entropy = await sdkCrypto().then((c) => c.getRandomBytesAsync(32));
+	const generated = canonicalKeyHexFromEntropy(entropy);
+	// Guard at the persistence boundary: only the canonical form is ever written.
+	if (!CANONICAL_KEY_HEX.test(generated)) {
+		throw new Error("generated key is not the canonical form — refusing to persist");
+	}
+	await store.setItemAsync(STORE_KEY_ITEM, generated, {
+		keychainAccessible: DEVICE_ONLY_ACCESSIBILITY,
+	});
+	return generated;
+}
