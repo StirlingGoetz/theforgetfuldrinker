@@ -8,7 +8,7 @@
 //
 // L1 pure core halves (canonicalKeyHexFromEntropy, planKeyLifecycle) import
 // NOTHING. The async runtime seams (readStoredKey / mintCandidateKey /
-// persistStoreKey — Amendment #1 trio, story Change Log 1.2: ensureStoreKey was
+// persistStoreKey — Amendment #1 trio, story Change Log 1.3: ensureStoreKey was
 // superseded because the atomic ensure-store shape could not express the
 // F-7-1 persist-after-probe ordering) resolve the native modules at CALL time
 // via deferred require — expo/RN imports stay out of module top level (§A

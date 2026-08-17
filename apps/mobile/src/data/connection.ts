@@ -21,7 +21,7 @@
 // forward-consumer contract ("Store init at boot"); this module ships the
 // machinery + the failure mapping.
 //
-// Step-8 remediation notes (story Change Log 1.2): the init key path flows
+// Step-8 remediation notes (story Change Log 1.3): the init key path flows
 // through openWithKeyLifecycle — the pinned L1 decision table drives the REAL
 // production path (persist-after-probe; F-7-1), and the draft seam ships with
 // a composition-root-owned failure channel (every write rejection observed +
