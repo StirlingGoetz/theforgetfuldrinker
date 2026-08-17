@@ -18,7 +18,7 @@ import { test } from "node:test";
 // L1 orchestration suite: every native half injected (recording doubles); the
 // decision function is the REAL module-level table — never substituted.
 //
-// Amendment #1 context (story Change Log 1.2): ensureStoreKey was superseded by
+// Amendment #1 context (story Change Log 1.3): ensureStoreKey was superseded by
 // the readStoredKey / mintCandidateKey / persistStoreKey trio — the
 // persist-after-probe ordering is structurally inexpressible in the atomic
 // ensure-store shape. Behavioral contract rows preserved.
