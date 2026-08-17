@@ -21,13 +21,35 @@
 // forward-consumer contract ("Store init at boot"); this module ships the
 // machinery + the failure mapping.
 //
+// Step-8 remediation notes (story Change Log 1.2): the init key path flows
+// through openWithKeyLifecycle — the pinned L1 decision table drives the REAL
+// production path (persist-after-probe; F-7-1), and the draft seam ships with
+// a composition-root-owned failure channel (every write rejection observed +
+// counted; F-7-3). The handshake probe's scope sentence below is narrowed to
+// its true page-1 semantics (F-7-6).
+//
 // Static-corpus §D note: comments here deliberately never restate the two-word
-// handshake text — the single emission site lives in pragma-key.ts.
+// handshake text — the single emission site lives in pragma-key.ts. (§A
+// extended-arm discipline: comments likewise never restate the quoted
+// require()/import() native-module call forms.)
 
 import { ERR_STORE_READ_FAILED } from "@forgetfuldrinker/domain";
 import type { SQLiteDatabase } from "expo-sqlite";
-import { buildDraftUpsertStatement, createDraftWriteScheduler } from "./draft-writer.ts";
-import { ensureStoreKey } from "./key.ts";
+import {
+	buildDraftUpsertStatement,
+	type ClearTimer,
+	createDraftWriteScheduler,
+	type SetTimer,
+} from "./draft-writer.ts";
+import {
+	type DatabaseFileState,
+	type KeyLifecycleDecision,
+	mintCandidateKey,
+	persistStoreKey,
+	planKeyLifecycle,
+	readStoredKey,
+	type StoredKey,
+} from "./key.ts";
 import { createMetaStore, META_SEED_ROWS, type MetaStore } from "./meta.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import {
@@ -114,6 +136,29 @@ function runMigrations(database: SQLiteDatabase): void {
 	});
 }
 
+/** The minimal driver surface the draft seam writes through (meta-seam idiom: params cast at the border). */
+export interface DraftWriteDriver {
+	runAsync(sql: string, params: never): Promise<unknown>;
+}
+
+/**
+ * The 3.8 persistence engine: ≤500 ms trailing-edge draft writes + boundary
+ * flush — WITH the composition-root-owned failure channel (F-7-3
+ * remediation): every write rejection is observed (never an unhandled
+ * rejection, observer registered or not) and counted, so a silent write loss
+ * is structurally impossible and detectable.
+ */
+export interface DraftRuntime {
+	/** Coalesce a draft-payload change into the trailing-edge window (§E). */
+	scheduleWrite(payloadJson: string): void;
+	/** Boundary flush: write any pending payload immediately (no-op when idle). */
+	flushWrite(): void;
+	/** Register (or clear, via null) the consumer's write-failure observer. */
+	setWriteErrorObserver(observer: ((error: unknown) => void) | null): void;
+	/** Total observed write rejections (silence is detectable, never vacuous). */
+	writeErrorCount(): number;
+}
+
 /** The typed store seams later stories consume (Task 4 repository seam). */
 export interface StoreRuntime {
 	/** The long-lived connection (AD-14). */
@@ -122,11 +167,8 @@ export interface StoreRuntime {
 	meta: MetaStore;
 	/** The single-writer serialization seam (3.9 atomic capture, 7.5 restore lock). */
 	writeQueue: WriteQueue;
-	/** The 3.8 persistence engine: ≤500 ms trailing-edge draft writes + boundary flush. */
-	draft: {
-		scheduleWrite(payloadJson: string): void;
-		flushWrite(): void;
-	};
+	/** The 3.8 persistence engine: ≤500 ms trailing-edge draft writes + boundary flush + failure channel. */
+	draft: DraftRuntime;
 }
 
 export type StoreInitOutcome =
@@ -134,12 +176,126 @@ export type StoreInitOutcome =
 	| { ok: false; code: typeof ERR_STORE_READ_FAILED };
 
 /**
- * Boot-time store initialization (AC2/AC3). First launch generates the key into
- * SecureStore (§C class-constrained); a present key is reused byte-equal; the
- * iOS-reinstall orphan nuance stamps a fresh file with the stored key
- * (R-010); ANY failure (key channel, open, handshake probe, migration gap or
- * fault) fails CLOSED into ok:false with the domain store-read code — never a
- * silent re-mint, never an unhandled rejection.
+ * The key-lifecycle composition (F-7-1 remediation — the pinned L1 decision
+ * table drives the REAL production path; key-lifecycle-wiring.test.ts pins the
+ * coincidence). Every native half is injected, so the L1 suites prove the
+ * exact ordering the boot init executes:
+ *   1. read the stored key (a read persists NOTHING);
+ *   2. missing ⇒ mint a CANDIDATE in memory (still nothing persisted);
+ *   3. open keyed + page-1 probe — the file-state oracle, page-1/key-validity
+ *      scope ONLY (F-7-6 honesty): it proves the offered key opens page 1 (the
+ *      SQLCipher header HMAC). Deep-page corruption beyond the schema page is
+ *      NOT detected here by design — it surfaces at query time through the
+ *      consumer seams (4.4's surface per the forward-consumer table), outside
+ *      this init mapping. Buckets: probe failure ⇒ the file is unreadable
+ *      under the offered key ("corrupted" — covers BOTH pinned unreadable
+ *      rows, missing-key-over-present and true corruption; both fail-closed,
+ *      so the bucket never misclassifies); probe pass with no stored key ⇒ a
+ *      fresh/0-byte file ("absent"); probe pass with a stored key ⇒ the stored
+ *      key opens the file — the table's reuse and fresh-stamp rows coincide
+ *      operationally (offer the stored key; a 0-byte file is stamped by the
+ *      keyed open itself), so "present" is the honest bucket.
+ *   4. generate-first-launch persists the candidate AFTER the probe and BEFORE
+ *      any write statement — if the persist faults, the file is still 0-byte,
+ *      so the next boot replays first-launch cleanly (a present DB NEVER gets
+ *      a junk key persisted over it — the pre-fix defect);
+ *   5. fail-closed throws into the init-failure mapping, nothing persisted.
+ */
+export async function openWithKeyLifecycle<DB>({
+	readStoredKey: read,
+	mintCandidateKey: mint,
+	persistStoreKey: persist,
+	open,
+	probe,
+}: {
+	readStoredKey: () => Promise<StoredKey>;
+	mintCandidateKey: () => Promise<string>;
+	persistStoreKey: (keyHex: string) => Promise<void>;
+	open: (keyHex: string) => Promise<DB>;
+	probe: (database: DB) => void;
+}): Promise<{ database: DB; keyHex: string; decision: KeyLifecycleDecision }> {
+	const storedKey = await read();
+	const candidate = storedKey === null ? await mint() : null;
+	const keyHex = storedKey ?? (candidate as string);
+	const database = await open(keyHex);
+	let databaseFile: DatabaseFileState;
+	try {
+		probe(database);
+		databaseFile = storedKey === null ? "absent" : "present";
+	} catch {
+		databaseFile = "corrupted";
+	}
+	const decision = planKeyLifecycle({ storedKey, databaseFile });
+	if (decision.kind === "fail-closed-store-unreadable") {
+		throw new Error(
+			"store unreadable under the offered key — fail-closed (AC3); the candidate, if any, is discarded unpersisted",
+		);
+	}
+	if (decision.kind === "generate-first-launch") {
+		await persist(keyHex);
+	}
+	return { database, keyHex, decision };
+}
+
+/**
+ * Build the draft runtime over the single-writer seam (F-7-3 remediation):
+ * the trailing-edge scheduler's deliveries serialize through the write queue,
+ * and EVERY rejection is observed by the composition root (counted; forwarded
+ * to the consumer's observer when one is registered) — never a void-discarded
+ * promise, never an unhandled rejection, and an observer's own fault never
+ * escapes the channel.
+ */
+export function createDraftRuntime({
+	database,
+	writeQueue,
+	setTimer,
+	clearTimer,
+}: {
+	database: DraftWriteDriver;
+	writeQueue: WriteQueue;
+	setTimer: SetTimer;
+	clearTimer: ClearTimer;
+}): DraftRuntime {
+	let observer: ((error: unknown) => void) | null = null;
+	let writeErrors = 0;
+	const scheduler = createDraftWriteScheduler({
+		write: (payloadJson) => {
+			const { sql, params } = buildDraftUpsertStatement(payloadJson, new Date());
+			writeQueue
+				.enqueue(() => database.runAsync(sql, [...params] as never))
+				.catch((error: unknown) => {
+					writeErrors += 1;
+					try {
+						observer?.(error);
+					} catch {
+						// An observer's own fault never escapes the failure channel; the
+						// rejection above is already observed + counted.
+					}
+				});
+		},
+		setTimer,
+		clearTimer,
+	});
+	return {
+		scheduleWrite: scheduler.schedule,
+		flushWrite: scheduler.flush,
+		setWriteErrorObserver(next) {
+			observer = next;
+		},
+		writeErrorCount() {
+			return writeErrors;
+		},
+	};
+}
+
+/**
+ * Boot-time store initialization (AC2/AC3). The key path flows through
+ * openWithKeyLifecycle (the pinned decision table: first launch persists the
+ * candidate only after the fresh-file probe; a present key is reused
+ * byte-equal; the iOS-reinstall orphan nuance stamps the fresh file with the
+ * stored key — R-010); ANY failure (key channel, open, handshake probe,
+ * migration gap or fault) fails CLOSED into ok:false with the domain
+ * store-read code — never a silent re-mint, never an unhandled rejection.
  */
 // Deferred native resolution at call time (same discipline as key.ts: literal
 // specifier require — Metro graph-included, jest-registry mapped, never
@@ -149,19 +305,23 @@ declare const require: (specifier: string) => Record<string, unknown>;
 
 export async function initStore(): Promise<StoreInitOutcome> {
 	try {
-		const keyHex = await ensureStoreKey();
 		const { openDatabaseAsync } = require("expo-sqlite") as unknown as {
 			openDatabaseAsync(name: string): Promise<SQLiteDatabase>;
 		};
-		const store = createConnectionStore<SQLiteDatabase>({
-			open: () => openDatabaseAsync(DATABASE_NAME),
-			keyHex,
+		const { database } = await openWithKeyLifecycle<SQLiteDatabase>({
+			readStoredKey,
+			mintCandidateKey,
+			persistStoreKey,
+			open: (keyHex) =>
+				createConnectionStore<SQLiteDatabase>({
+					open: () => openDatabaseAsync(DATABASE_NAME),
+					keyHex,
+				}).connection(),
+			probe: (opened) => {
+				// Page-1 handshake probe (scope per openWithKeyLifecycle's contract).
+				opened.getAllSync("SELECT name FROM sqlite_master LIMIT 1");
+			},
 		});
-		const database = await store.connection();
-		// Handshake probe: a key mismatch (e.g. missing-key-over-present-DB path) leaves
-		// the file unreadable — detected here, never silently rebuilt (decision table
-		// maps the state below).
-		database.getAllSync("SELECT name FROM sqlite_master LIMIT 1");
 		runMigrations(database);
 		const writeQueue = createWriteQueue();
 		const meta = createMetaStore({
@@ -169,11 +329,9 @@ export async function initStore(): Promise<StoreInitOutcome> {
 			queryRows: async (sql, params) => database.getAllAsync(sql, [...params] as never),
 		});
 		for (const seed of META_SEED_ROWS) await meta.set(seed.key, seed.value);
-		const scheduler = createDraftWriteScheduler({
-			write: (payloadJson) => {
-				const { sql, params } = buildDraftUpsertStatement(payloadJson, new Date());
-				void writeQueue.enqueue(() => database.runAsync(sql, [...params] as never));
-			},
+		const draft = createDraftRuntime({
+			database,
+			writeQueue,
 			setTimer: (fn, ms) => setTimeout(fn, ms),
 			clearTimer: (id) => {
 				clearTimeout(id as Parameters<typeof clearTimeout>[0]);
@@ -185,7 +343,7 @@ export async function initStore(): Promise<StoreInitOutcome> {
 				database,
 				meta,
 				writeQueue,
-				draft: { scheduleWrite: scheduler.schedule, flushWrite: scheduler.flush },
+				draft,
 			},
 		};
 	} catch {
