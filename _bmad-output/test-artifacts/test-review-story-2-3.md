@@ -455,6 +455,7 @@ Deployed arms replayed green via the companion: H (needle named at span line 7),
 
 **Severity**: High (proof soundness of the AC1 key-hygiene sweep — same class gravity as F-6b-1; live exposure today ZERO: the live 13-file sweep shows `multiline spans 0`, channels 0/0/0, unclosed 0 — re-verified fresh this session)
 **Disposition**: FIX-REQUIRED → loop finding → remediation re-entry #2 (any-step rule; harness-only — zero production code involved)
+**Remediation state**: **REMEDIATED (bounce #2, 6a-reentry #2, 2026-08-17)** — repair landed per the bounded sketch with one extension: (i) postfix `++`/`--` maximal-munch merge leaves the operand boundary UNCHANGED (postfix completes its operand → a direct `/` is division — trigger root-closed); (ii) regex-opener EOL bail is RECLASSIFIED as division (a JS regex literal never spans lines, so a bail PROVES mis-classification) — the whole early-close-via-bail topology root-closed, with a printed rescue counter; (iii) division `/` opens an operand position (closes the audit sibling `x / /[)]/.source`); (iv) durable arms H2 (4-file postfix-division family fires NAMED incl. needle `…pdiv_e5c1a` at span line 7) / I2-clean (0/0 control) + needle guard 6→7 + guard-a 9→14 + header honestly reworded; the full boundary-token audit table (with tests) is in the bounce-#2 appendix below. Second 6b-revalidation owed.
 **Root mechanism**: the lexer's operand-boundary token walk records `+`/`-` (members of the boundary operator string) as "a value may start here". After a POSTFIX `++`/`--` the boundary stays *true*, so a `/` immediately following is classified as a REGEX OPENER — but in valid JS a `/` after postfix `++`/`--` can only be DIVISION (a regex literal is not a valid operand there in practice). The regex skip then scans the rest of the line for a closing unescaped `/`, finds none, and **bails to EOL** (`j = line.length`), silently consuming every remaining character on the line — including an unbalanced `(` of a call the division applied to. The computed per-line delta thereby drops a `+1`; the running span balance reaches 0 one line early; the span CLOSES early; the key reference and planted needle on the following lines sit OUTSIDE the span and are re-scanned as inert lines. **Empty output is the failure**: rc=0, `unclosed channel spans fail-closed: 0` — both guard counters vacuously consistent, exactly the silent-evasion profile the fail-closed hardening was claimed to have eliminated. The repaired header's sentence "a shape that still mis-lexes can no longer evade silently: it REDs fail-closed as [span-unclosed]" is **refuted for the early-close topology**: fail-closed bounds only spans still OPEN at the cap/EOF; an early-CLOSED span looks well-formed to every guard.
 
 **Fresh RED-replay evidence** (all corpora tsc-VALID):
@@ -532,6 +533,89 @@ Run: `node scripts/tests/lib/store-key-sweep.mjs <corpus-root>` → PASS rc=0 (B
 - Harness lanes: **FIX-REQUIRED** (F-6b-r1) — the sweep machine + companion-tracking lanes return to remediation; **bounces 1→2**.
 - All other lanes: dispositions as in the lane table above stand (L1/L2 APPROVED; L3 CONCERNS-with-named-preconditions; fixtures/guards APPROVED with the needle-7 prospect owed by re-entry #2; F1 VERIFIED environmental, never absorbed).
 - Overall step STATUS: **findings**.
+
+---
+
+---
+
+## Step-6a reentry #2 remediation record (bounce #2 — additive layer; the 6b-revalidation record above stands unaltered as evidence of record)
+
+**Actor**: Murat (bmad-tea, `bmad-testarch-automate`, fresh session per §3 clause 2) · **Re-entry per**: §3 any-step remediation rule · **Pre-remediation HEAD**: `558e697` (tree clean at dispatch) · **Repair SHA**: `5f77867` (harness + companion + 5 new fixture files) · **Bounce counter**: unchanged at 2 (the count increments only if the loop re-enters again after this remediation).
+
+### RED replays reproduced pre-repair (against the HEAD machine at `558e697` — the defeat, verbatim)
+
+| Corpus | Observed pre-repair | Class |
+|---|---|---|
+| `/tmp/tea-6b-reval/r1-plusplus-fn` | rc=0 · `unclosed spans: 0` · `dbKey` + needle `…reval_a1b2c` escape silently | F-6b-r1 FN (`++`) |
+| `/tmp/tea-6b-reval/r1c-template` | rc=0 · silent escape through template-`${}` | F-6b-r1 FN (template) |
+| `/tmp/tea-6b-reval/r1m-minus` | rc=0 · silent escape | F-6b-r1 FN (`--`) |
+| `/tmp/tea-6b-reval/r1b-plusplus-clean` | rc=0, channels 0/0/0 (negative control — no FP inflation from the shape) | control |
+| durable `postfix-division-corpus` (4 files) | rc=0 — all four leaks escape (H2 red-vs-broken-machine) | H2 red |
+| durable `postfix-division-clean-corpus` | rc=1 — `[span-unclosed fail-closed 37-50 — end of file, paren balance +1]` flunks a CLEAN division corpus | I2-clean red |
+
+Class provenance re-verified fresh: the pristine `558e697` machine is defeated on every one of these (pre-existing class per the revalidation's ruling — remediation-incomplete, not a bounce-#1 regression); the revalidation's `/tmp/tea-6a-remediate/sweep-head.mjs` snapshot agrees.
+
+### Repair (harness-only; zero production-code edits — `git diff --stat` shows only `scripts/tests/`)
+
+1. **Postfix `++`/`--` maximal-munch merge** (lexer): the pair lexes as ONE update token (ECMAScript grammar) and leaves the operand boundary UNCHANGED — POSTFIX (boundary false) completes its operand, so a direct `/` is division; PREFIX (boundary true) still precedes its identifier operand. Pre-repair each `+`/`-` re-set the boundary independently, so the pair's second char re-armed the regex-opener classification — the demonstrated trigger.
+2. **Regex-opener EOL bail → division reclassification** (lexer): a JavaScript regex literal can never span lines, so when the regex skip reaches end-of-line with no closing unescaped slash the `/` is PROVABLY not a regex opener. The bail now counts `regexEolBails += 1` and falls through to the normal per-char operator walk (division semantics), so the line tail lexes with its parens counted. The early-close-via-bail topology — the F-6b-r1 silent construction — is closed at the root: not flagged, CORRECTED (the balance is simply right, so no fail-closed flag is possible-or-needed for the class), and every rescue is observable in a printed counter line (live corpus: 0).
+3. **Division `/` opens an operand position**: the operator-boundary set gained `/` (an operand — or a regex literal — must follow a division), closing the boundary-audit sibling class `x / /[)]/.source.length` (division by a regex literal's member read; pre-repair the regex's paren content was counted as code parens — the mirror mis-lex family, pre→post escape→NAMED demonstrated below).
+4. **Header honestly reworded**: new bounce-#2 remediation block; known-limitations now state what fail-closed does and does not bound (OPEN-span truncation only — an early-CLOSED span cannot be seen by that bound) and record the surviving residue classes with their reachability caveats; the refuted sentence ("residual mis-lexes now RED fail-closed, never silent") is replaced with the accurate account.
+5. **Companion `test-store-key-sweep.sh`**: arms **H2** (4-file family fires NAMED: needle `…pdiv_e5c1a` named at span line 7; every family file named in output; `log×key sites: 4` non-vacuity pin) and **I2-clean** (division shapes key-free + operand-position regexes inside a channel span + adjacency traps stay 0/0 — the fix must not over-rotate); guard-a 9→14 files; needle-count guard 6→7 (discovery-driven — guards b/uniqueness cover the 7th needle automatically); header arm descriptions extended.
+
+### Boundary-token audit (repair sketch clause (a) — "audit the full boundary-token set … for division-with-unbalanced-call-after shapes … WITH TESTS")
+
+Question per token X: **can a `/` directly after X be DIVISION in valid JS/TS?** (division-after validity → the boundary state the lexer must hold after X) — and where is the classification bound by a test?
+
+| Token(s) | Division-after valid? | Classification after repair | Binding (test) | Pre → Post |
+|---|---|---|---|---|
+| postfix `++` / `--` | **YES** (`x++/maker(`, `x--/maker(`; tsc-valid) | maximal-munch keeps boundary false → division | arm H2 (`postfix-division-leak.ts`, `postfix-division-minus.ts`); replays r1/r1m | rc=0 escape → rc=1 NAMED |
+| prefix `++`/`--` pair | division-after comes after the pair's operand identifier, never after the pair itself | boundary true kept (operand's identifier sets false next) | r1b/I2-clean shapes (`++/` inside spans) | rc=0 → rc=0 |
+| `/` division, then a regex literal operand | (reverse direction: regex mis-lexed as division → regex paren content counted → early/late corruption) | `/` in the boundary set → the following `/` lexes as the regex opener it is | arm H2 (`division-by-regex-length.ts`) | rc=0 escape → rc=1 NAMED |
+| identifier / number / string-close / template-close / `)` / `]` | **YES** (operand ended) | boundary false (unchanged — pre-existing correct) | every needle/clean corpus (`maker(count)`, r3/r5 families) | held byte-identical |
+| `*` `%` `^` `&` `\|` `!` `~` `<` `>` `=` `?` `:` `;` `,` `(` `[` `{` | **NO** — an operand must follow; a `/` there is only valid as a regex opener | boundary true → regex consumed (unchanged) | probe P4 (open-paren regexes anchored on the spread, tsc-valid — a consumption slip would trip fail-closed rc=1 via the swallowed `(`) + arm I2-clean (`,`/`(`/`?`/`+` inside a channel span) | rc=0 → rc=0 (bails 0 both) |
+| `+`/`-` NOT forming `++`/`--` (binary/unary; `a + +/re/` splits at whitespace) | **NO** (operand follows) | boundary true; maximal munch never merges non-adjacent chars | arm I2-clean (`count + /[)]/…`) | rc=0 → rc=0 |
+| `}` object-literal close in expression position | **YES in JS** (`{a:1} / maker(`); tsc REJECTS object arithmetic in `.ts` (object operand) — unreachable there | boundary stays true — statement-start regex after a block close keeps heuristic priority (both readings valid JS; probe P5 confirms priority correct); a mis-lex is rescued by (2) when no same-line second slash exists | probes P1 (`.js`, rc=1 NAMED, rescue counter 1) / P1b (`.js` clean, rc=0, counter 1) | P1: rc=0 escape → rc=1 |
+| member property spelled as a reserved keyword (`cell.instanceof / maker(`) | **YES** (tsc-valid — reserved-word property names are legal) | keyword closing set wins over the identifier boundary → regex attempt → EOL bail → reclassification (2) | probe P2 (tsc-valid, rc=1 NAMED, rescue counter 1) | rc=0 escape → rc=1 |
+| TS instantiation expression (`f<T> / x`) | tsc REJECTS (function-typed arithmetic operand) and `.tsx` cannot parse the shape at all | boundary true after `>` → regex attempt → bail rescue (2) if ever present in `.ts` | recorded-unreachable by type-system reasoning (an `as` cast that would admit it ends with `)`, which is division-correct) | n/a |
+| keyword set (`return typeof case throw else do in of yield await void delete instanceof new`) directly abutting `/` | **NO** as keywords (a regex operand follows); keyword-as-member-property is the row above | regex opener (bounce-#1 set, unchanged); any identifier run clears the trailing word, so `typeof x / y` / `return a / b` / `case foo / 2` stay division | bounce-#1 arms H/I-clean + revalidation-held replays | held |
+
+**Surviving residue (recorded in the machine header; needs BOTH conditions at once)**: an operand the walk still treats as a boundary — object-`}` close (`.js` only), a member property spelled as a reserved keyword, or a TS instantiation expression — AND a second unescaped `/` later on the SAME line such that the span BETWEEN the two slashes carries a paren imbalance (e.g. `{}/f(a/b)`). Absent the second slash, the EOL-bail reclassification (2) corrects the balance and the rescue is observable in the printed counter. No combined shape exists in the swept corpus today (live bail counter: 0).
+
+### GREEN evidence post-repair (vacuity-visible)
+
+| Surface | Command | Result |
+|---|---|---|
+| replays r1/r1c/r1m | `node scripts/tests/lib/store-key-sweep.mjs /tmp/tea-6b-reval/<d>` | rc=1 each — `[log×key multiline-span 4-11]` (r1/r1m) / `4-10` (r1c) naming `dbKey`; needles named at span line 7 (r1/r1m) — FN closed |
+| replay r1b (clean) | same | rc=0 (0/0/0; bails 0) — control holds |
+| held-corpus byte-parity | pre/post diff over all 12 /tmp corpora + 9 pre-existing fixture corpora + live arm-A roots (`/tmp/tea-6b2/pre|post`) | every output BYTE-identical except the one additive counter line; every rc unchanged (r2/r2b fail-closed diagnostics, r3a/r5b beyond-window naming, r5's `…(+2 more lines in span)` no-hit tail all preserved) |
+| arm H2 corpus | direct sweep | rc=1 — `log×key sites: 4`; all four files named; needle `…(span line 7) "FIXT_PLANTED_KEY_NEEDLE_pdiv_e5c1a"`; unclosed 0; bails 0 (the maximal-munch root-fix engaged before any rescue) |
+| arm I2-clean corpus | direct sweep | rc=0 (1 file, 0/0/0, unclosed 0, bails 0) |
+| audit probes (`/tmp/tea-6b2/probes`, pre runs on the pristine `558e697` machine) | direct sweeps | P1 objclose-leak `.js`: pre rc=0 escape / post rc=1 NAMED (counter 1); P1b objclose-clean `.js`: rc=0 both (post counter 1); P2 member-keyword-leak `.ts`: pre rc=0 escape / post rc=1 NAMED (counter 1); P4 operator-regex spread `.ts`: rc=0 both, counter 0; P5 statement-start regex: rc=0 both, counter 0 |
+| companion | `bash scripts/tests/test-store-key-sweep.sh` | **rc=0** — arms A–K + H2/I2-clean all green (arm A live: 13 files 0/0/0; H2: 4 files / 4 hits; I2-clean/D/I-clean 0/0; J fail-closed diagnostic named; 7 needles guarded) |
+| L1 | `cd apps/mobile && node --test` | **91/91**, 0 skipped (≈0.66 s) |
+| L2 | `pnpm --filter mobile test:render` | **8 suites, 68/68** |
+| gates | all 11 `scripts/gates/check-*.sh` individually | 10 PASS; `check-no-secrets` rc=1 = F1 environmental — **fresh parity re-probe** (`git worktree add` detached at 558e697): both roots rc=1, single `credential.helper` finding, byte-identical after root-tag normalization; propagation pair `test-no-secret-sweep`/`test-gates-hardness` rc=1 with byte-identical outputs after normalization — never absorbed |
+| harnesses | 35 of 37 `scripts/tests/test-*.sh` (F2 pair unrun per posture) | 33 PASS + the F1 pair rc=1 (parity above) |
+| L3 | `scripts/e2e/run-store-native-arms.sh` (+`--burn-in 2`, bad-args) | rc=1 attempted=3 failed=3 naming P2; burn-in 6/6 red rc=1; usage rc=2 — posture unchanged |
+| hygiene | `npx biome check` machine+fixtures; `pnpm lint --force`; `pnpm typecheck`; `bash -n` companion | biome clean (formatter applied once, re-clean); lint 7/7 uncached; typecheck 6/6; companion parse clean |
+| new fixture files | `tsc --noEmit --strict` per file (5 files) | 5/5 tsc-valid |
+| needle guards (independent re-derivation, not the companion's word) | grep matrix over trees | exactly **7** needles (`log c05de, exp f1a5e, mlog 0b1e7, mexp a2c9d, adv e1a0c, deep a11ce, pdiv e5c1a`); each confined to exactly ONE fixture file; 0 hits in `apps/`+`packages/`; 0 in `scripts/gates|tests/lib|e2e`; 0 hits in machine/companion source per needle; `…pdiv_e5c1a` KEY_RE-invisible (marker-prefix evidence class) ✓ |
+| §B fictional discipline | 64-hex grep over the two new corpora | zero realistic literals; all stand-ins FIXT-infix |
+| production drift | `git diff --stat -- apps/mobile/src` (non-test filter) | **EMPTY** |
+| F-6b-3 posture | `/tmp/mutant-reval` staged replay | control 6/6 green; mutant red (1 pass / 5 fail) — settlement tracker holds |
+| F2 posture | unchanged | live-probe harness pair (`test-ci-behavior`/`test-credential-channel`) unrun per the ATDD-recorded session-window convention; check-all composition untouched (no new `check-*`/`test-*` harness kinds) |
+
+**Not reopened**: the >40-line fail-closed trade (accepted at the 6b-revalidation) — cap-hit wording unchanged; r2b replay remains rc=1 named exactly as recorded (byte-parity verified). One probe-hygiene note for the record: an F1-parity probe script momentarily mis-captured exit codes through a pipeline (`rc=$?` after a pipe); the honest re-capture (no pipes) confirmed rc=1 parity in both roots — recorded so the next session does not re-learn it.
+
+### Reviewer attack surface for the SECOND 6b-revalidation (owed re-attack)
+
+- The postfix/update family beyond the bound shapes: prefix forms (`++x / y`), maximal-munch chains (`a+++b`, `a-- -b`), updates inside for-clause headers, whitespace-split unaries (`a + +/re/`), division chains after update operands.
+- The bail-rescue path (2): contrive mis-lexes reaching EOL without a closing slash via the recorded residue triggers (objclose-`}` in `.js`, member-keyword, TS-generic) — each must reclassify (behavior correct + counter ≥1); try to construct the BOTH-conditions residue (second same-line slash + inter-slash paren imbalance) and judge its acceptability/rating.
+- The division-operand-position change (3): regex-after-division direct/compound (`a / /re/.test(b)`, `a /= /re/`) must stay consumed; division chains (`a / b / c`) and regex-division alternations must keep correct balances.
+- The additive counter line's consumers: none pinned at remediation time — re-derive (grep the repo for output consumers) and confirm the replay/evidence byte-stability claims still hold with it present.
+- Arm/guard integrity: needle count 7 enforced; `…pdiv_e5c1a` confined to `postfix-division-leak.ts` only; guards b/uniqueness green over all 7; H2's `log×key sites: 4` non-vacuity pin and per-file-name pins; arm I2-clean's over-rotation contract (operand-position regexes inside a channel span).
+- Header rewording honesty: try to refute "no silent mis-lex can ride a regex bail into an early span close anymore" and the "no combined shape exists in the swept corpus" claim against the actual live tree.
 
 ---
 
