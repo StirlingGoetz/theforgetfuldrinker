@@ -7,11 +7,16 @@
 // the proof machine; this module carries no log/export/backup channel).
 //
 // L1 pure core halves (canonicalKeyHexFromEntropy, planKeyLifecycle) import
-// NOTHING. The async SecureStore seam (ensureStoreKey) resolves the native
-// modules at CALL time via dynamic import — expo/RN imports stay out of module
-// top level (§A import-time discipline: L1 suites import this file in plain
-// node without native resolution; the composition root connection.ts remains
-// the single file with static native-module import sites).
+// NOTHING. The async runtime seams (readStoredKey / mintCandidateKey /
+// persistStoreKey — Amendment #1 trio, story Change Log 1.2: ensureStoreKey was
+// superseded because the atomic ensure-store shape could not express the
+// F-7-1 persist-after-probe ordering) resolve the native modules at CALL time
+// via deferred require — expo/RN imports stay out of module top level (§A
+// import-time discipline: L1 suites import this file in plain node without
+// native resolution; the composition root connection.ts remains the single
+// file with static native-module import sites). The decision-table
+// composition of these seams lives at the composition root
+// (openWithKeyLifecycle — the production caller of planKeyLifecycle).
 
 const CANONICAL_KEY_HEX = /^[0-9a-f]{64}$/;
 
@@ -125,28 +130,47 @@ function assertDeviceOnlyClass(name: string): void {
 }
 
 /**
- * The runtime key seam (L2 seams: mocked expo-secure-store / expo-crypto).
- * First launch: generate canonical hex from SDK OS entropy, persist via
- * SecureStore setItemAsync with the device-only accessibility class.
- * Existing key: return it byte-equal — never regenerated, setItemAsync never fires.
+ * The runtime key seams (L2 seams: mocked expo-secure-store / expo-crypto) —
+ * the Amendment #1 trio. Their decision-table composition (read → mint
+ * candidate → open+probe → persist on generate-first-launch ONLY) lives at
+ * the composition root's openWithKeyLifecycle; persisting at THIS layer before
+ * the probe is exactly the F-7-1 defect (never reintroduce it).
  */
-export async function ensureStoreKey(): Promise<string> {
+
+/** Read the stored key: null when absent. SecureStore ONLY, device-only class. */
+export async function readStoredKey(): Promise<StoredKey> {
 	assertDeviceOnlyClass(DEVICE_ONLY_ACCESSIBILITY);
 	const store = await secureStore();
-	const stored = await store.getItemAsync(STORE_KEY_ITEM, {
+	return store.getItemAsync(STORE_KEY_ITEM, {
 		keychainAccessible: DEVICE_ONLY_ACCESSIBILITY,
 	});
-	if (stored !== null) {
-		return stored;
-	}
+}
+
+/**
+ * Mint a CANDIDATE key in memory (canonical 64-hex from SDK OS entropy).
+ * Persists NOTHING — a candidate is written to SecureStore only after the
+ * fresh-DB probe passes (persist-after-probe, F-7-1).
+ */
+export async function mintCandidateKey(): Promise<string> {
 	const entropy = await sdkCrypto().then((c) => c.getRandomBytesAsync(32));
-	const generated = canonicalKeyHexFromEntropy(entropy);
+	return canonicalKeyHexFromEntropy(entropy);
+}
+
+/**
+ * Persist a key to SecureStore with the device-only accessibility class.
+ * Canonical-guard at the persistence boundary: only the canonical form is
+ * ever written.
+ */
+export async function persistStoreKey(keyHex: string): Promise<void> {
+	assertDeviceOnlyClass(DEVICE_ONLY_ACCESSIBILITY);
 	// Guard at the persistence boundary: only the canonical form is ever written.
-	if (!CANONICAL_KEY_HEX.test(generated)) {
-		throw new Error("generated key is not the canonical form — refusing to persist");
+	if (!CANONICAL_KEY_HEX.test(keyHex)) {
+		throw new Error(
+			"refusing to persist — only the canonical 64-lowercase-hex form is ever written",
+		);
 	}
-	await store.setItemAsync(STORE_KEY_ITEM, generated, {
+	const store = await secureStore();
+	await store.setItemAsync(STORE_KEY_ITEM, keyHex, {
 		keychainAccessible: DEVICE_ONLY_ACCESSIBILITY,
 	});
-	return generated;
 }
