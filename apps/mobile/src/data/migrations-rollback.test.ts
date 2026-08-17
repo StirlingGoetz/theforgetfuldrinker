@@ -115,3 +115,170 @@ test("A3-rollback-pure: a clean chain commits every step and records full bookke
 	assert.equal(driver.log.commits, 2);
 	assert.equal(driver.log.rollbacks, 0);
 });
+
+// ─── Step-8 remediation arms (F-7-4 / EC-1 / AA-3 + F-7-5 / EC-2 — AC3) ───────
+// F-7-4: before the fix, recordApplied fired AFTER the try block — a crash in
+// the commit→record window left applied-DDL-without-bookkeeping ⇒ next boot
+// re-planned the step ⇒ CREATE failed ⇒ permanent fail-closed boot loop. The
+// record now lands INSIDE the step transaction (DDL + bookkeeping atomic).
+// F-7-5: before the fix, a rollback() throw masked the original migration
+// fault; the rollback is now guarded and the original error wins.
+// Both arms were RED against the pre-fix implementation (verified at step 8).
+
+/** Event-stream double: interleaves driver ops + record events; tx-journaled rows. */
+function eventDouble({ recordFaultAt }: { recordFaultAt?: number } = {}) {
+	const events: string[] = [];
+	const rows: string[] = [];
+	const applied: number[] = [];
+	let txStart = -1;
+	const log = { begins: 0, commits: 0, rollbacks: 0 };
+	const recordFault = new Error("FIXT bookkeeping-record fault (crash-window injection)");
+	return {
+		events,
+		rows,
+		applied,
+		log,
+		recordFault,
+		driver: {
+			begin() {
+				log.begins += 1;
+				txStart = rows.length;
+				events.push("begin");
+			},
+			run(sql: string) {
+				if (txStart < 0) throw new Error("statement outside transaction");
+				rows.push(sql);
+				events.push(`run:${sql}`);
+			},
+			commit() {
+				log.commits += 1;
+				txStart = -1;
+				events.push("commit");
+			},
+			rollback() {
+				log.rollbacks += 1;
+				rows.length = txStart < 0 ? rows.length : txStart;
+				txStart = -1;
+				events.push("rollback");
+			},
+		},
+		recordApplied(id: number) {
+			events.push(`record:${id}`);
+			if (id === recordFaultAt) throw recordFault;
+			applied.push(id);
+		},
+	};
+}
+
+test("F-7-4: the applied-id record lands INSIDE the step transaction (begin → run → record → commit per step)", () => {
+	const d = eventDouble();
+	applyMigrationChain({
+		steps: [1, 2, 3].map((id) => ({ id, sql: `STEP_${id}` })),
+		driver: d.driver,
+		readApplied: () => [...d.applied],
+		recordApplied: d.recordApplied,
+	});
+	assert.deepEqual(
+		d.events,
+		[
+			"begin",
+			"run:STEP_1",
+			"record:1",
+			"commit",
+			"begin",
+			"run:STEP_2",
+			"record:2",
+			"commit",
+			"begin",
+			"run:STEP_3",
+			"record:3",
+			"commit",
+		],
+		"per-step order: record strictly between run and commit — the commit→record crash window is closed by construction",
+	);
+	assert.deepEqual(d.applied, [1, 2, 3]);
+	console.log(`[F-7-4 atomicity] event stream steps: ${d.log.begins}`);
+});
+
+test("F-7-4: a bookkeeping-record fault inside the transaction rolls the step back — last-good consistency, replay on resume, no terminal fail-closed loop", () => {
+	const d = eventDouble({ recordFaultAt: 2 });
+	let thrown: unknown;
+	try {
+		applyMigrationChain({
+			steps: [1, 2, 3].map((id) => ({ id, sql: `STEP_${id}` })),
+			driver: d.driver,
+			readApplied: () => [...d.applied],
+			recordApplied: d.recordApplied,
+		});
+	} catch (error) {
+		thrown = error;
+	}
+	assert.equal(
+		thrown,
+		d.recordFault,
+		"the record fault propagates (into the init-failure mapping at the root)",
+	);
+	assert.equal(
+		d.log.rollbacks,
+		1,
+		"the faulted step's ROLLBACK fires (record inside the tx: DDL is unwound)",
+	);
+	assert.equal(d.log.commits, 1, "only step 1 committed");
+	assert.deepEqual(d.events, [
+		"begin",
+		"run:STEP_1",
+		"record:1",
+		"commit",
+		"begin",
+		"run:STEP_2",
+		"record:2",
+		"rollback",
+	]);
+	assert.deepEqual(
+		d.rows,
+		["STEP_1"],
+		"step 2's DDL is unwound with its unrecorded state — applied-DDL-without-bookkeeping is structurally impossible",
+	);
+	assert.deepEqual(d.applied, [1], "bookkeeping at last-good");
+	const resume = planMigrationWork(d.applied, [1, 2, 3]);
+	assert.equal(
+		resume.kind,
+		"work",
+		"the NEXT boot replays the rolled-back step — no permanent fail-closed boot loop",
+	);
+	assert.deepEqual(resume.ordered, [2, 3]);
+});
+
+test("F-7-5: a rollback() fault never masks the original migration error (guarded rollback, original wins)", () => {
+	const originalFault = new Error("FIXT original step fault (the informative one)");
+	const rollbackFault = new Error("FIXT secondary rollback fault (must never mask)");
+	const d = eventDouble();
+	const driver = {
+		...d.driver,
+		run(_sql: string) {
+			throw originalFault;
+		},
+		rollback() {
+			d.log.rollbacks += 1;
+			throw rollbackFault;
+		},
+	};
+	let thrown: unknown;
+	try {
+		applyMigrationChain({
+			steps: [1].map((id) => ({ id, sql: `STEP_${id}` })),
+			driver,
+			readApplied: () => [],
+			recordApplied: d.recordApplied,
+		});
+	} catch (error) {
+		thrown = error;
+	}
+	assert.equal(
+		thrown,
+		originalFault,
+		"the ORIGINAL migration fault reaches the init-failure mapping — evidence fidelity preserved (F-7-5)",
+	);
+	assert.equal(d.log.rollbacks, 1, "the rollback was attempted (guarded, secondary)");
+	assert.equal(d.log.commits, 0);
+});
