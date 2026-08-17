@@ -15,6 +15,16 @@ apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind 
                        Story 2.2 adds src/strings/ — the single externalized strings
                        module (EN copy table + typed keyed lookup, NFR-6; content/voice
                        node --test suites + maintained brand-deny-list fixture)
+                       Story 2.3 adds src/data/ — the encrypted store layer: key.ts
+                       (first-launch key lifecycle, SecureStore-only), pragma-key.ts
+                       (single canonical key-statement builder), schema.ts + migrations/
+                       (drizzle-kit-generated chain, §F forward-only machinery),
+                       connection.ts (one long-lived connection — the composition
+                       root), draft-writer.ts (≤500 ms debounced singleton writes),
+                       meta.ts (seeded-empty key-value seam), writer.ts (single-writer
+                       serialization), init-failure-boundary.ts (Quiet Error surface);
+                       apps/mobile/drizzle.config.ts wires generation (dialect sqlite,
+                       expo driver)
 packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize;
                        Story 2.2 ships the locked seven-code error vocabulary +
                        OS-cancellation classifier seam (errors.ts — NFR-9/AD-11)
@@ -96,6 +106,13 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages (incl. inside template `${}` bodies) + network-capable imports (axios, node-fetch, undici, cross-fetch, got, ws; node:http/https/net/dgram/tls prefixed AND unprefixed) banned in app code (`apps/`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. **Recorded evasion surface:** alias/indirection (`globalThis.fetch`, `Reflect.construct`, bare `XMLHttpRequest()`), interpolation-composed imports, JSX text treated as code — owned by dependency policy + PR review, documented in the gate header and docs/ci-cd.md. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` (same banned list) covers the import half in the lint gap | 1.4 AC1/AC3 |
 | `check-maestro-tripwire.sh` (1.4) | placeholder romance: once route directories exist under `apps/mobile/app/`, `.maestro/` must carry a real (non-placeholder) flow — tripwire contract in docs/ci-cd.md | 1.4 AC1 |
 
+Story-2.3 harness additions (under `scripts/tests/`, auto-picked by `scripts/check-all.sh`;
+named in the `ci.yml` hygiene loop per the 2.1/2.2 wiring lesson):
+
+| Harness | Rule | Story AC |
+|---|---|---|
+| `scripts/tests/test-store-key-sweep.sh` (2.3, machine `scripts/tests/lib/store-key-sweep.mjs`) | AC1 key-hygiene sweep (§H of the story test design): scans `apps/mobile/src/data/**` + `apps/mobile/app/**` non-test sources with printed counters — files scanned (>0 else RED naming the emptiness), log-call×key-material sites (=0), export/backup-channel×key sites (=0), 64-hex key-shaped literal sites (=0) — the database key is never logged, exported, or backed up. Planted-needle fixtures (`scripts/tests/fixtures/sweep-key-planted/`) prove the sweep fires on both channels; a clean-corpus control holds false-positive discipline; needles are unique to their fixture and absent from harness source | 2.3 AC1 |
+
 Gate invariants: optional `[target-root]` argument (relative or absolute — normalized);
 `VIOLATION:` line per offender naming file + value; non-zero exit; non-vacuous (fails on
 missing input). Planted fixture trees under `scripts/tests/fixtures/` are intentional and
@@ -150,7 +167,10 @@ so the app composes both bases. Build configs (`tsconfig.build.json`) re-enable 
 
 ## apps/mobile scaffold
 
-Expo SDK 57 + Expo Router, development builds (never Expo Go — SQLCipher later). Placeholder
+Expo SDK 57 + Expo Router. SQLCipher is wired (Story 2.3: `expo-sqlite` config
+plugin `useSQLCipher: true`, key generated at first launch into Expo SecureStore) —
+SQLCipher is not supported on Expo Go, so the app requires an EAS development build
+(Expo Go cannot run this app; the first build is an EAS development build). Placeholder
 route only (`app/_layout.tsx`, `app/index.tsx` consuming a `design-tokens` value via the
 public entry; Story 2.2: placeholder title referenced by key from `src/strings/en.ts`).
 pnpm monorepo Metro config (`watchFolders` + `nodeModulesPaths`).

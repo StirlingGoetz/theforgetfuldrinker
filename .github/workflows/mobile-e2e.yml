@@ -121,6 +121,18 @@ jobs:
         # android-emulator-runner action was abandoned (runs 3166..3173).
         timeout-minutes: 75
         run: bash scripts/e2e/run-android-smoke.sh
+      # Story 2.3 — L3 store-native arms (SQLCipher-at-rest bytes N1, boot→kill→
+      # boot persistence N2, OTA-migration survival + injected-fault readability
+      # N3). Additive to this workflow's existing dispatch + weekly cadence per
+      # the E2E-economics DR — never PR-gated. The script is precondition-gated
+      # (host adb bridge socket per the host-emulator-primary path + dev build
+      # artifact) and fails CLOSED with PRECONDITION-MISSING until both hold;
+      # continue-on-error keeps the smoke channel's signal read-able while the
+      # CI runtime provisioning is step-6a hardening work — the precondition
+      # state stays visible as a job annotation, never a green-by-absence.
+      - name: Store-native arms (L3) — scripts/e2e/run-store-native-arms.sh
+        continue-on-error: true
+        run: bash scripts/e2e/run-store-native-arms.sh
       # Path is intentionally NOT a dot-directory: upload-artifact v7 defaults
       # include-hidden-files: false and silently found nothing in 31722294731
       # (.kilo-e2e-diag). if-no-files-found: error keeps a broken capture red.

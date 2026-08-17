@@ -10,7 +10,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 |---|---|---|
 | `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), render tests (`pnpm --filter mobile test:render` — jest-expo + RNTL chrome suites, Story 2.1/2.2), 1.1–1.3 + 2.1 + 2.2 hygiene gates (incl. `check-token-only-styling.sh`, `check-externalized-strings.sh`), network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
-| `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro placeholder smoke flow on Android emulator (real flow from day one; see tripwire below) |
+| `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro placeholder smoke flow on Android emulator (real flow from day one; see tripwire below); additive Story-2.3 step runs `scripts/e2e/run-store-native-arms.sh` (L3 store-native arms: SQLCipher-at-rest bytes, boot→kill→boot persistence, OTA-migration survival) at the same dispatch + weekly cadence, never PR-gated — precondition-gated per the E2E-economics DR (host-emulator-primary; continue-on-error until the CI runtime materializes in loop step 6a, never silently skipped) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
 | `.github/workflows/release.yml` | dispatch only | Typed-confirmation manual gate; build proof + SBOM (Syft) + provenance (cosign keyless/OIDC) as artifacts; nothing publishes without `RELEASE` |
 | `.github/workflows/dependency-review.yml` | PR, dispatch — **gated off** | GHAS-gated; dormant until `GHAS_ENABLED=true` on repo going public |
@@ -148,7 +148,8 @@ Static, name-shaped detectors cannot see indirect network usage by design:
 ## Maestro tripwire (contract)
 
 - `.maestro/placeholder-smoke.yaml` is a REAL flow from day one: cold-open the
-  app (package `com.forgetfuldrinker`, dev build — never Expo Go), assert the
+  app (package `com.forgetfuldrinker`, EAS development build — never Expo Go
+  since Story 2.3 wired SQLCipher, which Expo Go cannot run), assert the
   placeholder screen renders. Story 2.1 retired the interpolated
   `design tokens {tokensVersion}` line — the flow is back to a single static
   `assertVisible`. Story 2.2 externalized the copy (NFR-6): the title now lives
@@ -190,7 +191,7 @@ Static, name-shaped detectors cannot see indirect network usage by design:
   — the runtime version derives from the app version, so OTA update
   compatibility maps 1:1 to released app versions and native bumps always
   change the runtime version (OTA-safe per the spine's OTA-safe migration
-  rules; SQLCipher native dependency lands in Epic 2).
+  rules; SQLCipher native dependency landed in Story 2.3).
 - App identity: `android.package` / `ios.bundleIdentifier` =
   `com.forgetfuldrinker` (used by the Maestro flow `appId`).
 - Credentials: `EXPO_TOKEN` env injection only (per-tool secret table,
