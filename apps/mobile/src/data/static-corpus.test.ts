@@ -137,7 +137,7 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 // tree-level; the require 1-arity tsc-TS2554 gate stays as a hygiene note.
 // Every retired class above is re-proven by the transient-decoy corpus replay
 // (2026-08-17, per-shape evidence in the story/blind-hunter artifacts).
-// A syntacticallyINVALID corpus file is RED NAMED (parse failure names the
+// A syntactically INVALID corpus file is RED NAMED (parse failure names the
 // file — nothing is ever silently skipped).
 // The SINGLE recorded residual class: the code-as-data adversary that never
 // names the bindings syntactically (string-assembled callee/property lookups
