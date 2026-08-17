@@ -27,7 +27,7 @@ test("A3-bookkeeping: forward-only continuation — strictly-append steps above 
 		"ordered work list = strictly-append steps above max applied",
 	);
 	assert.ok(
-		plan.ordered.every((id, i) => i === 0 || plan.ordered[i - 1] < id),
+		plan.ordered.every((id, i) => i === 0 || (plan.ordered[i - 1] as number) < id),
 		"ordering strictly ascending",
 	);
 });

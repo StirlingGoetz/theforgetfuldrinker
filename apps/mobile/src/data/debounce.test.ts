@@ -21,12 +21,12 @@ function fakeTimers() {
 	const pending = new Map();
 	return {
 		pending,
-		setTimer(fn, ms) {
+		setTimer(fn: () => void, ms: number) {
 			const id = ++nextId;
 			pending.set(id, { fn, ms });
 			return id;
 		},
-		clearTimer(id) {
+		clearTimer(id: unknown) {
 			pending.delete(id);
 		},
 		/** Fire every timer whose delay <= windowMs (deterministic manual advance). */
@@ -44,7 +44,7 @@ test("§E window pin: DRAFT_DEBOUNCE_WINDOW_MS is 500 (3.8 contract, ≤500 ms b
 
 test("A2-debounce: burst of 5 changes coalesces into exactly ONE write carrying the LAST payload", () => {
 	const timers = fakeTimers();
-	const writes = [];
+	const writes: string[] = [];
 	const scheduler = createDraftWriteScheduler({
 		write: (payload) => writes.push(payload),
 		setTimer: timers.setTimer,
@@ -64,7 +64,7 @@ test("A2-debounce: burst of 5 changes coalesces into exactly ONE write carrying 
 
 test("A2-debounce: a leading change waits for the trailing edge (no immediate write)", () => {
 	const timers = fakeTimers();
-	const writes = [];
+	const writes: string[] = [];
 	const scheduler = createDraftWriteScheduler({
 		write: (payload) => writes.push(payload),
 		setTimer: timers.setTimer,
@@ -80,7 +80,7 @@ test("A2-debounce: a leading change waits for the trailing edge (no immediate wr
 
 test("A2-debounce: boundary flush executes the pending write immediately", () => {
 	const timers = fakeTimers();
-	const writes = [];
+	const writes: string[] = [];
 	const scheduler = createDraftWriteScheduler({
 		write: (payload) => writes.push(payload),
 		setTimer: timers.setTimer,
@@ -104,7 +104,7 @@ test("A2-debounce: boundary flush executes the pending write immediately", () =>
 
 test("A2-debounce: flush with nothing pending is a no-op", () => {
 	const timers = fakeTimers();
-	const writes = [];
+	const writes: string[] = [];
 	const scheduler = createDraftWriteScheduler({
 		write: (payload) => writes.push(payload),
 		setTimer: timers.setTimer,
@@ -116,11 +116,11 @@ test("A2-debounce: flush with nothing pending is a no-op", () => {
 
 test("A2-debounce: an unchanged payload never schedules", () => {
 	const timers = fakeTimers();
-	const writes = [];
-	const scheduledDelays = [];
+	const writes: string[] = [];
+	const scheduledDelays: number[] = [];
 	const scheduler = createDraftWriteScheduler({
 		write: (payload) => writes.push(payload),
-		setTimer: (fn, ms) => {
+		setTimer: (fn: () => void, ms: number) => {
 			scheduledDelays.push(ms);
 			return timers.setTimer(fn, ms);
 		},

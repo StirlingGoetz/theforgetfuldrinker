@@ -16,7 +16,7 @@ assert.ok(expo && typeof expo === "object", "app.json: expo block present");
 const plugins = Array.isArray(expo.plugins) ? expo.plugins : [];
 
 /** A plugin entry is either "<name>" or ["<name>", { ...options }]. */
-function pluginEntry(name) {
+function pluginEntry(name: string) {
 	for (const entry of plugins) {
 		if (entry === name) return { found: true, options: null };
 		if (Array.isArray(entry) && entry[0] === name) {

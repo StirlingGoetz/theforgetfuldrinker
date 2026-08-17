@@ -18,7 +18,7 @@ import { test } from "node:test";
 import { canonicalKeyHexFromEntropy, planKeyLifecycle } from "./key.ts";
 
 /** §B: pure-hex shapes are GENERATED in-test from byte seeds — never stored literals. */
-function seedHex(startByte) {
+function seedHex(startByte: number) {
 	return Buffer.from(Array.from({ length: 32 }, (_, i) => (startByte + i) % 256)).toString("hex");
 }
 
@@ -82,7 +82,10 @@ test("A1-orphankey decision table (R-010): stored key + corrupted DB => fail-clo
 });
 
 test("A3-failclosed-map (L1 half): missing key with a present/corrupted DB maps fail-closed into the init-failure path", () => {
-	const cases = [
+	const cases: {
+		storedKey: string | null;
+		databaseFile: "present" | "absent" | "corrupted";
+	}[] = [
 		{ storedKey: null, databaseFile: "present" },
 		{ storedKey: null, databaseFile: "corrupted" },
 	];

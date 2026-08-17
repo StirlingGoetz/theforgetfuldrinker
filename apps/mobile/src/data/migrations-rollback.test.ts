@@ -17,9 +17,9 @@ import { test } from "node:test";
 import { applyMigrationChain, planMigrationWork } from "./migrator-bookkeeping.ts";
 
 /** Fault-injecting recording double: per-step transaction counters + seeded prior rows. */
-function recordingDouble({ failStepId, seededRows }) {
+function recordingDouble({ failStepId, seededRows }: { failStepId: number; seededRows: string[] }) {
 	const rows = [...seededRows];
-	const log = { begins: 0, commits: 0, rollbacks: 0, statements: [] };
+	const log = { begins: 0, commits: 0, rollbacks: 0, statements: [] as string[] };
 	let inTx = false;
 	return {
 		log,
@@ -27,7 +27,7 @@ function recordingDouble({ failStepId, seededRows }) {
 			inTx = true;
 			log.begins += 1;
 		},
-		run(sql) {
+		run(sql: string) {
 			if (!inTx) throw new Error("statement outside transaction");
 			log.statements.push(sql);
 			if (sql.includes(`STEP_${failStepId}`)) throw new Error("injected mid-chain fault");
@@ -63,7 +63,7 @@ test("A3-rollback-pure: injected mid-chain fault leaves bookkeeping at last-good
 		failStepId: 3,
 		seededRows: ["row:meta-seed-0", "row:draft-seed-1"],
 	});
-	const applied = [];
+	const applied: number[] = [];
 	const steps = [1, 2, 3].map((id) => ({ id, sql: `STEP_${id}` }));
 
 	const rowsBefore = driver.readRows();
@@ -104,7 +104,7 @@ test("A3-rollback-pure: injected mid-chain fault leaves bookkeeping at last-good
 
 test("A3-rollback-pure: a clean chain commits every step and records full bookkeeping", () => {
 	const driver = recordingDouble({ failStepId: -1, seededRows: ["row:seed"] });
-	const applied = [];
+	const applied: number[] = [];
 	applyMigrationChain({
 		steps: [1, 2].map((id) => ({ id, sql: `STEP_${id}` })),
 		driver,

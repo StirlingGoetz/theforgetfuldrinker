@@ -36,7 +36,9 @@ export function planMigrationWork(
 	const applied = new Set(appliedIds);
 	// Contiguous applied prefix of the chain (from the chain head).
 	let prefixLen = 0;
-	while (prefixLen < chainIds.length && applied.has(chainIds[prefixLen])) {
+	while (prefixLen < chainIds.length) {
+		const current = chainIds[prefixLen] as number; // bounded by the loop condition
+		if (!applied.has(current)) break;
 		prefixLen += 1;
 	}
 	const remainder = chainIds.slice(prefixLen);
@@ -46,7 +48,8 @@ export function planMigrationWork(
 	// Gap: some id beyond the prefix is already applied → an earlier chain id was
 	// skipped (incoming id neither applied nor chain-head position) → fail loudly.
 	if (remainder.some((id) => applied.has(id))) {
-		return { kind: "fail", reason: "gap", at: remainder[0], ordered: [] };
+		const at = remainder[0] as number; // remainder provably non-empty (noop above)
+		return { kind: "fail", reason: "gap", at, ordered: [] };
 	}
 	return { kind: "work", ordered: [...remainder].sort((a, b) => a - b) };
 }

@@ -22,8 +22,8 @@ const mockGetItemAsync = jest.fn<(key: string, options?: object) => Promise<stri
 jest.mock(
 	"expo-secure-store",
 	() => ({
-		setItemAsync: (...args: unknown[]) => mockSetItemAsync(...args),
-		getItemAsync: (...args: unknown[]) => mockGetItemAsync(...args),
+		setItemAsync: (...args: unknown[]) => mockSetItemAsync(...(args as [string, string, object?])),
+		getItemAsync: (...args: unknown[]) => mockGetItemAsync(...(args as [string, object?])),
 	}),
 	{ virtual: true },
 );

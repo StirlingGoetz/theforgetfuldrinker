@@ -8,8 +8,14 @@
 // (the real driver binds at the composition root, through the single-writer
 // seam per AD-4/AD-14).
 
+/** Meta row shape for the init seed list. */
+interface MetaSeedRow {
+	key: string;
+	value: string;
+}
+
 /** Rows the init migration inserts into meta at creation: NONE (seeded-empty). */
-export const META_SEED_ROWS: readonly never[] = [];
+export const META_SEED_ROWS: readonly MetaSeedRow[] = [];
 
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
@@ -35,7 +41,8 @@ export function createMetaStore({ exec, queryRows }: MetaDriver): MetaStore {
 			const rows = (await queryRows('SELECT "value" FROM "meta" WHERE "key" = ?', [key])) as {
 				value: string;
 			}[];
-			return rows.length === 0 ? null : rows[0].value;
+			const first = rows[0];
+			return first === undefined ? null : first.value;
 		},
 	};
 }

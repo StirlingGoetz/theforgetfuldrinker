@@ -151,10 +151,13 @@ export async function initStore(): Promise<StoreInitOutcome> {
 	try {
 		const keyHex = await ensureStoreKey();
 		const { openDatabaseAsync } = require("expo-sqlite") as unknown as {
-			openDatabaseAsync(name: string): Promise<unknown>;
+			openDatabaseAsync(name: string): Promise<SQLiteDatabase>;
 		};
-		const store = createConnectionStore({ open: () => openDatabaseAsync(DATABASE_NAME), keyHex });
-		const database = (await store.connection()) as unknown as SQLiteDatabase;
+		const store = createConnectionStore<SQLiteDatabase>({
+			open: () => openDatabaseAsync(DATABASE_NAME),
+			keyHex,
+		});
+		const database = await store.connection();
 		// Handshake probe: a key mismatch (e.g. missing-key-over-present-DB path) leaves
 		// the file unreadable — detected here, never silently rebuilt (decision table
 		// maps the state below).
