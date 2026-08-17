@@ -178,6 +178,7 @@ The `advance()` algorithm was replicated verbatim in `/tmp/tea-6b-attack/tie-pro
 
 **Severity**: High (proof soundness of the AC1 key-hygiene sweep; live exposure today: zero — live corpus `multiline spans 0`, channels 0/0/0)
 **Disposition**: FIX-REQUIRED → loop finding; re-entry per the any-step rule (test-infrastructure defect → step 5 → 6a → 6b → 7 re-validate; the entire remediation is harness+fixtures, no production code)
+**Remediation state**: **REMEDIATED (bounce #1, 6a-reentry 2026-08-17)** — repair landed per the bounded sketch: (i) keyword-boundary closing set in the lexer (expression-admitting keyword ⇒ `/` is a regex opener); (ii) cap-hit/EOF-unclosed span is fail-closed RED naming the span (channel classification skipped on unbounded spans); (iii) durable fixtures homed as companion arms H (`adversarial-log-corpus`, fires NAMED incl. beyond-6 hit line) + I-clean (`adversarial-clean-corpus`, stays 0/0) + J (`cap-evasion-corpus`, fail-closed pin); (iv) machine header known-limitations rewritten honestly. RED-replay then GREEN evidence + all counts: see "Step-6a reentry remediation record (bounce #1)" appendix. Reviewer re-attack owed at 6b-revalidation.
 **Location**: `scripts/tests/lib/store-key-sweep.mjs:189-208` (regex heuristic), `:275` (cap iteration), header known-limitations `:34-43`
 **Row**: none (registry rule 1 — bash/.mjs harness asset; prose finding under the loop conventions, not the ledger)
 **Evidence**: three /tmp adversarial corpora, replayable verbatim (bodies below), against the shipped machine: a1 `PASS rc=0` with a real `console.log(…, dbKey)` leak inside an early-closed span; a2 `VIOLATION rc=1` on a clean file (`swallow-regex.ts:12 [log×key multiline-span 12-23]`); a3 `PASS rc=0` with the key reference at span line 42.
@@ -233,6 +234,7 @@ console.log(
 
 **Severity**: Medium (NAMED-fire contract fidelity; the fire itself still reds)
 **Disposition**: FIX-REQUIRED → loop finding (same remediation lane as F-6b-1)
+**Remediation state**: **REMEDIATED (bounce #1, 6a-reentry 2026-08-17)** — evidence now treats needle-hit lines as first-class: beyond the 6-line window every span line carrying a KEY_RE token, a 64-hex literal, or a planted-marker prefix prints with its span-line number (`…(span line k) <content>`); elision covers non-hit lines only. Regression arm K (`beyond6-corpus`, needle on span line 10) binds the contract via the existing `expect_fail_named_run` helper (fires red + needle grep ≥1); arm H also exercises a beyond-6 needle naming. Evidence in the same appendix. Reviewer re-attack owed at 6b-revalidation.
 **Location**: `scripts/tests/lib/store-key-sweep.mjs:288-292` (`spanLines.slice(0, 6).join(" ⇐ ")`)
 **Row**: none (harness prose finding)
 **Evidence**: /tmp probe — needle on span line 9: fire rc=1, `grep -c 'FIXT_PLANTED_KEY_NEEDLE'` over output = 0.
@@ -372,6 +374,62 @@ Ledger: none across the 19 files. Loop findings: F-6b-1 (`store-key-sweep.mjs:18
 | harnesses | 35 of 37 `scripts/tests/test-*.sh` (F2 pair unrun per posture) | 33 PASS; `test-no-secret-sweep` + `test-gates-hardness` rc=1, both F1-derived, byte-identical vs pristine |
 | lint/typecheck | `pnpm lint`, `pnpm typecheck` | 7/7 and 6/6 (post-repair) |
 | biome | `npx biome check` on the repaired file | green |
+
+---
+
+## Step-6a reentry remediation record (bounce #1 — additive layer; the 6b findings/evidence above stand unaltered as evidence of record)
+
+**Actor**: Murat (bmad-tea, `bmad-testarch-automate`, fresh session per §3 clause 2) · **Re-entry per**: §3 any-step remediation rule · **Pre-remediation HEAD**: `826834f` (tree clean) · **Repair SHA**: `55a6816` (harness + companion + 4 fixture corpora).
+
+### RED replays reproduced pre-repair (against HEAD machine; all four match the 6b replay claims)
+
+| Corpus | Observed pre-repair | Class bound |
+|---|---|---|
+| `/tmp/tea-6a-remediate/a1-corpus` (6b review body verbatim) | rc=0 · `multiline spans 1` · `dbKey` leak escapes (span closed early at the mis-lexed `[)]`) | F-6b-1 false NEGATIVE |
+| `/tmp/tea-6a-remediate/a2-corpus` (verbatim) | rc=1 · `[log×key multiline-span 2-13]` on a CLEAN file (swallowed `const dbKey`) | F-6b-1 false POSITIVE |
+| `/tmp/tea-6a-remediate/a3-corpus` (45-arg concrete body, `dbKey` at span line 47) | rc=0 · silent truncation at MAX_SPAN_LINES=40 | F-6b-1 cap evasion |
+| `/tmp/tea-6a-remediate/6b2-corpus` (needle on span line 9) | rc=1 · `grep -c FIXT_PLANTED_KEY_NEEDLE` over output = **0** | F-6b-2 un-named fire |
+| durable `adversarial-log-corpus` (arm H fixture, needle `…adv_e1a0c`) | rc=0 — fixture cannot yet fulfill its proof obligation | H red-vs-broken-machine |
+| durable `adversarial-clean-corpus` (arm I fixture) | rc=1 — `[log×key multiline-span 10-25]` | I red-vs-broken-machine |
+| durable `cap-evasion-corpus` (arm J fixture) | rc=0 — `dbKey` at line 47 escapes | J red-vs-broken-machine |
+| durable `beyond6-corpus` (arm K fixture, needle `…deep_a11ce` on span line 10) | rc=1 · needle-grep = **0** | K red-vs-broken-machine |
+
+### Repair (harness-only; zero production-code edits — `git diff --stat` shows only `scripts/tests/`)
+
+1. `store-key-sweep.mjs` lexer: `REGEX_OPERAND_KEYWORDS` closing set (`return typeof case throw else do in of yield await void delete instanceof new`) + trailing-word tracking — a `/` after a listed keyword lexes as a regex opener (closes a1 FN + a2 FP at the root); division classification elsewhere unchanged.
+2. Fail-closed span bound: any channel statement still paren-open at MAX_SPAN_LINES or EOF ⇒ `unclosedSpans += 1` + `failures.push("[span-unclosed fail-closed <start>-<end> — <why>]")`; channel classification skipped on unbounded spans; new counter line printed (additive, existing counter lines byte-preserved).
+3. F-6b-2 evidence: beyond the 6-line window, hit lines (`KEY_RE` | `SIXTYFOUR_HEX_RE` | planted-marker prefix `FIXT_PLANTED_KEY_NEEDLE` — prefix-only, cannot self-match guarded full needles) always print as `…(span line k) <content>`; no-beyond-hit tails are byte-identical to the old `…(+N more lines in span)` form.
+4. Header known-limitations rewritten: keyword-set heuristic + ASI-line-scope honesty; surviving classes still listed (alias handoff, assembled material, bracket-notation channels; residual mis-lexes now RED fail-closed, never silent).
+5. Companion `test-store-key-sweep.sh`: arms **H** (adversarial needle fires NAMED), **I-clean** (adversarial clean control 0/0), **J** (cap fail-closed pin: rc=1 + `[span-unclosed` + file named), **K** (beyond-6 needle fires NAMED); guard-a list +4 fixtures; needle-count guard 4 → **6**; guards b/uniqueness re-verified green over all 6.
+
+### GREEN evidence post-repair (vacuity-visible)
+
+| Surface | Command | Result |
+|---|---|---|
+| replay a1 | `node store-key-sweep.mjs /tmp/…/a1-corpus` | rc=1 `[log×key multiline-span 3-9]` naming `dbKey,` — FN closed |
+| replay a2 | same corpus | rc=0 — FP closed |
+| replay a3 | same corpus | rc=1 `[span-unclosed fail-closed 2-41 — MAX_SPAN_LINES=40 cap hit, paren balance +1]` |
+| replay 6b2 | same corpus | rc=1 needle **NAMED** (`…(span line 9) "FIXT_PLANTED_KEY_NEEDLE_naming6_probe"`, grep=1) |
+| arm H corpus | direct sweep | rc=1 NAMED `…(span line 7) "FIXT_PLANTED_KEY_NEEDLE_adv_e1a0c"` |
+| arm I-clean corpus | direct sweep | rc=0 (1 file, 0/0/0) |
+| arm J corpus | direct sweep | rc=1 `[span-unclosed fail-closed 10-49 …] cap-evasion.ts` |
+| arm K corpus | direct sweep | rc=1 NAMED `…(span line 10) "FIXT_PLANTED_KEY_NEEDLE_deep_a11ce"` |
+| regression B/C/F/G | direct sweeps | byte-stable shapes (F/G keep the plain `…(+N more lines)` tail; live 13 files 0/0/0 spans 0 unclosed 0) |
+| companion | `bash scripts/tests/test-store-key-sweep.sh` | **rc=0** — arms A–K all green (A: 13 files 0/0/0; D + I-clean 0/0; J diagnostic noted; 6 needles guarded) |
+| L1 | `cd apps/mobile && node --test` | **91/91**, 0 skipped |
+| L2 | `pnpm --filter mobile test:render` | **8 suites, 68/68** |
+| gates | all 11 `scripts/gates/check-*.sh` individually | 10 PASS; `check-no-secrets` rc=1 = F1 environmental — **parity re-probed byte-identical pristine-vs-worktree** (single `credential.helper` finding both roots, diff IDENTICAL), incl. propagation: `test-no-secret-sweep` rc=1 same finding, `test-gates-hardness` rc=1 byte-identical pristine-vs-worktree |
+| hygiene | `npx biome check` machine; `pnpm lint --force`; `pnpm typecheck` | biome clean (HEAD biome-parity proven pre-normalization); lint 7/7 uncached; typecheck 6/6 |
+| production drift | `git diff --stat HEAD -- apps/mobile/src` | **zero** changed/untracked non-test app files |
+
+F2 posture preserved (full `check-all.sh` not run/not relied upon; live-probe pair stays out-of-window per the ATDD-recorded convention). §B fictional discipline: all stand-ins `FIXT`-infix, needle suffixes 5-hex, no realistic material. No timers of any kind touched. zod-free unchanged.
+
+### Reviewer attack surface for 6b-revalidation (owed re-attack, per re-review-needed ⚠️)
+
+- The keyword closing set (attempt evasion with `/` after keywords NOT in the set; attempt division-after-keyword mis-lex; attempt keyword-adjacent shapes inside template `${}` and across strings/comments).
+- The fail-closed bound (attempt unclosed-span shapes that must RED: cap-hit and EOF-unbalanced; attempt legitimate 40+ line channel statements — these now RED by design, an accepted false-positive-in-the-safe-direction explicitly traded against silent truncation; assess the trade).
+- The hit-line evidence (attempt needles/key-tokens at every span-line position ≥7 incl. interleaved non-hit lines; attempt a span whose ONLY key-shape is within the window while a needle rides beyond, and vice versa).
+- Arm/guard integrity (needle count 6 enforced; each new needle confined to exactly one fixture file; guards b/uniqueness green).
 
 ---
 
