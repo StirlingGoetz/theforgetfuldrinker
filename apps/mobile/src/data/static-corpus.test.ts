@@ -88,22 +88,59 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 	);
 });
 
-test("§A composition-root purity (extended — F-7-2/BH-2/AA-2): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
+test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened over literal-form variants F-7re-1): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
 	const corpus = corpusText();
 	// F-7-2 extension (step 8): the pre-fix arm scanned ONLY static `from "…"`
 	// forms while the story's real runtime channels are call-time require()
 	// and dynamic import() — a second off-root require/import channel (e.g. a
 	// second open seam, breaking AD-14) would have greened the arm. The needle
-	// set now spans all three resolution channels, and the SANCTIONED SITES
-	// are pinned as an explicit per-file/per-channel ledger: any new site
-	// anywhere = RED naming it; any vacated ledger entry = RED (vacuity guard
-	// both ways). Comment discipline: corpus comments never restate the
-	// require("expo-…")/import("expo-…") literal forms (same convention as §D).
+	// set spans all three resolution channels, and the SANCTIONED SITES are
+	// pinned as an explicit per-file/per-channel ledger: any new site anywhere
+	// = RED naming it; any vacated ledger entry = RED (vacuity guard both ways).
+	// F-7re-1 extension (step 8 bounce #4): the bounce-#3 needles matched ONLY
+	// exact double-quoted bare-literal call forms, so runnable literal-form
+	// variants silently evaded while the claim said "any new site anywhere":
+	// template-literal specifiers — require(`expo-sqlite`) — (a template
+	// literal IS a literal under the D2 "LITERAL specifier" doc), parenthesized
+	// specifiers — require(("expo-sqlite")) — and comment-interleaved
+	// specifiers — import(/* seam */ "expo-sqlite"). The needles below tolerate
+	// (a) double-quoted OR unsubstituted template-literal specifier forms,
+	// (b) any whitespace/block-comment/line-comment fill inside the call
+	// parens or after `from`, (c) any extra paren run around the specifier.
+	// Comment-bait (a comment restating a pinned call form) still matches the
+	// raw-text scan = loud RED BY DESIGN — the corpus convention is that
+	// comments never restate the literal call forms, and no comment-aware
+	// lexer is in play (one would silently re-open the bait class). Recorded
+	// closure classes, never silently: single-quoted specifiers are
+	// environment-closed (biome quoteStyle:"double" enforced by `biome check .`
+	// in the lint task — the formatter gate fires before any scan; R2
+	// semicolons-always precedent); alias/indirection + ASSEMBLED specifiers
+	// (require(s), require.call, template `${...}` substitution, string
+	// concatenation/escapes) are the documented deliberate-adversary class
+	// carried from BH-2 — the needles pin the honest-contributor surface.
 	const NATIVE = "(expo-sqlite(?:\\/[\\w/.-]*)?|expo-secure-store|expo-crypto)";
+	// Fill tolerated between the channel anchor and the specifier: whitespace
+	// (newlines included), block comments, line comments; the call channels
+	// additionally tolerate extra parens around the specifier. `CALL_CLOSE`
+	// consumes the trailing fill run plus the call's own closing paren (an
+	// assembled tail like `+ "…"` never matches = recorded class above).
+	// Capture contract per needle: group 1 = double-quoted form's module,
+	// group 2 = template-literal form's module (exactly one is defined).
+	const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*)*`;
+	const CALL_GAP = String.raw`(?:[\s(]|/\*[\s\S]*?\*/|//[^\n]*)*`;
+	const CALL_CLOSE = String.raw`(?:[\s)]|/\*[\s\S]*?\*/|//[^\n]*)*\)`;
+	const DQ_SPEC = `"${NATIVE}"`;
+	const TPL_SPEC = String.raw`\`${NATIVE}(?:[^\`\\]|\\.)*\``;
 	const channels = {
-		staticImport: new RegExp(`from\\s+"${NATIVE}"`, "g"),
-		callTimeRequire: new RegExp(`\\brequire\\(\\s*"${NATIVE}"\\s*\\)`, "g"),
-		dynamicImport: new RegExp(`\\bimport\\(\\s*"${NATIVE}"\\s*\\)`, "g"),
+		staticImport: new RegExp(`from${GAP}(?:${DQ_SPEC}|${TPL_SPEC})`, "g"),
+		callTimeRequire: new RegExp(
+			`\\brequire\\(${CALL_GAP}(?:${DQ_SPEC}|${TPL_SPEC})${CALL_CLOSE}`,
+			"g",
+		),
+		dynamicImport: new RegExp(
+			`\\bimport\\(${CALL_GAP}(?:${DQ_SPEC}|${TPL_SPEC})${CALL_CLOSE}`,
+			"g",
+		),
 	} as const;
 	type Channel = keyof typeof channels;
 	// The pinned ledger — the ONLY sanctioned resolution sites (exact multisets).
@@ -132,7 +169,8 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2): expo native-mo
 		};
 		for (const channel of Object.keys(channels) as Channel[]) {
 			for (const match of text.matchAll(channels[channel])) {
-				found[channel].push(match[1] as string);
+				// group 1 = double-quoted branch, group 2 = template-literal branch (exactly one defined)
+				found[channel].push((match[1] ?? match[2]) as string);
 				totalSites += 1;
 			}
 		}
@@ -165,8 +203,10 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2): expo native-mo
 	assert.deepEqual(
 		violations,
 		[],
-		"§A invariant (extended): every expo native-module resolution site — static import, call-time require, dynamic import — " +
-			`is confined to the pinned ledger; violations: ${violations.join("; ")}`,
+		"§A invariant (F-7re-1 extended): every expo native-module resolution site — static import, call-time require, dynamic import — in double-quoted or template-literal call form, " +
+			"tolerant of interior comments/parens/multiline fill, is confined to the pinned ledger; comment-bait stays loud-RED by design; " +
+			"single-quote specifiers are biome-quoteStyle-closed; alias/assembled specifiers are the recorded deliberate-adversary class; " +
+			`violations: ${violations.join("; ")}`,
 	);
 	assert.ok(
 		ledgerSitesVerified > 0,
