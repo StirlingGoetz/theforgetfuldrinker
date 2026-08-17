@@ -120,9 +120,17 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 // recorded GREEN classes (alias/assembled/variable specifiers, escape
 // obfuscation) are RED outright now, a STRONGER contract. Two escorts close
 // the channel-surface in the same direction: the ambient `require` binding
-// never appears outside the direct call callee position (so require.call,
-// Reflect.apply(require, …) and alias-of-binding are RED, never GREEN), and
-// the direct eval(/new Function( spellings of the code-as-data family are RED.
+// is RED outside the direct call callee position for every DIRECT-tooling
+// form probed (require.call/require.resolve/require.bind member-objects,
+// alias-by-assignment, Reflect.apply(require, …), array/object-value
+// positions — RED, never GREEN; safe-direction over-rotation accepted: a
+// non-ambient same-name binding such as a class/object method or catch
+// binding named `require` also REDs loud, never GREEN). Recorded
+// deliberate-adversary escort holes, ACCEPTED (never load-bearing): the
+// RENAME-destructure spelling `const { require: r } = globalThis` hides the
+// binding behind an exempt object-property KEY (the same-name destructure
+// `const { require } = …` does NOT hide — its calls still count as channel
+// sites), and string-assembled property lookups never name it at all.
 // import.meta/new URL sites are not resolution-channel nodes and stay ignored
 // (proven). Comments are parser-erased: comment-bait contributes NOTHING (the
 // old loud-RED-by-design raw-text class inverts — bait is inert and a real
@@ -139,11 +147,25 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 // (2026-08-17, per-shape evidence in the story/blind-hunter artifacts).
 // A syntactically INVALID corpus file is RED NAMED (parse failure names the
 // file — nothing is ever silently skipped).
-// The SINGLE recorded residual class: the code-as-data adversary that never
-// names the bindings syntactically (string-assembled callee/property lookups
-// such as globalThis["req"+"uire"]("expo-sqlite") or globalThis["ev"+"al"]) —
-// deliberate-adversary territory beyond any honest contributor surface; the
-// direct spellings of that family are pinned RED above.
+// The recorded residual classes (deliberate-adversary territory beyond any
+// honest contributor surface — ACCEPTED, never load-bearing):
+//  (R1) code-as-data BEYOND the two pinned direct spellings — member-
+//      expression eval (globalThis.eval(…), w.eval?.(…)), Function(…) called
+//      WITHOUT `new` (ECMA-equivalent to new Function), indirect `(0, eval)(…)`,
+//      alias-of-eval (`const e = eval`), member new-Function (new
+//      globalThis.Function(…)), string-assembled callee/property lookups
+//      (globalThis["ev"+"al"], globalThis["req"+"uire"]("expo-sqlite")), and
+//      constructor-chain smuggling (({}).constructor.constructor("…")) — the
+//      terminal proof that NO token-level closure exists for this family:
+//      shapes carrying no eval/Function/require TOKEN cannot be pinned by any
+//      parser-only engine (the alternate ts API would not close it either).
+//      The DIRECT spellings eval( and new Function( stay pinned RED above.
+//  (R2) channel fabrication — node:module `createRequire` over the real
+//      filesystem: req("expo-sqlite") loads a native module outside the four
+//      syntactic channel classes; same-trust-domain adversary construction,
+//      nonsense in the Metro bundle, closed by neither tsc nor biome —
+//      recorded, not pinned (pinning it is engine work for a remediation
+//      lane if the team ever rules it honest-reachable).
 // Constructor routing (recorded deviation, zero behavior gap): Stirling's
 // ruling named the classic ts.createSourceFile/ts.forEachChild API; the
 // repo-pinned typescript@7.0.2 ships NO in-process JavaScript parser (its main
@@ -379,7 +401,7 @@ function scanCorpusFile(file: string, text: string): CorpusScan {
 	return { sites, computed, syntaxError: null };
 }
 
-test("§A composition-root purity (AST-walker engine — lineage F-7-2/BH-2/AA-2 + F-7re-1/F-7re2-1 regex saga; F-7re3-1 closed per Stirling's parser-swap ruling): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
+test("§A composition-root purity (AST-walker engine — lineage F-7-2/BH-2/AA-2 + F-7re-1/F-7re2-1 regex saga; F-7re3-1 closed per Stirling's parser-swap ruling): expo native-module resolution sites across the four syntactic channel classes confined to the pinned ledger (recorded adversary residuals aside)", () => {
 	const corpus = corpusText();
 	// The expo native-module specifier pin (same alternation the retired regex
 	// engine embedded): only literal sites matching NATIVE_SPEC count toward
@@ -470,9 +492,9 @@ test("§A composition-root purity (AST-walker engine — lineage F-7-2/BH-2/AA-2
 		"§A invariant (AST-walker engine): the swept corpus is PARSED per-extension (.ts/.tsx TypeScript grammar) — every expo native-module resolution site across the four syntactic channel classes " +
 			"(static import, export-from re-export, call-time require incl. TS import-assignment, dynamic import) carries a StringLiteral-family specifier whose text the parser resolves, and is confined to the pinned " +
 			"per-file/per-channel exact-multiset ledger both ways (new site = RED NAMED; vacated site = RED NAMED); comments/whitespace/parens/quote-style/escapes are parser-level non-events and comment-bait is inert; " +
-			"ANY non-literal first argument at a channel site, any use of the ambient require binding outside the direct call callee position, and any eval(/new Function( spelling is RED BY CONSTRUCTION naming file+channel; " +
+			"ANY non-literal first argument at a channel site, value-position use of the ambient require binding in its direct-tooling forms, and the direct eval(/new Function( spellings are RED BY CONSTRUCTION naming file+channel; " +
 			"trailing arguments (import attributes, second argument, trailing comma) cannot hide a site — first-argument discrimination is tree-level; a corpus file that fails to parse is RED NAMED, never skipped; " +
-			'the SINGLE recorded residual class is the code-as-data adversary that never names the bindings syntactically (string-assembled callee/property lookups such as globalThis["req"+"uire"]) — deliberate-adversary territory; ' +
+			'the recorded residual classes are deliberate-adversary territory, accepted and never load-bearing: R1 code-as-data beyond the direct spellings (member/indirect/aliased eval & Function forms, string-assembled callees such as globalThis["req"+"uire"], constructor-chain smuggling — no token-level closure exists for any parser-only engine); R2 node:module createRequire channel fabrication; R3 rename-destructure require alias; ' +
 			"hygiene notes, not load-bearing: biome quoteStyle double-quote rewrite, tsc TS2554 require-arity gate; " +
 			`violations: ${violations.join("; ")}`,
 	);
