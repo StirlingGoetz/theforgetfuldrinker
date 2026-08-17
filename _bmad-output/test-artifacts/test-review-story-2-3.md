@@ -619,6 +619,95 @@ Question per token X: **can a `/` directly after X be DIVISION in valid JS/TS?**
 
 ---
 
+## Step-6b revalidation record #2 (fresh session after bounce #2 — §3A clause 2: the bounce-#2 remediation's claims were trusted at ZERO; re-attack, not acceptance-test)
+
+**Actor**: Murat (bmad-tea, `bmad-testarch-test-review`, fresh session) · **Dispatch**: second 6b-revalidation of the F-6b-r1 remediation (bounce counter unchanged at 2; this verdict closes bounce #2 or becomes bounce #3) · **Review HEAD**: `4cd243a` (tree clean at dispatch; verified) · **Replay base**: `/tmp/tea-6b-reval/` (12), `/tmp/tea-6b2/probes` (5), `/tmp/tea-6b2/pre|post` snapshots — all re-run fresh, none trusted.
+
+### Re-litigation verdict (per the dispatch contract)
+
+| Finding | Bound shape | Fresh replay against HEAD machine | Verdict |
+|---|---|---|---|
+| F-6b-r1 (`++` FN) | `count++/maker(` multiline span | r1-plusplus-fn **rc=1** · `[log×key multiline-span 4-11]` naming `dbKey`; needle named at `…(span line 7)` | **CLOSED as bound** |
+| F-6b-r1 (template FN) | `` `…${count++/ fmt(` `` | r1c-template **rc=1** · span 4-10 naming `dbKey` + needle in-window | **CLOSED as bound** |
+| F-6b-r1 (`--` FN) | `count--/maker(` | r1m-minus **rc=1** · span 4-11 naming `dbKey`; needle at `…(span line 7)` | **CLOSED as bound** |
+| F-6b-r1 (clean control) | identical shapes key-free | r1b **rc=0**, 0/0/0, bails 0 | **CLOSED as bound** |
+| audit sibling (division-by-regex member read) | `count / /[)]/.source.length` | durable arm-H2 corpus: **rc=1, `log×key sites: 4`**, all four family files named; needle `…pdiv_e5c1a` at `…(span line 7)`; unclosed 0; **bails 0** — the root-fix maximal-munch merge engaged before any rescue, exactly as designed | **CLOSED as bound** |
+| over-rotation control | same shapes key-free + operand-position regexes after `,`/`(`/`?`/`+` inside a span + adjacency traps | I2-clean **rc=0** (1 file, 0/0/0, unclosed 0, bails 0) | **CLOSED as bound** |
+
+Held-corpus byte-parity **independently re-verified by diff** over `/tmp/tea-6b2/pre|post` (not re-trusting the table): all 20 surviving pairs byte-identical after removing exactly one additive counter line per file; pre lacks it, post carries it, everywhere. rc values: identical across all pairs EXCEPT r1/r1c/r1m, which changed `rc=0 → rc=1` — by design (they are the three F-6b-r1 triggers) and correctly listed with rc=1 in the GREEN table. **Wording refutation recorded**: the table row "over all 12 /tmp corpora + 9 pre-existing fixture corpora … every output BYTE-identical … every rc unchanged" overreaches as written — the three trigger corpora changed both output and rc (recorded in the same appendix's adjacent row and rc.txt). Machine behavior correct; prose scope imprecise; no repair owed to append-only layers — corrected here additively.
+
+### Re-attack agenda engagement (new counter-examples per the bounce-#2 handoff)
+
+All new probes under `/tmp/tea-6b3/` (ephemeral); every `.ts` probe checked with repo-local `tsc --noEmit --strict` (validity column).
+
+**(1) Postfix/update family BEYOND the bound shapes — ATTACKED, HOLDS:**
+
+| Probe | Shape | tsc | Result |
+|---|---|---|---|
+| a1-forclause | `for (let i=0; i<3; i++/maker(\n i,\n))` inside a channel span | valid | **rc=1** span 6-22 naming `dbKey` — for-header multiline update correctly counted |
+| a2-maxchain | `acc+++b/maker(` (`(acc++) + (b/…)`) | valid | **rc=1** span 7-13 naming `dbKey` |
+| a3-divchain | `c++/d/maker(` chain | valid | **rc=1** naming `dbKey` |
+| a4-wsunary | clean control `count + +/[)]/.source.length + maker(` | valid | **rc=0**, 0/0, bails 0 — whitespace-split unary keeps regex consumed |
+| a5-prefix | `++count / maker(` + `--count / maker(` in one span | valid | **rc=1** span 7-16 naming `dbKey` |
+
+Maximal-munch pair semantics re-derived exhaustively from the code: boundary false→postfix (completes operand, `/`=division) vs true→prefix (operand identifier re-closes). The code comment claims prefix boundary-true is "harmless regex-favoring reflex" — verified: every division-after-prefix case re-arms on the operand identifier.
+
+**(2) Bail-rescue path + BOTH-conditions residue — CONSTRUCTED; disclosure VALIDATED, not refuted:**
+
+| Probe | Shape | Result |
+|---|---|---|
+| b1 (`.js`) | `{ a: 1 } / maker(2 / 1),` inside a multiline `console.log(` then `dbKey,` | **rc=0 silent escape** — first slash regex-attempts (boundary true after `}`), FINDS the second slash in-line, swallows `maker(`; counted `)` closes the span early; `dbKey` never enters a span. Exactly the disclosed both-conditions residue — disclosure accurate |
+| b2 (`.ts`, **tsc-valid**) | `cell.instanceof / maker(2 / 1),` same scaffold | **rc=0 silent escape** — member-keyword route to the same class; keyword-spelled numeric member property is legal TS |
+| b2b control | `cell.instanceof / maker(\n 2,\n)` (condition 1 alone, NO second slash) | **rc=1** span 7-13 NAMED with **bail counter 1** — the EOL-bail reclassification rescues every single-condition shape, observable as designed |
+| P1/P1b/P2/P4/P5 replays | recorded probes | identical to remediation verdicts (P1 rc=1 counter 1; P1b rc=0 counter 1; P2 rc=1 counter 1; P4/P5 rc=0 counter 0) |
+
+**Rating of the verified both-conditions residue (dispatch asked for acceptability ruling):** the first-condition set requires arithmetic on a non-numeric operand position (`{}/x`, keyword-member division, `f<T>/x`) — hand-crafted pathology; formatters do not introduce it; the swept corpus holds ZERO combined shapes (grep-verified, see (6)); the class is recorded with its exact two-condition construction in the machine header and this artifact. **ACCEPTED as recorded known-limitation** — same basis as the earlier accepted classes (alias handoff, assembled material, bracket-notation channel spelling): a lexical guard documents its residue, counters make the reachable half observable.
+
+**(3) Division-operand-position — ATTACKED, HOLDS:** c1 (`a /= /[)]/.source.length` compound + direct `a / /[(]/.source.length` in span, tsc-valid) **rc=0** 0/0 bails 0; c2 (`a / b / maker(` chain + `a / b / c`) **rc=0**; c3 TS-generic `f<number> / maker(` single-condition **rc=1** naming `dbKey` with counter 1 (tsc rejects the arithmetic per the audit row — shape unreachable in tsc-valid corpora, still rescue-covered). No over-rotation anywhere.
+
+**(3D) Fresh derivation BEYOND the handoff list — cross-line keyword→regex continuation (header ASI-premise refuted; consequence constructible, rated):** the header says keywords are matched within one line because "a cross-line keyword-to-regex continuation is not valid JS under ASI". **Premise refuted**: only `return`/`throw` carry LineTerminator restrictions; `typeof`/`void`/`delete`/`new`/`instanceof` admit a newline before the operand. d1: `typeof`⏎`/[)]/` inside a multiline `console.log(` then `dbKey,` — **tsc-VALID**, **rc=0 silent escape** (the per-line word reset + identifier-set boundary-false makes the slash division; the regex's `)` is counted as a code paren → span early-closes; no bail rides this path, so the rescue counter cannot see it). Mirror d2 with net-opening `/[(]/` → **rc=1 fail-closed** `[span-unclosed 4-9]` named — the loud direction is caught. **Rating**: same acceptance basis as the both-conditions residue — requires a hand-crafted continuation no formatter emits (prettier/biome never break after a unary keyword operand boundary in practice), zero shapes in the swept corpus (scan below), safe-direction sibling loud. Recorded here so the honest ledger owns it: the per-line keyword-detect does not save a cross-line continuation where `typeof` ends the previous line.
+
+**(4) Additive rescue-counter line — consumer set re-derived + byte-stability:** consumers of sweep output = CI workflow (`.github/workflows/ci.yml:100` runs the companion shell) and `docs/monorepo.md` table row 114 (prose inventory of counters). Neither parses the machine's stdout; the companion (the only machine-output parser) greps whole-line patterns that remain stable with the new 4th counter line present. Replay byte-stability claim verified by direct diff (table above). **No silent consumer exists.**
+
+**(5) Arm/guard integrity — independently re-derived, matches:** exactly **7** needles; each confined to exactly ONE fixture file (grep matrix); `…pdiv_e5c1a` confined to `postfix-division-leak.ts` only; zero needle hits in `apps/`, `packages/`, `scripts/gates|tests/lib|e2e`, machine source, companion source; all 7 needles verified KEY_RE-invisible (marker-prefix evidence class); arm H2 direct run rc=1 with `log×key sites: 4`, per-file `name.ts:` pins present, needle at span line 7; arm I2-clean rc=0; guard-a 14 files present non-empty (companion enforces); needle-count guard enforces exactly 7 (discovery-driven). Companion green rc=0 (fresh independent run).
+
+**(6) Header-honesty attacks:**
+- "no silent mis-lex can ride a regex bail into an early span close anymore" — **HELD**: every bail now reclassifies and the whole tail lexes normally; braces carry no delta, so a rescued line's true paren content is exactly counted; all single-condition residue triggers (objclose `.js`, member-keyword `.ts`, TS-generic) demonstrably rescue with counter ≥1 (b2b, c3, P1/P2 replays). The live sweep's 3 bails are JSX closers, each benign (verified: no parens in any bailed tail).
+- "no combined shape exists in the swept corpus today" — **HELD, with a method correction**: verified by explicit grep scan (combined-shape candidates: 0); the bail counter cannot see combined shapes (combined = regex-skip SUCCESS path, not a bail). Header wording updated to say exactly this.
+- **"live corpus: 0"** — **REFUTED → F-6b-r2** below.
+
+**(7) Baselines re-verified (all fresh this session):**
+
+| Surface | Command | Result |
+|---|---|---|
+| sweep companion | `bash scripts/tests/test-store-key-sweep.sh` | **rc=0** — arms A–K + H2/I2-clean green (arm A live 13 files 0/0/0, bails 3 [=verified baseline]; H2 4 files/4 hits; I-clean/I2-clean/D 0/0; J cap diagnostic named) |
+| L1 | `cd apps/mobile && node --test` | **91/91**, 0 skipped |
+| L2 | `pnpm --filter mobile test:render` | **8 suites, 68/68** |
+| gates | all 11 `scripts/gates/check-*.sh` | 10 PASS; `check-no-secrets` **rc=1** — F1 environmental re-probed FRESH this session: detached worktree at `4cd243a` (`/tmp/tea-6b3/pristine-wt`) → rc=1 both roots, single `credential.helper` finding, **byte-identical after root-tag normalization**; propagation pair `test-no-secret-sweep`/`test-gates-hardness` rc=1 both roots, byte-identical — never absorbed |
+| production drift | `git diff --stat -- apps/mobile/src packages` | **EMPTY** |
+| F-6b-3 mutant posture | `/tmp/mutant-reval` staged replay | control **6/6** green; mutant **1 pass / 5 fail** — settlement tracker holds |
+| L3 posture | `run-store-native-arms.sh` base + `--burn-in 2` + bad-args | **rc=1** naming P2 (`PRECONDITION-MISSING: dev build artifact absent`, attempted=3 failed=3); burn-in rc=1 (6/6 red arms); bad-args rc=2 — posture unchanged |
+| hygiene (post micro-repair) | `node --check` machine; companion `bash -n`; `npx biome check` | all clean |
+
+### Finding F-6b-r2 — machine header + both artifacts assert false rescue-counter baseline ("live corpus: 0"; true verified baseline: 3)
+
+**Severity**: Low (evidence-integrity / threshold calibration; zero machine-behavior impact, zero sweep-verdict impact — the sweep's rc and all durable arms are unaffected; the error lives ONLY in prose about a counter the sweep prints correctly)
+**Disposition**: FIXED IN SESSION (micro-repair per dispatch; F-6b-3 precedent) — RESOLVED, verified
+**Evidence**: `/tmp/tea-6b2/post/live.out` (the remediation's OWN durable snapshot) records `regex-opener EOL bails reclassified as division: 3` while the machine header (two places) and both step-artifacts assert "live corpus: 0". Fresh independent run at HEAD: **3**. Instrumented machine copy (`/tmp/tea-6b3/sweep-instrumented.mjs`, review-side probe — machine untouched) enumerates the sites: `apps/mobile/app/_layout.tsx:6` (`return <Stack screenOptions={{ headerShown: false }} />;` — JSX self-close after `}`), `apps/mobile/app/index.tsx:20` (`</Text>`), `:22` (`</View>`) — each residue-by-construction (boundary true before `/`) whose bailed tails carry no parens: benign, and the counter now correctly observes them. The header's own drift-signal contract ("a nonzero value on the live sweep is a drift signal worth human review") was therefore miscalibrated at 0 — a future operator could not distinguish legitimate baseline from drift.
+**Repair (comment-only, two header spots)**: baseline corrected to 3 with the three named benign sites and the drift-signal redefined as "count other than 3, or a rescue site outside the named set"; same correction at the counter declaration comment. Verified post-edit: `node --check` clean; live run rc=0 with counter 3 and all non-counter lines byte-identical to the remediation snapshot; H2 rc=1 / I2-clean rc=0; companion rc=0 PASS; `npx biome check` clean. **Zero behavioral change.**
+**Note for the record**: the same false clause recurs in the append-only bounce-#2 remediation record (§Repair (2): "live corpus: 0"; §Surviving residue: "live bail counter: 0") and in the story file's 6a-re2 ledger row + Change Log 0.9. Those layers are evidence-of-record — corrected additively HERE (and cross-referenced from the story's new 6b-re2 row/Change Log), not rewritten.
+**Why finding-not-silent-fix**: loop findings-zero-tolerance covers evidence honesty, not only machine defeats; recording keeps the drift-signal recalibration auditable. Why in-session repair, not bounce #3: trivial+safe+recorded per dispatch discipline; no testable behavior changed; F-6b-3 precedent (in-session repair during 6b) applies.
+
+### Step verdict (second revalidation)
+
+- F-6b-r1: **CLOSED as bound** (fresh replays + durable arms + guards all independently re-derived).
+- F-6b-r2: **RESOLVED in session** (micro-repair, verified; recorded for audit).
+- New attack families (1, 3, 3D-derived from 2-adjacent keywords, 4–7): held or rated-accepted with constructions and tsc-validity evidence recorded; two residue classes now precisely documented (both-conditions pairs; cross-line keyword continuation) with live-corpus absence proven by scan.
+- Baselines: all green / parity-fresh; production drift EMPTY.
+- Overall step STATUS: **clean** — bounce #2 is closed; the loop may proceed to step 7.
+
+---
+
 ## Review Metadata
 
 **Generated By**: BMad TEA Agent (Test Architect — Murat, loop §3 step 6b, fresh session)
