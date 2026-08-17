@@ -16,9 +16,16 @@
 #   C planted-needle proof (export/backup × key) — same on channel (3).
 #   D clean-corpus control — key-ish identifiers on non-channel lines must NOT
 #     fire (channel false-positive discipline; a 0/0 that can't fire is worth
-#     nothing without B/C).
+#     nothing without B/C). Step-6a hardening adds adjacency traps here
+#     (string/comment paren bait, forward/reverse adjacency, non-channel
+#     multi-line shapes) that must ALSO not fire under the span-scoped sweep.
 #   E needle guards — planted needles are absent from harness source
 #     (guard b) and unique to their single fixture file repo-wide.
+#   F planted multiline-needle proof (log × key across a multi-line call) —
+#     step-6a evasion-class expansion: the span-scoped sweep MUST fail NAMING
+#     the multiline planted needle.
+#   G planted multiline-needle proof (export/backup × key across a multi-line
+#     call) — same on channel (3).
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
@@ -32,17 +39,21 @@ node_check() { command -v node >/dev/null 2>&1 || FAILURES+=("node runtime missi
 node_check
 
 # --- Guard a: haystack (planted fixtures) present + non-empty --------------
-for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts"; do
+for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts" "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts"; do
 	[ -s "$f" ] || FAILURES+=("guard a: planted fixture missing/empty: $f")
 done
 
 # --- Needle discovery (never hardcoded here — guard b: needles absent from harness source) --
 mapfile -t NEEDLES < <(grep -rhoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX" | sort -u)
-[ "${#NEEDLES[@]}" -eq 2 ] || FAILURES+=("planted fixture tree must carry EXACTLY 2 distinct needles, found ${#NEEDLES[@]}")
+[ "${#NEEDLES[@]}" -eq 4 ] || FAILURES+=("planted fixture tree must carry EXACTLY 4 distinct needles (log, exp, mlog, mexp after step-6a expansion), found ${#NEEDLES[@]}")
 LOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/live-corpus/src/data/dirty-logger.ts" | head -1)"
 EXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/export-corpus/src/data/dirty-export.ts" | head -1)"
+MLOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" | head -1)"
+MEXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" | head -1)"
 [ -n "${LOG_NEEDLE:-}" ] || FAILURES+=("log-channel needle missing from planted fixture")
 [ -n "${EXP_NEEDLE:-}" ] || FAILURES+=("export-channel needle missing from planted fixture")
+[ -n "${MLOG_NEEDLE:-}" ] || FAILURES+=("multiline log-channel needle missing from planted fixture")
+[ -n "${MEXP_NEEDLE:-}" ] || FAILURES+=("multiline export-channel needle missing from planted fixture")
 
 # --- Guard b: needles absent from harness sources (self-match discipline) ----
 for needle in "${NEEDLES[@]}"; do
@@ -95,6 +106,10 @@ expect_fail_named_run() { # <corpus-root> <needle> <label>
 }
 expect_fail_named_run "$FIX/live-corpus"  "${LOG_NEEDLE:-__none__}" "arm B planted log-channel needle"
 expect_fail_named_run "$FIX/export-corpus" "${EXP_NEEDLE:-__none__}" "arm C planted export-channel needle"
+
+# --- Arms F/G: planted MULTILINE needles fire NAMED (step-6a evasion classes) --
+expect_fail_named_run "$FIX/multiline-log-corpus"    "${MLOG_NEEDLE:-__none__}" "arm F planted multiline log-channel needle"
+expect_fail_named_run "$FIX/multiline-export-corpus" "${MEXP_NEEDLE:-__none__}" "arm G planted multiline export-channel needle"
 
 # --- Arm D: clean-corpus control stays clean ---------------------------------
 clean_out="$(node "$SWEEP" "$FIX/clean-corpus" 2>&1)"
