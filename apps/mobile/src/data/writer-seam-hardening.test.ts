@@ -84,14 +84,27 @@ test("6a-writer: caller-abandonment (cancel shape) — an un-awaited job still e
 	const abandonedGate = new Promise<void>((resolve) => {
 		releaseAbandoned = () => resolve();
 	});
-	// Enqueue, then the caller ABANDONS the promise (a local catch only, to keep
-	// rejection hygiene — the pinned seam exposes no cancel API by design).
+	// Enqueue, then the caller ABANDONS the promise (the pinned seam exposes no
+	// cancel API by design). Rejection hygiene is kept by ATTACHING a settlement
+	// tracker instead of a blind swallow: 6b review probe (mutant: the abandoned
+	// job's returned promise rejecting post-effect) proved a bare hygiene catch
+	// masks the settlement channel — the arm's event assertions alone stay green
+	// while the abandoned job rejects. The tracker keeps the arm red on that
+	// class without ever awaiting the job (the abandonment shape is preserved).
+	let abandonedSettled: string | null = null;
 	const abandoned = queue.enqueue(async () => {
 		events.push("abandoned:start");
 		await abandonedGate;
 		events.push("abandoned:end");
 	});
-	void abandoned.catch(() => {}); // caller walks away; hygiene catch only
+	void abandoned.then(
+		() => {
+			abandonedSettled = "resolved";
+		},
+		(err: unknown) => {
+			abandonedSettled = `rejected: ${err instanceof Error ? err.name : String(err)}`;
+		},
+	); // caller walks away; settlement tracked, never awaited
 	const follower = queue.enqueue(async () => {
 		events.push("follower");
 	});
@@ -108,7 +121,15 @@ test("6a-writer: caller-abandonment (cancel shape) — an un-awaited job still e
 		["abandoned:start", "abandoned:end", "follower"],
 		"abandonment never skips the job and never strands the tail",
 	);
-	console.log(`[6a-writer abandon] events: ${events.join(" -> ")}`);
+	assert.equal(
+		abandonedSettled,
+		"resolved",
+		"the abandoned job still settles RESOLVED — hygiene is no settlement waiver " +
+			"(6b probe: a bare catch masked a rejecting abandoned job green)",
+	);
+	console.log(
+		`[6a-writer abandon] events: ${events.join(" -> ")}; settlement: ${abandonedSettled}`,
+	);
 });
 
 test("6a-writer: re-entrant enqueue from INSIDE a running job — no deadlock; the inner job runs after the outer completes", async () => {
