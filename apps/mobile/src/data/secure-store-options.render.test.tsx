@@ -6,7 +6,7 @@
 // import failure is the red, never a harness/config crash per the harness-self-proof arm).
 //
 // AMENDMENT #1 (step 8, F-7-1 remediation — recorded in the story file Change
-// Log 1.2 + Dev Agent Record): the pinned `ensureStoreKey(): Promise<string>`
+// Log 1.3 + Dev Agent Record): the pinned `ensureStoreKey(): Promise<string>`
 // was superseded by the runtime trio —
 //   - readStoredKey(): Promise<StoredKey> — SecureStore read, options-pinned;
 //   - mintCandidateKey(): Promise<string> — canonical 64-hex from SDK entropy,
