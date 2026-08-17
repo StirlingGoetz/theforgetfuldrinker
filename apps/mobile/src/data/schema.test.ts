@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+// ATDD Story 2.3 — AC2 A2-schema arm (test-design-story-2-3.md Coverage Plan:
+// drizzle schema exports draft (id INTEGER PK, draft_entry JSON, updated_at TEXT)
+// + meta (key TEXT PK, value TEXT) spine-ER exact; NEGATIVE arm lives in
+// static-corpus.test.ts; meta ownership comment block present).
+// L1 schema-object-shape + source greps; imports drizzle-orm (design assumption 2:
+// sqlite-core table defs are plain-JS composable and node-safe) — REALIZED
+// post-`pnpm install --frozen-lockfile` (drizzle-orm resolves); RED on the missing
+// ./schema.ts module at baseline ae77ae4.
+
+import { getTableName } from "drizzle-orm";
+import { draft, meta } from "./schema.ts";
+
+test("A2-schema: exactly two tables exported with spine-ER verbatim names", () => {
+	assert.equal(getTableName(draft), "draft", "spine-ER table name: draft");
+	assert.equal(getTableName(meta), "meta", "spine-ER table name: meta");
+});
+
+test("A2-schema: draft columns spine-ER exact (id INTEGER PK singleton, draft_entry JSON, updated_at TEXT)", () => {
+	// SQL name + type pins against the spine ER: id INTEGER PK; draft_entry JSON; updated_at TEXT.
+	assert.equal(draft.id.name, "id", "draft.id SQL name");
+	assert.equal(draft.draftEntry.name, "draft_entry", "draft_entry SQL name (snake_case verbatim)");
+	assert.equal(draft.updatedAt.name, "updated_at", "updated_at SQL name (snake_case verbatim)");
+	assert.ok(
+		draft.id.primary,
+		"draft.id is the PRIMARY KEY (singleton id=1 discipline lives at the write helper)",
+	);
+	assert.equal(draft.id.dataType, "number", "draft.id is INTEGER");
+	assert.equal(draft.draftEntry.columnType, "SQLiteTextJson", "draft_entry is a JSON column");
+	assert.equal(draft.updatedAt.dataType, "string", "updated_at is TEXT (ISO 8601 UTC)");
+});
+
+test("A2-schema: meta columns spine-ER exact (key TEXT PK, value TEXT)", () => {
+	assert.equal(meta.key.name, "key", "meta.key SQL name");
+	assert.equal(meta.value.name, "value", "meta.value SQL name");
+	assert.ok(meta.key.primary, "meta.key is the PRIMARY KEY");
+	assert.equal(meta.key.dataType, "string", "meta.key is TEXT");
+	assert.equal(meta.value.dataType, "string", "meta.value is TEXT");
+});
+
+test("A2-schema: meta ownership comment block present at the schema source (record-owned vs device-local split visible)", () => {
+	const source = readFileSync(join(import.meta.dirname, "schema.ts"), "utf8");
+	assert.ok(source.length > 0, "schema.ts haystack non-empty");
+	assert.ok(
+		source.includes("Record-owned"),
+		"schema.ts documents the founder-ruled split: 'Record-owned (travels in backup snapshots)' " +
+			"(FR-34 milestone flag; 5.5/7.2 consumers rely on the split being visible here)",
+	);
+	assert.ok(
+		source.includes("Device-local"),
+		"schema.ts documents the founder-ruled split: 'Device-local (never travels)' " +
+			"(folder ref, last-backup timestamp, taxonomy versions)",
+	);
+});
+// Field-identifier pin: draft.{id, draftEntry, updatedAt}, meta.{key, value} are
+// pinned contract points (SQL surface + camelCase accessors) so 2.4/3.8/3.9
+// consumers settle on one shape now (checked by tsc; probe accessors are the pin).

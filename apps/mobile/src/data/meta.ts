@@ -1,0 +1,41 @@
+// Story 2.3 (AC2; A2-meta arm, R-012) — the meta key-value seam. The table
+// ships seeded-EMPTY: consumer keys are their owning stories' to create (2.5
+// taxonomy versions, 5.5/FR-34 milestone flag, 7.x backup bookkeeping — per the
+// founder-ruled ownership split documented at schema.ts). Ownership is by key
+// naming; this module pre-creates nothing.
+//
+// L1 recording-double suite: zero imports; the exec/query seams are injected
+// (the real driver binds at the composition root, through the single-writer
+// seam per AD-4/AD-14).
+
+/** Rows the init migration inserts into meta at creation: NONE (seeded-empty). */
+export const META_SEED_ROWS: readonly never[] = [];
+
+export interface MetaStore {
+	set(key: string, value: string): Promise<void>;
+	get(key: string): Promise<string | null>;
+}
+
+export interface MetaDriver {
+	exec(sql: string, params: readonly unknown[]): Promise<unknown>;
+	queryRows(sql: string, params: readonly unknown[]): Promise<unknown[]>;
+}
+
+export function createMetaStore({ exec, queryRows }: MetaDriver): MetaStore {
+	return {
+		async set(key: string, value: string): Promise<void> {
+			// PK upsert discipline: one row per key, overwrite never duplicates.
+			await exec(
+				'INSERT INTO "meta" ("key", "value") VALUES (?, ?) ' +
+					'ON CONFLICT("key") DO UPDATE SET "value" = excluded."value"',
+				[key, value],
+			);
+		},
+		async get(key: string): Promise<string | null> {
+			const rows = (await queryRows('SELECT "value" FROM "meta" WHERE "key" = ?', [key])) as {
+				value: string;
+			}[];
+			return rows.length === 0 ? null : rows[0].value;
+		},
+	};
+}
