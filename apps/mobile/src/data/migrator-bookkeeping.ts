@@ -29,7 +29,10 @@ export type MigrationPlan =
  * drizzle-kit journal order (ascending per drizzle convention — interpreted as
  * the canonical chain order given).
  */
-export function planMigrationWork(appliedIds: readonly number[], chainIds: readonly number[]): MigrationPlan {
+export function planMigrationWork(
+	appliedIds: readonly number[],
+	chainIds: readonly number[],
+): MigrationPlan {
 	const applied = new Set(appliedIds);
 	// Contiguous applied prefix of the chain (from the chain head).
 	let prefixLen = 0;
@@ -80,7 +83,10 @@ export function applyMigrationChain({
 	recordApplied: (id: number) => void;
 }): void {
 	const byId = new Map(steps.map((s) => [s.id, s] as const));
-	const plan = planMigrationWork(readApplied(), steps.map((s) => s.id));
+	const plan = planMigrationWork(
+		readApplied(),
+		steps.map((s) => s.id),
+	);
 	if (plan.kind === "fail") {
 		throw new Error(
 			`migration bookkeeping gap at chain id ${plan.at} — fail loudly into the init-failure path (§F)`,

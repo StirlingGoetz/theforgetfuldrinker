@@ -8,7 +8,9 @@
 // Regenerate (DEV procedure, recorded 2026-08-17):
 //   pnpm exec drizzle-kit generate --config apps/mobile/drizzle.config.ts
 // then mirror the emitted statements into src/data/migrations/chain.ts in
-// journal order (chain.ts header carries the rule: steps are append-only).
+// journal order (chain.ts header carries the rule: steps are append-only),
+// and finally `npx biome check --write apps/mobile` (drizzle-kit emits
+// 2-space JSON/JS; the single root Biome config owns indentation).
 //
 // drizzle-kit stays dev tooling (2026-08-05 pin: drizzle-kit@0.31.10, root
 // devDependencies); drizzle-orm@0.45.2 is the runtime driver against the app.

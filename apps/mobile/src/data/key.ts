@@ -47,9 +47,7 @@ export interface KeyLifecycleDecision {
  */
 export function canonicalKeyHexFromEntropy(entropy: Uint8Array): string {
 	if (entropy.length !== 32) {
-		throw new Error(
-			`canonical key requires exactly 32 bytes (256-bit, §C); got ${entropy.length}`,
-		);
+		throw new Error(`canonical key requires exactly 32 bytes (256-bit, §C); got ${entropy.length}`);
 	}
 	return Array.from(entropy, (b) => b.toString(16).padStart(2, "0")).join("");
 }

@@ -153,8 +153,7 @@ test("§G boundary import specifier needle: exactly one exact public-entry speci
 	// absolute/escaping specifiers all fail to match the quote-terminated literal; the
 	// count assertion == 1 keeps the exact-public-entry pin. No assertion removed or
 	// loosened; the second half (never string-produced code) is untouched.
-	const specifierSites =
-		source.match(/import\s[^;]*from\s+"@forgetfuldrinker\/domain"/g) ?? [];
+	const specifierSites = source.match(/import\s[^;]*from\s+"@forgetfuldrinker\/domain"/g) ?? [];
 	assert.equal(
 		specifierSites.length,
 		1,
