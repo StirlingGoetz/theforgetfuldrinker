@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { buildPragmaKeyStatement } from "./pragma-key.ts";
 
 /** §B: canonical hex is GENERATED in-test from byte seeds — never stored literals. */
-function seedHex(startByte) {
+function seedHex(startByte: number) {
 	return Buffer.from(Array.from({ length: 32 }, (_, i) => (startByte + i) % 256)).toString("hex");
 }
 

@@ -19,9 +19,9 @@ import { createWriteQueue } from "./writer.ts";
 test("A2-writer-seam: two concurrent writers execute strictly serially (order capture)", async () => {
 	const queue = createWriteQueue();
 	const events: string[] = [];
-	let resolveA: () => void;
-	const gateA = new Promise((resolve) => {
-		resolveA = resolve;
+	let resolveA: () => void = () => {}; // executor runs synchronously; reassigned before use
+	const gateA = new Promise<void>((resolve) => {
+		resolveA = () => resolve();
 	});
 	const jobA = queue.enqueue(async () => {
 		events.push("A:start");
@@ -51,7 +51,7 @@ test("A2-writer-seam: two concurrent writers execute strictly serially (order ca
 
 test("A2-writer-seam: the seam propagates results and rejections per-job, FIFO intact", async () => {
 	const queue = createWriteQueue();
-	const events = [];
+	const events: string[] = [];
 	const ok = queue.enqueue(async () => {
 		events.push("ok");
 		return 7;

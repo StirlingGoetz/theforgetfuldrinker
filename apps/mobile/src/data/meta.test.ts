@@ -17,16 +17,19 @@ import { test } from "node:test";
 import { createMetaStore, META_SEED_ROWS } from "./meta.ts";
 
 function recordingMetaDb() {
-	const rows = new Map();
-	const log = { writes: [], reads: [] };
+	const rows = new Map<string, string>();
+	const log: {
+		writes: { sql: string; params: readonly unknown[] }[];
+		reads: { sql: string; params: readonly unknown[] }[];
+	} = { writes: [], reads: [] };
 	return {
 		log,
 		rows,
-		exec: async (sql, params) => {
+		exec: async (sql: string, params: readonly unknown[]) => {
 			log.writes.push({ sql, params });
 			rows.set(String(params[0]), String(params[1]));
 		},
-		queryRows: async (sql, params) => {
+		queryRows: async (sql: string, params: readonly unknown[]) => {
 			log.reads.push({ sql, params });
 			const value = rows.get(String(params[0]));
 			return value === undefined ? [] : [{ value }];

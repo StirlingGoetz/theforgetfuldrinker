@@ -18,16 +18,16 @@ import { test } from "node:test";
 
 import { createConnectionStore } from "./connection.ts";
 
-function seedHex(startByte) {
+function seedHex(startByte: number) {
 	return Buffer.from(Array.from({ length: 32 }, (_, i) => (startByte + i) % 256)).toString("hex");
 }
 
-function recordingDriver(log) {
+function recordingDriver(log: string[]) {
 	return {
-		execAsync: async (sql) => {
+		execAsync: async (sql: string) => {
 			log.push(sql);
 		},
-		runAsync: async (sql) => {
+		runAsync: async (sql: string) => {
 			log.push(sql);
 			return undefined;
 		},
@@ -35,7 +35,7 @@ function recordingDriver(log) {
 }
 
 test("A2-connection: the open seam is memoized — two connection() calls open the driver exactly once", async () => {
-	const log = [];
+	const log: string[] = [];
 	let opens = 0;
 	const driver = recordingDriver(log);
 	const store = createConnectionStore({
@@ -57,13 +57,13 @@ test("A2-connection: the open seam is memoized — two connection() calls open t
 });
 
 test("A2-connection: PRAGMA key is the first statement executed after open (position 0)", async () => {
-	const log = [];
+	const log: string[] = [];
 	const driver = recordingDriver(log);
 	const store = createConnectionStore({ keyHex: seedHex(0), open: async () => driver });
 	await store.connection();
 	assert.ok(log.length > 0, "statement log non-empty (open ran)");
 	assert.match(
-		log[0],
+		log[0] as string,
 		/^PRAGMA\s+key\b/i,
 		`statement-order capture: PRAGMA key must be FIRST, got log[0]=${JSON.stringify(log[0])} (story §Store design contract: 'PRAGMA key executes immediately after open, before any other statement')`,
 	);

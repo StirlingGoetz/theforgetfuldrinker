@@ -12,7 +12,7 @@ import { test } from "node:test";
 // and the "EAS development build" requirement statement absent from both docs,
 // and the L3 script inventory row absent.
 
-function readDoc(rel) {
+function readDoc(rel: string) {
 	const text = readFileSync(join(import.meta.dirname, "../../../../", rel), "utf8");
 	const lines = text.split("\n");
 	assert.ok(lines.length > 0, `${rel}: haystack non-empty guard (line counter printed)`);

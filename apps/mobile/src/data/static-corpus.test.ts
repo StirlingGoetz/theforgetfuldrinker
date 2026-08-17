@@ -142,6 +142,7 @@ test("§G boundary import specifier needle: exactly one exact public-entry speci
 		1,
 		"init-failure-boundary.ts absent from the data layer corpus (§G failure surface; the boundary composes REAL QuietError + REAL seeded strings)",
 	);
+	assert.ok(boundaries[0], "boundary element present (count asserted above)");
 	const source = boundaries[0].text;
 	// Needle repair (DEV-in-flight, intent-preserving — loop step 5 recorded decision):
 	// the original lookahead `(?!\/|\S)` after the closing quote is un-satisfiable
@@ -189,6 +190,7 @@ test("A2-schema import whitelist: schema.ts imports ONLY drizzle-orm/sqlite-core
 	const corpus = corpusText();
 	const schemas = corpus.filter(({ file }) => basename(file) === "schema.ts");
 	assert.equal(schemas.length, 1, "schema.ts absent from the data layer corpus (A2-schema)");
+	assert.ok(schemas[0], "schema element present (count asserted above)");
 	const sites = schemas[0].text.match(/import\s[^;]*from\s+"((?:[^./@]|\.)[^"]*)"/g) ?? [];
 	const allowed = /^import\s[^;]*from\s+"drizzle-orm\/sqlite-core"$/;
 	const violations = sites.filter(
