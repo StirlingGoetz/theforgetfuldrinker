@@ -1,0 +1,424 @@
+---
+workflowType: 'testarch-test-review'
+stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03-quality-evaluation', 'step-03f-aggregate-scores', 'step-04-generate-report']
+lastStep: 'step-04-generate-report'
+lastSaved: '2026-08-17'
+storyId: '2-3'
+storyKey: '2-3-encrypted-local-store-ota-safe-schema'
+storyFile: '_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
+inputDocuments:
+  - '_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
+  - '_bmad-output/test-artifacts/test-design/test-design-story-2-3.md'
+  - '_bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md'
+  - '_bmad-output/test-artifacts/automation-expansion-story-2-3.md'
+  - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+---
+
+# Test Quality Review: Story 2.3 test corpus (loop step 6b — fresh session, distinct from 6a)
+
+**Quality Score**: 100/100 (A - Excellent) — *scope: the 19 ledger-scorable test files only; see the dual-track note*
+**Review Date**: 2026-08-17
+**Review Scope**: directory (story-scoped review set: `apps/mobile/src/data/*.{test.ts,render.test.tsx}` = 19 files)
+**Reviewer**: Murat (bmad-tea, `bmad-testarch-test-review`, headless-sequential mode — one session, dimensions evaluated in-process against the criteria registry)
+**Worktree**: `/workspace/.worktrees/agent-E2-S3` (branch `agent/E2-S3`, review started at HEAD `9abb529`)
+
+---
+
+Note: This review audits existing tests; it does not generate tests (one trivial repair, F-6b-3, was applied and is fully recorded below).
+Coverage mapping and coverage gates are out of scope here. Use `trace` for coverage decisions.
+
+## Executive Summary
+
+**Overall Assessment**: Excellent test-file craftsmanship over a harness machine with two demonstrated defects.
+
+**Recommendation**: Approve (computed) — for the 19-file test ledger.
+
+**Dual-track note (load-bearing)**: This corpus has two review surfaces. (1) The 19 `*.test.ts(x)` files are scorable by the criteria registry; their computed ledger verdict is below. (2) The bespoke harness assets — the §H sweep machine (`store-key-sweep.mjs`), its companion (`test-store-key-sweep.sh`), the L3 native-arms script, and the planted fixtures — carry no registry predicates (registry rule 4) and are adjudicated by loop-lane dispositions under the §3 no-false-green conventions, exactly as the dispatch ticket requires. **The harness half produced the review's only FIX-REQUIRED findings (F-6b-1, F-6b-2).** The ledger's 100/A therefore must not be read as "nothing to do": zero-tolerance applies to the lanes, and STATUS for this step is **findings**.
+
+**Context Basis**: pr_diff (artifact-supplied context set — the four documents named in `inputDocuments`; no git diff was supplied)
+
+**Context Waivers Applied**: 0
+
+### Key Strengths
+
+✅ Non-vacuity engineered everywhere: corpus/iteration/operation counters printed and asserted (`assert.ok(run > 0)`-class guards), empty-corpus = RED naming the emptiness — verified live on re-runs.
+✅ Determinism by construction: injected clocks/schedulers/gates only; an independent grep over the whole review set confirms **zero real timers**; the fake-clock's documented tie semantics were proven verbatim this session.
+✅ Evidence-honesty discipline: L2 headers carry the verbatim `UNIT-LEVEL (mocked native bridges)` label; planted-needle self-proofs (B/C/F/G) guard the sweep's ability to fire; needle-source + uniqueness guards re-verified directly.
+✅ L3 fail-closed contract intact: byte-identical `PRECONDITION-MISSING` wordings vs the ATDD record (diff-verified), per-arm counters, sub-preconditions named with the D1 structural rationale, burn-in greens only on all-green iterations (verified `--burn-in 2` ⇒ 6/6 red rc=1, bad args rc=2).
+
+### Key Weaknesses
+
+❌ F-6b-1 (FIX-REQUIRED): the sweep's span lexer is defeated in BOTH directions by realistic regex shapes — a keyword-position regex (`return /[)]/…`) closes a span EARLY (planted leak escapes, rc=0) and its mirror (`return /\(/…`) swallows following lines into a false "multiline span" (clean file flunks, rc=1); a >40-line single statement also evades at the cap. All three reproduced on /tmp adversarial corpora.
+❌ F-6b-2 (FIX-REQUIRED): the offender-naming 6-line join cap can un-name a fired needle (needle on span line ≥7 ⇒ fire is red but the needle string never prints — the companion's NAMED-fire grep would miss it), reproduced.
+❌ F-6b-3 (fixed in session): the writer-seam abandonment arm's bare hygiene catch masked a rejecting abandoned job green (mutant-verified); repaired with a settlement tracker and mutant-re-verified.
+
+### Summary
+
+The 19 test files are the repo's strongest corpus: red-proven at ATDD, deterministic, isolated, counter-guarded, and honestly labeled by evidence level. The step's substantive findings live one level down in the sweep machine the AC1 key-hygiene proof rests on: its regex-literal operand-boundary heuristic has a realistic, demonstrable false-NEGATIVE evasion class (the most dangerous kind for a security proof) plus a false-positive sibling and a span-cap evasion, and its evidence naming silently degrades beyond six span lines. The live corpus today carries zero exploitable shapes (multiline-span counter = 0 on the 13-file live sweep), so these are proof-soundness findings, not live leaks; per the loop's zero-tolerance they are FIX-REQUIRED with replayable counter-examples and a bounded repair sketch.
+
+---
+
+## Quality Criteria Assessment
+
+| Criterion | Status | Violations | Basis | Notes |
+|---|---|---|---|---|
+| BDD Format (Given-When-Then) | ✅ PASS | 0 | Convention: bddNaming (18 of 18 sampled — house names state behavior) | Arm-prefixed behavior names throughout ("A2-debounce: burst of 5 changes coalesces…") |
+| Test IDs | ✅ PASS (n/a) | 0 | Convention: testIds (6 of 18 sampled — emerging) | Only the 2 L2 files locate elements; both resolve via role/text/test-id (`getByTestId("quiet-error")`, `getAllByRole`) — no lookup uses neither |
+| Priority Markers (P0/P1/P2/P3) | ✅ PASS (n/a) | 0 | Convention: priorityMarkers (0 of 18 sampled) | The repo uses no such convention (0 of 18 sampled); deducting nothing |
+| Disabled or Focused Tests | ✅ PASS | 0 | Absolute | Corpus grep: no `.skip`/`.only`/`.todo`/`xit`/`xdescribe` anywhere |
+| Hard Waits (sleep, waitForTimeout) | ✅ PASS | 0 | Absolute | Corpus grep: zero real timers in tests (L3's production `sleep 8` is device-settle orchestration, not a test assertion path) |
+| Determinism (no conditionals) | ✅ PASS | 0 | Absolute + Applicability | Seeded fixed Dates only; conditional-shapes examined individually — see "Predicate readings weighed and rejected" below |
+| Isolation (cleanup, no shared state) | ✅ PASS | 0 | Absolute | Every test builds a fresh rig/driver/clock; jest mock accumulation is managed (`mockClear` where order matters); reorder-safe analysis recorded |
+| Fixture Patterns | ✅ PASS (n/a) | 0 | Applicability: no Playwright-style fixture framework in this stack | House pattern is per-test pure-function rigs; no fixture framework exists to bypass |
+| Data Factories | ✅ PASS (n/a) | 0 | Applicability: no domain payload shapes exist in this story (draft JSON pass-through, meta key/value) | Deliberate minimal literals, each named/labeled |
+| Network-First Pattern | ✅ PASS (n/a) | 0 | Applicability: zero navigation/network in the review set | Offline-always story; NFR-3 holds |
+| Explicit Assertions | ✅ PASS | 0 | Absolute | Every test asserts positive observables; `assert.rejects` callbacks return true only on the pinned fault; table loops end with `run > 0` counter assertions; one cosmetic counter-scaffold assertion noted as Recommendation R2 (no registry row) |
+| Test Length (≤1000 lines) | ✅ PASS | 0 | Absolute | Largest reviewed file: 236 lines |
+| Test Duration (≤1.5 min) | ✅ PASS | 0 | Absolute | L1 full suite 91 tests in ≈0.66 s (measured); L2 68 tests in ≈1.7 s |
+| Flakiness Patterns | ✅ PASS | 0 | Absolute + Applicability | Injected clocks/queues/gates; tie-break algorithm probed verbatim; FIFO proofs at 10/50/100-job scale |
+
+**Total Violations**: 0 Critical, 0 High, 0 Medium, 0 Low
+
+**Convention Baseline**: 18 test files sampled outside the review set
+
+### Predicate readings weighed and rejected (transparency — the registry leaves "whether the predicate fires" to the reviewer)
+
+- **M4 (Ungrouped suite, Absolute, MEDIUM)** — considered for all 12 flat `node:test` files with ≥3 tests. The row's defect is failures printing *without a subject*; `node --test` prints each failure with the file:line and the full arm-prefixed behavior name (the subject), and jest files are `describe`-grouped. The defect the row names does not instantiate here. Not fired. (A letter-only reading fires 15×MEDIUM; published here so a stricter reader can escalate.)
+- **H3 (Conditional assertion, Absolute, HIGH)** — considered for the table-driven loops (`migrations-bookkeeping.test.ts` row payloads; the `if (row.expectOrdered)` guard). Control flow never suppresses *any assertion the row makes*: every row asserts its decision `kind` unconditionally, the gap shape pins `ordered: []` unconditionally in its dedicated arm, and every loop closes with an `assert.ok(count > 0)` non-vacuity counter. The H3 harm class ("passes while behavior is broken") cannot instantiate. Not fired.
+- **C3 (Tautological assertion, Absolute, CRITICAL)** — considered for `wiring-config.test.ts:30` `assert.ok(plugins.length >= 0, …)`. The *test* cannot be unfailable: the arm's real assertions directly follow and were red-proven at ATDD. The C3 class is whole-test evidence-fabrication, which this arm is not. Not fired; the scaffold line is recorded as Recommendation R2 (remove or make informational — no registry row, no deduction).
+
+---
+
+## Quality Score Breakdown
+
+```
+Starting Score:          100
+Critical Violations:     -0 × 10 = -0
+High Violations:         -0 × 5 = -0
+Medium Violations:       -0 × 2 = -0
+Low Violations:          -0 × 1 = -0
+
+Bonus Points:
+  Excellent BDD:         +0
+  Comprehensive Fixtures: +0
+  Data Factories:        +0
+  Network-First:         +0
+  Perfect Isolation:     +5
+  All Test IDs:          +0
+                         --------
+Total Bonus:             +5
+
+Final Score:             100/100
+Grade:                   A
+```
+
+*Bonus accounting: Perfect Isolation awarded (every test independently constructible; zero shared mutable state across the 19 files). Excellent BDD not awarded: two harness-self-proof names are implementation-shaped ("suite imported the pinned seam identifier"), so the "every name" gate fails. All Test IDs not awarded: look-ups mix role/text/id by design.*
+
+---
+
+## Critical Issues (Must Fix)
+
+No critical issues detected in the 19-file test ledger. ✅
+
+**FIX-REQUIRED findings do exist in the harness lanes — see F-6b-1 and F-6b-2 below (they are registry-unscorable assets, adjudicated under the loop conventions, and they ARE the step's zero-tolerance findings).**
+
+---
+
+## 6b attack-list engagement (dispatch-ticket mandate — each cell attacked with counter-evidence attempts)
+
+### (a) Span scanner regex-literal operand-boundary heuristic + 40-line cap — ❌ DEFEATED (F-6b-1)
+
+Three adversarial corpora were authored in `/tmp/tea-6b-attack/` (ephemeral, never repo-polluting) and run against the shipped machine. All three attacks succeeded:
+
+**a1 — FALSE NEGATIVE (leak escapes), rc=0.** A real multiline `console.log(…, dbKey)` leak whose span the scanner closes EARLY, because a legitimate block-body arrow `return /[)]/.test(line);` sits inside the statement: after the keyword `return` the `operandBoundary` flag is false, so `/` is lexed as DIVISION, the regex's `)` counts as a code paren (−1), the running balance hits 0 one argument-line before the real close, and the key reference rides the very next line outside the span. Output: `channels 0/0/0; multiline spans 1; PASS`. The recorded known-limitation ("regex-literal paren content is lexed by heuristic … spans are capped so a lexer slip can never swallow a whole file") neither covers the keyword trigger nor the false-negative direction, and the cap cannot bound an early close.
+
+**a2 — FALSE POSITIVE (clean file flunks), rc=1.** The mirror shape (`return /\(/ — a net-positive paren from a mis-lexed regex) keeps a span open past its real close and swallows a following key-named declaration into `[log×key multiline-span 12-23]` on a file whose channel statement is clean — arm D's false-positive-inflation discipline breaks on realistic code. Pre-hardening (span-1) semantics did not have this failure mode; it arrived with the span upgrade.
+
+**a3 — 40-line cap evasion, rc=0.** A single channel statement spanning >40 balanced lines (`console.log(` + 45 arg lines + `dbKey,` + `);`): the cap terminates the span at line 40 and the key reference at line 42 escapes. The cap is an evasion constructor, not only a swallow guard.
+
+Severity: high as a proof-soundness gap on the §H machine (the AC1 "key never logged/exported/backed-up" proof rests on it; R-002 mitigation); **live exposure today is zero** (the 13-file live sweep shows `multiline spans 0`, channels 0/0/0 — no exploitable shape exists in the shipped corpus; verified by re-run this session).
+
+### (b) Offender-naming 6-line join cap vs NAMED-fire contract — ❌ CONFIRMED (F-6b-2)
+
+Planted probe: multiline `console.log` with `dbKey` inside the span and the needle `FIXT_PLANTED_KEY_NEEDLE_naming6_probe` on span line 9. The sweep FIRES (rc=1) but the offender evidence joins only span lines 1–6 (`…(+4 more lines in span)`); `grep -c 'FIXT_PLANTED_KEY_NEEDLE'` over the output = 0. The ATDD/6a NAMED-fire contract ("planted needles FAIL named") holds only when needles live within span line 6; the companion's `grep -qF "$needle"` arms would report a did-not-name for such a shape. Fire-severity unaffected (the sweep still reds); diagnosis/contract fidelity degraded.
+
+### (c) Writer-seam abandonment arm hygiene-catch idiom — ❌ MASKING CONFIRMED → REPAIRED IN SESSION (F-6b-3)
+
+Mutant probe (`writer-mutant.ts`: identical FIFO effects, the first job's RETURNED promise rejects post-effect): the extracted abandonment arm stayed **green, byte-identical to the control** — its event assertions are uninformative about the abandoned job's own settlement and the bare `void abandoned.catch(() => {})` swallowed exactly the rejection `node --test` would otherwise have surfaced. Repair applied (settlement tracker replacing the blind swallow + terminal `assert.equal(abandonedSettled, "resolved")`), then verified BOTH ways: green vs the real `writer.ts` (full file 6/6; full L1 91/91) and **red vs the same mutant**. Recorded as an in-flight fix per the ATDD in-flight-repair precedent.
+
+### (d) Timing-suite tie-break determinism — ✅ APPROVED (claim true; tie path unused by design)
+
+The `advance()` algorithm was replicated verbatim in `/tmp/tea-6b-attack/tie-probe.mjs`: chronological fire order, lowest-id on equal `at`, and reschedule-during-fire all CONFIRMED (`["id3@50","id1@100","id2@100"]`; `["first@100","parallel@120","rescheduled@150"]`). The suite itself never holds two live timers (the single-timer invariant is asserted after every op), so the tie path is unreachable from the SUT — the clock comment is honest infrastructure documentation, and determinism does not depend on it. No finding.
+
+### (e) L3 PRECONDITION wordings byte-identical + burn-in never-green-on-partial — ✅ APPROVED
+
+`git diff 1a441ee..2ac3f3a` shows the three `PRECONDITION-MISSING` echo lines and the devcontainer evidence line **byte-identical** between the ATDD script and the hardened script (only additive sub-precondition/burn-in lines). Exit semantics verified this session: default run `attempted=3 failed=3 rc=1` naming P2 (P1 adb currently HOLDS — only the P2 line fires, itself a live truth-check of the per-precondition gating); `--burn-in 2` ⇒ `arms-attempted=6 arms-failed=6 rc=1`; exit 0 only when `TOTAL_FAILED=0` across all iterations; bad args rc=2.
+
+---
+
+## Loop-lane dispositions (the ticket's verdict contract; evidence above)
+
+| Lane | Disposition | Evidence / rationale |
+|---|---|---|
+| §H sweep machine (`store-key-sweep.mjs`) | **FIX-REQUIRED** | F-6b-1 + F-6b-2 — demonstrated evasion classes; zero live exposure |
+| Sweep companion (`test-store-key-sweep.sh` arms A–G) | CONCERNS | Verdict tracks the machine it arms; current rc=0 green remains true for today's corpus; NAMED-fire contract is shape-dependent per F-6b-2; guards a/b + uniqueness re-verified green directly |
+| L1 pure/recording-double suites (17 files, 91 tests) | APPROVED | Re-run 91/91; zero real timers; counters asserted; F-6b-3 repaired and mutant-verified in-session |
+| L2 jest-expo/RNTL suites (2 files) | APPROVED | Re-run 68/68 across 8 suites; UNIT-LEVEL headers verbatim; options intercept class-constrained per §C; tree proven free of `ERR_` literals after presence-half guard |
+| L3 native-arms script | CONCERNS (named preconditions) | Posture confirmed: P2 APK absent ⇒ precondition-RED by design; wordings byte-identical; burn-in semantics proven; instrumentation-hook sub-preconditions name D1. Step-9 CONCERNS-with-named-precondition material, never waived |
+| Static/wiring/doc arms | APPROVED | §D exactly-one site (1 site, verified); §G exact specifier + never-string-produced (verified); doc arms counter-printed; corpus vacuity guard intact. One cosmetic scaffold → Recommendation R2 |
+| Planted fixtures + clean controls | APPROVED | All four needles fire NAMED within contract shape; clean controls + five adjacency traps hold 0/0 under the span scanner; §B fictional discipline holds (no realistic hex anywhere — grep-verified) |
+| Carried findings (F1/F2/R1/R2/L3 posture) | VERIFIED | F1 byte-identical parity re-run (worktree vs pristine rc=1 both, diff clean) — including its propagation to `test-no-secret-sweep` + `test-gates-hardness` (identical pristine-vs-worktree); F2 live-probe pair left unrun per ATDD-recorded session-window posture; R1/R2 scaffold repairs coherent in-file |
+| Contract coherence (pinned module/API table) | APPROVED | Every pinned export present with the pinned shape (key/pragma/draft-writer/bookkeeping/connection/meta/writer/schema/boundary); amendments D1–D5 + R1/R2 recorded; no silent drift. One hardening recommendation R1 (require-shaped needle) |
+
+---
+
+## Findings (loop zero-tolerance — FIX-REQUIRED becomes loop findings)
+
+### F-6b-1 — §H sweep span lexer defeated by keyword-position regex shapes (both directions) and by the 40-line span cap
+
+**Severity**: High (proof soundness of the AC1 key-hygiene sweep; live exposure today: zero — live corpus `multiline spans 0`, channels 0/0/0)
+**Disposition**: FIX-REQUIRED → loop finding; re-entry per the any-step rule (test-infrastructure defect → step 5 → 6a → 6b → 7 re-validate; the entire remediation is harness+fixtures, no production code)
+**Location**: `scripts/tests/lib/store-key-sweep.mjs:189-208` (regex heuristic), `:275` (cap iteration), header known-limitations `:34-43`
+**Row**: none (registry rule 1 — bash/.mjs harness asset; prose finding under the loop conventions, not the ledger)
+**Evidence**: three /tmp adversarial corpora, replayable verbatim (bodies below), against the shipped machine: a1 `PASS rc=0` with a real `console.log(…, dbKey)` leak inside an early-closed span; a2 `VIOLATION rc=1` on a clean file (`swallow-regex.ts:12 [log×key multiline-span 12-23]`); a3 `PASS rc=0` with the key reference at span line 42.
+
+<details><summary>Replay corpus a1 (false negative — early close)</summary>
+
+```ts
+const dbKey = "FIXT-adversarial-stand-in";
+const lines = ["x)", "y(", "z"];
+console.log(
+	"audit-start",
+	lines.every((line) => {
+		return /[)]/.test(line);
+	}),
+	dbKey,
+);
+```
+</details>
+
+<details><summary>Replay corpus a2 (false positive — swallow)</summary>
+
+```ts
+const counts = [1, 2];
+console.log(
+	"rounds",
+	counts.map((c) => {
+		if (c > 0) {
+			return c;
+		}
+		return /\(/.test(labelOf("(")) ? 1 : 0;
+	}),
+);
+const dbKey = "FIXT-adversarial-clean-stand-in";
+void dbKey;
+```
+</details>
+
+<details><summary>Replay corpus a3 (cap evasion)</summary>
+
+```ts
+const dbKey = "FIXT-adversarial-stand-in";
+console.log(
+	"telemetry-dump",
+	"arg-01", /* … through … */ "arg-44",
+	dbKey,
+);
+```
+</details>
+
+**Bounded repair sketch** (for the remediation spawn; not applied here — beyond review triviality): (i) extend the lexer's operand-boundary classification so a `/` following a keyword that admits a regex operand (`return`, `typeof`, `case`, `throw`, `else`, `do`, `in`, `of`, `yield`, `await`, `void`, `delete`, `instanceof`, `new`) is lexed as a regex opener — closes both a1 and a2 at the root; (ii) make a cap-hit with an UNCLOSED paren balance a RED outcome naming the unclosed span (fail-closed) rather than silent truncation — closes a3 in the safe direction; (iii) home two durable adversarial fixtures (the a1-class leak and the a2-class clean shape) under `scripts/tests/fixtures/sweep-key-planted/` as companion arms H (fires NAMED) and I-clean (stays 0/0), extending the needle-count guard 4 → 5 and the guard-a file list accordingly; (iv) update the machine header's known-limitations text so the remaining heuristic bounds are stated completely (alias handoff, assembled material, bracket-notation channels already recorded; residual regex-pathology after (i) honestly re-stated).
+
+### F-6b-2 — Sweep offender-naming: 6-line join cap can un-name a fired needle
+
+**Severity**: Medium (NAMED-fire contract fidelity; the fire itself still reds)
+**Disposition**: FIX-REQUIRED → loop finding (same remediation lane as F-6b-1)
+**Location**: `scripts/tests/lib/store-key-sweep.mjs:288-292` (`spanLines.slice(0, 6).join(" ⇐ ")`)
+**Row**: none (harness prose finding)
+**Evidence**: /tmp probe — needle on span line 9: fire rc=1, `grep -c 'FIXT_PLANTED_KEY_NEEDLE'` over output = 0.
+**Repair sketch**: include in the evidence the span line(s) that actually carry the key-shaped/hex hit (compute the matching line index when `keyShape` is computed), or append the final span line when the span is truncated — then extend companion arms F/G with a beyond-line-6 needle shape to pin the contract.
+
+### F-6b-3 — Writer-seam abandonment arm: hygiene catch masked an un-awaited rejection (FIXED IN SESSION)
+
+**Severity**: Low (bounded blind spot; event/FIFO assertions remained sound; sibling arms pin awaited rejection identity)
+**Disposition**: FIXED during review + recorded (trivial+safe class per dispatch rules); mutant-verified both directions
+**Location**: `apps/mobile/src/data/writer-seam-hardening.test.ts` (abandonment arm)
+**Evidence**: mutant (`writer-mutant.ts`: identical FIFO effects; first job's returned promise rejects post-effect) — arm green byte-identical to control BEFORE repair; red AFTER repair; real-writer suite green BEFORE and AFTER (file 6/6; L1 91/91; biome green; typecheck 0 errors; `pnpm lint` 7/7).
+**Change**: bare `void abandoned.catch(() => {})` replaced by a settlement tracker (`abandoned.then(…resolved…, …rejected…)`) plus terminal assertion `abandonedSettled === "resolved"`; the abandonment shape (never awaiting the job) is untouched.
+
+### Recommendations (no severity — registry rule 1; not loop findings)
+
+- **R1** — Static-corpus §A arm's native-import needle matches ESM `from "expo-…"` shapes only; the recorded D2 deferred `require("expo-sqlite")`-style call-time channels are invisible to it by design. Recommend extending the needle to `require\(\s*"expo-(sqlite|secure-store|crypto)"\s*\)` for drift-defense. (`static-corpus.test.ts:99`)
+- **R2** — `wiring-config.test.ts:30` `assert.ok(plugins.length >= 0, …)` is a tautological counter-scaffold (cannot fail; its count renders only in the failure message). Replace with a plain `console.log` counter or drop it; the arm's real assertions are unaffected.
+- **R3** — `connection.ts:174` production `new Date()` inside the injected-write closure is the intended composition-root clock (§E permits the container to own the wall clock; tests inject it). No action; logged for completeness after the timer grep.
+
+---
+
+## Recommendations (Should Fix)
+
+Addressed by F-6b-1/F-6b-2/R1/R2 above. No P1/P2/P3 ledger violations exist in the 19 test files.
+
+---
+
+## Best Practices Found
+
+### 1. Vacuity-visible counter discipline as a first-class contract
+
+**Location**: `migrations-bookkeeping.test.ts:64-79`, `key-lifecycle.test.ts:106-108`, `pragma-key.test.ts:56-64` (and 6a suites)
+**Pattern**: every table/loop closes with `assert.ok(count > 0, … cases run)`; the machine prints per-channel counters on every sweep
+**Why This Is Good**: the loop's non-vacuous-assertion requirement is enforced mechanically, not by reviewer hope — an empty corpus/table is RED naming the emptiness.
+
+### 2. Planted-needle self-proofs with needle-source guards
+
+**Location**: `scripts/tests/test-store-key-sweep.sh:46-81`, fixtures under `scripts/tests/fixtures/sweep-key-planted/`
+**Pattern**: the harness proves it can fire (needles fail NAMED), proves it doesn't self-match (guard b), proves uniqueness (exactly-one fixture file), and proves its clean-control discipline (adjacency traps)
+**Why This Is Good**: a security sweep that cannot demonstrate firing is an ornament; the inverse guards prevent the proof from rotting silently.
+
+### 3. Adversarial boundary timing with a fully deterministic clock
+
+**Location**: `debounce-timing.test.ts:23-62` (+ the 10 matrix tests)
+**Pattern**: absolute-time injected clock, chronological advance, sub-window/edge-tie/flush/revert matrix — zero real timers
+**Why This Is Good**: edge-exactness (499 vs 500) is proven without a millisecond of wall time; the flake-ban is structural.
+
+---
+
+## Test File Analysis
+
+### File Metadata
+
+- **Files**: 19 (17 `node:test` L1 + 2 jest-expo/RNTL L2), 61–236 lines each (max: `debounce-timing.test.ts`)
+- **Test Framework**: Node built-in runner (TS type-stripping, `node:assert/strict`) + jest-expo 57/RNTL (`@jest/globals`, no snapshot serializers)
+- **Language**: TypeScript (type-stripped)
+
+### Test Structure
+
+- **L1**: 91 tests across 17 files (flat, arm-prefixed names — house canon); zero `describe` blocks (see M4 predicate note)
+- **L2**: 10 tests across 2 files, `describe`-grouped; harness self-proof suites included
+- **Counters**: corpus scans (13/1 files), loop counts (4–120), span counts, settlement order arrays — all printed
+- **Fixtures/config**: per-test pure rigs; planted sweep fixtures externalized under the allowance zone
+
+### Assertions Analysis
+
+- **Density**: ≥1 behavioral assertion per test, most 2–6; `assert.rejects` callbacks pinned by identity (`err === sentinel`)
+- **Types**: deep-equal order arrays/FIFO proofs, exact-match pins (codes, specifiers, ISO-8601 regex, 64-hex canonical form), counter guards, byte-equal round-trips
+
+---
+
+## Context and Integration
+
+### What the Context Said
+
+The story's Test-design inputs mandated: ATDD red-before-DEV (✔ recorded), non-vacuity everywhere (✔ verified), needle/vacuity triple guards on grep proofs (✔ re-verified live), L2 UNIT-LEVEL labeling (✔ verbatim headers), L3 precondition-RED-never-skip (✔ posture confirmed), §B fictional fixtures (✔ grep-verified no realistic material), §C class-constrained accessibility (✔ intercept asserts class-suffix + SDK-default negative), §D single site (✔), §G exact specifier (✔). The 6a expansion artifact named the four attack cells this review engaged; three survives-as-designed ((d), (e) and the guard lattice), and (a)/(b) produced the step's findings. Context raised findings (the sweep cells) and waived nothing.
+
+### Related Artifacts
+
+- **Story File**: [2-3-encrypted-local-store-ota-safe-schema.md](../../implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md)
+- **Test Design**: [test-design-story-2-3.md](../test-design/test-design-story-2-3.md) — Risk ≥6 trio R-001/R-002/R-003 mitigations verified live (taxonomy honored; sweep + options pin live; bookkeeping + L3 posture live)
+- **ATDD evidence**: [atdd-checklist-2-3-…](../atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md)
+- **6a expansion + attack list**: [automation-expansion-story-2-3.md](../automation-expansion-story-2-3.md)
+
+---
+
+## Knowledge Base References
+
+This review consulted: `test-quality.md` (Definition of Done), `test-levels-framework.md` (L1-preference honored: 17 L1 vs 2 L2 vs 1 L3 script), `data-factories.md` (applicability), `selective-testing.md` (de-dup: 6a suites complement ATDD suites, no overlap), `test-healing-patterns.md`, `timing-debugging.md` (injected clocks), `mobile-test-strategy.md` (L3 device-economics concordance). `selector-resilience.md` + Playwright fragments skipped per stack rules (mobile review; no Playwright surface).
+
+See [tea-index.csv](../../../agents/bmad-tea/resources/tea-index.csv) for the complete base.
+
+---
+
+## Next Steps
+
+### Immediate Actions (Before Merge)
+
+1. **F-6b-1 remediation** — sweep lexer keyword-boundary closing + cap fail-closed + durable adversarial fixtures (arms H/I-clean) + limitation-text update; then re-run 6a evidence pack — Priority: P0-loop (any-step remediation rule), Owner: remediation spawn (bmad-dev per the re-entry map, harness-only), Effort: ~1–2 h
+2. **F-6b-2 remediation** — name the key-carrying span line in offender evidence; extend F/G with a beyond-6 needle — Priority: P0-loop (same bounce), Owner: same, Effort: <0.5 h
+
+### Follow-up Actions (Future PRs)
+
+1. **R1** — §A-arm require-shaped needle extension — Priority: P3, Target: next harness-hardening pass
+2. **R2** — wiring-config tautology scaffold cleanup — Priority: P3, Target: next story touching `wiring-config.test.ts`
+
+### Re-Review Needed?
+
+⚠️ Re-review after the F-6b-1/F-6b-2 harness remediation (the bounce re-runs 6a/6b per the any-step rule). The 19-file ledger needs no re-review on its own account.
+
+---
+
+## Decision
+
+**Recommendation**: Approve with loop findings (skill-computed: Approve at 100/A on the test-file ledger; loop verdict: FINDINGS — FIX-REQUIRED on the sweep machine lanes)
+
+**Rationale**: The 19 test files are demonstrably the repo's best corpus — re-run counts reproduced exactly (91/91, 68/68), red-phase provenance intact, determinism structural, honesty labels honored. The zero-tolerance gate is tripped one level down: the AC1 sweep machine has two demonstrated defect classes on realistic TypeScript shapes (early-close false-negative evasion; swallow false-positive; cap truncation), plus a naming-fidelity cap that can silence a fired needle. Live exposure today is zero and the repair is bounded and harness-only, but the loop's any-step rule governs: these become remediation findings, and the step closes STATUS=findings, not clean. F-6b-3 was repaired in-session and stands recorded with two-way mutant evidence.
+
+---
+
+## Appendix
+
+### Violation Summary by Location
+
+Ledger: none across the 19 files. Loop findings: F-6b-1 (`store-key-sweep.mjs:189-208,275`), F-6b-2 (`store-key-sweep.mjs:288-292`), F-6b-3 FIXED (`writer-seam-hardening.test.ts` abandonment arm), R1/R2/R3 as listed.
+
+### Independent re-run evidence (this session)
+
+| Surface | Command | Result |
+|---|---|---|
+| L1 | `cd apps/mobile && node --test` | 91/91 (duration ≈0.66 s), 0 skipped |
+| L2 | `pnpm --filter mobile test:render` | 8 suites, 68/68 |
+| sweep companion | `bash scripts/tests/test-store-key-sweep.sh` | rc=0 — arm A 13 files 0/0/0; arm D 1 file 0/0/0; B/C/F/G fire NAMED |
+| sweeper direct | `node scripts/tests/lib/store-key-sweep.mjs --require-dir … src/data … app` | rc=0; channels 0/0/0; multiline spans 0 |
+| L3 | `scripts/e2e/run-store-native-arms.sh` (+ `--burn-in 2`, bad-args) | rc=1 attempted=3 failed=3 named P2; burn-in 6/6 red rc=1; usage rc=2 |
+| gates | all 11 `scripts/gates/check-*.sh` individually | 10 PASS; `check-no-secrets` rc=1 = F1 environmental, byte-identical vs pristine |
+| harnesses | 35 of 37 `scripts/tests/test-*.sh` (F2 pair unrun per posture) | 33 PASS; `test-no-secret-sweep` + `test-gates-hardness` rc=1, both F1-derived, byte-identical vs pristine |
+| lint/typecheck | `pnpm lint`, `pnpm typecheck` | 7/7 and 6/6 (post-repair) |
+| biome | `npx biome check` on the repaired file | green |
+
+---
+
+## Review Metadata
+
+**Generated By**: BMad TEA Agent (Test Architect — Murat, loop §3 step 6b, fresh session)
+**Workflow**: testarch-test-review v4.0
+**Review ID**: test-review-story-2-3-20260817
+**Timestamp**: 2026-08-17 (UTC)
+**Version**: 1.0
+
+---
+
+## Reviewed Files
+
+- apps/mobile/src/data/connection-open.test.ts
+- apps/mobile/src/data/debounce-timing.test.ts
+- apps/mobile/src/data/debounce.test.ts
+- apps/mobile/src/data/draft-singleton.test.ts
+- apps/mobile/src/data/init-failure-boundary.render.test.tsx
+- apps/mobile/src/data/key-lifecycle.test.ts
+- apps/mobile/src/data/meta-errors.test.ts
+- apps/mobile/src/data/meta.test.ts
+- apps/mobile/src/data/migrations-bookkeeping.test.ts
+- apps/mobile/src/data/migrations-rollback.test.ts
+- apps/mobile/src/data/pragma-key.test.ts
+- apps/mobile/src/data/schema.test.ts
+- apps/mobile/src/data/secure-store-options.render.test.tsx
+- apps/mobile/src/data/static-corpus.test.ts
+- apps/mobile/src/data/wiring-config.test.ts
+- apps/mobile/src/data/wiring-docs.test.ts
+- apps/mobile/src/data/wiring-pins-edge.test.ts
+- apps/mobile/src/data/writer-seam-hardening.test.ts
+- apps/mobile/src/data/writer-seam.test.ts
+
+## Review Context
+
+- _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+- _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+- _bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md
+- _bmad-output/test-artifacts/automation-expansion-story-2-3.md
+- apps/mobile/src/data/{key,pragma-key,draft-writer,migrator-bookkeeping,connection,meta,writer,schema,init-failure-boundary}.ts (SUT, read for contract coherence — never scored)
+- apps/mobile/src/data/migrations/chain.ts (SUT mirror)
+
+## Excluded From Review Set
+
+- scripts/tests/lib/store-key-sweep.mjs — format not scorable by the ledger (adversarially reviewed under the loop conventions; findings F-6b-1/F-6b-2 live there)
+- scripts/tests/test-store-key-sweep.sh — format not scorable by the ledger (lane verdict: CONCERNS)
+- scripts/e2e/run-store-native-arms.sh — format not scorable by the ledger (lane verdict: CONCERNS, named preconditions)
+- scripts/tests/fixtures/sweep-key-planted/** (5 fixture files) — format not scorable by the ledger (lane verdict: APPROVED; §B fictional discipline grep-verified)
