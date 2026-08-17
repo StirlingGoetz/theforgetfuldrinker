@@ -88,7 +88,7 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 	);
 });
 
-test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened over literal-form variants F-7re-1): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
+test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened over literal-form variants F-7re-1; trailing-argument run tolerated F-7re2-1): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
 	const corpus = corpusText();
 	// F-7-2 extension (step 8): the pre-fix arm scanned ONLY static `from "…"`
 	// forms while the story's real runtime channels are call-time require()
@@ -111,24 +111,55 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 	// raw-text scan = loud RED BY DESIGN — the corpus convention is that
 	// comments never restate the literal call forms, and no comment-aware
 	// lexer is in play (one would silently re-open the bait class). Recorded
-	// closure classes, never silently: single-quoted specifiers are
-	// environment-closed (biome quoteStyle:"double" enforced by `biome check .`
-	// in the lint task — the formatter gate fires before any scan; R2
-	// semicolons-always precedent); alias/indirection + ASSEMBLED specifiers
+	// closure classes, never silently, each live-proved with captured tool
+	// output: single-quoted specifiers are environment-closed (biome
+	// quoteStyle:"double" enforced by `biome check .` in the lint task — the
+	// formatter gate fires before any scan; R2 semicolons-always precedent;
+	// re-proved bounce #5: rc=1 double-quote rewrite diff); extra-argument
+	// require calls — require("expo-sqlite", undefined) — are
+	// environment-closed by tsc TS2554 "Expected 1 arguments, but got 2"
+	// (ambient global require is 1-arity; single-arg control rc=0) AND
+	// needle-RED via the trailing-argument run below; trailing-comma call
+	// holes — require(… ,) / import(… ,) — are environment-closed by the
+	// biome formatter (rc=1 comma-removal rewrite, both channels) AND
+	// needle-RED via the same run; alias/indirection + ASSEMBLED specifiers
 	// (require(s), require.call, template `${...}` substitution, string
 	// concatenation/escapes) are the documented deliberate-adversary class
 	// carried from BH-2 — the needles pin the honest-contributor surface.
+	// F-7re2-1 extension (step 8 bounce #5): the bounce-#4 CALL_CLOSE
+	// consumed fill + ONE `)`, so a real trailing ARGUMENT after the literal
+	// specifier silently evaded — import("expo-sqlite", {}) and
+	// import("expo-sqlite", { with: { type: "json" } }) greened the needle
+	// (counter stuck at 4) with biome rc=0 AND tsc rc=0 and no recorded
+	// class (reproduced RED-first on the pre-edit needles; the finding's
+	// expo-sqlite/next subpath spelling is additionally tsc-TS2307-closed in
+	// this toolchain — subpath types unresolvable independent of the call
+	// form, single-arg control proven). CALL_CLOSE now tolerates ONE
+	// optional comma-led trailing-argument run on both call channels: the
+	// dynamic-import second-argument / import-attributes family is
+	// needle-enforced RED naming channel + specifier (transient bite
+	// proofs), and the non-comma operator tail family (concatenation
+	// require("x" + s), arithmetic/logical tails) still never matches —
+	// deliberate-adversary class, proven deliberately GREEN.
 	const NATIVE = "(expo-sqlite(?:\\/[\\w/.-]*)?|expo-secure-store|expo-crypto)";
 	// Fill tolerated between the channel anchor and the specifier: whitespace
 	// (newlines included), block comments, line comments; the call channels
 	// additionally tolerate extra parens around the specifier. `CALL_CLOSE`
-	// consumes the trailing fill run plus the call's own closing paren (an
-	// assembled tail like `+ "…"` never matches = recorded class above).
+	// consumes the trailing fill run, ONE optional comma-led trailing-argument
+	// run (lazy — nearest `)` wins; an arg string embedding `)` may close the
+	// text scan early but the site is still counted — capture groups sit
+	// upstream), then the call's own closing paren. Non-comma operator tails
+	// (`+ "…"`, arithmetic/logical) never match = recorded class above.
 	// Capture contract per needle: group 1 = double-quoted form's module,
 	// group 2 = template-literal form's module (exactly one is defined).
 	const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*)*`;
 	const CALL_GAP = String.raw`(?:[\s(]|/\*[\s\S]*?\*/|//[^\n]*)*`;
-	const CALL_CLOSE = String.raw`(?:[\s)]|/\*[\s\S]*?\*/|//[^\n]*)*\)`;
+	const CALL_FILL = String.raw`[\s)]|/\*[\s\S]*?\*/|//[^\n]*`;
+	// F-7re2-1: ONE optional comma-led trailing-argument run after the literal
+	// specifier — the dynamic-import second-argument / import-attributes idiom
+	// (also covers trailing-comma holes and the require extra-arg form).
+	const TAIL_ARG = String.raw`(?:,[\s\S]*?)?`;
+	const CALL_CLOSE = String.raw`(?:${CALL_FILL})*${TAIL_ARG}(?:${CALL_FILL})*\)`;
 	const DQ_SPEC = `"${NATIVE}"`;
 	const TPL_SPEC = String.raw`\`${NATIVE}(?:[^\`\\]|\\.)*\``;
 	const channels = {
@@ -203,9 +234,10 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 	assert.deepEqual(
 		violations,
 		[],
-		"§A invariant (F-7re-1 extended): every expo native-module resolution site — static import, call-time require, dynamic import — in double-quoted or template-literal call form, " +
-			"tolerant of interior comments/parens/multiline fill, is confined to the pinned ledger; comment-bait stays loud-RED by design; " +
-			"single-quote specifiers are biome-quoteStyle-closed; alias/assembled specifiers are the recorded deliberate-adversary class; " +
+		"§A invariant (F-7re2-1 extended): every expo native-module resolution site — static import, call-time require, dynamic import — in double-quoted or template-literal form, " +
+			"tolerant of interior comments/parens/multiline fill and ONE optional trailing-argument run (second argument / import attributes) after the literal, is confined to the pinned ledger; " +
+			"comment-bait stays loud-RED by design; named environment closures (live-proved, captured): single-quote → biome quoteStyle rc=1 rewrite; require extra-arg → tsc TS2554 (ambient require is 1-arity) AND needle-RED; trailing-comma → biome rewrite rc=1 AND needle-RED; " +
+			"alias/assembled/non-literal specifiers and non-comma operator tails (concatenation etc.) are the recorded deliberate-adversary class; " +
 			`violations: ${violations.join("; ")}`,
 	);
 	assert.ok(
