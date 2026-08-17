@@ -58,6 +58,36 @@
 //       only non-hit lines (F-6b-2: a fired needle beyond span line 6 could
 //       previously print nothing matchable). Companion arm K binds it.
 //
+// Step-6b revalidation remediation (bounce #2, finding F-6b-r1 — mechanism
+// and replay corpora in the 6b-revalidation record of
+// _bmad-output/test-artifacts/test-review-story-2-3.md; durable bindings
+// homed under scripts/tests/fixtures/sweep-key-planted/
+// postfix-division-corpus/ and postfix-division-clean-corpus/):
+//   (1) Postfix `++`/`--` must NOT set the operand boundary: maximal-munch
+//       merges the pair (ECMAScript grammar); a postfix update COMPLETES an
+//       operand, so a `/` directly after it is DIVISION, never a regex
+//       opener. Pre-repair the second `+`/`-` re-set the boundary, so
+//       `count++/maker(` lexed the `/` as a regex opener and the regex
+//       skip's end-of-line bail silently swallowed the divisor call's `(` —
+//       the span closed EARLY and a real key reference + planted needle
+//       escaped rc=0 with `unclosed spans: 0` reported (the fail-closed
+//       bound governs OPEN spans only; an early-CLOSED span looked
+//       well-formed to every guard — companion arms H2/I2-clean bind the fix).
+//   (2) Regex-opener end-of-line bails are reclassified as division: a JS
+//       regex literal can never span lines, so a bail PROVES the `/` was
+//       mis-classified. The line tail is then lexed normally (parens
+//       counted) — closing the whole early-close-via-bail topology at the
+//       root — and a printed counter keeps every rescue observable.
+//   (3) A lexed-division `/` now opens an operand position (an operand — or
+//       a regex literal — must follow a division), closing the boundary-
+//       token audit's sibling class (`count / /[)]/.source.length`:
+//       division by a regex literal's member read, whose paren content was
+//       previously counted as code parens — the mirror mis-lex of the same
+//       family).
+//   The full boundary-token audit table (`+-*%^~<>=&|!?,;:{([/` + keyword
+//   set, division-after-token validity per token) is recorded in the review
+//   artifact's bounce-#2 appendix; arms H2/I2-clean are its durable tests.
+//
 // Known-limitation classes (recorded, grep-class bounds — never silent):
 //   - alias handoff (`const k = dbKey; console.log(k)`) needs symbol tracking;
 //   - assembled material (`"ab.." + "cd.."` building a 64-hex) needs entropy
@@ -65,12 +95,30 @@
 //   - bracket-notation channel spelling (console["log"]) bypasses the token
 //     regex (same class as pre-hardening);
 //   - regex/division classification is a lexical heuristic (operand-boundary
-//     token walk + expression-admitting keyword set; keywords are matched
-//     within one line — a cross-line keyword-to-regex continuation is not
-//     valid JS under ASI, so single-line classification suffices). A `/`
-//     not after an operand boundary or a listed keyword is DIVISION; a
-//     shape that still mis-lexes can no longer evade silently: it REDs
-//     fail-closed as [span-unclosed] instead of truncating or swallowing.
+//     token walk + maximal-munch update operators + expression-admitting
+//     keyword set; keywords are matched within one line — a cross-line
+//     keyword-to-regex continuation is not valid JS under ASI, so single-
+//     line classification suffices). A `/` not after an operand boundary or
+//     a listed keyword is DIVISION. What fail-closed does and does not bound:
+//     [span-unclosed] governs OPEN-span truncation only (cap/EOF — unproven
+//     evidence REDs naming the span; an early-CLOSED span cannot be seen by
+//     that bound). The demonstrated early-close topology is instead closed
+//     at the root above — postfix merge (1), bail reclassification (2),
+//     division-operand position (3) — so no silent mis-lex can ride a regex
+//     bail into an early span close anymore.
+//   - surviving mis-lex residue (audited at bounce #2; needs BOTH conditions
+//     at once): a division `/` directly after an operand the walk still
+//     treats as a boundary — (i) an object-literal `}` close in expression
+//     position (statement-start regex after a block close keeps heuristic
+//     priority; both are valid JS), (ii) a member property spelled as a
+//     reserved keyword (`a.in / x`), (iii) a TS instantiation expression
+//     (`f<T> / x`, .ts files only — .tsx cannot parse the shape) — AND a
+//     second unescaped `/` later on the SAME line such that the span
+//     BETWEEN the two slashes carries a paren imbalance (e.g.
+//     `{}/f(a/b)`); absent that second slash, the end-of-line bail
+//     reclassification corrects the balance (each rescue observable in the
+//     printed counter; live corpus: 0). No combined shape exists in the
+//     swept corpus today.
 // Usage: node scripts/tests/lib/store-key-sweep.mjs [--require-dir <path>] <root>...
 // Exit 1 on any violation or emptiness; per-offender lines name file + channel.
 
@@ -263,10 +311,33 @@ function parenDeltas(lines) {
 					} else if (rc === "/" && !inClass) break;
 					else k += 1;
 				}
-				j = k < line.length ? k + 1 : line.length; // consume closing slash or bail to EOL
-				operandBoundary = false;
-				word = "";
-				continue;
+				if (k < line.length) {
+					// Closing unescaped slash found in-line: a real regex
+					// literal — consume it through the closing slash.
+					j = k + 1;
+					operandBoundary = false;
+					word = "";
+					continue;
+				}
+				// F-6b-r1 remediation (bounce #2): NO closing slash before the
+				// end of the line. A JavaScript regex literal can never span
+				// lines, so this `/` did NOT open a valid regex — the
+				// operand-boundary walk mis-classified a DIVISION (the
+				// demonstrated F-6b-r1 trigger family, postfix ++/--, is
+				// root-fixed below; the audited surviving residue classes are
+				// recorded in the header). Pre-repair the bail swallowed the
+				// rest of the line silently — including any unbalanced `(` of
+				// the divisor call — so a span's computed balance
+				// under-counted and the span closed EARLY with every guard
+				// counter vacuously consistent (the F-6b-r1 silent-escape
+				// topology: rc=0 with `unclosed spans: 0`). Reclassify: treat
+				// the `/` as the division operator it is and fall through to
+				// the normal per-char operator walk below, so the rest of the
+				// line lexes (and counts its parens) normally. The balance is
+				// corrected at the root — no silent mis-lex can ride a regex
+				// bail into an early span close anymore — and the counter
+				// keeps every rescue observable (live corpus expectation: 0).
+				regexEolBails += 1;
 			}
 			if (ch === "(") {
 				deltas[i] += 1;
@@ -301,6 +372,28 @@ function parenDeltas(lines) {
 					continue;
 				}
 			}
+			// F-6b-r1 remediation (bounce #2): maximal-munch — `++`/`--` lex as
+			// ONE update token (ECMAScript grammar), and the pair's
+			// operand-boundary semantics differ per direction:
+			//   POSTFIX (an operand just ended — operandBoundary false): the
+			//     update COMPLETES a value; a `/` directly after it is
+			//     DIVISION in valid JS (a regex literal cannot be an operand
+			//     there) — the boundary must stay false so the divisor's
+			//     parens are counted. Pre-repair each `+`/`-` re-set the
+			//     boundary independently, so `count++/maker(` lexed the `/` as
+			//     a regex opener and the regex skip's EOL bail swallowed the
+			//     divisor's `(` — the demonstrated F-6b-r1 early-close evasion.
+			//   PREFIX (operandBoundary true): the update precedes its operand
+			//     — the operand must be an identifier, so a `/` directly after
+			//     a prefix pair is invalid JS anyway; keeping the boundary true
+			//     preserves the regex-favoring reflex harmlessly.
+			// Chars separated by whitespace (`a + +/re/`, unary NOT merged)
+			// do not enter this branch — distinct tokens per maximal munch.
+			if ((ch === "+" || ch === "-") && nx === ch) {
+				word = "";
+				j += 2;
+				continue; // operandBoundary unchanged: postfix false / prefix true
+			}
 			if (!/\s/.test(ch)) {
 				if (/[A-Za-z0-9_$]/.test(ch)) {
 					// Complete-identifier run: after identifiers/literals a '/' is
@@ -308,9 +401,15 @@ function parenDeltas(lines) {
 					word += ch;
 					operandBoundary = false;
 				} else {
-					// After operators it opens a regex.
+					// After operators it opens a regex. Division counts too
+					// (F-6b-r1 audit sibling class): an operand — or a regex
+					// literal — must follow a division operator, so `count /
+					// /[)]/.source` lexes the second `/` as the regex opener
+					// it is instead of double-counting the regex's paren
+					// content as code. `++`/`--` are handled above this
+					// branch (maximal munch) and never enter here as a pair.
 					word = "";
-					operandBoundary = "=(:,[!&|?;{}+-*%^~<>".includes(ch) || ch === ",";
+					operandBoundary = "=(:,[!&|?;{}+-*%^~<>/".includes(ch) || ch === ",";
 				}
 			}
 			j += 1;
@@ -324,6 +423,11 @@ let channelCoSites = 0;
 let hex64Sites = 0;
 let multilineSpans = 0;
 let unclosedSpans = 0;
+// F-6b-r1 remediation (bounce #2): regex-opener skips that reach end-of-line
+// without a closing slash are reclassified as division (see the lexer). The
+// counter keeps each rescue observable — the live corpus expectation is 0,
+// and a nonzero value on the live sweep is a drift signal worth human review.
+let regexEolBails = 0;
 const offenders = [];
 // Planted-marker class for evidence naming (F-6b-2): planted needles are
 // deliberately INVISIBLE to KEY_RE (a full needle reads as one word), so the
@@ -444,6 +548,7 @@ console.log(
 );
 console.log(`[store-key-sweep] multiline channel statements inspected: ${multilineSpans}`);
 console.log(`[store-key-sweep] unclosed channel spans fail-closed: ${unclosedSpans}`);
+console.log(`[store-key-sweep] regex-opener EOL bails reclassified as division: ${regexEolBails}`);
 if (offenders.length > 0) {
 	for (const o of offenders) failures.push(o);
 }
