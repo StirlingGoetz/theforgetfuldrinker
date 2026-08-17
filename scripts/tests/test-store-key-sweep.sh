@@ -26,6 +26,20 @@
 #     the multiline planted needle.
 #   G planted multiline-needle proof (export/backup × key across a multi-line
 #     call) — same on channel (3).
+#   H planted ADVERSARIAL regex-boundary needle (step-6b remediation, F-6b-1
+#     a1 class): a keyword-position regex literal (`return /[)]/…`) inside a
+#     multiline log call previously closed the span EARLY and let the key +
+#     needle escape rc=0 — the repaired sweep MUST fire NAMING the needle.
+#   I-clean adversarial clean control (F-6b-1 a2 class mirror): the net-
+#     opening `return /\(/…` shape previously swallowed a following key line
+#     into a FALSE multiline span — the repaired sweep keeps this corpus 0/0.
+#   J cap fail-closed pin (F-6b-1 a3 class): a channel statement still open at
+#     MAX_SPAN_LINES MUST exit 1 naming the unclosed span ([span-unclosed
+#     fail-closed …]) — never silently truncate (the old cap was an evasion
+#     constructor, not a guard).
+#   K planted beyond-6 needle (F-6b-2): a needle fired on a span line BEYOND
+#     the legacy 6-line evidence window MUST still print NAMED — needle-hit
+#     lines are first-class evidence, elision covers non-hit lines only.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
@@ -39,21 +53,25 @@ node_check() { command -v node >/dev/null 2>&1 || FAILURES+=("node runtime missi
 node_check
 
 # --- Guard a: haystack (planted fixtures) present + non-empty --------------
-for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts" "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts"; do
+for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts" "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" "$FIX/adversarial-log-corpus/src/data/dirty-logger-adversarial.ts" "$FIX/adversarial-clean-corpus/src/data/regex-operand-clean.ts" "$FIX/cap-evasion-corpus/src/data/cap-evasion.ts" "$FIX/beyond6-corpus/src/data/deep-needle.ts"; do
 	[ -s "$f" ] || FAILURES+=("guard a: planted fixture missing/empty: $f")
 done
 
 # --- Needle discovery (never hardcoded here — guard b: needles absent from harness source) --
 mapfile -t NEEDLES < <(grep -rhoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX" | sort -u)
-[ "${#NEEDLES[@]}" -eq 4 ] || FAILURES+=("planted fixture tree must carry EXACTLY 4 distinct needles (log, exp, mlog, mexp after step-6a expansion), found ${#NEEDLES[@]}")
+[ "${#NEEDLES[@]}" -eq 6 ] || FAILURES+=("planted fixture tree must carry EXACTLY 6 distinct needles (log, exp, mlog, mexp after step-6a expansion; adv, deep after step-6b remediation arms H/K), found ${#NEEDLES[@]}")
 LOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/live-corpus/src/data/dirty-logger.ts" | head -1)"
 EXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/export-corpus/src/data/dirty-export.ts" | head -1)"
 MLOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" | head -1)"
 MEXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" | head -1)"
+ADV_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/adversarial-log-corpus/src/data/dirty-logger-adversarial.ts" | head -1)"
+DEEP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/beyond6-corpus/src/data/deep-needle.ts" | head -1)"
 [ -n "${LOG_NEEDLE:-}" ] || FAILURES+=("log-channel needle missing from planted fixture")
 [ -n "${EXP_NEEDLE:-}" ] || FAILURES+=("export-channel needle missing from planted fixture")
 [ -n "${MLOG_NEEDLE:-}" ] || FAILURES+=("multiline log-channel needle missing from planted fixture")
 [ -n "${MEXP_NEEDLE:-}" ] || FAILURES+=("multiline export-channel needle missing from planted fixture")
+[ -n "${ADV_NEEDLE:-}" ] || FAILURES+=("adversarial log-channel needle missing from planted fixture")
+[ -n "${DEEP_NEEDLE:-}" ] || FAILURES+=("beyond-6 log-channel needle missing from planted fixture")
 
 # --- Guard b: needles absent from harness sources (self-match discipline) ----
 for needle in "${NEEDLES[@]}"; do
@@ -110,6 +128,29 @@ expect_fail_named_run "$FIX/export-corpus" "${EXP_NEEDLE:-__none__}" "arm C plan
 # --- Arms F/G: planted MULTILINE needles fire NAMED (step-6a evasion classes) --
 expect_fail_named_run "$FIX/multiline-log-corpus"    "${MLOG_NEEDLE:-__none__}" "arm F planted multiline log-channel needle"
 expect_fail_named_run "$FIX/multiline-export-corpus" "${MEXP_NEEDLE:-__none__}" "arm G planted multiline export-channel needle"
+
+# --- Arms H/K: step-6b remediation proofs (adversarial + beyond-6 needles) ---
+expect_fail_named_run "$FIX/adversarial-log-corpus" "${ADV_NEEDLE:-__none__}" "arm H planted adversarial regex-boundary needle (F-6b-1 a1 class)"
+expect_fail_named_run "$FIX/beyond6-corpus"        "${DEEP_NEEDLE:-__none__}" "arm K planted beyond-6 needle fired NAMED (F-6b-2)"
+
+# --- Arm I-clean: adversarial regex-boundary clean control stays clean -------
+iclean_out="$(node "$SWEEP" "$FIX/adversarial-clean-corpus" 2>&1)"
+iclean_rc=$?
+if [ "$iclean_rc" -ne 0 ]; then
+	FAILURES+=("arm I-clean adversarial clean control flunked (F-6b-1 a2-class regex-boundary false-positive inflation): $(printf '%s' "$iclean_out" | head -2)")
+fi
+note "arm I-clean counters: $(printf '%s' "$iclean_out" | grep -oE 'files scanned: [0-9]+.*' | head -1)"
+
+# --- Arm J: cap fail-closed pin (RED names the unclosed span) ----------------
+cap_out="$(node "$SWEEP" "$FIX/cap-evasion-corpus" 2>&1)"
+cap_rc=$?
+if [ "$cap_rc" -eq 0 ]; then
+	FAILURES+=("arm J cap fail-closed: expected FAIL but sweep PASSED — a channel statement still open at MAX_SPAN_LINES was silently truncated (F-6b-1 a3 evasion restored)")
+else
+	printf '%s' "$cap_out" | grep -qF "[span-unclosed" || FAILURES+=("arm J cap fail-closed: rc=1 but the diagnostic does not name the unclosed span ('[span-unclosed' marker absent): $(printf '%s' "$cap_out" | head -2)")
+	printf '%s' "$cap_out" | grep -qF "cap-evasion.ts:" || FAILURES+=("arm J cap fail-closed: diagnostic does not name the offending file 'cap-evasion.ts:'")
+fi
+note "arm J fail-closed diagnostic: $(printf '%s' "$cap_out" | grep -oE '\[span-unclosed[^]]*\]' | head -1 || true)"
 
 # --- Arm D: clean-corpus control stays clean ---------------------------------
 clean_out="$(node "$SWEEP" "$FIX/clean-corpus" 2>&1)"
