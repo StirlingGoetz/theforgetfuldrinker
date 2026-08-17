@@ -117,8 +117,17 @@
 //     BETWEEN the two slashes carries a paren imbalance (e.g.
 //     `{}/f(a/b)`); absent that second slash, the end-of-line bail
 //     reclassification corrects the balance (each rescue observable in the
-//     printed counter; live corpus: 0). No combined shape exists in the
-//     swept corpus today.
+//     printed counter). Baseline verified at the second 6b-revalidation
+//     (F-6b-r2, review artifact): the pre-existing "live corpus: 0" claim
+//     was WRONG — the true live baseline is 3 rescues, all JSX closing-tag
+//     shapes in apps/mobile/app (self-close after `}` at
+//     app/_layout.tsx:6; line-start `</Text>` at app/index.tsx:20 and
+//     `</View>` at :22), each proven benign (no parens in any bailed
+//     tail; channels stay 0/0). DRIFT SIGNAL = a count other than 3, or a
+//     rescue site outside that named set — human review before acceptance.
+//     No combined (first-condition + second same-line imbalanced slash)
+//     shape exists in the swept corpus today (grep-verified; the counter
+//     cannot see that class — it fires on bails only).
 // Usage: node scripts/tests/lib/store-key-sweep.mjs [--require-dir <path>] <root>...
 // Exit 1 on any violation or emptiness; per-offender lines name file + channel.
 
@@ -425,8 +434,11 @@ let multilineSpans = 0;
 let unclosedSpans = 0;
 // F-6b-r1 remediation (bounce #2): regex-opener skips that reach end-of-line
 // without a closing slash are reclassified as division (see the lexer). The
-// counter keeps each rescue observable — the live corpus expectation is 0,
-// and a nonzero value on the live sweep is a drift signal worth human review.
+// counter keeps each rescue observable — the verified live baseline is 3
+// (the JSX closing-tag sites named in the header's residue paragraph; the
+// earlier "expectation: 0" prose was refuted at the second 6b-revalidation)
+// — any OTHER value, or any rescue elsewhere in the swept trees, is a
+// drift signal worth human review.
 let regexEolBails = 0;
 const offenders = [];
 // Planted-marker class for evidence naming (F-6b-2): planted needles are
