@@ -40,6 +40,19 @@
 #   K planted beyond-6 needle (F-6b-2): a needle fired on a span line BEYOND
 #     the legacy 6-line evidence window MUST still print NAMED — needle-hit
 #     lines are first-class evidence, elision covers non-hit lines only.
+#   H2 planted POSTFIX-DIVISION family (step-6b revalidation remediation
+#     bounce #2, F-6b-r1): a postfix ++/-- directly before a division whose
+#     divisor call is unbalanced (`count++/maker(`) — plus the template-${}
+#     and division-by-regex-literal audit sibling shapes — inside multiline
+#     log calls previously lexed the `/` as a regex opener; the regex skip's
+#     EOL bail silently swallowed the divisor's `(` — the span early-closed
+#     and the key + needle escaped rc=0 with unclosed-spans 0. The repaired
+#     sweep MUST fire NAMING the needle and all four family files.
+#   I2-clean postfix-division clean control (F-6b-r1 mirror): the same
+#     division shapes on key-free channels, operand-position regex literals
+#     inside a channel statement, and adjacency traps MUST stay 0/0 — the
+#     fix must not over-rotate (no phantom/early-closed spans, regexes after
+#     `,`/`(`/`?`/`+` stay consumed).
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
@@ -53,25 +66,27 @@ node_check() { command -v node >/dev/null 2>&1 || FAILURES+=("node runtime missi
 node_check
 
 # --- Guard a: haystack (planted fixtures) present + non-empty --------------
-for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts" "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" "$FIX/adversarial-log-corpus/src/data/dirty-logger-adversarial.ts" "$FIX/adversarial-clean-corpus/src/data/regex-operand-clean.ts" "$FIX/cap-evasion-corpus/src/data/cap-evasion.ts" "$FIX/beyond6-corpus/src/data/deep-needle.ts"; do
+for f in "$FIX/live-corpus/src/data/dirty-logger.ts" "$FIX/export-corpus/src/data/dirty-export.ts" "$FIX/clean-corpus/src/data/clean-data.ts" "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" "$FIX/adversarial-log-corpus/src/data/dirty-logger-adversarial.ts" "$FIX/adversarial-clean-corpus/src/data/regex-operand-clean.ts" "$FIX/cap-evasion-corpus/src/data/cap-evasion.ts" "$FIX/beyond6-corpus/src/data/deep-needle.ts" "$FIX/postfix-division-corpus/src/data/postfix-division-leak.ts" "$FIX/postfix-division-corpus/src/data/postfix-division-minus.ts" "$FIX/postfix-division-corpus/src/data/postfix-division-template.ts" "$FIX/postfix-division-corpus/src/data/division-by-regex-length.ts" "$FIX/postfix-division-clean-corpus/src/data/postfix-division-clean.ts"; do
 	[ -s "$f" ] || FAILURES+=("guard a: planted fixture missing/empty: $f")
 done
 
 # --- Needle discovery (never hardcoded here — guard b: needles absent from harness source) --
 mapfile -t NEEDLES < <(grep -rhoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX" | sort -u)
-[ "${#NEEDLES[@]}" -eq 6 ] || FAILURES+=("planted fixture tree must carry EXACTLY 6 distinct needles (log, exp, mlog, mexp after step-6a expansion; adv, deep after step-6b remediation arms H/K), found ${#NEEDLES[@]}")
+[ "${#NEEDLES[@]}" -eq 7 ] || FAILURES+=("planted fixture tree must carry EXACTLY 7 distinct needles (log, exp, mlog, mexp after step-6a expansion; adv, deep after step-6b remediation arms H/K; pdiv after step-6b-revalidation remediation arm H2), found ${#NEEDLES[@]}")
 LOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/live-corpus/src/data/dirty-logger.ts" | head -1)"
 EXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/export-corpus/src/data/dirty-export.ts" | head -1)"
 MLOG_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-log-corpus/src/data/dirty-logger-multiline.ts" | head -1)"
 MEXP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/multiline-export-corpus/src/data/dirty-export-multiline.ts" | head -1)"
 ADV_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/adversarial-log-corpus/src/data/dirty-logger-adversarial.ts" | head -1)"
 DEEP_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/beyond6-corpus/src/data/deep-needle.ts" | head -1)"
+PDIV_NEEDLE="$(grep -hoE 'FIXT_PLANTED_KEY_NEEDLE_[a-z]+_[0-9a-f]+' "$FIX/postfix-division-corpus/src/data/postfix-division-leak.ts" | head -1)"
 [ -n "${LOG_NEEDLE:-}" ] || FAILURES+=("log-channel needle missing from planted fixture")
 [ -n "${EXP_NEEDLE:-}" ] || FAILURES+=("export-channel needle missing from planted fixture")
 [ -n "${MLOG_NEEDLE:-}" ] || FAILURES+=("multiline log-channel needle missing from planted fixture")
 [ -n "${MEXP_NEEDLE:-}" ] || FAILURES+=("multiline export-channel needle missing from planted fixture")
 [ -n "${ADV_NEEDLE:-}" ] || FAILURES+=("adversarial log-channel needle missing from planted fixture")
 [ -n "${DEEP_NEEDLE:-}" ] || FAILURES+=("beyond-6 log-channel needle missing from planted fixture")
+[ -n "${PDIV_NEEDLE:-}" ] || FAILURES+=("postfix-division log-channel needle missing from planted fixture")
 
 # --- Guard b: needles absent from harness sources (self-match discipline) ----
 for needle in "${NEEDLES[@]}"; do
@@ -132,6 +147,31 @@ expect_fail_named_run "$FIX/multiline-export-corpus" "${MEXP_NEEDLE:-__none__}" 
 # --- Arms H/K: step-6b remediation proofs (adversarial + beyond-6 needles) ---
 expect_fail_named_run "$FIX/adversarial-log-corpus" "${ADV_NEEDLE:-__none__}" "arm H planted adversarial regex-boundary needle (F-6b-1 a1 class)"
 expect_fail_named_run "$FIX/beyond6-corpus"        "${DEEP_NEEDLE:-__none__}" "arm K planted beyond-6 needle fired NAMED (F-6b-2)"
+
+# --- Arm H2: postfix-division family fires NAMED (F-6b-r1 remediation) -----
+# Non-vacuous multi-file proof: rc=1 AND the needle named AND every family
+# file named AND exactly 4 log×key hits (one per file — a silent family
+# member shifts the counter).
+h2_out="$(node "$SWEEP" "$FIX/postfix-division-corpus" 2>&1)"
+h2_rc=$?
+if [ "$h2_rc" -eq 0 ]; then
+	FAILURES+=("arm H2 postfix-division needle: expected FAIL but sweep PASSED — the F-6b-r1 early-close escape topology would be RESTORED (postfix ++/-- division mis-lex + silent regex EOL bail)")
+else
+	printf '%s' "$h2_out" | grep -qF "${PDIV_NEEDLE:-__none__}" || FAILURES+=("arm H2: sweep failure did not name planted needle '${PDIV_NEEDLE:-}'")
+	for f in postfix-division-leak.ts postfix-division-minus.ts postfix-division-template.ts division-by-regex-length.ts; do
+		printf '%s' "$h2_out" | grep -qF "$f:" || FAILURES+=("arm H2: family file '$f' did not fire NAMED (file:line absent from failure output)")
+	done
+	printf '%s' "$h2_out" | grep -q 'log×key sites: 4' || FAILURES+=("arm H2: expected exactly 4 log×key hits (one per family file), got: $(printf '%s' "$h2_out" | grep -oE 'log.key sites: [0-9]+' | head -1)")
+fi
+note "arm H2 counters: $(printf '%s' "$h2_out" | grep -oE 'files scanned: [0-9]+.*' | head -1)"
+
+# --- Arm I2-clean: postfix-division clean control stays clean ---------------
+i2clean_out="$(node "$SWEEP" "$FIX/postfix-division-clean-corpus" 2>&1)"
+i2clean_rc=$?
+if [ "$i2clean_rc" -ne 0 ]; then
+	FAILURES+=("arm I2-clean postfix-division clean control flunked (F-6b-r1-class fix over-rotation: division shapes must keep correct span bounds and operand-position regexes must stay consumed): $(printf '%s' "$i2clean_out" | head -2)")
+fi
+note "arm I2-clean counters: $(printf '%s' "$i2clean_out" | grep -oE 'files scanned: [0-9]+.*' | head -1)"
 
 # --- Arm I-clean: adversarial regex-boundary clean control stays clean -------
 iclean_out="$(node "$SWEEP" "$FIX/adversarial-clean-corpus" 2>&1)"
