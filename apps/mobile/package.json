@@ -30,6 +30,7 @@
 		"uniwind": "1.10.1"
 	},
 	"devDependencies": {
+		"@babel/parser": "7.29.8",
 		"@forgetfuldrinker/config-typescript": "workspace:*",
 		"@jest/globals": "29.7.0",
 		"@testing-library/react-native": "13.3.3",

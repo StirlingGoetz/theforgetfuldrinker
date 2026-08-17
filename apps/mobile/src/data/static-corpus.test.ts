@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { test } from "node:test";
+import { parse as parseSource } from "@babel/parser";
 
 // ATDD Story 2.3 — L1 static data-layer corpus arms (test-design-story-2-3.md:
 // §D exactly-one canonical PRAGMA key site; §A composition-root purity invariant;
 // A2-schema NEGATIVE (no entries table); §G boundary specifier needle + never
 // string-produced code; A1-securestore channel discipline (static half);
 // A2-schema import whitelist).
-// L1 static (fs-only, zero external imports — runs without node_modules; the
+// L1 static, plain node --test, zero RN/expo/native imports, no tsc project
+// graph and no native spawn. Sole external dependency: @babel/parser 7.29.8 —
+// the §A arm's AST engine (added as a direct devDependency under Stirling's
+// F-7re3-1 parser-swap ruling; the exact version copy was already locked in the
+// repo supply chain transitively via the jest-expo toolchain, so the manifest
+// delta is the importer declaration only and frozen install stays clean). The
 // corpus-scan arms are RED at baseline ae77ae4 naming the emptiness, never a
 // vacuous pass: the corpus apps/mobile/src/data/** does not exist yet).
 
@@ -88,94 +94,300 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 	);
 });
 
-test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened over literal-form variants F-7re-1; trailing-argument run tolerated F-7re2-1): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
+// --- §A AST-walker engine (F-7re3-1 — Stirling's parser-swap ruling) ---------
+// The regex/text engine that carried this arm through bounce #5 was RETIRED:
+// its TAIL_ARG repair (F-7re2-1) silently swallowed comma-chained subsequent
+// anchors (F-7re3-1 — one lazy text match consumed a sanctioned-first require
+// pair and matchAll stepped over the unsanctioned second site; proven on
+// byte-true pre-swap code 2026-08-17: connection.ts and key.ts comma-chain
+// decoys GREEN at counters 4/4 with biome rc=0 AND tsc rc=0, order-swap control
+// RED). Under Stirling's recorded ruling (story rulings ledger, bounce #6)
+// matching is now done on the PARSED syntax tree — there are no text spans to
+// swallow because every call/import is its own node. The corpus is parsed with
+// @babel/parser (7.29.8, TypeScript grammar, .ts/.tsx plugins by extension);
+// every collected site is one of exactly four syntactic channel classes:
+//  (1) ImportDeclaration.source — static import (incl. type-only),
+//  (2) ExportNamed/ExportAllDeclaration.source — re-export,
+//  (3) CallExpression callee Identifier `require` — first argument (the TS
+//      import-assignment spelling `import x = require("…")` is the same
+//      channel: TSImportEqualsDeclaration → TSExternalModuleReference),
+//  (4) CallExpression callee Import — dynamic import(), first argument.
+// A StringLiteral-family specifier (StringLiteral, or a substitution-free
+// TemplateLiteral — escapes/quotes resolved BY THE PARSER) is a found site.
+// ANY other first-argument expression (substituted template, identifier,
+// concatenation/binary, call result, spread, arity-0) is RED BY CONSTRUCTION:
+// nothing in the swept corpus legitimately computes an import target — the old
+// recorded GREEN classes (alias/assembled/variable specifiers, escape
+// obfuscation) are RED outright now, a STRONGER contract. Two escorts close
+// the channel-surface in the same direction: the ambient `require` binding
+// never appears outside the direct call callee position (so require.call,
+// Reflect.apply(require, …) and alias-of-binding are RED, never GREEN), and
+// the direct eval(/new Function( spellings of the code-as-data family are RED.
+// import.meta/new URL sites are not resolution-channel nodes and stay ignored
+// (proven). Comments are parser-erased: comment-bait contributes NOTHING (the
+// old loud-RED-by-design raw-text class inverts — bait is inert and a real
+// site wrapped in bait REDs the site, never the bait). The keyword↔paren-gap
+// family (require (· / import (· / import /*c*/() is immune by construction —
+// whitespace/comments/paren runs never enter the tree. The F-7re3-1 comma
+// chain is two sibling CallExpression nodes — both counted against the
+// multiset. Single-quote specifiers are parser-identical to double (the biome
+// quoteStyle closure is RETIRED from the load-bearing claim; repo hygiene
+// note only). Trailing arguments (second argument / import attributes /
+// trailing comma) cannot hide a site: first-argument discrimination is
+// tree-level; the require 1-arity tsc-TS2554 gate stays as a hygiene note.
+// Every retired class above is re-proven by the transient-decoy corpus replay
+// (2026-08-17, per-shape evidence in the story/blind-hunter artifacts).
+// A syntacticallyINVALID corpus file is RED NAMED (parse failure names the
+// file — nothing is ever silently skipped).
+// The SINGLE recorded residual class: the code-as-data adversary that never
+// names the bindings syntactically (string-assembled callee/property lookups
+// such as globalThis["req"+"uire"]("expo-sqlite") or globalThis["ev"+"al"]) —
+// deliberate-adversary territory beyond any honest contributor surface; the
+// direct spellings of that family are pinned RED above.
+// Constructor routing (recorded deviation, zero behavior gap): Stirling's
+// ruling named the classic ts.createSourceFile/ts.forEachChild API; the
+// repo-pinned typescript@7.0.2 ships NO in-process JavaScript parser (its main
+// export is a version stub; parsing lives behind the ./unstable/sync native
+// RPC client, which binds the real tsconfig project graph — the mandate's own
+// noProgram/no-side-effects constraint forbids it). The walker therefore runs
+// on @babel/parser with the TypeScript plugin — the same tree-level semantics
+// (per-extension grammar, parser-resolved literals/escapes, comment-erased
+// tree), in-process, ~2 ms/file, zero program graph. Details: story rulings
+// ledger bounce-#6 row.
+
+interface AstNode {
+	type: string;
+	start?: number | null;
+	end?: number | null;
+	[key: string]: unknown;
+}
+
+type CorpusChannel = "staticImport" | "callTimeRequire" | "dynamicImport";
+interface FoundSite {
+	channel: CorpusChannel;
+	specifier: string;
+}
+interface ComputedSite {
+	kind: "computed-specifier" | "require-as-value" | "code-as-data";
+	channel: CorpusChannel | "code-as-data";
+	nodeType: string;
+	excerpt: string;
+}
+interface CorpusScan {
+	sites: FoundSite[];
+	computed: ComputedSite[];
+	syntaxError: string | null;
+}
+
+const AST_SKIP_KEYS = new Set([
+	"loc",
+	"start",
+	"end",
+	"extra",
+	"leadingComments",
+	"trailingComments",
+	"innerComments",
+	"range",
+]);
+
+function walkAst(
+	value: unknown,
+	parent: AstNode | null,
+	key: string,
+	visit: (node: AstNode, parent: AstNode | null, key: string) => void,
+): void {
+	if (Array.isArray(value)) {
+		for (const item of value) walkAst(item, parent, key, visit);
+		return;
+	}
+	if (value === null || typeof value !== "object") return;
+	const node = value as AstNode;
+	if (typeof node.type !== "string") return;
+	visit(node, parent, key);
+	for (const childKey of Object.keys(node)) {
+		if (AST_SKIP_KEYS.has(childKey)) continue;
+		walkAst(node[childKey], node, childKey, visit);
+	}
+}
+
+// A StringLiteral-family specifier; escapes/quotes are parser-resolved.
+function literalSpecifier(node: AstNode | null): string | null {
+	if (node === null) return null;
+	if (node.type === "StringLiteral") return node.value as string;
+	if (node.type === "TemplateLiteral") {
+		const expressions = node.expressions as unknown[];
+		const quasis = node.quasis as AstNode[];
+		const only = quasis.length === 1 ? (quasis[0] as AstNode | undefined) : undefined;
+		if (expressions.length === 0 && quasis.length === 1 && only !== undefined) {
+			const cooked = (only.value as AstNode).cooked;
+			return typeof cooked === "string" ? cooked : null;
+		}
+	}
+	return null;
+}
+
+// First call argument; spread/placeholder/arity-0 can never be a literal site.
+function firstCallArgument(call: AstNode): AstNode | null {
+	const args = call.arguments as AstNode[];
+	if (args.length === 0) return null;
+	const first: AstNode | undefined = args[0] as AstNode | undefined;
+	if (first === undefined) return null;
+	if (first.type === "SpreadElement" || first.type === "ArgumentPlaceholder") return null;
+	return first;
+}
+
+function excerpt(text: string, node: AstNode): string {
+	const start = typeof node.start === "number" ? node.start : 0;
+	const end = typeof node.end === "number" ? node.end : Math.min(start + 48, text.length);
+	return text
+		.slice(start, Math.min(end, start + 48))
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+function scanCorpusFile(file: string, text: string): CorpusScan {
+	const sites: FoundSite[] = [];
+	const computed: ComputedSite[] = [];
+	let ast: AstNode;
+	try {
+		ast = parseSource(text, {
+			sourceType: "module",
+			errorRecovery: false, // any syntax error throws — RED NAMED, never skipped
+			plugins: ["typescript", ...(extname(file) === ".tsx" ? (["jsx"] as const) : [])],
+		}) as unknown as AstNode;
+	} catch (error) {
+		return {
+			sites,
+			computed,
+			syntaxError: `${basename(file)}: ${(error as Error).message.split("\n")[0]}`,
+		};
+	}
+	const pushChannel = (node: AstNode, channel: CorpusChannel, candidate: AstNode | null) => {
+		const literal = literalSpecifier(candidate);
+		if (literal !== null) {
+			sites.push({ channel, specifier: literal });
+		} else {
+			computed.push({
+				kind: "computed-specifier",
+				channel,
+				nodeType: candidate?.type ?? "arity-0",
+				excerpt: excerpt(text, node),
+			});
+		}
+	};
+	walkAst(ast, null, "", (node, parent, key) => {
+		switch (node.type) {
+			case "ImportDeclaration":
+				pushChannel(node, "staticImport", (node.source as AstNode) ?? null);
+				return;
+			case "ExportNamedDeclaration":
+			case "ExportAllDeclaration":
+				if (node.source) pushChannel(node, "staticImport", node.source as AstNode);
+				return;
+			case "TSImportEqualsDeclaration": {
+				const ref = node.moduleReference as AstNode | undefined;
+				if (ref?.type === "TSExternalModuleReference") {
+					pushChannel(node, "callTimeRequire", (ref.expression as AstNode) ?? null);
+				}
+				return;
+			}
+			case "CallExpression": {
+				const callee = node.callee as AstNode;
+				if (callee.type === "Identifier" && callee.name === "require") {
+					pushChannel(node, "callTimeRequire", firstCallArgument(node));
+				} else if (callee.type === "Import") {
+					pushChannel(node, "dynamicImport", firstCallArgument(node));
+				} else if (callee.type === "Identifier" && callee.name === "eval") {
+					computed.push({
+						kind: "code-as-data",
+						channel: "code-as-data",
+						nodeType: "CallExpression[callee=eval]",
+						excerpt: excerpt(text, node),
+					});
+				}
+				return;
+			}
+			case "NewExpression": {
+				const callee = node.callee as AstNode;
+				if (callee.type === "Identifier" && callee.name === "Function") {
+					computed.push({
+						kind: "code-as-data",
+						channel: "code-as-data",
+						nodeType: "NewExpression[callee=Function]",
+						excerpt: excerpt(text, node),
+					});
+				}
+				return;
+			}
+			case "Identifier": {
+				if (node.name !== "require") return;
+				// Escort: the ambient require binding may appear ONLY as the direct
+				// callee of a call. Binding-name positions are exempt (the corpus's
+				// own `declare const require` ambient declarations); every value
+				// position — require.call, Reflect.apply(require, …), alias const r
+				// = require, require-as-argument — is RED by construction. The TS
+				// import-assignment `require` is not an Identifier node (verified),
+				// so it is unreachable here.
+				const isDirectCallCallee =
+					parent !== null && parent.type === "CallExpression" && parent.callee === node;
+				const isBindingName =
+					parent !== null &&
+					(parent.id === node || key === "params") &&
+					(parent.type === "VariableDeclarator" ||
+						parent.type === "FunctionDeclaration" ||
+						parent.type === "FunctionExpression" ||
+						parent.type === "ArrowFunctionExpression" ||
+						parent.type === "ClassDeclaration" ||
+						parent.type === "TSImportEqualsDeclaration" ||
+						parent.type === "TSDeclareFunction");
+				const isMemberName =
+					parent !== null &&
+					parent.type === "MemberExpression" &&
+					parent.property === node &&
+					parent.computed !== true;
+				const isPropertyKey =
+					parent !== null &&
+					parent.type === "ObjectProperty" &&
+					parent.key === node &&
+					parent.computed !== true;
+				const isModuleSpecifierName =
+					parent !== null &&
+					(parent.type === "ImportSpecifier" ||
+						parent.type === "ImportDefaultSpecifier" ||
+						parent.type === "ImportNamespaceSpecifier" ||
+						parent.type === "ExportSpecifier");
+				if (
+					!isDirectCallCallee &&
+					!isBindingName &&
+					!isMemberName &&
+					!isPropertyKey &&
+					!isModuleSpecifierName
+				) {
+					computed.push({
+						kind: "require-as-value",
+						channel: "callTimeRequire",
+						nodeType: `Identifier(require) as ${parent?.type ?? "<detached>"}.${key}`,
+						excerpt: excerpt(text, parent ?? node),
+					});
+				}
+				return;
+			}
+			default:
+				return;
+		}
+	});
+	return { sites, computed, syntaxError: null };
+}
+
+test("§A composition-root purity (AST-walker engine — lineage F-7-2/BH-2/AA-2 + F-7re-1/F-7re2-1 regex saga; F-7re3-1 closed per Stirling's parser-swap ruling): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
 	const corpus = corpusText();
-	// F-7-2 extension (step 8): the pre-fix arm scanned ONLY static `from "…"`
-	// forms while the story's real runtime channels are call-time require()
-	// and dynamic import() — a second off-root require/import channel (e.g. a
-	// second open seam, breaking AD-14) would have greened the arm. The needle
-	// set spans all three resolution channels, and the SANCTIONED SITES are
-	// pinned as an explicit per-file/per-channel ledger: any new site anywhere
-	// = RED naming it; any vacated ledger entry = RED (vacuity guard both ways).
-	// F-7re-1 extension (step 8 bounce #4): the bounce-#3 needles matched ONLY
-	// exact double-quoted bare-literal call forms, so runnable literal-form
-	// variants silently evaded while the claim said "any new site anywhere":
-	// template-literal specifiers — require(`expo-sqlite`) — (a template
-	// literal IS a literal under the D2 "LITERAL specifier" doc), parenthesized
-	// specifiers — require(("expo-sqlite")) — and comment-interleaved
-	// specifiers — import(/* seam */ "expo-sqlite"). The needles below tolerate
-	// (a) double-quoted OR unsubstituted template-literal specifier forms,
-	// (b) any whitespace/block-comment/line-comment fill inside the call
-	// parens or after `from`, (c) any extra paren run around the specifier.
-	// Comment-bait (a comment restating a pinned call form) still matches the
-	// raw-text scan = loud RED BY DESIGN — the corpus convention is that
-	// comments never restate the literal call forms, and no comment-aware
-	// lexer is in play (one would silently re-open the bait class). Recorded
-	// closure classes, never silently, each live-proved with captured tool
-	// output: single-quoted specifiers are environment-closed (biome
-	// quoteStyle:"double" enforced by `biome check .` in the lint task — the
-	// formatter gate fires before any scan; R2 semicolons-always precedent;
-	// re-proved bounce #5: rc=1 double-quote rewrite diff); extra-argument
-	// require calls — require("expo-sqlite", undefined) — are
-	// environment-closed by tsc TS2554 "Expected 1 arguments, but got 2"
-	// (ambient global require is 1-arity; single-arg control rc=0) AND
-	// needle-RED via the trailing-argument run below; trailing-comma call
-	// holes — require(… ,) / import(… ,) — are environment-closed by the
-	// biome formatter (rc=1 comma-removal rewrite, both channels) AND
-	// needle-RED via the same run; alias/indirection + ASSEMBLED specifiers
-	// (require(s), require.call, template `${...}` substitution, string
-	// concatenation/escapes) are the documented deliberate-adversary class
-	// carried from BH-2 — the needles pin the honest-contributor surface.
-	// F-7re2-1 extension (step 8 bounce #5): the bounce-#4 CALL_CLOSE
-	// consumed fill + ONE `)`, so a real trailing ARGUMENT after the literal
-	// specifier silently evaded — import("expo-sqlite", {}) and
-	// import("expo-sqlite", { with: { type: "json" } }) greened the needle
-	// (counter stuck at 4) with biome rc=0 AND tsc rc=0 and no recorded
-	// class (reproduced RED-first on the pre-edit needles; the finding's
-	// expo-sqlite/next subpath spelling is additionally tsc-TS2307-closed in
-	// this toolchain — subpath types unresolvable independent of the call
-	// form, single-arg control proven). CALL_CLOSE now tolerates ONE
-	// optional comma-led trailing-argument run on both call channels: the
-	// dynamic-import second-argument / import-attributes family is
-	// needle-enforced RED naming channel + specifier (transient bite
-	// proofs), and the non-comma operator tail family (concatenation
-	// require("x" + s), arithmetic/logical tails) still never matches —
-	// deliberate-adversary class, proven deliberately GREEN.
-	const NATIVE = "(expo-sqlite(?:\\/[\\w/.-]*)?|expo-secure-store|expo-crypto)";
-	// Fill tolerated between the channel anchor and the specifier: whitespace
-	// (newlines included), block comments, line comments; the call channels
-	// additionally tolerate extra parens around the specifier. `CALL_CLOSE`
-	// consumes the trailing fill run, ONE optional comma-led trailing-argument
-	// run (lazy — nearest `)` wins; an arg string embedding `)` may close the
-	// text scan early but the site is still counted — capture groups sit
-	// upstream), then the call's own closing paren. Non-comma operator tails
-	// (`+ "…"`, arithmetic/logical) never match = recorded class above.
-	// Capture contract per needle: group 1 = double-quoted form's module,
-	// group 2 = template-literal form's module (exactly one is defined).
-	const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*)*`;
-	const CALL_GAP = String.raw`(?:[\s(]|/\*[\s\S]*?\*/|//[^\n]*)*`;
-	const CALL_FILL = String.raw`[\s)]|/\*[\s\S]*?\*/|//[^\n]*`;
-	// F-7re2-1: ONE optional comma-led trailing-argument run after the literal
-	// specifier — the dynamic-import second-argument / import-attributes idiom
-	// (also covers trailing-comma holes and the require extra-arg form).
-	const TAIL_ARG = String.raw`(?:,[\s\S]*?)?`;
-	const CALL_CLOSE = String.raw`(?:${CALL_FILL})*${TAIL_ARG}(?:${CALL_FILL})*\)`;
-	const DQ_SPEC = `"${NATIVE}"`;
-	const TPL_SPEC = String.raw`\`${NATIVE}(?:[^\`\\]|\\.)*\``;
-	const channels = {
-		staticImport: new RegExp(`from${GAP}(?:${DQ_SPEC}|${TPL_SPEC})`, "g"),
-		callTimeRequire: new RegExp(
-			`\\brequire\\(${CALL_GAP}(?:${DQ_SPEC}|${TPL_SPEC})${CALL_CLOSE}`,
-			"g",
-		),
-		dynamicImport: new RegExp(
-			`\\bimport\\(${CALL_GAP}(?:${DQ_SPEC}|${TPL_SPEC})${CALL_CLOSE}`,
-			"g",
-		),
-	} as const;
-	type Channel = keyof typeof channels;
+	// The expo native-module specifier pin (same alternation the retired regex
+	// engine embedded): only literal sites matching NATIVE_SPEC count toward
+	// the ledger — non-native literal imports (./schema, @forgetfuldrinker/*,
+	// drizzle-orm/*) are not resolution-channel surface and stay ignored.
+	const NATIVE_SPEC = /^(?:expo-sqlite(?:\/[\w/.-]*)?|expo-secure-store|expo-crypto)$/;
 	// The pinned ledger — the ONLY sanctioned resolution sites (exact multisets).
-	const LEDGER: Record<string, Record<Channel, readonly string[]>> = {
+	const LEDGER: Record<string, Record<CorpusChannel, readonly string[]>> = {
 		"connection.ts": {
 			staticImport: ["expo-sqlite"], // type-only import (erased at runtime)
 			callTimeRequire: ["expo-sqlite"], // the single open seam (deferred, D2)
@@ -190,26 +402,47 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 	const violations: string[] = [];
 	let totalSites = 0;
 	let ledgerSitesVerified = 0;
-	const byFile = new Map<string, Record<Channel, string[]>>();
+	const byFile = new Map<string, Record<CorpusChannel, string[]>>();
 	for (const { file, text } of corpus) {
 		const name = basename(file);
-		const found: Record<Channel, string[]> = {
+		const scan = scanCorpusFile(file, text);
+		if (scan.syntaxError !== null) {
+			violations.push(
+				`${name}: SYNTAX ERROR — corpus file failed to parse and is NEVER silently skipped (§A no-false-green): ${scan.syntaxError}`,
+			);
+			continue;
+		}
+		const found: Record<CorpusChannel, string[]> = {
 			staticImport: [],
 			callTimeRequire: [],
 			dynamicImport: [],
 		};
-		for (const channel of Object.keys(channels) as Channel[]) {
-			for (const match of text.matchAll(channels[channel])) {
-				// group 1 = double-quoted branch, group 2 = template-literal branch (exactly one defined)
-				found[channel].push((match[1] ?? match[2]) as string);
+		for (const site of scan.sites) {
+			if (NATIVE_SPEC.test(site.specifier)) {
+				found[site.channel].push(site.specifier);
 				totalSites += 1;
 			}
 		}
 		byFile.set(name, found);
+		for (const c of scan.computed) {
+			if (c.kind === "computed-specifier") {
+				violations.push(
+					`${name}: COMPUTED ${c.channel} specifier (${c.nodeType}) "${c.excerpt}" — nothing in the swept corpus legitimately computes an import target; any non-literal specifier at a resolution site is RED by construction (§A/F-7re3-1)`,
+				);
+			} else if (c.kind === "require-as-value") {
+				violations.push(
+					`${name}: require binding outside the direct call position (${c.nodeType}) "${c.excerpt}" — the ambient require is the corpus's only native resolution route and never appears as a value (§A/F-7re3-1)`,
+				);
+			} else {
+				violations.push(
+					`${name}: code-as-data channel (${c.nodeType}) "${c.excerpt}" — eval(/new Function( spellings are pinned RED (§A/F-7re3-1)`,
+				);
+			}
+		}
 	}
 	for (const [name, expected] of Object.entries(LEDGER)) {
 		const actual = byFile.get(name);
-		for (const channel of Object.keys(channels) as Channel[]) {
+		for (const channel of Object.keys(expected) as CorpusChannel[]) {
 			const actualSorted = [...(actual?.[channel] ?? [])].sort();
 			const expectedSorted = [...expected[channel]].sort();
 			if (JSON.stringify(actualSorted) !== JSON.stringify(expectedSorted)) {
@@ -223,7 +456,7 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 	}
 	for (const [name, found] of byFile) {
 		if (name in LEDGER) continue;
-		for (const channel of Object.keys(channels) as Channel[]) {
+		for (const channel of Object.keys(found) as CorpusChannel[]) {
 			for (const specifier of found[channel]) {
 				violations.push(
 					`${name}: UNSANCTIONED ${channel} site "${specifier}" — no expo native-module resolution outside the pinned ledger (§A/F-7-2)`,
@@ -234,10 +467,13 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 	assert.deepEqual(
 		violations,
 		[],
-		"§A invariant (F-7re2-1 extended): every expo native-module resolution site — static import, call-time require, dynamic import — in double-quoted or template-literal form, " +
-			"tolerant of interior comments/parens/multiline fill and ONE optional trailing-argument run (second argument / import attributes) after the literal, is confined to the pinned ledger; " +
-			"comment-bait stays loud-RED by design; named environment closures (live-proved, captured): single-quote → biome quoteStyle rc=1 rewrite; require extra-arg → tsc TS2554 (ambient require is 1-arity) AND needle-RED; trailing-comma → biome rewrite rc=1 AND needle-RED; " +
-			"alias/assembled/non-literal specifiers and non-comma operator tails (concatenation etc.) are the recorded deliberate-adversary class; " +
+		"§A invariant (AST-walker engine): the swept corpus is PARSED per-extension (.ts/.tsx TypeScript grammar) — every expo native-module resolution site across the four syntactic channel classes " +
+			"(static import, export-from re-export, call-time require incl. TS import-assignment, dynamic import) carries a StringLiteral-family specifier whose text the parser resolves, and is confined to the pinned " +
+			"per-file/per-channel exact-multiset ledger both ways (new site = RED NAMED; vacated site = RED NAMED); comments/whitespace/parens/quote-style/escapes are parser-level non-events and comment-bait is inert; " +
+			"ANY non-literal first argument at a channel site, any use of the ambient require binding outside the direct call callee position, and any eval(/new Function( spelling is RED BY CONSTRUCTION naming file+channel; " +
+			"trailing arguments (import attributes, second argument, trailing comma) cannot hide a site — first-argument discrimination is tree-level; a corpus file that fails to parse is RED NAMED, never skipped; " +
+			'the SINGLE recorded residual class is the code-as-data adversary that never names the bindings syntactically (string-assembled callee/property lookups such as globalThis["req"+"uire"]) — deliberate-adversary territory; ' +
+			"hygiene notes, not load-bearing: biome quoteStyle double-quote rewrite, tsc TS2554 require-arity gate; " +
 			`violations: ${violations.join("; ")}`,
 	);
 	assert.ok(
@@ -245,7 +481,7 @@ test("§A composition-root purity (extended — F-7-2/BH-2/AA-2; needle widened 
 		"ledger sites verified occupied (vacuity guard — an empty occupied ledger is never a pass)",
 	);
 	console.log(
-		`[§A extended] native resolution sites scanned: ${totalSites}; ledger sites verified: ${ledgerSitesVerified}`,
+		`[§A AST] native resolution sites scanned: ${totalSites}; ledger sites verified: ${ledgerSitesVerified}; corpus files: ${corpus.length}`,
 	);
 });
 
