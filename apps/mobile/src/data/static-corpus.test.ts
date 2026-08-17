@@ -88,33 +88,93 @@ test("§D no second formatting site: PRAGMA key = '<value>' emission occurs exac
 	);
 });
 
-test("§A composition-root purity: expo-sqlite/secure-store/crypto imports live ONLY in the open-seam composition root", () => {
+test("§A composition-root purity (extended — F-7-2/BH-2/AA-2): expo native-module resolution sites across ALL channels confined to the pinned ledger", () => {
 	const corpus = corpusText();
-	// The composition root is the single file permitted to touch the native
-	// modules (§A invariant). Its filename is the pinned open seam.
-	const violations = [];
-	let rootImportSites = 0;
+	// F-7-2 extension (step 8): the pre-fix arm scanned ONLY static `from "…"`
+	// forms while the story's real runtime channels are call-time require()
+	// and dynamic import() — a second off-root require/import channel (e.g. a
+	// second open seam, breaking AD-14) would have greened the arm. The needle
+	// set now spans all three resolution channels, and the SANCTIONED SITES
+	// are pinned as an explicit per-file/per-channel ledger: any new site
+	// anywhere = RED naming it; any vacated ledger entry = RED (vacuity guard
+	// both ways). Comment discipline: corpus comments never restate the
+	// require("expo-…")/import("expo-…") literal forms (same convention as §D).
+	const NATIVE = "(expo-sqlite(?:\\/[\\w/.-]*)?|expo-secure-store|expo-crypto)";
+	const channels = {
+		staticImport: new RegExp(`from\\s+"${NATIVE}"`, "g"),
+		callTimeRequire: new RegExp(`\\brequire\\(\\s*"${NATIVE}"\\s*\\)`, "g"),
+		dynamicImport: new RegExp(`\\bimport\\(\\s*"${NATIVE}"\\s*\\)`, "g"),
+	} as const;
+	type Channel = keyof typeof channels;
+	// The pinned ledger — the ONLY sanctioned resolution sites (exact multisets).
+	const LEDGER: Record<string, Record<Channel, readonly string[]>> = {
+		"connection.ts": {
+			staticImport: ["expo-sqlite"], // type-only import (erased at runtime)
+			callTimeRequire: ["expo-sqlite"], // the single open seam (deferred, D2)
+			dynamicImport: [],
+		},
+		"key.ts": {
+			staticImport: [],
+			callTimeRequire: ["expo-secure-store", "expo-crypto"], // deferred key-channel seams (D2)
+			dynamicImport: [],
+		},
+	};
+	const violations: string[] = [];
+	let totalSites = 0;
+	let ledgerSitesVerified = 0;
+	const byFile = new Map<string, Record<Channel, string[]>>();
 	for (const { file, text } of corpus) {
-		const nativeImports =
-			text.match(/from\s+"(expo-sqlite(?:\/[\w/.-]*)?|expo-secure-store|expo-crypto)"/g) ?? [];
-		if (nativeImports.length === 0) continue;
-		if (basename(file) === "connection.ts") {
-			rootImportSites += nativeImports.length;
-		} else {
-			violations.push(`${basename(file)} (${nativeImports.length} site(s))`);
+		const name = basename(file);
+		const found: Record<Channel, string[]> = {
+			staticImport: [],
+			callTimeRequire: [],
+			dynamicImport: [],
+		};
+		for (const channel of Object.keys(channels) as Channel[]) {
+			for (const match of text.matchAll(channels[channel])) {
+				found[channel].push(match[1] as string);
+				totalSites += 1;
+			}
+		}
+		byFile.set(name, found);
+	}
+	for (const [name, expected] of Object.entries(LEDGER)) {
+		const actual = byFile.get(name);
+		for (const channel of Object.keys(channels) as Channel[]) {
+			const actualSorted = [...(actual?.[channel] ?? [])].sort();
+			const expectedSorted = [...expected[channel]].sort();
+			if (JSON.stringify(actualSorted) !== JSON.stringify(expectedSorted)) {
+				violations.push(
+					`${name} ${channel}: ledger drift — exact multiset pin expected [${expectedSorted.join(", ")}], found [${actualSorted.join(", ")}]`,
+				);
+			} else {
+				ledgerSitesVerified += actualSorted.length;
+			}
+		}
+	}
+	for (const [name, found] of byFile) {
+		if (name in LEDGER) continue;
+		for (const channel of Object.keys(channels) as Channel[]) {
+			for (const specifier of found[channel]) {
+				violations.push(
+					`${name}: UNSANCTIONED ${channel} site "${specifier}" — no expo native-module resolution outside the pinned ledger (§A/F-7-2)`,
+				);
+			}
 		}
 	}
 	assert.deepEqual(
 		violations,
 		[],
-		"§A invariant: no expo native-module import outside the pinned composition root (connection.ts); " +
-			`violations: ${violations.join("; ")}`,
+		"§A invariant (extended): every expo native-module resolution site — static import, call-time require, dynamic import — " +
+			`is confined to the pinned ledger; violations: ${violations.join("; ")}`,
 	);
 	assert.ok(
-		rootImportSites > 0,
-		"composition root (connection.ts) must be the file importing the native modules (guard: root present with its imports)",
+		ledgerSitesVerified > 0,
+		"ledger sites verified occupied (vacuity guard — an empty occupied ledger is never a pass)",
 	);
-	console.log(`[§A] composition-root native import sites: ${rootImportSites}`);
+	console.log(
+		`[§A extended] native resolution sites scanned: ${totalSites}; ledger sites verified: ${ledgerSitesVerified}`,
+	);
 });
 
 test("A2-schema NEGATIVE: the entries table is never created in this story's schema/migration corpus", () => {
