@@ -15,7 +15,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.7",
-		"@types/node": "24.13.3",
+		"@types/node": "26.2.0",
 		"bmad-method": "6.10.0",
 		"drizzle-kit": "0.31.10",
 		"drizzle-orm": "0.45.2",
