@@ -30,3 +30,33 @@
 | AC3 (forward-only OTA migration + rollback readability; missing-key fail-closed) | VERIFIED-WITH-FINDINGS — AA-1 (decision-table divergence/mint-before-fail), AA-3 (bookkeeping atomicity), AA-6 (probe scope honesty) |
 | Out-of-scope honors (entries/backup/UI/zod-free/consumer-key pre-creation) | VERIFIED-FULL |
 | Interleave contract + loop-record discipline | VERIFIED-FULL (L3 precondition posture carried honestly, never waived) |
+
+## Step-7 re-review appendix (bounce #3 re-litigation, 2026-08-17 — spec-compliance audit of the REMEDIATED state, HEAD `19f1999`; the Review Findings [x]×7 checklist claims audited against the actual evidence, not trusted)
+
+**Spec-layer audit of the step-8 claims (each [x] re-litigated):**
+
+| Checklist row | Audit verdict | Spec-fidelity evidence (independently reproduced this session) |
+|---|---|---|
+| F-7-1 [x] (AC3) | LEGITIMATELY CHECKED | Production path = the pinned table's real consumer (`connection.ts:311` → `openWithKeyLifecycle` → `planKeyLifecycle`; static pin green). Persist-after-probe ordering pinned by arm 1's exact event stream; null+probe-fail zero-persist arm green; constructor-level unreachable-persist proof holds. Amendment #1 honored faithfully: the ATDD pinned `ensureStoreKey` row was SUPERSEDED by the trio with §C rows preserved 1:1 — the L2 rewrite pins options-class on BOTH channels (read arm + persist arm), WHEN_UNLOCKED negatives ×2, byte-equal reuse/no-write, null-read-no-persist, canonical mint deterministic + canonical guard refuse-before-write; ATDD pinned `planKeyLifecycle` rows untouched and green (verified rows 84–104 + orphankey rows). RED-first replayed (export-absent SyntaxError on byte-true 99f2e4a). |
+| F-7-2 [x] (AC1/AD-14) | CHECKED but INCOMPLETE — **F-7re-1 opened** | The shipped extension does what the row claims for its pinned forms (my own vacate + off-root mutants RED; counters `sites scanned 4, ledger sites verified 4` green). But the arm's own invariant sentence overclaims "every … resolution site … confined": template-literal, parenthesized, and comment-interleaved call forms silently GREEN (probe matrix in the blind-hunter appendix). Zero live exposure (live corpus = exactly the 3 plain-literal sites). |
+| F-7-3 [x] (AC2) | LEGITIMATELY CHECKED | The 3.8 persistence engine now carries a root-owned failure channel: observer delivery identity-equal ×1 (arm green), never-unhandled structurally + node-runner corroboration, FIFO tail intact mid-rejection (arm + `writer.ts` tail-absorb code read), `writeErrorCount` non-vacuous, 500 ms window unchanged, L2 72/72. Observer-throw guard probe green. `void writeQueue.enqueue` absent from the tree (static pin + grep). |
+| F-7-4 [x] (AC3) | LEGITIMATELY CHECKED | Bookkeeping record inside the step tx (`migrator-bookkeeping.ts:117` between `run` and `commit`): event-stream pin exact ×3 steps; crash-window fault arm (record fault at 2 ⇒ rollback fires, `applied [1]`, resume `[2,3]`) green; the permanent fail-closed boot loop of EC-1 is structurally impossible (single-tx atomicity). RED replayed vs byte-true pre-fix (arms ×3 RED there). |
+| F-7-5 [x] (AC3) | LEGITIMATELY CHECKED | Guarded rollback; thrown error identity-equal to the original (arm green; rollback attempted once, commits 0). RED replayed vs byte-true pre-fix. |
+| F-7-6 [x] (AC3) | LEGITIMATELY CHECKED | Probe comment narrowed at BOTH sites — orchestrator jsdoc (page-1/key-validity scope ONLY; deep-page corruption documented as query-time surface, 4.4 per the forward-consumer table) + probe site comment ("Page-1 handshake probe (scope per openWithKeyLifecycle's contract)"). No behavior widening (comment-only claim verified: the probe statement is unchanged `getAllSync("SELECT name FROM sqlite_master LIMIT 1")`). |
+| F-7-7 [x] (AC3/NFR-14) | LEGITIMATELY CHECKED | `migrations-chain-parity.test.ts` present with both vacuity guards (`entries.length > 0`, `MIGRATION_CHAIN.length > 0`), dense-idx pin, length pin, id-sequence pin, byte-exact statement pin, counters (`journal entries: 1; statements compared byte-exact: 2`). My three transient mutants (forgotten mirror append; mirror statement drift; journal idx reorder) each RED, each reverted byte-clean. Out-of-band parity recomputed TRUE. |
+
+**Amendment #1 fidelity audit (spec-delta contract):** the ATDD checklist's pinned `ensureStoreKey(): Promise<string>` surface is superseded by `readStoredKey`/`mintCandidateKey`/`persistStoreKey(keyHex)`; every §C behavioral row maps to a live arm in the rewritten L2 suite (read options-class; read WHEN_UNLOCKED negative; byte-equal reuse + no-write; null-read-no-persist; mint canonical deterministic + no-write; persist options-class; persist WHEN_UNLOCKED negative; canonical-guard refuse-before-write 0 calls). The checklist's §C "existing key second launch: byte-equal return" row = the read seam reuse arm. No promised implementer freedom trimmed (2.2-amendment style honored: extend discovery, never trim) — the amendment EXTENDED the seam vocabulary to express persist-after-probe.
+
+**Carried postures re-acknowledged (verified preserved, not re-litigated):** F1 rc=1 byte-identical finding surface pristine-vs-worktree · F2 live-probe pair carried · L3 rc=1 naming P2 (`attempted=3 failed=3`) — CONCERNS-with-named-preconditions step-9 material, never waived · rescue-bail counter = 3 calibrated baseline · accepted lexical-residue classes unreachable live (re-scanned: objclose/keyword-member/postfix/cross-line matrices 0 code-level shapes) · F-6b closure rows durable · record-shape: one Completion Notes List + one File List (intact at HEAD) · `sprint-status.yaml` untouched by the whole delta · §4 secrets posture clean (FIXT-only stand-ins, sweep 0/0/0).
+
+**Re-review per-AC verdict (bounce #3):**
+
+| AC | Layer verdict |
+|---|---|
+| AC1 | VERIFIED-FULL — F-7-1's key-lifecycle half closed; F-7re-1 (§A needle forms) is a guard-honesty defect on the composition-root invariant, no live AC1 breach (sweep 0/0/0, channels confined, pins/docs intact) |
+| AC2 | VERIFIED-FULL (F-7-3 closed completely) |
+| AC3 | VERIFIED-FULL (F-7-4/F-7-5/F-7-6 F-7-7 closed; F-7-1's AC3 half closed) |
+| Out-of-scope honors | VERIFIED-FULL |
+| Interleave/record discipline | VERIFIED-FULL — bounce #4 owed on F-7re-1 alone (zero-tolerance; bound 3→6 per Stirling's 2026-08-17 amendment, no escalation required) |
+
+**Re-review triage:** D0 / P1 (F-7re-1) / W0 / R0. Original F-7-1..F-7-7: six CLOSED-verified, F-7-2 partially closed with successor F-7re-1. STATUS of this step: findings → step 8 (bounce #4).
