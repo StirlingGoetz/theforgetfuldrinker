@@ -14,3 +14,8 @@ document_output_language: English
 output_folder: "{project-root}/_bmad-output"
 user_name: Stirling
 communication_language: English
+
+# Agent communication profile — concise mode (mirrors /bmm.json)
+communication_style: concise
+verbosity: minimal
+concise_mode: true
