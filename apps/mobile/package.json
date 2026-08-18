@@ -33,7 +33,7 @@
 		"@babel/parser": "7.29.8",
 		"@forgetfuldrinker/config-typescript": "workspace:*",
 		"@jest/globals": "29.7.0",
-		"@testing-library/react-native": "13.3.3",
+		"@testing-library/react-native": "14.0.1",
 		"@types/react": "19.2.18",
 		"jest": "29.7.0",
 		"jest-expo": "57.0.4"
