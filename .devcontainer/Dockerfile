@@ -57,6 +57,7 @@ RUN printf '%s\n' \
       ca-certificates \
       curl \
       git \
+      iputils-ping \
       jq \
       libbluetooth3 \
       libbz2-1.0 \
