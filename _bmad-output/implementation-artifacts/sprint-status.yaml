@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-17T00:48Z
+# last_updated: 2026-08-18T07:20Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-17T00:48Z
+last_updated: 2026-08-18T07:20Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -51,6 +51,10 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # zero open findings). Final report: _bmad-output/infra-artifacts/validation-report-story-1-5.md.
 # Epic 2+ implementation unblocks upon Story 1.5's loop-§3 close (Epic 1 closing condition).
 # Canonical record: docs/repo-setup.md §5 (regeneration of this file may drop this comment block).
+# GATE NOTE: Story 2.3 (Epic 2) merged to main 2026-08-18 — PR #158 rebase-merge under the
+# orchestrator ACCEPT ruling (merge SHA c84f5d43ed05, PR head 624427710599; CI 6 success + 2
+# GHAS-gated skipped, per-job verified; verdict CONCERNS-with-named-precondition — L3 dev-build
+# APK / instrumentation hooks host-owned, pre-agreed at ATDD, never waived, never claimed green).
 
 development_status:
   epic-1: done
@@ -63,7 +67,7 @@ development_status:
   epic-2: in-progress
   2-1-design-tokens-design-system-chrome-components: done
   2-2-quiet-error-externalized-copy-infrastructure: done
-  2-3-encrypted-local-store-ota-safe-schema: backlog
+  2-3-encrypted-local-store-ota-safe-schema: done
   2-4-app-shell-navigation-launch-routing-cold-open: backlog
   2-5-bundled-data-artifacts: backlog
   2-6-performance-budgets-e2e-harness: backlog
