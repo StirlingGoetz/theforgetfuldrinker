@@ -1,0 +1,19 @@
+# Fixture (c) — TERMINAL-EMPTY: the minimumReleaseAgeExclude block is present,
+# parses clean, and carries 0 entries — the decay plan's documented endpoint
+# ("decays to EMPTY"). Expected: rc=0 + the named terminal line
+# "minimumReleaseAgeExclude: terminal-empty (decay complete) — ratchet idle".
+# The trailing top-level keys prove the block ends where a real file's does
+# (first non-comment column-0 line), so the empty span is a clean block, not a
+# vacuous scan.
+packages:
+  - "apps/*"
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # --- last dated batch PRUNED on schedule (remove-after lapsed; cooling
+  # period governs).
+  # Remaining dated entries: NONE — terminal EMPTY state.
+
+# Next top-level key (terminates the block exactly like the live file's
+# overrides:/auditConfig: regions do).
+overrides:
+  "example@>=1.0.0 <2.0.0": 2.0.0

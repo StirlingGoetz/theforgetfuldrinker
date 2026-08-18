@@ -1,0 +1,18 @@
+# Fixture (e) — UNPARSEABLE BLOCK BODY: the block is present and contains
+# content inside it that the line scanner cannot read as a list entry
+# (the orphan indented token below — also an error to a real YAML parser:
+# a bare scalar where sequence items are expected). Expected: RED —
+# "minimumReleaseAgeExclude block unparseable — ... (vacuity)".
+# Safety role: without the stray-line check of the amendment, this file would
+# look like block:present + items=0 and false-green as terminal-empty. This
+# arm proves the amendment discriminates content-present-but-unread from
+# legitimately-empty.
+packages:
+  - "apps/*"
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # a comment line (legal anywhere; must NOT trip the unparseable check)
+  orphan-token-that-is-not-a-list-item
+  # another comment line
+overrides:
+  "example@>=1.0.0 <2.0.0": 2.0.0

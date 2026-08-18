@@ -1,0 +1,11 @@
+# Fixture (d) — BLOCK MISSING/ABSENT: the minimumReleaseAgeExclude key is not
+# there at all (as if the block were accidentally deleted, or a future pnpm
+# version dropped it). Expected: RED — "minimumReleaseAgeExclude block
+# missing/absent — empty-scan green is invalid (vacuity: the scan target is
+# not there)". This is the guard's original purpose, unchanged by the
+# terminal-empty amendment.
+packages:
+  - "apps/*"
+minimumReleaseAge: 10080
+overrides:
+  "example@>=1.0.0 <2.0.0": 2.0.0

@@ -37,9 +37,12 @@ minimumReleaseAgeExclude:
   # (Stirling-ordered; "remove after 2026-08-17T15:52Z" lapsed; cooling period now governs).
   # Remaining dated entries: NONE — the list has reached the terminal EMPTY state its header
   # comment predicted ("decays to EMPTY by 2026-08-17"); the 7-day cooling period governs all
-  # packages with no exceptions. (Recorded 2026-08-18: test-supply-chain-ratchet.sh's
-  # empty-scan vacuity guard reds on a legitimately empty list — the engine predates the
-  # terminal state; driver adjudication owed, the decay record stands.)
+  # packages with no exceptions. (2026-08-18 Driver ruling on the ratchet's empty-scan vacuity
+  # guard, the terminal prune's finding F-1: a legitimately terminal-empty block is the decay
+  # plan's documented endpoint, not vacuity — the guard was AMENDED to report it as a named
+  # green ("terminal-empty (decay complete) — ratchet idle") and stays armed RED for every
+  # genuine vacuity: block missing/absent, unparseable block body, absent/unreadable file.
+  # Never force-passed, never silenced; the decay record stands, and it is pushed to main.)
 
 # Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
 # carried OSV/pnpm-audit findings in build-tooling transitives. Overrides pin the
