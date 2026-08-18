@@ -17,30 +17,11 @@ minimumReleaseAge: 10080
 # after which the cooling period governs everything with no exceptions.
 # (@biomejs/biome@2.5.7 crossed 7 days on 2026-08-11 itself and was never non-compliant.)
 minimumReleaseAgeExclude:
-  # --- expo SDK 57.0.x release train (published 2026-08-10 / 2026-08-06) — remove after 2026-08-17
-  - expo@57.0.12 # remove after 2026-08-17
-  - '@expo/cli@57.0.14' # remove after 2026-08-17
-  - '@expo/fingerprint@0.20.7' # remove after 2026-08-17
-  - '@expo/inline-modules@0.1.5' # remove after 2026-08-17
-  - '@expo/local-build-cache-provider@57.0.6' # remove after 2026-08-17
-  - '@expo/metro-config@57.0.8' # remove after 2026-08-17
-  - '@expo/metro-runtime@57.0.9' # remove after 2026-08-17
-  - '@expo/prebuild-config@57.0.11' # remove after 2026-08-17
-  - '@expo/config@57.0.7' # remove after 2026-08-17
-  - '@expo/config-plugins@57.0.7' # remove after 2026-08-17
-  - expo-asset@57.0.10 # remove after 2026-08-17
-  - expo-constants@57.0.10 # remove after 2026-08-17
-  # --- expo-router SDK 57 alignment (published 2026-08-10) — fix for SDK-54 router (6.0.24)
-  # pinned against SDK 57, which compiled expo-constants@18.0.13 against expo-modules-core@57
-  # and failed the first mobile-e2e dispatch (run 31656616239). Remove after 2026-08-17.
-  - expo-router@57.0.12 # remove after 2026-08-17
-  # --- its new transitive peers (peer consequence of the router alignment, not new surface)
-  - '@expo/ui@57.0.10' # published 2026-08-10 — remove after 2026-08-17
-  - expo-file-system@57.0.2 # remove after 2026-08-17
-  - expo-modules-core@57.0.10 # remove after 2026-08-17
-  - expo-server@57.0.2 # remove after 2026-08-17
-  - babel-preset-expo@57.0.6 # remove after 2026-08-17
-  - tsx@4.23.12 # remove after 2026-08-17
+  # --- expo SDK 57.0.x release train (published 2026-08-10 / 2026-08-06) + expo-router SDK-57
+  # alignment (published 2026-08-10; the SDK-54 router 6.0.24 fix, run 31656616239) + its new
+  # transitive peers — 19 entries, PRUNED 2026-08-18 on schedule (retro action #6,
+  # Stirling-ordered; "remove after 2026-08-17" lapsed 2026-08-17T23:59Z by the ratchet's
+  # date = end-of-day rule; cooling period now governs).
   # --- esbuild 0.28.2 + platform binaries (published 2026-08-08) — PRUNED 2026-08-16 on
   # schedule (retro action #6 next-decay list; "remove after 2026-08-15" lapsed 2026-08-15T23:59Z;
   # cooling period now governs). Pruned during Story 2.2's loop (registered finding F1).
@@ -51,10 +32,14 @@ minimumReleaseAgeExclude:
   # 2026-08-16 on schedule with the esbuild batch ("remove after 2026-08-15" lapsed).
   # electron-to-chromium@1.5.403 (published 2026-08-09) — PRUNED 2026-08-17 on schedule
   # ("remove after 2026-08-16" lapsed 2026-08-16T23:59Z; Story 2.2 step-9 registered finding F3).
-  # Remaining dated entries: expo SDK-57 train lapses 2026-08-17T23:59Z; jest-expo 2026-08-17T15:52Z.
-  # --- Story 2.1 ATDD harness install — published 2026-08-10T15:51Z (SDK-57 line pin;
-  # inside 7-day cooling at adoption 2026-08-15). Remove after 2026-08-17T15:52Z.
-  - jest-expo@57.0.4 # remove after 2026-08-17T15:52Z
+  # --- Story 2.1 ATDD harness install — jest-expo@57.0.4 (published 2026-08-10T15:51Z; SDK-57
+  # line pin; inside 7-day cooling at adoption 2026-08-15) — PRUNED 2026-08-18 on schedule
+  # (Stirling-ordered; "remove after 2026-08-17T15:52Z" lapsed; cooling period now governs).
+  # Remaining dated entries: NONE — the list has reached the terminal EMPTY state its header
+  # comment predicted ("decays to EMPTY by 2026-08-17"); the 7-day cooling period governs all
+  # packages with no exceptions. (Recorded 2026-08-18: test-supply-chain-ratchet.sh's
+  # empty-scan vacuity guard reds on a legitimately empty list — the engine predates the
+  # terminal state; driver adjudication owed, the decay record stands.)
 
 # Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
 # carried OSV/pnpm-audit findings in build-tooling transitives. Overrides pin the
