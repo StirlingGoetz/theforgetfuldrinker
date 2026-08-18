@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-18T07:20Z
+# last_updated: 2026-08-18T15:19Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-18T07:20Z
+last_updated: 2026-08-18T15:19Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -140,8 +140,14 @@ development_status:
 #             Remaining dated gates: image-size halves REMOVE 2026-09-12; LICENSE at go-public.
 #             (Next decay-list prunes, not part of this item — 2026-08-15 esbuild/browserslist
 #             batch PRUNED 2026-08-16 on main 768427c; electron-to-chromium PRUNED 2026-08-17
-#             on main dcc40b8 (Story 2.2 findings F1/F3; routed, never silenced). Remaining
-#             dated exclusions: jest-expo 2026-08-17T15:52Z; expo-57 train 2026-08-17T23:59Z.)
+#             on main dcc40b8 (Story 2.2 findings F1/F3; routed, never silenced); 2026-08-18
+#             (Stirling-ordered, Alex): jest-expo batch + 19 expo-57-train entries PRUNED in
+#             a7c124b — final decay, the exclude list reaches its terminal EMPTY state
+#             (header-predicted "decays to EMPTY by 2026-08-17"); test-supply-chain-ratchet.sh's
+#             empty-scan vacuity guard reds on the empty list by design-as-written (engine
+#             predates the terminal state) — driver adjudication owed on the guard; a7c124b is
+#             local-only (push HELD on that boundary, main ahead of origin until the driver
+#             rules; never silenced, never force-greened).)
 #   #5 done — token flow executed end-to-end 2026-08-15 ~14:02Z: founder staged a 7-day
 #             Administration-read PAT via the credentials volume (never in chat); four read-only
 #             GETs returned — branch protection ABSENT (403 "Upgrade to GitHub Pro" = feature
