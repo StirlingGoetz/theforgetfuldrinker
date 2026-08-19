@@ -2,17 +2,17 @@
 // against the INSTALLED expo-router@57.0.12 — context-resolution hierarchy
 // priority 1, node_modules/expo-router/package.json: main build/index, types
 // build/index.d.ts, the exports map is EMPTY ⇒ NO official jest preset/mock
- // subpath exists in this version ⇒ the manual __mocks__/expo-router.ts
- // node-module auto-mock is the mechanism. PLACEMENT (recorded substitution):
- // `src/__mocks__/` — INSIDE a declared jest root. TD-1's roots config
- // (src + app + ui-native) removes the project root from the haste roots, so a
- // rootDir-level __mocks__/ is NOT discovered for node-module auto-mock: with
- // it there, the baseline _layout's real Stack ran and threw
- // `useLinkPreviewContext must be used within a LinkPreviewContextProvider`
- // (verified 2026-08-19, step-4 recovery). Auto-applied wherever 'expo-router'
- // is imported — no jest.mock() call needed; no existing render test imports
- // expo-router, so nothing else is affected (R-009). The render suites that
- // drive the double import `__control` from this path.
+// subpath exists in this version ⇒ the manual __mocks__/expo-router.ts
+// node-module auto-mock is the mechanism. PLACEMENT (recorded substitution):
+// `src/__mocks__/` — INSIDE a declared jest root. TD-1's roots config
+// (src + app + ui-native) removes the project root from the haste roots, so a
+// rootDir-level __mocks__/ is NOT discovered for node-module auto-mock: with
+// it there, the baseline _layout's real Stack ran and threw
+// `useLinkPreviewContext must be used within a LinkPreviewContextProvider`
+// (verified 2026-08-19, step-4 recovery). Auto-applied wherever 'expo-router'
+// is imported — no jest.mock() call needed; no existing render test imports
+// expo-router, so nothing else is affected (R-009). The render suites that
+// drive the double import `__control` from this path.
 // Verified surface (build/index.d.ts → exports.d.ts + stack + link + color):
 //   router (imperative singleton) · useRouter · useSegments · useLocalSearchParams
 //   useIsFocused · useFocusEffect (focus ⇒ re-run, blur ⇒ cleanup — the §F
@@ -46,11 +46,11 @@
 import {
 	createContext,
 	createElement,
+	type ReactNode,
 	useContext,
 	useEffect,
 	useRef,
 	useSyncExternalStore,
-	type ReactNode,
 } from "react";
 import { Pressable } from "react-native";
 
@@ -60,7 +60,7 @@ interface RouterCall {
 }
 
 interface FocusRecord {
-	cb: () => void | (() => void);
+	cb: () => undefined | (() => void);
 	cleanup: (() => void) | null;
 }
 
@@ -187,7 +187,7 @@ const ScreenNameContext = createContext<string | null>(null);
  * (via __control.focus) bump the store version ⇒ re-render ⇒ the §F contract
  * (register on focus, cleanup on blur) plays out deterministically.
  */
-export function useFocusEffect(effect: () => void | (() => void)): void {
+export function useFocusEffect(effect: () => undefined | (() => void)): void {
 	const name = useContext(ScreenNameContext) ?? "root";
 	const effectRef = useRef(effect);
 	effectRef.current = effect;
@@ -214,8 +214,17 @@ export function useFocusEffect(effect: () => void | (() => void)): void {
  *  else the test-registered factory, else nothing. */
 function makeScreen() {
 	return function Screen({ name, children }: { name?: string; children?: ReactNode }) {
-		const provided = name ?? useContext(ScreenNameContext);
-		const body = children !== undefined ? children : (provided !== null ? state.screens.get(provided)?.() : null);
+		// The context read is UNCONDITIONAL (hook order is stable per component
+		// render — the React rules lint police this); the `name` prop only
+		// decides which value wins.
+		const ctxName = useContext(ScreenNameContext);
+		const provided = name ?? ctxName;
+		const body =
+			children !== undefined
+				? children
+				: provided !== null
+					? state.screens.get(provided)?.()
+					: null;
 		return createElement(ScreenNameContext.Provider, { value: provided ?? "root" }, body ?? null);
 	};
 }
@@ -237,7 +246,15 @@ export const Tabs = Object.assign(TabsBase, { Screen: ScreenDouble }) as typeof 
 };
 
 /** Link double: press records a push with the href (recording surface). */
-export function Link({ href, children, testID }: { href: string; children?: ReactNode; testID?: string }) {
+export function Link({
+	href,
+	children,
+	testID,
+}: {
+	href: string;
+	children?: ReactNode;
+	testID?: string;
+}) {
 	return createElement(
 		Pressable,
 		{ testID, accessibilityRole: "button", onPress: () => router.push(href) },

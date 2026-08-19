@@ -40,8 +40,16 @@ test("S6-register: topScrollFor resolves the registered callback of that tab onl
 	const palate = recordingScroll("palate");
 	reg.registerTabTopScroll("catalog", catalog.cb);
 	reg.registerTabTopScroll("palate", palate.cb);
-	assert.equal(reg.topScrollFor("catalog"), catalog.cb, "topScrollFor('catalog') resolves the catalog registration");
-	assert.equal(reg.topScrollFor("palate"), palate.cb, "topScrollFor('palate') resolves the palate registration (no cross-tab bleed)");
+	assert.equal(
+		reg.topScrollFor("catalog"),
+		catalog.cb,
+		"topScrollFor('catalog') resolves the catalog registration",
+	);
+	assert.equal(
+		reg.topScrollFor("palate"),
+		palate.cb,
+		"topScrollFor('palate') resolves the palate registration (no cross-tab bleed)",
+	);
 });
 
 test("S6-unregister: after blur, topScrollFor(tab) ⇒ null — a stale callback NEVER resolves (R-007 ghost-scroll)", async () => {
@@ -49,7 +57,11 @@ test("S6-unregister: after blur, topScrollFor(tab) ⇒ null — a stale callback
 	const catalog = recordingScroll("catalog");
 	reg.registerTabTopScroll("catalog", catalog.cb);
 	reg.unregisterTabTopScroll("catalog");
-	assert.equal(reg.topScrollFor("catalog"), null, "post-unregister resolution must be null (the stale callback never fires)");
+	assert.equal(
+		reg.topScrollFor("catalog"),
+		null,
+		"post-unregister resolution must be null (the stale callback never fires)",
+	);
 	assert.equal(catalog.count(), 0, "unregistering must not fire the callback");
 });
 
@@ -60,12 +72,24 @@ test("S6-focus-cycle: a pure focus re-attach (unregister + register) never fires
 	reg.registerTabTopScroll("catalog", catalog.cb);
 	reg.unregisterTabTopScroll("catalog");
 	reg.registerTabTopScroll("catalog", catalog.cb);
-	assert.equal(catalog.count(), 0, "a pure focus cycle alone must never fire a registered scroll (AD-13: scroll state survives, scroll INTENT is press-triggered)");
-	assert.equal(reg.topScrollFor("catalog"), catalog.cb, "re-attach re-resolves the (re)registered callback");
+	assert.equal(
+		catalog.count(),
+		0,
+		"a pure focus cycle alone must never fire a registered scroll (AD-13: scroll state survives, scroll INTENT is press-triggered)",
+	);
+	assert.equal(
+		reg.topScrollFor("catalog"),
+		catalog.cb,
+		"re-attach re-resolves the (re)registered callback",
+	);
 	// The explicit press: the consumer (BottomBar wasActive=true) resolves + fires.
 	const resolved = reg.topScrollFor("catalog");
 	resolved?.();
-	assert.equal(catalog.count(), 1, "exactly one explicit active-tab press ⇒ the callback fires exactly once");
+	assert.equal(
+		catalog.count(),
+		1,
+		"exactly one explicit active-tab press ⇒ the callback fires exactly once",
+	);
 });
 
 test("S6-one-per-tab: re-registering the same tab supersedes the old callback (exactly one live registration per tab)", async () => {
@@ -74,7 +98,11 @@ test("S6-one-per-tab: re-registering the same tab supersedes the old callback (e
 	const current = recordingScroll("catalog-current");
 	reg.registerTabTopScroll("catalog", stale.cb);
 	reg.registerTabTopScroll("catalog", current.cb); // a duplicate registration (e.g. a re-focus without a blur)
-	assert.equal(reg.topScrollFor("catalog"), current.cb, "at most ONE live registration per tab: the latest wins, the stale one is superseded");
+	assert.equal(
+		reg.topScrollFor("catalog"),
+		current.cb,
+		"at most ONE live registration per tab: the latest wins, the stale one is superseded",
+	);
 	const resolved = reg.topScrollFor("catalog");
 	resolved?.();
 	assert.equal(stale.count(), 0, "the superseded (stale) callback never fires");

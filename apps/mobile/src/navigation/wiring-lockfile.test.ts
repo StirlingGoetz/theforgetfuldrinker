@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -22,9 +22,14 @@ const BASELINE_LOCK_SHA256 = "ab483cc529d0cb85b18f4e29ddeddd21798d9e3c91f989d391
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
-assert.ok(lockBytes.length > 0, "pnpm-lock.yaml: haystack non-empty guard (a zero-byte lockfile is a broken install, not a parity result)");
+assert.ok(
+	lockBytes.length > 0,
+	"pnpm-lock.yaml: haystack non-empty guard (a zero-byte lockfile is a broken install, not a parity result)",
+);
 const currentSha256 = createHash("sha256").update(lockBytes).digest("hex");
-console.log(`[X3-lockfile] pnpm-lock.yaml bytes ${lockBytes.length}; sha256 ${currentSha256} (baseline ${BASELINE_LOCK_SHA256})`);
+console.log(
+	`[X3-lockfile] pnpm-lock.yaml bytes ${lockBytes.length}; sha256 ${currentSha256} (baseline ${BASELINE_LOCK_SHA256})`,
+);
 
 test("X3-lockfile-parity: the frozen lockfile is BYTE-IDENTICAL to the baseline (zero new runtime deps — 2.4 changes no deps)", () => {
 	assert.equal(
@@ -32,5 +37,7 @@ test("X3-lockfile-parity: the frozen lockfile is BYTE-IDENTICAL to the baseline 
 		BASELINE_LOCK_SHA256,
 		`X3: pnpm-lock.yaml DRIFTS from the pinned baseline sha256 ${BASELINE_LOCK_SHA256} (got ${currentSha256}). 2.4 plans ZERO new runtime deps — a drift is a new/changed dep. Before attributing the ratchet red, PROVE it is byte-identical-on-baseline (the 2026-08-17 jest-expo/SDK-57 exclusion-batch lapse is the standing R-011 watchpoint; 2.3 R-008 rule): re-baseline the pinned hash only with that proof, never silently`,
 	);
-	console.log("[X3-lockfile] lockfile byte-identical to the baseline commit — zero new dependencies (guard held)");
+	console.log(
+		"[X3-lockfile] lockfile byte-identical to the baseline commit — zero new dependencies (guard held)",
+	);
 });

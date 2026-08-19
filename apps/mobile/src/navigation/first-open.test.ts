@@ -18,7 +18,10 @@ const REPO = join(import.meta.dirname, "../../../..");
 
 /** The 2.3 registry comment block (schema.ts header) — the founder-ruled ownership split. */
 const schemaText = readFileSync(join(REPO, "apps/mobile/src/data/schema.ts"), "utf8");
-assert.ok(schemaText.length > 0, "schema.ts: haystack non-empty guard (the registry block must exist to be extended)");
+assert.ok(
+	schemaText.length > 0,
+	"schema.ts: haystack non-empty guard (the registry block must exist to be extended)",
+);
 const META_SEED = readFileSync(join(REPO, "apps/mobile/src/data/meta.ts"), "utf8");
 assert.ok(META_SEED.length > 0, "meta.ts: haystack non-empty guard");
 
@@ -62,10 +65,18 @@ test("B7-seedrows (GREEN guard): META_SEED_ROWS stays [] (2.3 invariant — the 
 	console.log("[B7-seedrows] META_SEED_ROWS = [] held (guard; honestly green at baseline)");
 });
 
-test("B7-module: first-open.ts exports isFirstOpen + markFirstOpenDone; the marker VALUE is pinned \"1\" (TD-9)", async () => {
+test('B7-module: first-open.ts exports isFirstOpen + markFirstOpenDone; the marker VALUE is pinned "1" (TD-9)', async () => {
 	const mod = await import("./first-open.ts");
-	assert.equal(typeof mod.isFirstOpen, "function", "first-open.ts: exported seam `isFirstOpen(meta)` absent");
-	assert.equal(typeof mod.markFirstOpenDone, "function", "first-open.ts: exported seam `markFirstOpenDone(meta)` absent");
+	assert.equal(
+		typeof mod.isFirstOpen,
+		"function",
+		"first-open.ts: exported seam `isFirstOpen(meta)` absent",
+	);
+	assert.equal(
+		typeof mod.markFirstOpenDone,
+		"function",
+		"first-open.ts: exported seam `markFirstOpenDone(meta)` absent",
+	);
 	// A key constant export must exist (name DEV-final within the device-local class).
 	const keyExports = Object.entries(mod).filter(([, v]) => typeof v === "string" && v.length > 0);
 	assert.ok(keyExports.length >= 1, "first-open.ts: a key constant export (string) is expected");
@@ -80,21 +91,29 @@ test("B7-module: first-open.ts exports isFirstOpen + markFirstOpenDone; the mark
 		},
 	} as { get: (k: string) => Promise<string | null>; set: (k: string, v: string) => Promise<void> };
 	await mod.markFirstOpenDone(meta);
-	assert.equal(sets.length, 1, "markFirstOpenDone writes EXACTLY ONE meta row (idempotence at the seam level)");
-	assert.equal(sets[0][1], "1", `TD-9: marker value pinned exactly "1" (got ${JSON.stringify(sets[0][1])})`);
+	assert.equal(
+		sets.length,
+		1,
+		"markFirstOpenDone writes EXACTLY ONE meta row (idempotence at the seam level)",
+	);
+	assert.equal(
+		sets[0]![1],
+		"1",
+		`TD-9: marker value pinned exactly "1" (got ${JSON.stringify(sets[0]![1])})`,
+	);
 	// isFirstOpen semantics on the recorded double.
 	const absent = {
 		async get(): Promise<string | null> {
 			return null;
 		},
 		async set(): Promise<void> {},
-	} as (typeof meta);
+	} as typeof meta;
 	const present = {
 		async get(): Promise<string | null> {
 			return "1";
 		},
 		async set(): Promise<void> {},
-	} as (typeof meta);
+	} as typeof meta;
 	assert.equal(await mod.isFirstOpen(absent), true, "marker absent ⇒ first-open is true");
 	assert.equal(await mod.isFirstOpen(present), false, "marker present ⇒ first-open is false");
 });
@@ -140,12 +159,22 @@ test("B8-idempotence: two orchestrated boots — marker written EXACTLY ONCE, on
 	} as Parameters<typeof createBoot>[0]);
 	const outcome1 = await boot1.start();
 	const setsAfterBoot1 = events.filter((e) => e.startsWith("meta.set:"));
-	assert.equal(setsAfterBoot1.length, 1, "boot 1 (marker absent): the marker is written EXACTLY ONCE");
-	assert.equal(outcome1.kind, "replaced", "boot 1 resolves a replaced outcome (destination routed)");
+	assert.equal(
+		setsAfterBoot1.length,
+		1,
+		"boot 1 (marker absent): the marker is written EXACTLY ONCE",
+	);
+	assert.equal(
+		outcome1.kind,
+		"replaced",
+		"boot 1 resolves a replaced outcome (destination routed)",
+	);
 	const replaceIx = events.findIndex((e) => e.startsWith("replace:"));
 	const setIx = events.findIndex((e) => e.startsWith("meta.set:"));
-	assert.ok(replaceIx >= 0 && setIx > replaceIx,
-		`D-24-1 commit order: marker set AFTER the routing decision (replace @${replaceIx}, set @${setIx}) — a crash between the two still re-routes first-ever, which is the accepted semantics`);
+	assert.ok(
+		replaceIx >= 0 && setIx > replaceIx,
+		`D-24-1 commit order: marker set AFTER the routing decision (replace @${replaceIx}, set @${setIx}) — a crash between the two still re-routes first-ever, which is the accepted semantics`,
+	);
 	events.length = 0;
 
 	// Boot 2: marker PRESENT (restored or second launch) → reads it, writes ZERO times.
@@ -162,5 +191,7 @@ test("B8-idempotence: two orchestrated boots — marker written EXACTLY ONCE, on
 	const setsAfterBoot2 = events.filter((e) => e.startsWith("meta.set:"));
 	assert.equal(setsAfterBoot2.length, 0, "boot 2 (marker present): the marker is NEVER re-written");
 	assert.equal(outcome2.kind, "replaced", "boot 2 still routes (catalog at no draft)");
-	console.log("[B8-idempotence] marker sets across two boots: 1 (boot 1) + 0 (boot 2) — exactly-once proven");
+	console.log(
+		"[B8-idempotence] marker sets across two boots: 1 (boot 1) + 0 (boot 2) — exactly-once proven",
+	);
 });

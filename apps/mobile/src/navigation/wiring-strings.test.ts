@@ -35,11 +35,18 @@ const pairs = new Map<string, string>();
 	// the line starts with the identifier, so `// …` spans are excluded).
 	for (const line of text.split("\n")) {
 		const m = line.match(/^\s*([A-Za-z_$][A-Za-z0-9_$]*):\s*"((?:[^"\\]|\\.)*)"\s*[,;]?\s*$/);
-		if (m) pairs.set(m[1], m[2]);
+		if (m) {
+			const key = m[1];
+			const value = m[2];
+			if (key !== undefined && value !== undefined) pairs.set(key, value);
+		}
 	}
 }
 console.log(`[X1-strings] module keys parsed: ${pairs.size} (non-vacuity guard below)`);
-assert.ok(pairs.size > 0, "strings/en.ts: ZERO key→value pairs parsed — the module shape is not `key: \"value\"` lines anymore; every arm below is vacuous (RED naming the emptiness, never a pass)");
+assert.ok(
+	pairs.size > 0,
+	'strings/en.ts: ZERO key→value pairs parsed — the module shape is not `key: "value"` lines anymore; every arm below is vacuous (RED naming the emptiness, never a pass)',
+);
 
 test("X1-group1: the 4 FR-18 CONTRACT keys are present with the EXACT contract values", () => {
 	const contract: [string, string][] = [
@@ -49,8 +56,15 @@ test("X1-group1: the 4 FR-18 CONTRACT keys are present with the EXACT contract v
 		["settingsActionLabel", "Settings"],
 	];
 	for (const [key, value] of contract) {
-		assert.ok(pairs.has(key), `contract key ABSENT from the strings module: ${key} (FR-18 contract string; the BottomBar/GlobalHeader wiring + the flow all consume it — step 5 additive keys pending)`);
-		assert.equal(pairs.get(key), value, `contract value drifted: ${key} = ${JSON.stringify(pairs.get(key))} (expected exactly ${JSON.stringify(value)} — FR-18 contract string, 2.1 RNTL-asserted)`);
+		assert.ok(
+			pairs.has(key),
+			`contract key ABSENT from the strings module: ${key} (FR-18 contract string; the BottomBar/GlobalHeader wiring + the flow all consume it — step 5 additive keys pending)`,
+		);
+		assert.equal(
+			pairs.get(key),
+			value,
+			`contract value drifted: ${key} = ${JSON.stringify(pairs.get(key))} (expected exactly ${JSON.stringify(value)} — FR-18 contract string, 2.1 RNTL-asserted)`,
+		);
 	}
 	console.log(`[X1-group1] contract keys checked: ${contract.length}`);
 });
@@ -64,10 +78,17 @@ test("X1-group2: the 5 placeholder-body keys are present with non-empty values",
 		"settingsPlaceholderBody",
 	];
 	const missing = bodyKeys.filter((k) => !pairs.has(k));
-	assert.deepEqual(missing, [], `placeholder-body keys ABSENT (named in full): ${missing.join(", ")} (step 5 additive keys pending — the 2.4 flow asserts their values, single-sourced by the M4 extractor)`);
+	assert.deepEqual(
+		missing,
+		[],
+		`placeholder-body keys ABSENT (named in full): ${missing.join(", ")} (step 5 additive keys pending — the 2.4 flow asserts their values, single-sourced by the M4 extractor)`,
+	);
 	for (const k of bodyKeys) {
 		const v = pairs.get(k) as string;
-		assert.ok(v.trim().length > 0, `${k}: value must be non-empty (key-anchored; the VALUE voice is DEV-final under the voice rules — auto-covered by the existing voice/content suites)`);
+		assert.ok(
+			v.trim().length > 0,
+			`${k}: value must be non-empty (key-anchored; the VALUE voice is DEV-final under the voice rules — auto-covered by the existing voice/content suites)`,
+		);
 	}
 	console.log(`[X1-group2] placeholder-body keys checked: ${bodyKeys.length}`);
 });
@@ -90,10 +111,16 @@ test("X1-group3 (GREEN GUARD): the 12 seeded ERROR cells are BYTE-IDENTICAL (NFR
 	];
 	let parity = 0;
 	for (const [key, value] of frozen) {
-		assert.equal(pairs.get(key), value, `FROZEN cell drifted (NFR-10, founder-level): ${key} = ${JSON.stringify(pairs.get(key))} (expected byte-identical ${JSON.stringify(value)})`);
+		assert.equal(
+			pairs.get(key),
+			value,
+			`FROZEN cell drifted (NFR-10, founder-level): ${key} = ${JSON.stringify(pairs.get(key))} (expected byte-identical ${JSON.stringify(value)})`,
+		);
 		parity += 1;
 	}
-	console.log(`[X1-group3] frozen ERROR cells byte-identical: ${parity}/12 (guard held — additive-only, R-010)`);
+	console.log(
+		`[X1-group3] frozen ERROR cells byte-identical: ${parity}/12 (guard held — additive-only, R-010)`,
+	);
 });
 
 test("X1-appTitle (GREEN GUARD): the appTitle cell is untouched (additive-only discipline)", () => {

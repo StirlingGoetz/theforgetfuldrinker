@@ -29,7 +29,9 @@ function routeFile(rel: string): string {
 		assert.ok(text.length > 0, `${rel}: haystack non-empty guard`);
 		return text;
 	} catch {
-		assert.fail(`route file ABSENT — the arm's scanning precondition is not met: app/${rel} (named per no-false-green #2: an arm whose target is empty is RED naming the emptiness, never a pass)`);
+		assert.fail(
+			`route file ABSENT — the arm's scanning precondition is not met: app/${rel} (named per no-false-green #2: an arm whose target is empty is RED naming the emptiness, never a pass)`,
+		);
 		return "";
 	}
 }
@@ -55,7 +57,9 @@ test("S1-chrome-place: the (tabs) GROUP LAYOUT imports BottomBar + GlobalHeader 
 		gh >= 1,
 		`(tabs)/_layout.tsx: GlobalHeader import count ${gh} — the global header MUST be mounted in the group layout`,
 	);
-	console.log(`[S1-chrome-place] (tabs)/_layout.tsx: BottomBar imports=${bb}, GlobalHeader imports=${gh}`);
+	console.log(
+		`[S1-chrome-place] (tabs)/_layout.tsx: BottomBar imports=${bb}, GlobalHeader imports=${gh}`,
+	);
 });
 
 for (const home of ["(tabs)/catalog.tsx", "(tabs)/palate.tsx"]) {
@@ -73,7 +77,9 @@ for (const home of ["(tabs)/catalog.tsx", "(tabs)/palate.tsx"]) {
 			0,
 			`${home}: GlobalHeader import count ${gh} — home routes must NOT import the global header (group-level chrome)`,
 		);
-		console.log(`[S1-chrome-place] ${home}: BottomBar=${bb}, GlobalHeader=${gh} (0 by construction)`);
+		console.log(
+			`[S1-chrome-place] ${home}: BottomBar=${bb}, GlobalHeader=${gh} (0 by construction)`,
+		);
 	});
 }
 
@@ -88,9 +94,19 @@ for (const drill of ["log/new.tsx", "entry/[id].tsx", "settings.tsx"]) {
 			1,
 			`${drill}: DrillInHeader import count ${dih} — each drill-in carries EXACTLY ONE back-only drill-in header (2.1 reuse)`,
 		);
-		assert.equal(bb, 0, `${drill}: BottomBar import count ${bb} — drill-ins hide the bottom bar by living OUTSIDE (tabs)`);
-		assert.equal(gh, 0, `${drill}: GlobalHeader import count ${gh} — drill-ins show no global header (back-only exit)`);
-		console.log(`[S1-chrome-place] ${drill}: DrillInHeader=${dih}, BottomBar=${bb}, GlobalHeader=${gh}`);
+		assert.equal(
+			bb,
+			0,
+			`${drill}: BottomBar import count ${bb} — drill-ins hide the bottom bar by living OUTSIDE (tabs)`,
+		);
+		assert.equal(
+			gh,
+			0,
+			`${drill}: GlobalHeader import count ${gh} — drill-ins show no global header (back-only exit)`,
+		);
+		console.log(
+			`[S1-chrome-place] ${drill}: DrillInHeader=${dih}, BottomBar=${bb}, GlobalHeader=${gh}`,
+		);
 	});
 }
 
@@ -108,12 +124,17 @@ test("S3-settings-door static: EXACTLY ONE /settings push site in app/** non-tes
 	};
 	walk(APP);
 	console.log(`[S3-settings-door] app/ non-test files scanned: ${files.length}`);
-	assert.ok(files.length > 0, "S3 corpus empty — the sole-door count is vacuous (named emptiness, never a pass)");
+	assert.ok(
+		files.length > 0,
+		"S3 corpus empty — the sole-door count is vacuous (named emptiness, never a pass)",
+	);
 	const pushRe = /push\s*\(\s*(["'`])\/settings\1/;
 	let sites = 0;
 	const siteFiles: string[] = [];
 	for (const f of files) {
-		const n = readFileSync(f, "utf8").split("\n").filter((l) => pushRe.test(l)).length;
+		const n = readFileSync(f, "utf8")
+			.split("\n")
+			.filter((l) => pushRe.test(l)).length;
 		if (n > 0) siteFiles.push(`${f.substring(APP.length + 1)}×${n}`);
 		sites += n;
 	}

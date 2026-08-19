@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 
@@ -40,7 +40,8 @@ const NETWORK_ROOTS = new Set([
 /** Extract import specifiers (static + dynamic, side-effect imports) from TS/TSX source. */
 function specifiers(text: string): string[] {
 	const out: string[] = [];
-	const re = /import\s*(?:[\s{*"][\s\S]*?)?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']|require\s*\(\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)/g;
+	const re =
+		/import\s*(?:[\s{*"][\s\S]*?)?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']|require\s*\(\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)/g;
 	for (const m of text.matchAll(re)) {
 		const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
 		if (spec) out.push(spec);
@@ -51,7 +52,7 @@ function specifiers(text: string): string[] {
 /** Resolve an import to a repo file (workspace public entries + relative), or null for node_modules/css. */
 function resolveToRepoFile(fromFile: string, spec: string): string | null {
 	if (spec.startsWith(".")) {
-		let p = resolve(dirname(fromFile), spec);
+		const p = resolve(dirname(fromFile), spec);
 		for (const cand of [
 			p,
 			`${p}.ts`,
@@ -67,7 +68,8 @@ function resolveToRepoFile(fromFile: string, spec: string): string | null {
 		return null; // css/assets/unresolvable — skipped by design (non-code)
 	}
 	if (!spec.startsWith("@forgetfuldrinker/")) return null; // node_modules side — recorded as external
-	const [, name] = spec.split("/");
+	const pkgParts = spec.split("/");
+	const name = pkgParts[1]!;
 	const entry = join(PKGS, name, "src/index.ts");
 	return existsSync(entry) ? entry : null;
 }
@@ -83,12 +85,17 @@ function closure(start: string): { files: Set<string>; externals: Set<string> } 
 		if (seen.has(f)) continue;
 		seen.add(f);
 		files.add(f);
-		if (seen.size > 200) throw new Error("closure depth cap hit (>200 modules) — unexpected fan-out in the repo-side graph");
+		if (seen.size > 200)
+			throw new Error(
+				"closure depth cap hit (>200 modules) — unexpected fan-out in the repo-side graph",
+			);
 		for (const spec of specifiers(readFileSync(f, "utf8"))) {
 			const repoFile = resolveToRepoFile(f, spec);
 			if (repoFile && !seen.has(repoFile)) stack.push(repoFile);
 			if (!repoFile && !spec.startsWith(".")) {
-				const root = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
+				const root = spec.startsWith("@")
+					? spec.split("/").slice(0, 2).join("/")
+					: spec.split("/")[0]!;
 				externals.add(root);
 			}
 		}
@@ -97,7 +104,10 @@ function closure(start: string): { files: Set<string>; externals: Set<string> } 
 }
 
 const LAYOUT = join(APP, "_layout.tsx");
-assert.ok(existsSync(LAYOUT) && readFileSync(LAYOUT, "utf8").length > 0, "app/_layout.tsx: haystack present (the closure's start file)");
+assert.ok(
+	existsSync(LAYOUT) && readFileSync(LAYOUT, "utf8").length > 0,
+	"app/_layout.tsx: haystack present (the closure's start file)",
+);
 const layoutText = readFileSync(LAYOUT, "utf8");
 
 test("B11-precondition (NAMED): app/_layout.tsx imports the boot module (the closure the story must keep zero-network)", () => {
@@ -112,7 +122,9 @@ test("B11-closure: the boot import closure contains ZERO network-capable modules
 	// test above carries the red and this one documents the scan it will execute.
 	assert.doesNotThrow(() => {
 		const { files, externals } = closure(LAYOUT);
-		console.log(`[B11-closure] closure: repo modules: ${files.size} · external roots: ${[...externals].join(", ") || "(none)"}`);
+		console.log(
+			`[B11-closure] closure: repo modules: ${files.size} · external roots: ${[...externals].join(", ") || "(none)"}`,
+		);
 		assert.ok(files.size > 0, "closure is EMPTY — the scan is vacuous (named emptiness)");
 		// Call-site scan over the repo closure.
 		const offenders: string[] = [];
@@ -122,9 +134,17 @@ test("B11-closure: the boot import closure contains ZERO network-capable modules
 				offenders.push(`${f.substring(MOBILE.length + 1)} (call-site)`);
 			}
 		}
-		assert.deepEqual(offenders, [], `network call-sites in the boot closure: ${offenders.join(", ")} (AD-1: zero network contact) — vacuity guard: the closure counter above was printed first`);
+		assert.deepEqual(
+			offenders,
+			[],
+			`network call-sites in the boot closure: ${offenders.join(", ")} (AD-1: zero network contact) — vacuity guard: the closure counter above was printed first`,
+		);
 		// External (node_modules) roots — the network blocklist.
 		const netRoots = [...externals].filter((r) => NETWORK_ROOTS.has(r));
-		assert.deepEqual(netRoots, [], `network-capable external modules in the boot closure: ${netRoots.join(", ")} (the closure must stay local-only)`);
+		assert.deepEqual(
+			netRoots,
+			[],
+			`network-capable external modules in the boot closure: ${netRoots.join(", ")} (the closure must stay local-only)`,
+		);
 	});
 });
