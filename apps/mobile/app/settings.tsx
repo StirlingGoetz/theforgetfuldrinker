@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Text, View } from "react-native";
 import { colors } from "@forgetfuldrinker/design-tokens";
 
-import { strings } from "../../src/strings/en.ts";
+import { strings } from "../src/strings/en.ts";
 
 // Story 2.4 (AC1; spec §B) — the settings drill-in: the ⚙ door target (S3 sole
 // door). Lives outside the (tabs) group — home chrome never renders here.
