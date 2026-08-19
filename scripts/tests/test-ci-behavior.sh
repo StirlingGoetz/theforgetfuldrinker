@@ -205,7 +205,7 @@ if mkcase lockfile-drift; then
 			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
 			log="$(fetch_log_needle "$RES_RID" "pnpm-lock.yaml drift")" \
-				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
+				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
 		fi
 	fi
 fi
@@ -221,7 +221,7 @@ if mkcase vuln-dep; then
 				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
 			else
 				log="$(fetch_log_needle "$RES_RID" "minimist")" \
-					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
+					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
 			fi
 		fi
 	fi
@@ -239,8 +239,8 @@ EOF
 		if [ "$RES_CONCL" != "failure" ]; then
 			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
-			log="$(fetch_log_needle "$RES_RID" "network-probe.ts")" \
-				|| FAILURES+=("network-ban: failure log never named the planted file (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
+				log="$(fetch_log_needle "$RES_RID" "network-probe.ts")" \
+					|| FAILURES+=("network-ban: failure log never named the planted file (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
 			printf '%s' "$log" | grep -qF "network-ban" \
 				|| FAILURES+=("network-ban: failure log does not name the network-ban gate")
 		fi
