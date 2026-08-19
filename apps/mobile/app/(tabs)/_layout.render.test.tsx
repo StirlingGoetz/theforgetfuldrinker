@@ -29,7 +29,7 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 import type { ReactNode } from "react";
 import { strings } from "../../src/strings/en.ts";
-import { __control } from "../../__mocks__/expo-router.ts";
+import { __control } from "../../src/__mocks__/expo-router.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 // Baseline 8f218cb: the three imports below are the ATDD red (file-level, 2.3
 // precedent) — the group layout + the two home routes do not exist yet; jest

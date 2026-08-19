@@ -51,13 +51,16 @@ describe("B3-index: the boot surface is bare (placeholder RETIRED, FR-1 absolute
 	});
 
 	test("T4 (GREEN GUARD): a styled bare root renders (the app background view exists — non-vacuous tree)", () => {
-		
+		// The styling MECHANISM is DEV-final (design §G pins the OUTCOME — a bare
+		// app-background surface — not how it is painted): accept a style prop OR
+		// a token className (the baseline 1.2 scaffold paints via uniwind
+		// className). Pinning one mechanism false-reds a legitimate implementation.
 		const { toJSON } = render(<Index />);
 		const tree = toJSON();
 		expect(tree).not.toBeNull();
-		const root = tree as { type?: unknown; props?: { style?: unknown } };
+		const root = tree as { type?: unknown; props?: { style?: unknown; className?: string } };
 		expect(root.type).toBeTruthy();
-		expect(root.props?.style).toBeTruthy();
+		expect(root.props?.style ?? root.props?.className).toBeTruthy();
 	});
 });
 

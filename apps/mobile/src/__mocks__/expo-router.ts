@@ -2,10 +2,17 @@
 // against the INSTALLED expo-router@57.0.12 — context-resolution hierarchy
 // priority 1, node_modules/expo-router/package.json: main build/index, types
 // build/index.d.ts, the exports map is EMPTY ⇒ NO official jest preset/mock
-// subpath exists in this version ⇒ the app-root __mocks__/ node-module
-// auto-mock is the mechanism (jest applies it automatically wherever
-// 'expo-router' is imported — no jest.mock() call needed, and no existing
-// render test imports expo-router, so nothing else is affected — R-009).
+ // subpath exists in this version ⇒ the manual __mocks__/expo-router.ts
+ // node-module auto-mock is the mechanism. PLACEMENT (recorded substitution):
+ // `src/__mocks__/` — INSIDE a declared jest root. TD-1's roots config
+ // (src + app + ui-native) removes the project root from the haste roots, so a
+ // rootDir-level __mocks__/ is NOT discovered for node-module auto-mock: with
+ // it there, the baseline _layout's real Stack ran and threw
+ // `useLinkPreviewContext must be used within a LinkPreviewContextProvider`
+ // (verified 2026-08-19, step-4 recovery). Auto-applied wherever 'expo-router'
+ // is imported — no jest.mock() call needed; no existing render test imports
+ // expo-router, so nothing else is affected (R-009). The render suites that
+ // drive the double import `__control` from this path.
 // Verified surface (build/index.d.ts → exports.d.ts + stack + link + color):
 //   router (imperative singleton) · useRouter · useSegments · useLocalSearchParams
 //   useIsFocused · useFocusEffect (focus ⇒ re-run, blur ⇒ cleanup — the §F
