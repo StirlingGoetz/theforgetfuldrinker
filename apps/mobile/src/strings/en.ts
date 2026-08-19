@@ -21,6 +21,28 @@ export const strings = {
 	// Migrated verbatim from apps/mobile/app/index.tsx (Story 1.2 scaffold title).
 	appTitle: "The Forgetful Drinker — placeholder",
 
+	// Story 2.4 (X1 additive keys — the four values are FR-18 CONTRACT strings,
+	// 2.1 RNTL-asserted; the shell passes them through BottomBar/GlobalHeader).
+	tabCatalogLabel: "Catalog",
+	tabPalateLabel: "Palate",
+	logActionLabel: "Log a pour",
+	settingsActionLabel: "Settings",
+
+	// Story 2.4 (shell chrome — the app heading of the (tabs) group header and the
+	// drill-in back exit SR label; DEV-final names, voice-ruled).
+	appHeading: "The Forgetful Drinker",
+	backActionLabel: "Back",
+
+	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
+	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
+	// ERR_* codes; the existing content/voice suites auto-cover them). The flow
+	// single-sources the asserted copy from these keys (M4).
+	catalogPlaceholderBody: "Your catalog fills as you log pours.",
+	palatePlaceholderBody: "Your palate takes shape from your logged pours.",
+	logPlaceholderBody: "Log a pour and pick it back up any time.",
+	entryDetailPlaceholderBody: "This entry can't be found right now.",
+	settingsPlaceholderBody: "Your settings live here.",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

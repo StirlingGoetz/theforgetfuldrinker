@@ -43,8 +43,16 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 	});
 
 	function renderGroup() {
-		__control.setScreen("catalog", () => Catalog());
-		__control.setScreen("palate", () => Palate());
+		// The mock's screen registry materializes the REAL route components: the
+		// factory must return a COMPONENT ELEMENT (React renders it under the
+		// screen's name context — the §F focus channel). Invoking the component
+		// as a bare function (`Catalog()`) runs its hooks in the parent's
+		// dispatcher window (the screen double's) — the screen-name context
+		// resolves null and the focus channel never registers (step-5 TD
+		// adjustment; the ATDD suite could not observe this: it reded
+		// module-absent before the factory path ever executed).
+		__control.setScreen("catalog", () => <Catalog />);
+		__control.setScreen("palate", () => <Palate />);
 		return render(<GroupLayout />);
 	}
 
@@ -64,9 +72,18 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		expect(screen.getAllByTestId("global-header-action")).toHaveLength(1);
 		const action = screen.getAllByTestId("global-header-action")[0]!;
 		expect(action.props.accessibilityLabel).toBe(strings.settingsActionLabel);
-		// native tab bar absent (mocked Tabs renders no bar — structural half;
-		// non-vacuity: a mounted home screen's content must be visible through Tabs)
-		expect(screen.queryByRole("tab")).toBeNull();
+		// Native tab bar absent: EVERY tab-role element in the tree is the project
+		// BottomBar's own two tab buttons (2.1's BottomBar pins
+		// accessibilityRole="tab" on them — the ATDD null assertion as authored was
+		// ungreenable against the mandated chrome; this exact-set form pins BOTH
+		// that the navigator synthesizes no native-bar tab AND that the project
+		// bar is present). Non-vacuity: a mounted home screen's content must be
+		// visible through Tabs (asserted next).
+		const tabRoleEls = screen.getAllByRole("tab");
+		expect(tabRoleEls).toHaveLength(2);
+		for (const el of tabRoleEls) {
+			expect(el.props.testID).toMatch(/^global-tab-(catalog|palate)$/);
+		}
 		expect(screen.queryByText(strings.catalogPlaceholderBody)).toBeTruthy();
 	});
 
