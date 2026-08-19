@@ -137,6 +137,74 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		expect(replaces).toHaveLength(1);
 		expect(replaces[0]!.args[0]).toBe("/log/new");
 	});
+
+	// 6a hardening (step 6a, Murat TEA): the repeated-failure journey at the
+	// MOUNT — the factory arms above prove the state machine; these two prove
+	// the user-visible half (the real failure view persists across retry
+	// failures; the mount's defensive branch catches an initStore rejection
+	// beyond the seam's resolve-shape contract — neither may strand, crash,
+	// or leak the internal code).
+
+	test("retry again: a 2nd failed init ⇒ the failure view PERSISTS (cleanly re-mounted) — the recovery action stays armed exactly once, nothing leaks, nothing routes, the journey waits", async () => {
+		render(<RootLayout />);
+		await act(async () => {
+			defers[0]?.resolve({ ok: false, code: "ERR_STORE_READ_FAILED" });
+		});
+		await waitFor(() => {
+			expect(screen.queryByText(strings.errorStoreRead)).toBeTruthy();
+		});
+		await act(async () => {
+			fireEvent.press(screen.getByText(strings.errorStoreReadAction));
+		});
+		expect(mockInit).toHaveBeenCalledTimes(2);
+		await act(async () => {
+			(defers[1] as ReturnType<typeof makeDeferred>).resolve({
+				ok: false,
+				code: "ERR_STORE_READ_FAILED",
+			});
+		});
+		await waitFor(() => {
+			expect(screen.queryByText(strings.errorStoreRead)).toBeTruthy();
+		});
+		// the failure view persists after the 2nd failed init (the phase re-settles
+		// to failed; the view re-mounts from its seeded copy — not a degraded state)
+		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
+		expect(screen.getByText(strings.errorStoreReadAction)).toBeTruthy();
+		// the re-mount is clean: EXACTLY ONE recovery action (no duplication
+		// from the re-mount)
+		expect(screen.getAllByRole("button")).toHaveLength(1);
+		// the internal code is never rendered (vacuity-guarded: the message
+		// proven present above)
+		expect(/ERR_[A-Z_]+/.test(JSON.stringify(screen.toJSON()))).toBe(false);
+		// the failure mount carries no spinner either (FR-1 absolute)
+		expect(JSON.stringify(screen.toJSON())).not.toContain("ActivityIndicator");
+		// two failed inits leave NOTHING routed (the boot surface holds)
+		const replaces = __control.calls.filter((c) => c.method === "replace");
+		expect(replaces).toHaveLength(0);
+	});
+
+	test("init THROW (beyond the seam's resolve-shape contract) ⇒ the mount's DEFENSIVE branch routes the user into the real failure journey — no unhandled rejection, no crash, no code leak", async () => {
+		mockInit.mockRejectedValueOnce(
+			new Error("fixture: host-side store fault (beyond the seam contract)"),
+		);
+		render(<RootLayout />);
+		await waitFor(() => {
+			expect(screen.queryByText(strings.errorStoreRead)).toBeTruthy();
+		});
+		expect(mockInit).toHaveBeenCalledTimes(1);
+		// the REAL 2.3 failure view is what a throwing init produces (the
+		// defensive branch settles the SAME failed phase)
+		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
+		expect(screen.getByText(strings.errorStoreReadAction)).toBeTruthy();
+		expect(screen.getAllByRole("button")).toHaveLength(1);
+		// the failure code is never rendered (the defensive branch maps the
+		// throw to the locked domain code, which the Quiet Error view hides)
+		expect(/ERR_[A-Z_]+/.test(JSON.stringify(screen.toJSON()))).toBe(false);
+		// never a spinner, nothing routed
+		expect(JSON.stringify(screen.toJSON())).not.toContain("ActivityIndicator");
+		const replaces = __control.calls.filter((c) => c.method === "replace");
+		expect(replaces).toHaveLength(0);
+	});
 });
 
 /** Collect all rendered text-node strings (the non-content check's channel). */

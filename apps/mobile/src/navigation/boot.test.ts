@@ -183,3 +183,104 @@ test("B2-boot-fail retry: retry() re-invokes the init seam; a 2nd {ok} ⇒ the r
 		`the replace is recorded AFTER the recovered init {ok} (the failed attempt left no replace behind; replace @${events.indexOf("replace:/log/new")}, init:ok @${events.indexOf("init:ok")})`,
 	);
 });
+
+// 6a hardening (step 6a, Murat TEA): the REPEATED-failure journey — the
+// factory's retry seam must re-arm N times and never half-commit across
+// repeated failures (the L2 mount renders the persistent failure view from
+// these exact failed outcomes; the B3 mount suite's persist arm closes the
+// user-visible half).
+
+test("B2-boot-retry-repeat-fail: init {ok:false} twice (start + retry) ⇒ the failed outcome is re-surfaced with the SAME locked code; still zero replace, zero marker write — the retry seam re-arms (the journey cannot strand)", async () => {
+	const { createBoot } = await load();
+	let call = 0;
+	const { deps, events } = makeDeps({ marker: null, draft: "none" });
+	const initStore: Deps["initStore"] = async () => {
+		call += 1;
+		events.push("init:fail");
+		return { ok: false, code: ERR } as const;
+	};
+	const boot = createBoot({ ...deps, initStore });
+	const first = (await boot.start()) as { kind: "failed"; code: string };
+	assert.equal(first.kind, "failed", "attempt 1 surfaces a failed outcome");
+	assert.equal(first.code, ERR, "the surfaced code exact-matches the locked domain code");
+	const second = (await boot.retry()) as { kind: "failed"; code: string };
+	assert.equal(
+		call,
+		2,
+		"retry() re-invokes the init seam (2nd call — the seam is not consumed by a failure)",
+	);
+	assert.equal(
+		second.kind,
+		"failed",
+		"a 2nd failed init re-surfaces the failed outcome (the mount holds the failure view — it does not strand in-flight or vanish)",
+	);
+	assert.equal(
+		second.code,
+		ERR,
+		"the SAME locked code again (the failure view re-mounts its real seeded copy, not a degraded state)",
+	);
+	assert.equal(
+		events.filter((e) => e === "init:fail").length,
+		2,
+		"two failed init calls recorded (counter — non-vacuous)",
+	);
+	assert.ok(
+		!events.some((e) => e.startsWith("replace:")),
+		"two failed inits leave NO replace behind (the app never routes half-way)",
+	);
+	assert.equal(
+		events.filter((e) => e.startsWith("meta.set:")).length,
+		0,
+		"failed boots NEVER commit the first-open marker (B8 exactly-once: only a COMMITTED first-ever decision writes it)",
+	);
+});
+
+test("B2-boot-recover-after-repeat: init fails TWICE, the 3rd attempt succeeds ⇒ the journey recovers late: replaced('/log/new', firstEver); replace exactly ONCE; the marker commits EXACTLY ONCE on the successful boot", async () => {
+	const { createBoot } = await load();
+	let call = 0;
+	const { deps, events } = makeDeps({ marker: null, draft: "none" });
+	const initStore: Deps["initStore"] = async () => {
+		call += 1;
+		if (call <= 2) {
+			events.push("init:fail");
+			return { ok: false, code: ERR } as const;
+		}
+		events.push("init:ok");
+		return { ok: true, runtime: null } as const;
+	};
+	const boot = createBoot({ ...deps, initStore });
+	const first = (await boot.start()) as { kind: string };
+	const second = (await boot.retry()) as { kind: string };
+	const third = (await boot.retry()) as { kind: "replaced"; destination: string; branch: string };
+	assert.equal(
+		call,
+		3,
+		"counters: exactly 3 init calls over the whole journey (the retry seam re-arms N times — fail → retry → fail → retry → recover)",
+	);
+	assert.equal(first.kind, "failed", "attempt 1 fails");
+	assert.equal(second.kind, "failed", "attempt 2 fails");
+	assert.equal(third.kind, "replaced", "the late recovery completes the journey");
+	assert.equal(
+		third.destination,
+		"/log/new",
+		"the recovered first-ever launch still routes to the log flow",
+	);
+	assert.equal(
+		third.branch,
+		"firstEver",
+		"the decision is unchanged by the failed attempts (no marker was ever committed ⇒ still first-ever — the crash-accepted semantics survive N retries)",
+	);
+	assert.equal(
+		events.filter((e) => e === "replace:/log/new").length,
+		1,
+		"the replace happens EXACTLY ONCE across all three attempts (never on a failed one, not twice)",
+	);
+	const sets = events.filter((e) => e.startsWith("meta.set:"));
+	assert.equal(sets.length, 1, "the marker commits EXACTLY ONCE — on the successful boot only");
+	const replaceIx = events.indexOf("replace:/log/new");
+	const setIx = events.indexOf("meta.set:first_open_done=1");
+	assert.ok(
+		replaceIx >= 0 && setIx >= 0 && replaceIx < setIx,
+		`commit order (D-24-1) holds on the recovered attempt: replace @${replaceIx} before marker set @${setIx}`,
+	);
+});
