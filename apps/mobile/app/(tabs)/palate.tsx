@@ -1,7 +1,7 @@
+import { colors } from "@forgetfuldrinker/design-tokens";
 import { useFocusEffect } from "expo-router";
 import { useRef } from "react";
 import { ScrollView, Text } from "react-native";
-import { colors } from "@forgetfuldrinker/design-tokens";
 
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
