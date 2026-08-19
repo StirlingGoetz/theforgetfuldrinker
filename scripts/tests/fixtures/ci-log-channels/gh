@@ -14,10 +14,13 @@
 #                                                    machine; 404 = lag)
 #   gh run view <id> --log                         → archive stream
 # Scenario matrix (the F-24-1 contract, verbatim):
-#   ready_hit    : log 404 at tick 1, READY with the needle at tick 2 →
-#                  definitive wins at tick 2; the archive stays empty — the
-#                  "archive channel not consulted" proof
-#   ready_miss   : READY at tick 1 with NO needle; a needle-bearing archive
+#   ready_hit    : log 404 at tick 1, served with the needle from tick 2 →
+#                  content-stable pair at ticks 2-3 → definitive wins at tick 3;
+#                  the archive stays empty — the "archive channel not consulted"
+#                  proof
+#   ready_miss   : served at tick 1 with NO needle (content-stable pair ticks 1-2
+#                  → complete at tick 2, miss → confirmation tick 3); a
+#                  needle-bearing archive
 #                  appears ONLY at tick 3 (a contradictory state that can never
 #                  occur against a complete, consistent definitive stream) →
 #                  the machine completes at tick 2 and must FAIL naming the

@@ -17,14 +17,21 @@ cnote() { printf '%s\n' ".. channel: $*" >&2; }
 # terminal, the 1.5-recorded lag class recurring):
 #  channel 1 (definitive): per-job logs via the Jobs API (`gh api
 #     .../actions/jobs/<id>/logs`), probed every tick until EVERY failed job's
-#     log is READY (endpoint returns a non-empty body — a 404/empty body means
-#     log storage is still lagging the job-completion event) AND the failed-job
-#     list is stable across two consecutive ticks (the run is already
-#     `completed` from wait_done, so the set is final once stable). Completeness
-#     is the vacuity guard: a READY-and-STABLE stream holds the full job logs,
-#     so a needle absent from it is a FINAL verdict — the CI log itself never
-#     named it (a real CI/harness defect, never a propagation race) and the
-#     hunt stops there.
+#     log is READY — CONTENT-STABLE: two consecutive fetches with IDENTICAL
+#     size + md5 (an availability check alone is not readiness — the 2.4 6a
+#     round-2 live re-run proved the class: the endpoint served a FINAL byte
+#     count for both failed jobs within ~30 s of run completion while the log
+#     CONTENT was still settling, so a size-based "complete" stream held no
+#     'minimist' even though the same stream minutes later did) — AND the
+#     failed-job list is STABLE across two consecutive ticks (the run is
+#     already `completed` from wait_done, so the set is final once stable).
+#     Completeness is the vacuity guard: a CONTENT-STABLE stream holds the
+#     settled job logs, so a needle absent from it is a FINAL verdict — the CI
+#     log itself never named it (a real CI/harness defect, never a propagation
+#     race) and the hunt stops there. One more belt: a miss verdict requires a
+#     CONFIRMATION tick (content unchanged AND needle still absent on the next
+#     fetch) so a content replace that lands exactly between the stability
+#     pair and the verdict cannot false-final.
 #  channel 2 (slow fallback): `gh run view --log` archive — sampled every tick
 #     WHILE channel 1 is not ready (log/API storage lag past completion is the
 #     1.4 replay-2 + 1.5 slow-day class; archives propagate job-by-job, early
@@ -51,7 +58,8 @@ cnote() { printf '%s\n' ".. channel: $*" >&2; }
 # may be expected to survive the call).
 fetch_log_needle() {
 	local rid="$1" needle="$2" slug out
-	local t0 now tick jid2 name line f b ready_n ready_b combined list_prev list_t total_j complete archive_seen ab jobs_ab ab_prev jobs_prev needle_unstable seen_def_state
+	local t0 now tick jid2 name line f b m ready_n ready_b combined list_prev list_t total_j complete archive_seen ab jobs_ab ab_prev jobs_prev needle_unstable seen_def_state pending_miss miss_snap all_md5
+	local -A prev_md5=() prev_size=()
 	slug="$(gh repo view --json nameWithOwner --jq '.nameWithOwner')"
 	t0="$(date +%s)"
 	archive_seen=0
@@ -60,12 +68,14 @@ fetch_log_needle() {
 	jobs_prev=""
 	needle_unstable=0
 	seen_def_state="no job list (metadata still lagging)"
+	pending_miss=0
+	miss_snap=""
 	for tick in $(seq 1 24); do
 		now="$(date +%s)"
 		[ $((now - t0)) -lt "$CI_LOG_CHANNELS_BOUND_S" ] || break
-		# --- channel 1 (definitive): failed-job list + per-job log readiness ---
+		# --- channel 1 (definitive): failed-job list + per-job content-stability ---
 		list_t="$(gh run view "$rid" --json jobs --jq '.jobs[] | select(.conclusion=="failure") | "\(.databaseId)\t\(.name)"' 2>/dev/null || true)"
-		combined=""; ready_n=0; ready_b=0
+		combined=""; ready_n=0; ready_b=0; all_md5=""
 		if [ -n "$list_t" ]; then
 			while IFS= read -r line; do
 				[ -n "$line" ] || continue
@@ -73,9 +83,16 @@ fetch_log_needle() {
 				f="$SCRATCH_BASE/joblog-$rid-$jid2.txt"
 				if gh api "repos/$slug/actions/jobs/$jid2/logs" > "$f" 2>/dev/null && [ -s "$f" ]; then
 					b="$(wc -c < "$f")"
+					m="$(md5sum < "$f" | awk '{print $1}')"
 					combined+="$(cat "$f")
 "
-					ready_n=$((ready_n + 1)); ready_b=$((ready_b + b))
+					all_md5+="${all_md5:+ }${jid2}==${m}"
+					# READY ⇔ content-stable: identical size + md5 across two
+					# consecutive fetches (availability alone is not readiness).
+					if [ -n "${prev_md5[$jid2]:-}" ] && [ "${prev_md5[$jid2]}" = "$m" ] && [ "${prev_size[$jid2]:-}" = "$b" ]; then
+						ready_n=$((ready_n + 1)); ready_b=$((ready_b + b))
+					fi
+					prev_md5[$jid2]="$m"; prev_size[$jid2]="$b"
 					rm -f "$f"
 				fi
 			done <<< "$list_t"
@@ -84,17 +101,25 @@ fetch_log_needle() {
 		complete=0
 		[ -n "$list_t" ] && [ "$list_t" = "$list_prev" ] && [ "$ready_n" -eq "$total_j" ] && [ "$ready_n" -gt 0 ] && complete=1
 		if [ -n "$list_t" ]; then
-			seen_def_state="last state: ${ready_n}/${total_j} logs ready (${ready_b} B), list stable: $([ "$list_t" = "$list_prev" ] && echo yes || echo no)"
+			seen_def_state="last state: ${ready_n}/${total_j} logs content-stable (${ready_b} B), list stable: $([ "$list_t" = "$list_prev" ] && echo yes || echo no)"
 		fi
-		cnote "tick $(printf '%02d' "$tick"): jobs-api definitive — failed jobs listed: ${total_j}, logs ready: ${ready_n}/${total_j} (${ready_b} B), list stable: $([ "$list_t" = "$list_prev" ] && [ -n "$list_t" ] && echo yes || echo no)"
+		cnote "tick $(printf '%02d' "$tick"): jobs-api definitive — failed jobs listed: ${total_j}, logs content-stable: ${ready_n}/${total_j} (${ready_b} B), list stable: $([ "$list_t" = "$list_prev" ] && [ -n "$list_t" ] && echo yes || echo no)"
 		if [ "$complete" -eq 1 ]; then
-			# DEFINITIVE AND COMPLETE: the verdict is final (no archive race).
+			# DEFINITIVE AND CONTENT-STABLE: a hit is final (no archive race).
 			if printf '%s' "$combined" | grep -qiF -- "$needle"; then
-				cnote "VERDICT: needle '$needle' FOUND via the definitive jobs-api channel (complete stream: ${ready_n} failed jobs, ${ready_b} B, tick ${tick}) — archive channel not consulted"
+				cnote "VERDICT: needle '$needle' FOUND via the definitive jobs-api channel (content-stable complete stream: ${ready_n} failed jobs, ${ready_b} B, tick ${tick}) — archive channel not consulted"
 				printf '%s' "$combined"; return 0
 			fi
-			cnote "VERDICT: definitive jobs-api stream is COMPLETE (stable list, ${ready_n}/${total_j} logs, ${ready_b} B, tick ${tick}) and holds NO '$needle' — the CI log itself never named it: a real CI/harness defect, not a propagation race (archive channel never consulted)"
-			return 1
+			# A miss needs a CONFIRMATION tick: content unchanged AND the needle
+			# still absent on the next fetch — a content replace that lands
+			# between the stability pair and the verdict must not false-final.
+			if [ "$pending_miss" -eq 1 ] && [ "$all_md5" = "$miss_snap" ]; then
+				cnote "VERDICT: definitive jobs-api stream is COMPLETE AND CONFIRMED (content-stable list, ${ready_n}/${total_j} logs, ${ready_b} B, unchanged across the confirmation tick, tick ${tick}) and holds NO '$needle' — the CI log itself never named it: a real CI/harness defect, not a propagation race (archive channel never consulted)"
+				return 1
+			fi
+			pending_miss=1
+			miss_snap="$all_md5"
+			cnote "definitive jobs-api stream is complete but holds NO '$needle' — the content may still be settling (a same-size content replace is the round-2 race): the miss takes effect only on the confirmation tick (tick ${tick})"
 		fi
 		list_prev="$list_t"
 		# --- channel 2 (slow fallback): sampled only while the definitive is not ready ---
