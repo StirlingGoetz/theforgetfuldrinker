@@ -12,8 +12,8 @@
 // RED at baseline 8f218cb: app/log/new.tsx absent — ERR_MODULE_NOT_FOUND names
 // the route module.
 
-import { render, screen } from "@testing-library/react-native";
 import { describe, expect, test } from "@jest/globals";
+import { render, screen } from "@testing-library/react-native";
 
 import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
@@ -22,7 +22,6 @@ import LogNew from "./new.tsx";
 
 describe("S2-drillin chrome: log/new (unit-level)", () => {
 	test("back-only DrillInHeader with EXACTLY ONE leading exit; NO BottomBar/GlobalHeader; the string-keyed placeholder body", () => {
-		
 		render(<LogNew />);
 		// DrillInHeader present with exactly one exit
 		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();

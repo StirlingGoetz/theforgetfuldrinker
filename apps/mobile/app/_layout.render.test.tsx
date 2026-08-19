@@ -21,12 +21,11 @@
 // baseline layout is a bare headerless Stack — the journey arms each name the
 // missing piece; never a config crash).
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
-import { __control } from "../src/__mocks__/expo-router.ts";
 // Baseline 8f218cb: the layout module EXISTS (the 1.2 scaffold — a headerless
 // Stack with no boot composition) — so the suite loads and the reds are the
 // BEHAVIORAL ones: initStore is never invoked on mount (the boot composition is
@@ -40,7 +39,9 @@ import RootLayout from "./_layout.tsx";
 // The initStore bridge is the ONLY mocked seam: requireActual keeps every other
 // connection.ts export (the module graph stays intact); only initStore is doubled.
 jest.mock("../src/data/connection.ts", () => {
-	const actual = jest.requireActual("../src/data/connection.ts");
+	const actual = jest.requireActual(
+		"../src/data/connection.ts",
+	) as typeof import("../src/data/connection.ts");
 	return { ...actual, initStore: jest.fn() };
 });
 
@@ -74,7 +75,9 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		mockInit.mockImplementation(() => {
 			calls += 1;
 			defers[calls - 1] ??= makeDeferred();
-			return defers[calls - 1].promise as never;
+			// indexed access isn't narrowed by ??= under noUncheckedIndexedAccess
+			const deferred = defers[calls - 1] as ReturnType<typeof makeDeferred>;
+			return deferred.promise as never;
 		});
 	});
 
@@ -132,7 +135,7 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		// and the decision routed: a replace is recorded (first-ever ⇒ /log/new)
 		const replaces = __control.calls.filter((c) => c.method === "replace");
 		expect(replaces).toHaveLength(1);
-		expect(replaces[0].args[0]).toBe("/log/new");
+		expect(replaces[0]!.args[0]).toBe("/log/new");
 	});
 });
 

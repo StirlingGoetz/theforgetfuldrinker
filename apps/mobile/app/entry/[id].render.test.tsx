@@ -20,11 +20,10 @@
 // if the real seam is still absent at mock-application time — both name the
 // missing piece; never a config crash).
 
-import { render, screen } from "@testing-library/react-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-
-import { strings } from "../../src/strings/en.ts";
+import { render, screen } from "@testing-library/react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent). The seam mock above registers against the
 // same specifier the route imports, so post-DEV the mock applies to the route's call.
@@ -48,12 +47,11 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 	});
 
 	test("params-only input ⇒ the seam is called EXACTLY once with the route-param id; the not-found placeholder detail renders", () => {
-		
 		__control.setParams({ id: FIXT_ID });
 		render(<EntryDetail />);
 		expect(mockRead).toHaveBeenCalledTimes(1);
-		const [first, ...rest] = mockRead.mock.calls[0];
-		expect(mockRead.mock.calls[0].length).toBe(2);
+		const [first, ...rest] = mockRead.mock.calls[0]!;
+		expect(mockRead.mock.calls[0]!.length).toBe(2);
 		expect(rest.length).toBe(1);
 		// the seam's first argument is the app's query seam object (pinned seam shape —
 		// the L1 S7-seam arm pins its statement/param capture); it must be an object,
@@ -61,7 +59,7 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 		expect(typeof first).toBe("object");
 		expect(first).not.toBeNull();
 		// the id travels as the seam's id argument (no forwarded data — single doorway)
-		expect(mockRead.mock.calls[0][1]).toBe(FIXT_ID);
+		expect(mockRead.mock.calls[0]![1]).toBe(FIXT_ID);
 		// E2 not-found ⇒ the placeholder detail body (key-anchored)
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy();
 		// drill-in chrome contract
@@ -72,7 +70,6 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 	});
 
 	test("no route params ⇒ no seam call with an id (the doorway is id-driven — vacuous ids never reach the store)", () => {
-		
 		__control.setParams({});
 		render(<EntryDetail />);
 		for (const call of mockRead.mock.calls) {
@@ -80,4 +77,3 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 		}
 	});
 });
-
