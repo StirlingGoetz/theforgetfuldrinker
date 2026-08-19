@@ -3,8 +3,30 @@
 # probes' named-log needles. Requires: gh, and $SCRATCH_BASE set by the caller.
 
 # Named bound (the 1.5-recorded class, single source for the check + the
-# verdict wording): 360 s total regardless of channel.
+# cap + the verdict wording): 360 s total regardless of channel. The
+# window has exactly ONE representation: CI_LOG_CHANNELS_BOUND_S. The
+# loop's tick cap (CI_LOG_CHANNELS_TICKS_MAX, below) is a DERIVATION of
+# it (ceil(bound / cadence) — 24 at the 360 s / 15 s defaults), never a
+# second representation: any bound override moves the cap with it, so
+# the watched window can never freeze at a value the verdict wording
+# does not name (F-6b-1, the 6b review's one finding: the former literal
+# `seq 1 24` was inert only by the coincidence 24×15≡360, not by
+# derivation).
 CI_LOG_CHANNELS_BOUND_S="${CI_LOG_CHANNELS_BOUND_S:-360}"
+
+# Named tick cadence (production property, single-sourced the same way;
+# --selftest compresses it via the caller's no-op sleep shadow, so the
+# selftest stays network-free and the fixture's logical tick count is
+# unchanged): 15 s between fetches.
+CI_LOG_CHANNELS_TICK_S="${CI_LOG_CHANNELS_TICK_S:-15}"
+
+# Hard tick cap DERIVED from the single-sourced bound + cadence (F-6b-1
+# repair): ceil(BOUND / TICK_S) — 24 at the defaults. The in-loop time
+# check (below) remains the precise wall-clock enforcement; this cap is
+# the iteration twin of the same named bound and admits exactly the
+# ticks the time check admits at the documented cadence, so it can never
+# end the watched window early.
+CI_LOG_CHANNELS_TICKS_MAX=$(( (CI_LOG_CHANNELS_BOUND_S + CI_LOG_CHANNELS_TICK_S - 1) / CI_LOG_CHANNELS_TICK_S ))
 
 cnote() { printf '%s\n' ".. channel: $*" >&2; }
 
@@ -41,8 +63,10 @@ cnote() { printf '%s\n' ".. channel: $*" >&2; }
 #       needle-absent epoch (→ the verdict restarts). A transient per-job
 #       fetch lag never re-opens: only the all-jobs-stable picture is
 #       evidence.
-#     - the bound window is the hard cap: a window end with the content still
-#       unsettled (or the failed-job set never holding stable) is a NAMED
+#     - the bound window is the hard cap (the loop's tick cap is DERIVED
+#       from it — ceil(bound/cadence), see header — so the representations
+#       cannot diverge): a window end with the content still unsettled (or
+#       the failed-job set never holding stable) is a NAMED
 #       exhaustion (the slow-settlement race class; the manual re-fetch
 #       one-liner prints) — never a silent pass. A window end on a
 #       stable-and-absent epoch is the NAMED window-end miss: "the CI log
@@ -90,7 +114,7 @@ fetch_log_needle() {
 	def_complete_ever=0
 	last_complete=0
 	re_settles=0
-	for tick in $(seq 1 24); do
+	for tick in $(seq 1 "$CI_LOG_CHANNELS_TICKS_MAX"); do
 		now="$(date +%s)"
 		[ $((now - t0)) -lt "$CI_LOG_CHANNELS_BOUND_S" ] || break
 		# --- channel 1 (definitive): failed-job list + per-job content-stability ---
@@ -182,7 +206,7 @@ fetch_log_needle() {
 		else
 			cnote "tick $(printf '%02d' "$tick"): archive fallback — NOT sampled (the definitive jobs-api channel is complete and authoritative: the archive can never override a complete definitive stream — a contradictory archive is unreachable, not merely deferred)"
 		fi
-		sleep 15
+		sleep "$CI_LOG_CHANNELS_TICK_S"
 	done
 	now="$(date +%s)"
 	if [ "$pending_miss" -eq 1 ] && [ "$last_complete" -eq 1 ] && [ "$all_md5" = "$miss_snap" ]; then
