@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Deterministic fake `gh` — fixture for `scripts/tests/test-ci-behavior.sh
+# --selftest` (the F-24-1 channel machine). No network, no auth, no remote
+# mutation. Selected by env:
+#   FAKE_GH_SCENARIO : ready_hit | ready_miss | fallback_hit | exhausted | empty_both
+#   FAKE_GH_STATE    : per-scenario dir (the tick counter lives here — each
+#                      selftest case gets a fresh, empty state dir)
+# The tick = the N-th `run view <id> --json jobs` call (= the machine's tick).
+# Only the surfaces the machine uses are handled:
+#   gh repo view --json nameWithOwner --jq '..'   → the fixture slug
+#   gh run view <id> --json jobs --jq '..'        → failed-job list (ticks here)
+#   gh api repos/<slug>/actions/jobs/<jid>/logs   → readiness + stream (stdout
+#                                                    redirected to a file by the
+#                                                    machine; 404 = lag)
+#   gh run view <id> --log                         → archive stream
+# Scenario matrix (the F-24-1 contract, verbatim):
+#   ready_hit    : log 404 at tick 1, READY with the needle at tick 2 →
+#                  definitive wins at tick 2; the archive stays empty — the
+#                  "archive channel not consulted" proof
+#   ready_miss   : READY at tick 1 with NO needle; a needle-bearing archive
+#                  appears ONLY at tick 3 (a contradictory state that can never
+#                  occur against a complete, consistent definitive stream) →
+#                  the machine completes at tick 2 and must FAIL naming the
+#                  complete verdict, NEVER sampling the tick-3 archive — this
+#                  is what separates the hardened verdict from the pre-F-24-1
+#                  interleave (which would have rescued a false pass at tick 3)
+#   fallback_hit : the endpoint NEVER becomes ready (log-storage outage); the
+#                  archive is empty at ticks 1–2, needle at tick 3 → success
+#                  attributed NAMED to the FALLBACK channel
+#   exhausted    : endpoint never ready; the archive non-empty from tick 1 but
+#                  NEVER holding the needle → NAMED dual-channel timeout
+#   empty_both   : endpoint never ready; the archive never non-empty → NAMED
+#                  "NEVER non-empty" timeout
+# Streams carry the FAKELOGSTREAM marker (the selftest's stdout vacuity guard);
+# the needle is a FIXT-class fictional package (repo fixture allowance, never a
+# real package name, never a secret).
+set -u
+
+STATE="${FAKE_GH_STATE:?fake-gh: FAKE_GH_STATE (per-scenario state dir) required}"
+SCEN="${FAKE_GH_SCENARIO:?fake-gh: FAKE_GH_SCENARIO required}"
+NEEDLE='VULNPKG-fixt-needle-0b1e'
+NEEDLE_LINE="audit: failed — vulnerable package ${NEEDLE}@1.0.0 (fixture; OSV+audit naming it)"
+STREAM_OK="FAKELOGSTREAM-9001
+${NEEDLE_LINE}
+clean tail line"
+STREAM_CLEAN="FAKELOGSTREAM-9001
+audit: clean — 0 findings (fixture)
+clean tail line"
+ARCHIVE_OK="FAKEARCHSTREAM-9001
+FakeJob	1	${NEEDLE_LINE}"
+ARCHIVE_CLEAN="FAKEARCHSTREAM-9001
+FakeJob	1	FAXARCHLOG fixture line (no needle)"
+
+t=0
+[ -f "$STATE/tick" ] && t="$(cat "$STATE/tick")"
+
+cmd="${1:-}"; sub="${2:-}"
+case "$cmd" in
+	repo)
+		printf 'fixture/ci-probe'
+		exit 0 ;;
+	run)
+		if [ "$sub" = "view" ] && printf '%s\n' "$*" | grep -q -- '--json'; then
+			t=$((t + 1)); printf '%s\n' "$t" > "$STATE/tick"
+			printf '9001\tAuditJob\n'
+			exit 0
+		fi
+		if [ "$sub" = "view" ]; then
+			case "$SCEN" in
+				ready_hit) : ;; # archive always empty (the definitive wins first)
+				ready_miss)
+					# needle-bearing archive ONLY at tick >= 3: a contradictory
+					# state the hardened machine must never reach (it stops at
+					# the complete tick-2 verdict); the pre-hardening interleave
+					# would have false-passed here
+					if [ "$t" -ge 3 ]; then printf '%s\n' "$ARCHIVE_OK"; fi
+					exit 0 ;;
+				fallback_hit)
+					if [ "$t" -ge 3 ]; then printf '%s\n' "$ARCHIVE_OK"; fi
+					exit 0 ;;
+				exhausted) printf '%s\n' "$ARCHIVE_CLEAN"; exit 0 ;;
+				empty_both) : ;;
+			esac
+			exit 0
+		fi
+		exit 1 ;;
+	api)
+		url="${2:-}"
+		case "$SCEN" in
+			ready_hit)
+				if [ "$t" -ge 2 ]; then printf '%s\n' "$STREAM_OK"; else printf '{"message":"Not Found"}\n' >&2; exit 1; fi ;;
+			ready_miss) printf '%s\n' "$STREAM_CLEAN" ;;
+			fallback_hit | exhausted | empty_both)
+				printf '{"message":"Not Found"}\n' >&2; exit 1 ;;
+		esac
+		exit 0 ;;
+	*)
+		printf 'fake-gh: unhandled gh invocation: %s\n' "$*" >&2
+		exit 1 ;;
+esac

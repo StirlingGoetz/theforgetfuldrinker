@@ -9,13 +9,17 @@
 # "[ci-probe DO-NOT-MERGE]", closed + branches deleted (local+remote) in trap
 # cleanup even on failure. Live-`gh` arms fail loudly on missing preconditions
 # (ci.yml absent / gh unauthenticated) — never skip-to-green (E1 no-skip rule).
-# Runs only in the authenticated devcontainer loop session; deliberately absent
-# from ci.yml itself.
+# The live cases run only in the authenticated devcontainer loop session and
+# are deliberately absent from ci.yml itself. `--selftest` (F-24-1, no gh auth
+# needed): a deterministic, network-free proof of the evidence-channel machine
+# (fixture `gh` shim + scenario matrix) — run it whenever the channel logic
+# changes; the live cases still own the real-repo proof.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+source "$REPO_ROOT/scripts/tests/lib/ci-log-channels.sh"
 
 FAILURES=()
 PROBE_RECORD=()
@@ -36,6 +40,77 @@ cleanup() {
 	rm -rf "$SCRATCH_BASE"
 }
 trap cleanup EXIT
+
+# --- --selftest: deterministic channel-machine proof (F-24-1) --------------------
+# No network, no gh auth, no remote mutation: the fixture `gh` shim
+# (scripts/tests/fixtures/ci-log-channels/gh) drives `fetch_log_needle`
+# (lib/ci-log-channels.sh) through the scenario matrix; a no-op `sleep`
+# compresses the wall-clock budget (the 15 s cadence is a production property —
+# the logic under test is the tick/verdict/attribution machinery). Proves:
+# (1) the definitive channel wins the moment it is complete — even a
+# contradictory needle-bearing archive is NEVER consulted after a complete
+# verdict; (2) a never-ready definitive channel falls back to the archive, and a
+# rescued needle is attributed NAMED to the FALLBACK channel; (3) bound
+# exhaustion is a NAMED per-channel timeout (never a silent pass). Every
+# failure layer reds with a name; the stdout capture stays stream-only.
+selftest() {
+	local ST="$SCRATCH_BASE/selftest"
+	mkdir -p "$ST"
+	export PATH="$REPO_ROOT/scripts/tests/fixtures/ci-log-channels:$PATH"
+	sleep() { :; }
+	local name exp_rc check out rc ok=0 why n
+	local NEEDLE='VULNPKG-fixt-needle-0b1e'
+	while [ $# -gt 1 ]; do
+		name="$1"; exp_rc="$2"; shift 2
+		local err_needles=() marker=""
+		while [ "$1" != "--" ]; do err_needles+=("$1"); shift; done
+		shift
+		check="${1:-}"; shift
+		marker="${1:-}"; shift
+		local state="$ST/$name"
+		mkdir -p "$state"
+		export FAKE_GH_SCENARIO="$name" FAKE_GH_STATE="$state"
+		# the stderr redirect sits INSIDE the substitution: on an assignment-only
+		# command a trailing redirect does not attach to the subshell (bash
+		# semantics) and the channel record would leak to the parent — inside,
+		# it binds to the invoked command as intended
+		out="$(fetch_log_needle 999999 "$NEEDLE" 2>"$state/err.txt")"
+		rc=$?
+		why=""
+		[ "$rc" -eq "$exp_rc" ] || why="expected rc=$exp_rc, got $rc"
+		if [ -z "$why" ]; then
+			if [ "${#err_needles[@]}" -gt 0 ]; then
+				for n in "${err_needles[@]}"; do
+					grep -qF -- "$n" "$state/err.txt" || { why="stderr record does not name: $n"; break; }
+				done
+			fi
+		fi
+		if [ -z "$why" ]; then
+			case "$check" in
+				stream) [ -n "$out" ] && [ "$marker" != "-" ] && printf '%s' "$out" | grep -qF -- "$marker" || why="stdout must be the matched stream carrying '$marker' (got $(wc -c <<<"$out") B)" ;;
+				empty)  [ -z "$out" ] || why="stdout must be empty on a failure verdict (got $(wc -c <<<"$out") B)" ;;
+			esac
+		fi
+		if [ -z "$why" ]; then
+			echo "PASS [selftest/$name]: rc=$rc — $(grep -m1 'VERDICT:' "$state/err.txt" | sed 's/^.. channel: VERDICT: //')"
+		else
+			ok=1
+			echo "FAIL [selftest/$name]: $why" >&2
+			echo "--- stderr channel record ---" >&2
+			cat "$state/err.txt" >&2
+		fi
+	done
+	return "$ok"
+}
+if [ "${1:-}" = "--selftest" ]; then
+	selftest \
+		ready_hit 0 "FOUND via the definitive jobs-api channel" "archive channel not consulted" -- stream FAKELOGSTREAM-9001 \
+		ready_miss 1 "stream is COMPLETE" "archive channel never consulted" -- empty - \
+		fallback_hit 0 "FOUND via the archive fallback" "FALLBACK channel" -- stream FAKEARCHSTREAM-9001 \
+		exhausted 1 "BOTH CHANNELS EXHAUSTED" "non-empty at a prior tick but NO" -- empty - \
+		empty_both 1 "BOTH CHANNELS EXHAUSTED" "NEVER non-empty" -- empty -
+	exit $?
+fi
 
 # --- Preconditions (fail loudly, before any remote mutation) -------------------
 if [ ! -f "$REPO_ROOT/.github/workflows/ci.yml" ]; then
@@ -114,36 +189,11 @@ run_case() {
 	RES_CONCL="$concl"; RES_RID="$rid"
 }
 
-# fetch_log_needle <run-id> <needle> — two channels, in order:
-#  1. per-job logs via the Jobs API (`gh api .../actions/jobs/<id>/logs`) — the
-#     definitive stream for the RED-expected needles, available as soon as the
-#     specific job completes (no archive propagation dependency);
-#  2. `gh run view --log` archive — kept as fallback: archives propagate
-#     job-by-job after a run completes (1.4 replay-2 evidence) and can lag past
-#     the poll bound on slow GitHub days (1.5 terminal-step evidence 2026-08-14:
-#     drift/vuln/ban conclusions correct at ~T+35 s, archive needles missing
-#     for > 6 min).
-# Retry until either channel yields the needle (6 min bound), then emit the log.
-fetch_log_needle() {
-	local rid="$1" needle="$2" out="" jid i slug
-	slug="$(gh repo view --json nameWithOwner --jq '.nameWithOwner')"
-	for i in $(seq 1 24); do
-		out=""
-		while IFS= read -r jid; do
-			[ -n "$jid" ] || continue
-			out+="$(gh api "repos/$slug/actions/jobs/$jid/logs" 2>/dev/null || true)"
-		done < <(gh run view "$rid" --json jobs --jq '.jobs[] | select(.conclusion=="failure") | .databaseId' 2>/dev/null)
-		if [ -n "$out" ] && printf '%s' "$out" | grep -qiF -- "$needle"; then
-			printf '%s' "$out"; return 0
-		fi
-		out="$(gh run view "$rid" --log 2>/dev/null || true)"
-		if [ -n "$out" ] && printf '%s' "$out" | grep -qiF -- "$needle"; then
-			printf '%s' "$out"; return 0
-		fi
-		sleep 15
-	done
-	return 1
-}
+# fetch_log_needle — the evidence-channel machine: defined in
+# scripts/tests/lib/ci-log-channels.sh (sourced at the top; shared by the
+# live cases below and the --selftest above). F-24-1 contract: the definitive
+# Jobs-API channel first — a ready+stable stream is a FINAL verdict; the
+# archive only as a bounded fallback with a NAMED per-channel timeout.
 
 # --- Case a: lockfile drift -----------------------------------------------------
 if mkcase lockfile-drift; then
@@ -153,7 +203,7 @@ if mkcase lockfile-drift; then
 			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
 			log="$(fetch_log_needle "$RES_RID" "pnpm-lock.yaml drift")" \
-				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (6 min retries)")
+				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
 		fi
 	fi
 fi
@@ -169,7 +219,7 @@ if mkcase vuln-dep; then
 				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
 			else
 				log="$(fetch_log_needle "$RES_RID" "minimist")" \
-					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (6 min retries)")
+					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
 			fi
 		fi
 	fi
@@ -188,7 +238,7 @@ EOF
 			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
 		else
 			log="$(fetch_log_needle "$RES_RID" "network-probe.ts")" \
-				|| FAILURES+=("network-ban: failure log never named the planted file (6 min retries)")
+				|| FAILURES+=("network-ban: failure log never named the planted file (bound 6 min; the channel verdict on stderr names the exhausted channel + why)")
 			printf '%s' "$log" | grep -qF "network-ban" \
 				|| FAILURES+=("network-ban: failure log does not name the network-ban gate")
 		fi
