@@ -15,7 +15,12 @@ import { test } from "node:test";
 
 const APP = join(import.meta.dirname, "../../app");
 
-/** Recursively collect route source files under app/ as relative posix paths. */
+/** Recursively collect route source files under app/ as relative posix paths.
+ * Step-5 refinement (same era rule as the ATDD Fix #4 tripwire detector):
+ * co-located *.test.* suites are TEST SCAFFOLDING, not routes — the census
+ * scans production route sources only (production route files can never match
+ * *.test.* under the repo's lane-discovery conventions, so the catch cannot be
+ * evaded). */
 function census(dir: string, base: string, out: string[]): void {
 	for (const name of readdirSync(dir)) {
 		const abs = join(dir, name);
@@ -23,7 +28,7 @@ function census(dir: string, base: string, out: string[]): void {
 		const st = statSync(abs);
 		if (st.isDirectory()) {
 			census(abs, rel, out);
-		} else if (/\.(tsx|ts|jsx|js)$/.test(name)) {
+		} else if (/\.(tsx|ts|jsx|js)$/.test(name) && !/\.test\.(tsx|ts|jsx|js)$/.test(name)) {
 			out.push(rel);
 		}
 	}
