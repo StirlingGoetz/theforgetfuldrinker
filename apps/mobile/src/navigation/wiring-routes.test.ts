@@ -42,18 +42,35 @@ const expected = [
 
 const actual: string[] = [];
 census(APP, "", actual);
-console.log(`[S1-route-set] census: files seen: ${actual.length} (expected: ${expected.length}) — corpus non-empty guard: ${actual.length > 0 ? "present" : "EMPTY (RED: app/ corpus is empty — every seed path below is missing)"}`);
-assert.ok(actual.length > 0, "app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)");
+console.log(
+	`[S1-route-set] census: files seen: ${actual.length} (expected: ${expected.length}) — corpus non-empty guard: ${actual.length > 0 ? "present" : "EMPTY (RED: app/ corpus is empty — every seed path below is missing)"}`,
+);
+assert.ok(
+	actual.length > 0,
+	"app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)",
+);
 
 test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (8 files, exact paths)", () => {
 	const missing = expected.filter((p) => !actual.includes(p));
 	const unexpected = actual.filter((p) => !expected.includes(p));
-	assert.deepEqual(missing, [], `seed route files MISSING (named in full): ${missing.join(", ") || "none"}`);
-	assert.deepEqual(unexpected, [], `route files beyond the seed (named in full — the seed table is exact): ${unexpected.join(", ") || "none"}`);
+	assert.deepEqual(
+		missing,
+		[],
+		`seed route files MISSING (named in full): ${missing.join(", ") || "none"}`,
+	);
+	assert.deepEqual(
+		unexpected,
+		[],
+		`route files beyond the seed (named in full — the seed table is exact): ${unexpected.join(", ") || "none"}`,
+	);
 });
 
 test("S1-route-set negative: edit/share entries NOT seeded (E4-owned) and no stray route files", () => {
 	const stray = actual.filter((p) => /(^|\/)(edit|share)(\.tsx|\/).*$/.test(p));
-	assert.deepEqual(stray, [], `stray edit/share route files present (E4 owns them — NOT seeded in 2.4): ${stray.join(", ") || "none"}`);
+	assert.deepEqual(
+		stray,
+		[],
+		`stray edit/share route files present (E4 owns them — NOT seeded in 2.4): ${stray.join(", ") || "none"}`,
+	);
 	console.log(`[S1-route-set] names scanned for stray entries: ${actual.length}`);
 });

@@ -52,6 +52,14 @@ test("B1-table-order: marker ABSENT + draft present → firstEver wins (pinned t
 	// First-ever evaluation comes FIRST in the table: an orphan draft on a first-ever
 	// open does not flip the branch (an orphan draft without the marker is first-ever
 	// — the crash-acceptance semantics of spec D-24-1 make this reachable).
-	assert.equal(r.branch, "firstEver", "table order pinned: first-ever beats a draft with no marker");
-	assert.equal(r.destination, "/log/new", "first-ever destination stays /log/new regardless of the orphan draft");
+	assert.equal(
+		r.branch,
+		"firstEver",
+		"table order pinned: first-ever beats a draft with no marker",
+	);
+	assert.equal(
+		r.destination,
+		"/log/new",
+		"first-ever destination stays /log/new regardless of the orphan draft",
+	);
 });

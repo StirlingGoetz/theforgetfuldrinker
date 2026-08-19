@@ -26,7 +26,11 @@ interface RowQuery {
 
 test("S7-seam: readEntryRow(query, id) — exactly one id parameter; the SELECT targets `entries`; never writes", async () => {
 	const mod = await import("./entry-read.ts");
-	assert.equal(typeof mod.readEntryRow, "function", "entry-read.ts: the stable named export readEntryRow is absent (3.1 implements behind this export)");
+	assert.equal(
+		typeof mod.readEntryRow,
+		"function",
+		"entry-read.ts: the stable named export readEntryRow is absent (3.1 implements behind this export)",
+	);
 	const calls: { sql: string; params: readonly unknown[] }[] = [];
 	const query: RowQuery = {
 		async queryRows(sql: string, params: readonly unknown[]) {
@@ -36,15 +40,33 @@ test("S7-seam: readEntryRow(query, id) — exactly one id parameter; the SELECT 
 	};
 	await mod.readEntryRow(query, FIXT_ID);
 	assert.equal(calls.length, 1, "one read ⇒ exactly one query statement");
-	assert.deepEqual(calls[0].params, [FIXT_ID], `the id travels as EXACTLY ONE parameter (single-doorway: the screen passes no data — got params: ${JSON.stringify(calls[0].params)})`);
-	assert.ok(/SELECT/i.test(calls[0].sql), `the seam issues a SELECT (got: ${calls[0].sql})`);
-	assert.ok(/"entries"/.test(calls[0].sql), `the statement targets the entries table (got: ${calls[0].sql})`);
-	assert.ok(!/INSERT|UPDATE|DELETE/i.test(calls[0].sql), "a READ seam must never issue a write statement");
+	assert.deepEqual(
+		calls[0]!.params,
+		[FIXT_ID],
+		`the id travels as EXACTLY ONE parameter (single-doorway: the screen passes no data — got params: ${JSON.stringify(calls[0]!.params)})`,
+	);
+	assert.ok(/SELECT/i.test(calls[0]!.sql), `the seam issues a SELECT (got: ${calls[0]!.sql})`);
+	assert.ok(
+		/"entries"/.test(calls[0]!.sql),
+		`the statement targets the entries table (got: ${calls[0]!.sql})`,
+	);
+	assert.ok(
+		!/INSERT|UPDATE|DELETE/i.test(calls[0]!.sql),
+		"a READ seam must never issue a write statement",
+	);
 });
 
 test("S7-seam: E2 shape — the not-found resolution (no entries table at E2 ⇒ null; the placeholder body is the screen's job)", async () => {
 	const mod = await import("./entry-read.ts");
-	const query: RowQuery = { async queryRows(): Promise<readonly unknown[]> { return []; } };
+	const query: RowQuery = {
+		async queryRows(): Promise<readonly unknown[]> {
+			return [];
+		},
+	};
 	const row = await mod.readEntryRow(query, FIXT_ID);
-	assert.equal(row, null, "at E2 the re-read resolves the not-found shape (null) — the doorway renders the string-keyed placeholder detail body (S7 doorway arm, L2)");
+	assert.equal(
+		row,
+		null,
+		"at E2 the re-read resolves the not-found shape (null) — the doorway renders the string-keyed placeholder detail body (S7 doorway arm, L2)",
+	);
 });

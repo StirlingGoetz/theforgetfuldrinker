@@ -27,7 +27,10 @@ const ERR = "ERR_STORE_READ_FAILED"; // the 2.2-locked domain code, exact-match 
 
 interface Deps {
 	initStore: () => Promise<{ ok: true; runtime: unknown } | { ok: false; code: string }>;
-	meta: { get: (key: string) => Promise<string | null>; set: (key: string, value: string) => Promise<void> };
+	meta: {
+		get: (key: string) => Promise<string | null>;
+		set: (key: string, value: string) => Promise<void>;
+	};
 	readDraftRow: () => Promise<unknown>;
 	router: { replace: (destination: string) => void };
 }
@@ -59,7 +62,9 @@ function makeDeps(o: { marker: string | null; draft: "none" | "non-empty"; failI
 			meta,
 			readDraftRow: async () => {
 				events.push(`draft.read:${o.draft}`);
-				return o.draft === "non-empty" ? { id: 1, draftEntry: { pour: "fixture" }, updatedAt: "2026-08-19T00:00:00Z" } : null;
+				return o.draft === "non-empty"
+					? { id: 1, draftEntry: { pour: "fixture" }, updatedAt: "2026-08-19T00:00:00Z" }
+					: null;
 			},
 			router: {
 				replace(destination: string) {
@@ -75,17 +80,31 @@ test("B2-boot-ok first-ever: init {ok} + no marker ⇒ replace('/log/new'), mark
 	const { events, deps } = makeDeps({ marker: null, draft: "none" });
 	const boot = createBoot(deps);
 	const outcome = await boot.start();
-	assert.equal(outcome.kind, "replaced", "init {ok} resolves a replaced outcome (the layout routes away)");
+	assert.equal(
+		outcome.kind,
+		"replaced",
+		"init {ok} resolves a replaced outcome (the layout routes away)",
+	);
 	const o = outcome as { kind: "replaced"; destination: string; branch: string };
 	assert.equal(o.destination, "/log/new", "first-ever launches to the log flow");
 	assert.equal(o.branch, "firstEver", "branch discriminator (TD-2)");
-	assert.ok(events.includes("replace:/log/new"), "the router replace seam is invoked with /log/new");
+	assert.ok(
+		events.includes("replace:/log/new"),
+		"the router replace seam is invoked with /log/new",
+	);
 	const sets = events.filter((e) => e.startsWith("meta.set:"));
 	assert.equal(sets.length, 1, "the first-open marker commits EXACTLY ONCE");
-	assert.equal(sets[0], "meta.set:first_open_done=1", "TD-9: the marker row is (first_open_done, \"1\")");
+	assert.equal(
+		sets[0],
+		"meta.set:first_open_done=1",
+		'TD-9: the marker row is (first_open_done, "1")',
+	);
 	const rIx = events.indexOf("replace:/log/new");
 	const sIx = events.indexOf("meta.set:first_open_done=1");
-	assert.ok(rIx >= 0 && sIx > rIx, `commit order (D-24-1): replace @${rIx} before marker set @${sIx}`);
+	assert.ok(
+		rIx >= 0 && sIx > rIx,
+		`commit order (D-24-1): replace @${rIx} before marker set @${sIx}`,
+	);
 });
 
 test("B2-boot-ok resume: init {ok} + marker + non-empty draft ⇒ replace('/log/new') via draftResume, marker NOT re-written", async () => {
@@ -95,8 +114,16 @@ test("B2-boot-ok resume: init {ok} + marker + non-empty draft ⇒ replace('/log/
 	const o = outcome as { kind: "replaced"; destination: string; branch: string };
 	assert.equal(o.kind, "replaced");
 	assert.equal(o.destination, "/log/new", "a persisted draft resumes the log flow (FR-18)");
-	assert.equal(o.branch, "draftResume", "branch discriminator separates resume from first-ever (TD-2)");
-	assert.equal(events.filter((e) => e.startsWith("meta.set:")).length, 0, "the marker is never re-written on a non-first boot (B8 at the boot level)");
+	assert.equal(
+		o.branch,
+		"draftResume",
+		"branch discriminator separates resume from first-ever (TD-2)",
+	);
+	assert.equal(
+		events.filter((e) => e.startsWith("meta.set:")).length,
+		0,
+		"the marker is never re-written on a non-first boot (B8 at the boot level)",
+	);
 });
 
 test("B2-boot-fail: init {ok:false, code: ERR_STORE_READ_FAILED} (EXACT domain code) ⇒ NO replace; the failed outcome surfaces the code", async () => {
@@ -104,16 +131,29 @@ test("B2-boot-fail: init {ok:false, code: ERR_STORE_READ_FAILED} (EXACT domain c
 	const { events, deps } = makeDeps({ marker: null, draft: "none", failInit: true });
 	const outcome = await createBoot(deps).start();
 	const f = outcome as { kind: "failed"; code: string };
-	assert.equal(f.kind, "failed", "a failed init surfaces a failed outcome (the view contract — the L2 B3 mount renders it)");
-	assert.equal(f.code, ERR, `AD-11: the raised code exact-matches the locked domain code ${ERR} (never string-produced)`);
-	assert.ok(!events.some((e) => e.startsWith("replace:")), "NO router replace on init failure (the app stays on the boot surface until recovery)");
+	assert.equal(
+		f.kind,
+		"failed",
+		"a failed init surfaces a failed outcome (the view contract — the L2 B3 mount renders it)",
+	);
+	assert.equal(
+		f.code,
+		ERR,
+		`AD-11: the raised code exact-matches the locked domain code ${ERR} (never string-produced)`,
+	);
+	assert.ok(
+		!events.some((e) => e.startsWith("replace:")),
+		"NO router replace on init failure (the app stays on the boot surface until recovery)",
+	);
 });
 
 test("B2-boot-fail retry: retry() re-invokes the init seam; a 2nd {ok} ⇒ the replace proceeds (the recovery journey at unit level)", async () => {
 	const { createBoot } = await load();
-	const events: string[] = [];
 	let call = 0;
-	const { deps } = makeDeps({ marker: null, draft: "none" });
+	// makeDeps's shared events array records the double-side events (meta/draft/
+	// replace) — this arm's replace evidence rides on it (the init events are
+	// pushed into the SAME shared array below, so order is comparable).
+	const { deps, events } = makeDeps({ marker: null, draft: "none" });
 	const initStore: Deps["initStore"] = async () => {
 		call += 1;
 		if (call === 1) {
@@ -129,6 +169,17 @@ test("B2-boot-fail retry: retry() re-invokes the init seam; a 2nd {ok} ⇒ the r
 	const second = (await boot.retry()) as { kind: "replaced"; destination: string; branch: string };
 	assert.equal(call, 2, "retry() re-invokes the init seam (2nd call)");
 	assert.equal(second.kind, "replaced", "retry success routes (the journey recovers)");
-	assert.equal(second.destination, "/log/new", "recovered boot completes the first-ever launch routing");
-	assert.ok(events.includes("replace:/log/new"), "the replace happens on the recovered attempt, not the failed one");
+	assert.equal(
+		second.destination,
+		"/log/new",
+		"recovered boot completes the first-ever launch routing",
+	);
+	assert.ok(
+		events.includes("replace:/log/new"),
+		"the replace happens on the recovered attempt, not the failed one",
+	);
+	assert.ok(
+		events.indexOf("replace:/log/new") > events.indexOf("init:ok"),
+		`the replace is recorded AFTER the recovered init {ok} (the failed attempt left no replace behind; replace @${events.indexOf("replace:/log/new")}, init:ok @${events.indexOf("init:ok")})`,
+	);
 });

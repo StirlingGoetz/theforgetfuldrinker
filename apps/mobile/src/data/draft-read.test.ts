@@ -27,7 +27,10 @@ interface RowQuery {
 	queryRows: (sql: string, params: readonly unknown[]) => Promise<readonly unknown[]>;
 }
 
-function recordingQuery(rows: Row[]): { query: RowQuery; calls: { sql: string; params: readonly unknown[] }[] } {
+function recordingQuery(rows: Row[]): {
+	query: RowQuery;
+	calls: { sql: string; params: readonly unknown[] }[];
+} {
 	const calls: { sql: string; params: readonly unknown[] }[] = [];
 	return {
 		query: {
@@ -44,28 +47,53 @@ test("B9-draft-read: absent row ⇒ null; the read seam issues SELECT-only (it n
 	const mod = await import("./draft-read.ts");
 	const { query, calls } = recordingQuery([]);
 	const row = await mod.readDraftRow(query);
-	assert.equal(row, null, "no draft row in the table ⇒ null (the decision table reads draftPresent: false)");
+	assert.equal(
+		row,
+		null,
+		"no draft row in the table ⇒ null (the decision table reads draftPresent: false)",
+	);
 	assert.equal(calls.length, 1, "exactly one query statement for one read");
-	assert.ok(/SELECT/i.test(calls[0].sql), `the read seam issues a SELECT (got: ${calls[0].sql})`);
-	assert.ok(/"draft"/.test(calls[0].sql), `the statement targets the draft table (got: ${calls[0].sql})`);
-	assert.ok(!/INSERT|UPDATE|DELETE/i.test(calls[0].sql), "a READ seam must never issue a write statement");
+	assert.ok(/SELECT/i.test(calls[0]!.sql), `the read seam issues a SELECT (got: ${calls[0]!.sql})`);
+	assert.ok(
+		/"draft"/.test(calls[0]!.sql),
+		`the statement targets the draft table (got: ${calls[0]!.sql})`,
+	);
+	assert.ok(
+		!/INSERT|UPDATE|DELETE/i.test(calls[0]!.sql),
+		"a READ seam must never issue a write statement",
+	);
 });
 
 test("B9-draft-read: sealed singleton id=1 with a NON-EMPTY payload ⇒ the row", async () => {
 	const mod = await import("./draft-read.ts");
 	const payload = { drink: "fixture-pour", notes: "FIXT-class fictional entry" };
-	const { query } = recordingQuery([{ id: 1, draft_entry: JSON.stringify(payload), updated_at: "2026-08-19T00:00:00.000Z" }]);
+	const { query } = recordingQuery([
+		{ id: 1, draft_entry: JSON.stringify(payload), updated_at: "2026-08-19T00:00:00.000Z" },
+	]);
 	const row = await mod.readDraftRow(query);
-	assert.ok(row !== null, "a non-empty id=1 draft row resolves THE row (draftPresent: true — the resume branch)");
+	assert.ok(
+		row !== null,
+		"a non-empty id=1 draft row resolves THE row (draftPresent: true — the resume branch)",
+	);
 	assert.equal(row.id, 1, "the row carries the singleton id");
-	assert.deepEqual(row.draftEntry, payload, "the payload is the parsed draft_entry JSON (behavior pinned in §E)");
+	assert.deepEqual(
+		row.draftEntry,
+		payload,
+		"the payload is the parsed draft_entry JSON (behavior pinned in §E)",
+	);
 });
 
 test("B9-draft-read: id=1 with an EMPTY payload ⇒ null (an empty draft is absent — the D-24-3 edge)", async () => {
 	const mod = await import("./draft-read.ts");
 	for (const empty of ["{}", "", null]) {
-		const { query } = recordingQuery([{ id: 1, draft_entry: empty, updated_at: "2026-08-19T00:00:00.000Z" }]);
+		const { query } = recordingQuery([
+			{ id: 1, draft_entry: empty, updated_at: "2026-08-19T00:00:00.000Z" },
+		]);
 		const row = await mod.readDraftRow(query);
-		assert.equal(row, null, `id=1 EMPTY payload (${JSON.stringify(empty)}) ⇒ null — an empty draft is "absent" (decision treats it as draftPresent: false)`);
+		assert.equal(
+			row,
+			null,
+			`id=1 EMPTY payload (${JSON.stringify(empty)}) ⇒ null — an empty draft is "absent" (decision treats it as draftPresent: false)`,
+		);
 	}
 });

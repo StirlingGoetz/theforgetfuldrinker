@@ -52,7 +52,9 @@ test("M6-known-defects (GREEN GUARD): the 2.6 known-defects register is INTACT v
 		text.includes("break on interpolated copy (use regex forms in `.maestro` flows)"),
 		"docs/ci-cd.md known-defects register: the exact-match/interpolated-copy entry is missing/modified (2.6 owns the closure — the 2.4 flow asserts STATIC string-keyed copy, so exact-match stays safe today)",
 	);
-	console.log("[M6-known-defects] both register entries intact verbatim (guard held — 2.6's to close)");
+	console.log(
+		"[M6-known-defects] both register entries intact verbatim (guard held — 2.6's to close)",
+	);
 });
 
 test("X7-monorepo (P2): docs/monorepo.md layout gains the app/ route tree + src/navigation/ rows", () => {

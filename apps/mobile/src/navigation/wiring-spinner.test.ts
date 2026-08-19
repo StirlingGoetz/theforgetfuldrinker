@@ -51,5 +51,7 @@ test("B4-spinner-absence (GREEN GUARD): NO ActivityIndicator (import or JSX) in 
 		[],
 		`FR-1 violation (no spinner ANYWHERE): ActivityIndicator present in: ${offenders.join(", ")} — an in-flight boot spinner is the R-004 creep this guard alarms on`,
 	);
-	console.log(`[B4-spinner] ActivityIndicator matches: 0 across ${files.length} files (guard held — the in-flight window may never gain a spinner)`);
+	console.log(
+		`[B4-spinner] ActivityIndicator matches: 0 across ${files.length} files (guard held — the in-flight window may never gain a spinner)`,
+	);
 });

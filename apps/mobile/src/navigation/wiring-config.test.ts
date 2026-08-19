@@ -26,19 +26,35 @@ assert.ok(expo && typeof expo === "object", "app.json: expo block present (hayst
 const plugins: { name: string; options: unknown }[] = (
 	Array.isArray(expo.plugins) ? expo.plugins : []
 ).map((entry: string | [string, unknown]) =>
-	typeof entry === "string" ? { name: entry, options: null } : { name: entry[0], options: entry[1] ?? null },
+	typeof entry === "string"
+		? { name: entry, options: null }
+		: { name: entry[0], options: entry[1] ?? null },
 );
-console.log(`[config] app.json plugins: ${plugins.map((p) => p.name).join(", ")} (scanned: ${plugins.length})`);
+console.log(
+	`[config] app.json plugins: ${plugins.map((p) => p.name).join(", ")} (scanned: ${plugins.length})`,
+);
 
 test("B5-splash (GREEN GUARD): app.json plugins contain NO expo-splash-screen (FR-1: no splash anywhere)", () => {
 	const splash = plugins.filter((p) => p.name === "expo-splash-screen");
-	assert.deepEqual(splash, [], `expo-splash-screen plugin present — FR-1 forbids a splash (no-splash-is-absolute)`);
+	assert.deepEqual(
+		splash,
+		[],
+		`expo-splash-screen plugin present — FR-1 forbids a splash (no-splash-is-absolute)`,
+	);
 	console.log("[B5-splash] expo-splash-screen absent (guard held)");
 });
 
 test("B5-anchors (GREEN GUARD): scheme forgetfuldrinker + runtimeVersion policy appVersion intact", () => {
-	assert.equal(expo.scheme, "forgetfuldrinker", "expo.scheme must stay forgetfuldrinker (the deep-link + C3 anchor)");
-	assert.deepEqual(expo.runtimeVersion, { policy: "appVersion" }, "runtimeVersion { policy: appVersion } is the OTA anchor (2.3 contract — never dropped)");
+	assert.equal(
+		expo.scheme,
+		"forgetfuldrinker",
+		"expo.scheme must stay forgetfuldrinker (the deep-link + C3 anchor)",
+	);
+	assert.deepEqual(
+		expo.runtimeVersion,
+		{ policy: "appVersion" },
+		"runtimeVersion { policy: appVersion } is the OTA anchor (2.3 contract — never dropped)",
+	);
 	console.log("[B5-anchors] scheme + runtimeVersion anchors intact (guard held)");
 });
 
@@ -62,8 +78,11 @@ test("X2-jest-roots (TD-1): jest.config.js roots RETAIN src + ui-native AND GAIN
 	assert.ok(cfg.length > 0, "jest.config.js: haystack non-empty guard");
 	const rootsMatch = cfg.match(/roots:\s*\[([^\]]*)\]/);
 	assert.ok(rootsMatch, "jest.config.js: a roots array must exist (needle present)");
-	const rootsStr = rootsMatch[1];
-	assert.ok(rootsStr.includes('<rootDir>/src'), "jest roots must RETAIN <rootDir>/src (existing root)");
+	const rootsStr = rootsMatch[1]!;
+	assert.ok(
+		rootsStr.includes("<rootDir>/src"),
+		"jest roots must RETAIN <rootDir>/src (existing root)",
+	);
 	assert.ok(
 		rootsStr.includes("<rootDir>/../../packages/ui-native/src"),
 		"jest roots must RETAIN <rootDir>/../../packages/ui-native/src (existing root)",
