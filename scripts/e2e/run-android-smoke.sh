@@ -84,7 +84,7 @@ for attempt in 1 2; do
   fi
   settle_device
   if timeout 300 "$ADB" -s "$SERIAL" install "$APK"; then
-    maestro test .maestro/placeholder-smoke.yaml
+    maestro test .maestro/shell-smoke.yaml
     overall_rc=$?
   else
     echo "adb install failed/timed out" >&2

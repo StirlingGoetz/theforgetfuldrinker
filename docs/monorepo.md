@@ -21,10 +21,27 @@ apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind 
                        (drizzle-kit-generated chain, §F forward-only machinery),
                        connection.ts (one long-lived connection — the composition
                        root), draft-writer.ts (≤500 ms debounced singleton writes),
-                       meta.ts (seeded-empty key-value seam), writer.ts (single-writer
-                       serialization), init-failure-boundary.ts (Quiet Error surface);
-                       apps/mobile/drizzle.config.ts wires generation (dialect sqlite,
-                       expo driver)
+                        meta.ts (seeded-empty key-value seam), writer.ts (single-writer
+                        serialization), init-failure-boundary.ts (Quiet Error surface),
+                        draft-read.ts / entry-read.ts / runtime-access.ts (2.4: boot-read
+                        seams + app-wide StoreRuntime holder, AD-14 single connection);
+                        Story 2.4 adds src/navigation/ — the launch-routing layer
+                        (node-pure; the zero-network boot closure): launch-decision.ts
+                        (decision table), first-open.ts (device-local first-open marker),
+                        scroll-registry.ts (tab top-scroll registry), boot.ts (boot
+                        orchestration factory); and the app/ route tree (Expo Router file
+                        conventions: _layout.tsx = headerless Stack + the boot composition
+                        mount, index.tsx = bare boot surface (placeholder retired),
+                        (tabs)/catalog.tsx + (tabs)/palate.tsx = the home group — the
+                        BottomBar + GlobalHeader chrome mounts in the group layout
+                        (app/(tabs)/_layout.tsx) with the native tab bar suppressed
+                        (the project BottomBar is the sole bottom chrome; ⚙ is the sole
+                        settings door), log/new.tsx + entry/[id].tsx + settings.tsx =
+                        OUTSIDE-(tabs) drill-ins with back-only DrillInHeader —
+                        entry/[id] is the single doorway: route-param id only, re-read
+                        through the stable readEntryRow seam);
+                        apps/mobile/drizzle.config.ts wires generation (dialect sqlite,
+                        expo driver)
 packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize;
                        Story 2.2 ships the locked seven-code error vocabulary +
                        OS-cancellation classifier seam (errors.ts — NFR-9/AD-11)
