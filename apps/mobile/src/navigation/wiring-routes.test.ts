@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+// ATDD Story 2.4 — AC1 S1 route seed + negative route set (test-design-story-2-4.md
+// §B; Coverage Plan S1-route-set). The app/ block materializes as EXACTLY the
+// Structural-Seed table — no route file beyond the seed (the edit/share entries
+// are E4, NOT seeded here; a stray route file is a seed violation, not a surprise).
+// L1 static census (fs-only; runs without node_modules). Non-vacuous: the corpus
+// counter (files seen) is printed before every assertion; an empty corpus would
+// RED naming the emptiness (never a vacuous pass).
+// RED at baseline 8f218cb: app/ carries ONLY _layout.tsx + index.tsx — the six new
+// seed paths are each NAMED in the failure.
+
+const APP = join(import.meta.dirname, "../../app");
+
+/** Recursively collect route source files under app/ as relative posix paths. */
+function census(dir: string, base: string, out: string[]): void {
+	for (const name of readdirSync(dir)) {
+		const abs = join(dir, name);
+		const rel = base === "" ? name : `${base}/${name}`;
+		const st = statSync(abs);
+		if (st.isDirectory()) {
+			census(abs, rel, out);
+		} else if (/\.(tsx|ts|jsx|js)$/.test(name)) {
+			out.push(rel);
+		}
+	}
+}
+
+const expected = [
+	"_layout.tsx",
+	"index.tsx",
+	"(tabs)/_layout.tsx",
+	"(tabs)/catalog.tsx",
+	"(tabs)/palate.tsx",
+	"log/new.tsx",
+	"entry/[id].tsx",
+	"settings.tsx",
+];
+
+const actual: string[] = [];
+census(APP, "", actual);
+console.log(`[S1-route-set] census: files seen: ${actual.length} (expected: ${expected.length}) — corpus non-empty guard: ${actual.length > 0 ? "present" : "EMPTY (RED: app/ corpus is empty — every seed path below is missing)"}`);
+assert.ok(actual.length > 0, "app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)");
+
+test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (8 files, exact paths)", () => {
+	const missing = expected.filter((p) => !actual.includes(p));
+	const unexpected = actual.filter((p) => !expected.includes(p));
+	assert.deepEqual(missing, [], `seed route files MISSING (named in full): ${missing.join(", ") || "none"}`);
+	assert.deepEqual(unexpected, [], `route files beyond the seed (named in full — the seed table is exact): ${unexpected.join(", ") || "none"}`);
+});
+
+test("S1-route-set negative: edit/share entries NOT seeded (E4-owned) and no stray route files", () => {
+	const stray = actual.filter((p) => /(^|\/)(edit|share)(\.tsx|\/).*$/.test(p));
+	assert.deepEqual(stray, [], `stray edit/share route files present (E4 owns them — NOT seeded in 2.4): ${stray.join(", ") || "none"}`);
+	console.log(`[S1-route-set] names scanned for stray entries: ${actual.length}`);
+});
