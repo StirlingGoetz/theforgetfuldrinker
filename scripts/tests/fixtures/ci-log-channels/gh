@@ -2,10 +2,10 @@
 # Deterministic fake `gh` — fixture for `scripts/tests/test-ci-behavior.sh
 # --selftest` (the F-24-1 channel machine). No network, no auth, no remote
 # mutation. Selected by env:
-#   FAKE_GH_SCENARIO : ready_hit | ready_miss | fallback_hit | exhausted | empty_both
+#   FAKE_GH_SCENARIO : see the scenario matrix below
 #   FAKE_GH_STATE    : per-scenario dir (the tick counter lives here — each
 #                      selftest case gets a fresh, empty state dir)
-# The tick = the N-th `run view <id> --json jobs` call (= the machine's tick).
+# The tick = the N-th `run view <id> --json` call (= the machine's tick).
 # Only the surfaces the machine uses are handled:
 #   gh repo view --json nameWithOwner --jq '..'   → the fixture slug
 #   gh run view <id> --json jobs --jq '..'        → failed-job list (ticks here)
@@ -13,23 +13,38 @@
 #                                                    redirected to a file by the
 #                                                    machine; 404 = lag)
 #   gh run view <id> --log                         → archive stream
-# Scenario matrix (the F-24-1 contract, verbatim):
+# Scenario matrix (the F-24-1 round-4 contract, verbatim):
 #   ready_hit    : log 404 at tick 1, served with the needle from tick 2 →
-#                  content-stable pair at ticks 2-3 → definitive wins at tick 3;
-#                  the archive stays empty — the "archive channel not consulted"
-#                  proof
-#   ready_miss   : served at tick 1 with NO needle (content-stable pair ticks 1-2
-#                  → complete at tick 2, miss → confirmation tick 3); a
-#                  needle-bearing archive
-#                  appears ONLY at tick 3 (a contradictory state that can never
-#                  occur against a complete, consistent definitive stream) →
-#                  the machine completes at tick 2 and must FAIL naming the
-#                  complete verdict, NEVER sampling the tick-3 archive — this
-#                  is what separates the hardened verdict from the pre-F-24-1
-#                  interleave (which would have rescued a false pass at tick 3)
+#                  content-stable pair at ticks 2-3 → definitive wins at
+#                  tick 3 (hit = immediate final); the archive stays empty —
+#                  the "archive channel not consulted" proof
+#   ready_miss   : served at tick 1 with NO needle (content-stable pair
+#                  ticks 2-… → COMPLETE-and-absent from tick 2); a
+#                  needle-bearing archive appears ONLY at tick ≥ 3 (a
+#                  contradictory state) → round-4 pin: once the definitive
+#                  is complete the archive is NEVER SAMPLED — the plant is
+#                  unreachable, not merely unsampled-at-verdict; the machine
+#                  must hold the miss epoch to the window end and FAIL with
+#                  the DEFINITIVE WINDOW-END MISS verdict
+#   settle_late_hit  : LIVE INCIDENT SCENARIO (the round-3 battery): the
+#                  endpoint serves content A (no needle) through tick 3 — a
+#                  same-SIZE, different-content body (the settlement replace
+#                  class: identical bytes count, different md5) — round 3's
+#                  single confirmation tick would have false-finalized the
+#                  miss at tick 3; from tick 4 the SAME-SIZE content B (with
+#                  the needle) settles in → round 4 must RE-OPEN the miss
+#                  (stability breaks at tick 4) and find the hit on the
+#                  re-stabilized pair at tick 5
+#   settle_late_miss : the same same-size replace settles into content B'
+#                  (also needle-ABSENT) at tick 4 → the epoch RE-OPENS,
+#                  re-stabilizes needle-absent at tick 5, and holds to the
+#                  window end → the WINDOW-END MISS verdict must name the
+#                  mid-window re-settlement (every epoch held the needle
+#                  absent)
 #   fallback_hit : the endpoint NEVER becomes ready (log-storage outage); the
 #                  archive is empty at ticks 1–2, needle at tick 3 → success
-#                  attributed NAMED to the FALLBACK channel
+#                  attributed NAMED to the FALLBACK channel (the stability
+#                  gate refuses the first observation, accepts tick 4)
 #   exhausted    : endpoint never ready; the archive non-empty from tick 1 but
 #                  NEVER holding the needle → NAMED dual-channel timeout
 #   empty_both   : endpoint never ready; the archive never non-empty → NAMED
@@ -63,6 +78,36 @@ FakeJob	1	${NEEDLE_LINE}"
 ARCHIVE_CLEAN="FAKEARCHSTREAM-9001
 FakeJob	1	FAXARCHLOG fixture line (no needle)"
 
+# Round-4 fixtures: same-SIZE, different-content bodies — byte-identical
+# length against STREAM_OK's middle line, different md5 (the live settlement
+# class: the endpoint re-serves a same-size replace as content settles, so
+# size-based or single-pair "completeness" cannot see it; only a full-window
+# content watch can).
+# _pad_to <base> <target-bytes> → base + 'x' padding, byte-exact (a base
+# longer than the target is a fixture bug — fail loud)
+_pad_to() {
+	local base="$1" target="$2" b pad i
+	b="$(printf '%s' "$base" | wc -c)"
+	pad=$((target - b))
+	[ "$pad" -ge 0 ] || { echo "fake-gh: _pad_to negative for '$base' (b=$b > target=$target)" >&2; exit 97; }
+	printf '%s' "$base"
+	for ((i = 0; i < pad; i++)); do printf 'x'; done
+}
+NEEDLE_BYTES="$(printf '%s' "$NEEDLE_LINE" | wc -c)"
+COUNTER_LINE="$(_pad_to 'audit: clean — 0 findings (fixture)' "$NEEDLE_BYTES")"
+COUNTER2_LINE="$(_pad_to 'audit: re-settled clean — 0 findings (fixture)' "$NEEDLE_BYTES")"
+STREAM_CLEAN_SIZED="FAKELOGSTREAM-9001
+${COUNTER_LINE}
+clean tail line"
+STREAM_ALT_SIZED="FAKELOGSTREAM-9001
+${COUNTER2_LINE}
+clean tail line"
+# vacuity guard on the fixture itself: sized vs OK must be byte-identical length
+_ok_b="$(printf '%s\n' "$STREAM_OK" | wc -c)"
+_cl_b="$(printf '%s\n' "$STREAM_CLEAN_SIZED" | wc -c)"
+_al_b="$(printf '%s\n' "$STREAM_ALT_SIZED" | wc -c)"
+[ "$_ok_b" -eq "$_cl_b" ] && [ "$_ok_b" -eq "$_al_b" ] || { echo "fake-gh: round-4 fixture size mismatch (ok=$_ok_b clean=$_cl_b alt=$_al_b)" >&2; exit 97; }
+
 t=0
 [ -f "$STATE/tick" ] && t="$(cat "$STATE/tick")"
 
@@ -82,9 +127,9 @@ case "$cmd" in
 				ready_hit) : ;; # archive always empty (the definitive wins first)
 				ready_miss)
 					# needle-bearing archive ONLY at tick >= 3: a contradictory
-					# state the hardened machine must never reach (it stops at
-					# the complete tick-2 verdict); the pre-hardening interleave
-					# would have false-passed here
+					# state the round-4 machine must NEVER even sample (once
+					# the definitive is complete the archive is pinned
+					# unreachable — the plant is served-but-never-fetched)
 					if [ "$t" -ge 3 ]; then printf '%s\n' "$ARCHIVE_OK"; fi
 					exit 0 ;;
 				fallback_hit)
@@ -92,6 +137,7 @@ case "$cmd" in
 					exit 0 ;;
 				exhausted) printf '%s\n' "$ARCHIVE_CLEAN"; exit 0 ;;
 				empty_both) : ;;
+				settle_late_hit | settle_late_miss) : ;; # archive always empty (the definitive owns both)
 				unstable_then_stable)
 					if [ "$t" -ge 2 ]; then
 						# grown archive (late job's lines) — byte-identical for
@@ -123,11 +169,21 @@ growth-line-tick-${t}"
 			ready_hit)
 				if [ "$t" -ge 2 ]; then printf '%s\n' "$STREAM_OK"; else printf '{"message":"Not Found"}\n' >&2; exit 1; fi ;;
 			ready_miss) printf '%s\n' "$STREAM_CLEAN" ;;
+			settle_late_hit)
+				# content A (needle-free, same size) through tick 3 — round 3
+				# would false-finalize the miss on the tick-3 confirmation —
+				# then the SAME-SIZE content B (needle) settles from tick 4
+				if [ "$t" -le 3 ]; then printf '%s\n' "$STREAM_CLEAN_SIZED"; else printf '%s\n' "$STREAM_OK"; fi ;;
+			settle_late_miss)
+				# content A through tick 3, then the same-size replace B'
+				# (ALSO needle-free) settles from tick 4 — two stable-absent
+				# epochs; the window-end miss must name the re-settlement
+				if [ "$t" -le 3 ]; then printf '%s\n' "$STREAM_CLEAN_SIZED"; else printf '%s\n' "$STREAM_ALT_SIZED"; fi ;;
 			fallback_hit | exhausted | empty_both | unstable_then_stable | unstable_forever)
 				printf '{"message":"Not Found"}\n' >&2; exit 1 ;;
 		esac
 		exit 0 ;;
 	*)
-		printf 'fake-gh: unhandled gh invocation: %s\n' "$*" >&2
+		printf 'fake-gh: unhandled gh invocation: %s\n' >&2
 		exit 1 ;;
 esac

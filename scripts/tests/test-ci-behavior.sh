@@ -13,7 +13,10 @@
 # are deliberately absent from ci.yml itself. `--selftest` (F-24-1, no gh auth
 # needed): a deterministic, network-free proof of the evidence-channel machine
 # (fixture `gh` shim + scenario matrix) — run it whenever the channel logic
-# changes; the live cases still own the real-repo proof.
+# changes; the live cases still own the real-repo proof. Needle grammar: a
+# bare string must appear in the stderr record; an `!`-prefixed string must
+# NOT (pins the traps the semantics forbid — the round-3 false-final, the
+# contradictory-archive rescue, a misfired NOT-sampled guard).
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -41,18 +44,28 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# --- --selftest: deterministic channel-machine proof (F-24-1) --------------------
+# --- --selftest: deterministic channel-machine proof (F-24-1 round 4) -------------
 # No network, no gh auth, no remote mutation: the fixture `gh` shim
 # (scripts/tests/fixtures/ci-log-channels/gh) drives `fetch_log_needle`
 # (lib/ci-log-channels.sh) through the scenario matrix; a no-op `sleep`
 # compresses the wall-clock budget (the 15 s cadence is a production property —
-# the logic under test is the tick/verdict/attribution machinery). Proves:
-# (1) the definitive channel wins the moment it is complete — even a
-# contradictory needle-bearing archive is NEVER consulted after a complete
-# verdict; (2) a never-ready definitive channel falls back to the archive, and a
-# rescued needle is attributed NAMED to the FALLBACK channel; (3) bound
-# exhaustion is a NAMED per-channel timeout (never a silent pass). Every
-# failure layer reds with a name; the stdout capture stays stream-only.
+# the logic under test is the tick/verdict/attribution machinery). The 9
+# scenarios prove: (1) a definitive hit is immediate-final and the archive is
+# never consulted (ready_hit); (2) a complete-and-absent definitive holds its
+# miss epoch to the window end — a contradictory needle-bearing archive is
+# UNREACHABLE once the definitive is complete (ready_miss; the pre-hardening
+# interleave would have false-passed); (3) the live incident — a same-size
+# settlement replace landing after the miss epoch RE-OPENS it: settling INTO
+# the needle is a hit on the re-stabilized pair (settle_late_hit; round 3's
+# single-confirmation semantics would have false-finalized the miss), and
+# settling into another needle-absent content is a window-end miss that NAMES
+# the mid-window re-settlement (settle_late_miss); (4) a never-ready
+# definitive falls back to the STABILITY-gated archive, attributed NAMED to
+# the FALLBACK channel (fallback_hit), a partial-union hit refused until the
+# archive stabilizes (unstable_then_stable); (5) bound exhaustion is a NAMED
+# per-channel timeout including a needle seen only in a still-propagating
+# archive (exhausted / empty_both / unstable_forever) — never a silent pass.
+# Every failure layer reds with a name; the stdout capture stays stream-only.
 selftest() {
 	local ST="$SCRATCH_BASE/selftest"
 	mkdir -p "$ST"
@@ -81,7 +94,10 @@ selftest() {
 		if [ -z "$why" ]; then
 			if [ "${#err_needles[@]}" -gt 0 ]; then
 				for n in "${err_needles[@]}"; do
-					grep -qF -- "$n" "$state/err.txt" || { why="stderr record does not name: $n"; break; }
+					case "$n" in
+						'!'*) grep -qF -- "${n#!}" "$state/err.txt" && { why="stderr record must NOT name: ${n#!} (forbidden trap fires)"; break; } ;;
+						*) grep -qF -- "$n" "$state/err.txt" || { why="stderr record does not name: $n"; break; } ;;
+					esac
 				done
 			fi
 		fi
@@ -104,9 +120,11 @@ selftest() {
 }
 if [ "${1:-}" = "--selftest" ]; then
 	selftest \
-		ready_hit 0 "FOUND via the definitive jobs-api channel" "archive channel not consulted" -- stream FAKELOGSTREAM-9001 \
-		ready_miss 1 "stream is COMPLETE" "archive channel never consulted" -- empty - \
-		fallback_hit 0 "FOUND via the archive fallback" "FALLBACK channel" -- stream FAKEARCHSTREAM-9001 \
+		ready_hit 0 "FOUND via the definitive jobs-api channel" "archive channel not consulted" "!FOUND via the archive fallback" "!BOTH CHANNELS EXHAUSTED" -- stream FAKELOGSTREAM-9001 \
+		ready_miss 1 "DEFINITIVE WINDOW-END MISS" "never named it" "NOT sampled" "!FOUND via the archive fallback" -- empty - \
+		settle_late_hit 0 "miss RECORDED" "PERSISTING" "NOT sampled" "FOUND via the definitive jobs-api channel" "!DEFINITIVE WINDOW-END MISS" "!RE-OPENED" -- stream FAKELOGSTREAM-9001 \
+		settle_late_miss 1 "RE-OPENED" "RE-SETTLED" "DEFINITIVE WINDOW-END MISS" "never named it" "!FOUND via the archive fallback" -- empty - \
+		fallback_hit 0 "FOUND via the archive fallback" "FALLBACK channel" "waiting for stability" "!NOT sampled" -- stream FAKEARCHSTREAM-9001 \
 		exhausted 1 "BOTH CHANNELS EXHAUSTED" "non-empty at a prior tick but NO" -- empty - \
 		empty_both 1 "BOTH CHANNELS EXHAUSTED" "NEVER non-empty" -- empty - \
 		unstable_then_stable 0 "FOUND via the archive fallback" "waiting for stability" "unchanged across 2 observations" -- stream FAKEARCHSTREAM-9001 \
