@@ -1,10 +1,10 @@
+import { colors } from "@forgetfuldrinker/design-tokens";
 import { DrillInHeader } from "@forgetfuldrinker/ui-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { colors } from "@forgetfuldrinker/design-tokens";
 
-import { readEntryRow, type EntryRow } from "../../src/data/entry-read.ts";
+import { type EntryRow, readEntryRow } from "../../src/data/entry-read.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { strings } from "../../src/strings/en.ts";
 
@@ -17,7 +17,10 @@ import { strings } from "../../src/strings/en.ts";
 // the same null) — the screen renders the string-keyed placeholder detail body.
 // 4.5/4.6 replace the body; the doorway and the seam stay.
 export default function EntryDetailScreen() {
-	const { id } = useLocalSearchParams();
+	// The doorway's single input is typed at the param (the [id] segment is a
+	// required string: the route cannot exist without it — the runtime
+	// undefined guard below stays as a safety net, never a contract).
+	const { id } = useLocalSearchParams<{ id: string }>();
 	const [row, setRow] = useState<EntryRow | null>(null);
 
 	useEffect(() => {

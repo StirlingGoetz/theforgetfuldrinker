@@ -1,4 +1,4 @@
-import { Stack, router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
@@ -8,7 +8,7 @@ import { initStore } from "../src/data/connection.ts";
 import { readDraftRow } from "../src/data/draft-read.ts";
 import { StoreInitFailureView, storeInitFailureCode } from "../src/data/init-failure-boundary.ts";
 import { createStoreQuery, getStoreRuntime, setStoreRuntime } from "../src/data/runtime-access.ts";
-import { createBoot, type BootDeps, type BootOutcome } from "../src/navigation/boot.ts";
+import { type BootDeps, type BootOutcome, createBoot } from "../src/navigation/boot.ts";
 
 // Story 2.4 (AC2; spec D-24-2 + TD-3) — the THIN boot mount (module-binding per
 // the design: the orchestration is the pure `src/navigation/boot.ts` factory,
@@ -27,10 +27,7 @@ import { createBoot, type BootDeps, type BootOutcome } from "../src/navigation/b
 // is behind the 2.3 connection module's deferred require (the B11 closure arm
 // polices the zero-network invariant over this whole graph).
 
-type Phase =
-	| { state: "inflight" }
-	| { state: "failed"; code: string }
-	| { state: "ready" };
+type Phase = { state: "inflight" } | { state: "failed"; code: string } | { state: "ready" };
 
 function settlePhase(outcome: BootOutcome): Phase {
 	return outcome.kind === "failed" ? { state: "failed", code: outcome.code } : { state: "ready" };

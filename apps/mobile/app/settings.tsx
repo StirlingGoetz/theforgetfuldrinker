@@ -1,7 +1,7 @@
+import { colors } from "@forgetfuldrinker/design-tokens";
 import { DrillInHeader } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
 import { Text, View } from "react-native";
-import { colors } from "@forgetfuldrinker/design-tokens";
 
 import { strings } from "../src/strings/en.ts";
 
