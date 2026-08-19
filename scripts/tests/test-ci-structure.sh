@@ -46,7 +46,12 @@ for wf in $WORKFLOWS; do
 	req_file ".github/workflows/$wf.yml" "inventory"
 done
 req_file ".github/dependabot.yml" "inventory"
-req_file ".maestro/placeholder-smoke.yaml" "inventory"
+# Story 2.4 TD-5 re-point (baseline-green → edit → re-red): the inventory now requires
+# the AC3 REAL flow .maestro/shell-smoke.yaml (DELETED-by-DEV placeholder-smoke.yaml
+# is no longer inventoried — an in-place swap would keep it in the real-flow count and
+# TRIP the tripwire). At ATDD the real flow is absent (DEV's step-5 artifact) ⇒ this is
+# a named inventory red, not a skip.
+req_file ".maestro/shell-smoke.yaml" "inventory"
 req_file "apps/mobile/eas.json" "inventory"
 req_file "docs/ci-cd.md" "inventory"
 
@@ -97,41 +102,107 @@ for wf in $WORKFLOWS; do
 	grep_forbid "$f" 'enablePullRequestAutoMerge' "$wf no-auto-merge"
 done
 
-# --- Maestro flow single-source (AC1; re-pointed Story 2.2, design §E) -------------
-# The placeholder title lives ONCE in the externalized strings module
-# (apps/mobile/src/strings/en.ts); app code renders it by key, so there is no JSX
-# text node to read anymore (the 1.4-era line-wise extractor on app/index.tsx was
-# re-pointed here in the same pass as the migration, per R-003). Assert at least one
-# 6+ char value from the strings module appears in the flow — the flow stays
-# single-sourced from the module, never drifted. Planted-drift arm below proves the
-# check still bites when flow and module disagree.
-# maestro_flow_sourced <strings-module> <flow-yaml> — rc 0 sourced, 1 drifted.
+# --- Maestro flow single-source (re-pointed Story 2.2, design §E; REWORKED Story 2.4
+# --- §J/TD-6 per-string key-anchored, 2.2 handoff BH-13/EC-5) -------------------------
+# THE FLOW COPY IS ANCHORED TO THE strings MODULE. 2.2's DEFECT (design R-001, both
+# directions) was a MODULE-anchored "any value" check: it walked the module's values
+# (any one >=6-char value appearing in the flow = pass, capped at head -20) — so a flow
+# could pin ONE coincidental value while the other asserted strings drifted undetected
+# (false-green), and a matching value past row 20 false-RED'd. This rework INVERTS the
+# anchor to the FLOW: parse the flow's ASSERTED string values; a module's key=>value
+# table holds the source of truth. PASS iff the flow asserts >= 1 string (else a vacuous
+# flow is a named RED, never a pass) AND EVERY asserted value resolves to >= 1 module
+# KEY (per-string, key-anchored: the resolved value's KEY NAME is printed, so the anchor
+# is provably the key, not an anonymous value). FAIL names EVERY drifted value IN FULL
+# (2.3 F-6b-2 lesson: a naming cap must never un-name a fired value). ALL module values
+# are walked — the head -20 truncation is DELETED (the anti-truncation fixture below
+# pins the removed defect dead).
+# maestro_flow_sourced <strings-module> <flow-yaml> — rc 0 single-sourced, 1 drifted.
 maestro_flow_sourced() {
-	local module="$1" flow="$2" s
-	while IFS= read -r s; do
-		[ ${#s} -ge 6 ] || continue
-		if grep -qF -- "$s" "$flow"; then
-			return 0
-		fi
-	done <<< "$(grep -oE '"[^"]{6,}"' "$module" | sed 's/^"//; s/"$//' | head -20)"
-	return 1
-}
-# 6b TR-3 (loop manual §3 — fail loudly naming the precondition): the strings
-# module is this arm's precondition; an absent module records a named failure
-# below instead of the arm silently skipping green.
-req_file "apps/mobile/src/strings/en.ts" "maestro flow single-source"
-if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ] && [ -f "$REPO_ROOT/.maestro/placeholder-smoke.yaml" ]; then
-	if ! maestro_flow_sourced "$REPO_ROOT/apps/mobile/src/strings/en.ts" "$REPO_ROOT/.maestro/placeholder-smoke.yaml"; then
-		FAILURES+=("maestro flow: placeholder-smoke.yaml asserts no string found in apps/mobile/src/strings/en.ts (flow not single-sourced from the strings module — Story 2.2 externalized copy)")
+	local module="$1" flow="$2"
+	local asserted n_asserted table n_values checked resolved resolved_keys v key drifted
+	# (1) the flow's asserted user-facing VALUES (assertVisible / assertNotVisible literals).
+	asserted=$(grep -Eo '(assertVisible|assertNotVisible):.*' "$flow" 2>/dev/null \
+		| sed -E 's/^(assertVisible|assertNotVisible):[[:space:]]*//; s/[[:space:]]+$//' \
+		| sed -E 's/^"(.*)"$/\1/')
+	n_asserted=$(printf '%s\n' "$asserted" | grep -c .)
+	if [ "$n_asserted" -eq 0 ]; then
+		printf '    maestro flow: %s asserts ZERO user-facing strings — a flow that checks no copy is a vacuous pass, named (never green)\n' "$flow" >&2
+		return 1
 	fi
-	# Planted-drift arm (Story 2.2 R-003): a flow that lost its module anchor MUST fail.
-	DRIFT_FIX="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-drift"
-	if [ -f "$DRIFT_FIX/apps/mobile/src/strings/en.ts" ] && [ -f "$DRIFT_FIX/.maestro/placeholder-smoke.yaml" ]; then
-		if maestro_flow_sourced "$DRIFT_FIX/apps/mobile/src/strings/en.ts" "$DRIFT_FIX/.maestro/placeholder-smoke.yaml"; then
-			FAILURES+=("maestro flow planted-drift arm: drifted fixture PASSED the single-source check — the extractor no longer bites (R-003)")
+	# (2) the module key=>value table — EVERY value walked (the head -20 is gone).
+	table=$(awk 'match($0, /"[^"]*"/) {
+			key=$0; gsub(/^[[:space:]]*/, "", key); sub(/:.*$/, "", key)
+			if (key ~ /^[A-Za-z_][A-Za-z0-9_]*$/) print key "\t" substr($0, RSTART+1, RLENGTH-2)
+		}' "$module")
+	n_values=$(printf '%s\n' "$table" | grep -c .)
+	# (3) per-string: EVERY asserted value must resolve to >= 1 module key (the anchor).
+	checked=0; resolved=0; resolved_keys=""
+	while IFS= read -r v; do
+		[ -n "$v" ] || continue
+		checked=$((checked+1))
+		key=$(printf '%s\n' "$table" | awk -F'\t' -v want="$v" '$2==want {print $1; exit}')
+		if [ -n "$key" ]; then
+			resolved=$((resolved+1)); resolved_keys="${resolved_keys}${resolved_keys:+, }$key"
+		else
+			printf '    maestro flow DRIFT (%s): asserted value not sourced from any module key: "%s"\n' "$flow" "$v" >&2
+		fi
+	done <<< "$asserted"
+	drifted=$((checked - resolved))
+	if [ "$drifted" -gt 0 ]; then
+		printf '    maestro flow: %d asserted, %d resolved to module keys, %d DRIFTED (named above) — not single-sourced\n' "$checked" "$resolved" "$drifted" >&2
+		return 1
+	fi
+	printf '    maestro flow: OK — %d/%d asserted value(s) all resolve to module keys%s; module values walked: %d (per-string key-anchored, TD-6; head -20 removed)\n' \
+		"$resolved" "$checked" "${resolved_keys:+ [$resolved_keys]}" "$n_values"
+	return 0
+}
+# 6b TR-3 (loop manual §3 — fail loudly naming the precondition): the strings module is
+# this arm's precondition; req_file names it if absent instead of the arm skipping green.
+req_file "apps/mobile/src/strings/en.ts" "maestro flow single-source"
+if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ]; then
+	# TD-5 re-point: the live single-source arm runs against the AC3 REAL flow
+	# (.maestro/shell-smoke.yaml — DEV's step-5 artifact). An absent flow = the NAMED
+	# ATDD red (honest, never skip-green); a present-but-drifted flow = the bite.
+	if [ -f "$REPO_ROOT/.maestro/shell-smoke.yaml" ]; then
+		if ! maestro_flow_sourced "$REPO_ROOT/apps/mobile/src/strings/en.ts" "$REPO_ROOT/.maestro/shell-smoke.yaml"; then
+			FAILURES+=("maestro flow single-source: the live .maestro/shell-smoke.yaml is NOT single-sourced from apps/mobile/src/strings/en.ts (an asserted value does not resolve to a module key)")
 		fi
 	else
-		FAILURES+=("maestro flow planted-drift fixture missing under scripts/tests/fixtures/maestro-flow-drift/ (R-003 arm cannot run — fail loudly naming the precondition)")
+		FAILURES+=("maestro flow single-source (M4): .maestro/shell-smoke.yaml ABSENT — the AC3 real flow is DEV's step-5 artifact; the named precondition red at ATDD (never skip-green)")
+	fi
+	# --- The reworked-extractor FIXTURE TRIAD (self-contained; ALWAYS runnable — no
+	# --- device, no live flow needed). Each fixture is a flow + module PAIR under
+	# --- scripts/tests/fixtures/; the arm asserts the reworked per-string extractor
+	# --- behaves correctly on all three (design R-001, the honesty control):
+	#   legal : matching pair                 => extractor PASSES  (anti-FALSE-RED)
+	#   drift : one asserted value drifted    => extractor MUST BITE, naming it in full
+	#   trunc : >=25-value module, last-value-only flow => extractor PASSES
+	#           (the removed head -20 would have false-red'd — anti-rot, pins the
+	#           deleted defect dead)
+	LF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-legal"
+	DF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-drift"
+	TF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-trunc"
+	if [ -f "$LF/apps/mobile/src/strings/en.ts" ] && [ -f "$LF/.maestro/shell-smoke.yaml" ]; then
+		if ! maestro_flow_sourced "$LF/apps/mobile/src/strings/en.ts" "$LF/.maestro/shell-smoke.yaml"; then
+			FAILURES+=("maestro flow legal-pair fixture: a MATCHING pair FAILED the single-source check — the reworked extractor false-REDs (R-001 anti-false-red defect)")
+		fi
+	else
+		FAILURES+=("maestro-flow-legal fixture missing under scripts/tests/fixtures/ (the anti-false-red arm cannot run — fail loudly naming the precondition)")
+	fi
+	if [ -f "$DF/apps/mobile/src/strings/en.ts" ] && [ -f "$DF/.maestro/shell-smoke.yaml" ]; then
+		if maestro_flow_sourced "$DF/apps/mobile/src/strings/en.ts" "$DF/.maestro/shell-smoke.yaml"; then
+			FAILURES+=("maestro flow planted-drift fixture: a DRIFTED pair PASSED — the reworked extractor no longer bites (R-001)")
+		fi
+	else
+		FAILURES+=("maestro-flow-drift fixture missing under scripts/tests/fixtures/ (R-001 arm cannot run — fail loudly naming the precondition)")
+	fi
+	if [ -f "$TF/apps/mobile/src/strings/en.ts" ] && [ -f "$TF/.maestro/shell-smoke.yaml" ]; then
+		if ! maestro_flow_sourced "$TF/apps/mobile/src/strings/en.ts" "$TF/.maestro/shell-smoke.yaml"; then
+			FAILURES+=("maestro-flow-trunc fixture (anti-truncation): FAILED — the removed head -20 module truncation is back (R-001 anti-rot; the last value must still resolve)")
+		fi
+	else
+		FAILURES+=("maestro-flow-trunc fixture missing under scripts/tests/fixtures/ (anti-rot arm cannot run — fail loudly naming the precondition)")
 	fi
 fi
 

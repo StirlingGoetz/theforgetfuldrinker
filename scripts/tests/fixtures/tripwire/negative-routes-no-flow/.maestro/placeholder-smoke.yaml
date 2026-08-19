@@ -1,0 +1,10 @@
+# M3 NEGATIVE fixture (Story 2.4 post-repoint) — the ONLY Maestro flow in this tree is
+# the PLACEHOLDER smoke. The sibling app carries real route dirs ((tabs), log). The
+# tripwire gate MUST VIOLATE here: "app shell has real routes but only the placeholder
+# smoke flow exists" (it excludes placeholder-smoke.yaml from the real-flow count). This
+# is the always-demonstrable proof that the catch stays live after Story 2.4 makes the
+# shell flow real (+ Story 2.6 retires the harness).
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "The Forgetful Drinker — placeholder"
