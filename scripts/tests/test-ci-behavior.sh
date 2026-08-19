@@ -108,7 +108,9 @@ if [ "${1:-}" = "--selftest" ]; then
 		ready_miss 1 "stream is COMPLETE" "archive channel never consulted" -- empty - \
 		fallback_hit 0 "FOUND via the archive fallback" "FALLBACK channel" -- stream FAKEARCHSTREAM-9001 \
 		exhausted 1 "BOTH CHANNELS EXHAUSTED" "non-empty at a prior tick but NO" -- empty - \
-		empty_both 1 "BOTH CHANNELS EXHAUSTED" "NEVER non-empty" -- empty -
+		empty_both 1 "BOTH CHANNELS EXHAUSTED" "NEVER non-empty" -- empty - \
+		unstable_then_stable 0 "FOUND via the archive fallback" "waiting for stability" "unchanged across 2 observations" -- stream FAKEARCHSTREAM-9001 \
+		unstable_forever 1 "BOTH CHANNELS EXHAUSTED" "NEVER in a STABLE one" -- empty -
 	exit $?
 fi
 
