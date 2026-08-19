@@ -31,6 +31,15 @@
 #                  NEVER holding the needle → NAMED dual-channel timeout
 #   empty_both   : endpoint never ready; the archive never non-empty → NAMED
 #                  "NEVER non-empty" timeout
+#   unstable_then_stable : endpoint never ready; tick 1 archive holds the
+#                  needle in a PARTIAL union (one job only), tick 2+ the GROWN
+#                  archive (late job's lines) holds it too → the stability gate
+#                  must refuse the tick-1 hit ("waiting for stability") and
+#                  only accept the tick-3 stable observation → success
+#   unstable_forever     : endpoint never ready; the needle is present in every
+#                          observation but the archive GROWS at every tick
+#                          (never stable) → NAMED exhaustion ("observed in a
+#                          still-propagating archive but NEVER in a STABLE one")
 # Streams carry the FAKELOGSTREAM marker (the selftest's stdout vacuity guard);
 # the needle is a FIXT-class fictional package (repo fixture allowance, never a
 # real package name, never a secret).
@@ -80,6 +89,27 @@ case "$cmd" in
 					exit 0 ;;
 				exhausted) printf '%s\n' "$ARCHIVE_CLEAN"; exit 0 ;;
 				empty_both) : ;;
+				unstable_then_stable)
+					if [ "$t" -ge 2 ]; then
+						# grown archive (late job's lines) — byte-identical for
+						# every tick >= 2 so t2→t3 is the stability pair
+						printf '%s\n' "FAKEARCHSTREAM-9001
+FakeJob	1	${NEEDLE_LINE}
+LateJob	1	late line (grown archive)"
+					else
+						# tick 1: PARTIAL union (late job absent) — the
+						# needle is present but the union is not complete
+						printf '%s\n' "FAKEARCHSTREAM-9001
+FakeJob	1	${NEEDLE_LINE}"
+					fi
+					exit 0 ;;
+				unstable_forever)
+					# the needle is always present; the archive grows EVERY
+					# tick (byte identity never holds) — never stable
+					printf '%s\n' "FAKEARCHSTREAM-9001
+FakeJob	1	${NEEDLE_LINE}
+growth-line-tick-${t}"
+					exit 0 ;;
 			esac
 			exit 0
 		fi
@@ -90,7 +120,7 @@ case "$cmd" in
 			ready_hit)
 				if [ "$t" -ge 2 ]; then printf '%s\n' "$STREAM_OK"; else printf '{"message":"Not Found"}\n' >&2; exit 1; fi ;;
 			ready_miss) printf '%s\n' "$STREAM_CLEAN" ;;
-			fallback_hit | exhausted | empty_both)
+			fallback_hit | exhausted | empty_both | unstable_then_stable | unstable_forever)
 				printf '{"message":"Not Found"}\n' >&2; exit 1 ;;
 		esac
 		exit 0 ;;

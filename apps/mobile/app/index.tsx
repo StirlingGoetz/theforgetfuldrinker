@@ -11,7 +11,5 @@ import { View } from "react-native";
 // the 1.x mobile-scaffold consumer (`test-mobile-scaffold.sh`) pins this public
 // entry import at the route, satisfied by construction — no harness edit needed.
 export default function BootSurface() {
-	return (
-		<View className="flex-1" style={{ backgroundColor: colors.bgBase }} />
-	);
+	return <View className="flex-1" style={{ backgroundColor: colors.bgBase }} />;
 }
