@@ -1,10 +1,11 @@
-# Story 1.4 — mobile E2E stub (runnable; Maestro trivial flow, REAL from day one).
-# Runs the cold-open smoke flow (.maestro/placeholder-smoke.yaml) against the
-# Expo placeholder screen on an Android emulator. PR-gating is deliberately NOT
-# used (emulator + native build cost is disproportionate for Epic 1 placeholder
-# value — recorded decision, docs/ci-cd.md §mobile-e2e); it fires weekly and on
-# demand. The cheap, PR-gated honesty control against placeholder-stagnation is
-# the tripwire job in ci.yml (scripts/gates/check-maestro-tripwire.sh).
+# Story 1.4 (shell-real since 2.4) — mobile E2E (runnable; Maestro flow, REAL
+# from day one). Runs the cold-open shell smoke flow (.maestro/shell-smoke.yaml
+# — the 1.4 placeholder flow was DELETED by Story 2.4, not swapped) against the
+# live app shell on an Android emulator. PR-gating is deliberately NOT used
+# (emulator + native build cost is disproportionate — recorded decision,
+# docs/ci-cd.md §mobile-e2e); it fires weekly and on demand. The cheap, PR-gated
+# honesty control against flow stagnation is the tripwire job in ci.yml
+# (scripts/gates/check-maestro-tripwire.sh).
 # First-dispatch verification is a recorded follow-up in the story file (the
 # workflow only becomes dispatchable on the default branch after the story PR
 # merges).
@@ -19,7 +20,7 @@ permissions:
 
 jobs:
   maestro-smoke:
-    name: Maestro placeholder smoke (dev build)
+    name: Maestro shell smoke (dev build)
     runs-on: ubuntu-latest
     # 60 min (story-era assumption) cancelled real runs 31733944332 @60m22s and
     # 31739190488 @~62m mid-step. Measured reality on this KVM-less host:
@@ -133,6 +134,17 @@ jobs:
       - name: Store-native arms (L3) — scripts/e2e/run-store-native-arms.sh
         continue-on-error: true
         run: bash scripts/e2e/run-store-native-arms.sh
+      # Story 2.4 — L3 shell cold-start arms (C1 shell-smoke flow + FR-1 cold-open,
+      # C2 airplane-mode 4-route walk, C3 scheme deep-link P2). Additive to this
+      # workflow's existing dispatch + weekly cadence per the E2E-economics DR —
+      # never PR-gated. The script is precondition-gated (host adb bridge socket +
+      # dev build artifact) and fails CLOSED with NAMED PRECONDITION-MISSING lines
+      # (never skip-green); continue-on-error keeps the signal visible as a job
+      # annotation while the CI runtime is step-6a hardening work — same pattern
+      # as the 2.3 store-native step.
+      - name: Shell cold-start arms (L3) — scripts/e2e/run-shell-cold-start-arms.sh
+        continue-on-error: true
+        run: bash scripts/e2e/run-shell-cold-start-arms.sh
       # Path is intentionally NOT a dot-directory: upload-artifact v7 defaults
       # include-hidden-files: false and silently found nothing in 31722294731
       # (.kilo-e2e-diag). if-no-files-found: error keeps a broken capture red.

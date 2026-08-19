@@ -10,7 +10,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 |---|---|---|
 | `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), render tests (`pnpm --filter mobile test:render` — jest-expo + RNTL chrome suites, Story 2.1/2.2), 1.1–1.3 + 2.1 + 2.2 hygiene gates (incl. `check-token-only-styling.sh`, `check-externalized-strings.sh`), network-import ban, Maestro tripwire, no-secret sweep (CI mode), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
-| `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro placeholder smoke flow on Android emulator (real flow from day one; see tripwire below); additive Story-2.3 step runs `scripts/e2e/run-store-native-arms.sh` (L3 store-native arms: SQLCipher-at-rest bytes, boot→kill→boot persistence, OTA-migration survival) at the same dispatch + weekly cadence, never PR-gated — precondition-gated per the E2E-economics DR (host-emulator-primary; continue-on-error until the CI runtime materializes in loop step 6a, never silently skipped) |
+| `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro shell smoke flow `.maestro/shell-smoke.yaml` (REAL since Story 2.4 — the 1.4 placeholder flow is deleted, see tripwire below) on Android emulator: cold open → bottom bar → ＋ → log flow → back → catalog⇄palate → ⚙ → settings → back; additive Story-2.3 step runs `scripts/e2e/run-store-native-arms.sh` (L3 store-native arms: SQLCipher-at-rest bytes, boot→kill→boot persistence, OTA-migration survival) and additive Story-2.4 step runs `scripts/e2e/run-shell-cold-start-arms.sh` (L3 shell cold-start arms: C1 shell-smoke flow + FR-1 cold-open, C2 airplane-mode 4-route walk, C3 scheme deep-link P2), both at the same dispatch + weekly cadence, never PR-gated — precondition-gated per the E2E-economics DR (host-emulator-primary; continue-on-error until the CI runtime materializes in loop step 6a, never silently skipped) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
 | `.github/workflows/release.yml` | dispatch only | Typed-confirmation manual gate; build proof + SBOM (Syft) + provenance (cosign keyless/OIDC) as artifacts; nothing publishes without `RELEASE` |
 | `.github/workflows/dependency-review.yml` | PR, dispatch — **gated off** | GHAS-gated; dormant until `GHAS_ENABLED=true` on repo going public |
@@ -147,27 +147,37 @@ Static, name-shaped detectors cannot see indirect network usage by design:
 
 ## Maestro tripwire (contract)
 
-- `.maestro/placeholder-smoke.yaml` is a REAL flow from day one: cold-open the
-  app (package `com.forgetfuldrinker`, EAS development build — never Expo Go
-  since Story 2.3 wired SQLCipher, which Expo Go cannot run), assert the
-  placeholder screen renders. Story 2.1 retired the interpolated
-  `design tokens {tokensVersion}` line — the flow is back to a single static
-  `assertVisible`. Story 2.2 externalized the copy (NFR-6): the title now lives
-  once in `apps/mobile/src/strings/en.ts` and the screen renders it by key, so
-  the CI single-source extractor (scripts/tests/test-ci-structure.sh) re-pointed
-  from JSX text nodes at the strings module's values — planted-drift fixture
-  (`scripts/tests/fixtures/maestro-flow-drift/`) proves the check still fails
-  when flow and module disagree.
+- The flow is REAL from day one and real against the LIVE shell since Story
+  2.4: `.maestro/shell-smoke.yaml` (TD-5 pinned name) cold-opens the app
+  (package `com.forgetfuldrinker`, EAS development build — never Expo Go since
+  Story 2.3 wired SQLCipher, which Expo Go cannot run) and walks the shell:
+  bottom bar labels → ＋ → log flow → back → catalog⇄palate → ⚙ → settings →
+  back. Story 2.4 DELETED `.maestro/placeholder-smoke.yaml` (deletion, not an
+  in-place swap — the gate excludes the placeholder name from its real-flow
+  count, so a swap would trip the tripwire it replaces). Single-source
+  contract: every asserted string in the flow resolves to a key of
+  `apps/mobile/src/strings/en.ts` (NFR-6); the CI single-source extractor
+  (scripts/tests/test-ci-structure.sh, reworked per-string in Story 2.4) runs
+  against the real flow — legal-pair planted fixture
+  (`scripts/tests/fixtures/maestro-flow-drift/` + `-legal/` + `-trunc/`)
+  proves the check passes matching pairs, bites naming full on drift, and
+  cannot false-red on long modules.
 - **Tripwire**: `scripts/gates/check-maestro-tripwire.sh` (PR-gated in ci.yml).
-  Once any route directory appears under `apps/mobile/app/` (Story 2.4 seeds
-  `(tabs)/`, `log/`, `entry/[id].tsx`, `settings` per epics.md), the tripwire
-  FAILS loudly if `.maestro/` still contains only the placeholder flow — a
-  placeholder that no-ops green forever is forbidden (epics.md Story 1.4).
-- Story 2.4 makes the flow real against the live shell; Story 2.6 retires the
-  tripwire as the E2E harness lands. Both are named tripwire consumers.
+  Era rule: while `apps/mobile/app/` carries only the placeholder-era layout
+  (no real routes), the placeholder flow is the expected flow; once the shell
+  has real routes, `.maestro/` must carry at least one real (non-placeholder)
+  flow — a placeholder that no-ops green forever is forbidden (epics.md Story
+  1.4). **Refined era rule (Story 2.4 ATDD)**: a route DIRECTORY under
+  `apps/mobile/app/` counts as a real route only if it holds ≥1 NON-TEST
+  file, and the top-level file scan skips `*.test.*` — the co-located
+  render-test scaffolds (`*.render.test.tsx`) are not routes; production
+  route files can never be named `*.test.*` under the repo's lane-discovery
+  conventions, so the catch cannot be evaded.
+- Story 2.6 retires the tripwire as the E2E harness lands. It is the named
+  tripwire consumer from 1.4 through 2.6.
 - `mobile-e2e.yml` runs dispatch + weekly (not PR-gated): emulator + native
-  build cost is disproportionate to Epic 1 placeholder value — recorded
-  decision (test design §Not in Scope).
+  build cost is disproportionate — recorded decision (test design §Not in
+  Scope). The PR-gated honesty control is this static tripwire until 2.6.
 
 ### Mandatory post-merge verification items (AA-2 — close conditions of Story 1.4)
 
