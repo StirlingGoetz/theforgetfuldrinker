@@ -24,13 +24,11 @@
 // ERR_MODULE_NOT_FOUND names each; post-DEV the contract-string keys (X1) must
 // also be landed or the label assertions stay red (interlock recorded).
 
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-
-import type { ReactNode } from "react";
-import { strings } from "../../src/strings/en.ts";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
+import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the three imports below are the ATDD red (file-level, 2.3
 // precedent) — the group layout + the two home routes do not exist yet; jest
 // names the first missing module at suite load.
@@ -64,7 +62,7 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		// GlobalHeader with exactly one trailing action (⚙, SR "Settings")
 		expect(screen.queryByTestId("global-header")).toBeTruthy();
 		expect(screen.getAllByTestId("global-header-action")).toHaveLength(1);
-		const action = screen.getAllByTestId("global-header-action")[0];
+		const action = screen.getAllByTestId("global-header-action")[0]!;
 		expect(action.props.accessibilityLabel).toBe(strings.settingsActionLabel);
 		// native tab bar absent (mocked Tabs renders no bar — structural half;
 		// non-vacuity: a mounted home screen's content must be visible through Tabs)
@@ -78,7 +76,7 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		await act(() => {
 			__control.focus("catalog");
 		});
-		const action = screen.getAllByTestId("global-header-action")[0];
+		const action = screen.getAllByTestId("global-header-action")[0]!;
 		await act(() => {
 			fireEvent.press(action);
 		});
@@ -120,7 +118,11 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		expect(catalogFires.every((r) => r.fired)).toBe(true);
 		expect(resolves.filter((r) => r.tab === "palate")).toHaveLength(0);
 		// an active-tab press must NOT navigate
-		expect(__control.calls.some((c) => (c.method === "push" || c.method === "navigate") && c.args[0].includes("palate"))).toBe(false);
+		expect(
+			__control.calls.some(
+				(c) => (c.method === "push" || c.method === "navigate") && c.args[0]!.includes("palate"),
+			),
+		).toBe(false);
 	});
 
 	test("S5-inactive-tab: pressing the OTHER tab (wasActive=false) navigates the router and fires NO scroll", async () => {
@@ -144,7 +146,11 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 			tabTopScrollRegistry.topScrollFor = original;
 		}
 		// navigation recorded for the target tab (push or navigate to the palate route)
-		expect(__control.calls.some((c) => (c.method === "push" || c.method === "navigate") && c.args[0].includes("palate"))).toBe(true);
+		expect(
+			__control.calls.some(
+				(c) => (c.method === "push" || c.method === "navigate") && c.args[0]!.includes("palate"),
+			),
+		).toBe(true);
 		// zero scroll resolutions (a tab switch is navigation, not a scroll)
 		expect(resolutions).toHaveLength(0);
 	});

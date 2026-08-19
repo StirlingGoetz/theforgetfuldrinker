@@ -6,8 +6,8 @@
 // Same contract shape as the catalog route arm; RED at baseline 8f218cb:
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
-import { render, screen } from "@testing-library/react-native";
 import { describe, expect, test } from "@jest/globals";
+import { render, screen } from "@testing-library/react-native";
 
 import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
@@ -16,20 +16,17 @@ import { default as Palate } from "./palate.tsx";
 
 describe("S2-home route (tabs)/palate (unit-level)", () => {
 	test("renders a non-empty tree with the string-keyed placeholder body line (key-anchored, non-empty)", () => {
-		
 		const { toJSON } = render(<Palate />);
 		const tree = toJSON();
 		expect(tree).not.toBeNull();
 		const texts = collectTexts(tree);
 		expect(texts.length).toBeGreaterThan(0);
-		expect(texts).toContain(
-			strings.palatePlaceholderBody,
-			`the palate placeholder line (strings.palatePlaceholderBody = ${JSON.stringify(strings.palatePlaceholderBody)}) is not rendered — the 2.4 flow single-sources its value (M4 extractor) and the voice/content suites cover it`,
-		);
+		// (message kept as a comment: @jest/expect@29.7 types both expect() and
+		// matchers 1-arg — custom failure messages are untypeable in this lane)
+		expect(texts).toContain(strings.palatePlaceholderBody);
 	});
 
 	test("renders NO chrome of its own (the group layout owns BottomBar + GlobalHeader)", () => {
-		
 		render(<Palate />);
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();

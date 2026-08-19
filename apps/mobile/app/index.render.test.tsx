@@ -13,41 +13,37 @@
 // RED at baseline: T1 + T3 name the rendered placeholder text; T2/T4 are honest
 // green halves (no spinner today; a styled bare root exists) — classified.
 
-import { render, screen } from "@testing-library/react-native";
 import { describe, expect, test } from "@jest/globals";
+import { render, screen } from "@testing-library/react-native";
 
 import { strings } from "../src/strings/en.ts";
 import Index from "./index.tsx";
 
 describe("B3-index: the boot surface is bare (placeholder RETIRED, FR-1 absolute)", () => {
 	test("T1 (baseline-inverted): the seeded appTitle placeholder is ABSENT from the rendered tree", () => {
-		
 		render(<Index />);
 		const flat = JSON.stringify(screen.toJSON());
-		expect(flat).not.toContain(
-			strings.appTitle,
-			`the 1.2 placeholder screen is NOT YET retired — "${strings.appTitle}" is still rendered by app/index.tsx (step 5 replaces the screen with the bare boot surface; spec D-24-2: the parent layout router.replace()s away)`,
-		);
+		// arm: the 1.2 placeholder screen is NOT YET retired — appTitle absent from
+		// the rendered tree; step 5 replaces the screen with the bare boot surface
+		// (D-24-2: the parent layout router.replace()s away). (custom message kept
+		// as comment — this jest types expect/matchers 1-arg)
+		expect(flat).not.toContain(strings.appTitle);
 		expect(screen.queryByText(strings.appTitle)).toBeNull();
 	});
 
 	test("T2 (GREEN GUARD): NO ActivityIndicator anywhere in the boot surface render (FR-1 absolute)", () => {
-		
 		render(<Index />);
-		expect(JSON.stringify(screen.toJSON())).not.toContain(
-			"ActivityIndicator",
-			"a spinner in the boot surface is an FR-1 absolute violation (the in-flight window is ms-scale — this is the R-004 creep)",
-		);
+		// a spinner in the boot surface is an FR-1 absolute violation (the
+		// in-flight window is ms-scale — this is the R-004 creep)
+		expect(JSON.stringify(screen.toJSON())).not.toContain("ActivityIndicator");
 	});
 
 	test("T3 (baseline-inverted): the boot surface has NO content — the rendered tree carries no non-empty text", () => {
-		
 		render(<Index />);
 		const texts = collectTexts(screen.toJSON());
-		expect(texts).toEqual(
-			[],
-			`the boot surface is not bare — rendered text: ${JSON.stringify(texts)} (D-24-2: background only, no content, no title; the parent layout routes away)`,
-		);
+		// D-24-2 (arm): background only, no content, no title; the parent
+		// layout routes away
+		expect(texts).toEqual([]);
 	});
 
 	test("T4 (GREEN GUARD): a styled bare root renders (the app background view exists — non-vacuous tree)", () => {
