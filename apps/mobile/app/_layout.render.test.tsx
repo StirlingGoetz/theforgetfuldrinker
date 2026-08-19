@@ -26,7 +26,7 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
-import { __control } from "../__mocks__/expo-router.ts";
+import { __control } from "../src/__mocks__/expo-router.ts";
 // Baseline 8f218cb: the layout module EXISTS (the 1.2 scaffold — a headerless
 // Stack with no boot composition) — so the suite loads and the reds are the
 // BEHAVIORAL ones: initStore is never invoked on mount (the boot composition is

@@ -24,7 +24,7 @@ import { render, screen } from "@testing-library/react-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 import { strings } from "../../src/strings/en.ts";
-import { __control } from "../../__mocks__/expo-router.ts";
+import { __control } from "../../src/__mocks__/expo-router.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent). The seam mock above registers against the
 // same specifier the route imports, so post-DEV the mock applies to the route's call.
