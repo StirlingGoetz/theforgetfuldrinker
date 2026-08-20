@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-18T16:28Z
+# last_updated: 2026-08-20T06:35Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-18T16:28Z
+last_updated: 2026-08-20T06:35Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -55,6 +55,24 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # orchestrator ACCEPT ruling (merge SHA c84f5d43ed05, PR head 624427710599; CI 6 success + 2
 # GHAS-gated skipped, per-job verified; verdict CONCERNS-with-named-precondition — L3 dev-build
 # APK / instrumentation hooks host-owned, pre-agreed at ATDD, never waived, never claimed green).
+# GATE NOTE: Story 2.4 (Epic 2) merged to main 2026-08-20 — PR #225 rebase-merge under the
+# orchestrator ACCEPT ruling, EXPLICITLY CONDITIONED (merge SHA 930f52dd01a3, PR head
+# 5170901a70a1; CI=completed/failure + Mobile Preview=completed/failure EXPLICITLY ATTRIBUTED to
+# the 2026-08-20 GitHub Actions execution + log-storage outage — form 1 never-dispatched
+# 03:06–04:06Z, form 2 dispatched-then-3 s deaths + HTTP 404 BlobNotFound 05:59–06:11Z, the jobs
+# never executed this code; job-level evidence in the packet; compensating control = the
+# in-container FULL battery GREEN on the exact merge bytes + the item-5 post-merge validation on
+# merged main, residual: an ongoing outage re-lands the same NAMED reds on main's next run and
+# self-heals on platform recovery, founder-visible; CodeQL/Dependency Review GHAS-gated skipped,
+# Free tier; verdict CONCERNS-with-named-obligations — 33/33 traceable units mapped, none waived,
+# never claimed green; OPEN FOUNDER-OWNED OBLIGATION R-001: the L3 host-emulator green-capture
+# (C1 flow + C2 airplane walk) owed post-merge by Stirling — host dev-build APK at
+# $SHELL_COLD_OPEN_APK + host adb bridge + emulator-5554, P4-provisioned pre-state,
+# run-shell-cold-start-arms.sh capturing rc + full output path + flow file, 1800 s budget; the
+# 1.x AVD lane's standing red is the standing proof; AC2-And / AC3-native / AC1-native-visibility
+# corners remain VERIFIED/PROVEN-with-named-overlay until the capture lands, never waived;
+# F-V2 the GitHub 2-HIGH dependabot notice on the default branch = founder-visibility,
+# founder-owned, out of story scope).
 
 development_status:
   epic-1: done
@@ -68,7 +86,7 @@ development_status:
   2-1-design-tokens-design-system-chrome-components: done
   2-2-quiet-error-externalized-copy-infrastructure: done
   2-3-encrypted-local-store-ota-safe-schema: done
-  2-4-app-shell-navigation-launch-routing-cold-open: backlog
+  2-4-app-shell-navigation-launch-routing-cold-open: done
   2-5-bundled-data-artifacts: backlog
   2-6-performance-budgets-e2e-harness: backlog
   epic-2-retrospective: optional
