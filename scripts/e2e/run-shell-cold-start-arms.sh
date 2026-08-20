@@ -17,18 +17,42 @@
 #      override; default android/.../app-debug.apk). => PRECONDITION-MISSING: dev build artifact absent
 #   P3 (C3 arm ONLY, sub-precondition) — the dev build resolves the forgetfuldrinker://
 #      scheme (the deep-link arm).       => PRECONDITION-MISSING: scheme deep-link unresolved
+#   P4 (C1 + C2 arms, device STATE — named, not probeable) — by the time the arm's
+#      FLOW LAUNCH executes, the device is NOT a first-ever state: the first_open_done
+#      marker (D-24-1) is committed and no draft row holds. A fresh install's FIRST
+#      launch is a first-ever open — the pinned launch table routes it to /log/new
+#      (no (tabs) chrome: no Catalog/Palate labels, no ⚙) and a back from there has
+#      no catalog to return to (the boot replaced the root) — so the flows' asserted
+#      catalog landing is unreachable from an un-provisioned device BY CONTRACT. The
+#      marker lives in the SQLCipher-encrypted DB (not adb-readable), so P4 is
+#      satisfied by provisioning, not probed: the arms' own settle boot (a completed
+#      prior cold start) commits it on a fresh device; an already-used device holds
+#      it. A red with the first-open signature (the asserted Catalog/Palate labels
+#      absent — the app sitting on the /log/new first-ever landing) is a P4/marker
+#      STATE event (provision: one completed cold start, re-run) — NOT a cold-open
+#      defect. The arms' red wording names this (the step-7 EC-3 repair: a fresh-device
+#      red used to be misnamed "cold-open not proven").
 #
-# Arms (each body runs only after BOTH P1+P2 hold; C3 additionally requires P3):
+# Arms (each body runs only after BOTH P1+P2 hold; C1 + C2 additionally require the
+# P4 device state; C3 additionally requires P3):
 #   C1 shell-smoke flow (AC3 + FR-1 cold-open): run the REAL .maestro/shell-smoke.yaml
-#      (TD-5) — cold open lands directly on the routed first screen (no wall, no splash,
-#      no spinner surface), bottom bar visible, full step chain (launch → chrome → ＋ →
-#      log-new → back → catalog⇄palate → ⚙ → settings → back). The flow green IS the
-#      FR-1 cold-open integrity proof + AC3 the flow is real.
+#      (TD-5) — cold open lands directly on the P4-provisioned landing (no wall, no
+#      splash, no spinner surface), bottom bar visible, full step chain (launch →
+#      chrome → ＋ → log/new → back → catalog⇄palate → ⚙ → settings → back). The flow
+#      green IS the FR-1 cold-open integrity proof + AC3 the flow is real. The arm
+#      force-stops after its settle boot, so the flow's launch is a true cold start
+#      from the provisioned pre-state (a warm foreground of the settle boot's landing
+#      would not re-execute the launch routing).
 #   C2 airplane-mode cold start + 4-route walk (AC2 And / NFR-3): setAirplaneMode enabled
 #      (Maestro 2.8.0 NATIVE — verified at design TD-7; Android-only; iOS/web pass-through
-#      no-op) → launchApp cold start at zero connectivity → interactive (bottom bar
-#      visible) → walk the FOUR UI-reachable routes with the §C placeholder-line functional
-#      assert at each → setAirplaneMode disabled. Counters: routes_walked (>= 4),
+#      no-op) → the arm force-stops the app → launchApp COLD start at zero connectivity →
+#      interactive on the catalog tab (the P4-provisioned landing) → walk the FOUR
+#      UI-reachable routes with the §C placeholder-line functional assert at each (the
+#      design-pinned chain TD-5/§H restored in full: ＋ → log/new → BACK → ⚙ → settings
+#      → back, every step reachable from the provisioned pre-state — the step-7 EC-1
+#      repair: the shipped flow asserted the catalog labels on a first-ever landing and
+#      tapped a Settings door that only the (tabs) header carries, infeasible from
+#      every device state) → setAirplaneMode disabled. Counters: routes_walked (>= 4),
 #      airplane_confirmed; a body that ran zero walk steps is RED naming the emptiness.
 #      Fallback channel (adb airplane_mode_on + broadcast) is recorded in output when the
 #      native command is unavailable (R-005) — substitution is never silent.
@@ -40,6 +64,26 @@
 # Burn-in: --burn-in N (default 1) repeats the full C1/C2/C3 pass N times and exits 0
 # ONLY if every arm that could run was green in EVERY iteration (flake accounting);
 # any missing precondition (or arm red) fails that iteration — never skip-green.
+#
+# HOST-EMULATOR GREEN CAPTURE OBLIGATION (the step-7 EC-2 repair; the 2.3
+# device-side-observable discipline restored — a passing flow must never red on a
+# console-text shape the repo never evidenced; the L3 counters grep-ed Maestro
+# CONSOLE TEXT with patterns no tracked green-run capture ever pinned):
+# every C1/C2 counter is MACHINE-PRODUCED. EXPECTED side: counted from the FLOW
+# ARTIFACT the run executes (the assert-step lines of the file — counted, never
+# console-guessed; zero asserts in the artifact = a NAMED vacuity red). ACTUAL side:
+# the run's EXIT CODE (Maestro's machine contract: rc 0 = every step, including every
+# assert, succeeded; non-zero = a step failed; rc 124 = the named per-run budget) +
+# the CAPTURED RUN OUTPUT the arm writes itself to a private mktemp dir — a green rc
+# with an absent/empty capture artifact is a NAMED red (absent artifact = named red,
+# never a console-text guess). THE HOST-EMULATOR GREEN RUN MUST CAPTURE:
+#   (a) the flow's exit code (0),
+#   (b) the full run output — the arm writes it itself and prints the capture path on
+#       the GREEN line; attach that file to the close packet's evidence,
+#   (c) the flow file the run executed (tracked .maestro/shell-smoke.yaml for C1;
+#       the generated temp flow path for C2 — printed on the line).
+# A per-run timeout (default 1800 s, override $SHELL_COLD_OPEN_MAESTRO_TIMEOUT) makes
+# a wedged device a NAMED red, never a hung weekly CI step.
 
 set -uo pipefail
 
@@ -53,6 +97,7 @@ PKG="${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}"
 FLOW="$REPO_ROOT/.maestro/shell-smoke.yaml"      # TD-5 pinned name (DEV step-5 artifact)
 SCHEME="forgetfuldrinker"
 MAESTRO="${SHELL_COLD_OPEN_MAESTRO:-maestro}"
+MAESTRO_TIMEOUT="${SHELL_COLD_OPEN_MAESTRO_TIMEOUT:-1800}" # named per-run budget (a wedged device reds, never hangs the weekly step)
 BURN_IN=1
 
 usage() { echo "usage: $0 [--burn-in N]   (N >= 1; default 1 — repeats the full C1/C2/C3 pass)" >&2; exit 2; }
@@ -162,77 +207,145 @@ airplane_off() {
 }
 
 # --- Arm C1: the real shell flow (AC3 + FR-1 cold-open integrity). --------------
+# Counters are MACHINE-PRODUCED (the step-7 EC-2 repair; header captures block):
+# expected = the flow ARTIFACT's assert-step count (file-counted; the tracked
+# .maestro flow — never a console-text shape); actual = the run's EXIT CODE (rc 0 =
+# every step, incl. every assert, succeeded) + the CAPTURED run output (the arm
+# writes it; an absent capture on a green rc is a NAMED red).
 c1_shell_flow() {
 	local label="C1-shell-flow"
 	need_tool "$MAESTRO" "$label" || return 1
 	[ -f "$FLOW" ] || { echo "$label RED: $FLOW absent (DEV step-5 artifact) — the AC3 real flow does not exist yet (named; never a vacuous pass)" >&2; return 1; }
 	install_and_boot "$label" || return 1
-	local out steps
-	out="$("$MAESTRO" test "$FLOW" 2>&1)" && {
-		steps="$(printf '%s\n' "$out" | grep -ciE 'step [0-9]+/|completed|passed')"
-		if [ "${steps:-0}" -le 0 ]; then
-			echo "$label RED: the flow reported no completed steps (got: $(printf '%s' "$out" | tail -2)) — a flow that ran zero steps is vacuous (loop §3 #2)" >&2
+	# The flow's launch must be a COLD start from the P4-provisioned pre-state:
+	# the settle boot above completed (a fresh device's first-ever open committed
+	# first_open_done in it, D-24-1); stop the app so the flow's launchApp is a true
+	# restart, not a warm foreground of the settle boot's landing.
+	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+		echo "$label RED: force-stop before the flow launch failed (named) — the flow would warm-foreground the settle boot's landing, not cold-start from the provisioned pre-state" >&2
+		return 1
+	fi
+	local tmpdir cap steps_expected rc=0
+	tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/fd24-c1-flow.XXXXXX")"
+	cap="$tmpdir/c1-maestro.log"
+	steps_expected="$(grep -cE '^- *(assertVisible|assertNotVisible):' "$FLOW")"
+	if [ "${steps_expected:-0}" -le 0 ]; then
+		rm -rf "$tmpdir"
+		echo "$label RED: the flow artifact asserts ZERO user-facing strings — a flow that checks no copy is a vacuous pass, named (loop §3 #2; never green)" >&2
+		return 1
+	fi
+	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$FLOW" >"$cap" 2>&1 || rc=$?
+	if [ "$rc" -eq 0 ]; then
+		if [ ! -s "$cap" ]; then
+			echo "$label RED: maestro rc=0 but the run captured NO output artifact — the capture channel is broken (named; never a green on an uncaptured run)" >&2
+			rm -rf "$tmpdir"
 			return 1
 		fi
-		echo "$label GREEN: the real $FLOW ran to completion — cold open on the routed first screen, chrome + ＋/⚙ navigation exercised (AC3 + FR-1 cold-open); steps observed: $steps"
+		echo "$label GREEN: the real $FLOW ran to completion — maestro rc=0 gates EVERY step, so all $steps_expected asserted strings held (expected counted from the flow artifact; never a console-text guess); cold open on the P4-provisioned landing, chrome + ＋/⚙ navigation exercised (AC3 + FR-1 cold-open); green-run CAPTURE (rc + full output — RETAINED for the close packet): $cap"
 		return 0
-	}
-	echo "$label RED: maestro flow failed (AC3/FR-1 cold-open not proven):" >&2
-	printf '%s\n' "$out" | tail -8 >&2
+	fi
+	if [ "$rc" -eq 124 ]; then
+		echo "$label RED: the maestro run hit the named $MAESTRO_TIMEOUT s budget (a wedged device/flow — named, never a silent hang); capture RETAINED: $cap" >&2
+		printf '%s\n' "$(cat "$cap")" | tail -8 >&2
+		return 1
+	fi
+	echo "$label RED: maestro flow FAILED — the run exited $rc; AC3/FR-1 cold-open NOT proven. P4 NAMED DIAGNOSIS (EC-3): if the failing asserts are the Catalog/Palate labels (the flow's first asserts), the device sat on the /log/new landing — a first-ever (fresh install) or draft-resume device BY the pinned launch table: a P4/marker-state event (provision with one completed cold start, re-run), NOT a cold-open defect. capture RETAINED: $cap" >&2
+	printf '%s\n' "$(cat "$cap")" | tail -8 >&2
 	return 1
 }
 
 # --- Arm C2: airplane-mode cold start + the 4 UI-reachable route walk. ----------
-# The walk is a SELF-CONTAINED Maestro flow generated here (the C2 arm owns it): cold
-# start at zero connectivity must be interactive (bottom bar visible), then walk the
-# FOUR UI-reachable routes (catalog, palate, log/new, settings) with the §C placeholder-
-# line functional assert at each. maestro test returns 0 only if EVERY step (including
-# every assertVisible) succeeded ⇒ routes_walked reflects routes actually reached (a body
-# that walked zero routes is RED naming the emptiness — loop §3 #2; never a faked count).
+# PRE-STATE (P4, named): the flow's launch executes on a NOT-first-ever device — the
+# first_open_done marker committed (by the arm's own completed settle boot on a fresh
+# device, D-24-1, or by prior device use) and no draft row — whose pinned-table
+# landing is the CATALOG tab; a first-ever or draft-resume device lands on /log/new,
+# where the walk's first asserts have no target BY CONTRACT (the red names P4).
+# The flow is a SELF-CONTAINED Maestro artifact generated here (the C2 arm owns it):
+# airplane on → the arm force-stops the app → launchApp COLD start at zero
+# connectivity → interactive on the catalog tab → walk the FOUR UI-reachable routes
+# (catalog, palate, log/new, settings) with the §C placeholder-line functional assert
+# at each — the design-pinned chain TD-5/§H restored in full (＋ → log/new → BACK →
+# ⚙ → settings → back; the step-7 EC-1 repair: the shipped flow dropped the Back and
+# tapped a Settings door that only the (tabs) header carries, infeasible from every
+# device state). Counters MACHINE-PRODUCED (EC-2 repair): routes_walked = the
+# generated ARTIFACT's assert count (file-counted, gate >= 4), actual = the run's exit
+# code (rc 0 = EVERY step, incl. every assert, succeeded) + the captured run output —
+# a body that walked zero walk steps is RED naming the emptiness (loop §3 #2), and a
+# green rc with no capture artifact is a NAMED red (never a console-text guess).
 c2_airplane_walk() {
 	local label="C2-airplane"
 	need_tool "$MAESTRO" "$label" || return 1
 	install_and_boot "$label" || return 1
 	airplane_on "$label" || { airplane_off; return 1; }
 	trap 'airplane_off' RETURN
-	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its §C placeholder line).
-	# A private temp file OUTSIDE the repo (never pollutes .maestro/ or git status); cleaned up below.
+	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+		echo "$label RED: force-stop before the zero-connectivity cold boot failed (named) — a warm launch would not prove the AC2-And cold start" >&2
+		airplane_off
+		return 1
+	fi
+	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its §C placeholder
+	# line). A private artifact OUTSIDE the repo (never pollutes .maestro/ or git
+	# status); the temp dir is RETAINED (the capture is evidence; /tmp self-cleans).
 	local tmpdir tmp
 	tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/fd24-airplane-walk.XXXXXX")"
 	tmp="$tmpdir/airplane-walk.yaml"
 	cat > "$tmp" <<'EOF'
-# Story 2.4 L3 C2 — airplane-mode cold start + the FOUR UI-reachable routes, generated
-# by run-shell-cold-start-arms.sh (self-contained; air plane mode toggled in this flow
-# with the Maestro-native setAirplaneMode command, verified available at pinned 2.8.0).
+# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR
+# UI-reachable routes, generated by run-shell-cold-start-arms.sh (the flow is the
+# arm's own temp artifact, never tracked). Pre-state (P4): the device is not-first-
+# ever (first_open_done committed by the arm's settle boot or prior use; no draft
+# row) — the pinned launch table's landing is the CATALOG tab, from which every step
+# below is reachable; a fresh (first-ever) or draft-resume device lands on /log/new
+# BY CONTRACT, where the first asserts have no target (the arm names that red P4,
+# never a cold-start defect). setAirplaneMode is the Maestro-native channel (pinned
+# 2.8.0, TD-7); the arm's adb fallback is recorded in its output if unavailable.
 appId: com.forgetfuldrinker
 ---
 - setAirplaneMode: enabled
-- launch: { app: "com.forgetfuldrinker" }
+- launchApp
 - assertVisible: "Catalog"
 - assertVisible: "Palate"
 - tapOn: "Log a pour"
-- assertVisible: "Log a pour"
+- assertVisible: "Log a pour and pick it back up any time."
+- tapOn: "Back"
+- assertVisible: "Your catalog fills as you log pours."
+- tapOn: "Palate"
+- assertVisible: "Your palate takes shape from your logged pours."
+- tapOn: "Catalog"
 - tapOn: "Settings"
-- assertVisible: "Settings"
+- assertVisible: "Your settings live here."
+- tapOn: "Back"
+- assertVisible: "Your catalog fills as you log pours."
 - setAirplaneMode: disabled
 EOF
-	local out
-	if out="$("$MAESTRO" test "$tmp" 2>&1)"; then
-		rm -rf "$tmpdir"
-		# routes_walked = distinct routes the flow asserted (maestro gated every assert step).
-		local routes_walked
-		routes_walked="$(printf '%s\n' "$out" | grep -ciE 'assertVisible')"
-		[ "${routes_walked:-0}" -ge 4 ] || {
-			echo "$label RED: routes_walked=${routes_walked:-0} (< 4) — the air-plane walk reached fewer than the 4 UI routes (named emptiness)" >&2
-			airplane_off; return 1
-		}
-		echo "$label GREEN: airplane cold start reached interactive + walked the 4 UI routes (catalog/palate/log/settings); routes_walked=$routes_walked; airplane_confirmed=yes (AC2 And / NFR-3); airplane mode restored off"
+	local cap routes_walked rc=0
+	cap="$tmpdir/c2-maestro.log"
+	# expected (the flow ARTIFACT — machine-produced input; zero = named vacuity red).
+	routes_walked="$(grep -cE '^- *(assertVisible|assertNotVisible):' "$tmp")"
+	if [ "${routes_walked:-0}" -lt 4 ]; then
+		echo "$label RED: the generated flow carries ${routes_walked:-0} route asserts (< 4) — the four UI-reachable routes must each carry a functional assert (named emptiness, loop §3 #2)" >&2
+		airplane_off
+		return 1
+	fi
+	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$tmp" >"$cap" 2>&1 || rc=$?
+	if [ "$rc" -eq 0 ]; then
+		if [ ! -s "$cap" ]; then
+			echo "$label RED: maestro rc=0 but the run captured NO output artifact — the capture channel is broken (named; never a green on an uncaptured run)" >&2
+			airplane_off
+			return 1
+		fi
+		echo "$label GREEN: airplane cold start reached interactive + walked the 4 UI routes (catalog/palate/log-new/settings) at zero connectivity — maestro rc=0 gated all $routes_walked asserts; routes_walked=$routes_walked (counted from the flow artifact — machine-produced, never console text); airplane_confirmed=yes (AC2 And / NFR-3); green-run CAPTURE (rc + full output — RETAINED for the close packet): $cap; flow: $tmp; airplane mode restored off"
 		airplane_off
 		return 0
 	fi
-	rm -rf "$tmpdir"
-	echo "$label RED: the airplane walk flow failed (zero-connectivity cold start / a route assert did not hold):" >&2
-	printf '%s\n' "$out" | tail -8 >&2
+	if [ "$rc" -eq 124 ]; then
+		echo "$label RED: the maestro run hit the named $MAESTRO_TIMEOUT s budget (a wedged device/flow — named, never a silent hang); capture RETAINED: $cap" >&2
+		printf '%s\n' "$(cat "$cap")" | tail -8 >&2
+		airplane_off
+		return 1
+	fi
+	echo "$label RED: the airplane walk flow FAILED — maestro exit $rc; AC2 And (NFR-3) not proven. P4 NAMED DIAGNOSIS (EC-3): if the failing asserts are the Catalog/Palate labels (the flow's first asserts), the device sat on the /log/new landing — a first-ever (fresh install) or draft-resume device BY the pinned launch table: a P4/marker-state event (provision with one completed cold start, re-run), NOT a zero-connectivity defect. capture RETAINED: $cap" >&2
+	printf '%s\n' "$(cat "$cap")" | tail -8 >&2
 	airplane_off
 	return 1
 }
