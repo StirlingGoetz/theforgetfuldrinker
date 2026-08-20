@@ -122,7 +122,15 @@ maestro_flow_sourced() {
 	local module="$1" flow="$2"
 	local asserted n_asserted table n_values checked resolved resolved_keys v key drifted
 	# (1) the flow's asserted user-facing VALUES (assertVisible / assertNotVisible literals).
-	asserted=$(grep -Eo '(assertVisible|assertNotVisible):.*' "$flow" 2>/dev/null \
+	# EC-4 shutter (step-7 finding, 2.2 comment-span class shut at the LINE level):
+	# whole-line YAML comments (a leading #, leading whitespace allowed) are filtered
+	# BEFORE the assert scan — the prefix-substring grep matches inside comment text,
+	# so a FUTURE flow comment carrying the literal token (e.g. "# note:
+	# assertVisible: \"some copied string\" must stay sourced") would otherwise
+	# contribute an unresolvable asserted value and false-drift a fully-sourced flow.
+	# The planted-comment fixture arm below pins the shutter dead (must stay GREEN).
+	asserted=$(grep -vE '^[[:space:]]*#' "$flow" 2>/dev/null \
+		| grep -Eo '(assertVisible|assertNotVisible):.*' \
 		| sed -E 's/^(assertVisible|assertNotVisible):[[:space:]]*//; s/[[:space:]]+$//' \
 		| sed -E 's/^"(.*)"$/\1/')
 	n_asserted=$(printf '%s\n' "$asserted" | grep -c .)
@@ -171,15 +179,22 @@ if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ]; then
 	else
 		FAILURES+=("maestro flow single-source (M4): .maestro/shell-smoke.yaml ABSENT — the AC3 real flow is DEV's step-5 artifact; the named precondition red at ATDD (never skip-green)")
 	fi
-	# --- The reworked-extractor FIXTURE TRIAD (self-contained; ALWAYS runnable — no
-	# --- device, no live flow needed). Each fixture is a flow + module PAIR under
-	# --- scripts/tests/fixtures/; the arm asserts the reworked per-string extractor
-	# --- behaves correctly on all three (design R-001, the honesty control):
-	#   legal : matching pair                 => extractor PASSES  (anti-FALSE-RED)
-	#   drift : one asserted value drifted    => extractor MUST BITE, naming it in full
-	#   trunc : >=25-value module, last-value-only flow => extractor PASSES
-	#           (the removed head -20 would have false-red'd — anti-rot, pins the
-	#           deleted defect dead)
+	# --- The reworked-extractor FIXTURE TRIAD + THE EC-4 SHUTTER ARM (self-contained;
+	# --- ALWAYS runnable — no device, no live flow needed). Each fixture is a flow +
+	# --- module PAIR under scripts/tests/fixtures/; the arms assert the reworked
+	# --- per-string extractor behaves correctly on all (design R-001, the honesty
+	# --- control):
+	#   legal     : matching pair                 => extractor PASSES  (anti-FALSE-RED)
+	#   drift     : one asserted value drifted    => extractor MUST BITE, naming it in full
+	#   trunc     : >=25-value module, last-value-only flow => extractor PASSES
+	#               (the removed head -20 would have false-red'd — anti-rot, pins the
+	#               deleted defect dead)
+	#   comment   : a flow whose COMMENT LINE carries the literal assert token with an
+	#               unsourced value => extractor MUST PASS (step-7 EC-4: an assert
+	#               token in a whole-line comment is NOT an asserted value; if the
+	#               line-level filter regresses, the planted value false-drifts the
+	#               fully-sourced flow — the 2.2 comment-span defect class, pinned
+	#               dead at the line level)
 	LF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-legal"
 	DF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-drift"
 	TF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-trunc"
@@ -203,6 +218,19 @@ if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ]; then
 		fi
 	else
 		FAILURES+=("maestro-flow-trunc fixture missing under scripts/tests/fixtures/ (anti-rot arm cannot run — fail loudly naming the precondition)")
+	fi
+	# --- The EC-4 COMMENT-SHUTTER arm (step-7): a flow whose FULL-LINE COMMENTS carry
+	# --- the literal assert token with unsourced bait values MUST stay GREEN — the
+	# --- line-level filter is the shutter; if it regresses, the bait becomes an
+	# --- unresolvable asserted value and the extractor false-drifts the fully-sourced
+	# --- flow (the 2.2 comment-span class back).
+	CF="$REPO_ROOT/scripts/tests/fixtures/maestro-flow-comment"
+	if [ -f "$CF/apps/mobile/src/strings/en.ts" ] && [ -f "$CF/.maestro/shell-smoke.yaml" ]; then
+		if ! maestro_flow_sourced "$CF/apps/mobile/src/strings/en.ts" "$CF/.maestro/shell-smoke.yaml"; then
+			FAILURES+=("maestro-flow-comment fixture (EC-4 comment-line shutter): the planted assert token in a flow COMMENT false-drifted the fully-sourced flow — the line-level comment filter is off (the 2.2 comment-span defect class is back)")
+		fi
+	else
+		FAILURES+=("maestro-flow-comment fixture missing under scripts/tests/fixtures/ (the EC-4 shutter arm cannot run — fail loudly naming the precondition)")
 	fi
 fi
 
