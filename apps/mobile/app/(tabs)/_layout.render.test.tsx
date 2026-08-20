@@ -13,6 +13,10 @@
 //       R-003).
 //   S3: ⚙ press ⇒ router.push("/settings") recorded (the sole door; the L1
 //       wiring-chrome arm pins exactly ONE /settings push site statically).
+//   S3b (step-8 EC-6, the pinned-push mechanism corner): a fast SECOND ⚙ press
+//       pushes NO duplicate — the handler dedupes (synchronous ref) until the
+//       route moves off /settings, then the door works again. The spec keeps
+//       `router.push("/settings")` pinned; only the duplication is removed.
 //   S4: active-tab reselection (onTabPress wasActive=true) ⇒ the focused home
 //       screen's REGISTERED top-scroll fires exactly once; the other tab's
 //       callback zero times (the resolution is observed by wrapping
@@ -99,6 +103,50 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		});
 		const pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
 		expect(pushes).toHaveLength(1);
+	});
+
+	// EC-6 (step-7 finding, the pinned-push mechanism corner): the spec pins
+	// `router.push("/settings")` verbatim, but expo-router `push` always APPENDS a
+	// Stack entry — and the ⚙ exists only on home-level pages, so a fast
+	// double-press is the sole reachable duplication shape. The repair keeps the
+	// pinned push but makes it non-duplicating (synchronous dedupe; the guard
+	// clears only when the route moves off /settings). This arm proves BOTH
+	// directions: the second push never records, and the door works again once
+	// focus has returned to a home page.
+	test("S3b-settings-door double-press (EC-6): a fast second ⚙ press pushes NO duplicate /settings entry; the door re-arms only once the route moves off settings", async () => {
+		renderGroup();
+		__control.setSegments(["(tabs)", "catalog"]);
+		await act(() => {
+			__control.focus("catalog");
+		});
+		const action = screen.getAllByTestId("global-header-action")[0]!;
+		// press 1 from a home page: the pinned push records exactly one entry
+		await act(() => {
+			fireEvent.press(action);
+		});
+		// press 2 (fast — the route change may not have re-rendered yet): NO duplicate
+		await act(() => {
+			fireEvent.press(action);
+		});
+		let pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
+		expect(pushes).toHaveLength(1);
+		// press 3 while the route is still on /settings (a covered-layout press): NO duplicate
+		await act(() => {
+			fireEvent.press(action);
+		});
+		pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
+		expect(pushes).toHaveLength(1);
+		// the back-to-catalog shape (route moves off settings): the guard clears —
+		// the door works again, pushing a fresh single entry (no permanent latch)
+		await act(() => {
+			__control.setSegments(["(tabs)", "catalog"]);
+			__control.focus("catalog");
+		});
+		await act(() => {
+			fireEvent.press(action);
+		});
+		pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
+		expect(pushes).toHaveLength(2);
 	});
 
 	test("S4-active-tab: reselecting the ACTIVE tab (wasActive=true) fires the registered top-scroll EXACTLY once; the other tab zero times", async () => {

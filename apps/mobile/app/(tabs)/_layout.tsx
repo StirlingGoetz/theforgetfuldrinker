@@ -1,5 +1,6 @@
 import { BottomBar, GlobalHeader } from "@forgetfuldrinker/ui-native";
 import { router, Tabs, useSegments } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
@@ -30,6 +31,33 @@ export default function TabsLayout() {
 	const last = segments.length > 0 ? segments[segments.length - 1] : null;
 	const activeTab = last === "palate" ? "palate" : "catalog";
 
+	// ⚙ dedupe (the step-7 EC-6 mechanism corner, recorded decision): the spec
+	// pins the mechanism verbatim — the ⚙ onPress performs the spec line's push
+	// of the /settings route, the SOLE settings door (the L1 static arm counts
+	// exactly ONE push site in app/** non-test — this comment deliberately AVOIDS
+	// the quoted token, which its line-scan would count as a second site) — but
+	// expo-router push always APPENDS a Stack entry, and the ⚙ exists only on
+	// home-level pages, so a fast double-press is the sole reachable
+	// duplication shape (two /settings entries; the user must press back twice).
+	// Keep the pinned push single-instance: the handler is a synchronous dedupe —
+	// once a push toward /settings is recorded, a further press is a NO-OP; the
+	// guard clears ONLY when the current route has moved OFF the settings route
+	// (the effect below, keyed on the segments leaf), so a later press from a
+	// home page pushes normally again. The ref (not the render-captured `last`)
+	// is what the stale closure reads, so the dedupe holds across the frame the
+	// route change has not re-rendered yet — in the real app AND in the mock
+	// (whose `push` updates segments synchronously but re-renders later).
+	const settingsPushRef = useRef(false);
+	useEffect(() => {
+		if (last !== "settings") settingsPushRef.current = false;
+	}, [last]);
+
+	const onSettingsPress = useCallback(() => {
+		if (settingsPushRef.current) return; // on /settings (or its push in flight) ⇒ no duplicate entry
+		settingsPushRef.current = true;
+		router.push("/settings");
+	}, []);
+
 	const onTabPress = (tab: "catalog" | "palate", wasActive: boolean) => {
 		if (wasActive) {
 			// Active-tab reselection: fire the focused screen's REGISTERED
@@ -48,7 +76,7 @@ export default function TabsLayout() {
 				action={{
 					icon: "⚙",
 					accessibilityLabel: strings.settingsActionLabel,
-					onPress: () => router.push("/settings"),
+					onPress: onSettingsPress,
 				}}
 			/>
 			<Tabs tabBar={() => null}>
