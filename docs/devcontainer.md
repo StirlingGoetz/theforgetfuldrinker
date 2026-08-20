@@ -99,6 +99,45 @@ adb devices   # must show the same emulator line
 
 If `host.docker.internal` ever stops resolving from the container (host networking change), add `"--add-host=host.docker.internal:host-gateway"` to `runArgs` in `devcontainer.json` — verbatim fallback, recorded here so it is applied deliberately, not drifted into. (Probed 2026-08-11: DNS resolved; connection refused only because the host listener was not yet enabled.)
 
+## 5b. Container-side local 127.0.0.1:5037 forwarder (required for local-loopback tools that ignore ADB_SERVER_SOCKET — e.g. the Maestro CLI)
+
+Local-loopback adb clients that dial 127.0.0.1:5037 and ignore `ADB_SERVER_SOCKET` (the Maestro CLI included — it cannot be pointed at `tcp:host.docker.internal:5037`) cannot reach the host adb server over the §5 bridge. The documented evidence path (docs/ci-cd.md, E2E-economics governance) is "Maestro via the ADB_SERVER_SOCKET bridge + 127.0.0.1:5037 forwarder". The forwarder is NOT present after a container rebuild — start the attached python3 forwarder (or `socat TCP-LISTEN:5037,fork,reuseaddr TCP:host.docker.internal:5037` if socat is installed; it is not in the image). Verify with `env -u ADB_SERVER_SOCKET adb devices` (default socket → forwarder → host server): the emulator line must be listed.
+
+Gotchas recorded from the 2026-08-20 Story 2.4 post-merge capture session:
+
+- A STALE local `adb fork-server` from a prior session can squat 127.0.0.1:5037 in the container (bind fails `EADDRINUSE`). Find it via the socket inode: `awk 'NR>1{split($2,a,":"); if (a[2]=="13AD") print $10}' /proc/net/tcp` (5037 = 0x13AD), match the owning pid through `/proc/<pid>/fd`, kill THAT pid, then start the forwarder.
+- Two `forward connect failed: timed out` events were observed mid-run while a large `adb install` ran over the same host adb server; the hardened variant that held (connect timeout 60 s + 3 retries, everything else identical) is the form to use on a contended bridge.
+
+```python
+# /tmp/fwd5037.py — run as a background process; dies with the session (fine: rebuild-proofed by this section, not by persistence)
+import socket, threading
+DST = ("host.docker.internal", 5037)
+def pipe(a, b):
+    try:
+        while True:
+            d = a.recv(65536)
+            if not d: break
+            b.sendall(d)
+    except OSError: pass
+    finally:
+        try: b.shutdown(socket.SHUT_WR)
+        except OSError: pass
+def handle(c):
+    try: s = socket.create_connection(DST, timeout=15)
+    except OSError as e:
+        print("forward connect failed:", e, flush=True); c.close(); return
+    threading.Thread(target=pipe, args=(c, s), daemon=True).start(); pipe(s, c)
+    s.close(); c.close()
+srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+srv.bind(("127.0.0.1", 5037)); srv.listen(16)
+print("5037 forwarder up: 127.0.0.1 -> host.docker.internal:5037", flush=True)
+while True:
+    c, _ = srv.accept()
+    threading.Thread(target=handle, args=(c,), daemon=True).start()
+```
+
+- Also verify the Metro DATA path each session, not just the port: a 2026-08-20 container rebuild left the device→container published-port leg silently broken (host loopback 8081/8082 refused; device `10.0.2.2:8082` TCP-accepted with zero data — so `adb reverse` was unusable AND the guest NAT leg blackholed), while container→host (`curl host.docker.internal:<port>/status`) still worked. A container-side probe alone proves only half the path; the device side must be probed too (raw `printf 'GET /status HTTP/1.0\r\n...' | adb shell nc 10.0.2.2 <port>`, or the app's own logcat: `handleHostException … "Unable to load script."` = the dev-server data path is dead). The RN dev loader in this build fetches the bundle from the DEVICE loopback (it hints `adb reverse tcp:8081 tcp:8081`), so a host-loopback-bound published Metro is what makes the dev build bootable from the emulator.
+
 ## 6. Removed legacy wiring (2026-08-11)
 
 - Volumes `forgetfuldrinker-gh-config` (`/home/node/.config/gh`) and `forgetfuldrinker-git-credentials` (`/home/node/.git-credentials.d` + `~/.git-credentials` symlink) — both empty in practice (`gh` was never authenticated; the credentials file was a 0600 placeholder). Superseded by `fd-github-creds`. Volume cleanup on the host is optional (`docker volume rm forgetfuldrinker-gh-config forgetfuldrinker-git-credentials`).
