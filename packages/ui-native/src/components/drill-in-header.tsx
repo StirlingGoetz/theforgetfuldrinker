@@ -1,5 +1,6 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { requireNonEmpty } from "../invariant.ts";
 
@@ -31,8 +32,20 @@ const EXIT_GLYPHS: Record<DrillInHeaderExit["kind"], string> = {
 export function DrillInHeader({ exit, title }: DrillInHeaderProps) {
 	requireNonEmpty(exit.accessibilityLabel, "DrillInHeader exit accessibilityLabel");
 	if (title !== undefined) requireNonEmpty(title, "DrillInHeader title");
+	const insets = useSafeAreaInsets();
+	// Top safe area: edge-to-edge Android draws the app under the status bar — a
+	// frame pinned at y=0 lands UNDER the systemui window, which intercepts every
+	// touch on the exit action (R-001 root cause: "Tap on Back" element visible
+	// but system-swallowed). The visible chrome band stays chromeHeightDp; the
+	// frame extends down from the real top edge (bottom-bar pattern, mirrored).
 	return (
-		<View testID="drill-in-header" style={styles.root}>
+		<View
+			testID="drill-in-header"
+			style={[
+				styles.root,
+				{ height: platformConstants.chromeHeightDp + insets.top, paddingTop: insets.top },
+			]}
+		>
 			<Pressable
 				testID="drill-in-header-exit"
 				accessibilityRole="button"

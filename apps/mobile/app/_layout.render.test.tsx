@@ -138,6 +138,39 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		expect(replaces[0]!.args[0]).toBe("/log/new");
 	});
 
+	test("deep-link cold open (TD-8/C3): a scheme-URI landing keeps its doorway — a successful boot NEVER replaces over a non-boot-surface route", async () => {
+		// Cold start on forgetfuldrinker://entry/FIXT-ENTRY-0001: the entry/[id]
+		// doorway owns the landing (["entry", id] segments at boot time); the
+		// launch-table destination must NOT stomp it (the C3 red shape: the
+		// unconditional replace surfaced the catalog over the not-found body).
+		__control.setSegments(["entry", "FIXT-ENTRY-0001"]);
+		render(<RootLayout />);
+		await act(async () => {
+			defers[0]?.resolve({ ok: true, runtime: FAKE_RUNTIME });
+		});
+		await waitFor(() => {
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+		});
+		expect(mockInit).toHaveBeenCalledTimes(1);
+		expect(__control.calls.filter((c) => c.method === "replace")).toHaveLength(0);
+	});
+
+	test("boot-surface segments ([\"index\"], the real expo-router file-segment shape) still route: the suppression never strands the launch table", async () => {
+		// useSegments is file-segment based: the index boot surface arrives as
+		// ["index"] (NOT []) — a []-only suppression predicate would strand the
+		// normal cold open on the bare boot surface (verified RED natively).
+		__control.setSegments(["index"]);
+		render(<RootLayout />);
+		await act(async () => {
+			defers[0]?.resolve({ ok: true, runtime: FAKE_RUNTIME });
+		});
+		await waitFor(() => {
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+		});
+		const replaces = __control.calls.filter((c) => c.method === "replace");
+		expect(replaces).toHaveLength(1);
+		expect(replaces[0]!.args[0]).toBe("/log/new"); // first-ever ⇒ /log/new
+	});
 	// 6a hardening (step 6a, Murat TEA): the repeated-failure journey at the
 	// MOUNT — the factory arms above prove the state machine; these two prove
 	// the user-visible half (the real failure view persists across retry

@@ -2,6 +2,7 @@ import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-t
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { GlobalHeader } from "../index.ts";
 
@@ -56,5 +57,20 @@ describe("GlobalHeader — mode matrix (DS components/navigation/global-header)"
 		expect(root.borderBottomWidth).toBe(StyleSheet.hairlineWidth);
 		expect(root.borderBottomColor).toBe(colors.borderHairline);
 		expect(root.backgroundColor).toBe(colors.bgBase);
+	});
+
+	test("top safe-area inset extends the frame; the 56dp chrome band survives below it (positive proof)", () => {
+		const metrics = {
+			insets: { top: 48, left: 0, right: 0, bottom: 0 },
+			frame: { x: 0, y: 0, width: 390, height: 844 },
+		};
+		render(
+			<SafeAreaProvider initialMetrics={metrics}>
+				<GlobalHeader title="Your Record" />
+			</SafeAreaProvider>,
+		);
+		const root = flatStyle("global-header");
+		expect(root.paddingTop).toBe(48);
+		expect(root.height).toBe(platformConstants.chromeHeightDp + 48);
 	});
 });

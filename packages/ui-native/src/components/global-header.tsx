@@ -1,5 +1,6 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { requireNonEmpty } from "../invariant.ts";
 
@@ -25,8 +26,18 @@ const tapTargetMin = Platform.select({
 export function GlobalHeader({ title, action }: GlobalHeaderProps) {
 	requireNonEmpty(title, "GlobalHeader title");
 	if (action) requireNonEmpty(action.accessibilityLabel, "GlobalHeader action accessibilityLabel");
+	const insets = useSafeAreaInsets();
+	// Top safe area: edge-to-edge Android draws the app under the status bar; a
+	// y=0 frame is swallowed by the systemui window (R-001 root cause on the
+	// drill-in twin). Chrome band stays chromeHeightDp below the real top edge.
 	return (
-		<View testID="global-header" style={styles.root}>
+		<View
+			testID="global-header"
+			style={[
+				styles.root,
+				{ height: platformConstants.chromeHeightDp + insets.top, paddingTop: insets.top },
+			]}
+		>
 			<Text testID="global-header-title" style={styles.title}>
 				{title}
 			</Text>

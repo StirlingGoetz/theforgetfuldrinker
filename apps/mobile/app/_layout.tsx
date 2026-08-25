@@ -1,7 +1,8 @@
-import { router, Stack } from "expo-router";
+import { router, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import "../global.css";
 import { initStore } from "../src/data/connection.ts";
@@ -36,6 +37,16 @@ function settlePhase(outcome: BootOutcome): Phase {
 export default function RootLayout() {
 	const [phase, setPhase] = useState<Phase>({ state: "inflight" });
 	const bootRef = useRef<ReturnType<typeof createBoot> | null>(null);
+	// TD-8 deep-link cold open: the launch-table replace retires ONLY the boot
+	// surface ("/" ⇒ segments []). A cold start on a scheme URI lands on its own
+	// route (entry/[id] ⇒ ["entry", <id>]) — the single doorway OWNS that landing;
+	// stomping it with the table destination was the C3 red (the boot's replace
+	// always replaced, so forgetfuldrinker://entry/<id> surfaced as the catalog).
+	// Ref channel (not the effect closure): segments settling between mount and
+	// the async init resolve are still seen at replace time.
+	const segments = useSegments();
+	const segmentsRef = useRef(segments);
+	segmentsRef.current = segments;
 
 	useEffect(() => {
 		// TD-3 thin mount: the injected deps resolve the runtime LAZILY (it exists
@@ -63,7 +74,24 @@ export default function RootLayout() {
 				if (!db || typeof db.getAllAsync !== "function") return Promise.resolve(null);
 				return readDraftRow(createStoreQuery());
 			},
-			router,
+			router: {
+				// The factory still decides + returns its outcome unchanged (TD-3
+				// contract intact); the MOUNT decides whether the physical replace
+				// fires — only from the boot surface, never over a deep link.
+				replace: (destination) => {
+					// Boot-surface-only replace: useSegments returns FILE segments,
+					// so the index boot surface is ["index"] (or [] on hosts whose
+					// engine normalizes it away) — both replace-eligible; a deep
+					// link lands on its own file segments (["entry", ...]) and is
+					// never stomped.
+					const segs = segmentsRef.current;
+					// `< 1` (not `=== 0`): generated typed-routes segment tuples
+					// type length as 1|2 and lie about the index boot surface.
+					if (segs.length < 1 || (segs.length === 1 && segs[0] === "index")) {
+						router.replace(destination);
+					}
+				},
+			},
 		};
 		const boot = createBoot(deps);
 		bootRef.current = boot;
@@ -90,12 +118,15 @@ export default function RootLayout() {
 		);
 	};
 
+	// SafeAreaProvider at the root: chrome components (bottom-bar/action-bar/
+	// headers) consume real device insets; without it the hook context is absent
+	// and top chrome renders under the status bar, unreachable to touches.
 	return (
-		<>
+		<SafeAreaProvider>
 			<Stack screenOptions={{ headerShown: false }} />
 			<StatusBar style="light" />
 			{phase.state === "inflight" ? <View className="flex-1 bg-bg-base" /> : null}
 			{phase.state === "failed" ? <StoreInitFailureView retryInit={retry} /> : null}
-		</>
+		</SafeAreaProvider>
 	);
 }

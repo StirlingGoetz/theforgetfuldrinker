@@ -2,6 +2,7 @@ import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-t
 import { describe, expect, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { DrillInHeader } from "../index.ts";
 
@@ -65,6 +66,24 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 		expect(root.height).toBe(platformConstants.chromeHeightDp);
 		expect(root.borderBottomWidth).toBe(StyleSheet.hairlineWidth);
 		expect(root.borderBottomColor).toBe(colors.borderHairline);
+	});
+
+	test("top safe-area inset extends the frame; the 56dp chrome band survives below it (positive proof)", () => {
+		const metrics = {
+			insets: { top: 48, left: 0, right: 0, bottom: 0 },
+			frame: { x: 0, y: 0, width: 390, height: 844 },
+		};
+		render(
+			<SafeAreaProvider initialMetrics={metrics}>
+				<DrillInHeader exit={{ kind: "back", accessibilityLabel: "Back", onPress: () => {} }} />
+			</SafeAreaProvider>,
+		);
+		const root = StyleSheet.flatten(screen.getByTestId("drill-in-header").props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(root.paddingTop).toBe(48);
+		expect(root.height).toBe(platformConstants.chromeHeightDp + 48);
 	});
 
 	test("exit SR label empty-string throws (EC-11)", () => {

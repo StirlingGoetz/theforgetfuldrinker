@@ -178,8 +178,11 @@ install_and_boot() { # <arm-label>
 }
 
 # Enable + verify airplane mode; prefers the Maestro-NATIVE setAirplaneMode command
-# (2.8.0, verified TD-7), falls back to the adb settings+broadcast channel and RECORDS
-# the substitution in output (R-005 — never silent). Returns 1 if neither succeeds.
+# (2.8.0, verified TD-7), falls back to `cmd connectivity airplane-mode enable`
+# (the channel the shell may actually drive on the current host image — the legacy
+# settings+broadcast channel is DENIED there: SecurityException, radios stay up),
+# then the legacy adb settings+broadcast channel; every substitution is RECORDED
+# in output (R-005 — never silent). Returns 1 if no channel succeeds.
 airplane_on() { # <arm-label>
 	local label="$1"
 	# native channel: the flow-level command is exercised in the C2 flow; here we probe
@@ -188,19 +191,32 @@ airplane_on() { # <arm-label>
 		echo "$label: airplane mode confirmed ON (native setAirplaneMode channel held)"
 		return 0
 	fi
-	# fallback channel (recorded): settings write + sticky-broadcast, only if native absent.
+	# fallback channel 1 (recorded): `cmd connectivity airplane-mode enable` — the
+	# channel that takes effect on this host image (API-37-class): the shell MAY
+	# drive it, while the legacy `am broadcast AIRPLANE_MODE` is denied
+	# (SecurityException uid=2000 — settings bit flips but radios stay up, so a
+	# put+broadcast "confirmation" would green a NOT-actually-offline device).
+	if adb_dev shell "cmd connectivity airplane-mode enable" >/dev/null 2>&1; then
+		if adb_dev shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
+			echo "$label: airplane mode confirmed ON via cmd-connectivity fallback — the native setAirplaneMode channel was unavailable; SUBSTITUTION RECORDED (R-005)"
+			return 0
+		fi
+	fi
+	# fallback channel 2 (recorded): settings write + sticky-broadcast, only if the
+	# channels above are absent (legacy hosts that still permit the shell broadcast).
 	if adb_dev shell "settings put global airplane_mode_on 1" >/dev/null 2>&1 && adb_dev shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1; then
 		if adb_dev shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
 			echo "$label: airplane mode confirmed ON via ADB fallback (settings put + broadcast) — the native setAirplaneMode channel was unavailable; SUBSTITUTION RECORDED (R-005)"
 			return 0
 		fi
 	fi
-	echo "$label RED: airplane mode could not be confirmed on (native + adb fallback both failed) — NFR-3 zero-connectivity arm cannot run (named, never a vacuous pass)" >&2
+	echo "$label RED: airplane mode could not be confirmed on (native + cmd-connectivity + adb fallback all failed) — NFR-3 zero-connectivity arm cannot run (named, never a vacuous pass)" >&2
 	return 1
 }
 
 # Restore airplane mode off (idempotent; run in trap so a red arm leaves the host clean).
 airplane_off() {
+	adb_dev shell "cmd connectivity airplane-mode disable" >/dev/null 2>&1 || true
 	adb_dev shell "settings put global airplane_mode_on 0" >/dev/null 2>&1 || true
 	adb_dev shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
 	return 0
@@ -357,17 +373,36 @@ c3_deep_link() {
 	scheme_resolves "$label" || return 1
 	install_and_boot "$label" || return 1
 	local fixt_id="FIXT-ENTRY-0001" # FIXT-class fictional id (self-evidently fictional; 2.3 §B discipline)
-	local out
-	if out="$(adb_dev shell "am start -a android.intent.action.VIEW -d '$SCHEME://entry/$fixt_id'" >/dev/null 2>&1 && adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"; then
-		if printf '%s' "$out" | grep -qiE "cannot be found|not found|can.t find|placeholder"; then
-			echo "$label GREEN: cold-start on $SCHEME://entry/$fixt_id rendered the doorway not-found placeholder natively (P2; the single-doorway re-read seam resolves to the string-keyed body)"
-			return 0
-		fi
-		echo "$label RED: the $SCHEME://entry/ cold start did not reach the not-found placeholder (got tree tail):" >&2
-		printf '%s\n' "$out" | tail -6 >&2
+	# TRUE cold start ON THE URI (the arm's named shape). A warm deep-link start
+	# of a still-booting app swallows the link: the VIEW intent reaches the
+	# top-most activity after getInitialURL resolved (launcher intent) but before
+	# expo-router's url listener attaches — the event is lost and the app parks
+	# on the catalog (verified natively; a warm INTERACTIVE app navigates in ~4s).
+	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+		echo "$label RED: force-stop before the scheme-URI cold start failed (named) — a warm deep link would not prove the doorway cold open" >&2
 		return 1
 	fi
-	echo "$label RED: the $SCHEME:// deep link did not launch/reach a doorway natively (named flake; deferral to 4.5 — R-012, never a silent skip)" >&2
+	sleep 1
+	if ! adb_dev shell "am start -a android.intent.action.VIEW -d '$SCHEME://entry/$fixt_id'" >/dev/null 2>&1; then
+		echo "$label RED: the $SCHEME:// deep link did not launch natively (named flake; deferral to 4.5 — R-012, never a silent skip)" >&2
+		return 1
+	fi
+	# Bounded settle poll (the C1/C2 arms get their waits from Maestro; this adb-
+	# probe arm has none — a cold deep-link boot paints the RN tree seconds after
+	# `am start` returns, and a single-shot dump raced it into a bare-window red).
+	# The poll can only DEFER a verdict, never invent one: a body that never
+	# matches inside the budget is still the same RED with the same tree tail.
+	local out="" waited=0 budget=30
+	while [ "$waited" -lt "$budget" ]; do
+		sleep 2; waited=$((waited + 2))
+		out="$(adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
+		if printf '%s' "$out" | grep -qiE "cannot be found|not found|can.t be found|can.t find|placeholder"; then
+			echo "$label GREEN: cold-start on $SCHEME://entry/$fixt_id rendered the doorway not-found placeholder natively after ${waited}s settle (P2; the single-doorway re-read seam resolves to the string-keyed body)"
+			return 0
+		fi
+	done
+	echo "$label RED: the $SCHEME://entry/ cold start did not reach the not-found placeholder within a ${budget}s settle budget (got tree tail):" >&2
+	printf '%s\n' "$out" | tail -6 >&2
 	return 1
 }
 
