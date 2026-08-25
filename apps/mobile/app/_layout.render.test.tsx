@@ -155,7 +155,7 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		expect(__control.calls.filter((c) => c.method === "replace")).toHaveLength(0);
 	});
 
-	test("boot-surface segments ([\"index\"], the real expo-router file-segment shape) still route: the suppression never strands the launch table", async () => {
+	test('boot-surface segments (["index"], the real expo-router file-segment shape) still route: the suppression never strands the launch table', async () => {
 		// useSegments is file-segment based: the index boot surface arrives as
 		// ["index"] (NOT []) — a []-only suppression predicate would strand the
 		// normal cold open on the bare boot surface (verified RED natively).
