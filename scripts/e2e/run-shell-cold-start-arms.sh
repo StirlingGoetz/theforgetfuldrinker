@@ -173,8 +173,28 @@ install_and_boot() { # <arm-label>
 	if ! adb_dev shell "am start -n $activity" >/dev/null 2>&1; then
 		echo "$label RED: cold boot of $activity failed (named)" >&2; return 1
 	fi
+	# Settle, PAINT-VERIFIED (bounded): the arms' own flows cold-relaunch the app, so the
+	# JS bundle cache must be HOT by the time install_and_boot returns — an unpainted
+	# settle boot was the root of the bare-window stall class (burn-in iter-2 C2 RED;
+	# the 18:0x C1/C2 first-assert REDs on a post-11h-idle Metro cache). Marker = any
+	# pinned string the device can show: the catalog landing OR the launch-table
+	# landing (log/new copy — fresh/draft-resume devices, P4 by contract). The poll
+	# can only DEFER a verdict, never invent one; a device that never paints inside
+	# the budget REDs naming the cold-boot transport.
+	# (Founder directive, same wave as the flow-level extendedWaitUntil arms: the test
+	# waits longer — here by baking a proven-painted bundle, not by stretching asserts.)
 	sleep 8 # settle window: cold boot + the boot composition (in-flight → replace) must complete
-	return 0
+	local waited=8 budget=120 dump=""
+	while [ "$waited" -lt "$budget" ]; do
+		dump="$(adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
+		if printf '%s' "$dump" | grep -qE "Catalog|Palate|Log a pour and pick it back up any time\."; then
+			printf '%s: settle-boot painted a pinned landing string after %ss — the bundle cache is proven hot for the arm flow relaunch\n' "$label" "$waited"
+			return 0
+		fi
+		sleep 3; waited=$((waited + 3))
+	done
+	echo "$label RED: the settle boot never painted a pinned landing string within ${budget}s (cold-boot transport stall — JS bundle cache unproven; named, never a silent warm-guess)" >&2
+	return 1
 }
 
 # Enable + verify airplane mode; prefers the Maestro-NATIVE setAirplaneMode command
@@ -315,10 +335,21 @@ c2_airplane_walk() {
 # BY CONTRACT, where the first asserts have no target (the arm names that red P4,
 # never a cold-start defect). setAirplaneMode is the Maestro-native channel (pinned
 # 2.8.0, TD-7); the arm's adb fallback is recorded in its output if unavailable.
+# extendedWaitUntil after launchApp: the offline first-paint latency arm. At zero
+# connectivity the dev client's first paint out-waits the default assert budget on
+# this bridge image when the post-install JS cache is cold (packager unreachable —
+# named flake, burn-in iter-2 RED on a bare pre-RN boot surface; measured offline
+# warm-cache interactive boot ~8–16s). Founder directive: the test WAITS LONGER.
+# The command is fail-only (it exits early the instant the text appears and REDs if
+# the shell never lands inside the budget); the assertVisible below stays the gate
+# — strictness unchanged, nothing masked.
 appId: com.forgetfuldrinker
 ---
 - setAirplaneMode: enabled
 - launchApp
+- extendedWaitUntil:
+    visible: "Catalog"
+    timeout: 120000
 - assertVisible: "Catalog"
 - assertVisible: "Palate"
 - tapOn: "Log a pour"

@@ -29,6 +29,16 @@
 appId: com.forgetfuldrinker
 ---
 - launchApp
+  # Fail-only long-wait after a fresh-install cold launch: on a cold JS bundle
+  # cache (e.g. post-idle Metro cache) the first paint can out-wait the default
+  # assert budget even online (the 18:0x C1 first-assert RED — bare boot surface,
+  # bundle still compiling; the arm's settle-boot paint probe now pre-bakes the
+  # cache, this is defense-in-depth). Founder directive: the test waits longer.
+  # Exits early the instant the string appears; REDs if the shell never lands —
+  # the assertVisible below stays the gate, strictness unchanged, nothing masked.
+- extendedWaitUntil:
+    visible: "Catalog"
+    timeout: 120000
 - assertVisible: "Catalog"
 - assertVisible: "Palate"
 - assertVisible: "Your catalog fills as you log pours."
