@@ -8,9 +8,16 @@ import * as errorsModule from "./errors.ts";
 // points asserted here are not. Importing anything but "./errors.ts" would make
 // the red phase pass by accident — the suite must fail red ONLY because the
 // module is absent (named import failure), never because of a config error.
+// Story 2.5 update (D-25-3 shape A, recorded deviation from the 2.2 seven-pin): the
+// locked set is now EIGHT — the original seven plus ERR_TAXONOMY_LOAD_FAILED, the
+// taxonomy-load failure class that no original code names (reusing ERR_STORE_READ_FAILED
+// would falsify NFR-10 literal truth). Extending the set remains a founder-level decision
+// (NFR-9): this extension is flagged to Stirling at step 10 close/merge; if the fallback
+// (shape B) is ordered instead, this suite + errors.ts revert to the seven verbatim —
+// part of the bounded LIVE_SHAPE flip recorded in the story rulings ledger.
 
-/** The seven locked codes — exact spellings, design §A (NFR-9). */
-const REQUIRED_SEVEN = [
+/** The locked codes — exact spellings: the 2.2 original seven + the D-25-3 shape-A extension. */
+const REQUIRED_EIGHT = [
 	"ERR_BACKUP_FAILED",
 	"ERR_ENTRY_NOT_FOUND",
 	"ERR_ENTRY_WRITE_FAILED",
@@ -18,12 +25,13 @@ const REQUIRED_SEVEN = [
 	"ERR_RESTORE_INVALID",
 	"ERR_SHARE_COMPOSE_FAILED",
 	"ERR_STORE_READ_FAILED",
+	"ERR_TAXONOMY_LOAD_FAILED",
 ] as const;
 
 const CODE_SHAPE = /^ERR_[A-Z_]+$/;
 
 /** Founder-decision message pinned by AC1 (extending the set is founder-level). */
-const FOUNDER_GATE = "locked set of seven is a founder-level decision (NFR-9)";
+const FOUNDER_GATE = "locked set is a founder-level decision (NFR-9)";
 
 /**
  * True when an export VALUE is a contract-pin-4-legal vocabulary carrier:
@@ -81,26 +89,26 @@ function collectCodes(namespace: Record<string, unknown>): string[] {
 function assertLockedSet(codes: string[]): void {
 	assert.equal(
 		codes.length,
-		7,
-		`error vocabulary must hold exactly seven codes (got ${codes.length}: ${JSON.stringify(codes)}) — extending the ${FOUNDER_GATE}`,
+		8,
+		`error vocabulary must hold exactly eight codes (seven 2.2 + the D-25-3 extension; got ${codes.length}: ${JSON.stringify(codes)}) — extending the ${FOUNDER_GATE}`,
 	);
 	assert.deepEqual(
 		[...codes].sort(),
-		[...REQUIRED_SEVEN].sort(),
-		`error codes must be exactly the seven spellings of design §A (got ${JSON.stringify(codes)}) — extending or renaming the ${FOUNDER_GATE}`,
+		[...REQUIRED_EIGHT].sort(),
+		`error codes must be exactly the locked-set spellings (got ${JSON.stringify(codes)}) — extending or renaming the ${FOUNDER_GATE}`,
 	);
 }
 
-test("AC1: the error vocabulary is EXACTLY the seven locked codes (counter printed)", () => {
+test("AC1: the error vocabulary is EXACTLY the eight locked codes (seven 2.2 + D-25-3; counter printed)", () => {
 	const codes = collectCodes(errorsModule as Record<string, unknown>);
 	assertLockedSet(codes);
-	assert.equal(codes.length, 7, "counter guard: exactly 7 codes counted");
-	console.log(`[errors] locked vocabulary exact: ${codes.length}/7 codes verified`);
+	assert.equal(codes.length, 8, "counter guard: exactly 8 codes counted");
+	console.log(`[errors] locked vocabulary exact: ${codes.length}/8 codes verified`);
 });
 
 test("AC1: every code matches the internal-only machine shape /^ERR_[A-Z_]+$/", () => {
 	const codes = collectCodes(errorsModule as Record<string, unknown>);
-	assert.equal(codes.length, 7, "non-vacuity: set test already pins the count to 7");
+	assert.equal(codes.length, 8, "non-vacuity: set test already pins the count to 8");
 	let checked = 0;
 	for (const code of codes) {
 		assert.match(
@@ -110,7 +118,7 @@ test("AC1: every code matches the internal-only machine shape /^ERR_[A-Z_]+$/", 
 		);
 		checked += 1;
 	}
-	console.log(`[errors] internal-only shape verified on ${checked}/7 codes`);
+	console.log(`[errors] internal-only shape verified on ${checked}/8 codes`);
 });
 
 test("AC1: ERR_SHARE_SEND_FAILED is absent — as a value AND as an export key (NFR-9)", () => {
@@ -187,6 +195,7 @@ test("AC1 contract pin 4 (ATDD→DEV Amendment #3): an OBJECT carrier is discove
 			ERR_BACKUP_FAILED: "ERR_BACKUP_FAILED",
 			ERR_RESTORE_INVALID: "ERR_RESTORE_INVALID",
 			ERR_STORE_READ_FAILED: "ERR_STORE_READ_FAILED",
+			ERR_TAXONOMY_LOAD_FAILED: "ERR_TAXONOMY_LOAD_FAILED",
 		},
 		classify: (value: unknown) => (value ? "surface" : "surface"),
 	};
@@ -202,7 +211,7 @@ test("AC1 contract pin 4 (ATDD→DEV Amendment #3): an OBJECT carrier is discove
 		carriers += 1;
 	}
 	assert.equal(carriers, 1, "non-vacuity: exactly one carrier export was walked");
-	console.log("[errors] pin-4 probe: object-carrier namespace discovered (7/7) and purity-legal");
+	console.log("[errors] pin-4 probe: object-carrier namespace discovered (8/8) and purity-legal");
 });
 
 /**
@@ -350,14 +359,14 @@ test("AC2 §C hardening: frozen outcomes, activityType, and non-Error primitives
 });
 
 test("AC1 P1: extending the locked set FAILS LOUDLY — mutation probe naming the founder-level gate", () => {
-	const extended = [...REQUIRED_SEVEN, "ERR_TASTEBUD_MELTDOWN"];
+	const extended = [...REQUIRED_EIGHT, "ERR_TASTEBUD_MELTDOWN"];
 	assert.throws(
 		() => assertLockedSet(extended),
 		(error: unknown) =>
 			error instanceof assert.AssertionError &&
 			typeof (error as Error).message === "string" &&
 			(error as Error).message.includes("founder-level decision (NFR-9)"),
-		"an eighth code must fail the set test with the founder-level decision named",
+		"a further extension must fail the set test with the founder-level decision named",
 	);
-	console.log("[errors] mutation probe: eighth-code extension fails loudly, founder gate named");
+	console.log("[errors] mutation probe: beyond-eight extension fails loudly, founder gate named");
 });
