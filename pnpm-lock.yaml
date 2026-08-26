@@ -167,6 +167,10 @@ importers:
         version: 19.2.3(react@19.2.3)
 
   packages/validation:
+    dependencies:
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
     devDependencies:
       '@forgetfuldrinker/config-typescript':
         specifier: workspace:*
