@@ -93,6 +93,12 @@ jobs:
         run: bash scripts/gates/check-network-ban.sh
       - name: Maestro placeholder tripwire
         run: bash scripts/gates/check-maestro-tripwire.sh
+      # Story 2.5 (D-25-6) — taxonomy version-integrity gate, named EXPLICITLY here per the
+      # 2.1/2.2 wiring lesson (also auto-picked by the local loops). Fingerprint = sha256 of the
+      # committed bytes; a content change under an unchanged declared version is RED naming the
+      # artifact + version; a declared version with no baseline row fails loudly naming the vacuity.
+      - name: Story 2.5 taxonomy version integrity (D-25-6)
+        run: bash scripts/gates/check-taxonomy-version.sh "$PWD"
       # Story 2.3 — ATDD sweep companion harness, named here in the same pass per the
       # 2.1/2.2 wiring lesson (auto-picked by scripts/check-all.sh locally too).
       # Zero dependencies: node + source greps only; counters vacuity-visible.

@@ -41,11 +41,25 @@ apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind 
                         entry/[id] is the single doorway: route-param id only, re-read
                         through the stable readEntryRow seam);
                         apps/mobile/drizzle.config.ts wires generation (dialect sqlite,
-                        expo driver)
-packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize;
-                       Story 2.2 ships the locked seven-code error vocabulary +
-                       OS-cancellation classifier seam (errors.ts — NFR-9/AD-11)
-packages/validation    pure: zod boundary schemas (Epic 2+)
+                         expo driver);
+                        Story 2.5 adds src/assets/data/ — the bundled taxonomy data artifacts
+                        (AD-7; statically imported with the app, zero network NFR-3):
+                        distilleries.json / flavor-lexicon.json / origin-options.json at v1
+                        (compiled from open sources; integer version + meta.sources provenance)
+                        + taxonomy-baseline.json beside them ({artifact:{version:sha256}} of the
+                        committed bytes — the D-25-6 fingerprint source); and in src/data/ the
+                        taxonomy-loader.ts (never-throws typed-failure loader; validation through
+                        the package public entry only) + taxonomy-failure-boundary.ts (the boot-time
+                        Quiet Error surface, TSX-free by pin); the domain locked set grows seven →
+                        eight with ERR_TAXONOMY_LOAD_FAILED (D-25-3 shape A — flagged to Stirling at
+                        step 10 close; a fallback-B ruling reverts it)
+ packages/domain        pure: entry naming, derivePalate, share composition, backup (de)serialize;
+                        Story 2.2 ships the locked error vocabulary + OS-cancellation classifier
+                        seam (errors.ts — NFR-9/AD-11); eight codes from Story 2.5's D-25-3 shape A
+ packages/validation    pure: zod boundary schemas (Epic 2+); Story 2.5 lands its FIRST real content —
+                        the taxonomy schema family (taxonomy.ts: locked-set STRICT Zod schemas;
+                        retirement-helpers.ts: activeTags / resolveTagLabel / taxonomyVersionMap)
+                        re-exported through the public entry EXACTLY per the pinned surface (V1)
 packages/design-tokens 12 color · 9 spacing · 9 type + platformConstants, framework-neutral
                        (Story 2.1 delivered; plain-Node tested; purity-scanned third package)
 packages/ui-native     the 10 project-owned DS components (chrome shipped 2.1:
