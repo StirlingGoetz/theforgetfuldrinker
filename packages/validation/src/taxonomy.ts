@@ -7,7 +7,9 @@
 // Closedness is a SCHEMA property, not a fixture hope (§B + risk R-002): every
 // locked set is enforced STRICT — unknown keys/families/regions/type-keys REJECT
 // (zod .strict() objects), and per-type option sets are exact-set refinements
-// (no more, no less). The wire shapes mirror the shipped artifacts in
+// (no more, no less). Identifier-uniqueness closes in the SAME direction (A1 CP-1…CP-3):
+// every repeatable collection rejects duplicated ids/names via ONE shared verdict helper.
+// The wire shapes mirror the shipped artifacts in
 // apps/mobile/src/assets/data/ exactly:
 //   lexicon:    { version, meta?: { sources }, tags: [{ id, label, family, retired? }] }
 //   origins:    { version, meta?, types: { <key>: { kind, options, freeText? } } }
@@ -105,6 +107,49 @@ const META = z
 	})
 	.strict();
 
+/** A1 CP-3 — ONE shared uniqueness-aware set-equality verdict over a name/id collection: R-002's
+ *  both directions (missing + extra vs the pinned set) AND identifier-uniqueness in one pass.
+ *  Called with a collection against ITSELF it isolates the pure-uniqueness half — how the open
+ *  collections (CP-1 tag ids · CP-2 distillery names) and the preselect sites reuse this same
+ *  helper. Priority missing → extra → duplicate keeps every pre-A1 fixture's rejection class
+ *  byte-identical to the old exactNames boolean (R-002 not weakened; §A1-3 re-proved both). */
+type NameSetVerdict =
+	| { ok: true }
+	| { ok: false; kind: "missing"; missing: string[] }
+	| { ok: false; kind: "extra"; extra: string[] }
+	| { ok: false; kind: "duplicate"; duplicates: string[] };
+
+function closedNameSet(actual: readonly string[], pinned: readonly string[]): NameSetVerdict {
+	const missing = [...pinned].filter((p) => !actual.includes(p));
+	if (missing.length > 0) return { ok: false, kind: "missing", missing };
+	const extra = actual.filter((a) => !pinned.includes(a));
+	if (extra.length > 0) return { ok: false, kind: "extra", extra };
+	const seen = new Set<string>();
+	const duplicates: string[] = [];
+	for (const a of actual) {
+		if (seen.has(a)) {
+			if (!duplicates.includes(a)) duplicates.push(a);
+		} else {
+			seen.add(a);
+		}
+	}
+	if (duplicates.length > 0) return { ok: false, kind: "duplicate", duplicates };
+	return { ok: true };
+}
+
+/** Per-site failure wording (A1 CP-3): a duplication gets its OWN message naming the duplicated
+ *  identifier — it must never surface under the site's closedness/preselection wording; missing/extra
+ *  keep each site's pre-A1 closedness wording byte-for-byte. */
+function closureFailure(
+	verdict: NameSetVerdict,
+	collectionPhrase: string,
+	closednessMsg: string,
+): string {
+	if (!verdict.ok && verdict.kind === "duplicate")
+		return `${collectionPhrase} carry a duplicated identifier '${verdict.duplicates[0]}' — identifiers must be unique within the collection`;
+	return closednessMsg;
+}
+
 /** One flavor tag — exactly one family (the closed enum); optional retired marker (D-25-5). */
 const TAG = z
 	.object({
@@ -115,27 +160,41 @@ const TAG = z
 	})
 	.strict();
 
+/** A1 CP-1 — the tags array closes identifier-uniqueness at ARRAY level: a duplicated tag id REJECTS. */
+const TAGS_ARRAY = z.array(TAG).refine(
+	(tags) => {
+		const ids = tags.map((t) => t.id);
+		return closedNameSet(ids, ids).ok; // self-comparison isolates the uniqueness half
+	},
+	(tags) => {
+		const ids = tags.map((t) => t.id);
+		return { message: closureFailure(closedNameSet(ids, ids), "flavor lexicon tag ids", "") };
+	},
+);
+
 export const FlavorLexiconSchema = z
-	.object({ version: VERSION, meta: META.optional(), tags: z.array(TAG) })
+	.object({ version: VERSION, meta: META.optional(), tags: TAGS_ARRAY })
 	.strict();
 
 /** One origin option — plain name (region/style/country entries). */
 const OPTION_NAME = z.object({ name: z.string().min(1) }).strict();
 
-/** Set-equality over option names — closedness in both directions (R-002). */
-function exactNames(actual: string[], pinned: readonly string[]): boolean {
-	const missing = [...pinned].filter((p) => !actual.includes(p));
-	const extra = actual.filter((a) => !pinned.includes(a));
-	return missing.length === 0 && extra.length === 0;
-}
-
 const SCOTCH_OPTIONS = z.array(OPTION_NAME).refine(
 	(opts) =>
-		exactNames(
+		closedNameSet(
 			opts.map((o) => o.name),
 			SCOTCH_REGIONS,
+		).ok,
+	(opts) => ({
+		message: closureFailure(
+			closedNameSet(
+				opts.map((o) => o.name),
+				SCOTCH_REGIONS,
+			),
+			"scotch option names",
+			"scotch options must be EXACTLY the six pinned regions (closedness)",
 		),
-	{ message: "scotch options must be EXACTLY the six pinned regions (closedness)" },
+	}),
 );
 
 export const OriginOptionsSchema = z
@@ -145,13 +204,13 @@ export const OriginOptionsSchema = z
 		types: z
 			.object({
 				scotch: z.object({ kind: z.literal("region"), options: SCOTCH_OPTIONS }).strict(),
-				bourbon: styleTrioEntry(),
-				rye: styleTrioEntry(),
-				american_single_malt: styleTrioEntry(),
+				bourbon: styleTrioEntry("bourbon"),
+				rye: styleTrioEntry("rye"),
+				american_single_malt: styleTrioEntry("american_single_malt"),
 				rum: rumEntry(),
-				irish: preselectEntry("Ireland"),
-				japanese: preselectEntry("Japan"),
-				canadian: preselectEntry("Canada"),
+				irish: preselectEntry("irish", "Ireland"),
+				japanese: preselectEntry("japanese", "Japan"),
+				canadian: preselectEntry("canadian", "Canada"),
 				world_whisky: freeEntry(),
 				other: freeEntry(),
 			})
@@ -159,18 +218,28 @@ export const OriginOptionsSchema = z
 	})
 	.strict();
 
-/** The pinned style trio, exact-set options (a state-name like "Kentucky" rejects). */
-function styleTrioEntry() {
+/** The pinned style trio, exact-set options (a state-name like "Kentucky" rejects); A1 CP-3 —
+ *  the typeKey labels this site's dups via the shared helper. */
+function styleTrioEntry(typeKey: string) {
 	return z
 		.object({
 			kind: z.literal("style"),
 			options: z.array(OPTION_NAME).refine(
 				(opts) =>
-					exactNames(
+					closedNameSet(
 						opts.map((o) => o.name),
 						STYLE_TRIO,
+					).ok,
+				(opts) => ({
+					message: closureFailure(
+						closedNameSet(
+							opts.map((o) => o.name),
+							STYLE_TRIO,
+						),
+						`${typeKey} option names`,
+						"options must be EXACTLY the founder-ruled style trio (closedness)",
 					),
-				{ message: "options must be EXACTLY the founder-ruled style trio (closedness)" },
+				}),
 			),
 		})
 		.strict();
@@ -197,32 +266,53 @@ function rumEntry() {
 			kind: z.literal("country"),
 			options: z.array(rumOption).refine(
 				(opts) => {
-					const names = opts.map((o) => o.name);
-					if (!exactNames(names, RUM_PINNED_NAMES)) return false;
+					if (
+						!closedNameSet(
+							opts.map((o) => o.name),
+							RUM_PINNED_NAMES,
+						).ok
+					)
+						return false;
 					return opts.some((o) => o.name === "Agricole" && o.kind === "style");
 				},
-				{
-					message:
+				(opts) => ({
+					message: closureFailure(
+						closedNameSet(
+							opts.map((o) => o.name),
+							RUM_PINNED_NAMES,
+						),
+						"rum option names",
 						"rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)",
-				},
+					),
+				}),
 			),
 		})
 		.strict();
 }
 
-/** A preselected-country type: first option = the pinned country, ≥1 alternative + Other. */
-function preselectEntry(country: string) {
+/** A preselected-country type: first option = the pinned country, ≥1 alternative + Other. A1 CP-3 —
+ *  the dup check consolidates onto the shared helper (self-comparison isolates uniqueness) and dups
+ *  get their own per-site wording instead of surfacing under the preselection message; the rest of
+ *  the entry's semantics are unchanged (behavior-preserving — S12's drift guard proves it). */
+function preselectEntry(typeKey: string, country: string) {
 	return z
 		.object({
 			kind: z.literal("country"),
 			options: z.array(OPTION_NAME).refine(
 				(opts) => {
 					const names = opts.map((o) => o.name);
-					if (names.length < 3 || new Set(names).size !== names.length) return false;
-					return names[0] === country && names.includes("Other");
+					if (!closedNameSet(names, names).ok) return false;
+					return names.length >= 3 && names[0] === country && names.includes("Other");
 				},
-				{
-					message: `options must lead with the preselection '${country}', carry ≥1 alternative + 'Other'`,
+				(opts) => {
+					const names = opts.map((o) => o.name);
+					return {
+						message: closureFailure(
+							closedNameSet(names, names),
+							`${typeKey} option names`,
+							`options must lead with the preselection '${country}', carry ≥1 alternative + 'Other'`,
+						),
+					};
 				},
 			),
 		})
@@ -243,15 +333,25 @@ function freeEntry() {
 /** One distillery record — non-empty trimmed name; non-empty types within the closed enum. */
 const DISTILLERY = z
 	.object({
-		name: z
-			.string()
-			.refine((s) => s.trim().length > 0, {
-				message: "distillery names are non-empty trimmed strings",
-			}),
+		name: z.string().refine((s) => s.trim().length > 0, {
+			message: "distillery names are non-empty trimmed strings",
+		}),
 		types: z.array(z.enum([...SPIRIT_TYPE_KEYS])).min(1),
 	})
 	.strict();
 
+/** A1 CP-2 — the distilleries array closes identifier-uniqueness at ARRAY level: a duplicated name REJECTS. */
+const DISTILLERIES_ARRAY = z.array(DISTILLERY).refine(
+	(records) => {
+		const names = records.map((r) => r.name);
+		return closedNameSet(names, names).ok; // self-comparison isolates the uniqueness half
+	},
+	(records) => {
+		const names = records.map((r) => r.name);
+		return { message: closureFailure(closedNameSet(names, names), "distillery names", "") };
+	},
+);
+
 export const DistilleriesSchema = z
-	.object({ version: VERSION, meta: META.optional(), distilleries: z.array(DISTILLERY) })
+	.object({ version: VERSION, meta: META.optional(), distilleries: DISTILLERIES_ARRAY })
 	.strict();
