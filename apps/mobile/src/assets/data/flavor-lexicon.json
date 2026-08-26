@@ -1,0 +1,28 @@
+{
+	"version": 1,
+	"meta": {
+		"sources": [
+			"SWRI whiskey flavor wheel categories (public research basis per PRD addendum §E)",
+			"Cadwallader whiskey classification axes (public research basis per PRD addendum §E)",
+			"Wikipedia — whisky flavour compound and nosing reference articles (accessed 2026-08)"
+		]
+	},
+	"tags": [
+		{ "id": "flavor-smoke", "label": "Smoke", "family": "Smoke & Earth" },
+		{ "id": "flavor-vanilla", "label": "Vanilla", "family": "Aged & Woody" },
+		{ "id": "flavor-caramel", "label": "Caramel", "family": "Sweet" },
+		{ "id": "flavor-honey", "label": "Honey", "family": "Sweet" },
+		{ "id": "flavor-citrus", "label": "Citrus", "family": "Fruit" },
+		{ "id": "flavor-apple-pear", "label": "Apple & Pear", "family": "Fruit" },
+		{ "id": "flavor-tropical", "label": "Tropical Fruit", "family": "Fruit" },
+		{ "id": "flavor-dried-fruit", "label": "Dried Fruit", "family": "Fruit" },
+		{ "id": "flavor-spice", "label": "Spice", "family": "Spice & Herbal" },
+		{ "id": "flavor-oak", "label": "Oak", "family": "Aged & Woody" },
+		{ "id": "flavor-peat", "label": "Peat", "family": "Smoke & Earth" },
+		{ "id": "flavor-coriander", "label": "Coriander", "family": "Spice & Herbal" },
+		{ "id": "flavor-lavender", "label": "Lavender", "family": "Floral & Green" },
+		{ "id": "flavor-lemon-grass", "label": "Lemon Grass", "family": "Floral & Green" },
+		{ "id": "flavor-barley", "label": "Barley", "family": "Grain" },
+		{ "id": "flavor-rye", "label": "Rye", "family": "Grain" }
+	]
+}

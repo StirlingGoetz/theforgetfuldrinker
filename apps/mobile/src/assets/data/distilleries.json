@@ -1,0 +1,47 @@
+{
+	"version": 1,
+	"meta": {
+		"sources": [
+			"Wikipedia — 'List of Scotch whisky distilleries' (scotch records)",
+			"Wikipedia — American whiskey brand and distillery articles: Bourbon (bourbon/rye/Tennessee style records)",
+			"Wikipedia — Irish, Japanese, Canadian whisky producer reference articles",
+			"Wikipedia — rum estate and national rum industry reference articles"
+		]
+	},
+	"distilleries": [
+		{ "name": "Glenfiddich", "types": ["scotch"] },
+		{ "name": "The Macallan", "types": ["scotch"] },
+		{ "name": "Springbank", "types": ["scotch"] },
+		{ "name": "Ardbeg", "types": ["scotch"] },
+		{ "name": "Laphroaig", "types": ["scotch"] },
+		{ "name": "Talisker", "types": ["scotch"] },
+		{ "name": "Oban", "types": ["scotch"] },
+		{ "name": "Highland Park", "types": ["scotch"] },
+		{ "name": "Glenmorangie", "types": ["scotch"] },
+		{ "name": "Dalmore", "types": ["scotch"] },
+		{ "name": "Buffalo Trace", "types": ["bourbon"] },
+		{ "name": "Woodford Reserve", "types": ["bourbon"] },
+		{ "name": "Maker's Mark", "types": ["bourbon"] },
+		{ "name": "Jim Beam", "types": ["bourbon"] },
+		{ "name": "Wild Turkey", "types": ["bourbon", "rye"] },
+		{ "name": "Rittenhouse", "types": ["bourbon", "rye"] },
+		{ "name": "Old Forester", "types": ["bourbon", "rye"] },
+		{ "name": "High West", "types": ["american_single_malt", "bourbon"] },
+		{ "name": "Breckinridge", "types": ["american_single_malt"] },
+		{ "name": "Yamazaki", "types": ["japanese"] },
+		{ "name": "Hakushu", "types": ["japanese"] },
+		{ "name": "Hibiki", "types": ["japanese"] },
+		{ "name": "Jameson", "types": ["irish"] },
+		{ "name": "Tullamore D.E.W.", "types": ["irish"] },
+		{ "name": "Redbreast", "types": ["irish"] },
+		{ "name": "Crown Royal", "types": ["canadian"] },
+		{ "name": "Canadian Club", "types": ["canadian"] },
+		{ "name": "Piper", "types": ["canadian", "rye"] },
+		{ "name": "Appleton Estate", "types": ["rum"] },
+		{ "name": "Foursquare", "types": ["rum"] },
+		{ "name": "Worthy Park", "types": ["rum"] },
+		{ "name": "Eldorado", "types": ["rum"] },
+		{ "name": "Paul John", "types": ["world_whisky"] },
+		{ "name": "Jinro Malt", "types": ["world_whisky"] }
+	]
+}
