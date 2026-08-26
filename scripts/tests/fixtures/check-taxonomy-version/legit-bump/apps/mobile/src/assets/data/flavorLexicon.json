@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "meta": {
+    "sources": [
+      "FIXT flavor lexicon source"
+    ]
+  },
+  "tags": [
+    {
+      "id": "FIXT-smoke",
+      "label": "Smoke",
+      "family": "Smoke & Earth"
+    },
+    {
+      "id": "FIXT-honey",
+      "label": "Honey",
+      "family": "Sweet"
+    }
+  ]
+}
