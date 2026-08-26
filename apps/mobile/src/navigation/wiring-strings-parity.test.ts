@@ -52,12 +52,14 @@ test("X2-strings-parity-additive: frozen cells byte-identical per-cell in BOTH s
 			`[X2] LIVE_SHAPE='A': additive keys present and non-empty (${pins.messageKey}, ${pins.actionKey})`,
 		);
 	} else {
-		for (const key of [pins.messageKey, pins.actionKey]) {
+		for (const key of [SHAPES.A.messageKey, SHAPES.A.actionKey]) {
 			assert.ok(
 				!(key in table),
-				`X2 NAMED RED: shape B reuses the 2.3 seeded copy — no ADDITIVE keys may exist (found '${key}')`,
+				`X2 NAMED RED: LIVE_SHAPE='B' but shape-A additive key '${key}' is still present in the strings surface (src/strings/en.ts) — an unratified or incomplete flip-revert left it behind; shape B reuses 2.3's seeded copy and adds nothing`,
 			);
 		}
-		console.log("[X2] LIVE_SHAPE='B': zero additive keys (the fallback adds nothing)");
+		console.log(
+			`[X2] LIVE_SHAPE='B': shape-A additive keys (${SHAPES.A.messageKey}, ${SHAPES.A.actionKey}) absent from the strings surface — the fallback reuses 2.3's seeded copy and adds nothing`,
+		);
 	}
 });
