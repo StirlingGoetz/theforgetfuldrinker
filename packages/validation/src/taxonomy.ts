@@ -56,7 +56,14 @@ export const FLAVOR_FAMILIES = [
 ] as const;
 
 /** The six pinned scotch regions (glossary :117 verbatim content). */
-export const SCOTCH_REGIONS = ["Islay", "Speyside", "Highlands", "Lowlands", "Campbeltown", "Islands"] as const;
+export const SCOTCH_REGIONS = [
+	"Islay",
+	"Speyside",
+	"Highlands",
+	"Lowlands",
+	"Campbeltown",
+	"Islands",
+] as const;
 
 /** The founder-ruled style trio shared by bourbon/rye/americian_single_malt (2026-08-02 ruling). */
 export const STYLE_TRIO = ["bourbon", "rye", "Tennessee"] as const;
@@ -93,7 +100,9 @@ const VERSION = z.number().int("version must be an integer").min(1, "version mus
 
 /** Provenance block: non-empty source attribution strings (AD-7; no URLs by content discipline). */
 const META = z
-	.object({ sources: z.array(z.string()).min(1, "meta.sources must be a non-empty provenance array") })
+	.object({
+		sources: z.array(z.string()).min(1, "meta.sources must be a non-empty provenance array"),
+	})
 	.strict();
 
 /** One flavor tag — exactly one family (the closed enum); optional retired marker (D-25-5). */
@@ -121,7 +130,11 @@ function exactNames(actual: string[], pinned: readonly string[]): boolean {
 }
 
 const SCOTCH_OPTIONS = z.array(OPTION_NAME).refine(
-	(opts) => exactNames(opts.map((o) => o.name), SCOTCH_REGIONS),
+	(opts) =>
+		exactNames(
+			opts.map((o) => o.name),
+			SCOTCH_REGIONS,
+		),
 	{ message: "scotch options must be EXACTLY the six pinned regions (closedness)" },
 );
 
@@ -131,9 +144,7 @@ export const OriginOptionsSchema = z
 		meta: META.optional(),
 		types: z
 			.object({
-				scotch: z
-					.object({ kind: z.literal("region"), options: SCOTCH_OPTIONS })
-					.strict(),
+				scotch: z.object({ kind: z.literal("region"), options: SCOTCH_OPTIONS }).strict(),
 				bourbon: styleTrioEntry(),
 				rye: styleTrioEntry(),
 				american_single_malt: styleTrioEntry(),
@@ -154,7 +165,11 @@ function styleTrioEntry() {
 		.object({
 			kind: z.literal("style"),
 			options: z.array(OPTION_NAME).refine(
-				(opts) => exactNames(opts.map((o) => o.name), STYLE_TRIO),
+				(opts) =>
+					exactNames(
+						opts.map((o) => o.name),
+						STYLE_TRIO,
+					),
 				{ message: "options must be EXACTLY the founder-ruled style trio (closedness)" },
 			),
 		})
@@ -162,18 +177,35 @@ function styleTrioEntry() {
 }
 
 /** Rum option entries may carry a style kind (the Agricole chip); exact 8-name set. */
-const RUM_PINNED_NAMES = ["Jamaica", "Barbados", "Guyana", "Martinique", "Venezuela", "Panama", "Other", "Agricole"];
+const RUM_PINNED_NAMES = [
+	"Jamaica",
+	"Barbados",
+	"Guyana",
+	"Martinique",
+	"Venezuela",
+	"Panama",
+	"Other",
+	"Agricole",
+];
 
 function rumEntry() {
-	const rumOption = z.object({ name: z.string().min(1), kind: z.literal("style").optional() }).strict();
+	const rumOption = z
+		.object({ name: z.string().min(1), kind: z.literal("style").optional() })
+		.strict();
 	return z
 		.object({
 			kind: z.literal("country"),
-			options: z.array(rumOption).refine((opts) => {
-				const names = opts.map((o) => o.name);
-				if (!exactNames(names, RUM_PINNED_NAMES)) return false;
-				return opts.some((o) => o.name === "Agricole" && o.kind === "style");
-			}, { message: "rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)" }),
+			options: z.array(rumOption).refine(
+				(opts) => {
+					const names = opts.map((o) => o.name);
+					if (!exactNames(names, RUM_PINNED_NAMES)) return false;
+					return opts.some((o) => o.name === "Agricole" && o.kind === "style");
+				},
+				{
+					message:
+						"rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)",
+				},
+			),
 		})
 		.strict();
 }
@@ -183,11 +215,16 @@ function preselectEntry(country: string) {
 	return z
 		.object({
 			kind: z.literal("country"),
-			options: z.array(OPTION_NAME).refine((opts) => {
-				const names = opts.map((o) => o.name);
-				if (names.length < 3 || new Set(names).size !== names.length) return false;
-				return names[0] === country && names.includes("Other");
-			}, { message: `options must lead with the preselection '${country}', carry ≥1 alternative + 'Other'` }),
+			options: z.array(OPTION_NAME).refine(
+				(opts) => {
+					const names = opts.map((o) => o.name);
+					if (names.length < 3 || new Set(names).size !== names.length) return false;
+					return names[0] === country && names.includes("Other");
+				},
+				{
+					message: `options must lead with the preselection '${country}', carry ≥1 alternative + 'Other'`,
+				},
+			),
 		})
 		.strict();
 }
@@ -195,14 +232,22 @@ function preselectEntry(country: string) {
 /** world_whisky/other — free-text marker, EMPTY options (values stay open by glossary rule). */
 function freeEntry() {
 	return z
-		.object({ kind: z.literal("free"), freeText: z.literal(true), options: z.array(z.unknown()).length(0) })
+		.object({
+			kind: z.literal("free"),
+			freeText: z.literal(true),
+			options: z.array(z.unknown()).length(0),
+		})
 		.strict();
 }
 
 /** One distillery record — non-empty trimmed name; non-empty types within the closed enum. */
 const DISTILLERY = z
 	.object({
-		name: z.string().refine((s) => s.trim().length > 0, { message: "distillery names are non-empty trimmed strings" }),
+		name: z
+			.string()
+			.refine((s) => s.trim().length > 0, {
+				message: "distillery names are non-empty trimmed strings",
+			}),
 		types: z.array(z.enum([...SPIRIT_TYPE_KEYS])).min(1),
 	})
 	.strict();

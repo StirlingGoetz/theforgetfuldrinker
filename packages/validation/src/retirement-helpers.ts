@@ -41,7 +41,9 @@ export function resolveTagLabel(lexicon: unknown, tagId: string): string | null 
 
 function versionOf(artifact: unknown): number {
 	const v =
-		typeof artifact === "object" && artifact !== null ? (artifact as { version?: unknown }).version : undefined;
+		typeof artifact === "object" && artifact !== null
+			? (artifact as { version?: unknown }).version
+			: undefined;
 	return typeof v === "number" ? v : 0;
 }
 
