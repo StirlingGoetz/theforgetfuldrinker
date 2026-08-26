@@ -484,6 +484,24 @@ test("T7-uniqueness-census (A1): shipped v1 ⇒ per-collection unique-count == t
 	console.log(
 		`[T7] collections censused = ${collectionsCensused} (lexicon ids · distillery names · 8 non-free option sites; free entries pinned empty ×2 via T4 cross-ref)`,
 	);
+	// Control (no-false-green #3 · L5 pattern): the dup-detection branch must DISCRIMINATE — probe it with a synthetic
+	// duplicated collection and require exactly ONE named red, then strip the probe's contribution so the shipped-v1 gate
+	// below sees real-data results only. Probe B4 proved that without this, a neutralized branch leaves a live duplicate
+	// unenforced (the pair prints "34/35" while the arm stays green over sibling-red noise).
+	const redsBefore = reds.length;
+	census("T7 self-control (synthetic duplicate)", ["dup-probe", "dup-probe"]);
+	assert.equal(
+		reds.length - redsBefore,
+		1,
+		`T7 control: dup-detection produced ${reds.length - redsBefore} red(s) for a synthetic duplicated collection — expected exactly 1 (branch neutralized/corrupted; no-false-green #2); the arm would pass vacuously over shipped duplicates`,
+	);
+	assert.match(
+		String(reds[redsBefore]),
+		/DUPLICATED identifiers.*'dup-probe'/,
+		`T7 control: the synthetic-duplicate red does not name the duplicated identifier — saw: ${String(reds[redsBefore]).slice(0, 160)}`,
+	);
+	reds.length = redsBefore; // strip probe contribution (the gate below sees shipped-v1 results only)
+	collectionsCensused -= 1; // restore the printed counter's value to the real-data census count
 	assert.equal(
 		reds.length,
 		0,
