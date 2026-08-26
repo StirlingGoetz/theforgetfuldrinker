@@ -81,7 +81,13 @@ for (const [shapeId, pins] of Object.entries(SHAPES)) {
 			defers = [];
 			mockTaxonomyControl.outcome = null;
 			mockInit.mockImplementation((() => {
-				const calls = mockInit.mock.calls.length;
+				// DEV re-anchor (recorded deviation, step 5): jest records the call in mock.calls
+				// BEFORE running the implementation — `.length` already counts this invocation, so
+				// index by length - 1. At baseline's red phase this never executed (the loader was
+				// absent file-level); a probe render with a never-resolving double proved the mount
+				// invokes initStore exactly once while defers[0] stayed unset under the original
+				// indexing — an off-by-one in the harness plumbing, not a defect in the wired seams.
+				const calls = mockInit.mock.calls.length - 1;
 				defers[calls] ??= makeDeferred();
 				return (defers[calls] as ReturnType<typeof makeDeferred>).promise as never;
 			}) as typeof initStore);
