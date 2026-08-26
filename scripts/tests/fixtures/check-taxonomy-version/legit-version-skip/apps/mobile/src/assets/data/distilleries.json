@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "meta": {
+    "sources": [
+      "FIXT version-skip compendium"
+    ]
+  },
+  "distilleries": [
+    {
+      "name": "FIXT Version-Skip V3 One",
+      "types": [
+        "scotch"
+      ]
+    }
+  ]
+}

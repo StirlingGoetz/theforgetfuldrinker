@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "tags": [
+    {
+      "id": "FIXT-eb-smoke",
+      "label": "Smoke",
+      "family": "Smoke & Earth"
+    }
+  ]
+}

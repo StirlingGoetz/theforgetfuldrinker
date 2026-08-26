@@ -1,0 +1,14 @@
+{
+  "distilleries": {
+    "1": "stale-row-distilleries",
+    "2": "stale-row-distilleries"
+  },
+  "flavorLexicon": {
+    "1": "stale-row-flavorLexicon",
+    "2": "stale-row-flavorLexicon"
+  },
+  "originOptions": {
+    "1": "stale-row-originOptions",
+    "2": "stale-row-originOptions"
+  }
+}

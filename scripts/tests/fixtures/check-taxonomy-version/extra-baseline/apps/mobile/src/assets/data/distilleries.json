@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "meta": {
+    "sources": [
+      "FIXT extra-baseline compendium"
+    ]
+  },
+  "distilleries": [
+    {
+      "name": "FIXT Extra-Baseline One",
+      "types": [
+        "scotch"
+      ]
+    }
+  ]
+}
