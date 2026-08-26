@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "types": {
+    "scotch": {
+      "kind": "region",
+      "options": [
+        {
+          "name": "Islay"
+        }
+      ]
+    }
+  }
+}

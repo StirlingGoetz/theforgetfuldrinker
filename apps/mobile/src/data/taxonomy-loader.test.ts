@@ -2,7 +2,19 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { DistilleriesSchema, FlavorLexiconSchema } from "@forgetfuldrinker/validation";
 import { LIVE_SHAPE, SHAPES } from "../navigation/live-shape-pin.ts";
+
+// Step-6a expansion (loop step 6a; automation-expansion-story-2-5.md): L5/L6/L7 add the
+// MULTI-FIELD and PARTIAL-VALIDITY permutations of the never-throws typed-failure contract
+// that single-field-per-artifact arms (L1–L4) leave under-tested. Every new arm first proves
+// its planted defects via a DIRECT parse through the validation public entry (positive
+// observable over the real Zod result — issue paths / read-back, counters printed), THEN
+// asserts the loader's surfaced typed failure names the failing artifact and never throws.
+// Contract-matched: the assertions mirror what the schemas ACTUALLY emit under zod@3.25.76
+// (probed pre-authoring: missing required ⇒ { code:"invalid_type", path:[...] }; off-enum ⇒
+// "invalid_enum_value" at the field path; strict() unknown key ⇒ "unrecognized_keys" with an
+// EMPTY object path + the key named in the message).
 
 // ATDD Story 2.5 — AC1 And (L family, loader fail-closed; Coverage Plan L1–L4) + B4 live-code
 // pin (§F) + N1/N3 boundary arms. App-internal loader under src/data/ (no new package — AD-2):
@@ -233,6 +245,247 @@ test("B4-live-code-pin (§F THE shape pin): REAL loader on a planted-defect trio
 	console.log(
 		`[B4] LIVE_SHAPE='${LIVE_SHAPE}' pin held over the REAL loader (code exact-match ${SHAPES[LIVE_SHAPE].code}; artifact named)`,
 	);
+});
+
+// ── L5–L7 (step-6a expansion): multi-field + partial-validity permutations of the never-throws contract ──
+
+type ZodIssues = Array<{ code?: string; path?: unknown[]; message?: string }>;
+
+/** The direct-parse half: assert every planted defect is PRESENT in the real schema result
+ * (mutation verification — a silent no-op plant would vacuate the whole arm). Returns the
+ * confirmed-defect count for the printed counter. */
+function confirmPlanted(
+	arm: string,
+	issues: ZodIssues,
+	plants: Array<{ label: string; match(i: ZodIssues[number]): boolean }>,
+): number {
+	let confirmed = 0;
+	for (const p of plants) {
+		const hit = issues.some(p.match);
+		assert.ok(
+			hit,
+			`${arm} NAMED RED (vacuity): planted defect '${p.label}' is NOT present in the direct schema result — the mutation did not land, this arm would be vacuous`,
+		);
+		confirmed += 1;
+	}
+	return confirmed;
+}
+
+test("L5-defect-multi-field: THREE field defects planted in ONE artifact (missing version + off-enum family + strict unknown key) ⇒ direct parse shows all three issue signatures; the loader maps them to a single typed fail naming 'flavorLexicon', never throws", async () => {
+	const mod = await loadLoader("L5");
+	const defective = JSON.parse(JSON.stringify(LEGAL_TRIO)) as Record<string, unknown>;
+	const lex = defective.flavorLexicon as Record<string, unknown> & {
+		tags: Array<Record<string, unknown>>;
+	};
+	delete lex.version; // plant 1: required version missing ⇒ invalid_type at path ["version"]
+	lex.tags[0]!.family = "Tequila"; // plant 2: off the closed family enum ⇒ invalid_enum_value at ["tags",0,"family"]
+	defective.flavorLexicon = { ...lex, extra: "planted" }; // plant 3: unknown top-level key ⇒ strict() unrecognized_keys (empty path; key named in message)
+
+	// Direct parse over the REAL public-entry schema — positive observable that all three plants landed.
+	const direct = FlavorLexiconSchema.safeParse(defective.flavorLexicon);
+	assert.equal(
+		direct.success,
+		false,
+		"L5: the triple-defect lexicon must NOT parse through the strict schema",
+	);
+	if (!direct.success) {
+		const issues = direct.error.issues as ZodIssues;
+		assert.ok(
+			issues.length > 0,
+			"L5 (vacuity): the rejected parse reported ZERO issues — nothing to assert over",
+		);
+		const confirmed = confirmPlanted("L5", issues, [
+			{
+				label: "missing version",
+				match: (i) => i.code === "invalid_type" && JSON.stringify(i.path ?? []) === '["version"]',
+			},
+			{
+				label: "off-enum family",
+				match: (i) =>
+					i.code === "invalid_enum_value" && JSON.stringify(i.path ?? []) === '["tags",0,"family"]',
+			},
+			{
+				label: "unknown top-level key 'extra'",
+				match: (i) => i.code === "unrecognized_keys" && String(i.message ?? "").includes("extra"),
+			},
+		]);
+		console.log(
+			`[L5] planted defects confirmed = ${confirmed}/3 over the real Zod result (issues seen = ${issues.length}); loader mapping next`,
+		);
+
+		let result: unknown;
+		try {
+			result = await invoke(mod, "L5", defective);
+		} catch (e) {
+			throw new Error(
+				`L5 NAMED RED (contract): the loader THREW on a multi-field defect — never-throws is pinned (§D) (${String(e).slice(0, 160)})`,
+			);
+		}
+		const r = result as FailResult;
+		assert.equal(
+			r.ok,
+			false,
+			"L5: multiple field defects in one artifact must resolve to a typed FAIL (never ok)",
+		);
+		assert.equal(
+			r.artifact,
+			"flavorLexicon",
+			`L5: the fail result must NAME the multi-field-failing artifact 'flavorLexicon' (got '${r.artifact}')`,
+		);
+		assert.equal(
+			r.code,
+			SHAPES[LIVE_SHAPE].code,
+			`L5: the surfaced code must be EXACTLY ${SHAPES[LIVE_SHAPE].code} under LIVE_SHAPE='${LIVE_SHAPE}' (§F pin holds over multi-field failures too)`,
+		);
+		console.log(
+			`[L5] loader mapped all three field defects to ONE typed fail naming flavorLexicon (code ${r.code}); no throw escaped`,
+		);
+	} else {
+		throw new Error("L5 unreachable: safeParse succeeded on the triple-defect lexicon");
+	}
+});
+
+test("L6-defect-two-artifacts-priority: distilleries AND flavorLexicon defective simultaneously, originOptions legal ⇒ direct parses confirm BOTH artifacts reject; the loader names 'distilleries' (first in its pinned validation order) — one typed fail, never throws", async () => {
+	const mod = await loadLoader("L6");
+	const defective = JSON.parse(JSON.stringify(LEGAL_TRIO)) as Record<string, unknown>;
+	delete (defective.distilleries as { distilleries: Array<Record<string, unknown>> })
+		.distilleries[0]!.types; // bad shape in artifact 1
+	delete (defective.flavorLexicon as Record<string, unknown>).version; // missing version in artifact 2
+
+	const dDirect = DistilleriesSchema.safeParse(defective.distilleries);
+	const fDirect = FlavorLexiconSchema.safeParse(defective.flavorLexicon);
+	assert.equal(
+		dDirect.success,
+		false,
+		"L6 (vacuity): the planted distilleries defect did not reject — plant did not land",
+	);
+	assert.equal(
+		fDirect.success,
+		false,
+		"L6 (vacuity): the planted lexicon defect did not reject — plant did not land",
+	);
+	if (!dDirect.success && !fDirect.success) {
+		const confirmed = confirmPlanted(
+			"L6",
+			[...(dDirect.error.issues as ZodIssues), ...(fDirect.error.issues as ZodIssues)],
+			[
+				{
+					label: "distilleries record missing types",
+					match: (i) =>
+						i.code === "invalid_type" &&
+						JSON.stringify(i.path ?? []) === '["distilleries",0,"types"]',
+				},
+				{
+					label: "lexicon missing version",
+					match: (i) => i.code === "invalid_type" && JSON.stringify(i.path ?? []) === '["version"]',
+				},
+			],
+		);
+		assert.equal(
+			confirmed,
+			2,
+			"L6 (vacuity): both artifacts must independently reject before the loader is invoked",
+		);
+		console.log(
+			`[L6] defective artifacts confirmed = 2/3 via direct parses; originOptions legal — priority question live`,
+		);
+
+		let result: unknown;
+		try {
+			result = await invoke(mod, "L6", defective);
+		} catch (e) {
+			throw new Error(
+				`L6 NAMED RED (contract): the loader THREW on two simultaneously-defective artifacts — never-throws is pinned (§D) (${String(e).slice(0, 160)})`,
+			);
+		}
+		const r = result as FailResult;
+		assert.equal(r.ok, false, "L6: two defective artifacts must resolve to a typed FAIL");
+		assert.equal(
+			r.artifact,
+			"distilleries",
+			"L6 NAMED RED check: with distilleries AND flavorLexicon both failing, the named artifact must be 'distilleries' — the loader's pinned validation order (distilleries → flavorLexicon → originOptions) makes the FIRST failing artifact win; a different answer means ordering rot or a hardcoded name",
+		);
+		assert.equal(
+			r.code,
+			SHAPES[LIVE_SHAPE].code,
+			`L6: surfaced code must be EXACTLY ${SHAPES[LIVE_SHAPE].code} under LIVE_SHAPE='${LIVE_SHAPE}'`,
+		);
+		console.log(
+			`[L6] partial validity (2 of 3 defective): named artifact 'distilleries' per validation order; single typed fail, no throw escaped`,
+		);
+	} else {
+		throw new Error("L6 unreachable: a direct parse unexpectedly succeeded");
+	}
+});
+
+test("L7-defect-two-artifacts-middle: flavorLexicon AND originOptions defective simultaneously, distilleries legal ⇒ lexicon rejection confirmed by direct parse + the origin plant verified by read-back; the loader names 'flavorLexicon' (middle of the order wins over third — refutes a hardcoded first artifact), never throws", async () => {
+	const mod = await loadLoader("L7");
+	const defective = JSON.parse(JSON.stringify(LEGAL_TRIO)) as Record<string, unknown>;
+	delete (defective.flavorLexicon as Record<string, unknown>).version; // plant 1: missing version in artifact 2
+	(defective.originOptions as { types: Record<string, unknown> }).types.whisky = {
+		kind: "region",
+		options: [{ name: "Anywhere" }],
+	}; // plant 2: invented type key in artifact 3
+
+	const fDirect = FlavorLexiconSchema.safeParse(defective.flavorLexicon);
+	assert.equal(
+		fDirect.success,
+		false,
+		"L7 (vacuity): the planted lexicon defect did not reject — plant did not land",
+	);
+	if (!fDirect.success) {
+		const origin = defective.originOptions as { version?: unknown; types: Record<string, unknown> };
+		const originVersionOk =
+			typeof origin.version === "number" && Number.isInteger(origin.version) && origin.version >= 1;
+		assert.ok(
+			"whisky" in origin.types && originVersionOk,
+			"L7 NAMED RED (vacuity): the planted invented type key 'whisky' is not present with a still-valid integer version ≥ 1 — the origin plant did not land",
+		);
+		const confirmed = confirmPlanted("L7", fDirect.error.issues as ZodIssues, [
+			{
+				label: "lexicon missing version",
+				match: (i) => i.code === "invalid_type" && JSON.stringify(i.path ?? []) === '["version"]',
+			},
+		]);
+		assert.equal(
+			confirmed,
+			1,
+			"L7 (vacuity): the lexicon rejection must be present before the loader is invoked",
+		);
+		console.log(
+			"[L7] defective artifacts confirmed = 2/3 (lexicon via direct parse; origin plant by read-back); distilleries legal — middle-of-order question live",
+		);
+
+		let result: unknown;
+		try {
+			result = await invoke(mod, "L7", defective);
+		} catch (e) {
+			throw new Error(
+				`L7 NAMED RED (contract): the loader THREW on two simultaneously-defective artifacts — never-throws is pinned (§D) (${String(e).slice(0, 160)})`,
+			);
+		}
+		const r = result as FailResult;
+		assert.equal(
+			r.ok,
+			false,
+			"L7: flavorLexicon + originOptions defective must resolve to a typed FAIL",
+		);
+		assert.equal(
+			r.artifact,
+			"flavorLexicon",
+			"L7 NAMED RED check: with distilleries LEGAL and both later artifacts failing, the named artifact must be 'flavorLexicon' — if the loader hardcoded its first artifact or skipped past the middle stage, this arm catches it (the L6 twin already pins earliest-of-two; together they pin the whole order)",
+		);
+		assert.equal(
+			r.code,
+			SHAPES[LIVE_SHAPE].code,
+			`L7: surfaced code must be EXACTLY ${SHAPES[LIVE_SHAPE].code} under LIVE_SHAPE='${LIVE_SHAPE}'`,
+		);
+		console.log(
+			`[L7] partial validity (middle + third defective): named artifact 'flavorLexicon'; single typed fail, no throw escaped`,
+		);
+	} else {
+		throw new Error("L7 unreachable: the direct lexicon parse unexpectedly succeeded");
+	}
 });
 
 // ── N1/N3 boundary arms (three-guarded; N2 lives beside the artifacts in assets/data/) ──

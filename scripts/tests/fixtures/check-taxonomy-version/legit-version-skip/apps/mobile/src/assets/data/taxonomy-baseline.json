@@ -1,0 +1,17 @@
+{
+  "distilleries": {
+    "1": "stale-row-distilleries",
+    "2": "stale-row-distilleries",
+    "3": "fa58d5d2df30e6fcc1b0556cce6a92997afa9b2bfce9803c4f2dba9fdb98340c"
+  },
+  "flavorLexicon": {
+    "1": "stale-row-flavorLexicon",
+    "2": "stale-row-flavorLexicon",
+    "3": "27a69fac5f02158fd5f9ac96334200e77107cb74e4c9d0db01c542854c550b33"
+  },
+  "originOptions": {
+    "1": "stale-row-originOptions",
+    "2": "stale-row-originOptions",
+    "3": "899bbc8d81d20620c6d3ed349c9b543c407f1d65992016997d44f0c01ba43265"
+  }
+}
