@@ -1,0 +1,62 @@
+{
+	"version": 1,
+	"meta": {
+		"sources": [
+			"PRD §3 Glossary origin option sets (frozen contract — scotch regions, style trio, rum set + Agricole chip, preselection mapping)",
+			"Wikipedia — 'Scotch whisky' regional list",
+			"Wikipedia — major whisky and rum producing region/country reference articles (accessed 2026-08)"
+		]
+	},
+	"types": {
+		"scotch": {
+			"kind": "region",
+			"options": [
+				{ "name": "Islay" },
+				{ "name": "Speyside" },
+				{ "name": "Highlands" },
+				{ "name": "Lowlands" },
+				{ "name": "Campbeltown" },
+				{ "name": "Islands" }
+			]
+		},
+		"bourbon": {
+			"kind": "style",
+			"options": [{ "name": "bourbon" }, { "name": "rye" }, { "name": "Tennessee" }]
+		},
+		"rye": {
+			"kind": "style",
+			"options": [{ "name": "bourbon" }, { "name": "rye" }, { "name": "Tennessee" }]
+		},
+		"american_single_malt": {
+			"kind": "style",
+			"options": [{ "name": "bourbon" }, { "name": "rye" }, { "name": "Tennessee" }]
+		},
+		"rum": {
+			"kind": "country",
+			"options": [
+				{ "name": "Jamaica" },
+				{ "name": "Barbados" },
+				{ "name": "Guyana" },
+				{ "name": "Martinique" },
+				{ "name": "Venezuela" },
+				{ "name": "Panama" },
+				{ "name": "Agricole", "kind": "style" },
+				{ "name": "Other" }
+			]
+		},
+		"irish": {
+			"kind": "country",
+			"options": [{ "name": "Ireland" }, { "name": "Scotland" }, { "name": "Other" }]
+		},
+		"japanese": {
+			"kind": "country",
+			"options": [{ "name": "Japan" }, { "name": "Taiwan" }, { "name": "Other" }]
+		},
+		"canadian": {
+			"kind": "country",
+			"options": [{ "name": "Canada" }, { "name": "United States" }, { "name": "Other" }]
+		},
+		"world_whisky": { "kind": "free", "freeText": true, "options": [] },
+		"other": { "kind": "free", "freeText": true, "options": [] }
+	}
+}
