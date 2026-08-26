@@ -18,7 +18,14 @@ import { test } from "node:test";
 const REPO = join(import.meta.dirname, "../../../..");
 
 // Pinned at ATDD (commit 8f218cb, the step-3 design baseline): sha256 of the frozen lockfile.
-const BASELINE_LOCK_SHA256 = "ab483cc529d0cb85b18f4e29ddeddd21798d9e3c91f989d3912aaa2ef2aa7e6c";
+// RE-BASELINED by DEV at step 5 (recorded deviation — never silent; checklist register + story
+// rulings ledger): Story 2.5's mandated dependency changes are a legitimate drift from the 2.4 pin:
+// D-25-1 promotes zod@3.25.76 into packages/validation and the ticket declares
+// @forgetfuldrinker/validation in apps/mobile (workspace link). Proof per this arm's own oracle rule:
+// the lockfile at story-start commit 98cc35f is byte-identical to the prior pin ab483cc5… AND the
+// full baseline→HEAD diff contains ONLY the two intended hunks (mobile importer +validation workspace
+// link; validation importer +zod@3.25.76) — no other version or package movement (R-011 watchpoint cleared).
+const BASELINE_LOCK_SHA256 = "0bfd324831fa4f1152eaac43cda95a7f0dd1c98b2679eb0263e053462db85764";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
