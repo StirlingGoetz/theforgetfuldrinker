@@ -399,3 +399,94 @@ test("N2-json-no-network-literals: the three artifact files scanned for network 
 	}
 	console.log(`[N2] total bytes scanned across artifacts = ${bytesTotal}`);
 });
+
+// ── T7 (A1, P0; Coverage Plan A1 row — identifier-uniqueness census over shipped v1) ──
+// Baseline semantics at this step-4 RE-ENTRY (design §A1-6, binding): GREEN at baseline — shipped v1 was
+// independently re-censused in design Addendum A1 (§A1-3: lexicon ids 16/16 · distillery names 34/34 · all
+// option sites unique; free entries length 0). This arm is the positive half of closure over SHIPPED content —
+// a drift guard against a future compile that ships duplicates.
+
+test("T7-uniqueness-census (A1): shipped v1 ⇒ per-collection unique-count == total with printed unique/total pairs (lexicon ids · distillery names · option names at all eight non-free type sites; free entries pinned empty via T4 cross-ref); any mismatch REDs naming the collection + first duplicated identifier", () => {
+	const reds: string[] = [];
+	const pairs: string[] = [];
+	let collectionsCensused = 0;
+
+	/** Census one repeatable collection: every pair asserts unique === total && total > 0 for non-empty
+	 * collections (no-false-green #2 — counters printed verbatim so vacuity is visible); a mismatch names the
+	 * collection + first duplicated identifier. */
+	const census = (collection: string, rawValues: Array<unknown>): void => {
+		collectionsCensused += 1;
+		if (rawValues.length === 0) {
+			reds.push(
+				`T7: collection '${collection}' is EMPTY in the shipped v1 — vacuous census target (no-false-green #2); a non-empty repeatable collection was expected here`,
+			);
+			pairs.push(`${collection}: unique/total = 0/0 (EMPTY)`);
+			return;
+		}
+		const total = rawValues.length;
+		const seen = new Set<unknown>();
+		let unique = 0;
+		const firstDups: string[] = [];
+		for (const v of rawValues) {
+			if (typeof v !== "string" || v.length === 0) {
+				reds.push(
+					`T7: collection '${collection}' carries a missing/empty identifier — uniqueness not judgeable at that entry (upstream shape defect; the schema-level check should have caught it)`,
+				);
+				continue;
+			}
+			if (seen.has(v)) {
+				if (!firstDups.includes(v)) firstDups.push(v);
+			} else {
+				seen.add(v);
+				unique += 1;
+			}
+		}
+		pairs.push(`${collection}: unique/total = ${unique}/${total}`);
+		if (unique !== total) {
+			reds.push(
+				`T7: collection '${collection}' carries DUPLICATED identifiers — unique ${unique} < total ${total}; first duplicated identifier(s): ${firstDups.map((d) => `'${d}'`).join(", ")} (A1 closedness ruling violated in shipped content)`,
+			);
+		}
+	};
+
+	const lex = parseJson<Lexicon>("T7", requireArtifact("T7", "flavor-lexicon.json"));
+	census(
+		"flavor-lexicon tag ids",
+		(lex.tags ?? []).map((t) => t.id),
+	);
+	const dist = parseJson<Distilleries>("T7", requireArtifact("T7", "distilleries.json"));
+	census(
+		"distilleries record names",
+		(dist.distilleries ?? []).map((r) => r.name),
+	);
+	const origins = parseJson<Origins>("T7", requireArtifact("T7", "origin-options.json"));
+	const types = origins.types ?? {};
+	for (const key of [
+		"scotch",
+		"bourbon",
+		"rye",
+		"american_single_malt",
+		"rum",
+		"irish",
+		"japanese",
+		"canadian",
+	] as const) {
+		census(`origin-options ${key} option names`, optionNames(types[key] as OriginType));
+	}
+	for (const key of ["world_whisky", "other"] as const) {
+		assert.equal(
+			optionNames(types[key] as OriginType).length,
+			0,
+			`T7 ${key}: free-entry options must be length 0 (T4 cross-ref — the closed taxonomy closes the type enum; these values stay open by glossary rule)`,
+		);
+	}
+	for (const p of pairs) console.log(`[T7] ${p}`);
+	console.log(
+		`[T7] collections censused = ${collectionsCensused} (lexicon ids · distillery names · 8 non-free option sites; free entries pinned empty ×2 via T4 cross-ref)`,
+	);
+	assert.equal(
+		reds.length,
+		0,
+		`T7: shipped v1 carries ${reds.length} uniqueness violation(s) — ${reds.join(" | ")}`,
+	);
+});

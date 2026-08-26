@@ -446,3 +446,183 @@ test("S8-version-required-matrix: per-artifact schema × {missing · '1' · 1.5 
 		`[S8] version matrix cases checked = ${checked} (3 artifacts × {5 reject classes + 1 legal pass}) — all rejects held`,
 	);
 });
+
+// ── S9–S12 (A1, P0; Coverage Plan A1 rows — identifier-uniqueness closure per design Addendum A1) ──
+// Baseline semantics at this step-4 RE-ENTRY (design §A1-6, binding): the original interleave
+// contract was satisfied in the first step-4 run; these arms join an ALREADY-implemented story ⇒
+// S9/S10/S11 are RED here for BEHAVIORAL reasons — the planted dups parse GREEN under the pre-fix
+// schemas (the gap live-proven across all seven dup fixtures in §A1-3); each red names its A1-pinned
+// rejection shape + the closure point that lands it at step 5. S12 is a GREEN drift guard
+// (preselectEntry's inline Set check already rejects dups — §A1-3 GUARD-HOLDS ×3): it exists to make
+// step-5's shared-helper consolidation provably behavior-preserving for the family's one existing dup check.
+
+/** A1 §A1-3 verified mechanic (zod@3.25.76, binding on step 4/5 — NOT re-derived here): a failing
+ * `.refine` surfaces as an issue with `code:"custom"` at the full field chain of the refined field;
+ * message wording is DEV-final within "names the duplicated identifier for this site". */
+type SafeParseOutcome =
+	| { success: true }
+	| { success: false; error: { issues: Array<{ code?: string; path?: PropertyKey[] }> } };
+
+/** Assert A1's pinned rejection shape for a uniqueness closure point: REJECTED with ≥1 issue
+ * `code:"custom"` at EXACTLY the named field chain. */
+function assertCustomReject(
+	arm: string,
+	r: unknown,
+	path: readonly string[],
+	whatWasAccepted: string,
+): void {
+	const res = r as SafeParseOutcome;
+	if (res.success) {
+		assert.fail(
+			`${arm}: schema ACCEPTED ${whatWasAccepted} — identifier-uniqueness closure (A1 ruling) is NOT enforced at path [${path.join(", ")}]; expected a rejection carrying an issue code:"custom" there (§A1-3 verified mechanic; live gap pre-fix)`,
+		);
+	}
+	const wanted = JSON.stringify(path);
+	const hits = res.error.issues.filter(
+		(i) => i.code === "custom" && JSON.stringify(i.path ?? []) === wanted,
+	);
+	assert.ok(
+		hits.length >= 1,
+		`${arm}: rejected but NO issue with code:"custom" at path [${path.join(", ")}] — failure shape diverges from A1's pinned contract; issues seen: ${JSON.stringify(res.error.issues.map((i) => ({ code: i.code, path: i.path })))}`,
+	);
+}
+
+test("S9-dup-tag-id-rejected (A1): lexicon with one planted duplicate tag id ⇒ REJECT code:'custom' @['tags']; the de-duplicated sibling parses GREEN in the same arm — attribution by green-sibling control", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "FlavorLexiconSchema", "S9");
+	// Planted: one verbatim duplicate of an existing tag (id 'FIXT-smoke' ×2; every other entry legal).
+	const dup = JSON.parse(JSON.stringify(LEGAL_LEXICON));
+	dup.tags.push({ ...dup.tags[0] });
+	assert.equal(
+		dup.tags.length,
+		LEGAL_LEXICON.tags.length + 1,
+		"S9: planting failed — the dup fixture must be exactly one entry longer than its de-duplicated sibling (vacuity guard)",
+	);
+	const r = mod.FlavorLexiconSchema.safeParse(dup);
+	assertCustomReject(
+		"S9",
+		r,
+		["tags"],
+		`a lexicon whose tags carry a duplicated id '${dup.tags[0].id}' (CP-1 lands step 5)`,
+	);
+	// De-duplicated sibling (= the legal base itself) parses GREEN in the same arm — any red is attributable
+	// to the planted dup, not fixture malformation.
+	assert.equal(
+		mod.FlavorLexiconSchema.safeParse(LEGAL_LEXICON).success,
+		true,
+		"S9: the de-duplicated sibling (all ids unique) must parse GREEN — a red here is fixture malformation or over-rejection, not the closure defect",
+	);
+	console.log("[S9] fixtures run = 2 (planted-dup REJECTED at ['tags'] · de-dup sibling GREEN)");
+});
+
+test("S10-dup-distillery-name-rejected (A1): distilleries with one planted duplicate name across two otherwise-legal records ⇒ REJECT code:'custom' @['distilleries']; the de-duplicated sibling parses GREEN in the same arm", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "DistilleriesSchema", "S10");
+	// Planted: one verbatim duplicate record (name 'FIXT Distillery One' ×2; both copies individually legal).
+	const dup = JSON.parse(JSON.stringify(LEGAL_DISTILLERIES));
+	dup.distilleries.push({ ...dup.distilleries[0] });
+	assert.equal(
+		dup.distilleries.length,
+		LEGAL_DISTILLERIES.distilleries.length + 1,
+		"S10: planting failed — the dup fixture must be exactly one record longer than its de-duplicated sibling (vacuity guard)",
+	);
+	const r = mod.DistilleriesSchema.safeParse(dup);
+	assertCustomReject(
+		"S10",
+		r,
+		["distilleries"],
+		`a distilleries corpus carrying a duplicated name '${dup.distilleries[0].name}' across two otherwise-legal records (CP-2 lands step 5)`,
+	);
+	assert.equal(
+		mod.DistilleriesSchema.safeParse(LEGAL_DISTILLERIES).success,
+		true,
+		"S10: the de-duplicated sibling (all names unique) must parse GREEN — a red here is fixture malformation or over-rejection, not the closure defect",
+	);
+	console.log(
+		"[S10] fixtures run = 2 (planted-dup REJECTED at ['distilleries'] · de-dup sibling GREEN)",
+	);
+});
+
+test("S11-dup-option-names-rejected (A1): parameterized over ALL FIVE closed option-array sites — a shipped-v1-base clone with one real entry duplicated verbatim ⇒ REJECT code:'custom' @['types',<type>,'options']; the de-duplicated base (= shipped v1 bytes) parses GREEN in the same arm", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S11");
+	// LEGAL_ORIGINS is this suite's clone of the shipped-v1 option sets (§B pins: scotch six regions ·
+	// style trio verbatim ×3 · rum eight names incl. Other + the Agricole chip — proven exact by S4/S5/S6 in every run).
+	const sites = ["scotch", "bourbon", "rye", "american_single_malt", "rum"] as const;
+	/** Judge one site's planted-dup result WITHOUT throwing: "" = meets A1's pinned shape, else the named defect. */
+	const judge = (type: string, r: unknown): string => {
+		const res = r as SafeParseOutcome;
+		if (res.success)
+			return `S11 ${type}: schema ACCEPTED a verbatim-duplicated option entry at types.${type}.options — identifier-uniqueness closure missing at this closed site (CP-3 lands step 5)`;
+		const wanted = JSON.stringify(["types", type, "options"]);
+		const hit = res.error.issues.some(
+			(i) => i.code === "custom" && JSON.stringify(i.path ?? []) === wanted,
+		);
+		return hit
+			? ""
+			: `S11 ${type}: rejected but NO issue with code:"custom" at ["types","${type}","options"] — shape diverges from A1's pinned contract; issues seen: ${JSON.stringify(res.error.issues.map((i) => ({ code: i.code, path: i.path })))}`;
+	};
+	const failures: string[] = [];
+	let rejected = 0;
+	for (const type of sites) {
+		const base = JSON.parse(JSON.stringify(LEGAL_ORIGINS)); // de-duplicated base (= shipped v1 bytes for this option set)
+		const dup = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+		const opts = dup.types[type].options as Array<Record<string, unknown>>;
+		dup.types[type].options = [...opts, { ...opts[0] }]; // one REAL entry duplicated verbatim (first of the pinned set)
+		assert.equal(
+			(dup.types[type].options as unknown[]).length,
+			(base.types[type].options as unknown[]).length + 1,
+			`S11 ${type}: planting failed — the dup clone must be exactly one option longer than its de-duplicated base (vacuity guard)`,
+		);
+		const rBase = mod.OriginOptionsSchema.safeParse(base) as SafeParseOutcome;
+		if (!rBase.success) {
+			failures.push(
+				`S11 ${type}: the de-duplicated base (= shipped v1 bytes) FAILED to parse — control broken (fixture malformation or over-rejection beyond A1's closure); issues seen: ${JSON.stringify(rBase.error.issues.map((i) => ({ code: i.code, path: i.path })))}`,
+			);
+		}
+		const problem = judge(type, mod.OriginOptionsSchema.safeParse(dup));
+		if (problem === "") rejected += 1;
+		else failures.push(problem);
+	}
+	console.log(
+		`[S11] sites checked = ${sites.length} (scotch · bourbon · rye · american_single_malt · rum) · REJECTED = ${rejected}`,
+	);
+	assert.equal(
+		failures.length,
+		0,
+		`S11: ${failures.length}/${sites.length} closed option sites failed to meet A1's pinned rejection shape — ${failures.join(" | ")}`,
+	);
+});
+
+test("S12-dup-preselect-rejected (A1): irish · japanese · canadian each with the preselection name planted twice ⇒ REJECT code:'custom' @['types',<type>,'options'] per site — GREEN at re-entry baseline (the guard exists pre-consolidation; drift guard on step-5's shared-helper consolidation)", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S12");
+	// The legal base is proven green by S8 in every run (cross-arm attribution control — A1-4 gives no
+	// same-arm sibling to this guard: the dup check it pins ALREADY exists pre-consolidation).
+	const sites = Object.entries(PRESELECT_MAP) as Array<[string, string]>; // irish→Ireland · japanese→Japan · canadian→Canada
+	let walked = 0;
+	for (const [type] of sites) {
+		walked += 1;
+		const dup = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+		const opts = dup.types[type].options as Array<Record<string, unknown>>;
+		dup.types[type].options = [...opts, { ...opts[0] }]; // the preselection entry (first) planted a second time — verbatim
+		assert.equal(
+			(dup.types[type].options as unknown[]).length,
+			opts.length + 1,
+			`S12 ${type}: planting failed — the dup clone must be exactly one option longer than the legal base (vacuity guard)`,
+		);
+		const r = mod.OriginOptionsSchema.safeParse(dup);
+		assertCustomReject(
+			`S12 ${type}`,
+			r,
+			["types", type, "options"],
+			`an origin-options fixture with the ${type} preselection name planted twice (the existing inline dup guard must survive step-5's consolidation)`,
+		);
+		console.log(
+			`[S12] site '${type}' walked: preselection planted twice ⇒ REJECTED at ["types","${type}","options"]`,
+		);
+	}
+	console.log(
+		`[S12] preselect types walked = ${walked} (irish · japanese · canadian) — all dups rejected by the existing guard`,
+	);
+});
