@@ -498,6 +498,15 @@ test("S9-dup-tag-id-rejected (A1): lexicon with one planted duplicate tag id ⇒
 		LEGAL_LEXICON.tags.length + 1,
 		"S9: planting failed — the dup fixture must be exactly one entry longer than its de-duplicated sibling (vacuity guard)",
 	);
+	// Control (no-false-green #3 · L5 pattern): the rejection matcher must DISCRIMINATE — it fires on an ACCEPTED result.
+	// Probe B2 proved this arm otherwise passes VACUOUSLY over a live pre-A1 defect ("fixtures run = 2" stays printed);
+	// if this assertion is ever neutralized, THIS line reds loudly instead of the lane going silently green.
+	assert.throws(
+		() =>
+			assertCustomReject("S9-control", { success: true }, ["tags"], "an ACCEPTED control result"),
+		/ACCEPTED/,
+		"S9 control: assertCustomReject did NOT fire on an accepted parse result — rejection matcher neutralized/corrupted (no-false-green #2); the arm below would pass vacuously over a live defect",
+	);
 	const r = mod.FlavorLexiconSchema.safeParse(dup);
 	assertCustomReject(
 		"S9",
@@ -525,6 +534,19 @@ test("S10-dup-distillery-name-rejected (A1): distilleries with one planted dupli
 		dup.distilleries.length,
 		LEGAL_DISTILLERIES.distilleries.length + 1,
 		"S10: planting failed — the dup fixture must be exactly one record longer than its de-duplicated sibling (vacuity guard)",
+	);
+	// Control (no-false-green #3 · L5 pattern): the rejection matcher must DISCRIMINATE — it fires on an ACCEPTED result.
+	// Probe B2 proved this arm otherwise passes VACUOUSLY over a live pre-A1 defect; if neutralized, THIS line reds loudly instead.
+	assert.throws(
+		() =>
+			assertCustomReject(
+				"S10-control",
+				{ success: true },
+				["distilleries"],
+				"an ACCEPTED control result",
+			),
+		/ACCEPTED/,
+		"S10 control: assertCustomReject did NOT fire on an accepted parse result — rejection matcher neutralized/corrupted (no-false-green #2); the arm below would pass vacuously over a live defect",
 	);
 	const r = mod.DistilleriesSchema.safeParse(dup);
 	assertCustomReject(
@@ -562,6 +584,22 @@ test("S11-dup-option-names-rejected (A1): parameterized over ALL FIVE closed opt
 			? ""
 			: `S11 ${type}: rejected but NO issue with code:"custom" at ["types","${type}","options"] — shape diverges from A1's pinned contract; issues seen: ${JSON.stringify(res.error.issues.map((i) => ({ code: i.code, path: i.path })))}`;
 	};
+	// Control (no-false-green #3 · L5 pattern): the judge must discriminate BOTH ways — it flags an ACCEPTED parse and a
+	// rejected result lacking the pinned shape, and passes only A1's pinned shape. Probe B2 proved that without these, a
+	// neutralized judge lets the arm pass vacuously with "REJECTED = 5" printed; any one-sided rot in the judge reds here.
+	assert.notEqual(
+		judge("scotch", { success: true } as SafeParseOutcome),
+		"",
+		"S11 control: judge did NOT flag an ACCEPTED parse result — acceptance-detection neutralized; the arm would pass vacuously over a live defect",
+	);
+	assert.equal(
+		judge("scotch", {
+			success: false,
+			error: { issues: [{ code: "custom", path: ["types", "scotch", "options"] }] },
+		} as SafeParseOutcome),
+		"",
+		"S11 control: judge rejected a correctly-shaped custom issue at the pinned field chain — shape check broken (the arm would red on a CORRECT implementation)",
+	);
 	const failures: string[] = [];
 	let rejected = 0;
 	for (const type of sites) {
@@ -601,6 +639,20 @@ test("S12-dup-preselect-rejected (A1): irish · japanese · canadian each with t
 	// same-arm sibling to this guard: the dup check it pins ALREADY exists pre-consolidation).
 	const sites = Object.entries(PRESELECT_MAP) as Array<[string, string]>; // irish→Ireland · japanese→Japan · canadian→Canada
 	let walked = 0;
+	// Control (no-false-green #3 · L5 pattern): the rejection matcher must DISCRIMINATE — it fires on an ACCEPTED result.
+	// Probe B2 proved this arm otherwise passes VACUOUSLY over a live defect ("walked = 3 … all dups rejected" stays printed);
+	// if the per-site assertion is ever neutralized, THIS line reds loudly instead of the lane going silently green.
+	assert.throws(
+		() =>
+			assertCustomReject(
+				"S12-control",
+				{ success: true },
+				["types", "irish", "options"],
+				"an ACCEPTED control result",
+			),
+		/ACCEPTED/,
+		"S12 control: assertCustomReject did NOT fire on an accepted parse result — rejection matcher neutralized/corrupted (no-false-green #2); the per-site assertions below would pass vacuously over a live defect",
+	);
 	for (const [type] of sites) {
 		walked += 1;
 		const dup = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
@@ -624,5 +676,284 @@ test("S12-dup-preselect-rejected (A1): irish · japanese · canadian each with t
 	}
 	console.log(
 		`[S12] preselect types walked = ${walked} (irish · japanese · canadian) — all dups rejected by the existing guard`,
+	);
+});
+
+// ── S13/S14 (step-6a RE-ENTRY — shared-helper decision surface: CP-3's closedNameSet/closureFailure machinery) ──
+// The A1 arms prove the duplicate CLASS is rejected, but no arm plants a fixture violating MULTIPLE classes at once — so
+// the helper's classification PRIORITY (missing → extra → duplicate; first declared kind wins, each with its own message)
+// was untested by fixtures and unreachable from v1 content. S13 pins the mixed-class winners byte-exact over both distinct
+// pinned-set code paths (scotch = hand-written SCOTCH_OPTIONS · bourbon = styleTrioEntry factory); S14 pins the duplicate
+// vertex's OWN dup-naming message (the closureFailure template) — completing all three vertices of the declared priority.
+// Both exercise the helper through the public OriginOptionsSchema entry only (the helpers are module-private; V1's pinned
+// surface is unchanged), and both carry L5-pattern self-probes proving their judges discriminate under neutralization.
+
+test("S13-closedness-classification-priority (6a re-entry): mixed violation classes ⇒ FIRST declared kind wins (missing→extra→duplicate) — the winner surfaces ITS OWN message byte-exact, with EXACTLY ONE custom issue at the site path", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S13");
+
+	type S13Issue = { code?: string; path?: PropertyKey[]; message?: unknown };
+	type S13Outcome = { success: true } | { success: false; error: { issues: S13Issue[] } };
+	const sites: Array<{ site: string; pinned: readonly string[]; closednessMsg: string }> = [
+		{
+			site: "scotch",
+			pinned: SCOTCH_REGIONS,
+			closednessMsg: "scotch options must be EXACTLY the six pinned regions (closedness)",
+		},
+		{
+			site: "bourbon",
+			pinned: STYLE_TRIO,
+			closednessMsg: "options must be EXACTLY the founder-ruled style trio (closedness)",
+		},
+	];
+	type S13Combo = {
+		label: string;
+		intended: [boolean, boolean, boolean];
+		buildNames: (P: readonly string[]) => string[];
+	};
+	const combos: Array<S13Combo> = [
+		// missing + duplicate (no extra) — winner MUST be 'missing'; its closedness wording surfaces, never the dup naming.
+		{
+			label: "missing+duplicate",
+			intended: [true, false, true],
+			buildNames: (P) => [P[0]!, ...P.slice(1, P.length - 1), P[P.length - 2]!],
+		},
+		// extra + duplicate (no missing) — winner MUST be 'extra'.
+		{
+			label: "extra+duplicate",
+			intended: [false, true, true],
+			buildNames: (P) => [...P, P[0]!, "Kentucky"],
+		},
+		// all three classes at once — winner MUST be 'missing' AND a single-site violation yields exactly ONE issue total.
+		{
+			label: "all-three",
+			intended: [true, true, true],
+			buildNames: (P) => [P[0]!, ...P.slice(1, P.length - 1), P[P.length - 2]!, "Kentucky"],
+		},
+	];
+
+	/** Recompute which violation classes a constructed name array actually carries (the planting self-check). */
+	const actualClasses = (
+		names: string[],
+		pinned: readonly string[],
+	): [boolean, boolean, boolean] => {
+		const missing = [...pinned].some((x) => !names.includes(x));
+		const extra = names.some((a) => ![...pinned].includes(a));
+		const dup = names.length > new Set(names).size;
+		return [missing, extra, dup];
+	};
+
+	/** Judge one (site × combo) parse WITHOUT throwing: "" = meets the pinned priority contract, else the named defect. */
+	const judge = (s: (typeof sites)[number], r: unknown): string => {
+		const res = r as S13Outcome;
+		if (res.success)
+			return `S13 ${s.site}: schema ACCEPTED a fixture violating closedness — classification not enforced at types.${s.site}.options`;
+		const issues = res.error.issues;
+		const atSite = issues.filter(
+			(i) =>
+				i.code === "custom" &&
+				JSON.stringify(i.path ?? []) === JSON.stringify(["types", s.site, "options"]),
+		);
+		if (atSite.length !== 1)
+			return `S13 ${s.site}: expected EXACTLY ONE custom issue at ["types","${s.site}","options"] — saw ${issues.length} total: ${JSON.stringify(issues.map((i) => ({ code: i.code, path: i.path, message: String(i.message ?? "").slice(0, 90) })))}`;
+		if (issues.length !== 1)
+			return `S13 ${s.site}: a single-site violation fanned out to ${issues.length} issues total — the pinned contract is exactly one at the site path`;
+		const msg = String(atSite[0]!.message ?? "");
+		if (msg !== s.closednessMsg)
+			return `S13 ${s.site}: winner message diverges from the pinned closedness wording — expected byte-exact '${s.closednessMsg}', saw '${msg.slice(0, 120)}'`;
+		return "";
+	};
+
+	// Control (no-false-green #3 · L5 pattern): the judge must discriminate in all four directions — it flags an ACCEPTED parse,
+	// a wrong-message rejection, and a double-issue fan-out; it passes only the pinned shape. Any one-sided rot in the judge
+	// reds loudly HERE instead of letting the arm pass vacuously over a live defect (the probe states B1/B2 established this class).
+	assert.notEqual(
+		judge(sites[0]!, { success: true }),
+		"",
+		"S13 control: judge did NOT flag an ACCEPTED parse result — acceptance-detection neutralized; the arm would pass vacuously over a live defect",
+	);
+	assert.notEqual(
+		judge(sites[0]!, {
+			success: false,
+			error: {
+				issues: [
+					{
+						code: "custom",
+						path: ["types", "scotch", "options"],
+						message: "deliberately-wrong-wording",
+					},
+				],
+			},
+		}),
+		"",
+		"S13 control: judge did NOT flag a rejected result carrying the WRONG message — the byte-exact message pin is neutralized; a reworded implementation would pass silently",
+	);
+	assert.equal(
+		judge(sites[0]!, {
+			success: false,
+			error: {
+				issues: [
+					{
+						code: "custom",
+						path: ["types", "scotch", "options"],
+						message: sites[0]!.closednessMsg,
+					},
+				],
+			},
+		}),
+		"",
+		"S13 control: judge rejected the correctly-shaped pinned result — shape/message check broken (the arm would red on a CORRECT implementation)",
+	);
+	assert.notEqual(
+		judge(sites[0]!, {
+			success: false,
+			error: {
+				issues: [
+					{
+						code: "custom",
+						path: ["types", "scotch", "options"],
+						message: sites[0]!.closednessMsg,
+					},
+					{
+						code: "custom",
+						path: ["types", "scotch", "options"],
+						message: sites[0]!.closednessMsg,
+					},
+				],
+			},
+		}),
+		"",
+		"S13 control: judge accepted a DOUBLE issue where exactly one is pinned — the single-verdict contract is unenforced",
+	);
+
+	// Base control (same-arm attribution): the pristine legal base parses GREEN — any red below is attributable to the planted combo.
+	const rBase = mod.OriginOptionsSchema.safeParse(
+		JSON.parse(JSON.stringify(LEGAL_ORIGINS)),
+	) as S13Outcome;
+	assert.equal(
+		rBase.success,
+		true,
+		`S13 base control: the pristine legal LEGAL_ORIGINS clone FAILED to parse — fixture malformation or over-rejection (a red below would be unattributable); issues seen: ${JSON.stringify((rBase as { error?: { issues: S13Issue[] } }).error?.issues ?? [])}`,
+	);
+
+	const failures: string[] = [];
+	let asserted = 0;
+	for (const s of sites) {
+		for (const c of combos) {
+			const names = c.buildNames(s.pinned);
+			assert.deepEqual(
+				actualClasses(names, s.pinned),
+				c.intended,
+				`S13 ${s.site} '${c.label}': planting failed — constructed classes [missing=${actualClasses(names, s.pinned)[0]}, extra=${actualClasses(names, s.pinned)[1]}, dup=${actualClasses(names, s.pinned)[2]}] diverge from intent [${c.intended.join(", ")}] (vacuity guard)`,
+			);
+			const fixture = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+			fixture.types[s.site].options = names.map((n) => ({ name: n }));
+			const problem = judge(s, mod.OriginOptionsSchema.safeParse(fixture));
+			if (problem === "") asserted += 1;
+			else failures.push(problem);
+		}
+	}
+	console.log(
+		`[S13] sites checked = ${sites.length} · combinations checked = ${sites.length * combos.length} (${combos.map((c) => c.label).join(" / ")}) · first-kind-wins asserted = ${asserted}`,
+	);
+	assert.equal(
+		failures.length,
+		0,
+		`S13: ${failures.length}/${sites.length * combos.length} mixed-class combinations failed to meet the pinned priority contract — ${failures.join(" | ")}`,
+	);
+});
+
+test("S14-dup-naming-vertex (6a re-entry): a PURE duplicate (the only violated class) surfaces closureFailure's OWN dup-naming message byte-exact — the third vertex of the missing→extra→duplicate priority", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S14");
+
+	type S14Issue = { code?: string; path?: PropertyKey[]; message?: unknown };
+	type S14Outcome = { success: true } | { success: false; error: { issues: S14Issue[] } };
+	const sites: Array<{ site: string; phrase: string }> = [
+		{ site: "scotch", phrase: "scotch option names" },
+		{ site: "bourbon", phrase: "bourbon option names" },
+	];
+
+	/** Judge one pure-dup parse WITHOUT throwing: "" = the pinned dup-naming message is byte-exact, else the named defect. */
+	const judge = (s: (typeof sites)[number], plantedName: string, r: unknown): string => {
+		const expected = `${s.phrase} carry a duplicated identifier '${plantedName}' — identifiers must be unique within the collection`;
+		const res = r as S14Outcome;
+		if (res.success)
+			return `S14 ${s.site}: schema ACCEPTED a verbatim-duplicated option entry at types.${s.site}.options — the duplicate vertex is not enforced`;
+		const issues = res.error.issues;
+		const atSite = issues.filter(
+			(i) =>
+				i.code === "custom" &&
+				JSON.stringify(i.path ?? []) === JSON.stringify(["types", s.site, "options"]),
+		);
+		if (atSite.length !== 1 || issues.length !== 1)
+			return `S14 ${s.site}: expected EXACTLY ONE custom issue at ["types","${s.site}","options"] — saw ${issues.length} total: ${JSON.stringify(issues.map((i) => ({ code: i.code, path: i.path, message: String(i.message ?? "").slice(0, 90) })))}`;
+		const msg = String(atSite[0]!.message ?? "");
+		if (msg !== expected)
+			return `S14 ${s.site}: dup-naming message diverges from the closureFailure template — expected byte-exact '${expected}', saw '${msg.slice(0, 120)}'`;
+		return "";
+	};
+
+	const failures: string[] = [];
+	let pinned = 0;
+	for (const s of sites) {
+		const base = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+		const opts = base.types[s.site].options as Array<Record<string, unknown>>;
+		const dup = JSON.parse(JSON.stringify(base));
+		dup.types[s.site].options = [...opts, { ...opts[0] }]; // one REAL entry duplicated verbatim (first of the pinned set)
+		assert.equal(
+			(dup.types[s.site].options as unknown[]).length,
+			opts.length + 1,
+			`S14 ${s.site}: planting failed — the dup clone must be exactly one option longer than the legal base (vacuity guard)`,
+		);
+		const names = (dup.types[s.site].options as Array<{ name?: string }>).map((o) => o.name ?? "");
+		assert.equal(
+			names.length > new Set(names).size,
+			true,
+			`S14 ${s.site}: planting failed — no duplication present in the constructed fixture (vacuity guard)`,
+		);
+		const plantedName = String(opts[0]!.name);
+
+		// Control (no-false-green #3 · L5 pattern): the judge must discriminate both ways for THIS site's expected message.
+		assert.notEqual(
+			judge(s, plantedName, { success: true }),
+			"",
+			`S14 ${s.site} control: judge did NOT flag an ACCEPTED parse result — acceptance-detection neutralized; the arm would pass vacuously over a live defect`,
+		);
+		assert.equal(
+			judge(s, plantedName, {
+				success: false,
+				error: {
+					issues: [
+						{
+							code: "custom",
+							path: ["types", s.site, "options"],
+							message: `${s.phrase} carry a duplicated identifier '${plantedName}' — identifiers must be unique within the collection`,
+						},
+					],
+				},
+			}),
+			"",
+			`S14 ${s.site} control: judge rejected its own byte-exact expected message — template check broken (the arm would red on a CORRECT implementation)`,
+		);
+
+		const rBase = mod.OriginOptionsSchema.safeParse(base) as S14Outcome;
+		assert.equal(
+			rBase.success,
+			true,
+			`S14 ${s.site} base control: the de-duplicated legal base FAILED to parse — fixture malformation or over-rejection (a red below would be unattributable)`,
+		);
+
+		const problem = judge(s, plantedName, mod.OriginOptionsSchema.safeParse(dup));
+		if (problem === "") pinned += 1;
+		else failures.push(problem);
+	}
+	console.log(
+		`[S14] sites checked = ${sites.length} · dup-naming messages pinned byte-exact = ${pinned} (closureFailure duplicate branch — the priority's third vertex)`,
+	);
+	assert.equal(
+		failures.length,
+		0,
+		`S14: ${failures.length}/${sites.length} sites failed to meet the pinned dup-naming message contract — ${failures.join(" | ")}`,
 	);
 });
