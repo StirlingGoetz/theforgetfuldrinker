@@ -21,7 +21,12 @@
 // (N1 three-guarded scan over this module + its relative closure); zero runtime I/O beyond the
 // app bundle (AD-1/NFR-3). Node-safe under type stripping (no expo/RN import — the L1 home rule).
 
-import { SPIRIT_TYPE_KEYS, DistilleriesSchema, FlavorLexiconSchema, taxonomyVersionMap } from "@forgetfuldrinker/validation";
+import {
+	DistilleriesSchema,
+	FlavorLexiconSchema,
+	SPIRIT_TYPE_KEYS,
+	taxonomyVersionMap,
+} from "@forgetfuldrinker/validation";
 import { LIVE_SHAPE, SHAPES } from "../navigation/live-shape-pin.ts";
 
 /** The three bundled artifacts as statically-imported values (unknown until validated). */
@@ -40,7 +45,8 @@ export type LoadTaxonomyResult =
 function originOptionsOk(value: unknown): boolean {
 	if (typeof value !== "object" || value === null) return false;
 	const doc = value as { version?: unknown; types?: unknown };
-	if (typeof doc.version !== "number" || !Number.isInteger(doc.version) || doc.version < 1) return false;
+	if (typeof doc.version !== "number" || !Number.isInteger(doc.version) || doc.version < 1)
+		return false;
 	if (typeof doc.types !== "object" || doc.types === null || Array.isArray(doc.types)) return false;
 	const keys = Object.keys(doc.types as Record<string, unknown>);
 	for (const key of keys) {
@@ -64,7 +70,8 @@ export async function loadTaxonomy(artifacts: TaxonomyTrio): Promise<LoadTaxonom
 		if (!distilleries.success) return { ok: false, code, artifact: "distilleries" };
 		const flavorLexicon = FlavorLexiconSchema.safeParse(artifacts.flavorLexicon);
 		if (!flavorLexicon.success) return { ok: false, code, artifact: "flavorLexicon" };
-		if (!originOptionsOk(artifacts.originOptions)) return { ok: false, code, artifact: "originOptions" };
+		if (!originOptionsOk(artifacts.originOptions))
+			return { ok: false, code, artifact: "originOptions" };
 		return { ok: true, taxonomy: artifacts, versions: taxonomyVersionMap(artifacts) };
 	} catch (e) {
 		void e; // defense-in-depth: the contract is never-throws + a typed fail, not a precise cause for unexpected escapes

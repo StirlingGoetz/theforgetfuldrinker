@@ -7,17 +7,16 @@
 // EXACTLY below (V1 arm: no more, no less; creep either direction is a named red).
 export const PACKAGE_NAME = "validation";
 
+export { activeTags, resolveTagLabel, taxonomyVersionMap } from "./retirement-helpers.ts";
 export {
-	SPIRIT_TYPE_KEYS,
-	FLAVOR_STARTER_10,
+	DistilleriesSchema,
 	FLAVOR_FAMILIES,
-	SCOTCH_REGIONS,
-	STYLE_TRIO,
-	RUM_ORIGINS,
-	PRESELECT_MAP,
+	FLAVOR_STARTER_10,
 	FlavorLexiconSchema,
 	OriginOptionsSchema,
-	DistilleriesSchema,
+	PRESELECT_MAP,
+	RUM_ORIGINS,
+	SCOTCH_REGIONS,
+	SPIRIT_TYPE_KEYS,
+	STYLE_TRIO,
 } from "./taxonomy.ts";
-
-export { activeTags, resolveTagLabel, taxonomyVersionMap } from "./retirement-helpers.ts";

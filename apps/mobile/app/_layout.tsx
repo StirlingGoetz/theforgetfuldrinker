@@ -5,15 +5,18 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import "../global.css";
-import { initStore } from "../src/data/connection.ts";
-import { readDraftRow } from "../src/data/draft-read.ts";
 import distilleriesData from "../src/assets/data/distilleries.json";
 import flavorLexiconData from "../src/assets/data/flavor-lexicon.json";
 import originOptionsData from "../src/assets/data/origin-options.json";
+import { initStore } from "../src/data/connection.ts";
+import { readDraftRow } from "../src/data/draft-read.ts";
 import { StoreInitFailureView, storeInitFailureCode } from "../src/data/init-failure-boundary.ts";
-import { loadTaxonomy } from "../src/data/taxonomy-loader.ts";
-import { taxonomyLoadFailureCode, TaxonomyLoadFailureView } from "../src/data/taxonomy-failure-boundary.ts";
 import { createStoreQuery, getStoreRuntime, setStoreRuntime } from "../src/data/runtime-access.ts";
+import {
+	TaxonomyLoadFailureView,
+	taxonomyLoadFailureCode,
+} from "../src/data/taxonomy-failure-boundary.ts";
+import { loadTaxonomy } from "../src/data/taxonomy-loader.ts";
 import { type BootDeps, type BootOutcome, createBoot } from "../src/navigation/boot.ts";
 
 // Story 2.4 (AC2; spec D-24-2 + TD-3) — the THIN boot mount (module-binding per
@@ -141,23 +144,23 @@ export default function RootLayout() {
 	// SafeAreaProvider at the root: chrome components (bottom-bar/action-bar/
 	// headers) consume real device insets; without it the hook context is absent
 	// and top chrome renders under the status bar, unreachable to touches.
-		return (
-			<SafeAreaProvider>
-				<Stack screenOptions={{ headerShown: false }} />
-				<StatusBar style="light" />
-				{phase.state === "inflight" ? <View className="flex-1 bg-bg-base" /> : null}
-				{phase.state === "failed" ? (
-					// Dispatch on the SURFACED CODE (§F dual-shape pin, shape-invariant): the
-					// taxonomy-load code renders the 2.5 boundary with its shape-A key pair; every
-					// other failed outcome — store-init under both shapes, and taxonomy failures
-					// under LIVE_SHAPE B where the loader surfaces the store-read code (D-25-3
-					// fallback) — renders the 2.3 seeded-copy view verbatim.
-					phase.code === taxonomyLoadFailureCode ? (
-						<TaxonomyLoadFailureView onRetry={retry} />
-					) : (
-						<StoreInitFailureView retryInit={retry} />
-					)
-				) : null}
-			</SafeAreaProvider>
-		);
+	return (
+		<SafeAreaProvider>
+			<Stack screenOptions={{ headerShown: false }} />
+			<StatusBar style="light" />
+			{phase.state === "inflight" ? <View className="flex-1 bg-bg-base" /> : null}
+			{phase.state === "failed" ? (
+				// Dispatch on the SURFACED CODE (§F dual-shape pin, shape-invariant): the
+				// taxonomy-load code renders the 2.5 boundary with its shape-A key pair; every
+				// other failed outcome — store-init under both shapes, and taxonomy failures
+				// under LIVE_SHAPE B where the loader surfaces the store-read code (D-25-3
+				// fallback) — renders the 2.3 seeded-copy view verbatim.
+				phase.code === taxonomyLoadFailureCode ? (
+					<TaxonomyLoadFailureView onRetry={retry} />
+				) : (
+					<StoreInitFailureView retryInit={retry} />
+				)
+			) : null}
+		</SafeAreaProvider>
+	);
 }
