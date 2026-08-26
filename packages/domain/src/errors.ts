@@ -1,9 +1,15 @@
 // Story 2.2 AC1/AC2 — locked error vocabulary (NFR-9) + OS-cancellation classifier seam.
-// These are the ENTIRE error vocabulary of the product: seven internal codes, each the
+// These are the ENTIRE error vocabulary of the product: eight internal codes, each the
 // only error its surface can raise. Codes are internal-only — NEVER rendered to users;
 // users see Quiet Errors (plain-language, blame-free notices with a recovery action).
-// Extending the set is a founder-level decision (NFR-9). Spine AD-9: ERR_SHARE_SEND_FAILED
-// does NOT exist and must never be added here. AD-11 + Consistency Conventions (Errors):
+// Extending the set is a founder-level decision (NFR-9). THE eighth member
+// (ERR_TAXONOMY_LOAD_FAILED) IS that process in motion: Story 2.5's D-25-3 shape A — the
+// taxonomy-load failure class has no name among the original seven, and reusing
+// ERR_STORE_READ_FAILED for a reference-data failure would falsify NFR-10 literal truth.
+// The extension is FLAGGED to Stirling at step 10 close/merge (rulings ledger); if the
+// fallback (shape B) is ordered instead, this const + its union member + the two suite
+// pins revert to seven verbatim — a recorded bounded flip, never silent.
+// Spine AD-9: ERR_SHARE_SEND_FAILED does NOT exist and must never be added here. AD-11 + Consistency Conventions (Errors):
 // internal codes from this locked set only; Quiet Error UI only; canceled OS pickers/sheets
 // are never errors (the classifier below is the seam that enforces the cancellation half).
 // Purity discipline (AD-2/check-purity): this module imports nothing — the classifier
@@ -17,7 +23,10 @@ export const ERR_BACKUP_FAILED = "ERR_BACKUP_FAILED";
 export const ERR_RESTORE_INVALID = "ERR_RESTORE_INVALID";
 export const ERR_STORE_READ_FAILED = "ERR_STORE_READ_FAILED";
 
-/** Union of the seven locked codes (NFR-9). An eighth member is a founder-level decision. */
+/** Story 2.5 D-25-3 shape A — the taxonomy-load failure class (boot-time artifact validation). */
+export const ERR_TAXONOMY_LOAD_FAILED = "ERR_TAXONOMY_LOAD_FAILED";
+
+/** Union of the eight locked codes (NFR-9; the eighth is the flagged D-25-3 extension — see header). */
 export type ErrorCode =
 	| typeof ERR_ENTRY_WRITE_FAILED
 	| typeof ERR_ENTRY_NOT_FOUND
@@ -25,7 +34,8 @@ export type ErrorCode =
 	| typeof ERR_SHARE_COMPOSE_FAILED
 	| typeof ERR_BACKUP_FAILED
 	| typeof ERR_RESTORE_INVALID
-	| typeof ERR_STORE_READ_FAILED;
+	| typeof ERR_STORE_READ_FAILED
+	| typeof ERR_TAXONOMY_LOAD_FAILED;
 
 /**
  * Decision of the OS-cancellation classifier (test-design-story-2-2 §C, pinned tokens):

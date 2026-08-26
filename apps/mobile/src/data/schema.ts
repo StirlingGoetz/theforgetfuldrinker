@@ -13,7 +13,7 @@
 // compose on it):
 //   - Record-owned (travels in backup snapshots): the FR-34 milestone-dismissed
 //     flag (5.5) — never re-fires after restore.
-//   - Device-local (never travels): backup folder reference, last-backup timestamp, taxonomy versions (2.5), first_open_done (2.4) — restore-onto-new-phone re-derives.
+//   - Device-local (never travels): backup folder reference, last-backup timestamp, taxonomy versions — key `taxonomy_versions` (2.5; runtime-created by the boot composition), first_open_done (key `first_open_done`, 2.4) — restore-onto-new-phone re-derives.
 // Ownership is by KEY NAMING; this story ships the table + seam ONLY and
 // pre-creates zero consumer key rows (META_SEED_ROWS = [], R-012).
 //

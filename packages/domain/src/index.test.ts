@@ -11,6 +11,9 @@ test("domain public entry loads in plain Node (purity-proof smoke)", () => {
 // Additive extension (Story 2.2, BH-9 precedent): the public entry's runtime export
 // surface is named EXACTLY — a silent ninth value export fails loudly here. Type-only
 // exports (ErrorCode, QuietErrorDecision) are erased at runtime and exempt by design.
+// Eight keys: the 2.2 original seven + Story 2.5's D-25-3 shape-A extension (founder-level
+// decision flagged for Stirling at step 10 close; a fallback-B ruling reverts this list —
+// recorded in the story rulings ledger as part of the bounded LIVE_SHAPE flip).
 const LOCKED_CODE_KEYS = [
 	"ERR_ENTRY_WRITE_FAILED",
 	"ERR_ENTRY_NOT_FOUND",
@@ -19,9 +22,10 @@ const LOCKED_CODE_KEYS = [
 	"ERR_BACKUP_FAILED",
 	"ERR_RESTORE_INVALID",
 	"ERR_STORE_READ_FAILED",
+	"ERR_TAXONOMY_LOAD_FAILED",
 ] as const;
 
-test("public entry export surface is exact: placeholder const + seven locked codes + one classifier", () => {
+test("public entry export surface is exact: placeholder const + eight locked codes (seven 2.2 + the D-25-3 extension) + one classifier", () => {
 	const keys = Object.keys(domainEntry).sort();
 	const expected = ["PACKAGE_NAME", "classifyOsOutcome", ...LOCKED_CODE_KEYS].sort();
 	assert.deepEqual(
@@ -39,6 +43,7 @@ test("public entry export surface is exact: placeholder const + seven locked cod
 		[domainEntry.ERR_BACKUP_FAILED, "ERR_BACKUP_FAILED"],
 		[domainEntry.ERR_RESTORE_INVALID, "ERR_RESTORE_INVALID"],
 		[domainEntry.ERR_STORE_READ_FAILED, "ERR_STORE_READ_FAILED"],
+		[domainEntry.ERR_TAXONOMY_LOAD_FAILED, "ERR_TAXONOMY_LOAD_FAILED"],
 	];
 	let checked = 0;
 	for (const [actual, exact] of verbatimChecks) {
@@ -46,6 +51,6 @@ test("public entry export surface is exact: placeholder const + seven locked cod
 		checked += 1;
 	}
 	console.log(
-		`[domain] public entry exact: 1 placeholder const + ${checked}/7 locked codes + 1 classifier = ${keys.length} runtime exports`,
+		`[domain] public entry exact: 1 placeholder const + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier = ${keys.length} runtime exports`,
 	);
 });

@@ -17,6 +17,10 @@ interface MetaSeedRow {
 /** Rows the init migration inserts into meta at creation: NONE (seeded-empty). */
 export const META_SEED_ROWS: readonly MetaSeedRow[] = [];
 
+/** The 2.5 device-local taxonomy-version key (D-25-4): value is a JSON version map, created at
+ * runtime by the boot composition — never a seed row (registry split documented at schema.ts). */
+export const TAXONOMY_VERSIONS_KEY = "taxonomy_versions";
+
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
 	get(key: string): Promise<string | null>;

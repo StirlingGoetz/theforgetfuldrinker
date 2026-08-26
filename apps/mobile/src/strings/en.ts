@@ -67,6 +67,14 @@ export const strings = {
 	// ERR_STORE_READ_FAILED — 4.2 Home / Catalog (page-spec read-error state; FR-17).
 	errorStoreRead: "Couldn't load your record.",
 	errorStoreReadAction: "Try again",
+
+	// Story 2.5 (D-25-3 shape A) — the NEW taxonomy-load failure class: a bundled reference-data
+	// artifact failing validation at boot is not a record read failure, so it gets its own code +
+	// copy (NFR-9 extension flagged to Stirling at step-10 close; fallback B reuses errorStoreRead
+	// verbatim and this pair is removed — the bounded LIVE_SHAPE flip). ADDITIVE ONLY: every frozen
+	// cell above stays byte-identical (NFR-10); voice rules ×4 + content sweep auto-cover these keys.
+	errorTaxonomyLoad: "The app couldn't load its built-in reference data.",
+	errorTaxonomyLoadAction: "Try again",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */
