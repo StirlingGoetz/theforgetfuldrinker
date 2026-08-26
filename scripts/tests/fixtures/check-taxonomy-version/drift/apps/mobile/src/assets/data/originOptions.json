@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "meta": {
+    "sources": [
+      "FIXT origin options source"
+    ]
+  },
+  "types": {
+    "scotch": {
+      "kind": "region",
+      "options": [
+        {
+          "name": "Islay"
+        },
+        {
+          "name": "Speyside"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "meta": {
+    "sources": [
+      "FIXT open-source compendium"
+    ]
+  },
+  "distilleries": [
+    {
+      "name": "FIXT Distillery ONE-DRIFTED",
+      "types": [
+        "scotch"
+      ]
+    }
+  ]
+}
