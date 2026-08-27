@@ -43,3 +43,43 @@ Fix guidance (step 8, records-only): append ATDD checklist register entry #9 (th
 ## Layer bottom line
 
 Two findings (F-7-1 HIGH — a false-green record + guaranteed CI red on the PR; F-7-2 LOW — canonical-registration gap for an otherwise-sound recorded resolution). Everything else hunted — schema strictness, baseline integrity, gate soundness, seam completeness, flip-scope coherence, lockfile minimalism — re-derived clean from code and fresh execution at HEAD.
+
+---
+
+## Re-run — loop step 7 CLEAN re-entry (bounce closure gate for bounces #2+#3; fresh context-isolated session, 2026-08-27)
+
+**Target:** `agent/E2-S5` @ `2fe76f7c…` (= origin tip `refs/heads/agent/E2-S5`, push verified via ls-remote; tree clean at start), base `045b9d2`. Independent of the original step-7 run, all remediation sessions, and this dispatch's prior chain — zero shared conversation. **Method:** full fresh-ground re-read of every changed surface since pass 1 + independent re-execution (no implementer-record claim taken on trust).
+
+### F-7-1 closure re-proof (executed): **CLOSED at HEAD**
+Per-package CI-shape biome census, run from INSIDE each package dir (root `.` = the recorded Biome-2.5.7 devcontainer discovery quirk, 0 files — bypassed by design of this probe):
+
+| Package | rc | Census line | Warning class composition |
+|---|---|---|---|
+| packages/validation | **0** | Checked **10** files · No fixes applied (the F-7-1 re-proof target, verbatim) | exactly `noNonNullAssertion` ×15 — zero error-class diagnostics |
+| domain / design-tokens / ui-native / config-typescript / test-utils | 0 each | 7/10/19/3/5 files · No fixes applied | 0 warnings |
+| apps/mobile | **0** | Checked 107 files · No fixes applied | all diagnostics `noNonNullAssertion` (FIXABLE) in EXACTLY four pre-existing non-story-touched files (`entry-read.test.ts` · `[id].render.test.tsx` · `draft-read.test.ts` · `(tabs)/_layout.render.test.tsx`) — zero error-class, zero story-file diagnostics |
+
+Root `pnpm lint` (the CI Quality job's exact shape) rc=0. The pass-1 failure mode (validation package-dir check exit 1 on the DISTILLERY formatter drift) is no longer reproducible in any form; the record correction at change-log 0.12 stands verified.
+
+### F-7-2 closure re-proof: **CLOSED**
+ATDD checklist deviation register **#9** present verbatim (loader originOptions key-closure over `SPIRIT_TYPE_KEYS` + compensating-net rationale) and the story Rulings Ledger line present; both cohere with `taxonomy-loader.ts`'s module header, which is byte-identical to pass 1's target (`4134449`) — blob-verified. Register clause #1's dual-registration requirement satisfied. No code change was owed or made.
+
+### NEW FINDING F-7r-1 (LOW · implicated step 5)
+**The story-added gate `scripts/gates/check-taxonomy-version.{sh,mjs}` violates its own documented default: bare invocation exits 2 with a misleading ERROR on a healthy tree.**
+Evidence (reproduced twice this session, stable):
+- Both file headers document `Usage: check-taxonomy-version.sh [target-root | --selftest] — target root defaults to the repo root`. Bare run from the repo root instead yields exit **2**: `ERROR: check-taxonomy-version: data dir missing under the target root: <repo>/scripts/apps/mobile/src/assets/data` — a false "missing" signal on a healthy tree.
+- Root cause at `lib/check-taxonomy-version.mjs:221`: `args[0] ?? join(import.meta.dirname, "../..")` — from `scripts/gates/lib/`, `"../.."` resolves to `<repo>/scripts` (one segment short of the repo root), regardless of caller cwd.
+- House convention deviation: every sibling gate lib defaults to `process.argv[2] ?? "."` (caller cwd); this story's new lib is the only one using an import.meta-relative path, and a wrong one at that.
+- **No canonical execution path is affected** (all verified passing at HEAD by my own runs): CI passes `"$PWD"` explicitly (`ci.yml:101`) · `scripts/check-all.sh` passes `$REPO_ROOT` · the G wrapper's all seven arms pass explicit fixture roots + `--selftest` (wrapper rc=0; selftest rc=0, both pairs named) — and `--selftest` branches before the default resolution, so it is structurally immune. The defect is reachable ONLY by bare manual invocation.
+- **No false-green exposure:** the failure mode is a LOUD named ERROR (exit 2), never a silent pass or vacuous green; CI/loop evidence surfaces are untouched. Severity LOW on that basis — but it is a documented-contract violation in this story's own new artifact, latent since wave 3 (`ab8e300`): every prior pass invoked the gate with explicit roots, so none exercised the default regime.
+Fix guidance (step-5 harness surface; one line + re-run): change `lib/check-taxonomy-version.mjs:221` to the house convention `process.argv[2] ?? "."` (or correct the depth to `"../../.."`), then prove: bare invocation from repo root ⇒ PASS with per-artifact counters · gate real-root explicit-arg PASS 3/3 sha=match · G wrapper G1–G7 rc=0 · `--selftest` rc=0.
+
+### Cleared-candidate census (re-run — fresh ground)
+- **Remediation-surface invariance:** every application-code file is blob-identical between pass 1's target (`4134449`) and this HEAD: definitive `git diff --name-only 4134449..HEAD` census: the ONLY changed files are this story's records (story file · three review reports · four test artifacts) + two colocated test suites (`taxonomy.test.ts` · `taxonomy-artifacts.test.ts`) + `packages/validation/src/taxonomy.ts` — loader/boundary/boot/`_layout.tsx`/`en.ts`/domain errors/index (+both domain test files)/validation index/retirement-helpers/gate mjs are ALL blob-identical to pass 1's target, so pass 1's cleared determinations carry over unchanged. The ONLY application file changed since is `packages/validation/src/taxonomy.ts`.
+- **Shared-helper consolidation re-read (full file, 357 lines):** `closedNameSet` priority missing→extra→duplicate preserves every pre-A1 rejection class byte-for-byte (string-diff of all closednessMsgs against historical blob `2443ec36`: scotch/trio/rum/preselect wordings identical at both endpoints); self-comparison isolates the uniqueness half for CP-1/CP-2 and the consolidated preselect site; `closureFailure` routes ONLY the duplicate kind to its own per-site template. Examined-and-closed corner: rum's two-condition refine (closedNameSet ∧ Agricole-kind conjunct) with a SIMULTANEOUS dup+wrong-kind fixture still REJECTS in every branch — only message routing varies by declared priority; no acceptance path exists outside `ok`.
+- **Constant sync rot:** exported `RUM_ORIGINS` is content-pinned against §B by S6 in every run (test-file line 348), and module-private `RUM_PINNED_NAMES` drives the schema closure proven exact by S15/S6 — divergence between them reds on execution; no silent drift path.
+- **Lockfile:** unchanged since pass 1's target (blob) — the two mandated hunks stand as reviewed.
+- **Biome root `.` quirk** (pass-1 recorded): re-observed identically this session (`biome check .` from repo root = Checked 0 files, rc=1) — stands as a local devcontainer discovery artifact of Biome 2.5.7, not a repo defect; CI's per-package shape is the canonical one and is green (table above).
+
+### Layer bottom line (re-run)
+F-7-1 **CLOSED** · F-7-2 **CLOSED** — both by fresh execution at this HEAD. One new finding: **F-7r-1 LOW** (step 5 — the story's own gate harness default-root contract violation; no CI/loop impact, loud-failure only). Everything else hunted on the remediation surface re-derived clean.
