@@ -31,7 +31,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 GATE_SH="$REPO_ROOT/scripts/gates/check-taxonomy-version.sh"
-GATE_MJS="$REPO_ROOT/scripts/gates/check-taxonomy-version.mjs"
+GATE_MJS="$REPO_ROOT/scripts/gates/lib/check-taxonomy-version.mjs"
 FIX="$REPO_ROOT/scripts/tests/fixtures/check-taxonomy-version"
 
 # ── NAMED RED (no-false-green #1): the D-25-6 harness is authored at step 5 (DEV wave).
