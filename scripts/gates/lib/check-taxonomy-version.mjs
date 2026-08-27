@@ -218,7 +218,7 @@ if (args[0] === "--selftest") {
 	process.exit(runSelftest());
 }
 
-const targetRoot = args[0] ?? join(import.meta.dirname, "../.."); // default: repo root
+const targetRoot = process.argv[2] ?? "."; // default: caller's cwd (= the repo root when invoked bare from the repo root) — house convention across all sibling gate libs (F-7r-1 fix)
 if (!existsSync(targetRoot)) {
 	console.error(`ERROR: check-taxonomy-version: target root missing: ${targetRoot}`);
 	process.exit(2); // operational error contract — never a finding
