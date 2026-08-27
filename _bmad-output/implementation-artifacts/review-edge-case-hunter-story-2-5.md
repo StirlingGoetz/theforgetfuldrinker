@@ -33,3 +33,39 @@ The diff removed/replaced meaningful content in four comment/contract sites only
 ## Layer bottom line
 
 One unhandled path found: F-7-3 (MEDIUM) — the closed-taxonomy schema family enforces per-entry and set-equality closedness but never identifier uniqueness on its repeatable collections, while one option schema (`preselectEntry`) does guard duplicates — an inconsistent closure that is a future-version false-green vector for AD-6/NFR-14 verbatim resolution. Everything else walked is handled by guards in the delta or by pre-existing contracts it did not introduce; deletion check clean.
+
+---
+
+## Re-run — loop step 7 CLEAN re-entry (bounce closure gate for bounces #2+#3; fresh context-isolated session, 2026-08-27)
+
+**Target:** `agent/E2-S5` @ `2fe76f7c…` (= origin tip; tree clean), base `045b9d2`. Independent of the original step-7 run and every remediation session. **Method:** mechanical path walk over the changed surfaces since pass 1 (the shared-helper consolidation in `taxonomy.ts`; S9–S16 test arms + banners) plus executed staged probes with byte-exact restores; recorded recipes re-derived from bytes, not trusted.
+
+### F-7-3 closure re-proof — MY OWN fresh pre-A1 staging (executed): **CLOSED**
+Per dispatch: do not trust the recorded recipes. I staged the TRUE historical pre-A1 bytes — blob `2443ec36…`, verified identical across all three record commits that could carry it (`d465209`/`4134449`/`e97a2b7`) — into this HEAD's test-file surface, ran the 21-test validation lane, then restored byte-exact (restored blob `337d9803…` == HEAD; tree clean).
+
+Result: fail exactly **{S9 · S10 · S11 · S14 · S16}**, every red named by the arm's own acceptance-detection / fork-detection machinery:
+- **S9** `schema ACCEPTED a lexicon whose tags carry a duplicated id 'FIXT-smoke' … NOT enforced at path [tags]` (CP-1 absent)
+- **S10** `… duplicated name 'FIXT Distillery One' … NOT enforced at path [distilleries]` (CP-2 absent)
+- **S11** `5/5 closed option sites failed to meet A1's pinned rejection shape — schema ACCEPTED a verbatim-duplicated option entry` at ALL FIVE sites (scotch·bourbon·rye·american_single_malt·rum) — pre-A1 `exactNames` is pure set-equality, so every planted dup parses green
+- **S14** `5/5 sites failed … the duplicate vertex is not enforced` + printed counter `sites checked = 5 · dup-naming messages pinned byte-exact = 0` (vacuity visible, named)
+- **S16** `3/3 preselect sites failed — dups surface under a FORKED message … expected byte-exact '<site> option names carry a duplicated identifier '…'' , saw 'options must lead with the preselection …'` (both byte strings printed)
+
+GREEN at their boundaries, each explained by bytes I read before running: **S12** GUARD-HOLDS — the staged historical file carries preselectEntry's inline `new Set(names).size !== names.length` check (staged-file L221), and S12 asserts shape only (`code:"custom"` @ pinned path) which that guard satisfies; **S13** — all three closednessMsgs are byte-identical between the two endpoints (string-diff executed) and pre-A1's single boolean refine emits exactly one issue at the site path, so the winner-wording + single-issue contract held even before A1 existed; **S15** — the Agricole style-kind conjunct predates A1 (staged-file L202) with byte-identical rum closednessMsg. No standing arm moved. At HEAD the same lane is 21/21 green ⇒ CP-1…CP-3 live, and the arms discriminate the absence of that machinery — F-7-3's R-002-class vector is closed in both directions at this HEAD.
+
+### Record-recipe discrepancy → NEW FINDING F-7r-2 (LOW · records-hygiene · implicated step 6b-clean-rerun, with a same-convention line at 6a-reentry)
+The downstream probe lines of the remediation chain label their staged states as history: 6a-reentry B1 = "pre-A1 taxonomy staging … S11 partial attribution '1/5 … scotch ACCEPTED'"; 6b-clean-rerun P-B1 = "**historical pre-A1** staging ⇒ fail exactly {S9,S10,S11-partial,S12,S14-scotch-half,S16}". **Neither signature is reproducible from the true historical bytes**, which I now have executed above:
+- Pure history makes S11 red at ALL FIVE sites (5/5 accepted), not "partial 1/5" — a partial signature requires trio/rum to carry dup-detection while scotch does not, i.e., a hand-crafted partial-consolidation state.
+- Pure history leaves **S12 GREEN** (inline guard intact at both endpoints; shape-only assert passes) — the recorded S12-red requires a staged file in which preselect's dup check is additionally neutralized or its issue path moved, i.e., NOT any historical revert (both endpoints reject dups at the pinned path).
+- Same for "S14-scotch-half": pure history reds all five sites; the recorded half-signature again implies a hand-crafted state.
+
+So those probes were genuine neutralization states whose RECIPE labels overstate ("historical"/"pre-A1"). Conclusions are unaffected — every one of those probes still demonstrates arm discrimination (the arms red loudly when machinery is absent), and my pure-history staging above re-proves F-7-3's closure MORE strictly. But a durable record must be reproducible from its own description: a reader taking "historical pre-A1 ⇒ S12 red" would be misinformed about S12 at true history (A1 §A1-3 GUARD-HOLDS says green — my execution agrees). Precedent for this class: F-6a2-1 (LOW records-hygiene; fixed in-pass by append-only annotation, prior lines left as history).
+Fix guidance (records-only): append an append-only supersession/annotation note to `_bmad-output/test-artifacts/test-reviews/test-review-story-2-5.md` + the story loop-record rows naming B1/P-B1's actual staged-state composition (or relabeling them neutralization probes), and cite this re-run's pure-history signature ({S9,S10,S11 5/5, S14 5/5, S16} with S12/S13/S15 green) as the corrected reference. No prior line is edited.
+
+### Fresh-ground walk of the remediation surface (no credit by history)
+- **S9–S16 banners/comments vs executed behavior:** all consistent at HEAD — S13/S14 banner's "walked … over ALL FIVE closed option sites" matches the executed `sites checked = 5` counter; the rum-reachability rationale ("the pure-dup clone keeps every name + the Agricole chip's kind") holds by construction of S14's fixture (first-option duplication never strips the chip); S15/S16 banners match arm text byte-for-byte.
+- **Self-probe machinery re-executed on this surface:** my staged probes P-M4/P-M5/P-M5p each red exactly the OWNING arm by name with zero collateral (P-M4 conjunct-drop ⇒ {S15} "… Agricole chip LACKS the style kind … NOT enforced at path [types, rum, options]" · P-M5 rye dup-routing fork ⇒ {S14} "1/5 … saw 'options must be EXACTLY the founder-ruled style trio (closedness)'" · P-M5p irish preselect fork ⇒ {S16} "1/3 … saw 'options must lead with the preselection 'Ireland'…'") — the boundary-A house bar (no mutation escapes its owning arm) re-proven on the post-remediation surface; all staged files restored byte-exact (blob proofs in the session log).
+- **CP-4 named residual boundary:** stands as adjudicated — per-record `types[]` multiset deliberately unclosed (out of F-7-3's scope; v1 census 0/34 clean; E3/E5 designs own the consuming semantics and must close-or-accept when they land). Recorded, not silent.
+- **Deletion/replacement check over the remediation delta:** the only prior-content lines altered are the S13/S14 banner comment (scope text updated for the 2→5 site walk — matches executed behavior) and record-file appends; no removed guard or contract left an orphaned reference.
+
+### Layer bottom line (re-run)
+F-7-3 **CLOSED** — re-proven by my own fresh pure-pre-A1 staging with byte-exact restore. One new finding: **F-7r-2 LOW** (records-hygiene — the 6b-clean-rerun P-B1 / 6a-reentry B1 lines are labeled "historical pre-A1" but their signatures imply hand-crafted neutralization states; fix = append-only annotation). Fresh-ground walk of the remediation surface found no code defect.
