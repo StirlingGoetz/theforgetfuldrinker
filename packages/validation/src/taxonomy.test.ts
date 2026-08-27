@@ -683,8 +683,10 @@ test("S12-dup-preselect-rejected (A1): irish · japanese · canadian each with t
 // The A1 arms prove the duplicate CLASS is rejected, but no arm plants a fixture violating MULTIPLE classes at once — so
 // the helper's classification PRIORITY (missing → extra → duplicate; first declared kind wins, each with its own message)
 // was untested by fixtures and unreachable from v1 content. S13 pins the mixed-class winners byte-exact over both distinct
-// pinned-set code paths (scotch = hand-written SCOTCH_OPTIONS · bourbon = styleTrioEntry factory); S14 pins the duplicate
-// vertex's OWN dup-naming message (the closureFailure template) — completing all three vertices of the declared priority.
+// pinned-set CODE PATHS (scotch = hand-written SCOTCH_OPTIONS · bourbon = styleTrioEntry factory); S14 pins the duplicate
+// vertex's OWN dup-naming message (the closureFailure template) — completing all three vertices of the declared priority,
+// walked after step-4 RE-ENTRY #3 over ALL FIVE closed option sites (F-6b-3: a site-local dup-routing fork must not escape the
+// byte-pin; at rum the pure-dup clone keeps every name + the Agricole chip's kind, so its dup vertex is reachable).
 // Both exercise the helper through the public OriginOptionsSchema entry only (the helpers are module-private; V1's pinned
 // surface is unchanged), and both carry L5-pattern self-probes proving their judges discriminate under neutralization.
 
@@ -872,6 +874,12 @@ test("S14-dup-naming-vertex (6a re-entry): a PURE duplicate (the only violated c
 	const sites: Array<{ site: string; phrase: string }> = [
 		{ site: "scotch", phrase: "scotch option names" },
 		{ site: "bourbon", phrase: "bourbon option names" },
+		// step-4 RE-ENTRY #3 (F-6b-3): walk extended from the two code paths to ALL FIVE closed sites — rye/american_single_malt are
+		// further styleTrioEntry factory instances; rum's pure-dup clone satisfies its Agricole conjunct, so the dup vertex routes
+		// through closureFailure's template there too. A site-local fork can no longer keep dups under a closedness wording unpinned.
+		{ site: "rye", phrase: "rye option names" },
+		{ site: "american_single_malt", phrase: "american_single_malt option names" },
+		{ site: "rum", phrase: "rum option names" },
 	];
 
 	/** Judge one pure-dup parse WITHOUT throwing: "" = the pinned dup-naming message is byte-exact, else the named defect. */
@@ -955,5 +963,195 @@ test("S14-dup-naming-vertex (6a re-entry): a PURE duplicate (the only violated c
 		failures.length,
 		0,
 		`S14: ${failures.length}/${sites.length} sites failed to meet the pinned dup-naming message contract — ${failures.join(" | ")}`,
+	);
+});
+
+// ── S15/S16 (step-4 RE-ENTRY #3 — closing the 6b re-entry findings F-6b-2 + F-6b-3 · pure test additions, zero application-code edits) ──
+// F-6b-2: rum's Agricole style-kind conjunct had NO rejection arm pinning its discrimination (review probe M4 executed: dropping it left the
+// full lane green while a wrong-kind chip parsed accepted). S15 pins that pre-A1 boundary with one wrong-kind fixture. F-6b-3: per-site
+// dup-wording routing was byte-pinned at scotch+bourbon only; review probe M5 proved a site-local fork (dups surfacing under the site's
+// closedness wording) passes every arm. S14's walk above now covers all five closed sites IN PLACE; the three preselect sites get their
+// template pin here in S16 (their dups route through the same closureFailure template via self-comparison). The 6a record's "simultaneous
+// trip" corroboration sentence is corrected on this basis — see Rulings Ledger + checklist register #12.
+
+test("S15-wrongkind-agricole-rejected (step-4 re-entry #3 · F-6b-2): all eight rum names present AND unique + the 'Agricole' chip WITHOUT kind:'style' ⇒ REJECT code:'custom' @['types','rum','options'], routed under the rum closednessMsg byte-exact — the style-kind conjunct's own discrimination", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S15");
+
+	type S15Issue = { code?: string; path?: PropertyKey[]; message?: unknown };
+	// Planted: the legal base with ONLY the 'Agricole' chip's kind stripped — all eight names stay present and unique, so closedNameSet passes
+	// and any rejection must come from the style-kind conjunct alone (the M4 rot class in fixture form).
+	const wrongKind = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+	wrongKind.types.rum.options = (
+		wrongKind.types.rum.options as Array<{ name?: string; kind?: string }>
+	).map((o) => (o.name === "Agricole" ? { name: o.name } : o));
+	// Planting self-checks (no-false-green #2): the fixture must ACTUALLY differ from its legal base (= shipped v1 bytes for this option set —
+	// S11's pin) and the difference must be exactly the stripped kind, nothing else.
+	assert.ok(
+		JSON.stringify(wrongKind) !== JSON.stringify(LEGAL_ORIGINS),
+		"S15: planting failed — the wrong-kind fixture is BYTE-IDENTICAL to its legal base (the mutation did not land)",
+	);
+	const mutOpts = wrongKind.types.rum.options as Array<{ name?: string; kind?: string }>;
+	assert.equal(
+		mutOpts.length,
+		LEGAL_ORIGINS.types.rum.options.length,
+		"S15: planting failed — the rum options count changed (the mutation must only strip the chip's kind)",
+	);
+	setEq(
+		optionNames(wrongKind.types.rum),
+		RUM_COUNTRIES.concat(["Agricole"]),
+		"S15 rum names after the kind-strip",
+	);
+	assert.ok(
+		mutOpts.some((o) => o.name === "Agricole"),
+		"S15: planting failed — the 'Agricole' chip is GONE from the mutated fixture (the mutation must keep it, minus its kind)",
+	);
+	assert.equal(
+		mutOpts.find((o) => o.name === "Agricole")?.kind,
+		undefined,
+		"S15: planting failed — the 'Agricole' entry still carries a kind field (the conjunct under test would not be isolated)",
+	);
+	assert.equal(
+		mutOpts.filter((o) => o.name !== "Agricole" && o.kind !== undefined).length,
+		0,
+		"S15: planting failed — a NON-Agricole entry carries a kind field (the legal base never does; attribution broken)",
+	);
+	// Control (no-false-green #3 · L5 pattern): the rejection matcher must DISCRIMINATE — it fires on an ACCEPTED result. If this control is ever
+	// neutralized, THIS line reds loudly instead of the arm passing vacuously over a dropped conjunct (the M4 class).
+	assert.throws(
+		() =>
+			assertCustomReject(
+				"S15-control",
+				{ success: true },
+				["types", "rum", "options"],
+				"an ACCEPTED control result",
+			),
+		/ACCEPTED/,
+		"S15 control: assertCustomReject did NOT fire on an accepted parse result — rejection matcher neutralized/corrupted (no-false-green #2); the wrong-kind assertion below would pass vacuously over a live defect",
+	);
+	const r = mod.OriginOptionsSchema.safeParse(wrongKind);
+	assertCustomReject(
+		"S15",
+		r,
+		["types", "rum", "options"],
+		`rum options whose 'Agricole' chip LACKS the style kind (all eight names present and unique) — rumEntry's Agricole style-kind conjunct is not enforced`,
+	);
+	// Byte-pin TAKEN (the guidance's optional half): M4's behavior probe showed the conjunct failure routes under the rum closednessMsg via
+	// closureFailure's non-duplicate branch — pin that routing so a reworded/relocated message reds loudly instead of silently changing diagnostics.
+	const issues = (r as { success: false; error: { issues: S15Issue[] } }).error.issues;
+	assert.equal(
+		issues.length,
+		1,
+		`S15: expected EXACTLY ONE issue for the dropped style-kind conjunct — saw ${issues.length} total: ${JSON.stringify(issues.map((i) => ({ code: i.code, path: i.path, message: String(i.message ?? "").slice(0, 90) })))}`,
+	);
+	assert.equal(
+		String(issues[0]?.message ?? ""),
+		"rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)",
+		"S15: the rejection routes under a DIFFERENT message than rum's closednessMsg — expected byte-exact closureFailure non-duplicate-branch routing; issues seen above",
+	);
+	// Kind-intact sibling (= the legal base itself) parses GREEN in the same arm — any red is attributable to the stripped kind, not malformation.
+	assert.equal(
+		mod.OriginOptionsSchema.safeParse(LEGAL_ORIGINS).success,
+		true,
+		"S15: the kind-intact legal base FAILED to parse — fixture malformation or over-rejection (a red above would be unattributable)",
+	);
+	console.log(
+		"[S15] rum Agricole style-kind conjunct pinned: wrong-kind chip REJECTED @['types','rum','options'] under the closednessMsg byte-exact · S6-scope mutation census 3/3 → 4/4 (this arm carries the fourth; S6 keeps its own three fixtures)",
+	);
+});
+
+test("S16-preselect-dup-wording (step-4 re-entry #3 · F-6b-3): irish · japanese · canadian dups surface closureFailure's OWN dup-naming template byte-exact at their own sites — never under the preselection wording; a site-local fork can no longer escape every arm", async () => {
+	const mod = await namedEntry();
+	requireExport(mod, "OriginOptionsSchema", "S16");
+
+	type S16Issue = { code?: string; path?: PropertyKey[]; message?: unknown };
+	type S16Outcome = { success: true } | { success: false; error: { issues: S16Issue[] } };
+	const sites = Object.entries(PRESELECT_MAP) as Array<[string, string]>; // irish→Ireland · japanese→Japan · canadian→Canada
+
+	/** Judge one pure-dup parse WITHOUT throwing: "" = this site's pinned dup-naming message is byte-exact, else the named defect. */
+	const judge = (type: string, plantedName: string, r: unknown): string => {
+		const expected = `${type} option names carry a duplicated identifier '${plantedName}' — identifiers must be unique within the collection`;
+		const res = r as S16Outcome;
+		if (res.success)
+			return `S16 ${type}: schema ACCEPTED a verbatim-duplicated preselection entry at types.${type}.options — the dup-wording vertex is not enforced here`;
+		const issues = res.error.issues;
+		const atSite = issues.filter(
+			(i) =>
+				i.code === "custom" &&
+				JSON.stringify(i.path ?? []) === JSON.stringify(["types", type, "options"]),
+		);
+		if (atSite.length !== 1 || issues.length !== 1)
+			return `S16 ${type}: expected EXACTLY ONE custom issue at ["types","${type}","options"] — saw ${issues.length} total: ${JSON.stringify(issues.map((i) => ({ code: i.code, path: i.path, message: String(i.message ?? "").slice(0, 90) })))}`;
+		const msg = String(atSite[0]?.message ?? "");
+		if (msg !== expected)
+			return `S16 ${type}: dup-wording diverges from the closureFailure template — dups surface under a FORKED message at this site (the F-6b-3 rot class); expected byte-exact '${expected}', saw '${msg.slice(0, 120)}'`;
+		return "";
+	};
+
+	const failures: string[] = [];
+	let walked = 0;
+	let pinnedWording = 0;
+	for (const [type] of sites) {
+		walked += 1;
+		const base = JSON.parse(JSON.stringify(LEGAL_ORIGINS));
+		const opts = base.types[type].options as Array<Record<string, unknown>>;
+		const dup = JSON.parse(JSON.stringify(base));
+		dup.types[type].options = [...opts, { ...opts[0] }]; // the preselection entry (first) planted a second time — verbatim
+		assert.equal(
+			(dup.types[type].options as unknown[]).length,
+			opts.length + 1,
+			`S16 ${type}: planting failed — the dup clone must be exactly one option longer than the legal base (vacuity guard)`,
+		);
+		const names = (dup.types[type].options as Array<{ name?: string }>).map((o) => o.name ?? "");
+		assert.equal(
+			names.length > new Set(names).size,
+			true,
+			`S16 ${type}: planting failed — no duplication present in the constructed fixture (vacuity guard)`,
+		);
+		const plantedName = String(opts[0]?.name ?? "");
+
+		// Control (no-false-green #3 · L5 pattern): the judge must discriminate BOTH ways for this site's expected message — it flags an ACCEPTED
+		// parse and a wrong/forked message, and passes only its own byte-exact template. Any one-sided rot in the judge reds here instead of the
+		// arm passing vacuously (S14's house pattern, applied per preselect site).
+		assert.notEqual(
+			judge(type, plantedName, { success: true }),
+			"",
+			`S16 ${type} control: judge did NOT flag an ACCEPTED parse result — acceptance-detection neutralized; the arm would pass vacuously over a live defect`,
+		);
+		assert.equal(
+			judge(type, plantedName, {
+				success: false,
+				error: {
+					issues: [
+						{
+							code: "custom",
+							path: ["types", type, "options"],
+							message: `${type} option names carry a duplicated identifier '${plantedName}' — identifiers must be unique within the collection`,
+						},
+					],
+				},
+			}),
+			"",
+			`S16 ${type} control: judge rejected its own byte-exact expected message — template check broken (the arm would red on a CORRECT implementation)`,
+		);
+
+		const rBase = mod.OriginOptionsSchema.safeParse(base) as S16Outcome;
+		assert.equal(
+			rBase.success,
+			true,
+			`S16 ${type} base control: the de-duplicated legal base FAILED to parse — fixture malformation or over-rejection (a red below would be unattributable)`,
+		);
+
+		const problem = judge(type, plantedName, mod.OriginOptionsSchema.safeParse(dup));
+		if (problem === "") pinnedWording += 1;
+		else failures.push(problem);
+	}
+	console.log(
+		`[S16] preselect types walked = ${walked} · dup-wording messages pinned byte-exact = ${pinnedWording} (closureFailure template at irish/japanese/canadian — the last un-walked sites of F-6b-3)`,
+	);
+	assert.equal(
+		failures.length,
+		0,
+		`S16: ${failures.length}/${sites.length} preselect sites failed to meet the pinned dup-wording contract — ${failures.join(" | ")}`,
 	);
 });
