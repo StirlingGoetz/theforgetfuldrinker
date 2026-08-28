@@ -73,6 +73,24 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # corners remain VERIFIED/PROVEN-with-named-overlay until the capture lands, never waived;
 # F-V2 the GitHub 2-HIGH dependabot notice on the default branch = founder-visibility,
 # founder-owned, out of story scope).
+# GATE NOTE: Story 2.5 (Epic 2) merged to main 2026-08-28 — PR #265 rebase-merge under the
+# orchestrator ACCEPT ruling, EXPLICITLY CONDITIONED (merge SHA 730eea40d3e3 = rebased tip, tree
+# byte-identical to ruled head 37d5193; CI state at merge: six checks failure with recorded
+# platform attribution — dispatched-then-sub-5-s deaths + S3 BlobNotFound log terminals on the
+# unchanged-bytes signature since Aug 25; CodeQL/Dependency Review GHAS-gated skipped, Free tier)
+# — NOT story drift: in-container FULL battery GREEN on the exact merge bytes (item-5 post-merge
+# validation re-executed on merged main this pass, vacuity-visible counters). Conditions of record:
+# C-1 RATIFIED shape A by Stirling at this 2026-08-28 merge ruling — NFR-9 error vocabulary is now
+# EIGHT codes (ERR_TAXONOMY_LOAD_FAILED shipped); the bounded flip-revert scope remains of-record,
+# no longer owed · C-2 OPEN FOUNDER-VISIBLE OBLIGATION rides Story 2.6 kickoff verbatim (transitive
+# native-witness green-capture unobtainable in this close window — measured 36.05/46.76 s streamed
+# push over the bridge vs the runner's hard-coded `timeout 30`, no env knob; build GREEN in-container
+# with APK sha recorded; never waived, never claimed green; bounded remediation path recorded in
+# verification-story-2-5.md) · C-3 E5 forward pin + C-4 CP-4 close-or-accept on first future taxonomy
+# bump (spec §Forward-consumer contract now on main) · C-5 owner = founder via the E1-S5 gate lineage
+# (main's next run re-lands the same named reds if the outage persists; self-heals on platform
+# recovery — this pass's own registered live-lane fire at merged tip reproduced the signature:
+# BOTH-CHANNELS-EXHAUSTED ×3 over 361/370/379 s + gh pr create failure).
 
 development_status:
   epic-1: done
@@ -87,7 +105,7 @@ development_status:
   2-2-quiet-error-externalized-copy-infrastructure: done
   2-3-encrypted-local-store-ota-safe-schema: done
   2-4-app-shell-navigation-launch-routing-cold-open: done
-  2-5-bundled-data-artifacts: backlog
+  2-5-bundled-data-artifacts: done
   2-6-performance-budgets-e2e-harness: backlog
   epic-2-retrospective: optional
   epic-3: backlog
