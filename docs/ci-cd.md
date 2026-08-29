@@ -148,6 +148,8 @@ Static, name-shaped detectors cannot see indirect network usage by design:
 ## Maestro tripwire
 
 Status: RETIRED — Story 2.6 retired the tripwire (D-26-2): the flow is real since 2.4 and proven green by this story's harness; the PR-gated honesty control's purpose is served per DR ruling 3, so the static gate + its wrapper test are deleted and the ci.yml step removed. Post-retirement controls of record: mobile-e2e.yml live flow at dispatch+weekly cadence (never PR-gated), host-emulator-primary evidence, and the single-source string extractor in test-ci-structure.sh (different mechanism — stays wired; do not "clean it up").
+Carried record (Story 2.3 AC1; the pin's location moves with the contract per the 2.4 extractor precedent): the flow runs against an EAS development build — never Expo Go since Story 2.3 wired SQLCipher, which Expo Go cannot run.
+
 
 ### Mandatory post-merge verification items (AA-2 — close conditions of Story 1.4)
 
