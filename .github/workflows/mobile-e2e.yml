@@ -4,8 +4,7 @@
 # live app shell on an Android emulator. PR-gating is deliberately NOT used
 # (emulator + native build cost is disproportionate — recorded decision,
 # docs/ci-cd.md §mobile-e2e); it fires weekly and on demand. The cheap, PR-gated
-# honesty control against flow stagnation is the tripwire job in ci.yml
-# (scripts/gates/check-maestro-tripwire.sh).
+# honesty control against flow stagnation retired in Story 2.6 (docs/ci-cd.md §Maestro tripwire).
 # First-dispatch verification is a recorded follow-up in the story file (the
 # workflow only becomes dispatchable on the default branch after the story PR
 # merges).

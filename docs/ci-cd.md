@@ -8,7 +8,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 
 | File | Trigger | Purpose |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), render tests (`pnpm --filter mobile test:render` — jest-expo + RNTL chrome suites, Story 2.1/2.2), 1.1–1.3 + 2.1 + 2.2 hygiene gates (incl. `check-token-only-styling.sh`, `check-externalized-strings.sh`), network-import ban, Maestro tripwire, no-secret sweep (CI mode), Story 2.5 D-25-6 taxonomy version-integrity gate (`check-taxonomy-version.sh` — sha256 of committed artifact bytes vs `taxonomy-baseline.json`; drift under an unchanged declared version is RED naming artifact + version; a declared version with no baseline row fails loudly naming the vacuity; `--selftest` planted-drift anti-rot), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
+| `.github/workflows/ci.yml` | PR, push to `main`, dispatch | Quality gate: frozen-lockfile install (named drift diagnostic — AC2), lint/typecheck/test/build (turbo), render tests (`pnpm --filter mobile test:render` — jest-expo + RNTL chrome suites, Story 2.1/2.2), 1.1–1.3 + 2.1 + 2.2 hygiene gates (incl. `check-token-only-styling.sh`, `check-externalized-strings.sh`), network-import ban, no-secret sweep (CI mode), Story 2.5 D-25-6 taxonomy version-integrity gate (`check-taxonomy-version.sh` — sha256 of committed artifact bytes vs `taxonomy-baseline.json`; drift under an unchanged declared version is RED naming artifact + version; a declared version with no baseline row fails loudly naming the vacuity; `--selftest` planted-drift anti-rot), `pnpm audit` + OSV-Scanner, Semgrep CE SAST. **Two-layer network ban:** the AC3 "Biome network-import ban gate" is the pair Biome `noRestrictedImports` (import specifiers — in the lint job) + the AST gate `check-network-ban.sh` (global `fetch(`/`XMLHttpRequest`/`WebSocket` usages — in the gates job); both always wired together (AA-1) |
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
 | `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro shell smoke flow `.maestro/shell-smoke.yaml` (REAL since Story 2.4 — the 1.4 placeholder flow is deleted, see tripwire below) on Android emulator: cold open → bottom bar → ＋ → log flow → back → catalog⇄palate → ⚙ → settings → back; additive Story-2.3 step runs `scripts/e2e/run-store-native-arms.sh` (L3 store-native arms: SQLCipher-at-rest bytes, boot→kill→boot persistence, OTA-migration survival) and additive Story-2.4 step runs `scripts/e2e/run-shell-cold-start-arms.sh` (L3 shell cold-start arms: C1 shell-smoke flow + FR-1 cold-open, C2 airplane-mode 4-route walk, C3 scheme deep-link P2), both at the same dispatch + weekly cadence, never PR-gated — precondition-gated per the E2E-economics DR (host-emulator-primary; continue-on-error until the CI runtime materializes in loop step 6a, never silently skipped) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
@@ -145,39 +145,9 @@ Full record: `_bmad-output/infra-artifacts/founder-checklist-story-1-5-ui-verifi
 Static, name-shaped detectors cannot see indirect network usage by design:
 `const f = fetch; f(...)`, `globalThis.fetch(...)`, `Reflect.construct(WebSocket, ...)`, bare `XMLHttpRequest()` without `new`, and import specifiers composed via template interpolation are NOT caught (same class as the import-boundaries tokenizer limitation in docs/monorepo.md). Computationally-composed strings are unprovable statically — that class is owned by the constitution's dependency policy plus the manual-loop PR review, not by these gates. JSX display text containing a literal banned token would false-flag; the constitution's externalized-strings rule keeps real copy out of inline JSX, and a genuine hit is resolved by extraction. These limitations are recorded in `scripts/gates/lib/check-network-ban.mjs` header and owned as constitution-level decisions if ever changed.
 
-## Maestro tripwire (contract)
+## Maestro tripwire
 
-- The flow is REAL from day one and real against the LIVE shell since Story
-  2.4: `.maestro/shell-smoke.yaml` (TD-5 pinned name) cold-opens the app
-  (package `com.forgetfuldrinker`, EAS development build — never Expo Go since
-  Story 2.3 wired SQLCipher, which Expo Go cannot run) and walks the shell:
-  bottom bar labels → ＋ → log flow → back → catalog⇄palate → ⚙ → settings →
-  back. Story 2.4 DELETED `.maestro/placeholder-smoke.yaml` (deletion, not an
-  in-place swap — the gate excludes the placeholder name from its real-flow
-  count, so a swap would trip the tripwire it replaces). Single-source
-  contract: every asserted string in the flow resolves to a key of
-  `apps/mobile/src/strings/en.ts` (NFR-6); the CI single-source extractor
-  (scripts/tests/test-ci-structure.sh, reworked per-string in Story 2.4) runs
-  against the real flow — legal-pair planted fixture
-  (`scripts/tests/fixtures/maestro-flow-drift/` + `-legal/` + `-trunc/`)
-  proves the check passes matching pairs, bites naming full on drift, and
-  cannot false-red on long modules.
-- **Tripwire**: `scripts/gates/check-maestro-tripwire.sh` (PR-gated in ci.yml).
-  Era rule: while `apps/mobile/app/` carries only the placeholder-era layout
-  (no real routes), the placeholder flow is the expected flow; once the shell
-  has real routes, `.maestro/` must carry at least one real (non-placeholder)
-  flow — a placeholder that no-ops green forever is forbidden (epics.md Story
-  1.4). **Refined era rule (Story 2.4 ATDD)**: a route DIRECTORY under
-  `apps/mobile/app/` counts as a real route only if it holds ≥1 NON-TEST
-  file, and the top-level file scan skips `*.test.*` — the co-located
-  render-test scaffolds (`*.render.test.tsx`) are not routes; production
-  route files can never be named `*.test.*` under the repo's lane-discovery
-  conventions, so the catch cannot be evaded.
-- Story 2.6 retires the tripwire as the E2E harness lands. It is the named
-  tripwire consumer from 1.4 through 2.6.
-- `mobile-e2e.yml` runs dispatch + weekly (not PR-gated): emulator + native
-  build cost is disproportionate — recorded decision (test design §Not in
-  Scope). The PR-gated honesty control is this static tripwire until 2.6.
+Status: RETIRED — Story 2.6 retired the tripwire (D-26-2): the flow is real since 2.4 and proven green by this story's harness; the PR-gated honesty control's purpose is served per DR ruling 3, so the static gate + its wrapper test are deleted and the ci.yml step removed. Post-retirement controls of record: mobile-e2e.yml live flow at dispatch+weekly cadence (never PR-gated), host-emulator-primary evidence, and the single-source string extractor in test-ci-structure.sh (different mechanism — stays wired; do not "clean it up").
 
 ### Mandatory post-merge verification items (AA-2 — close conditions of Story 1.4)
 
