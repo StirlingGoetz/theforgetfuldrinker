@@ -37,8 +37,14 @@ const CATEGORIES = ["beverage", "flavor", "origin", "method", "vessel"]; // fict
  * comparability); `count` defaults to 512 (the ≥500 floor). Every entry conforms to
  * CatalogFixtureEntry; output order is stable by construction (index-sequential emission).
  */
-export function generateCatalogFixture(seed: number, count: number = DEFAULT_COUNT): CatalogFixtureEntry[] {
-	if (!Number.isInteger(count) || count < 1) throw new Error(`generateCatalogFixture: count must be a positive integer (got ${String(count)})`);
+export function generateCatalogFixture(
+	seed: number,
+	count: number = DEFAULT_COUNT,
+): CatalogFixtureEntry[] {
+	if (!Number.isInteger(count) || count < 1)
+		throw new Error(
+			`generateCatalogFixture: count must be a positive integer (got ${String(count)})`,
+		);
 	const rand = mulberry32(Math.floor(seed));
 	const entries: CatalogFixtureEntry[] = [];
 	// A fixed epoch anchor for the seeded createdAtMs spread — deterministic, never Date.now().
@@ -56,15 +62,31 @@ export function generateCatalogFixture(seed: number, count: number = DEFAULT_COU
 }
 
 /** Non-vacuous count/shape census (G2 contract): prints the generated count and per-entry conformance. */
-export function censusCatalogFixture(entries: readonly CatalogFixtureEntry[]): { count: number; conforming: number } {
+export function censusCatalogFixture(entries: readonly CatalogFixtureEntry[]): {
+	count: number;
+	conforming: number;
+} {
 	const count = entries.length;
 	let conforming = 0;
 	for (const e of entries) {
-		if (typeof e.id === "string" && e.id.length > 0 && typeof e.label === "string" && e.label.length > 0 && typeof e.createdAtMs === "number" && Number.isFinite(e.createdAtMs) && e.createdAtMs >= 0) {
+		if (
+			typeof e.id === "string" &&
+			e.id.length > 0 &&
+			typeof e.label === "string" &&
+			e.label.length > 0 &&
+			typeof e.createdAtMs === "number" &&
+			Number.isFinite(e.createdAtMs) &&
+			e.createdAtMs >= 0
+		) {
 			conforming += 1;
 		}
 	}
-	console.log(`[censusCatalogFixture] entries generated = ${count} · conformed to pinned Entry contract (id/label/createdAtMs) = ${conforming}/${count}`);
-	if (count === 0) console.log("[censusCatalogFixture] WARNING: the corpus is EMPTY — a zero-entry census is named, never a silent pass");
+	console.log(
+		`[censusCatalogFixture] entries generated = ${count} · conformed to pinned Entry contract (id/label/createdAtMs) = ${conforming}/${count}`,
+	);
+	if (count === 0)
+		console.log(
+			"[censusCatalogFixture] WARNING: the corpus is EMPTY — a zero-entry census is named, never a silent pass",
+		);
 	return { count, conforming };
 }

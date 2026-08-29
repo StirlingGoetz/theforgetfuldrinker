@@ -60,5 +60,9 @@ export function judgeFps(frameDurationsMs: readonly number[], opts?: JudgeOption
  * pin and the fps judge: STRICT less-than — exactly 100 ms is RED (NFR-11 "< 100 ms"; E5 inherits this verbatim).
  */
 export function judgeDerivationBudget(wallTimeMs: number): PerfVerdict {
-	return { pass: Number.isFinite(wallTimeMs) && wallTimeMs < DERIVATION_BUDGET_MS, measuredMs: wallTimeMs, budgetMs: DERIVATION_BUDGET_MS };
+	return {
+		pass: Number.isFinite(wallTimeMs) && wallTimeMs < DERIVATION_BUDGET_MS,
+		measuredMs: wallTimeMs,
+		budgetMs: DERIVATION_BUDGET_MS,
+	};
 }
