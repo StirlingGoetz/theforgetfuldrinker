@@ -1,0 +1,7 @@
+{
+  "cold_start_to_interactive": {
+    "measured-ms": 900,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-PARSE"
+  }
+}
