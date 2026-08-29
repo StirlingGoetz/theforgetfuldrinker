@@ -48,7 +48,11 @@ test("G1-generator-determinism: two invocations of the seeded generator ⇒ byte
 	const shaA = createHash("sha256").update(a).digest("hex").slice(0, 12);
 	const shaB = createHash("sha256").update(b).digest("hex").slice(0, 12);
 	console.log(`[G1] runs = 2 · sha256 pair ${shaA} / ${shaB}`);
-	assert.equal(a, b, "G1 NAMED RED: two seeded invocations are NOT byte-identical — the generator is salted (timestamp/uuid) or order-unstable; determinism is the contract E4/E5 volume proofs stand on");
+	assert.equal(
+		a,
+		b,
+		"G1 NAMED RED: two seeded invocations are NOT byte-identical — the generator is salted (timestamp/uuid) or order-unstable; determinism is the contract E4/E5 volume proofs stand on",
+	);
 });
 
 test("G2-generator-census-conformance: ≥500 entries printed non-vacuously + every entry conforms to the pinned Entry contract (per-entry counters)", async () => {
@@ -56,7 +60,10 @@ test("G2-generator-census-conformance: ≥500 entries printed non-vacuously + ev
 	const gen = requireExport(mod, "generateCatalogFixture");
 	const entries = JSON.parse(JSON.stringify(gen(SEED))) as Array<Record<string, unknown>>;
 	console.log(`[G2] entries generated = ${entries.length}`);
-	assert.ok(entries.length >= 500, `G2 NAMED RED: only ${entries.length} entries generated — the ≥500 floor (E4's volume-proof precondition) is unmet`);
+	assert.ok(
+		entries.length >= 500,
+		`G2 NAMED RED: only ${entries.length} entries generated — the ≥500 floor (E4's volume-proof precondition) is unmet`,
+	);
 	let conformed = 0;
 	const badFields: string[] = [];
 	for (const [i, e] of entries.entries()) {
@@ -72,8 +79,14 @@ test("G2-generator-census-conformance: ≥500 entries printed non-vacuously + ev
 		if (failed.length === 0) conformed += 1;
 		else badFields.push(`entry[${i}] ${failed.join(" | ")}`);
 	}
-	console.log(`[G2] entries conformed = ${conformed}/${entries.length}${badFields.length ? ` · first non-conforming: ${badFields.slice(0, 3).join("; ")}` : ""}`);
-	assert.equal(conformed, entries.length, "G2 NAMED RED: per-entry contract conformance failed — every generated entry must satisfy the pinned Entry shape (fields above)");
+	console.log(
+		`[G2] entries conformed = ${conformed}/${entries.length}${badFields.length ? ` · first non-conforming: ${badFields.slice(0, 3).join("; ")}` : ""}`,
+	);
+	assert.equal(
+		conformed,
+		entries.length,
+		"G2 NAMED RED: per-entry contract conformance failed — every generated entry must satisfy the pinned Entry shape (fields above)",
+	);
 });
 
 test("G2-purity-by-construction: no RN/jest/expo specifier anywhere in the generator's TRANSITIVE closure (§E plain-Node invariant; D-26-4)", async () => {
@@ -94,12 +107,16 @@ test("G2-purity-by-construction: no RN/jest/expo specifier anywhere in the gener
 		);
 	}
 	const homeBytes = readFileSync(homeUrl, "utf8");
-	assert.ok(homeBytes.length > 0, "G2-purity haystack: generator home file present but EMPTY — scan refused (no-false-green #2)");
+	assert.ok(
+		homeBytes.length > 0,
+		"G2-purity haystack: generator home file present but EMPTY — scan refused (no-false-green #2)",
+	);
 
 	// BFS over relative specifiers (./ ../ — static from/import + dynamic import()) resolved INSIDE this
 	// package's src/; workspace/builtin deps are legal by D-26-4 and never followed. §I canon: every
 	// scanned file is a proven-present non-empty-or-counted haystack, counters printed before the verdict.
-	const SPECIFIER_RE = /(?:from\s+["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']|require\s*\(\s*["']([^"']+)["'])/g;
+	const SPECIFIER_RE =
+		/(?:from\s+["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']|require\s*\(\s*["']([^"']+)["'])/g;
 	const BANNED_PREFIXES = ["expo", "@expo/", "react-native", "jest-expo", "@testing-library/"];
 	const srcRoot = new URL(".", import.meta.url); // packages/test-utils/src/
 	const queue: string[] = [new URL(GENERATOR_HOME, import.meta.url).href];
@@ -127,6 +144,12 @@ test("G2-purity-by-construction: no RN/jest/expo specifier anywhere in the gener
 			if (spec.startsWith("./") || spec.startsWith("../")) queue.push(new URL(spec, u).href);
 		}
 	}
-	console.log(`[G2-purity] closure files scanned = ${visited.size} · bytes scanned = ${bytesScanned} · banned specifiers found = ${violations.length}`);
-	assert.equal(violations.length, 0, `G2-purity NAMED RED: RN/jest/expo import(s) in the generator's transitive closure — D-26-4 invariant broken (E4/E5 consume this under node --test): ${violations.slice(0, 3).join("; ")}`);
+	console.log(
+		`[G2-purity] closure files scanned = ${visited.size} · bytes scanned = ${bytesScanned} · banned specifiers found = ${violations.length}`,
+	);
+	assert.equal(
+		violations.length,
+		0,
+		`G2-purity NAMED RED: RN/jest/expo import(s) in the generator's transitive closure — D-26-4 invariant broken (E4/E5 consume this under node --test): ${violations.slice(0, 3).join("; ")}`,
+	);
 });

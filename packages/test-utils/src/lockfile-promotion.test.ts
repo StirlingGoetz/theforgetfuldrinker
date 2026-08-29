@@ -30,7 +30,10 @@ const MANIFEST = new URL("../package.json", import.meta.url);
 
 test("X1-lockfile-promotion-parity: declared test-utils deps EXACTLY equal the frozen-lockfile-resolved promotion set (any other movement NAMED)", async () => {
 	const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as Record<string, unknown>;
-	const deps = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) } as Record<string, string>;
+	const deps = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) } as Record<
+		string,
+		string
+	>;
 
 	const missing: string[] = [];
 	const drifted: string[] = [];
@@ -38,7 +41,9 @@ test("X1-lockfile-promotion-parity: declared test-utils deps EXACTLY equal the f
 		if (!(pkg in deps)) missing.push(pkg);
 		else if (deps[pkg] !== pinned) drifted.push(`${pkg}@${deps[pkg]} (pinned ${pinned})`);
 	}
-	console.log(`[X1] promotion set checked = ${Object.keys(PROMOTION_SET).length} · declared in test-utils manifest: [${Object.keys(deps).join(", ") || "∅"}]`);
+	console.log(
+		`[X1] promotion set checked = ${Object.keys(PROMOTION_SET).length} · declared in test-utils manifest: [${Object.keys(deps).join(", ") || "∅"}]`,
+	);
 
 	if (missing.length > 0) {
 		assert.fail(
@@ -53,6 +58,10 @@ test("X1-lockfile-promotion-parity: declared test-utils deps EXACTLY equal the f
 
 	// Frozen-install proof: with the promotion set declared, --frozen-lockfile must stay green
 	// (importer entries only; any lockfile snapshot movement = drift named by pnpm itself).
-	const out = execFileSync("pnpm", ["install", "--frozen-lockfile"], { cwd: new URL("..", import.meta.url), encoding: "utf8", stdio: "pipe" });
+	const out = execFileSync("pnpm", ["install", "--frozen-lockfile"], {
+		cwd: new URL("..", import.meta.url),
+		encoding: "utf8",
+		stdio: "pipe",
+	});
 	console.log(`[X1] frozen install rc=0 · ${out.trim().split("\n").pop()?.slice(0, 120) ?? ""}`);
 });
