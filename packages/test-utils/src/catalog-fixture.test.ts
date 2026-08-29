@@ -153,3 +153,60 @@ test("G2-purity-by-construction: no RN/jest/expo specifier anywhere in the gener
 		`G2-purity NAMED RED: RN/jest/expo import(s) in the generator's transitive closure — D-26-4 invariant broken (E4/E5 consume this under node --test): ${violations.slice(0, 3).join("; ")}`,
 	);
 });
+
+// ── Step 6a additions (D-26a-17) — L5-pattern self-discrimination controls. G1's byte-identity judgment
+// is satisfiable by a generator that IGNORES its seed (two runs of a constant output are still identical)
+// and by one that ignores the `count` parameter (always 512). Those no-op changes would pass every step-4
+// arm while silently voiding E4/E5's volume proofs — G4/G5 pin each parameter's EFFECT, not just its determinism.
+
+test("G4-seed-sensitivity: distinct seeds ⇒ DISTINCT payloads in BOTH channels (a seed-ignoring generator passes G1 yet is a no-op for data diversity; self-discrimination control). Channel 1 = raw bytes. Channel 2 = the non-id payload with ids stripped — necessary because entry IDs legitimately embed the raw seed, which alone would mask a PRNG that ignores its seed while still printing different id strings (proven staged at step 6a: mulberry32-seed-noop left byte-compare green).", async () => {
+	const mod = await loadFamily();
+	const gen = requireExport(mod, "generateCatalogFixture");
+	const seedA = SEED;
+	const seedB = 9_876_543; // deliberately different pinned seed (any fixed number is legal)
+	const rawA = JSON.stringify(gen(seedA));
+	const rawB = JSON.stringify(gen(seedB));
+	// Channel 2: strip the id field (which encodes the seed by design) and compare what remains —
+	// categories/labels/timestamps are the DATA; identical data under distinct seeds is vacuous diversity.
+	const stripIds = (corpus: Array<Record<string, unknown>>): string =>
+		JSON.stringify(corpus.map((e) => { const c = { ...e }; delete c.id; return c; }));
+	const dataA = stripIds(gen(seedA) as Array<Record<string, unknown>>);
+	const dataB = stripIds(gen(seedB) as Array<Record<string, unknown>>);
+	const shaA = createHash("sha256").update(rawA).digest("hex").slice(0, 12);
+	const shaB = createHash("sha256").update(rawB).digest("hex").slice(0, 12);
+	console.log(`[G4] seeds ${seedA} / ${seedB} · runs = 2 · raw-sha pair ${shaA} / ${shaB}`);
+	assert.ok(rawA.length > 0 && rawB.length > 0, "G4: a generated corpus is EMPTY — the sensitivity probe cannot run (no-false-green #2, named)");
+	assert.notEqual(
+		rawA,
+		rawB,
+		"G4 NAMED RED (channel 1): two DIFFERENT seeds produced byte-identical output — the seed parameter has no effect at all; G1's determinism judgment is being satisfied by a no-op change",
+	);
+	assert.notEqual(
+		dataA,
+		dataB,
+		"G4 NAMED RED (channel 2): with ids stripped, two DIFFERENT seeds produce IDENTICAL data payloads — the PRNG ignores its seed and only the cosmetic id field differs; G1's byte-identity is being satisfied by a no-op change while E4/E5 fixture diversity is vacuous",
+	);
+});
+
+test("G5-count-honored: requested volumes are honored EXACTLY (a count-ignoring generator passes G1/G2 at the default yet voids any E4/E5 volume request; self-discrimination control)", async () => {
+	const mod = await loadFamily();
+	const gen = requireExport(mod, "generateCatalogFixture");
+	const reqA = 800; // above the ≥500 floor (E4-class volume)
+	const reqB = 3000; // far-volume request
+	const a = JSON.parse(JSON.stringify(gen(SEED, reqA))) as Array<Record<string, unknown>>;
+	const b = JSON.parse(JSON.stringify(gen(SEED, reqB))) as Array<Record<string, unknown>>;
+	console.log(`[G5] requested ${reqA} / ${reqB} · got ${a.length} / ${b.length}`);
+	assert.ok(a.length > 0 && b.length > 0, "G5: a generated corpus is EMPTY — the volume probe cannot run (no-false-green #2, named)");
+	assert.equal(
+		a.length,
+		reqA,
+		`G5 NAMED RED: requested ${reqA} entries, got ${a.length} — the count parameter has no effect; a consumer requesting a specific volume would silently get a different one (E4/E5 volume proofs vacuous)`,
+	);
+	assert.equal(
+		b.length,
+		reqB,
+		`G5 NAMED RED: requested ${reqB} entries, got ${b.length} — count parameter ignored at far volumes`,
+	);
+	const census = requireExport(mod, "censusCatalogFixture") as (entries: Array<Record<string, unknown>>) => { count: number; conforming: number };
+	census(a); // non-vacuous census counter over the 800-entry corpus (per-entry conformance printed)
+});
