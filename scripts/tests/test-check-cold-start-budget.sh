@@ -112,11 +112,12 @@ else
 	# the counter line proving the well-formed remainder was still checked. Staged-neutralization evidence:
 	# the automation-expansion probe ledger (emptiness-disable ⇒ these arms bite; per-branch rots re-proven).
 
-	for T in corpus-missing corpus-empty-both unparseable-json row-malformed multi-mixed multi-mixed-reordered; do
+	for T in corpus-missing corpus-empty-both unparseable-json row-malformed multi-mixed multi-mixed-reordered baseline-only; do
 		[ -d "$FIX/$T" ] || FAILURES+=("B-fixture-presence: fixture tree $T missing — its arm cannot run (named precondition, §I canon a)")
 	done
 	for f in corpus-missing/docs/performance-baseline.json corpus-missing/docs/cold-start-measurements.json \
-		corpus-empty-both/docs/performance-baseline.json unparseable-json/docs/performance-baseline.json \
+		corpus-empty-both/docs/performance-baseline.json baseline-only/docs/performance-baseline.json \
+		unparseable-json/docs/performance-baseline.json \
 		unparseable-json/docs/cold-start-measurements.json row-malformed/docs/performance-baseline.json \
 		row-malformed/docs/cold-start-measurements.json multi-mixed/docs/performance-baseline.json \
 		multi-mixed/docs/cold-start-measurements.json; do
@@ -176,6 +177,17 @@ else
 	v2="$(printf '%s' "$out" | grep -F -- 'VIOLATION:' | sort)"
 	[ "$v1" = "$v2" ] && [ -n "$v1" ] \
 		|| FAILURES+=("B10: the VIOLATION set is empty or differs between key orders — order-dependent comparison or early exit (rot for multi-target corpora)")
+
+	# B11-baseline-only (step 5 RE-ENTRY #2 · D-26a-20 · fix of F-7-1): baseline rows exist but the committed
+	# records file is ABSENT ⇒ the MIRROR vacuity names loudly — a recorded value with zero machine-produced
+	# record behind it is never green (no-false-green #2; re-record procedure commits BOTH in one change).
+	run_gate "$FIX/baseline-only"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B11-baseline-only: expected FAIL over baseline rows with ZERO committed records, gate PASSED — the mirror vacuity branch is dead (vacuous green; F-7-1)")
+	else
+		printf '%s' "$out" | grep -qiE -- 'evidence absent|re-record procedure commits BOTH' \
+			|| FAILURES+=("B11-baseline-only: failure does not NAME the baseline-without-records vacuity state")
+	fi
 
 fi
 

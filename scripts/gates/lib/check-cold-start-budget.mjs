@@ -190,7 +190,27 @@ function main(argv) {
 		);
 		process.exit(1);
 	}
-	const records = recordsRes.ok ? recordsRes.value : {}; // missing/empty/unparseable records ⇒ zero committed records (named below when the corpus is empty)
+	// Mirror vacuity (F-7-1 fix): a records file that is absent/empty/unparseable while baseline rows exist
+	// surfaces its readJson state NAMED — the error string rides the verdict, never dropped into {}. A
+	// recorded value with zero machine-produced record behind it IS the fabrication state this gate exists
+	// to catch (spec §Task-2 rationale; re-record procedure commits BOTH in one change).
+	if (!recordsRes.ok && Object.keys(baselineRes.value).length > 0) {
+		const n = Object.keys(baselineRes.value).length;
+		console.error(
+			recordsRes.missing
+				? `VACUITY: ${RECORDS_REL} is MISSING (or empty) while the baseline declares ${n} recorded row(s) — evidence absent; a recorded value with no machine-produced record behind it is never green; re-record procedure commits BOTH in one change (docs/ci-cd.md §Performance budgets)`
+				: `VACUITY: ${RECORDS_REL} is unusable — ${recordsRes.error}; the baseline declares ${n} recorded row(s) with zero committed measurement records behind them — evidence absent; re-record procedure commits BOTH in one change (docs/ci-cd.md §Performance budgets)`,
+		);
+		process.exit(1);
+	}
+	const records = recordsRes.ok ? recordsRes.value : {}; // non-ok ⇒ zero committed records (named above when the baseline is non-empty)
+
+	if (Object.keys(records).length === 0 && Object.keys(baselineRes.value).length > 0) {
+		console.error(
+			`VACUITY: baseline rows exist with ZERO committed measurement records — evidence absent; a recorded value with no machine-produced record behind it is never green; re-record procedure commits BOTH in one change (docs/ci-cd.md §Performance budgets)`,
+		);
+		process.exit(1);
+	}
 
 	if (Object.keys(records).length === 0 && Object.keys(baselineRes.value).length === 0) {
 		console.error(
