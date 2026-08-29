@@ -25,7 +25,14 @@ const REPO = join(import.meta.dirname, "../../../..");
 // the lockfile at story-start commit 98cc35f is byte-identical to the prior pin ab483cc5… AND the
 // full baseline→HEAD diff contains ONLY the two intended hunks (mobile importer +validation workspace
 // link; validation importer +zod@3.25.76) — no other version or package movement (R-011 watchpoint cleared).
-const BASELINE_LOCK_SHA256 = "0bfd324831fa4f1152eaac43cda95a7f0dd1c98b2679eb0263e053462db85764";
+// RE-BASELINED AGAIN by DEV at story 2.6 step 5 slice A (recorded deviation, same house pattern): D-26-4's
+// promotion of the test-utils dep declarations is a legitimate drift from the 2.5 pin — apps/mobile declares
+// @forgetfuldrinker/test-utils (workspace link) and packages/test-utils devDeps gain the lockfile-resolved
+// set {RNTL 13.3.3 · jest-expo 57.0.4 · react 19.2.3 · @types/react 19.2.18}. Proof per this arm's oracle rule:
+// `pnpm install --frozen-lockfile` rc=0 "Already up to date" (byte-stable) AND the full base→HEAD diff vs
+// origin/main tip 14c41a5 is EXACTLY +15 lines / zero deletions — mobile importer +test-utils workspace link,
+// test-utils importer +the four promotion entries; no other version or package movement anywhere (R-011 cleared).
+const BASELINE_LOCK_SHA256 = "53fe4d4e057dfc9ec423d322667e148b694401a5ad39ffe07a396ce412dd1f03";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
