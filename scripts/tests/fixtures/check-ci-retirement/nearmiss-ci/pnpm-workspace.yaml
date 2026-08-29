@@ -1,0 +1,67 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  # esbuild's install script links its platform binary (required by the RN/Expo toolchain).
+  # Narrowest allowlist; Story 1.5 finalizes the supply-chain ratchet (allowlist + minimum
+  # release age) and Alex validates it.
+  esbuild: true
+# 7-day cooling period for new dependency versions (adopted 2026-08-11, founder directive;
+# originally deferred to Story 1.5). Value is in minutes: 10080 = 7 days. Story 1.5 keeps
+# ownership of the full supply-chain ratchet (allowBuilds/onlyBuiltDependencies + tuning),
+# validated by Alex (E1 S5 gate) — the policy itself simply starts now.
+minimumReleaseAge: 10080
+# Exclusions: every lockfile entry younger than 7 days at policy adoption (full registry
+# `time` audit 2026-08-11 of all 740 locked packages). Groups are dated; each may be
+# removed after its date passes (published +7d). The list decays to EMPTY by 2026-08-17,
+# after which the cooling period governs everything with no exceptions.
+# (@biomejs/biome@2.5.7 crossed 7 days on 2026-08-11 itself and was never non-compliant.)
+minimumReleaseAgeExclude:
+  # --- expo SDK 57.0.x release train (published 2026-08-10 / 2026-08-06) + expo-router SDK-57
+  # alignment (published 2026-08-10; the SDK-54 router 6.0.24 fix, run 31656616239) + its new
+  # transitive peers — 19 entries, PRUNED 2026-08-18 on schedule (retro action #6,
+  # Stirling-ordered; "remove after 2026-08-17" lapsed 2026-08-17T23:59Z by the ratchet's
+  # date = end-of-day rule; cooling period now governs).
+  # --- esbuild 0.28.2 + platform binaries (published 2026-08-08) — PRUNED 2026-08-16 on
+  # schedule (retro action #6 next-decay list; "remove after 2026-08-15" lapsed 2026-08-15T23:59Z;
+  # cooling period now governs). Pruned during Story 2.2's loop (registered finding F1).
+  # --- 2026-08-07 publish batch — PRUNED 2026-08-15 on schedule (retro action #6; all
+  # members past their 2026-08-14T23:59Z remove-after records; cooling period governs).
+  # --- misc fresh transitive deps — remove after (date in comment)
+  # browserslist@4.28.8 + baseline-browser-mapping@2.11.13 (published 2026-08-08) — PRUNED
+  # 2026-08-16 on schedule with the esbuild batch ("remove after 2026-08-15" lapsed).
+  # electron-to-chromium@1.5.403 (published 2026-08-09) — PRUNED 2026-08-17 on schedule
+  # ("remove after 2026-08-16" lapsed 2026-08-16T23:59Z; Story 2.2 step-9 registered finding F3).
+  # --- Story 2.1 ATDD harness install — jest-expo@57.0.4 (published 2026-08-10T15:51Z; SDK-57
+  # line pin; inside 7-day cooling at adoption 2026-08-15) — PRUNED 2026-08-18 on schedule
+  # (Stirling-ordered; "remove after 2026-08-17T15:52Z" lapsed; cooling period now governs).
+  # Remaining dated entries: NONE — the list has reached the terminal EMPTY state its header
+  # comment predicted ("decays to EMPTY by 2026-08-17"); the 7-day cooling period governs all
+  # packages with no exceptions. (2026-08-18 Driver ruling on the ratchet's empty-scan vacuity
+  # guard, the terminal prune's finding F-1: a legitimately terminal-empty block is the decay
+  # plan's documented endpoint, not vacuity — the guard was AMENDED to report it as a named
+  # green ("terminal-empty (decay complete) — ratchet idle") and stays armed RED for every
+  # genuine vacuity: block missing/absent, unparseable block body, absent/unreadable file.
+  # Never force-passed, never silenced; the decay record stands, and it is pushed to main.)
+
+# Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
+# carried OSV/pnpm-audit findings in build-tooling transitives. Overrides pin the
+# patched releases for the four advisories with fixes; image-size has NO patched
+# release (unfixed upstream as of 2026-08-12) — build tooling only (Metro/expo
+# image probes in the dev pipeline, hostile-image DoS into a CI/dev build), so it
+# is allowlisted with expiry and re-validated at the Alex S5 gate.
+# auditConfig.ignoreGhsas: pnpm-audit half of the image-size allowlist
+# (osv-scanner.toml carries the OSV half). Expiry semantics (EC-15): the OSV
+# half auto-expires 2026-09-12 (ignoreUntil); THIS half has no expiry field —
+# REMOVE 2026-09-12 (manual removal date, asserted by test-ci-structure.sh) and
+# re-validate at the Alex S5 gate.
+overrides:
+  "brace-expansion@>=4.0.0 <5.0.9": 5.0.9
+  "js-yaml@>=4.0.0 <4.3.1": 4.3.1
+  uuid@7.0.3: 11.1.1
+  "esbuild@>=0.18.0 <0.25.0": 0.28.2
+auditConfig:
+  ignoreGhsas:
+    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-09-12 + S5 re-validation)
+    - GHSA-5p2g-fcmc-qvqq
+    - GHSA-w3rx-r6r6-pgpr

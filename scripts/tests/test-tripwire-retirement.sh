@@ -53,6 +53,10 @@ for T in full partial-ci partial-docs; do
 	req_dir "scripts/tests/fixtures/check-ci-retirement/$T" "M2 fixture tree $T"
 done
 req_file "scripts/tests/fixtures/check-ci-retirement/full/.github/workflows/ci.yml" "M2 fixture census (full carries the consumed mirror)"
+# D-26a-18 (step 4 RE-ENTRY bounce #2, F-6b-1): the nearmiss-ci tree's presence + its ci.yml mirror are
+# proven before any match over them (§I canon a) — separate guard lines so no existing arm is touched.
+req_dir "scripts/tests/fixtures/check-ci-retirement/nearmiss-ci" "M2f fixture tree nearmiss-ci"
+req_file "scripts/tests/fixtures/check-ci-retirement/nearmiss-ci/.github/workflows/ci.yml" "M2f fixture census (nearmiss-ci carries the consumed mirror + one planted near-miss line)"
 
 # Capability arm: does test-ci-structure.sh accept [target-root] yet? (§H pinned form — any other
 # shape = same-pass re-anchor of this needle with a recorded deviation, house pattern.)
@@ -84,6 +88,17 @@ else
 		FAILURES+=("M2c-partial-docs-bites: expected FAIL over the partial-docs tree, got PASS — a missing RETIRED marker was NOT caught (re-anchor drift / R-005 false-green)")
 	elif ! printf '%s' "$s_out" | grep -iF -- "missing required pattern" | grep -qF -- "docs/ci-cd.md"; then
 		FAILURES+=("M2c-partial-docs-bites: failure does not name the dangling half — expected a missing-pattern hit IN docs/ci-cd.md, got: $(printf '%s' "$s_out" | grep '^  - ' | head -3)")
+	fi
+
+	# M2f — nearmiss-ci PASSES under the STRICT forbid needle (D-26a-18 self-proof; step 4 RE-ENTRY bounce #2, F-6b-1).
+	# The tree is the FULL retirement surface + one planted ci.yml line matching ONLY a LOOSENEED form of M1's
+	# 'check-maestro-tripwire\.sh' needle (dot as wildcard): `run: bash scripts/gates/check-maestro-tripwireXsh`.
+	# Strict needle ⇒ no hit anywhere in the tree ⇒ PASS. Any loosened/shortened ci.yml forbid regex false-fires
+	# on that line and REDs here — the S-2 mutant class (one character-class loosen, every lane green) is now
+	# pinned by its own planted bytes; M1's drift pins above still guard the needle's presence/removal.
+	run_structure nearmiss-ci
+	if [ "$s_rc" -ne 0 ]; then
+		FAILURES+=("M2f-nearmiss-passes: expected PASS over the nearmiss-ci tree (its only planted line matches ONLY a loosened needle form), got rc=$s_rc — M1's ci.yml forbid regex is LOOSER than the pinned strict 'check-maestro-tripwire\\.sh' (false-fire on a non-deleted name; R-005 re-anchor drift, D-26a-18): $(printf '%s' "$s_out" | grep -m3 '^FAIL\|missing\|forbidden')")
 	fi
 fi
 
