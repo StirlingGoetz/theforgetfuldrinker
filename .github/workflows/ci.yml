@@ -62,7 +62,7 @@ jobs:
         run: pnpm build
 
   gates:
-    name: Hygiene gates + network ban + tripwire + no-secret sweep
+    name: Hygiene gates + network ban + no-secret sweep
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,8 +91,6 @@ jobs:
           done
       - name: Network-import ban (constitution AD-1)
         run: bash scripts/gates/check-network-ban.sh
-      - name: Maestro placeholder tripwire
-        run: bash scripts/gates/check-maestro-tripwire.sh
       # Story 2.5 (D-25-6) — taxonomy version-integrity gate, named EXPLICITLY here per the
       # 2.1/2.2 wiring lesson (also auto-picked by the local loops). Fingerprint = sha256 of the
       # committed bytes; a content change under an unchanged declared version is RED naming the

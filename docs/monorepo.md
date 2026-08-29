@@ -66,7 +66,7 @@ packages/ui-native     the 10 project-owned DS components (chrome shipped 2.1:
                        global-header · bottom-bar · drill-in-header · action-bar · section-label;
                        Story 2.2: quiet-error — the only error style, UX-DR8)
 packages/config-typescript  shared base tsconfigs (base.json, react-native.json)
-packages/test-utils    shared test helpers (earned on second use)
+packages/test-utils    shared test helpers — seeded catalog fixtures · recording store harness + doubles · perf scaffold / frame-timing hook · theme+fontScale render helpers (filled Story 2.4/2.5/2.6; public entry pinned by the A1 census)
 
 Styling convention (Story 2.1, AD-8): Uniwind is the styling glue for app/screen styling
 (global.css @theme mapped 1:1 from design-tokens; tailwind's 0.25rem numeric utilities
@@ -135,7 +135,7 @@ this pin; it does not re-decide. The data layer consuming these pins lands in Ep
 | `check-consistency.sh` | uniform scripts + naming; every tsconfig directly extends an existing `config-typescript` base (exact package identity + file existence — impostor chains rejected); single root `biome.json` (recursive remnant sweep); no ESLint remnants anywhere; root `turbo.json` tasks+deps+outputs | AC5/AC6 |
 | `check-no-secrets.sh` (1.3) | no-secret sweep: repo corpus + git history + env + git-config channels; `CI=true` CI mode (repo+history+local config only — scope split documented in the script header) | 1.3 AC3 |
 | `check-network-ban.sh` (1.4) | AD-1 "no network layer": `fetch(`/`new XMLHttpRequest`/`new WebSocket` usages (incl. inside template `${}` bodies) + network-capable imports (axios, node-fetch, undici, cross-fetch, got, ws; node:http/https/net/dgram/tls prefixed AND unprefixed) banned in app code (`apps/`, `packages/*/src`, minus tests/config/dev packages). State-machine tokenizer — comments/strings never flagged. **Recorded evasion surface:** alias/indirection (`globalThis.fetch`, `Reflect.construct`, bare `XMLHttpRequest()`), interpolation-composed imports, JSX text treated as code — owned by dependency policy + PR review, documented in the gate header and docs/ci-cd.md. Banned-list changes are constitution-level decisions. Biome `noRestrictedImports` (same banned list) covers the import half in the lint gap | 1.4 AC1/AC3 |
-| `check-maestro-tripwire.sh` (1.4) | placeholder romance: once route directories exist under `apps/mobile/app/`, `.maestro/` must carry a real (non-placeholder) flow — tripwire contract in docs/ci-cd.md | 1.4 AC1 |
+| Maestro tripwire gate (1.4) — RETIRED by Story 2.6 | placeholder-romance era rule: once route directories exist under `apps/mobile/app/`, `.maestro/` must carry a real (non-placeholder) flow; the static PR-gated honesty control is retired per D-26-2 — gate + wrapper deleted, see docs/ci-cd.md §Maestro tripwire | 1.4 AC1 / 2.6 AC3 |
 
 Story-2.3 harness additions (under `scripts/tests/`, auto-picked by `scripts/check-all.sh`;
 named in the `ci.yml` hygiene loop per the 2.1/2.2 wiring lesson):

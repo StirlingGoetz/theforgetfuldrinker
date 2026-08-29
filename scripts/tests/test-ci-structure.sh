@@ -8,7 +8,7 @@
 # Harness: bash + scripts/tests/lib/expect.sh (FAILURES accumulate; red reports every arm).
 set -uo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
