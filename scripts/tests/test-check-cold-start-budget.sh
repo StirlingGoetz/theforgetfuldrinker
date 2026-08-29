@@ -77,7 +77,7 @@ else
 	if [ "$rc" -eq 0 ]; then
 		FAILURES+=("B1-vacuity-named-red: expected FAIL on the EMPTY baseline with a committed record, gate PASSED — vacuity silently swallowed (no-false-green #2 broken)")
 	else
-		printf '%s' "$out" | grep -qiF -- "vacuit\|baseline row absent\|no baseline" \
+		printf '%s' "$out" | grep -qiE -- "vacuit|baseline row absent|no baseline" \
 			|| FAILURES+=("B1-vacuity-named-red: failure output does not NAME the vacuity (missing baseline row) — a bare non-zero exit is not 'loudly'")
 	fi
 
@@ -101,7 +101,7 @@ else
 	if [ "$rc" -ne 0 ]; then
 		FAILURES+=("B4-antirot-selftest: --selftest rc=$rc — its planted-drift pair did not bite or its legal pair failed (the gate's comparison logic is rotting)")
 	else
-		printf '%s' "$out" | grep -qiF -- "selftest\|drift" \
+		printf '%s' "$out" | grep -qiE -- "selftest|drift" \
 			|| FAILURES+=("B4-antirot-selftest: output does not evidence the selftest ran (drift detected + legal passed both claimed)")
 	fi
 fi

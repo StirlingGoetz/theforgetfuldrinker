@@ -15,9 +15,8 @@
 // per-frame deltas (existence + callability proven; determinism by construction).
 
 import assert from "node:assert/strict";
+import * as testUtils from "@forgetfuldrinker/test-utils"; // D-26a-9 re-anchor (F-S5A-2): STATIC literal import — variable-specified dynamic import() is unsatisfiable in this lane (plain-jest VM carries no ESM import callback; even a literal import("react") throws ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG); post-step-5 promotion the specifier resolves in tsc AND jest, so the baseline-hygiene rationale for the string-typed specifier no longer binds
 import { test } from "@jest/globals";
-
-const TEST_UTILS_SPEC: string = "@forgetfuldrinker/test-utils"; // non-literal specifier (tsc stays clean; runtime names the red)
 
 interface FrameTimingBuffer {
 	record(tMs: number): void;
@@ -25,20 +24,8 @@ interface FrameTimingBuffer {
 	reset(): void;
 }
 
-async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
-	try {
-		return (await import(TEST_UTILS_SPEC)) as Record<string, unknown>;
-	} catch (e) {
-		const err = e as NodeJS.ErrnoException;
-		assert.fail(
-			`${arm} NAMED RED: @forgetfuldrinker/test-utils undeclared in apps/mobile — ${err.code ?? ""} ${String(err.message).slice(0, 140)} (the workspace dep promotion lands step 5 with D-26-4)`,
-		);
-		throw err; // unreachable: assert.fail throws AssertionError
-	}
-}
-
-function installHook(mod: Record<string, unknown>, arm: string): FrameTimingBuffer {
-	const h = mod.installFrameTimingHook;
+function installHook(mod: object, arm: string): FrameTimingBuffer {
+	const h = (mod as Record<string, unknown>).installFrameTimingHook; // D-26a-9: a static namespace import carries no string index signature — the single cast sits at the delivery site; this export-absent NAMED stage stays armed as the post-promotion negative control
 	assert.equal(
 		typeof h,
 		"function",
@@ -53,8 +40,7 @@ function installHook(mod: Record<string, unknown>, arm: string): FrameTimingBuff
 }
 
 test("F1-frame-timing-hook-callable: synthetic monotonic frames through the mocked frame-callback channel ⇒ the test-mode buffer records EXACTLY the per-frame deltas (counters non-vacuous)", async () => {
-	const mod = await loadTestUtils("F1");
-	const buf = installHook(mod, "F1");
+	const buf = installHook(testUtils, "F1"); // D-26a-9 delivery form (static namespace import)
 	// fresh buffer: empty by contract (non-vacuity guard — a pre-populated buffer would fake the census)
 	assert.equal(
 		buf.durations().length,
@@ -80,8 +66,7 @@ test("F1-frame-timing-hook-callable: synthetic monotonic frames through the mock
 });
 
 test("F1-reset-clears-the-buffer: reset() empties the test-mode buffer (the documented contract's lifecycle half)", async () => {
-	const mod = await loadTestUtils("F1");
-	const buf = installHook(mod, "F1");
+	const buf = installHook(testUtils, "F1"); // D-26a-9 delivery form (static namespace import)
 	buf.record(0);
 	buf.record(20);
 	assert.equal(
