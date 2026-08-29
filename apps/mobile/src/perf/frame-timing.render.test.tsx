@@ -38,7 +38,7 @@ async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
 }
 
 function installHook(mod: Record<string, unknown>, arm: string): FrameTimingBuffer {
-	const h = mod["installFrameTimingHook"];
+	const h = mod.installFrameTimingHook;
 	assert.equal(
 		typeof h,
 		"function",
@@ -56,15 +56,26 @@ test("F1-frame-timing-hook-callable: synthetic monotonic frames through the mock
 	const mod = await loadTestUtils("F1");
 	const buf = installHook(mod, "F1");
 	// fresh buffer: empty by contract (non-vacuity guard — a pre-populated buffer would fake the census)
-	assert.equal(buf.durations().length, 0, "F1 NAMED RED: a fresh buffer is NOT empty — the test-mode recording surface starts dirty");
+	assert.equal(
+		buf.durations().length,
+		0,
+		"F1 NAMED RED: a fresh buffer is NOT empty — the test-mode recording surface starts dirty",
+	);
 	const frames = [0, 16.7, 33.4, 50.1]; // synthetic monotonic timestamps (deterministic; no real timers)
 	for (const t of frames) buf.record(t);
 	const d = buf.durations();
 	console.log(`[F1] frames fed = ${frames.length} · per-frame durations recorded = ${d.length}`);
-	assert.equal(d.length, frames.length - 1, `F1 NAMED RED: expected ${frames.length - 1} per-frame deltas, buffer holds ${d.length}`);
+	assert.equal(
+		d.length,
+		frames.length - 1,
+		`F1 NAMED RED: expected ${frames.length - 1} per-frame deltas, buffer holds ${d.length}`,
+	);
 	const expected = [16.7, 16.7, 16.7]; // consecutive deltas of the synthetic series
 	for (let i = 0; i < d.length; i++) {
-		assert.ok(Math.abs((d[i] ?? -1) - expected[i]!) <= 0.05, `F1 NAMED RED: delta[${i}]=${String(d[i])} ≠ ${expected[i]} — per-frame duration recording is wrong`);
+		assert.ok(
+			Math.abs((d[i] ?? -1) - expected[i]!) <= 0.05,
+			`F1 NAMED RED: delta[${i}]=${String(d[i])} ≠ ${expected[i]} — per-frame duration recording is wrong`,
+		);
 	}
 });
 
@@ -73,7 +84,15 @@ test("F1-reset-clears-the-buffer: reset() empties the test-mode buffer (the docu
 	const buf = installHook(mod, "F1");
 	buf.record(0);
 	buf.record(20);
-	assert.equal(buf.durations().length, 1, "F1 NAMED RED: pre-reset buffer should hold exactly one delta (recording not working)");
+	assert.equal(
+		buf.durations().length,
+		1,
+		"F1 NAMED RED: pre-reset buffer should hold exactly one delta (recording not working)",
+	);
 	buf.reset();
-	assert.equal(buf.durations().length, 0, "F1 NAMED RED: reset() did NOT clear the test-mode buffer — stale frames would poison E4's volume proofs");
+	assert.equal(
+		buf.durations().length,
+		0,
+		"F1 NAMED RED: reset() did NOT clear the test-mode buffer — stale frames would poison E4's volume proofs",
+	);
 });
