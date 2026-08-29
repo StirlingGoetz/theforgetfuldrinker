@@ -1,0 +1,12 @@
+{
+  "fixt_a_over_budget": {
+    "recorded-ms": 1800,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-A"
+  },
+  "fixt_b_in_budget": {
+    "recorded-ms": 1500,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-B"
+  }
+}

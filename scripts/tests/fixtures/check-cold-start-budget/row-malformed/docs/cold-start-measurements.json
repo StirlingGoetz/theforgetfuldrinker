@@ -1,0 +1,12 @@
+{
+  "fixt_row_malformed": {
+    "measured-ms": 900,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-BAD"
+  },
+  "fixt_sibling_clean": {
+    "measured-ms": 1480,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-CLEAN"
+  }
+}

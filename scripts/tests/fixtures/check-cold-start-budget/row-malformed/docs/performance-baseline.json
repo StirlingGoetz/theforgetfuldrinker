@@ -1,0 +1,12 @@
+{
+  "fixt_row_malformed": {
+    "recorded-ms": "not-a-number",
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-BAD"
+  },
+  "fixt_sibling_clean": {
+    "recorded-ms": 1500,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-CLEAN"
+  }
+}
