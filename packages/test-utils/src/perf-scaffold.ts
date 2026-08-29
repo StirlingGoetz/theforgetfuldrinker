@@ -56,7 +56,11 @@ export function judgeFps(frameDurationsMs: readonly number[], opts?: JudgeOption
 	const physicallyValid = judged.every((v) => Number.isFinite(v) && v >= 0);
 	const measuredMs = mean(judged);
 	// STRICT: pass only when every judged frame is physical AND measured < budget — exactly the budget fails (≥ threshold is over-budget).
-	return { pass: physicallyValid && Number.isFinite(measuredMs) && measuredMs < budgetMs, measuredMs, budgetMs };
+	return {
+		pass: physicallyValid && Number.isFinite(measuredMs) && measuredMs < budgetMs,
+		measuredMs,
+		budgetMs,
+	};
 }
 
 /**
