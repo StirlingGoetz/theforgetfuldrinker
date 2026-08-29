@@ -104,6 +104,14 @@ jobs:
       # Zero dependencies: node + source greps only; counters vacuity-visible.
       - name: Story 2.3 key-hygiene sweep (§H)
         run: bash scripts/tests/test-store-key-sweep.sh
+      # Story 2.6 (D-26-1) — PR-gated STATIC cold-start budget gate, named EXPLICITLY here per the
+      # 2.1/2.2 wiring lesson (also auto-picked by scripts/check-all.sh locally). Budget = 2000 ms
+      # STRICT less-than (NFR-11 "< 2 s"); a committed machine-produced record >= budget REDs naming
+      # target + measured + budget; empty/missing baseline or a record without its baseline row is a
+      # NAMED vacuity red, never green (--selftest planted-drift anti-rot). Live re-measurement rides
+      # mobile-e2e.yml's dispatch+weekly cadence annotating drift — never PR-gated (DR ruling 3).
+      - name: Story 2.6 cold-start budget gate (D-26-1)
+        run: bash scripts/gates/check-cold-start-budget.sh "$PWD"
       - name: No-secret sweep (CI mode — corpus + git history + local git config)
         run: CI=true bash scripts/gates/check-no-secrets.sh "$PWD"
 

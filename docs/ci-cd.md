@@ -255,6 +255,33 @@ the billing dashboard, escalate to Stirling per loop §2.
    flows must run against a release build or live Metro); exact-match asserts
    break on interpolated copy (use regex forms in `.maestro` flows).
 
+## Performance budgets (Story 2.6, D-26-1)
+
+Budget statement: cold start to interactive < 2 s on mid-range Android (NFR-11 /
+spine AD-14) — the PR-gated STATIC gate enforces **2000 ms with STRICT less-than**
+semantics: a committed machine-produced measurement of exactly 2000 ms REDs, and any
+record ≥ 2000 ms fails the build naming target + measured-ms + budget-ms. The live
+re-measurement rides `mobile-e2e.yml`'s existing dispatch + weekly cadence ANNOTATING
+drift — never PR-gated (E2E-economics DR ruling 3).
+
+| Target | Budget | Baseline row (`docs/performance-baseline.json`) | Committed records |
+|---|---|---|---|
+| `cold_start_to_interactive` | 2000 ms strict less-than | **AWAITING FIRST MACHINE-PRODUCED RECORD** — no device-side green capture exists in the retained lineage (R-001 host-emulator capture OPEN since the 2.4 merge; C-2 NAMED CONCERNS at the 2.5 close); the row lands WITH the first committed record from registered probe #1 / the close-chain host-emulator run of `scripts/e2e/run-shell-cold-start-arms.sh` | `docs/cold-start-measurements.json` — created in the SAME change as the baseline row (see re-record procedure) |
+
+Gate: `scripts/gates/check-cold-start-budget.{sh,mjs}` (auto-picked by
+`scripts/check-all.sh`; named EXPLICITLY in ci.yml's gates job). Counters are
+vacuity-visible; an empty/missing baseline or a committed record without its baseline
+row is a NAMED vacuity red — never green (no-false-green #2). `--selftest` carries the
+planted-drift anti-rot pair.
+
+Measurement source: the C1 arm's extended timing counter
+`COLD_START_TO_INTERACTIVE_MS=<ms>` in `scripts/e2e/run-shell-cold-start-arms.sh` —
+machine-produced wall time over the flow run (process timestamps; never console-text
+guessed, never estimated). Re-record procedure (the gate's update contract): any story
+that changes cold-start behavior commits the new machine-produced measurement record
+AND re-records the baseline row IN THE SAME CHANGE — a sub-budget pair passes, an over-
+budget record REDs loudly.
+
 ## Local/CI scope notes
 
 - **No-secret sweep CI mode** (`CI=true`): repo corpus + git history + local
