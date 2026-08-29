@@ -508,3 +508,60 @@ test("T7-uniqueness-census (A1): shipped v1 ⇒ per-collection unique-count == t
 		`T7: shipped v1 carries ${reds.length} uniqueness violation(s) — ${reds.join(" | ")}`,
 	);
 });
+
+// ────────────────────────────────────────────────────────────────────────────────────────────────
+// Story 2.6 (G3 — design §E/§C + D-26-5 consuming-host proof). ADDITIVE block: every pre-existing
+// T/R4/N2/T7 test above stays byte-identical and still green = the extension-not-replacement proof
+// (a new suite's self-consumption does NOT satisfy D-26-5; this named baseline suite IS the witness).
+// RED at baseline (NAMED): @forgetfuldrinker/test-utils is UNDECLARED in apps/mobile until step 5
+// promotes it (D-26-4) and the generator export is absent from the placeholder entry — each stage
+// named distinctly; never a vacuous skip.
+// Re-aim of record (ATDD checklist deviation): design §E's "value-validated through the validation
+// public entry" is unsatisfiable at baseline — validation carries ONLY the taxonomy schema families
+// (the `entry` family is deferred to E3/E7); this story therefore pins its OWN entry contract in
+// test-utils and G3 value-validates every generated entry against that pinned shape here.
+
+const TEST_UTILS_SPEC: string = "@forgetfuldrinker/test-utils"; // non-literal specifier (same discipline as VALIDATION_SPEC above)
+
+async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
+	try {
+		return (await import(TEST_UTILS_SPEC)) as Record<string, unknown>;
+	} catch (e) {
+		const err = e as NodeJS.ErrnoException;
+		assert.fail(
+			`${arm} NAMED RED: @forgetfuldrinker/test-utils undeclared in apps/mobile — ${err.code ?? ""} ${String(err.message).slice(0, 140)} (the workspace dep promotion lands step 5 with D-26-4)`,
+		);
+		throw err; // unreachable: assert.fail throws AssertionError
+	}
+}
+
+test("G3-generator-consumption-proof: THIS named baseline suite consumes the generator through the PUBLIC ENTRY only (package root — no deep imports) and value-validates every generated entry against the pinned Entry contract", async () => {
+	const mod = await loadTestUtils("G3");
+	assert.equal(
+		mod["PACKAGE_NAME"],
+		"test-utils",
+		"G3 NAMED RED: resolved module is NOT @forgetfuldrinker/test-utils' public entry (deep import or wrong resolution — D-26-5 consumes the PUBLIC ENTRY only)",
+	);
+	const gen = mod["generateCatalogFixture"];
+	assert.equal(
+		typeof gen,
+		"function",
+		"G3 NAMED RED: export 'generateCatalogFixture' absent from the public entry — the catalog-fixture-generator family lands step 5 (design §E)",
+	);
+	const entries = JSON.parse(JSON.stringify((gen as (s?: unknown) => unknown)(20_260_828))) as Array<Record<string, unknown>>;
+	console.log(`[G3] entries consumed via public entry = ${entries.length}`);
+	assert.ok(entries.length >= 500, `G3 NAMED RED: only ${entries.length} entries generated — the ≥500 floor is unmet`);
+	// value-level conformance through the pinned Entry contract (this story's pin — see re-aim note above):
+	let conformed = 0;
+	const bad: string[] = [];
+	for (const [i, e] of entries.entries()) {
+		const failed: string[] = [];
+		if (typeof e.id !== "string" || e.id.length === 0) failed.push(`id=${String(e.id)}`);
+		if (typeof e.label !== "string" || e.label.length === 0) failed.push(`label=${String(e.label)}`);
+		if (typeof e.createdAtMs !== "number" || !Number.isFinite(e.createdAtMs) || e.createdAtMs < 0) failed.push(`createdAtMs=${String(e.createdAtMs)}`);
+		if (failed.length === 0) conformed += 1;
+		else bad.push(`entry[${i}] ${failed.join(" | ")}`);
+	}
+	console.log(`[G3] entries conformed = ${conformed}/${entries.length}${bad.length ? ` · first non-conforming: ${bad.slice(0, 3).join("; ")}` : ""}`);
+	assert.equal(conformed, entries.length, "G3 NAMED RED: generated entries do not conform to the pinned Entry contract (id/label/createdAtMs) — every entry must be volume-proof-ready for E4");
+});

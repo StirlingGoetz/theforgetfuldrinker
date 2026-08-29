@@ -79,7 +79,21 @@ grep_req ".github/workflows/ci.yml" "fetch-depth: 0" "ci full-history checkout f
 grep_req ".github/workflows/ci.yml" "pnpm audit" "ci audit job"
 grep_req_re ".github/workflows/ci.yml" 'osv-scanner' "ci osv job"
 grep_req_re ".github/workflows/ci.yml" 'semgrep' "ci semgrep job"
-grep_req ".github/workflows/ci.yml" "check-maestro-tripwire.sh" "ci tripwire wiring"
+# Story 2.6 (D-26-2) — ATDD re-anchor M1 (design §H, test-design-story-2-6.md): the 1.4
+# Maestro tripwire is RETIRED by this story. Post-retirement ci.yml must carry NO textual
+# mention of the deleted harness filename ANYWHERE — including comments (grep_forbid strips
+# only trailing space-anchored comments; a full-line comment would false-fire, so Task 6's
+# diff must not add one). RED on the PRE-retirement tree at step-4 baseline (the step is
+# still wired); GREEN from Task 6 onward — any red after Task 6 = finding with attribution,
+# never accepted drift (design Coverage Plan M1 exit condition).
+grep_forbid ".github/workflows/ci.yml" 'check-maestro-tripwire\.sh' "ci tripwire RETIRED"
+# POSITIVE haystack guard (§H): the gates job still carries its other named gates — the
+# tripwire's absence is by design, not an emptied file (absence asserted BY DESIGN).
+# Re-anchored at step 4 from §H's proposed token "check-skeleton-shape.sh": ci.yml's Hygiene
+# gate loop references gates WITHOUT extension (`for g in check-skeleton-shape …`), so the
+# literal ".sh" form occurs nowhere — same pin semantics (Hygiene job intact), recorded in the
+# ATDD checklist deviation register.
+grep_req ".github/workflows/ci.yml" "check-skeleton-shape" "ci tripwire RETIRED (haystack: Hygiene gates intact)"
 grep_req_re ".github/workflows/ci.yml" 'node-version(-file)?:' "ci node pin"
 
 # --- GHAS gate-off (AC4) --------------------------------------------------------
@@ -244,7 +258,17 @@ grep_req "pnpm-workspace.yaml" 'REMOVE 2026-09-12' "allowlist audit half removal
 # --- docs/ci-cd.md required sections (AC1/AC4/AC5) -------------------------------
 grep_req "docs/ci-cd.md" "pins" "docs pins table"
 grep_req "docs/ci-cd.md" "deferred-with-trigger" "docs deferred inventory"
-grep_req "docs/ci-cd.md" "tripwire" "docs tripwire contract"
+# Story 2.6 (D-26-2) — ATDD re-anchor M1 (design §H): the section header is RETAINED in
+# place ("## Maestro tripwire" replaced-in-place, not deleted); its first content line
+# becomes a status line carrying BOTH pinned tokens RETIRED + Story 2.6 on ONE line
+# (proposed seed: "Status: RETIRED — Story 2.6 retired the tripwire …"; the sentence tail
+# is DEV-final at Task 6, the two tokens + Status prefix are the pin). Compound design of
+# record: whole-file grep cannot scope to a region, and bare "tripwire" occurs in ratified
+# HISTORICAL records that stay byte-stable (DR governance line; inventory row L13) — only
+# the RETIRED-marker token is unique to the retirement event. RED at step-4 baseline
+# (RETIRED count verified 0); GREEN from Task 6 onward.
+grep_req "docs/ci-cd.md" "## Maestro tripwire" "docs tripwire section header retained in place"
+grep_req_re "docs/ci-cd.md" 'Status:[[:space:]]*RETIRED[^\n]*Story 2\.6' "docs tripwire RETIRED marker (compound §H pin — both tokens on one status line)"
 grep_req "docs/ci-cd.md" "EAS" "docs EAS channels record"
 grep_req "docs/ci-cd.md" "permissions" "docs permissions model"
 
