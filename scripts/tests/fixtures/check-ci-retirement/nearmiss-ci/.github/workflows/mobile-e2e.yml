@@ -1,0 +1,157 @@
+# Story 1.4 (shell-real since 2.4) — mobile E2E (runnable; Maestro flow, REAL
+# from day one). Runs the cold-open shell smoke flow (.maestro/shell-smoke.yaml
+# — the 1.4 placeholder flow was DELETED by Story 2.4, not swapped) against the
+# live app shell on an Android emulator. PR-gating is deliberately NOT used
+# (emulator + native build cost is disproportionate — recorded decision,
+# docs/ci-cd.md §mobile-e2e); it fires weekly and on demand. The cheap, PR-gated
+# honesty control against flow stagnation retired in Story 2.6 (docs/ci-cd.md §Maestro tripwire).
+# First-dispatch verification is a recorded follow-up in the story file (the
+# workflow only becomes dispatchable on the default branch after the story PR
+# merges).
+name: Mobile E2E
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1" # Mondays 04:41 UTC — off-peak slot, recorded in docs/ci-cd.md
+
+permissions:
+  contents: read
+
+jobs:
+  maestro-smoke:
+    name: Maestro shell smoke (dev build)
+    runs-on: ubuntu-latest
+    # 60 min (story-era assumption) cancelled real runs 31733944332 @60m22s and
+    # 31739190488 @~62m mid-step. Measured reality on this KVM-less host:
+    # build ~30 min + up to 2 fresh-AVD attempts (boot ~11 min + install ~3 min
+    # + Maestro up to ~15 + capture). 120 is the honest budget.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Prebuild native Android project (dev build, not Expo Go — constitution)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Provision 4G swap (runner is 7.8 GiB; RN native build OOM-kills the agent)
+        run: |
+          set -euo pipefail
+          # ubuntu-latest measured 7.8 GiB total (free -h in run 31661635993). RN debug
+          # builds peak during NDK clang/hermesc phase; the kernel OOM-killer then takes
+          # the RUNNER AGENT (job dies mid-step, zero log upload — runs 31658119054
+          # attempt 1+2, 31662893763; all ~29-30 min in). Swap is the standard mitigation
+          # — slower, alive. JVM stays capped at 3g so swap absorbs transient peaks only.
+          # /swapfile on the runner rootfs: ETXTBSY (run 31664520638) — provision on /mnt.
+          # 8G exhausted the disk (run 31664570120: NDK write "No space left on device")
+          # — 4G swap + disk-reclaim step below is the balanced point.
+          df -h
+          sudo fallocate -l 4G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=4096
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          sudo sysctl vm.swappiness=10
+          free -h && swapon --show
+      - name: Reclaim disk (unused runner toolchains ~10G)
+        run: |
+          set -x
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/boost /usr/local/share/powershell /usr/local/lib/android/sdk/ndk/2[0-6]* /usr/local/share/chromium /opt/microsoft/msedge 2>/dev/null || true
+          sudo docker system prune -af --volumes || true
+          df -h
+      - name: Build debug APK
+        working-directory: apps/mobile/android
+        run: |
+          set -euo pipefail
+          # Runner-resource caps (2026-08-13): the uncapped build was deterministically
+          # killed mid-step (runs 31658119054 attempt 1+2 — job died at ~29 min with a
+          # pending-conclusion step and NO log upload => host OOM-kill of the runner
+          # agent, not a step failure). In-process Kotlin + bounded Gradle JVM prevent
+          # daemon overcommit on ubuntu-latest (7.8 GiB observed).
+          # ROOT CAUSE of the follow-up config-time "node exit 1" (31661635993+): the
+          # prebuild-generated gradle.properties ends WITHOUT a trailing newline, so a
+          # naive `cat >>` concatenated onto its last line
+          # (`expo.inlineModules.watchedDirectories=[]org.gradle.jvmargs=...`), and the
+          # autolinking mirror node call then died JSON.parse-ing the corrupted value —
+          # diag captured via node-wrapper stderr (run 31662591056). The printf guard
+          # emits the missing newline first. Never append to generated files without one.
+          printf '\n' >> gradle.properties
+          cat >> gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError
+          org.gradle.daemon=false
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          # x86_64-only: the emulator smoke never runs arm ABIs; default RN builds
+          # compile worklets/screens/v8×4 ABIs (~4× the native-compile disk+RAM peak).
+          reactNativeArchitectures=x86_64
+          EOF
+          ./gradlew assembleDebug --no-daemon --max-workers=2
+      - name: Install Maestro 2.8.0 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/maestro.zip
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.8.0/checksums_sha256.txt
+          grep "maestro.zip" checksums_sha256.txt | sha256sum -c -
+          unzip -q maestro.zip
+          echo "$PWD/maestro/bin" >> "$GITHUB_PATH"
+          ./maestro/bin/maestro --version
+      # ubuntu-latest does NOT ship the API 35 default x86_64 system image
+      # (run 31744526906: avdmanager "Package path is not valid... null").
+      # android-emulator-runner installed it per-run; we must too. Idempotent.
+      - name: Install Android 35 system image
+        timeout-minutes: 15
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "system-images;android-35;default;x86_64" > /dev/null
+      - name: Boot emulator + run smoke flow
+        env:
+          # Maestro 2.8.0 default driver-startup budget is 15 s (SERVER_LAUNCH_TIMEOUT_MS,
+          # AndroidDriver.awaitLaunch) — unreachable on this KVM-less software-rendered
+          # emulator where adb install alone takes 3 min: 31665284795 timed out post-install,
+          # 31669177775 exhausted a 120 s budget across both await loops (309 s total),
+          # 31726702749 needed >13 min for the driver. 10 min × 2 loops is the
+          # honest headroom for this host shape.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000"
+        # 2 fresh-AVD attempts × (≤25 min boot + ~3 min install + Maestro) on a
+        # KVM-less host; see scripts/e2e/run-android-smoke.sh for why the
+        # android-emulator-runner action was abandoned (runs 3166..3173).
+        timeout-minutes: 75
+        run: bash scripts/e2e/run-android-smoke.sh
+      # Story 2.3 — L3 store-native arms (SQLCipher-at-rest bytes N1, boot→kill→
+      # boot persistence N2, OTA-migration survival + injected-fault readability
+      # N3). Additive to this workflow's existing dispatch + weekly cadence per
+      # the E2E-economics DR — never PR-gated. The script is precondition-gated
+      # (host adb bridge socket per the host-emulator-primary path + dev build
+      # artifact) and fails CLOSED with PRECONDITION-MISSING until both hold;
+      # continue-on-error keeps the smoke channel's signal read-able while the
+      # CI runtime provisioning is step-6a hardening work — the precondition
+      # state stays visible as a job annotation, never a green-by-absence.
+      - name: Store-native arms (L3) — scripts/e2e/run-store-native-arms.sh
+        continue-on-error: true
+        run: bash scripts/e2e/run-store-native-arms.sh
+      # Story 2.4 — L3 shell cold-start arms (C1 shell-smoke flow + FR-1 cold-open,
+      # C2 airplane-mode 4-route walk, C3 scheme deep-link P2). Additive to this
+      # workflow's existing dispatch + weekly cadence per the E2E-economics DR —
+      # never PR-gated. The script is precondition-gated (host adb bridge socket +
+      # dev build artifact) and fails CLOSED with NAMED PRECONDITION-MISSING lines
+      # (never skip-green); continue-on-error keeps the signal visible as a job
+      # annotation while the CI runtime is step-6a hardening work — same pattern
+      # as the 2.3 store-native step.
+      - name: Shell cold-start arms (L3) — scripts/e2e/run-shell-cold-start-arms.sh
+        continue-on-error: true
+        run: bash scripts/e2e/run-shell-cold-start-arms.sh
+      # Path is intentionally NOT a dot-directory: upload-artifact v7 defaults
+      # include-hidden-files: false and silently found nothing in 31722294731
+      # (.kilo-e2e-diag). if-no-files-found: error keeps a broken capture red.
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-e2e-diagnostics
+          path: |
+            mobile-e2e-diag
+          if-no-files-found: error
