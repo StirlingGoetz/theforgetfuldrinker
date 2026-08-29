@@ -14,8 +14,11 @@ import { test } from "node:test";
 //     option; the default path excludes NOTHING). Budget 60 fps ⇒ frame budget 1000/60 ≈ 16.67 ms
 //     (exported as FPS_FRAME_BUDGET_MS so forward consumers cite the constant, not a re-derivation).
 //     Comparison strictness NAMED: over-budget FAILS AT ≥ threshold (a mean of EXACTLY the budget is RED).
+//     Domain gate (F-7-2 fix): frame values must be physical — finite AND non-negative; a single invalid
+//     frame fails the verdict closed, mirroring the empty-corpus NaN fail-closed (exactly-zero stays green).
 //   judgeDerivationBudget(wallTimeMs): same discipline over the derivation wall-time — budget 100 ms,
-//     STRICT less-than (NFR-11 "< 100 ms": exactly 100 is RED); verdict names measured + budget.
+//     STRICT less-than (NFR-11 "< 100 ms": exactly 100 is RED); verdict names measured + budget. Same domain
+//     gate: a negative wall time fails the verdict closed (exactly-zero stays green).
 
 const FPS_BUDGET = 1000 / 60; // ≈16.67 ms — the pinned 60 fps frame budget
 const DERIVATION_BUDGET = 100; // ms — the pinned derivation budget (strict less-than)
@@ -157,5 +160,47 @@ test("F2f-default-path-never-windowing: the default verdict measures the FULL se
 	assert.ok(
 		Math.abs((v.measuredMs as number) - fullMean) < 1e-9,
 		`F2f NAMED RED: default verdict measured ${v.measuredMs as number} ms but the FULL series mean is ${fullMean} — an implicit warmup/window exclusion is hiding (design §G: never implicit)`,
+	);
+});
+
+// F2g/F2h (step 5 RE-ENTRY #2 · D-26a-21 · fix of F-7-2): the judges' documented fail-closed intent
+// ("never a silent pass") extended to NEGATIVE inputs — non-physical values must RED named, exactly-zero
+// stays a legitimate physical value (both directions pinned per the review's authoritative guidance).
+
+test("F2g-fps-negative-frame-red: a negative frame duration is non-physical ⇒ verdict fails closed named; exactly-zero frames stay a legitimate pass", async () => {
+	const mod = await loadFamily();
+	const judge = requireExport(mod, "judgeFps");
+	// Exactly zero is physical (a degenerate but valid measurement) — must stay GREEN.
+	const vZero = judge(frames(2, 0)) as Record<string, unknown>;
+	console.log(`[F2g] frames = ${frames(2, 0).length} · measuredMs=${String(vZero?.measuredMs)} (exactly zero)`);
+	assert.equal(typeof vZero?.pass, "boolean", "F2 verdict shape: 'pass' missing");
+	assert.equal(vZero.pass, true, `F2g NAMED RED: exactly-zero frame durations are physical — must PASS`);
+	// A single NEGATIVE frame fails the whole verdict closed (mirrors the empty-corpus NaN fail-closed).
+	const vNeg = judge([-5]) as Record<string, unknown>;
+	console.log(`[F2g] frames = 1 · measuredMs=${String(vNeg?.measuredMs)} (negative)`);
+	assert.equal(typeof vNeg?.pass, "boolean", "F2 verdict shape: 'pass' missing");
+	assert.equal(
+		vNeg.pass,
+		false,
+		`F2g NAMED RED: a negative frame duration is non-physical — the verdict must fail closed (documented fail-closed intent; E4 inherits this verbatim)`,
+	);
+});
+
+test("F2h-derivation-negative-walltime-red: a negative wall time is non-physical ⇒ verdict fails closed named; exactly-zero stays a legitimate pass", async () => {
+	const mod = await loadFamily();
+	const judge = requireExport(mod, "judgeDerivationBudget");
+	// Exactly zero is physical — must stay GREEN.
+	const vZero = judge(0) as Record<string, unknown>;
+	console.log(`[F2h] wallTimeMs=0 (exactly zero)`);
+	assert.equal(typeof vZero?.pass, "boolean", "derivation verdict shape: 'pass' missing");
+	assert.equal(vZero.pass, true, `F2h NAMED RED: exactly-zero wall time is physical — must PASS`);
+	// A NEGATIVE wall time fails the verdict closed (mirrors the NaN fail-closed).
+	const vNeg = judge(-5) as Record<string, unknown>;
+	console.log(`[F2h] measuredMs=${String(vNeg?.measuredMs)} (negative)`);
+	assert.equal(typeof vNeg?.pass, "boolean", "derivation verdict shape: 'pass' missing");
+	assert.equal(
+		vNeg.pass,
+		false,
+		`F2h NAMED RED: a negative wall time is non-physical — the verdict must fail closed (documented fail-closed intent; E5 inherits this verbatim)`,
 	);
 });
