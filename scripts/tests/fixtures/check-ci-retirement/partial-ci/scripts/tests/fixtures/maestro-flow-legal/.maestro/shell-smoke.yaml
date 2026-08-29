@@ -1,0 +1,11 @@
+# ATDD Story 2.4 (M4 legal-pair fixture; reworked per-string extractor, TD-6) — the
+# sibling flow, whose asserted values ALL resolve to the matching module. The extractor
+# MUST PASS (anti-false-red). Flow file is self-contained (the harness points at this dir).
+# Every user-facing line is a keyed {strings.x} expression in the real app; here the
+# asserted values are the module's exact values (key-anchored, per-string).
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "Your pours will live here."
+- assertVisible: "Log a pour"
+- assertVisible: "Settings"

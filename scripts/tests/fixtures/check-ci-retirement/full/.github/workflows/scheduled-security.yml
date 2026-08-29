@@ -1,0 +1,97 @@
+# Story 1.4 — scheduled security sweeps (weekly + on demand).
+# Compensating controls for GHAS-gated dependency-review/CodeQL on the Free
+# private repo: full-lockfile audit + OSV-Scanner + full-history no-secret
+# sweep, on a schedule. Failures fail the run AND open/update a single
+# tracking issue (deduped by title marker) so a red sweep is never silent.
+name: Scheduled Security
+on:
+  schedule:
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC — off-peak slot, recorded in docs/ci-cd.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency audit (pnpm audit + OSV-Scanner, full lockfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: pnpm audit (≥ moderate fails)
+        run: pnpm audit --audit-level=moderate
+      - name: Install OSV-Scanner v2.5.0 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/google/osv-scanner/releases/download/v2.5.0/osv-scanner_linux_amd64
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/google/osv-scanner/releases/download/v2.5.0/osv-scanner_SHA256SUMS
+          grep "linux_amd64$" osv-scanner_SHA256SUMS | sha256sum -c -
+          chmod +x osv-scanner_linux_amd64
+          sudo install -m 0755 osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
+      - name: "OSV-Scanner (allowlist: osv-scanner.toml, expiry-bounded)"
+        run: osv-scanner scan source .
+
+  history-secrets:
+    name: Full-repo + full-history no-secret sweep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install gitleaks 8.30.1 (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLO --retry 4 --retry-delay 10 --retry-all-errors https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+          grep "gitleaks_8.30.1_linux_x64.tar.gz$" gitleaks_8.30.1_checksums.txt | sha256sum -c -
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+      - name: No-secret sweep (CI mode)
+        run: CI=true bash scripts/gates/check-no-secrets.sh "$PWD"
+
+  report:
+    name: Report failure (tracking issue)
+    needs: [audit, history-secrets]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # named job-level elevation — opens/updates the tracking issue only
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create or update scheduled-security failure issue
+        run: |
+          set -euo pipefail
+          marker="[scheduled-security] sweep failure"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          existing="$(gh issue list --state open --search "in:title \"$marker\"" --json number --jq '.[0].number // empty' || true)"
+          body="The weekly scheduled security sweep failed.
+
+          Run: $run_url
+          Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          Investigate the failed job (audit / history-secrets), remediate, and close this issue when the sweep is green again."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+            echo "updated issue #$existing"
+          else
+            gh issue create --title "$marker — $(date -u +%Y-%m-%d)" --body "$body"
+            echo "created tracking issue"
+          fi

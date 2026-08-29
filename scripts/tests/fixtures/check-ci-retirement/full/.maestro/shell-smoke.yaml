@@ -1,0 +1,54 @@
+# Story 2.4 AC3 — the REAL shell flow (TD-5 pinned name; the 1.4 placeholder-smoke
+# flow is DELETED by this story, not an in-place swap — M2/R-008: the tripwire
+# gate excludes the placeholder name from its real-flow count, so a swap would
+# trip it).
+#
+# Flow shape (design §H): cold open → the project BottomBar is the ONLY bottom
+# chrome with the FR-18 contract labels → center ＋ routes the log flow (first-
+# ever / draft-resume destination) → back → catalog ⇄ palate tab navigation →
+# the sole ⚙ door → settings → back. PRE-STATE (P4 in the L3 arm's contract —
+# named, not probeable, the marker lives in the SQLCipher-encrypted DB): a
+# device whose first_open_done marker is committed and holds no draft row lands
+# on the catalog tab; a FRESH install is a first-ever open and lands on /log/new
+# BY the pinned launch table, where this flow's first asserts have no target —
+# the L3 arm's settle boot provisions a fresh device (its completed first-open
+# commits the marker, D-24-1) and force-stops before the flow, so the flow's
+# launch is the cold start this flow claims, and a red with the first-open
+# signature is named P4 in the arm, never a cold-open defect. EVERY asserted
+# string below is single-sourced from
+# apps/mobile/src/strings/en.ts (the M4 extractor asserts per-key resolution —
+# static copy, exact-match is safe per the 2.6 known-defects register note).
+#
+# Targeting note (TD-5 final values, recorded): the 2.1 chrome wires fixed
+# testIDs — global-bottom-bar · global-tab-catalog · global-tab-palate ·
+# global-log-button · global-header · global-header-action · drill-in-header ·
+# drill-in-header-exit. This flow targets by visible text / accessible label
+# (Maestro's reliable channel on the RN host) — the ⚙ icon has no visible text,
+# it surfaces as the "Settings" accessible label. Host-emulator green is the
+# L3 proof (scripts/e2e/run-shell-cold-start-arms.sh C1 arm).
+appId: com.forgetfuldrinker
+---
+- launchApp
+  # Fail-only long-wait after a fresh-install cold launch: on a cold JS bundle
+  # cache (e.g. post-idle Metro cache) the first paint can out-wait the default
+  # assert budget even online (the 18:0x C1 first-assert RED — bare boot surface,
+  # bundle still compiling; the arm's settle-boot paint probe now pre-bakes the
+  # cache, this is defense-in-depth). Founder directive: the test waits longer.
+  # Exits early the instant the string appears; REDs if the shell never lands —
+  # the assertVisible below stays the gate, strictness unchanged, nothing masked.
+- extendedWaitUntil:
+    visible: "Catalog"
+    timeout: 120000
+- assertVisible: "Catalog"
+- assertVisible: "Palate"
+- assertVisible: "Your catalog fills as you log pours."
+- tapOn: "Log a pour"
+- assertVisible: "Log a pour and pick it back up any time."
+- tapOn: "Back"
+- tapOn: "Palate"
+- assertVisible: "Your palate takes shape from your logged pours."
+- tapOn: "Catalog"
+- assertVisible: "Your catalog fills as you log pours."
+- tapOn: "Settings"
+- assertVisible: "Your settings live here."
+- tapOn: "Back"
