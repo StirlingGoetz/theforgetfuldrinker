@@ -169,13 +169,22 @@ test("G4-seed-sensitivity: distinct seeds ⇒ DISTINCT payloads in BOTH channels
 	// Channel 2: strip the id field (which encodes the seed by design) and compare what remains —
 	// categories/labels/timestamps are the DATA; identical data under distinct seeds is vacuous diversity.
 	const stripIds = (corpus: Array<Record<string, unknown>>): string =>
-		JSON.stringify(corpus.map((e) => { const c = { ...e }; delete c.id; return c; }));
+		JSON.stringify(
+			corpus.map((e) => {
+				const c = { ...e };
+				delete c.id;
+				return c;
+			}),
+		);
 	const dataA = stripIds(gen(seedA) as Array<Record<string, unknown>>);
 	const dataB = stripIds(gen(seedB) as Array<Record<string, unknown>>);
 	const shaA = createHash("sha256").update(rawA).digest("hex").slice(0, 12);
 	const shaB = createHash("sha256").update(rawB).digest("hex").slice(0, 12);
 	console.log(`[G4] seeds ${seedA} / ${seedB} · runs = 2 · raw-sha pair ${shaA} / ${shaB}`);
-	assert.ok(rawA.length > 0 && rawB.length > 0, "G4: a generated corpus is EMPTY — the sensitivity probe cannot run (no-false-green #2, named)");
+	assert.ok(
+		rawA.length > 0 && rawB.length > 0,
+		"G4: a generated corpus is EMPTY — the sensitivity probe cannot run (no-false-green #2, named)",
+	);
 	assert.notEqual(
 		rawA,
 		rawB,
@@ -190,13 +199,20 @@ test("G4-seed-sensitivity: distinct seeds ⇒ DISTINCT payloads in BOTH channels
 
 test("G5-count-honored: requested volumes are honored EXACTLY (a count-ignoring generator passes G1/G2 at the default yet voids any E4/E5 volume request; self-discrimination control)", async () => {
 	const mod = await loadFamily();
-	const gen = requireExport(mod, "generateCatalogFixture");
+	// requireExport's generic type admits one optional arg only — cast to the pinned two-parameter contract (§E: seed selects the sequence, count is honored exactly).
+	const gen = requireExport(mod, "generateCatalogFixture") as (
+		seed: number,
+		count?: number,
+	) => unknown;
 	const reqA = 800; // above the ≥500 floor (E4-class volume)
 	const reqB = 3000; // far-volume request
 	const a = JSON.parse(JSON.stringify(gen(SEED, reqA))) as Array<Record<string, unknown>>;
 	const b = JSON.parse(JSON.stringify(gen(SEED, reqB))) as Array<Record<string, unknown>>;
 	console.log(`[G5] requested ${reqA} / ${reqB} · got ${a.length} / ${b.length}`);
-	assert.ok(a.length > 0 && b.length > 0, "G5: a generated corpus is EMPTY — the volume probe cannot run (no-false-green #2, named)");
+	assert.ok(
+		a.length > 0 && b.length > 0,
+		"G5: a generated corpus is EMPTY — the volume probe cannot run (no-false-green #2, named)",
+	);
 	assert.equal(
 		a.length,
 		reqA,
@@ -207,6 +223,8 @@ test("G5-count-honored: requested volumes are honored EXACTLY (a count-ignoring 
 		reqB,
 		`G5 NAMED RED: requested ${reqB} entries, got ${b.length} — count parameter ignored at far volumes`,
 	);
-	const census = requireExport(mod, "censusCatalogFixture") as (entries: Array<Record<string, unknown>>) => { count: number; conforming: number };
+	const census = requireExport(mod, "censusCatalogFixture") as (
+		entries: Array<Record<string, unknown>>,
+	) => { count: number; conforming: number };
 	census(a); // non-vacuous census counter over the 800-entry corpus (per-entry conformance printed)
 });
