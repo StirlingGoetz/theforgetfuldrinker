@@ -172,9 +172,15 @@ test("F2g-fps-negative-frame-red: a negative frame duration is non-physical ⇒ 
 	const judge = requireExport(mod, "judgeFps");
 	// Exactly zero is physical (a degenerate but valid measurement) — must stay GREEN.
 	const vZero = judge(frames(2, 0)) as Record<string, unknown>;
-	console.log(`[F2g] frames = ${frames(2, 0).length} · measuredMs=${String(vZero?.measuredMs)} (exactly zero)`);
+	console.log(
+		`[F2g] frames = ${frames(2, 0).length} · measuredMs=${String(vZero?.measuredMs)} (exactly zero)`,
+	);
 	assert.equal(typeof vZero?.pass, "boolean", "F2 verdict shape: 'pass' missing");
-	assert.equal(vZero.pass, true, `F2g NAMED RED: exactly-zero frame durations are physical — must PASS`);
+	assert.equal(
+		vZero.pass,
+		true,
+		`F2g NAMED RED: exactly-zero frame durations are physical — must PASS`,
+	);
 	// A single NEGATIVE frame fails the whole verdict closed (mirrors the empty-corpus NaN fail-closed).
 	const vNeg = judge([-5]) as Record<string, unknown>;
 	console.log(`[F2g] frames = 1 · measuredMs=${String(vNeg?.measuredMs)} (negative)`);
