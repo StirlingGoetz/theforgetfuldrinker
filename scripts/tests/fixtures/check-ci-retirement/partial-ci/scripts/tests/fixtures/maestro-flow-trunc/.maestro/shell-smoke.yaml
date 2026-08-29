@@ -1,0 +1,8 @@
+# ATDD Story 2.4 (M4 anti-truncation fixture; reworked per-string extractor, TD-6) — the
+# flow asserts ONLY the LAST value of the 26-value sibling module. The reworked extractor
+# resolves it (all values walked) => PASS. A residual head -20 cap would make the 26th
+# value invisible and false-red this pair. Self-contained flow.
+appId: com.forgetfuldrinker
+---
+- launchApp
+- assertVisible: "Truncation sentinel 26"

@@ -1,0 +1,12 @@
+{
+  "cold_start_to_interactive": {
+    "measured-ms": 2400,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-DRIFT"
+  },
+  "fixt_legal_pair": {
+    "measured-ms": 1500,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-PAIR"
+  }
+}

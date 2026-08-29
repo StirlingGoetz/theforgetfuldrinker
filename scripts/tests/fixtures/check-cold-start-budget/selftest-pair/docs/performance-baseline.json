@@ -1,0 +1,12 @@
+{
+  "cold_start_to_interactive": {
+    "recorded-ms": 1500,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-LEGAL"
+  },
+  "fixt_legal_pair": {
+    "recorded-ms": 1500,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-BASELINE-PAIR"
+  }
+}

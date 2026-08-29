@@ -1,0 +1,18 @@
+# ATDD Story 2.4 (M4 comment-shutter fixture; reworked per-string extractor, TD-6;
+# step-7 EC-4) — the sibling of the legal pair, plus full-line # comments that embed
+# the literal assert token with values in NO module key. The extractor MUST PASS: the
+# line-level comment filter (grep -vE '^[[:space:]]*#') strips those comment lines
+# before the prefix-substring assert scan, so the bait can never contribute an
+# asserted value and false-drift this fully-sourced flow. If the filter regresses,
+# the bait resolves to no key and the planted-drift half fires — the arm reds.
+# Self-contained: runs without node_modules.
+appId: com.forgetfuldrinker
+# BAIT (must be inert): a full-line comment embedding the literal assert token with
+# an unsourced value. A pre-filter parser would read the quoted value and drift.
+# assertVisible: "Bait value never sourced in the module"
+# assertNotVisible: "Second bait value never sourced either"
+---
+- launchApp
+- assertVisible: "Your pours will live here."
+- assertVisible: "Log a pour"
+- assertVisible: "Settings"

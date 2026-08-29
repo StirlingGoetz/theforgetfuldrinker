@@ -26,6 +26,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
+// Story 2.6 (H family, D-26-5 consuming host) — additive extension import: the REAL baseline chrome
+// component rendered THROUGH the test-utils public-entry helper (below). Pre-existing lines above
+// are byte-identical; this line + the appended describe block(s) ARE the whole extension diff.
+import { BottomBar } from "@forgetfuldrinker/ui-native";
 // Baseline 8f218cb: the layout module EXISTS (the 1.2 scaffold — a headerless
 // Stack with no boot composition) — so the suite loads and the reds are the
 // BEHAVIORAL ones: initStore is never invoked on mount (the boot composition is
@@ -248,3 +252,129 @@ function collectTexts(node: unknown): string[] {
 	const el = node as { children?: unknown; props?: { children?: unknown } };
 	return collectTexts(el.props?.children ?? el.children);
 }
+
+// ────────────────────────────────────────────────────────────────────────────────────────────────
+// Story 2.6 (H family — design §D render-helper contract + D-26-3/D-26-5; Coverage Plan H1/H2).
+// ADDITIVE extension block: the pre-existing B3-boot-mount tests above stay byte-identical and
+// green = the D-26-5 consuming-host proof (a brand-new suite's self-consumption does NOT count).
+// RED at baseline (NAMED, both stages named): @forgetfuldrinker/test-utils is UNDECLARED in
+// apps/mobile until step 5 promotes it (D-26-4), and the render-helpers export is absent from the
+// placeholder entry — each arm fails loudly naming which stage failed; never a config crash.
+// The fontScale DRIVING MECHANIC is DEV-FINAL per §D (verify against installed RNTL 13.3.3 /
+// jest-expo 57.0.4 type defs + preset behavior, context-resolution hierarchy — never guessed); the
+// helper's option name + return shape are PINNED PROPOSALS below (same-pass re-anchor if DEV-final
+// differs, recorded in the ATDD checklist). If the mechanic proves undriveable deterministically,
+// H2 stays RED on its planted-scale delta selftest and is a NAMED CONCERNS re-adjudication at close
+// (design concern #2) — NEVER a tolerated green.
+
+import assert from "node:assert/strict";
+import { StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+const TEST_UTILS_SPEC: string = "@forgetfuldrinker/test-utils"; // non-literal: tsc can't resolve it (baseline typecheck stays clean for the render lane); Node/jest resolves at runtime and NAMES the red
+/** Pinned proposal: helper name + option key (re-anchor point — recorded deviation if DEV-final differs). */
+const HELPER_NAME = "renderWithTheme";
+
+async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
+	try {
+		return (await import(TEST_UTILS_SPEC)) as Record<string, unknown>;
+	} catch (e) {
+		const err = e as NodeJS.ErrnoException;
+		assert.fail(
+			`${arm} NAMED RED: @forgetfuldrinker/test-utils UNRESOLVABLE in apps/mobile — the workspace dep is undeclared until step 5 promotes it (D-26-4/D-26-5) [${err.code ?? "?"}] ${String(err.message).slice(0, 140)}`,
+		);
+		throw err; // unreachable: assert.fail throws AssertionError
+	}
+}
+
+type RenderUtils = { unmount(): void };
+function requireHelper(mod: Record<string, unknown>, arm: string): (ui: unknown, opts?: { fontScale?: number }) => RenderUtils {
+	const h = mod[HELPER_NAME];
+	assert.equal(
+		typeof h,
+		"function",
+		`${arm} NAMED RED: export '${HELPER_NAME}' absent from the test-utils public entry — the render-helpers family lands step 5 (design §D)`,
+	);
+	return h as (ui: unknown, opts?: { fontScale?: number }) => RenderUtils;
+}
+
+/** The REAL baseline chrome component with its REAL call-site props (verbatim from app/(tabs)/_layout.tsx),
+ * under the same SafeAreaProvider wrap the house bottom-bar suite uses (BottomBar reads insets). */
+function realBottomBar() {
+	return (
+		<SafeAreaProvider>
+			<BottomBar
+				activeTab="catalog"
+				labels={{
+					catalog: strings.tabCatalogLabel,
+					log: strings.logActionLabel,
+					palate: strings.tabPalateLabel,
+				}}
+				logAccessibilityLabel={strings.logActionLabel}
+				onTabPress={() => {}}
+				onLogPress={() => {}}
+			/>
+		</SafeAreaProvider>
+	);
+}
+
+/** Read a rendered node's numeric fontSize by testID — the house idiom (bottom-bar suite):
+ * StyleSheet.flatten over the queried node's props.style. */
+function readFontSize(testId: string): number | null {
+	const node = screen.queryByTestId(testId);
+	if (!node) return null;
+	const s = StyleSheet.flatten(node.props.style) as Record<string, unknown>;
+	return typeof s.fontSize === "number" ? s.fontSize : null;
+}
+
+describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 groundwork lane)", () => {
+	test("H1-render-chrome-at-scale-1.0: REAL BottomBar through the public-entry helper ⇒ a11y role/label assertions RESOLVE at fontScale 1.0 + named metric = token value", async () => {
+		const mod = await loadTestUtils("H1");
+		const renderWithTheme = requireHelper(mod, "H1");
+		const utils = renderWithTheme(realBottomBar(), { fontScale: 1.0 });
+		// a11y role/label resolution through the wrapper (assertions ENABLED per §D):
+		expect(screen.getAllByRole("tab")).toHaveLength(2);
+		expect(screen.getByLabelText(strings.tabCatalogLabel)).toBeTruthy();
+		expect(screen.getByLabelText(strings.tabPalateLabel)).toBeTruthy();
+		expect(screen.getByTestId("global-tab-catalog-icon")).toBeTruthy();
+		// the named metric at scale 1.0 IS the token value (text-lg = 18 — design's pinned example):
+		const m1 = readFontSize("global-tab-catalog-icon");
+		console.log(`[H1] catalog tab icon fontSize @1.0 = ${String(m1)}`);
+		assert.ok(
+			m1 !== null,
+			"H1 NAMED RED: the named text element (global-tab-catalog-icon) carries no readable fontSize in the rendered tree — the metric channel is blind; re-anchor the metric reader or name a CONCERN",
+		);
+		assert.ok(Math.abs(m1 - 18) < 0.01, `H1 NAMED RED: catalog icon fontSize ${m1} ≠ typeScale text-lg (18) at scale 1.0 — real token consumption not honored`);
+		utils.unmount();
+	});
+
+	test("H2-font-scale-130-honored: at fontScale 1.3 the named metrics are SCALED (×1.3 within tolerance) AND roles/labels unchanged; EMBEDDED planted-scale delta selftest ⇒ HONORED not merely tolerated (R-003)", async () => {
+		const mod = await loadTestUtils("H2");
+		const renderWithTheme = requireHelper(mod, "H2");
+		// Drive BOTH scales in ONE arm — the embedded selftest (design concern #2 / R-003):
+		const u1 = renderWithTheme(realBottomBar(), { fontScale: 1.0 });
+		const m1 = readFontSize("global-tab-catalog-icon"); // single mounted tree at this point (u2 not rendered yet)
+		u1.unmount();
+		const u2 = renderWithTheme(realBottomBar(), { fontScale: 1.3 });
+		// role/label resolution unchanged at scale (the a11y lane holds):
+		expect(screen.getAllByRole("tab")).toHaveLength(2);
+		expect(screen.getByLabelText(strings.tabCatalogLabel)).toBeTruthy();
+		const m2 = readFontSize("global-tab-catalog-icon"); // u1 unmounted — the query sees exactly one tree
+		u2.unmount();
+		console.log(`[H2] catalog icon fontSize 1.0→${String(m1)} · 1.3→${String(m2)}`);
+		assert.ok(m1 !== null && m2 !== null, "H2 NAMED RED: a named text element carries no readable fontSize in the rendered tree — metric channel blind; re-anchor or name a CONCERN");
+		const expected = 18 * 1.3; // 23.4 — the design's pinned example (text-lg 18 → ≈23.4)
+		assert.ok(
+			Math.abs(m2 - expected) <= 0.75,
+			`H2 NAMED RED: scale-1.3 metric ${m2} outside ×1.3 tolerance band around ${expected} (±0.75 px pinned) — scaling not honored at the observed magnitude`,
+		);
+		assert.ok(
+			m2 - m1 > 0,
+			`H2 NAMED RED (R-003 planted-scale delta selftest): metric DELTA is ZERO or negative (1.0→${m1}, 1.3→${m2}) — the fontScale mechanic no-op'd in jest-expo; scaling was TOLERATED, not honored. Per design concern #2 this is a NAMED CONCERNS re-adjudication at close — NEVER a tolerated green`,
+		);
+		assert.ok(
+			m1 > 0 && Math.abs(m2 / m1 - 1.3) <= 0.05,
+			`H2 NAMED RED: scale ratio ${m2}/${m1} outside ×1.3 ±5% (pinned tolerance band)`,
+		);
+	});
+});
