@@ -1,0 +1,37 @@
+# Story 1.4 — mobile preview stub (runnable).
+# Proves the JS-side build on every PR. The EAS Update preview publish step is
+# deferred-with-trigger: it activates when EAS credentials (EXPO_TOKEN env
+# injection per docs/devcontainer.md per-tool secret table) are provisioned —
+# no long-lived secret is consumed here, ever. The stub never fake-greens a
+# real publish: it prints the defer record instead.
+name: Mobile Preview
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Preview build proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+      - name: Build (expo export, mobile bundle proof)
+        run: pnpm build
+      - name: EAS Update preview publish (deferred-with-trigger)
+        run: |
+          echo "EAS Update preview publish is deferred-with-trigger: no EAS credentials"
+          echo "(EXPO_TOKEN) are provisioned — activation is recorded in"
+          echo "docs/ci-cd.md §deferred-with-trigger inventory. This job proves the"
+          echo "JS build only; it does not fake a publish."

@@ -1,0 +1,44 @@
+# Story 1.4 — Dependabot configuration (AC1).
+# Weekly GROUPED version updates (PR noise stays low); security updates are
+# immediate by GitHub design (they fire outside the version-update schedule —
+# recorded, not configurable here). No broad auto-merge: no workflow in this
+# repository enables it (asserted by scripts/tests/test-ci-structure.sh).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "npm"]
+    groups:
+      expo:
+        patterns:
+          - "expo*"
+          - "@expo/*"
+          - "react-native*"
+          - "@react-native*"
+          - "@react-navigation/*"
+          - "babel-preset-expo"
+      react:
+        patterns:
+          - "react"
+          - "@types/react"
+      dev-tooling:
+        patterns:
+          - "@biomejs/*"
+          - "typescript"
+          - "turbo"
+          - "@types/node"
+          - "bmad-method"
+          - "drizzle-*"
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]

@@ -13,7 +13,7 @@
 #   passes $REPO_ROOT — both resolve to the default). This wrapper's M2 matrix invokes the structure
 #   test with a fixture root as $1; until that parameter lands, the capability arm below is a NAMED
 #   harness-capability red (honestly classified per design concern #5 — never skipped).
-#   Fixture trees scripts/tests/fixtures/check-ci-retirement/{full,partial-ci,partial-docs} mirror
+#   Fixture trees scripts/tests/fixtures/check-ci-retirement/{full,partial-ci,partial-docs,decoy-marker (step 6a)} mirror
 #   EVERY input test-ci-structure.sh consumes (byte-copied from the baseline repo) so ONE contract
 #   serves real invocation and fixtures (D-25-6 pattern clone). State semantics:
 #     full         = complete retirement surface (ci.yml step removed · mobile-e2e comment fixed off
@@ -95,6 +95,66 @@ grep -qF 'ci tripwire RETIRED' "$CI_STRUCTURE" \
 	|| FAILURES+=("M1-drift-pin: test-ci-structure.sh no longer carries the pinned M1 re-anchor label 'ci tripwire RETIRED' — the retirement needle was altered/removed (design §H; recorded deviation required)")
 grep -qF 'RETIRED[^\n]*Story 2\.6' "$CI_STRUCTURE" \
 	|| FAILURES+=("M1-drift-pin: test-ci-structure.sh no longer carries the compound RETIRED+Story-2.6 marker needle (design §H pinned tokens) — recorded deviation required")
+
+# ── M2d — region-scoped RETIRED marker (step 6a addition; D-26a-15) ────────────────────────────────────
+# PROVEN FALSE-GREEN this step: a decoy line carrying the compound tokens in an UNRELATED docs section makes
+# test-ci-structure.sh's whole-file M1 needle PASS while the real §Maestro tripwire status line is absent —
+# the marker text is quotable (amendment-history/audit notes quote status lines), so token uniqueness alone
+# does not defend the pin (§I canon b: "never loose enough to false-fire on neighboring prose"). This arm
+# scopes the requirement to the region: extract the section from its header to the next '## ' heading and
+# require the compound marker INSIDE it. Self-proof = the decoy-marker fixture (whole-file needle satisfied,
+# in-region absent ⇒ this arm BITES while M1 passes). Real-root invocation keeps the live doc pinned too.
+
+check_region() { # <doc-path> <label> <expect: present|absent> — marker state INSIDE the tripwire region only
+	local doc="$1" label="$2" expect="$3" region st
+	[ -f "$doc" ] || { FAILURES+=("$label: docs file missing ($doc) — named precondition"); return; }
+	grep -qF "## Maestro tripwire" "$doc" || { FAILURES+=("$label: section header '## Maestro tripwire' absent from $doc — the region cannot be extracted (named precondition)"); return; }
+	region="$(awk '/^## [^#]/{if(f&&seen)exit} /^## Maestro tripwire/{f=1;seen=1} f' "$doc")"
+	if [ -z "$region" ]; then FAILURES+=("$label: region extraction EMPTY — the marker state is unprovable (no-false-green #2, named)"); return; fi
+	if printf '%s\n' "$region" | grep -qE 'Status:[[:space:]]*RETIRED.*Story 2\.6'; then st=present; else st=absent; fi
+	[ "$st" = "$expect" ] || FAILURES+=("$label: expected the compound RETIRED marker $expect INSIDE the §Maestro tripwire region, got $st (a whole-file decoy elsewhere does not satisfy this pin — D-26a-15)")
+	echo "  M2d $label: region lines = $(printf '%s\n' "$region" | wc -l) · marker in-region = $st (expected $expect)"
+}
+
+check_region "$FIX/full/docs/ci-cd.md" "M2d-full-passes" present
+check_region "$REPO_ROOT/docs/ci-cd.md" "M2d-real-root-live-pin" present
+check_region "$FIX/partial-docs/docs/ci-cd.md" "M2d-partial-docs-bites" absent
+check_region "$FIX/decoy-marker/docs/ci-cd.md" "M2d-decoy-marker-bites" absent
+
+# ── M2e — grep_forbid comment-stripping binding (step 6a addition; D-26a-16) ───────────────────────────
+# PROVEN BY EXECUTION over staged trees this step: the EC-14 sed strips every comment whose '#' is preceded
+# by a space character (trailing AND indented whole-line comments); only COLUMN-0 '#...' lines survive
+# stripping and can false-fire. The MEASURED binding — not §H's prose wording — is pinned here against the
+# REAL helper bytes, extracted verbatim from test-ci-structure.sh at run time; any future edit to that sed
+# (or its move out of the file) desyncs a probe expectation and REDs namedly:
+
+m2e_probe() {
+	local gf_src tmpd saved_repo_root code_hits trail_hits indent_hits col0_hits
+	gf_src="$(sed -n '/^grep_forbid() {/,/^}/p' "$CI_STRUCTURE")"
+	if [ -z "$gf_src" ]; then FAILURES+=("M2e: the grep_forbid function cannot be extracted from test-ci-structure.sh — the pin itself moved/renamed (D-26a-16; record a deviation and re-anchor this arm)"); return; fi
+	tmpd="$(mktemp -d)" || { FAILURES+=("M2e: mktemp failed — the probe cannot run (named precondition)"); return; }
+	saved_repo_root="$REPO_ROOT"; REPO_ROOT="$tmpd"
+	# The extracted helper is namespaced (m2e_gf) and its failure channel redirected to a PROBE-LOCAL array:
+	# this arm must never touch the wrapper's global FAILURES accumulator — resetting it would silently swallow
+	# every prior arm's reds before summarize runs (a self-inflicted false green; caught by step 6a scrutiny).
+	eval "$(printf '%s' "$gf_src" | sed -e '1s/^grep_forbid() {/m2e_gf() {/' -e 's/FAILURES+=/PFAILURES+=/g')"
+	PFAILURES=()
+	printf 'run: bash scripts/gates/check-maestro-tripwire.sh\n' > "$tmpd/code.yml"
+	printf 'run: echo ok  # check-maestro-tripwire.sh (trailing comment)\n' > "$tmpd/trail.yml"
+	printf 'jobs:\n    # check-maestro-tripwire.sh (indented whole-line comment)\n' > "$tmpd/indent.yml"
+	printf '# check-maestro-tripwire.sh (column-0 comment)\n' > "$tmpd/col0.yml"
+	PFAILURES=(); m2e_gf "code.yml" 'check-maestro-tripwire\.sh' probe;   code_hits=${#PFAILURES[@]}
+	PFAILURES=(); m2e_gf "trail.yml" 'check-maestro-tripwire\.sh' probe;  trail_hits=${#PFAILURES[@]}
+	PFAILURES=(); m2e_gf "indent.yml" 'check-maestro-tripwire\.sh' probe; indent_hits=${#PFAILURES[@]}
+	PFAILURES=(); m2e_gf "col0.yml" 'check-maestro-tripwire\.sh' probe;   col0_hits=${#PFAILURES[@]}
+	REPO_ROOT="$saved_repo_root"; rm -rf "$tmpd"
+	echo "  M2e comment-shape matrix (measured binding over the REAL helper bytes): code=$code_hits · trailing-comment=$trail_hits · indented-wholeline=$indent_hits · column0=$col0_hits (expected 1·0·0·1)"
+	[ "$code_hits" -eq 1 ] || FAILURES+=("M2e: a CODE-context mention of the deleted name did NOT bite (the sed now eats real content, or the forbid changed) — measured code_hits=$code_hits")
+	[ "$trail_hits" -eq 0 ] || FAILURES+=("M2e: a TRAILING space-anchored comment false-fired the forbid (EC-14 stripping regressed) — measured trail_hits=$trail_hits")
+	[ "$indent_hits" -eq 0 ] || FAILURES+=("M2e: an INDENTED whole-line comment false-fired the forbid (the [[:space:]]# strip no longer reaches indented comments — re-adjudicate §H's wording) — measured indent_hits=$indent_hits")
+	[ "$col0_hits" -eq 1 ] || FAILURES+=("M2e: a COLUMN-0 whole-line comment did NOT bite (the surviving false-fire surface was widened away or the forbid changed — re-adjudicate §H's no-mention constraint before any workflow edit) — measured col0_hits=$col0_hits")
+}
+m2e_probe
 
 # ── M3: deletion absence-by-design + zero dangling references + extractor stays wired ─────────────
 

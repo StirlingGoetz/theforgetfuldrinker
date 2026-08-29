@@ -1,0 +1,35 @@
+# GHAS-gated on GitHub Free private repos — deferred-with-trigger, activate on repo going public; compensated by OSV-Scanner/pnpm audit/Semgrep CE meanwhile.
+#
+# ACTIVATION (when the repo goes public or the plan gains GHAS): set the
+# repository variable GHAS_ENABLED=true — no other change required; the job
+# stays dormant while the variable is unset/false (default-off; an absent
+# variable can never accidentally enable this).
+# Record: docs/ci-cd.md §deferred-with-trigger inventory.
+name: CodeQL (GHAS-gated)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL analysis (requires GHAS)
+    if: vars.GHAS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # security-events is only consumed when GHAS is active; without it the job
+    # is dormant and the read-only workflow default governs.
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@5595ccaf912efad79be6eef63a5619ff05969be3 # v4.37.6
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@5595ccaf912efad79be6eef63a5619ff05969be3 # v4.37.6
