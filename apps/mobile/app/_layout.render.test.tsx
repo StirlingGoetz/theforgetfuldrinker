@@ -269,31 +269,19 @@ function collectTexts(node: unknown): string[] {
 // (design concern #2) — NEVER a tolerated green.
 
 import assert from "node:assert/strict";
+import * as testUtils from "@forgetfuldrinker/test-utils"; // D-26a-9 re-anchor (F-S5A-2): STATIC literal import — variable-specified dynamic import() is unsatisfiable in this lane (plain-jest VM carries no ESM import callback; even a literal import("react") throws ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG); post-step-5 promotion the specifier resolves in tsc AND jest, so the baseline-hygiene rationale for the string-typed specifier no longer binds
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-const TEST_UTILS_SPEC: string = "@forgetfuldrinker/test-utils"; // non-literal: tsc can't resolve it (baseline typecheck stays clean for the render lane); Node/jest resolves at runtime and NAMES the red
 /** Pinned proposal: helper name + option key (re-anchor point — recorded deviation if DEV-final differs). */
 const HELPER_NAME = "renderWithTheme";
 
-async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
-	try {
-		return (await import(TEST_UTILS_SPEC)) as Record<string, unknown>;
-	} catch (e) {
-		const err = e as NodeJS.ErrnoException;
-		assert.fail(
-			`${arm} NAMED RED: @forgetfuldrinker/test-utils UNRESOLVABLE in apps/mobile — the workspace dep is undeclared until step 5 promotes it (D-26-4/D-26-5) [${err.code ?? "?"}] ${String(err.message).slice(0, 140)}`,
-		);
-		throw err; // unreachable: assert.fail throws AssertionError
-	}
-}
-
 type RenderUtils = { unmount(): void };
 function requireHelper(
-	mod: Record<string, unknown>,
+	mod: object,
 	arm: string,
 ): (ui: unknown, opts?: { fontScale?: number }) => RenderUtils {
-	const h = mod[HELPER_NAME];
+	const h = (mod as Record<string, unknown>)[HELPER_NAME]; // D-26a-9: a static namespace import carries no string index signature — the single cast sits at the delivery site so arm bodies stay clean; the export-absent NAMED stage below is unchanged and stays armed as the post-promotion negative control
 	assert.equal(
 		typeof h,
 		"function",
@@ -333,8 +321,7 @@ function readFontSize(testId: string): number | null {
 
 describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 groundwork lane)", () => {
 	test("H1-render-chrome-at-scale-1.0: REAL BottomBar through the public-entry helper ⇒ a11y role/label assertions RESOLVE at fontScale 1.0 + named metric = token value", async () => {
-		const mod = await loadTestUtils("H1");
-		const renderWithTheme = requireHelper(mod, "H1");
+		const renderWithTheme = requireHelper(testUtils, "H1"); // D-26a-9 delivery form (static namespace import)
 		const utils = renderWithTheme(realBottomBar(), { fontScale: 1.0 });
 		// a11y role/label resolution through the wrapper (assertions ENABLED per §D):
 		expect(screen.getAllByRole("tab")).toHaveLength(2);
@@ -356,8 +343,7 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 	});
 
 	test("H2-font-scale-130-honored: at fontScale 1.3 the named metrics are SCALED (×1.3 within tolerance) AND roles/labels unchanged; EMBEDDED planted-scale delta selftest ⇒ HONORED not merely tolerated (R-003)", async () => {
-		const mod = await loadTestUtils("H2");
-		const renderWithTheme = requireHelper(mod, "H2");
+		const renderWithTheme = requireHelper(testUtils, "H2"); // D-26a-9 delivery form (static namespace import)
 		// Drive BOTH scales in ONE arm — the embedded selftest (design concern #2 / R-003):
 		const u1 = renderWithTheme(realBottomBar(), { fontScale: 1.0 });
 		const m1 = readFontSize("global-tab-catalog-icon"); // single mounted tree at this point (u2 not rendered yet)
