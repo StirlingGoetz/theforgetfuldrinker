@@ -132,3 +132,12 @@ Sweep reading: the story's VALUE-level vertices (budget strictness · threshold 
 ## 7. DOX closeout note (this pass)
 
 No-op as expected (house pattern): the sole artifact touched is a new per-story review record inside `_bmad-output/test-artifacts/test-reviews/` + insertion-only story-file rows — no durable contract, ownership, or workflow changes; root rail and Child DOX Index untouched.
+
+## 8. Re-entry note (append-only — step 4 RE-ENTRY #2, bounce #2, landed per this artifact's §4 fix guidance)
+
+Both findings were remediated in a FRESH isolated TEA session per loop §3A clause 2 (never a resume of this review; judgment from the named artifacts), by PURE ADDITIONS exactly as §4 guided — commit `9361436` on `agent/E2-S6`, pushed:
+
+- **F-6b-1 ⇒ D-26a-18 LANDED:** new fixture tree `scripts/tests/fixtures/check-ci-retirement/nearmiss-ci/` (= the full retirement surface + one planted ci.yml line at exactly partial-ci's position, `run: bash scripts/gates/check-maestro-tripwireXsh`, matching ONLY a loosened needle form) + arm **M2f** wired into the existing M2 matrix asserting PASS over it. Re-proven by execution in that session: staged S-2 loose needle ⇒ wrapper rc=1 with EXACTLY one named failure {M2f-nearmiss-passes} (planted line named at fixture L99) while real-root M1 stays rc=0 and every other arm green; strict needle ⇒ the tree passes. The recorded all-green escape is now pinned by its own planted bytes; M1's pinned needle remains byte-untouched.
+- **F-6b-2 ⇒ D-26a-19 LANDED:** new SEPARATE file `packages/test-utils/src/catalog-fixture-witness.test.ts` — a G6-class witness re-implementing BOTH channel comparisons over the committed generator at its own pinned seeds (4_242_424 / 7_070_707), sharing none of G4's assertion code; node lane 18→19. Re-proven by execution: staged S-4 composite (seed-noop + G4 channel-2 assert removed) ⇒ node lane 18/19 with EXACTLY one failure = {G6 NAMED RED (channel 2)} while G4 stays green — the recorded all-green escape is now caught independently of the control's own code.
+
+That session's folded terminal battery at `9361436` reproduces this artifact's §1 record census lane-for-lane with exactly two intended deltas (wrapper: M2f green-silent + nearmiss presence guard, scanned stays 93 · node lane 18→19) and zero unexplained movement. **This note records the LANDING of both fixes per the fix guidance — bounce #2 closure remains OWED to a fresh-session clean re-run OF THIS REVIEW** (loop any-step rule; the Rulings Ledger carries count 2/6, no escalation owed).
