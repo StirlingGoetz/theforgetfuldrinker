@@ -120,8 +120,15 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
+# Story 2.6 Task 3 (C-2/R-001 bounded remediation; design B5 + spec §Standing obligation): the
+# per-call adb budget is now an ENV KNOB with the default PRESERVED (= 30 — behavior-inert until set,
+# house-knob pattern beside $SHELL_COLD_OPEN_ADB_SOCKET). The hard-coded `timeout 30` was C-2's measured
+# root cause at the 2.5 close (36.05/46.76 s streamed pushes over the bridge vs the 30 s cap — no env
+# override existed there; verification-story-2-5.md §C-2). A generous value (e.g. =120) lets a slow
+# bridge transfer complete instead of wedging the arm mid-push. The P1–P4 discipline lines are unchanged.
+ADB_BUDGET="${SHELL_COLD_OPEN_ADB_BUDGET:-30}" # per-call adb budget in seconds; default 30 preserved
 # Contract-socket adb wrapper — never trusts an ambient ADB_SERVER_SOCKET for gating.
-adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout 30 adb "$@"; }
+adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb "$@"; }
 
 need_tool() { # <tool> <arm-label> — named host-tool precondition (arm-internal).
 	if ! command -v "$1" >/dev/null 2>&1; then
