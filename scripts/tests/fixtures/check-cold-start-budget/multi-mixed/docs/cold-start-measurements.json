@@ -1,0 +1,12 @@
+{
+  "fixt_a_over_budget": {
+    "measured-ms": 2300,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-A"
+  },
+  "fixt_b_in_budget": {
+    "measured-ms": 1480,
+    "date": "2026-08-28",
+    "build-ref": "FIXT-RECORD-B"
+  }
+}

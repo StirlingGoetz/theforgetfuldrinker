@@ -26,7 +26,9 @@
 #     SAME CHANGE (B3 proves the gate accepts exactly this shape).
 #   Fixture trees under scripts/tests/fixtures/check-cold-start-budget/ mirror the repo layout so ONE
 #   contract serves real invocation and fixtures: {legal, regression, boundary-exact-2000, vacuous-empty,
-#   selftest-pair} — all FIXT-class fictional values (loop §4).
+#   selftest-pair} (step 4) + {corpus-missing, corpus-empty-both, unparseable-json, row-malformed,
+#   multi-mixed, multi-mixed-reordered} (step 6a additions — one tree per detection branch the baseline
+#   arms did not exercise; B7–B10 below) — all FIXT-class fictional values (loop §4).
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -104,6 +106,77 @@ else
 		printf '%s' "$out" | grep -qiE -- "selftest|drift" \
 			|| FAILURES+=("B4-antirot-selftest: output does not evidence the selftest ran (drift detected + legal passed both claimed)")
 	fi
+	# ── B7–B10 (step 6a pure additions; registered in the ATDD checklist + automation-expansion artifact).
+	# Each tree pins a detection branch no baseline arm exercised; each arm asserts rc expectation + its own
+	# token set over a proven-present fixture state (§I canon a/b), and where partial-corpus semantics apply,
+	# the counter line proving the well-formed remainder was still checked. Staged-neutralization evidence:
+	# the automation-expansion probe ledger (emptiness-disable ⇒ these arms bite; per-branch rots re-proven).
+
+	for T in corpus-missing corpus-empty-both unparseable-json row-malformed multi-mixed multi-mixed-reordered; do
+		[ -d "$FIX/$T" ] || FAILURES+=("B-fixture-presence: fixture tree $T missing — its arm cannot run (named precondition, §I canon a)")
+	done
+	for f in corpus-missing/docs/performance-baseline.json corpus-missing/docs/cold-start-measurements.json \
+		corpus-empty-both/docs/performance-baseline.json unparseable-json/docs/performance-baseline.json \
+		unparseable-json/docs/cold-start-measurements.json row-malformed/docs/performance-baseline.json \
+		row-malformed/docs/cold-start-measurements.json multi-mixed/docs/performance-baseline.json \
+		multi-mixed/docs/cold-start-measurements.json; do
+		[ -e "$FIX/$f" ] || FAILURES+=("B-fixture-presence: $f missing from the fixture trees (named precondition)")
+	done
+
+	# B7-vacuity-corpus: absent/empty fixture files ⇒ the MISSING branch names loudly; parseable-but-empty
+	# corpus objects ⇒ the UNPROVEN (pre-first-capture) branch names loudly. Neither may pass green.
+	run_gate "$FIX/corpus-missing"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B7-vacuity-corpus (missing/empty files): expected FAIL, gate PASSED — the MISSING detection branch is dead (vacuous green)")
+	else
+		printf '%s' "$out" | grep -qiE -- 'MISSING|unusable' \
+			|| FAILURES+=("B7-vacuity-corpus (missing/empty files): failure does not NAME the missing/empty fixture state")
+	fi
+	run_gate "$FIX/corpus-empty-both"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B7b-vacuity-corpus (parseable empty objects): expected FAIL, gate PASSED — the UNPROVEN corpus branch is dead (vacuous green)")
+	else
+		printf '%s' "$out" | grep -qiE -- 'UNPROVEN|no recorded baseline' \
+			|| FAILURES+=("B7b-vacuity-corpus: failure does not NAME the unproven-corpus state (the pre-first-capture wording)")
+	fi
+
+	# B8-row-malformed: a malformed baseline row is NAMED with its defect; the well-formed sibling in the SAME
+	# corpus is still checked (partial-corpus semantics — one bad row must not swallow or pass silently).
+	run_gate "$FIX/row-malformed"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B8-row-malformed: expected FAIL over a malformed baseline row, gate PASSED — row-shape validation is dead")
+	else
+		printf '%s' "$out" | grep -qiE -- 'malformed|must be a non-negative number' \
+			|| FAILURES+=("B8-row-malformed: failure does not NAME the malformed row's defect")
+		printf '%s' "$out" | grep -qF -- "targets checked = 1" \
+			|| FAILURES+=("B8-row-malformed: counters do not show the well-formed sibling was still checked (partial corpus)")
+	fi
+
+	# B9-unparseable-json: broken JSON bytes in the baseline ⇒ NAMED unusable red (readJson's parse-error branch).
+	run_gate "$FIX/unparseable-json"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B9-unparseable-json: expected FAIL over unparseable baseline bytes, gate PASSED — the parse-error branch is dead")
+	else
+		printf '%s' "$out" | grep -qiE -- 'unparseab|not a JSON object' \
+			|| FAILURES+=("B9-unparseable-json: failure does not NAME the unparseable state")
+	fi
+
+	# B10-order-invariance + no-early-exit: the mixed multi-target tree (A clean, B over-budget) in BOTH key
+	# orders ⇒ identical verdicts. A comparison that bails at the first violation or depends on row order would
+	# desync the two trees; targets checked = 2 in both runs pins that neither happens.
+	run_gate "$FIX/multi-mixed"
+	violation_names_all_three "fixt_a_over_budget" "2300" "B10-multi-mixed (original key order; violator sorts FIRST — an early exit after its violation skips the clean sibling, which targets-checked exposes)"
+	printf '%s' "$out" | grep -qF -- "targets checked = 2" \
+		|| FAILURES+=("B10 (orig): counters do not show BOTH targets were checked (early exit?)")
+	v1="$(printf '%s' "$out" | grep -F -- 'VIOLATION:' | sort)"
+	run_gate "$FIX/multi-mixed-reordered"
+	violation_names_all_three "fixt_a_over_budget" "2300" "B10-multi-mixed (reordered key order; identical verdict required)"
+	printf '%s' "$out" | grep -qF -- "targets checked = 2" \
+		|| FAILURES+=("B10 (reordered): counters do not show BOTH targets were checked")
+	v2="$(printf '%s' "$out" | grep -F -- 'VIOLATION:' | sort)"
+	[ "$v1" = "$v2" ] && [ -n "$v1" ] \
+		|| FAILURES+=("B10: the VIOLATION set is empty or differs between key orders — order-dependent comparison or early exit (rot for multi-target corpora)")
+
 fi
 
 # ── B5 — instrument contract over run-shell-cold-start-arms.sh bytes (repo-text needle lane).
@@ -113,10 +186,12 @@ fi
 grep -q . "$REPO_ROOT/$E2E_SCRIPT" || FAILURES+=("B5 haystack guard: $E2E_SCRIPT absent or empty — the instrument-contract arm cannot run (fail loudly naming the precondition)")
 if grep -q . "$REPO_ROOT/$E2E_SCRIPT"; then
 	# RED half: the extended timing arm's MACHINE-PRODUCED ms counters are absent from the script bytes.
-	# Pinned proposed marker (DEV-final, re-anchor recorded): a parseable numeric counter line under it;
-	# console-text guessing = contract violation (D-26-1). Lands with Task 2 in the same wave as the gate.
-	if ! grep -qF -- 'COLD_START_TO_INTERACTIVE_MS=' "$REPO_ROOT/$E2E_SCRIPT"; then
-		FAILURES+=("B5-instrument-contract: NAMED RED — machine-produced ms counter marker 'COLD_START_TO_INTERACTIVE_MS=' ABSENT from $E2E_SCRIPT bytes (the extended cold-start timing arm lands Task 2 with the gate; D-26-1: never console-text guessed)")
+	# Pinned emission idiom (re-anchored at step 6a — D-26a-10): the MACHINE-PRODUCED counter line is an
+	# echo of 'COLD_START_TO_INTERACTIVE_MS=<ms>' into the capture artifact. The bare token also occurs in header
+	# comments, so the probe binds to the emission form — a comment-only mention must NOT satisfy it (§I canon (b)).
+	# console-text guessing = contract violation (D-26-1).
+	if ! grep -qF -- 'echo "COLD_START_TO_INTERACTIVE_MS=' "$REPO_ROOT/$E2E_SCRIPT"; then
+		FAILURES+=("B5-instrument-contract: NAMED RED — the machine-produced counter EMISSION (an echo of COLD_START_TO_INTERACTIVE_MS=<ms> into the capture artifact) is ABSENT from $E2E_SCRIPT bytes; comment mentions alone no longer satisfy this pin (D-26a-10 re-anchor). The extended cold-start timing arm lands Task 2 with the gate; D-26-1: never console-text guessed")
 	fi
 	# RED half (design B5 clause, completed at step 4): the C-2 bounded remediation's adb-budget env knob
 	# replaces L113's hard-coded `timeout 30` in Task 3 with the default PRESERVED. Pinned proposed name
