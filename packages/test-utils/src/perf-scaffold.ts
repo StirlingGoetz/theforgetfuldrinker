@@ -43,25 +43,31 @@ function mean(values: readonly number[]): number {
  * Judge a per-frame duration series against the pinned 60 fps frame budget. Comparison strictness is
  * NAMED: over-budget FAILS AT ≥ threshold — a mean of EXACTLY the budget is RED (design §G closed
  * contract; E4 inherits this verbatim). The default path measures the FULL series; warmupFrames/window
- * are documented, explicit exclusions only.
+ * are documented, explicit exclusions only. Domain gate (F-7-2 fix): frame values must be physical —
+ * finite AND non-negative; a single invalid frame fails the verdict closed, mirroring the empty-corpus
+ * NaN fail-closed ("never a silent pass" implemented for NEGATIVITY as well as emptiness).
  */
 export function judgeFps(frameDurationsMs: readonly number[], opts?: JudgeOptions): PerfVerdict {
 	const budgetMs = FPS_FRAME_BUDGET_MS;
 	const start = Math.max(0, Math.floor(opts?.warmupFrames ?? 0)); // documented exclusion, never implicit
 	let judged = frameDurationsMs.slice(start);
 	if (opts?.window !== undefined) judged = judged.slice(-Math.max(0, Math.floor(opts.window))); // documented cap, never implicit
+	// Domain gate: a frame duration cannot be negative — any invalid value in the judged series fails closed.
+	const physicallyValid = judged.every((v) => Number.isFinite(v) && v >= 0);
 	const measuredMs = mean(judged);
-	// STRICT: pass only when measured < budget — exactly the budget fails (≥ threshold is over-budget).
-	return { pass: Number.isFinite(measuredMs) && measuredMs < budgetMs, measuredMs, budgetMs };
+	// STRICT: pass only when every judged frame is physical AND measured < budget — exactly the budget fails (≥ threshold is over-budget).
+	return { pass: physicallyValid && Number.isFinite(measuredMs) && measuredMs < budgetMs, measuredMs, budgetMs };
 }
 
 /**
  * Judge a derivation wall time against the pinned 100 ms budget. Same discipline as the cold-start
  * pin and the fps judge: STRICT less-than — exactly 100 ms is RED (NFR-11 "< 100 ms"; E5 inherits this verbatim).
+ * Domain gate (F-7-2 fix): a wall time cannot be negative — a negative input fails the verdict closed,
+ * mirroring the NaN fail-closed ("never a silent pass" implemented for NEGATIVITY as well as non-finiteness).
  */
 export function judgeDerivationBudget(wallTimeMs: number): PerfVerdict {
 	return {
-		pass: Number.isFinite(wallTimeMs) && wallTimeMs < DERIVATION_BUDGET_MS,
+		pass: Number.isFinite(wallTimeMs) && wallTimeMs >= 0 && wallTimeMs < DERIVATION_BUDGET_MS,
 		measuredMs: wallTimeMs,
 		budgetMs: DERIVATION_BUDGET_MS,
 	};

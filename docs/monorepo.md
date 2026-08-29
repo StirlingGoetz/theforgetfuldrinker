@@ -66,7 +66,7 @@ packages/ui-native     the 10 project-owned DS components (chrome shipped 2.1:
                        global-header · bottom-bar · drill-in-header · action-bar · section-label;
                        Story 2.2: quiet-error — the only error style, UX-DR8)
 packages/config-typescript  shared base tsconfigs (base.json, react-native.json)
-packages/test-utils    shared test helpers — seeded catalog fixtures · recording store harness + doubles · perf scaffold / frame-timing hook · theme+fontScale render helpers (filled Story 2.4/2.5/2.6; public entry pinned by the A1 census)
+packages/test-utils    shared test helpers — seeded catalog fixtures · recording store harness + doubles · perf scaffold / frame-timing hook · theme+fontScale render helpers (seeded 1.2 placeholder · filled by Story 2.6 — tsconfig parity fixed 2.5; public entry pinned by the A1 census)
 
 Styling convention (Story 2.1, AD-8): Uniwind is the styling glue for app/screen styling
 (global.css @theme mapped 1:1 from design-tokens; tailwind's 0.25rem numeric utilities
