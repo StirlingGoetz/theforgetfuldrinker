@@ -21,15 +21,16 @@
 // baseline layout is a bare headerless Stack — the journey arms each name the
 // missing piece; never a config crash).
 
+// Story 2.6 (H family, D-26-5 consuming host) — additive extension import: the REAL baseline chrome
+// component rendered THROUGH the test-utils public-entry helper (below). Placed FIRST in the import
+// block per Biome organizeImports ordering (package specifiers before relatives); all pre-existing
+// lines below are byte-identical; this line + the appended describe block(s) ARE the whole extension diff.
+import { BottomBar } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
-// Story 2.6 (H family, D-26-5 consuming host) — additive extension import: the REAL baseline chrome
-// component rendered THROUGH the test-utils public-entry helper (below). Pre-existing lines above
-// are byte-identical; this line + the appended describe block(s) ARE the whole extension diff.
-import { BottomBar } from "@forgetfuldrinker/ui-native";
 // Baseline 8f218cb: the layout module EXISTS (the 1.2 scaffold — a headerless
 // Stack with no boot composition) — so the suite loads and the reds are the
 // BEHAVIORAL ones: initStore is never invoked on mount (the boot composition is
@@ -288,7 +289,10 @@ async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
 }
 
 type RenderUtils = { unmount(): void };
-function requireHelper(mod: Record<string, unknown>, arm: string): (ui: unknown, opts?: { fontScale?: number }) => RenderUtils {
+function requireHelper(
+	mod: Record<string, unknown>,
+	arm: string,
+): (ui: unknown, opts?: { fontScale?: number }) => RenderUtils {
 	const h = mod[HELPER_NAME];
 	assert.equal(
 		typeof h,
@@ -344,7 +348,10 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 			m1 !== null,
 			"H1 NAMED RED: the named text element (global-tab-catalog-icon) carries no readable fontSize in the rendered tree — the metric channel is blind; re-anchor the metric reader or name a CONCERN",
 		);
-		assert.ok(Math.abs(m1 - 18) < 0.01, `H1 NAMED RED: catalog icon fontSize ${m1} ≠ typeScale text-lg (18) at scale 1.0 — real token consumption not honored`);
+		assert.ok(
+			Math.abs(m1 - 18) < 0.01,
+			`H1 NAMED RED: catalog icon fontSize ${m1} ≠ typeScale text-lg (18) at scale 1.0 — real token consumption not honored`,
+		);
 		utils.unmount();
 	});
 
@@ -362,7 +369,10 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 		const m2 = readFontSize("global-tab-catalog-icon"); // u1 unmounted — the query sees exactly one tree
 		u2.unmount();
 		console.log(`[H2] catalog icon fontSize 1.0→${String(m1)} · 1.3→${String(m2)}`);
-		assert.ok(m1 !== null && m2 !== null, "H2 NAMED RED: a named text element carries no readable fontSize in the rendered tree — metric channel blind; re-anchor or name a CONCERN");
+		assert.ok(
+			m1 !== null && m2 !== null,
+			"H2 NAMED RED: a named text element carries no readable fontSize in the rendered tree — metric channel blind; re-anchor or name a CONCERN",
+		);
 		const expected = 18 * 1.3; // 23.4 — the design's pinned example (text-lg 18 → ≈23.4)
 		assert.ok(
 			Math.abs(m2 - expected) <= 0.75,

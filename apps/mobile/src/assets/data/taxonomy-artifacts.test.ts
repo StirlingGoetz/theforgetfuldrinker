@@ -538,30 +538,43 @@ async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
 test("G3-generator-consumption-proof: THIS named baseline suite consumes the generator through the PUBLIC ENTRY only (package root — no deep imports) and value-validates every generated entry against the pinned Entry contract", async () => {
 	const mod = await loadTestUtils("G3");
 	assert.equal(
-		mod["PACKAGE_NAME"],
+		mod.PACKAGE_NAME,
 		"test-utils",
 		"G3 NAMED RED: resolved module is NOT @forgetfuldrinker/test-utils' public entry (deep import or wrong resolution — D-26-5 consumes the PUBLIC ENTRY only)",
 	);
-	const gen = mod["generateCatalogFixture"];
+	const gen = mod.generateCatalogFixture;
 	assert.equal(
 		typeof gen,
 		"function",
 		"G3 NAMED RED: export 'generateCatalogFixture' absent from the public entry — the catalog-fixture-generator family lands step 5 (design §E)",
 	);
-	const entries = JSON.parse(JSON.stringify((gen as (s?: unknown) => unknown)(20_260_828))) as Array<Record<string, unknown>>;
+	const entries = JSON.parse(
+		JSON.stringify((gen as (s?: unknown) => unknown)(20_260_828)),
+	) as Array<Record<string, unknown>>;
 	console.log(`[G3] entries consumed via public entry = ${entries.length}`);
-	assert.ok(entries.length >= 500, `G3 NAMED RED: only ${entries.length} entries generated — the ≥500 floor is unmet`);
+	assert.ok(
+		entries.length >= 500,
+		`G3 NAMED RED: only ${entries.length} entries generated — the ≥500 floor is unmet`,
+	);
 	// value-level conformance through the pinned Entry contract (this story's pin — see re-aim note above):
 	let conformed = 0;
 	const bad: string[] = [];
 	for (const [i, e] of entries.entries()) {
 		const failed: string[] = [];
 		if (typeof e.id !== "string" || e.id.length === 0) failed.push(`id=${String(e.id)}`);
-		if (typeof e.label !== "string" || e.label.length === 0) failed.push(`label=${String(e.label)}`);
-		if (typeof e.createdAtMs !== "number" || !Number.isFinite(e.createdAtMs) || e.createdAtMs < 0) failed.push(`createdAtMs=${String(e.createdAtMs)}`);
+		if (typeof e.label !== "string" || e.label.length === 0)
+			failed.push(`label=${String(e.label)}`);
+		if (typeof e.createdAtMs !== "number" || !Number.isFinite(e.createdAtMs) || e.createdAtMs < 0)
+			failed.push(`createdAtMs=${String(e.createdAtMs)}`);
 		if (failed.length === 0) conformed += 1;
 		else bad.push(`entry[${i}] ${failed.join(" | ")}`);
 	}
-	console.log(`[G3] entries conformed = ${conformed}/${entries.length}${bad.length ? ` · first non-conforming: ${bad.slice(0, 3).join("; ")}` : ""}`);
-	assert.equal(conformed, entries.length, "G3 NAMED RED: generated entries do not conform to the pinned Entry contract (id/label/createdAtMs) — every entry must be volume-proof-ready for E4");
+	console.log(
+		`[G3] entries conformed = ${conformed}/${entries.length}${bad.length ? ` · first non-conforming: ${bad.slice(0, 3).join("; ")}` : ""}`,
+	);
+	assert.equal(
+		conformed,
+		entries.length,
+		"G3 NAMED RED: generated entries do not conform to the pinned Entry contract (id/label/createdAtMs) — every entry must be volume-proof-ready for E4",
+	);
 });

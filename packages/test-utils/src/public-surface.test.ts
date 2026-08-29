@@ -11,10 +11,7 @@ import { test } from "node:test";
 // one constant block with the deviation recorded in the ATDD checklist, house pattern):
 const EXPECTED_FAMILIES = {
 	"render-helpers (§D)": ["renderWithTheme"],
-	"catalog-fixture-generator (§E)": [
-		"generateCatalogFixture",
-		"censusCatalogFixture",
-	],
+	"catalog-fixture-generator (§E)": ["generateCatalogFixture", "censusCatalogFixture"],
 	"store-test-harness (§F)": ["createRecordingStoreHarness"],
 	"perf-scaffold (§G)": [
 		"FPS_FRAME_BUDGET_MS",
@@ -35,8 +32,13 @@ test("A1-public-surface-census: the public entry exports EXACTLY PACKAGE_NAME + 
 	const mod = await loadEntry();
 	const seen = Object.keys(mod).sort();
 	const expected = [...ALWAYS, ...Object.values(EXPECTED_FAMILIES).flat()].sort();
-	console.log(`[A1] exports seen = ${seen.length} (${seen.join(", ") || "∅"}) / expected = ${expected.length}`);
-	assert.ok(seen.length > 0, "A1 census: the public entry resolved to ZERO exports — vacuous (no-false-green #2), never a pass");
+	console.log(
+		`[A1] exports seen = ${seen.length} (${seen.join(", ") || "∅"}) / expected = ${expected.length}`,
+	);
+	assert.ok(
+		seen.length > 0,
+		"A1 census: the public entry resolved to ZERO exports — vacuous (no-false-green #2), never a pass",
+	);
 	const missing = expected.filter((n) => !seen.includes(n));
 	const excess = seen.filter((n) => !expected.includes(n));
 	assert.deepEqual(

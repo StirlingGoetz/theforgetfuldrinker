@@ -16,8 +16,6 @@ import { test } from "node:test";
 //     PRAGMA key executes through execAsync IMMEDIATELY after open, before any
 //     other statement (story §Store design contract).
 
-import { createConnectionStore } from "./connection.ts";
-
 // ── Story 2.6 (S family — design §F + D-26-5 consuming host). S1 TYPE-LEVEL WITNESS first: the
 // harness recording doubles must satisfy 2.3's EXACT seam surface or compilation breaks LOUDLY in
 // THIS consuming suite (design concern #3 inversion: test-utils cannot import mobile — down-only
@@ -26,15 +24,23 @@ import { createConnectionStore } from "./connection.ts";
 // names TS2307 here (the NAMED interleave red); post-step-5 the conditional-type witnesses go live.
 // RE-ANCHOR POINT: 'StoreRecordingDoubles' is the PINNED PROPOSED export name (DEV-final; a rename
 // = same-pass re-anchor of this line + recorded deviation). The three const assignments below are
-// the witnesses — a divergence fails typecheck at the exact line.
+// the witnesses — a divergence fails typecheck at the exact line. Type imports placed ABOVE the
+// value import per Biome organizeImports ordering (packages before relatives); pre-existing lines
+// otherwise byte-identical.
 import type { StoreRecordingDoubles } from "@forgetfuldrinker/test-utils"; // erased at runtime (node lane unaffected); tsc resolves it
 import type { KeyedDriver, StoreRuntime } from "./connection.ts";
 
+import { createConnectionStore } from "./connection.ts";
+
 type S1_KeyedWitness = StoreRecordingDoubles["keyedDriver"] extends KeyedDriver ? true : never;
 const S1_KEYED_DRIVER: S1_KeyedWitness = true; // divergence ⇒ NAMED compile red at this line
-type S1_MetaWitness = StoreRecordingDoubles["metaStore"] extends StoreRuntime["meta"] ? true : never;
+type S1_MetaWitness = StoreRecordingDoubles["metaStore"] extends StoreRuntime["meta"]
+	? true
+	: never;
 const S1_META_STORE: S1_MetaWitness = true; // divergence ⇒ NAMED compile red at this line
-type S1_WriteQueueWitness = StoreRecordingDoubles["writeQueue"] extends StoreRuntime["writeQueue"] ? true : never;
+type S1_WriteQueueWitness = StoreRecordingDoubles["writeQueue"] extends StoreRuntime["writeQueue"]
+	? true
+	: never;
 const S1_WRITE_QUEUE: S1_WriteQueueWitness = true; // divergence ⇒ NAMED compile red at this line
 
 void S1_KEYED_DRIVER;
@@ -132,19 +138,32 @@ async function loadTestUtils(arm: string): Promise<Record<string, unknown>> {
 	}
 }
 
-function makeHarness(mod: Record<string, unknown>, arm: string): { keyedDriver: HarnessKeyedDriver; metaStore: HarnessMetaStore; writeQueue: HarnessWriteQueue } {
-	const factory = mod["createRecordingStoreHarness"];
+function makeHarness(
+	mod: Record<string, unknown>,
+	arm: string,
+): { keyedDriver: HarnessKeyedDriver; metaStore: HarnessMetaStore; writeQueue: HarnessWriteQueue } {
+	const factory = mod.createRecordingStoreHarness;
 	assert.equal(
 		typeof factory,
 		"function",
 		`${arm} NAMED RED: export 'createRecordingStoreHarness' absent from the public entry — the store-test-harness family lands step 5 (design §F)`,
 	);
-	const h = (factory as () => { keyedDriver?: HarnessKeyedDriver; metaStore?: HarnessMetaStore; writeQueue?: HarnessWriteQueue })();
+	const h = (
+		factory as () => {
+			keyedDriver?: HarnessKeyedDriver;
+			metaStore?: HarnessMetaStore;
+			writeQueue?: HarnessWriteQueue;
+		}
+	)();
 	assert.ok(
 		h.keyedDriver && h.metaStore && h.writeQueue,
 		`${arm} NAMED RED: the harness did not return all three seam doubles (keyedDriver/metaStore/writeQueue) — the recording surface is incomplete`,
 	);
-	return h as { keyedDriver: HarnessKeyedDriver; metaStore: HarnessMetaStore; writeQueue: HarnessWriteQueue };
+	return h as {
+		keyedDriver: HarnessKeyedDriver;
+		metaStore: HarnessMetaStore;
+		writeQueue: HarnessWriteQueue;
+	};
 }
 
 test("S2-store-harness-recording-fidelity: known call sequence recorded EXACTLY with per-seam counters (open → key statement FIRST through the REAL composition root over the harness double → meta read → write enqueue/serialize FIFO)", async () => {
@@ -153,7 +172,10 @@ test("S2-store-harness-recording-fidelity: known call sequence recorded EXACTLY 
 	// (1) open → PRAGMA key FIRST — the real createConnectionStore drives the harness double:
 	const store = createConnectionStore({ keyHex: seedHex(7), open: async () => h.keyedDriver });
 	await store.connection();
-	assert.ok(h.keyedDriver.log.length > 0, "S2 (keyed seam): statement log EMPTY — the open never recorded (vacuous)");
+	assert.ok(
+		h.keyedDriver.log.length > 0,
+		"S2 (keyed seam): statement log EMPTY — the open never recorded (vacuous)",
+	);
 	const firstStmt = h.keyedDriver.log[0];
 	assert.match(
 		firstStmt ?? "",
@@ -170,10 +192,20 @@ test("S2-store-harness-recording-fidelity: known call sequence recorded EXACTLY 
 	// (3) write enqueue/serialize FIFO with per-seam counter:
 	const r1 = await h.writeQueue.enqueue(async () => "a");
 	const r2 = await h.writeQueue.enqueue(async () => "b");
-	assert.equal(r1, "a", "S2 NAMED RED: first enqueued job did not resolve to its own result (serialization broken)");
+	assert.equal(
+		r1,
+		"a",
+		"S2 NAMED RED: first enqueued job did not resolve to its own result (serialization broken)",
+	);
 	assert.equal(r2, "b", "S2 NAMED RED: second enqueued job out of FIFO order");
-	assert.equal(h.writeQueue.enqueued, 2, `S2 NAMED RED: write-queue counter ${h.writeQueue.enqueued} ≠ 2 enqueues (per-seam counter drift)`);
-	console.log(`[S2] keyed statements = ${h.keyedDriver.log.length} · meta calls = ${h.metaStore.calls.length} · writes enqueued = ${h.writeQueue.enqueued}`);
+	assert.equal(
+		h.writeQueue.enqueued,
+		2,
+		`S2 NAMED RED: write-queue counter ${h.writeQueue.enqueued} ≠ 2 enqueues (per-seam counter drift)`,
+	);
+	console.log(
+		`[S2] keyed statements = ${h.keyedDriver.log.length} · meta calls = ${h.metaStore.calls.length} · writes enqueued = ${h.writeQueue.enqueued}`,
+	);
 });
 
 test("S3-store-harness-consumption-proof: the open seam's EXACT behavior holds when its double is SOURCED FROM THE HARNESS via public entry — memoized connection + PRAGMA key first (mirrors the pre-existing A2 assertions, which stay byte-identical above)", async () => {
@@ -189,8 +221,16 @@ test("S3-store-harness-consumption-proof: the open seam's EXACT behavior holds w
 	});
 	const first = await store.connection();
 	const second = await store.connection();
-	assert.equal(opens, 1, `S3 NAMED RED: the harness-sourced double broke memoization — underlying open ran ${opens}× (AD-14: one long-lived connection)`);
-	assert.equal(first, second, "S3 NAMED RED: callers did not receive the SAME long-lived handle through the harness double");
+	assert.equal(
+		opens,
+		1,
+		`S3 NAMED RED: the harness-sourced double broke memoization — underlying open ran ${opens}× (AD-14: one long-lived connection)`,
+	);
+	assert.equal(
+		first,
+		second,
+		"S3 NAMED RED: callers did not receive the SAME long-lived handle through the harness double",
+	);
 	const firstStmt = h.keyedDriver.log[0];
 	assert.match(
 		firstStmt ?? "",
@@ -198,6 +238,12 @@ test("S3-store-harness-consumption-proof: the open seam's EXACT behavior holds w
 		`S3 NAMED RED: PRAGMA key not FIRST on the harness-sourced double (log[0]=${JSON.stringify(firstStmt)})`,
 	);
 	const pragmaSites = h.keyedDriver.log.filter((sql) => /PRAGMA\s+key/i.test(sql)).length;
-	assert.equal(pragmaSites, 1, `S3 NAMED RED: PRAGMA key sites ${pragmaSites} ≠ exactly one per open on the harness double`);
-	console.log(`[S3] underlying opens = ${opens} · keyed statements captured = ${h.keyedDriver.log.length}`);
+	assert.equal(
+		pragmaSites,
+		1,
+		`S3 NAMED RED: PRAGMA key sites ${pragmaSites} ≠ exactly one per open on the harness double`,
+	);
+	console.log(
+		`[S3] underlying opens = ${opens} · keyed statements captured = ${h.keyedDriver.log.length}`,
+	);
 });
