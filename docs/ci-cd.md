@@ -248,7 +248,9 @@ planted-drift anti-rot pair.
 
 Measurement source: the C1 arm's extended timing counter
 `COLD_START_TO_INTERACTIVE_MS=<ms>` in `scripts/e2e/run-shell-cold-start-arms.sh` —
-machine-produced wall time over the flow run (process timestamps; never console-text
+machine-produced from the platform's own cold-start record — the device logcat's
+ActivityTaskManager `Displayed` reading for the app, so counting starts at the application's
+launch and harness/tooling overhead is outside the bracket by construction (never console-text
 guessed, never estimated). Re-record procedure (the gate's update contract): any story
 that changes cold-start behavior commits the new machine-produced measurement record
 AND re-records the baseline row IN THE SAME CHANGE — a sub-budget pair passes, an over-
