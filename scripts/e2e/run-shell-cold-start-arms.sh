@@ -43,8 +43,8 @@
 #      force-stops after its settle boot, so the flow's launch is a true cold start
 #      from the provisioned pre-state (a warm foreground of the settle boot's landing
 #      would not re-execute the launch routing). Story 2.6 (D-26-1): this arm also
-#      emits COLD_START_TO_INTERACTIVE_MS=<ms> — MACHINE-PRODUCED over the flow run
-#      (see the timing-arm block below) — into the captured output AND on the green line.
+#      emits COLD_START_TO_INTERACTIVE_MS=<ms> — MACHINE-PRODUCED from the platform's own
+#      cold-start record (see the timing-arm block below) — into the captured output AND on the green line.
 #   C2 airplane-mode cold start + 4-route walk (AC2 And / NFR-3): setAirplaneMode enabled
 #      (Maestro 2.8.0 NATIVE — verified at design TD-7; Android-only; iOS/web pass-through
 #      no-op) → the arm force-stops the app → launchApp COLD start at zero connectivity →
@@ -85,10 +85,13 @@
 #   (c) the flow file the run executed (tracked .maestro/shell-smoke.yaml for C1;
 #       the generated temp flow path for C2 — printed on the line).
 # Story 2.6 (D-26-1) — the extended C1 TIMING ARM: COLD_START_TO_INTERACTIVE_MS=<ms> is a
-# MACHINE-PRODUCED wall-time counter bracketing the flow run with process timestamps (never a
-# console-text guess, per the green-capture obligation above). The app is force-stopped before
-# maestro starts, so the flow's first action IS a true cold start and its completion an interactive
-# surface — this wall time is the committed measurement record shape that the PR-gated STATIC budget
+# MACHINE-PRODUCED counter whose counting starts at the APPLICATION, not the tooling: it is the
+# platform's own activity-launch measurement (ActivityTaskManager's `Displayed` reading for the
+# package, taken from the device logcat — launch dispatch → first interactive frame), so harness/
+# JVM/driver wall time around the maestro run is outside the bracket by construction. Never a
+# console-text guess, per the green-capture obligation above. The app is force-stopped and the
+# logcat buffer cleared before maestro starts, so the flow's first action IS a true cold start and
+# its Displayed record provably this launch's — this is the committed measurement record shape that the PR-gated STATIC budget
 # gate compares against (scripts/gates/check-cold-start-budget.{sh,mjs} over docs/performance-
 # baseline.json + docs/cold-start-measurements.json; 2000 ms strict less-than). A non-numeric clock
 # channel makes the counter NAMED red on that run — a green capture without its machine counter is a
@@ -279,7 +282,7 @@ c1_shell_flow() {
 		echo "$label RED: force-stop before the flow launch failed (named) — the flow would warm-foreground the settle boot's landing, not cold-start from the provisioned pre-state" >&2
 		return 1
 	fi
-	local tmpdir cap steps_expected rc=0 t0 t1 ms=""
+	local tmpdir cap steps_expected rc=0 ms="" logdump disp
 	tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/fd24-c1-flow.XXXXXX")"
 	cap="$tmpdir/c1-maestro.log"
 	steps_expected="$(grep -cE '^- *(assertVisible|assertNotVisible):' "$FLOW")"
@@ -288,17 +291,27 @@ c1_shell_flow() {
 		echo "$label RED: the flow artifact asserts ZERO user-facing strings — a flow that checks no copy is a vacuous pass, named (loop §3 #2; never green)" >&2
 		return 1
 	fi
-	# Story 2.6 (D-26-1) timing arm: MACHINE-PRODUCED ms counter over the flow run (process
-	# timestamps bracketing launchApp→interactive — the app was force-stopped above, so this wall
-	# time IS cold-start-to-interactive). Never console-text guessed; a broken clock channel reds.
-	t0="$(date +%s%3N 2>/dev/null || true)"
+	# Story 2.6 (D-26-1) timing arm: MACHINE-PRODUCED ms counter for the cold start itself —
+	# counting starts at the APPLICATION, not the tooling. The bracket is the platform's own
+	# activity-launch record from the device logcat (ActivityTaskManager's Displayed reading for
+	# $PKG = launch dispatch → first interactive frame), so harness/JVM/driver overhead around the
+	# maestro run is outside the measurement by construction. Never console-text guessed: the
+	# buffer is cleared right before the run so the record is provably this launch's, and a
+	# missing/unparseable platform record reds.
+	adb_dev logcat -c >/dev/null 2>&1 || true
 	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$FLOW" >"$cap" 2>&1 || rc=$?
-	t1="$(date +%s%3N 2>/dev/null || true)"
-	if [[ "${t0:-}" =~ ^[0-9]+$ ]] && [[ "${t1:-}" =~ ^[0-9]+$ ]]; then
-		ms=$((t1 - t0))
+	logdump="$(adb_dev logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"
+	grep -E "START u0 .*cmp=${PKG}/|Displayed ${PKG}/" <<<"${logdump:-}" >>"$cap" 2>/dev/null || true
+	disp="$(grep -m1 "Displayed ${PKG}/" <<<"${logdump:-}" || true)"
+	if [[ "$disp" =~ \+([0-9]+)s([0-9]+)ms ]]; then
+		ms=$((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2]))
+	elif [[ "$disp" =~ \+([0-9]+)ms ]]; then
+		ms=$((BASH_REMATCH[1]))
+	fi
+	if [[ "${ms:-}" =~ ^[0-9]+$ ]]; then
 		echo "COLD_START_TO_INTERACTIVE_MS=${ms}" >>"$cap"
 	else
-		echo "$label RED: the ms clock channel is unavailable (date +%s%3N non-numeric) — COLD_START_TO_INTERACTIVE_MS NOT produced; a green capture without its machine counter would be a contract violation, so this run names it red (D-26-1)" >&2
+		echo "$label RED: the platform's Displayed launch record for $PKG is ABSENT or unparseable from the device logcat — COLD_START_TO_INTERACTIVE_MS NOT produced; a green capture without its machine counter would be a contract violation, so this run names it red (D-26-1)" >&2
 	fi
 	if [ "$rc" -eq 0 ]; then
 		if [ ! -s "$cap" ]; then
@@ -311,7 +324,7 @@ c1_shell_flow() {
 			rm -rf "$tmpdir"
 			return 1
 		fi
-		echo "$label GREEN: the real $FLOW ran to completion — maestro rc=0 gates EVERY step, so all $steps_expected asserted strings held (expected counted from the flow artifact; never a console-text guess); cold open on the P4-provisioned landing, chrome + ＋/⚙ navigation exercised (AC3 + FR-1 cold-open); COLD_START_TO_INTERACTIVE_MS=${ms} (machine-produced ms over launchApp→interactive — the committed measurement record shape for the D-26-1 budget gate); green-run CAPTURE (rc + full output incl. the counter line — RETAINED for the close packet): $cap"
+		echo "$label GREEN: the real $FLOW ran to completion — maestro rc=0 gates EVERY step, so all $steps_expected asserted strings held (expected counted from the flow artifact; never a console-text guess); cold open on the P4-provisioned landing, chrome + ＋/⚙ navigation exercised (AC3 + FR-1 cold-open); COLD_START_TO_INTERACTIVE_MS=${ms} (platform-measured cold start — counting starts at the application's launch record, tooling overhead excluded by construction; the committed measurement record shape for the D-26-1 budget gate); green-run CAPTURE (rc + full output incl. the counter line — RETAINED for the close packet): $cap"
 		return 0
 	fi
 	if [ "$rc" -eq 124 ]; then
