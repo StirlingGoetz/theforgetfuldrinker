@@ -90,8 +90,9 @@
 # package, taken from the device logcat — launch dispatch → first interactive frame), so harness/
 # JVM/driver wall time around the maestro run is outside the bracket by construction. Never a
 # console-text guess, per the green-capture obligation above. The app is force-stopped and the
-# logcat buffer cleared before maestro starts, so the flow's first action IS a true cold start and
-# its Displayed record provably this launch's — this is the committed measurement record shape that the PR-gated STATIC budget
+# logcat buffer cleared before maestro starts (the clear is FAIL-CLOSED: a failed clear reds NAMED
+# and the counter is NOT produced — the record stays provably this launch's), so the flow's first
+# action IS a true cold start and its Displayed record provably this launch's — this is the committed measurement record shape that the PR-gated STATIC budget
 # gate compares against (scripts/gates/check-cold-start-budget.{sh,mjs} over docs/performance-
 # baseline.json + docs/cold-start-measurements.json; 2000 ms strict less-than). A non-numeric clock
 # channel makes the counter NAMED red on that run — a green capture without its machine counter is a
@@ -282,7 +283,7 @@ c1_shell_flow() {
 		echo "$label RED: force-stop before the flow launch failed (named) — the flow would warm-foreground the settle boot's landing, not cold-start from the provisioned pre-state" >&2
 		return 1
 	fi
-	local tmpdir cap steps_expected rc=0 ms="" logdump disp
+	local tmpdir cap steps_expected rc=0 ms="" clear_ok=0 logdump disp
 	tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/fd24-c1-flow.XXXXXX")"
 	cap="$tmpdir/c1-maestro.log"
 	steps_expected="$(grep -cE '^- *(assertVisible|assertNotVisible):' "$FLOW")"
@@ -296,22 +297,31 @@ c1_shell_flow() {
 	# activity-launch record from the device logcat (ActivityTaskManager's Displayed reading for
 	# $PKG = launch dispatch → first interactive frame), so harness/JVM/driver overhead around the
 	# maestro run is outside the measurement by construction. Never console-text guessed: the
-	# buffer is cleared right before the run so the record is provably this launch's, and a
-	# missing/unparseable platform record reds.
-	adb_dev logcat -c >/dev/null 2>&1 || true
-	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$FLOW" >"$cap" 2>&1 || rc=$?
-	logdump="$(adb_dev logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"
-	grep -E "START u0 .*cmp=${PKG}/|Displayed ${PKG}/" <<<"${logdump:-}" >>"$cap" 2>/dev/null || true
-	disp="$(grep -m1 "Displayed ${PKG}/" <<<"${logdump:-}" || true)"
-	if [[ "$disp" =~ \+([0-9]+)s([0-9]+)ms ]]; then
-		ms=$((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2]))
-	elif [[ "$disp" =~ \+([0-9]+)ms ]]; then
-		ms=$((BASH_REMATCH[1]))
-	fi
-	if [[ "${ms:-}" =~ ^[0-9]+$ ]]; then
-		echo "COLD_START_TO_INTERACTIVE_MS=${ms}" >>"$cap"
+	# buffer is cleared right before the run and the clear is FAIL-CLOSED (F-TR-1) — a failed clear
+	# reds NAMED and the counter is NOT produced for that run, because a failed clear leaves the
+	# settle boot's stale Displayed line readable and it would parse into a valid-looking value,
+	# so the record stays provably this launch's; a missing/unparseable platform record also reds.
+	clear_ok=0
+	if adb_dev logcat -c >/dev/null 2>&1; then
+		clear_ok=1
 	else
-		echo "$label RED: the platform's Displayed launch record for $PKG is ABSENT or unparseable from the device logcat — COLD_START_TO_INTERACTIVE_MS NOT produced; a green capture without its machine counter would be a contract violation, so this run names it red (D-26-1)" >&2
+		echo "$label RED: the logcat buffer clear FAILED so the platform launch record cannot be provably scoped to this launch — COLD_START_TO_INTERACTIVE_MS is NOT produced, never an unmeasured green (D-26-1); the maestro flow still runs and gates AC3 functionally" >&2
+	fi
+	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$FLOW" >"$cap" 2>&1 || rc=$?
+	if [ "$clear_ok" -eq 1 ]; then
+		logdump="$(adb_dev logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"
+		grep -E "START u0 .*cmp=${PKG}/|Displayed ${PKG}/" <<<"${logdump:-}" >>"$cap" 2>/dev/null || true
+		disp="$(grep -m1 "Displayed ${PKG}/" <<<"${logdump:-}" || true)"
+		if [[ "$disp" =~ \+([0-9]+)s([0-9]+)ms ]]; then
+			ms=$((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2]))
+		elif [[ "$disp" =~ \+([0-9]+)ms ]]; then
+			ms=$((BASH_REMATCH[1]))
+		fi
+		if [[ "${ms:-}" =~ ^[0-9]+$ ]]; then
+			echo "COLD_START_TO_INTERACTIVE_MS=${ms}" >>"$cap"
+		else
+			echo "$label RED: the platform's Displayed launch record for $PKG is ABSENT or unparseable from the device logcat — COLD_START_TO_INTERACTIVE_MS NOT produced; a green capture without its machine counter would be a contract violation, so this run names it red (D-26-1)" >&2
+		fi
 	fi
 	if [ "$rc" -eq 0 ]; then
 		if [ ! -s "$cap" ]; then
