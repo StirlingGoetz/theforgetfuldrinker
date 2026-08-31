@@ -106,7 +106,7 @@ development_status:
   2-3-encrypted-local-store-ota-safe-schema: done
   2-4-app-shell-navigation-launch-routing-cold-open: done
   2-5-bundled-data-artifacts: done
-  2-6-performance-budgets-e2e-harness: backlog
+  2-6-performance-budgets-e2e-harness: done
   epic-2-retrospective: optional
   epic-3: backlog
   3-1-log-flow-shell-type-cascade-entries-table: backlog
