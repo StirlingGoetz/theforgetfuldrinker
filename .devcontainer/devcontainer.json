@@ -22,6 +22,7 @@
       "CODEX_VERSION": "0.145.0",
       "KILO_CLI_VERSION": "7.4.15",
       "OPENCODE_VERSION": "1.18.25",
+      "T3_VERSION": "0.0.36",
       "OPENCODE_AMD64_SHA256": "58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78",
       "OPENCODE_ARM64_SHA256": "35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5",
       "GH_VERSION": "2.96.0",
@@ -39,6 +40,7 @@
     "source=forgetfuldrinker-kilo-data,target=/home/node/.local/share/kilo,type=volume",
     "source=forgetfuldrinker-opencode-config,target=/home/node/.config/opencode,type=volume",
     "source=forgetfuldrinker-opencode-data,target=/home/node/.local/share/opencode,type=volume",
+    "source=forgetfuldrinker-t3-state,target=/home/node/.t3,type=volume",
     "source=fd-github-creds,target=/home/node/.credentials,type=volume",
     "source=015-pnpm-store,target=/home/node/.local/share/pnpm/store,type=volume",
     "source=015-vscode-extensions,target=/home/node/.vscode-server/extensions,type=volume",
@@ -51,6 +53,8 @@
   "runArgs": [
     "--hostname",
     "forgetfuldrinker-dev",
+    "--publish",
+    "0.0.0.0:3775:3773/tcp",
     "--label",
     "devcontainer.workspace=015",
     "--security-opt",
@@ -70,12 +74,17 @@
   },
   "onCreateCommand": "bash .devcontainer/on-create.sh",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "bash .devcontainer/post-start.sh",
   "waitFor": "postCreateCommand",
   "shutdownAction": "stopContainer",
   "forwardPorts": [
     8081
   ],
   "portsAttributes": {
+    "3773": {
+      "label": "T3 Code Server (Docker host port 3775)",
+      "onAutoForward": "ignore"
+    },
     "8081": {
       "label": "Expo Metro bundler",
       "onAutoForward": "notify"

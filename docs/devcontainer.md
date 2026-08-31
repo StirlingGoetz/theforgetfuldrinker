@@ -151,3 +151,20 @@ while True:
 1. Clone → open in VS Code → *Reopen in Container*.
 2. Build installs every pinned tool (§1); post-create verifies them, wires the §4.4a credential channel, pins the noreply identity, sets `core.hooksPath=.githooks`, installs the frozen dependency graph, then ensures the BMAD toolchain (`install-bmad.sh` verify-first — the repo-frozen installer lives in `node_modules`, so dependencies land first).
 3. Place the repo-scoped token per §2 founder steps; `git`/`gh` work immediately; nothing sensitive ever touches the image or repo.
+
+## 8. T3 Code remote environment
+
+T3 Code `0.0.36` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its lock contains the reviewed 225-package closure. The image temporarily authorizes only the underage T3 root during frozen installation, restores the tracked seven-day policy before the layer closes, and executes only the separately reviewed `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native paths. The payload is root-owned and non-writable under `/opt/devcontainer-tools`.
+
+`post-start.sh` starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
+
+Docker publishes host TCP 3775 to container TCP 3773. Windows Firewall must allow only OpenVPN clients from `10.8.0.0/24`, block other IPv4 sources except loopback, and block IPv6. Do not add container 3773 to VS Code `forwardPorts` and do not create a router port forward.
+
+The manager verifies executable, complete argv, owner, start time, process group, session, and health before adopting or signaling a process. Repeated starts are idempotent; foreign listeners are left untouched and cause a closed failure.
+
+After every manual rebuild:
+
+1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, Kilo, OpenCode, credential, pnpm, and VS Code volumes.
+2. Confirm post-create and post-start complete successfully.
+3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.0.36`.
+4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.

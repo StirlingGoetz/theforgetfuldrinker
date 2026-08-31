@@ -20,6 +20,7 @@ The image pins the environment-level tools (full pins table with checksums:
 - Codex CLI 0.145.0
 - Kilo Code CLI 7.4.15
 - OpenCode CLI 1.18.25
+- T3 Code 0.0.36 (isolated lock; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
 - BMAD Loop 0.9.0 from an immutable upstream commit
@@ -107,3 +108,7 @@ container remains unprivileged and receives no additional Linux capabilities.
 
 Full contract, pins, secret-channel documentation, rebuild acceptance
 checklist, and host-side verbatim steps: **`../docs/devcontainer.md`**.
+
+## T3 remote access
+
+`postStartCommand` starts one identity-checked T3 server for `/workspace`. Owner-only state persists in `forgetfuldrinker-t3-state`; never delete that volume during a rebuild. Install the Windows Firewall boundary before rebuilding so host TCP 3775 accepts only OpenVPN `10.8.0.0/24`. Pair project 015 separately from project 010.

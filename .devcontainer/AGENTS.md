@@ -1,0 +1,37 @@
+# Development Container
+
+## Purpose
+
+Own the reproducible project 015 development image, persistent tool state, lifecycle commands, and host-facing development ports.
+
+## Ownership
+
+- `Dockerfile` and `devcontainer.json` own exact image pins, mounts, and runtime publication.
+- `tools/` owns T3's isolated exact manifest, lock, policy, and reviewed native-build allowlist.
+- `t3-server.sh` is the sole T3 start, stop, status, identity, locking, readiness, and stale-process authority.
+- `on-create.sh`, `post-create.sh`, and `post-start.sh` own rebuild initialization and verification.
+
+## Local Contracts
+
+- T3 is exactly `0.0.36`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
+- The seven-day exception exists only during the guarded resolution/build command. Never persist `minimumReleaseAgeExclude`.
+- Only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` may execute reviewed native lifecycle paths.
+- State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
+- T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
+- Windows Firewall must allow 3775 only from OpenVPN `10.8.0.0/24`, block other IPv4 except loopback, and block IPv6.
+- The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
+- A foreign listener is left untouched and startup fails closed.
+- The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
+- Projects 010 and 014 are outside this subtree and must remain untouched.
+
+## Work Guidance
+
+Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create expected version, exception evidence, docs, and tests together. Preserve the state volume during rollback and forensic recovery.
+
+## Verification
+
+Run `bash scripts/tests/test-t3-devcontainer.sh`, `bash scripts/tests/test-devcontainer-contract.sh`, `bash scripts/dev/test-integration.sh`, shell syntax checks, and an isolated Docker image build/probe before merge.
+
+## Child DOX Index
+
+- No child AGENTS.md files exist; this document owns all `.devcontainer/` paths.

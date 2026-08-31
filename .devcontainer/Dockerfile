@@ -28,6 +28,7 @@ ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62
 ARG CODEX_VERSION=0.145.0
 ARG KILO_CLI_VERSION=7.4.15
 ARG OPENCODE_VERSION=1.18.25
+ARG T3_VERSION=0.0.36
 ARG OPENCODE_AMD64_SHA256=58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78
 ARG OPENCODE_ARM64_SHA256=35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5
 ARG GH_VERSION=2.96.0
@@ -59,8 +60,10 @@ RUN printf '%s\n' \
     && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
+      g++ \
       git \
       iputils-ping \
+      make \
       jq \
       libbluetooth3 \
       libbz2-1.0 \
@@ -212,6 +215,27 @@ RUN architecture="$(dpkg --print-architecture)" \
     && rm /tmp/opencode.tar.gz \
     && test "$(opencode --version)" = "${OPENCODE_VERSION}"
 
+# T3 is isolated from the application graph. Its single underage version is
+# allowed only in this build step; the tracked policy is restored before the
+# layer closes, so no persistent release-age exclusion enters the image.
+COPY tools/package.json tools/pnpm-lock.yaml tools/pnpm-workspace.yaml /opt/devcontainer-tools/
+COPY verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
+RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
+      /opt/devcontainer-tools/package.json "t3@${T3_VERSION}" \
+    && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
+    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n' "${T3_VERSION}" \
+      >> /opt/devcontainer-tools/pnpm-workspace.yaml \
+    && pnpm --dir /opt/devcontainer-tools install --frozen-lockfile --ignore-scripts \
+    && pnpm --dir /opt/devcontainer-tools rebuild msgpackr-extract node-pty \
+    && test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v${T3_VERSION}" \
+    && cp /tmp/t3-pnpm-workspace.yaml /opt/devcontainer-tools/pnpm-workspace.yaml \
+    && rm /tmp/t3-pnpm-workspace.yaml \
+    && chown -R root:root /opt/devcontainer-tools \
+    && chmod -R a-w /opt/devcontainer-tools \
+    && test -z "$(find /opt/devcontainer-tools -xdev ! -type l -perm /0222 -print -quit)"
+ENV PATH="/opt/devcontainer-tools/node_modules/.bin:${PATH}"
+EXPOSE 3773/tcp
+
 RUN printf '%s\n' \
       'export PATH="${PNPM_HOME}/bin:${PNPM_HOME}:${PATH}"' \
       > /etc/profile.d/pnpm-path.sh \
@@ -225,6 +249,7 @@ RUN printf '%s\n' \
       /home/node/.credentials/gh \
       /home/node/.local/share/pnpm/store \
       /home/node/.local/share/opencode \
+      /home/node/.t3 \
       /home/node/.vscode-server/extensions \
       /home/node/.vscode-server/data/User \
       /workspace \
@@ -233,9 +258,11 @@ RUN printf '%s\n' \
       /home/node/.config \
       /home/node/.credentials \
       /home/node/.local \
+      /home/node/.t3 \
       /home/node/.vscode-server \
       /workspace \
     && chmod 700 /home/node/.credentials /home/node/.credentials/gh \
+    && chmod 700 /home/node/.t3 \
     && chmod -R a+rX "${COREPACK_HOME}"
 
 LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
