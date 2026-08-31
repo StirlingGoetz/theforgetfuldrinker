@@ -317,7 +317,13 @@
         "authorizedBy": "StirlingGoetz",
         "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
         "authorizedAt": "2026-08-31T17:51:09.000Z",
-        "justification": "The repository has one maintainer. Exact provenance, registry integrity, a reviewed isolated closure, narrow native lifecycle authorization, expiry, rollback, and a distinct post-resolution lock-digest attestation compensate for the missing independent reviewer."
+        "justification": "The repository has one maintainer. Exact provenance, registry integrity, a reviewed isolated closure, narrow native lifecycle authorization, expiry, rollback, and a distinct post-resolution lock-digest attestation compensate for the missing independent reviewer.",
+        "lockReview": {
+          "reviewedBy": "StirlingGoetz",
+          "reviewReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482904868",
+          "reviewedAt": "2026-08-31T18:47:09.000Z",
+          "lockSha256": "9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe"
+        }
       }
     }
   ]

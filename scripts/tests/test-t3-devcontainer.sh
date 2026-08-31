@@ -15,6 +15,7 @@ bash -n .devcontainer/t3-server.sh .devcontainer/post-start.sh scripts/install-p
 
 node <<'NODE'
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const fail = (m) => { console.error(`FAIL [T3 devcontainer]: ${m}`); process.exit(1); };
 const dc = JSON.parse(fs.readFileSync('.devcontainer/devcontainer.json', 'utf8'));
 const manifest = JSON.parse(fs.readFileSync('.devcontainer/tools/package.json', 'utf8'));
@@ -53,6 +54,10 @@ if (exception.authorizationMode !== 'solo-maintainer') fail('authorization mode 
 if (exception.provenance?.status !== 'verified') fail('verified provenance missing');
 if (exception.registryIntegrity?.integrity !== 'sha512-q4Pm/6RoD2JmbXCVipS+sypKJ5Iu7jZCShamaInK75/l+sXSZQHa+rN5egZWKGgBz8QQgBMcaNRQvqOAcddjkQ==') fail('reviewed T3 integrity mismatch');
 if (!/^https:\/\/github\.com\/StirlingGoetz\/theforgetfuldrinker\/pull\/284#issuecomment-\d+$/.test(exception.soloMaintainerAuthorization?.authorizationReference ?? '')) fail('durable pre-resolution authorization missing');
+if (!/^https:\/\/github\.com\/StirlingGoetz\/theforgetfuldrinker\/pull\/284#issuecomment-\d+$/.test(exception.soloMaintainerAuthorization?.lockReview?.reviewReference ?? '')) fail('durable post-resolution lock review missing');
+const lockSha256 = crypto.createHash('sha256').update(lock).digest('hex');
+if (lockSha256 !== '9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe') fail('reviewed isolated lock digest changed');
+if (exception.soloMaintainerAuthorization.lockReview.lockSha256 !== lockSha256) fail('exception lock review digest mismatch');
 
 const packagesBlock = lock.split('\npackages:\n')[1]?.split('\nsnapshots:\n')[0] ?? '';
 const packageKeys = [...packagesBlock.matchAll(/^  (?:'([^'\r\n]+)'|([^\s':][^:\r\n]*)):\s*$/gm)].map((m) => m[1] ?? m[2]);
