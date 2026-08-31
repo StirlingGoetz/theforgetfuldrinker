@@ -50,6 +50,8 @@ main() {
   chown_tree /home/node/.codex
   chown_tree /home/node/.config/kilo
   chown_tree /home/node/.local/share/kilo
+  chown_tree /home/node/.config/opencode
+  chown_tree /home/node/.local/share/opencode
   chown_tree /home/node/.credentials
   chown_tree /home/node/.local/share/pnpm/store
   chown_tree /home/node/.vscode-server/extensions

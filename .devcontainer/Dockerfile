@@ -27,6 +27,9 @@ ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 ARG CODEX_VERSION=0.145.0
 ARG KILO_CLI_VERSION=7.4.15
+ARG OPENCODE_VERSION=1.18.25
+ARG OPENCODE_AMD64_SHA256=58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78
+ARG OPENCODE_ARM64_SHA256=35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -191,6 +194,24 @@ RUN pnpm add --global --store-dir=/opt/pnpm-global-store --ignore-scripts "@open
     && test "$(kilo --version)" = "${KILO_CLI_VERSION}" \
     && pnpm store prune --store-dir=/opt/pnpm-global-store
 
+# OpenCode CLI: single `opencode` binary from the GitHub release tarball,
+# pinned by the digest GitHub attests for the release asset (release-assets
+# API; no publisher-side checksum file exists upstream). The x64 artifact is
+# the default (AVX2) build — the devcontainer host is AVX2-capable, and the
+# trailing --version assert fails the build if the binary cannot run.
+RUN architecture="$(dpkg --print-architecture)" \
+    && case "${architecture}" in \
+      amd64) opencode_architecture="x64"; opencode_sha256="${OPENCODE_AMD64_SHA256}" ;; \
+      arm64) opencode_architecture="arm64"; opencode_sha256="${OPENCODE_ARM64_SHA256}" ;; \
+      *) printf 'Unsupported architecture for OpenCode CLI: %s\n' "${architecture}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/opencode.tar.gz \
+      "https://github.com/sst/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_architecture}.tar.gz" \
+    && printf '%s  %s\n' "${opencode_sha256}" /tmp/opencode.tar.gz | sha256sum --check --strict - \
+    && tar -xzf /tmp/opencode.tar.gz --directory=/usr/local/bin opencode \
+    && rm /tmp/opencode.tar.gz \
+    && test "$(opencode --version)" = "${OPENCODE_VERSION}"
+
 RUN printf '%s\n' \
       'export PATH="${PNPM_HOME}/bin:${PNPM_HOME}:${PATH}"' \
       > /etc/profile.d/pnpm-path.sh \
@@ -200,8 +221,10 @@ RUN printf '%s\n' \
     && mkdir -p \
       /home/node/.codex \
       /home/node/.config/kilo \
+      /home/node/.config/opencode \
       /home/node/.credentials/gh \
       /home/node/.local/share/pnpm/store \
+      /home/node/.local/share/opencode \
       /home/node/.vscode-server/extensions \
       /home/node/.vscode-server/data/User \
       /workspace \

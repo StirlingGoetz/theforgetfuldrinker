@@ -19,6 +19,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
 | Codex CLI | 0.145.0 | build + post-create |
 | Kilo Code CLI | 7.4.15 | build + post-create |
+| OpenCode CLI | 1.18.25 (amd64 sha256 58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78 · arm64 sha256 35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5 — release tarball `opencode-linux-<arch>.tar.gz`, digest as attested by the GitHub release-assets API; upstream publishes no checksum file for the CLI artifacts; the x64 artifact is the default AVX2 build, `-baseline` variants exist for pre-AVX2 CPUs) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
 | BMAD Method installer | 6.10.0 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
 | BMAD infra-devops module (MIT) | commit b867f450cb66ec758a9926211577610cc35e85b6 (tarball sha256 dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede) | `install-bmad.sh` verify (content digest of record `.vendor-sha256sums`; drift re-vendors from the pinned tarball) |
@@ -35,6 +36,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 | `gh` CLI (API) | `GH_CONFIG_DIR=/home/node/.credentials/gh` (same volume, `containerEnv`) | `hosts.yml` on the volume (same repo-scoped fine-grained token) | Never `GH_TOKEN` env; never in-repo. |
 | EAS (Expo) | `EXPO_TOKEN` env injection only (`remoteEnv`/`containerEnv ${localEnv:EXPO_TOKEN}` when needed, 1.4 owns CI usage) | Host environment at session start | Transient by design; never written to a file. |
 | Codex / Kilo CLI | Their own named volumes (`015-codex-home`, `forgetfuldrinker-kilo-config` → `/home/node/.config/kilo`, `forgetfuldrinker-kilo-data` → `/home/node/.local/share/kilo`); VS Code user/workspace state on `015-vscode-user-data` → `/home/node/.vscode-server/data/User` | Tool-owned auth/session blobs and editor-side history on those volumes — Kilo CLI auth/session history (`auth.json`, `kilo.db`) lives under `.local/share/kilo`, *not* `.config/kilo`; both Kilo volumes are required | Both Codex's CLI state and editor-side state survive container replacement. Treated as credential-bearing data: never copy, commit, or share. |
+| OpenCode CLI | Its own named volumes: `forgetfuldrinker-opencode-config` → `/home/node/.config/opencode`, `forgetfuldrinker-opencode-data` → `/home/node/.local/share/opencode` | Tool-owned `auth.json`/`mcp-auth.json` and session/project state on the data volume; user config (`opencode.json`, `agents/`, `themes/`) on the config volume — XDG paths confirmed against the pinned binary | Both volumes are required for auth/config to survive a rebuild. Treated as credential-bearing data: never copy, commit, or share. |
 
 **Residual risk (accepted 2026-08-11, quoted from §4.4a):** the volume is plaintext on the Docker host (readable by host root and by any container an operator deliberately mounts it into) — accepted, because token scope confines blast radius to one repo and no cross-container sharing exists by default.
 
@@ -62,7 +64,7 @@ The running container cannot rebuild itself (no Docker socket). Rebuild is a hos
 
 ```text
 1. VS Code: Dev Containers: Rebuild Container (or `devcontainer up --remove-existing-container` from the host CLI).
-   Do not choose a command or cleanup option that deletes named volumes. Confirm `015-codex-home`, both Kilo volumes (`forgetfuldrinker-kilo-config`, `forgetfuldrinker-kilo-data`), and `015-vscode-user-data` remain present; they hold respectively Codex CLI sessions/auth, Kilo CLI config and session history/auth, and VS Code-side user/workspace history.
+   Do not choose a command or cleanup option that deletes named volumes. Confirm `015-codex-home`, both Kilo volumes (`forgetfuldrinker-kilo-config`, `forgetfuldrinker-kilo-data`), both OpenCode volumes (`forgetfuldrinker-opencode-config`, `forgetfuldrinker-opencode-data`), and `015-vscode-user-data` remain present; they hold respectively Codex CLI sessions/auth, Kilo CLI config and session history/auth, OpenCode CLI config and auth/session state, and VS Code-side user/workspace history.
 2. Post-create completes green (pinned toolchain asserts + credential channel wiring + BMAD verify + frozen `pnpm install`).
 3. In-container no-secret sweep:            bash scripts/gates/check-no-secrets.sh /workspace   → clean
                                             (scans the git-publishable worktree corpus AND full git

@@ -64,7 +64,7 @@ for (const m of post.matchAll(/^readonly EXPECTED_([A-Z0-9_]+)="([^"]*)"$/gm)) e
 const runtimeChecked = [
   "NODE_VERSION", "COREPACK_VERSION", "PNPM_VERSION", "PYTHON_VERSION",
   "UV_VERSION", "BMAD_LOOP_VERSION", "GITLEAKS_VERSION", "GH_VERSION",
-  "CODEX_VERSION", "KILO_CLI_VERSION", "PLATFORM_TOOLS_VERSION",
+  "CODEX_VERSION", "KILO_CLI_VERSION", "OPENCODE_VERSION", "PLATFORM_TOOLS_VERSION",
 ];
 
 const pins = [];
@@ -93,6 +93,8 @@ shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts)
 shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
 shape.push("kilocfgvol=" + /forgetfuldrinker-kilo-config[^"]*\/home\/node\/\.config\/kilo/.test(mounts));
 shape.push("kilodatavol=" + /forgetfuldrinker-kilo-data[^"]*\/home\/node\/\.local\/share\/kilo/.test(mounts));
+shape.push("opencodecfgvol=" + /forgetfuldrinker-opencode-config[^"]*\/home\/node\/\.config\/opencode/.test(mounts));
+shape.push("opencodedatavol=" + /forgetfuldrinker-opencode-data[^"]*\/home\/node\/\.local\/share\/opencode/.test(mounts));
 shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
 shape.push("gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""));
 shape.push("gitglobal=" + (env.GIT_CONFIG_GLOBAL ?? ""));
@@ -123,6 +125,10 @@ NODEEOF
       || FAILURES+=("devcontainer.json: forgetfuldrinker-kilo-config -> /home/node/.config/kilo volume missing (Kilo CLI config durability)")
     printf '%s' "$shape_lines" | grep -q '^kilodatavol=true' \
       || FAILURES+=("devcontainer.json: forgetfuldrinker-kilo-data -> /home/node/.local/share/kilo volume missing (Kilo CLI auth/session-history durability — kilo.db/auth.json live under .local/share, not .config)")
+    printf '%s' "$shape_lines" | grep -q '^opencodecfgvol=true' \
+      || FAILURES+=("devcontainer.json: forgetfuldrinker-opencode-config -> /home/node/.config/opencode volume missing (OpenCode CLI config durability)")
+    printf '%s' "$shape_lines" | grep -q '^opencodedatavol=true' \
+      || FAILURES+=("devcontainer.json: forgetfuldrinker-opencode-data -> /home/node/.local/share/opencode volume missing (OpenCode CLI auth/session durability — auth.json/mcp-auth.json live under .local/share)")
     printf '%s' "$shape_lines" | grep -qx 'ghcfg=/home/node/.credentials/gh' \
       || FAILURES+=("devcontainer.json: containerEnv GH_CONFIG_DIR must be /home/node/.credentials/gh")
     printf '%s' "$shape_lines" | grep -qx 'gitnosys=true' \
