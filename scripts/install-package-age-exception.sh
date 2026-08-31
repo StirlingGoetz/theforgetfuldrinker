@@ -3,6 +3,10 @@
 set -euo pipefail
 umask 077
 
+if [[ "${1:-}" == "--" ]]; then
+  shift
+fi
+
 readonly SPEC="${1:-}"
 readonly EXPECTED_SPEC="t3@0.0.36"
 readonly ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -71,9 +75,9 @@ cp -- "${tmp}/pnpm-lock.yaml" "${LOCK}"
 
 # Frozen install runs no code; only the two separately authorized native packages
 # are rebuilt explicitly after the complete lock has been reviewed structurally.
-pnpm --dir "${TOOLS}" install --frozen-lockfile --ignore-scripts
-pnpm --dir "${TOOLS}" rebuild msgpackr-extract node-pty
-[[ "$(node "${TOOLS}/node_modules/t3/dist/bin.mjs" --version)" == 't3 v0.0.36' ]] || fail "installed T3 version mismatch"
+pnpm --dir "${tmp}" install --frozen-lockfile --ignore-scripts
+pnpm --dir "${tmp}" rebuild msgpackr-extract node-pty
+[[ "$(node "${tmp}/node_modules/t3/dist/bin.mjs" --version)" == 't3 v0.0.36' ]] || fail "installed T3 version mismatch"
 chmod 0644 "${LOCK}"
 restore=false
 printf 'Guarded resolution complete: %s\n' "${SPEC}"

@@ -84,7 +84,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
-- No child AGENTS.md files exist yet; the root owns all project-wide rules and every path without a closer contract.
+- `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
 - Create child AGENTS.md files when a folder gains its own durable rules (e.g., `scripts/`, `packages/*`, `apps/mobile/`); register each here when created.
 
 # Token-Optimized Agent Protocol

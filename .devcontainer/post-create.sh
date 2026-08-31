@@ -27,6 +27,7 @@ readonly EXPECTED_GITLEAKS_VERSION="8.30.1"
 readonly EXPECTED_CODEX_VERSION="0.145.0"
 readonly EXPECTED_KILO_CLI_VERSION="7.4.15"
 readonly EXPECTED_OPENCODE_VERSION="1.18.25"
+readonly EXPECTED_T3_VERSION="0.0.36"
 readonly EXPECTED_GH_VERSION="gh version 2.96.0 (2026-07-02)"
 readonly EXPECTED_PLATFORM_TOOLS_VERSION="37.0.1"
 
@@ -136,6 +137,8 @@ verify_toolchain() {
   assert_equal "Gitleaks" "$EXPECTED_GITLEAKS_VERSION" "$(gitleaks version)"
   assert_equal "GitHub CLI" "$EXPECTED_GH_VERSION" "$(gh --version | head -n 1)"
   assert_equal "OpenCode CLI" "$EXPECTED_OPENCODE_VERSION" "$(opencode --version)"
+  assert_equal "T3 Code" "t3 v${EXPECTED_T3_VERSION}" \
+    "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)"
 
   local codex_version
   codex_version="$(codex --version)"

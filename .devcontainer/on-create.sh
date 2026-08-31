@@ -48,6 +48,7 @@ chown_tree() {
 
 main() {
   chown_tree /home/node/.codex
+  chown_tree /home/node/.t3
   chown_tree /home/node/.config/kilo
   chown_tree /home/node/.local/share/kilo
   chown_tree /home/node/.config/opencode
@@ -57,6 +58,7 @@ main() {
   chown_tree /home/node/.vscode-server/extensions
   sudo -n chown node:node /home/node/.vscode-server/data
   chown_tree /home/node/.vscode-server/data/User
+  chmod 700 /home/node/.t3
   printf '%s\n' 'on-create: volume mount-point ownership normalized to node:node.'
 }
 
