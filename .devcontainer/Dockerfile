@@ -156,7 +156,7 @@ RUN test "$(uv --version | cut -d ' ' -f 1-2)" = "uv ${UV_VERSION}" \
 
 # BMAD Loop is pinned to an immutable commit and every direct runtime addition
 # is pinned. Project-specific BMAD modules remain owned by the repository.
-COPY bmad-loop-build-constraints.txt /tmp/bmad-loop-build-constraints.txt
+COPY .devcontainer/bmad-loop-build-constraints.txt /tmp/bmad-loop-build-constraints.txt
 RUN UV_TOOL_DIR=/opt/uv-tools \
     UV_TOOL_BIN_DIR=/usr/local/bin \
     UV_PYTHON_DOWNLOADS=never \
@@ -215,13 +215,16 @@ RUN architecture="$(dpkg --print-architecture)" \
     && rm /tmp/opencode.tar.gz \
     && test "$(opencode --version)" = "${OPENCODE_VERSION}"
 
-# T3 is isolated from the application graph. Its single underage version is
-# allowed only in this build step; the tracked policy is restored before the
-# layer closes, so no persistent release-age exclusion enters the image.
-COPY tools/package.json tools/pnpm-lock.yaml tools/pnpm-workspace.yaml /opt/devcontainer-tools/
-COPY verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
+# T3 is isolated from the application graph. The verifier consumes the exact
+# authoritative repository exception, chronology, expiry, reviewed lock digest,
+# closure, integrity, and native-lifecycle evidence before any install or script.
+COPY .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml .devcontainer/tools/pnpm-workspace.yaml /opt/devcontainer-tools/
+COPY .package-age-exceptions.json /opt/devcontainer-tools/age-exceptions.json
+COPY .devcontainer/verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
 RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
-      /opt/devcontainer-tools/package.json "t3@${T3_VERSION}" \
+      /opt/devcontainer-tools/package.json /opt/devcontainer-tools/pnpm-lock.yaml \
+      /opt/devcontainer-tools/pnpm-workspace.yaml /opt/devcontainer-tools/age-exceptions.json \
+      "t3@${T3_VERSION}" \
     && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
     && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n' "${T3_VERSION}" \
       >> /opt/devcontainer-tools/pnpm-workspace.yaml \

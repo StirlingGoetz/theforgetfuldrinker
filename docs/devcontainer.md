@@ -160,6 +160,14 @@ T3 Code `0.0.36` is an exact, isolated devcontainer tool under `.devcontainer/to
 
 Docker publishes host TCP 3775 to container TCP 3773. Windows Firewall must allow only OpenVPN clients from `10.8.0.0/24`, block other IPv4 sources except loopback, and block IPv6. Do not add container 3773 to VS Code `forwardPorts` and do not create a router port forward.
 
+Install the exact boundary once from an elevated PowerShell opened at the repository root:
+
+```powershell
+& '.devcontainer/install-host-t3-firewall.ps1'
+```
+
+The host-side `initializeCommand` runs `.devcontainer/verify-host-t3-boundary.ps1` before Docker can publish the port. It verifies the exact three firewall rules and fails closed when TCP 3775 is owned by anything other than the existing project 015 container, preventing a rebuild from silently dropping the VPN boundary or colliding with another service.
+
 The manager verifies executable, complete argv, owner, start time, process group, session, and health before adopting or signaling a process. Repeated starts are idempotent; foreign listeners are left untouched and cause a closed failure.
 
 After every manual rebuild:

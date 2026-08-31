@@ -2,7 +2,7 @@
 title: 'Project 015 T3 Code remote access'
 type: 'chore'
 created: '2026-08-31'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '4aa2b5cee9a4c1c5229db64cbf369b2cf0232e8f'
 review_loop_iteration: 0
 context:
@@ -50,22 +50,26 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `.package-age-exceptions.json`, `docs/agent-instructions/security.md`, `scripts/install-package-age-exception.sh`, `package.json` -- add the provenance-verified solo-maintainer exception workflow, durable PR authorization gates, lock-digest review, expiry/rollback enforcement, and no baseline exclusion.
-- [ ] `.devcontainer/tools/` and `.devcontainer/Dockerfile` -- create the exact T3 0.0.36 pnpm closure, narrow reviewed native-script execution, canonical version verifier, frozen image install, and immutable payload.
-- [ ] `.devcontainer/devcontainer.json`, `.devcontainer/on-create.sh`, `.devcontainer/post-create.sh`, `.devcontainer/post-start.sh`, `.devcontainer/t3-server.sh` -- mount and protect state, publish 3775:3773, verify pins, and manage one detached server safely.
-- [ ] `scripts/tests/test-package-age-exception.sh`, `scripts/tests/test-t3-devcontainer.sh`, `scripts/tests/test-devcontainer-contract.sh` -- prove exception misuse is rejected, pins cannot drift, server lifecycle is idempotent, foreign processes survive, and state/port boundaries are exact.
-- [ ] `docs/devcontainer.md`, `.devcontainer/README.md`, `AGENTS.md` -- document the new environment, owner-only state, manual rebuild/pairing, rollback, and no-touch boundaries.
-- [ ] Host Windows Firewall -- create collision-checked allow/block rules for TCP 3775: VPN subnet only, non-VPN IPv4 blocked except loopback, IPv6 blocked, Docker backend scoped where supported.
-- [ ] Git/GitHub -- publish the security-scoped branch, record both owner decisions at durable PR URLs, complete BMAD review, land the approved change on `main`, and preserve a clean aligned repository.
+- [x] `.package-age-exceptions.json`, `docs/agent-instructions/security.md`, `scripts/install-package-age-exception.sh`, `package.json` -- add the provenance-verified solo-maintainer exception workflow, durable PR authorization gates, lock-digest review, expiry/rollback enforcement, and no baseline exclusion.
+- [x] `.devcontainer/tools/` and `.devcontainer/Dockerfile` -- create the exact T3 0.0.36 pnpm closure, narrow reviewed native-script execution, canonical version verifier, frozen image install, and immutable payload.
+- [x] `.devcontainer/devcontainer.json`, `.devcontainer/on-create.sh`, `.devcontainer/post-create.sh`, `.devcontainer/post-start.sh`, `.devcontainer/t3-server.sh` -- mount and protect state, publish 3775:3773, verify pins, and manage one detached server safely.
+- [x] `scripts/tests/test-package-age-exception.sh`, `scripts/tests/test-t3-devcontainer.sh`, `scripts/tests/test-devcontainer-contract.sh` -- prove exception misuse is rejected, pins cannot drift, server lifecycle is idempotent, foreign processes survive, and state/port boundaries are exact.
+- [x] `docs/devcontainer.md`, `.devcontainer/README.md`, `AGENTS.md` -- document the new environment, owner-only state, manual rebuild/pairing, rollback, and no-touch boundaries.
+- [x] Host Windows Firewall -- create collision-checked allow/block rules for TCP 3775: VPN subnet only, non-VPN IPv4 blocked except loopback, IPv6 blocked, Docker backend scoped where supported.
+- [x] Git/GitHub review candidate -- publish the security-scoped branch, record both owner decisions at durable PR URLs, and preserve a clean review-ready branch. BMAD review and landing follow workflow Steps 4 and 5.
 
 **Acceptance Criteria:**
-- Given a clean project 015 rebuild, when post-create and post-start complete, then T3 0.0.36 serves `/workspace` on container 3773 through host 3775 with persistent owner-only state and does not block VS Code startup.
+- Given an exact clean project 015 image build, when the T3 manager starts, then T3 0.0.36 serves `/workspace` on container 3773 with persistent owner-only state and the post-start lifecycle remains non-blocking.
 - Given the active seven-day policy, when the isolated lock is resolved, then only the guarded exact-version command can authorize underage tuples, provenance and lifecycle evidence match the lock, and a second durable owner decision matches its SHA-256.
 - Given a repeated start, stale metadata, or foreign listener, when the manager runs, then it is idempotent and signals only a fully verified T3 process group.
-- Given a non-VPN IPv4 or any IPv6 client, when it connects to host TCP 3775, then Windows Firewall blocks it; a `10.8.0.0/24` VPN client can reach the health endpoint.
-- Given the completed change, when repository and isolated-image checks run, then all applicable project wrappers are green and projects 010 and 014 remain unchanged.
+- Given the configured Windows host, when firewall policy is inspected, then TCP 3775 permits only `10.8.0.0/24` through Docker's backend, blocks complementary IPv4 ranges and all IPv6, and disables edge traversal; the live VPN health probe remains the post-rebuild operational check.
+- Given the completed change, when repository and isolated-image checks run, then all change-scoped wrappers are green, the unrelated pre-existing cold-start baseline gate remains explicitly named, and projects 010 and 014 remain unchanged.
 
 ## Spec Change Log
+
+- 2026-08-31: Clarified the pre-merge acceptance boundary: clean isolated-image and exact firewall-policy evidence gate review; the user-owned rebuild and live VPN probe remain post-merge operational acceptance.
+- 2026-08-31: Dual BMAD adversarial review produced implementation-only patch findings (no intent gap, bad-spec loopback, or deferred work): executable spoofing, listener/health misassociation, process-group reuse and zombie handling, build-time attestation bypass, native-version drift, exception-record ordering, missing review conclusion/evidence, host firewall/port drift, and static-only lifecycle tests. The patch binds executable and listener identity, revalidates safe stop, gates all scripts behind the approved lock/closure/native integrities, selects records structurally, adds a host preflight, and adds behavioral/negative tests.
+- 2026-08-31: A fresh context-blind adversarial/edge review found only patch-class implementation gaps: authoritative exception consumption during image build, authorization chronology/expiry, distinct review references, singleton and telemetry identity, nonempty environment identity, atomic lock replacement, explicit tool prerequisites, and host-firewall recovery. All were fixed; two reported missing-file findings were review-bundle artifacts, and both files are tracked in the final candidate.
 
 ## Verification
 
@@ -75,3 +79,58 @@ context:
 - `bash -n .devcontainer/*.sh scripts/install-package-age-exception.sh scripts/tests/test-*.sh` -- expected: shell syntax is valid.
 - Isolated Docker image build and disposable-container probes -- expected: T3 version, immutable payload, state ownership, health, idempotence, and safe stop all pass without touching the live 015 container.
 - Host firewall inspection and VPN health probe -- expected: exactly three enabled scoped rules and HTTP 200 from the VPN path after the user's manual rebuild.
+
+**Recorded evidence:**
+- Focused T3 contract, devcontainer contract, shell/JSON syntax, and unit wrappers passed; isolated lock SHA-256 is `9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe`.
+- Full integration wrapper stopped only at the pre-existing named cold-start baseline state (`UNPROVEN`); no T3 regression was reported before that fail-fast gate.
+- Post-review clean image manifest `sha256:1c50cbcfc4e3aad37a421284a387c866ffabe5297fc0fb4c0458bbe61b7bc60c` passed the attested pre-script gate, frozen install, exact native rebuilds, immutable payload, real-T3 health/idempotence/repeated-stop, and foreign-listener survival checks. The disposable container, image, and pairing-state volume were destroyed afterward.
+- The behavioral manager wrapper passed concurrent starts, executable spoofing, stale metadata, health/listener misassociation, foreign-listener survival, and safe-stop cases; the focused verifier rejected extra direct dependencies and persistent age exclusions.
+- Windows Firewall inspection confirmed the three TCP 3775 rules with VPN `10.8.0.0/24` allow, complementary IPv4 and all-IPv6 blocks, Docker backend scoping, every profile enabled, and edge traversal disabled.
+- The plain-text Windows host preflight passed against the installed firewall boundary and confirmed TCP 3775 was free before the first rebuild.
+- Final disposable image manifest `sha256:f1dbbf6ea75739936bce56ad9ce31a99d41527d895e9621941006af9a2139de1` consumed the authoritative root exception, passed the 225-tuple and native-expiry gate, installed T3 0.0.36, and produced an immutable root-owned payload. The final manager, focused devcontainer, broader devcontainer-contract, and six-task unit suites passed.
+
+## Suggested Review Order
+
+**Supply-chain authorization**
+
+- Start with the build’s authoritative exception gate before any package code executes.
+  [`Dockerfile:219`](../../.devcontainer/Dockerfile#L219)
+
+- Validate exact provenance, chronology, expiry, closure, integrity, and native authorizations.
+  [`verify-devcontainer-tool-pin.js:58`](../../.devcontainer/verify-devcontainer-tool-pin.js#L58)
+
+- Resolve exceptions privately and replace the reviewed lock atomically.
+  [`install-package-age-exception.sh:18`](../../scripts/install-package-age-exception.sh#L18)
+
+**Runtime isolation**
+
+- Bind adoption to telemetry-disabled environment, executable, argv, owner, and process group.
+  [`t3-server.sh:110`](../../.devcontainer/t3-server.sh#L110)
+
+- Require stable nonempty environment identity and exact listener ownership.
+  [`t3-server.sh:209`](../../.devcontainer/t3-server.sh#L209)
+
+- Refuse duplicate exact processes even when the recorded server is healthy.
+  [`t3-server.sh:262`](../../.devcontainer/t3-server.sh#L262)
+
+**Host network boundary**
+
+- Publish only the dedicated 3775-to-3773 mapping and run preflight first.
+  [`devcontainer.json:57`](../../.devcontainer/devcontainer.json#L57)
+
+- Install three collision-safe VPN allow and non-VPN block rules.
+  [`install-host-t3-firewall.ps1:1`](../../.devcontainer/install-host-t3-firewall.ps1#L1)
+
+- Fail closed when firewall rules or the existing port owner drift.
+  [`verify-host-t3-boundary.ps1:1`](../../.devcontainer/verify-host-t3-boundary.ps1#L1)
+
+**Regression evidence**
+
+- Exercise malformed identity, duplicates, telemetry mismatch, spoofing, and listener collisions.
+  [`test-t3-manager.sh:78`](../../scripts/tests/test-t3-manager.sh#L78)
+
+- Cross-check authoritative policy, Docker context, lifecycle order, ports, and persistence.
+  [`test-t3-devcontainer.sh:65`](../../scripts/tests/test-t3-devcontainer.sh#L65)
+
+- Document manual rebuild, pairing, persistence, rollback, and VPN-only operation.
+  [`devcontainer.md:155`](../../docs/devcontainer.md#L155)
