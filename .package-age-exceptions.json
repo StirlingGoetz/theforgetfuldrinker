@@ -291,7 +291,10 @@
             "install"
           ],
           "authorizationMode": "solo-maintainer",
-          "evidence": "Integrity-verified archive review confirmed the install command node-gyp-build-optional-packages selects the exact platform prebuild and falls back to a local native build; no network download command is embedded in the reviewed script.",
+          "evidence": "Integrity-verified archive review confirmed the install command node-gyp-build-optional-packages selects the exact platform prebuild and falls back to a local native build; no network download command is embedded in the reviewed script. Project 015 owner authorization is recorded at the exact durable reference.",
+          "authorizedBy": "StirlingGoetz",
+          "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
+          "authorizedAt": "2026-08-31T17:51:09.000Z",
           "expiresAt": "2026-09-05T00:21:52.405Z"
         },
         {
@@ -303,10 +306,19 @@
             "prepare"
           ],
           "authorizationMode": "solo-maintainer",
-          "evidence": "Integrity-verified Microsoft node-pty archive review confirmed the scripts select packaged prebuilds or invoke node-gyp, clean only package-local build artifacts, and copy Windows ConPTY files only on Windows.",
+          "evidence": "Integrity-verified Microsoft node-pty archive review confirmed the scripts select packaged prebuilds or invoke node-gyp, clean only package-local build artifacts, and copy Windows ConPTY files only on Windows. Project 015 owner authorization is recorded at the exact durable reference.",
+          "authorizedBy": "StirlingGoetz",
+          "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
+          "authorizedAt": "2026-08-31T17:51:09.000Z",
           "expiresAt": "2026-09-05T00:21:52.405Z"
         }
-      ]
+      ],
+      "soloMaintainerAuthorization": {
+        "authorizedBy": "StirlingGoetz",
+        "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
+        "authorizedAt": "2026-08-31T17:51:09.000Z",
+        "justification": "The repository has one maintainer. Exact provenance, registry integrity, a reviewed isolated closure, narrow native lifecycle authorization, expiry, rollback, and a distinct post-resolution lock-digest attestation compensate for the missing independent reviewer."
+      }
     }
   ]
 }
