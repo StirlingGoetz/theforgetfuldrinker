@@ -75,12 +75,13 @@ process_is_group_leader() {
 
 process_group_exists() {
   local wanted_group="$1"
-  local proc stat_line rest process_group
+  local proc stat_line rest state process_group
   for proc in /proc/[0-9]*; do
     stat_line="$(cat "${proc}/stat" 2>/dev/null)" || continue
     rest="${stat_line##*) }"
+    state="$(awk '{print $1}' <<<"${rest}")"
     process_group="$(awk '{print $3}' <<<"${rest}")"
-    [[ "${process_group}" == "${wanted_group}" ]] && return 0
+    [[ "${state}" != "Z" && "${process_group}" == "${wanted_group}" ]] && return 0
   done
   return 1
 }
@@ -98,6 +99,31 @@ cmdline_matches() {
   done
 }
 
+executable_matches() {
+  local pid="$1"
+  local actual expected
+  actual="$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" || return 1
+  expected="$(readlink -f "${NODE_BIN}" 2>/dev/null)" || return 1
+  [[ "${actual}" == "${expected}" ]]
+}
+
+process_environment_matches() {
+  local pid="$1"
+  local entry
+  local telemetry_disabled=false
+  local -a environment=()
+
+  [[ -r "/proc/${pid}/environ" ]] || return 1
+  mapfile -d '' -t environment < "/proc/${pid}/environ" || return 1
+  for entry in "${environment[@]}"; do
+    case "${entry}" in
+      T3CODE_TELEMETRY_ENABLED=false) telemetry_disabled=true ;;
+      T3CODE_TELEMETRY_ENABLED=*) return 1 ;;
+    esac
+  done
+  [[ "${telemetry_disabled}" == true ]]
+}
+
 process_matches() {
   local pid="$1"
   local expected_start_time="${2:-}"
@@ -106,7 +132,9 @@ process_matches() {
   [[ "${pid}" =~ ^[0-9]+$ ]] || return 1
   kill -0 "${pid}" 2>/dev/null || return 1
   [[ "$(stat -c '%u' "/proc/${pid}" 2>/dev/null)" == "$(id -u)" ]] || return 1
+  executable_matches "${pid}" || return 1
   cmdline_matches "${pid}" || return 1
+  process_environment_matches "${pid}" || return 1
   process_is_group_leader "${pid}" || return 1
   actual_start_time="$(process_start_time "${pid}")" || return 1
   [[ -z "${expected_start_time}" || "${actual_start_time}" == "${expected_start_time}" ]]
@@ -143,6 +171,41 @@ port_is_open() {
   timeout 1 bash -c "</dev/tcp/127.0.0.1/${T3_PORT}" >/dev/null 2>&1
 }
 
+listener_inodes() {
+  local port_hex
+  printf -v port_hex '%04X' "${T3_PORT}"
+  awk -v port="${port_hex}" '
+    NR > 1 {
+      split($2, local_address, ":")
+      if (toupper(local_address[2]) == port && $4 == "0A") print $10
+    }
+  ' /proc/net/tcp /proc/net/tcp6 2>/dev/null | sort -u
+}
+
+listener_belongs_to_group() {
+  local leader="$1"
+  local proc stat_line rest process_group fd target inode
+  local -A wanted=()
+  while read -r inode; do
+    [[ "${inode}" =~ ^[0-9]+$ ]] && wanted["${inode}"]=1
+  done < <(listener_inodes)
+  [[ "${#wanted[@]}" -gt 0 ]] || return 1
+
+  for proc in /proc/[0-9]*; do
+    stat_line="$(cat "${proc}/stat" 2>/dev/null)" || continue
+    rest="${stat_line##*) }"
+    process_group="$(awk '{print $3}' <<<"${rest}")"
+    [[ "${process_group}" == "${leader}" ]] || continue
+    for fd in "${proc}"/fd/*; do
+      target="$(readlink "${fd}" 2>/dev/null)" || continue
+      if [[ "${target}" =~ ^socket:\[([0-9]+)\]$ && -n "${wanted[${BASH_REMATCH[1]}]:-}" ]]; then
+        return 0
+      fi
+    done
+  done
+  return 1
+}
+
 health_is_ready() {
   local descriptor expected_environment_id=""
   descriptor="$(curl --fail --silent --show-error --max-time 2 "${HEALTH_URL}" 2>/dev/null)" || return 1
@@ -153,8 +216,17 @@ health_is_ready() {
     const [raw, expectedVersion, expectedEnvironmentId] = process.argv.slice(1);
     const descriptor = JSON.parse(raw);
     if (descriptor.serverVersion !== expectedVersion) process.exit(1);
+    if (typeof descriptor.environmentId !== "string" || descriptor.environmentId.trim() !== descriptor.environmentId || descriptor.environmentId.length === 0) process.exit(1);
     if (expectedEnvironmentId && descriptor.environmentId !== expectedEnvironmentId) process.exit(1);
   ' "${descriptor}" "${T3_VERSION}" "${expected_environment_id}" >/dev/null 2>&1
+}
+
+healthy_process() {
+  local pid="$1"
+  local expected_start_time="${2:-}"
+  process_matches "${pid}" "${expected_start_time}" || return 1
+  listener_belongs_to_group "${pid}" || return 1
+  health_is_ready
 }
 
 stop_exact_process() {
@@ -169,8 +241,22 @@ stop_exact_process() {
     sleep 1
   done
   if process_group_exists "${pid}"; then
-    kill -9 -- "-${pid}" 2>/dev/null || true
+    if ! process_matches "${pid}" "${expected_start_time}"; then
+      warn "process group ${pid} survived but its verified leader changed; refusing SIGKILL"
+      return 1
+    fi
+    kill -9 -- "-${pid}" 2>/dev/null || {
+      warn "could not send SIGKILL to verified process group ${pid}"
+      return 1
+    }
+    for remaining in $(seq 1 5); do
+      process_group_exists "${pid}" || return 0
+      sleep 1
+    done
+    warn "verified process group ${pid} survived SIGKILL"
+    return 1
   fi
+  return 0
 }
 
 observe_healthy_server() {
@@ -179,9 +265,18 @@ observe_healthy_server() {
 
   if record="$(read_pid_record 2>/dev/null)"; then
     read -r pid start_time <<<"${record}"
-    if process_matches "${pid}" "${start_time}" && health_is_ready; then
-      printf '%s %s\n' "${pid}" "${start_time}"
-      return 0
+    if healthy_process "${pid}" "${start_time}"; then
+      mapfile -t matches < <(matching_pids)
+      if [[ "${#matches[@]}" -gt 1 ]]; then
+        warn "multiple exact T3 server processes were found; refusing to choose one"
+        return 2
+      fi
+      if [[ "${#matches[@]}" -eq 1 && "${matches[0]}" == "${pid}" ]]; then
+        printf '%s %s\n' "${pid}" "${start_time}"
+        return 0
+      fi
+      warn "the healthy PID record does not describe the complete exact-process set"
+      return 2
     fi
   fi
   mapfile -t matches < <(matching_pids)
@@ -189,9 +284,10 @@ observe_healthy_server() {
     warn "multiple exact T3 server processes were found; refusing to choose one"
     return 2
   fi
-  if [[ "${#matches[@]}" -eq 1 ]] && health_is_ready; then
+  if [[ "${#matches[@]}" -eq 1 ]]; then
     pid="${matches[0]}"
-    start_time="$(process_start_time "${pid}")"
+    start_time="$(process_start_time "${pid}")" || return 1
+    healthy_process "${pid}" "${start_time}" || return 1
     printf '%s %s\n' "${pid}" "${start_time}"
     return 0
   fi
@@ -221,8 +317,11 @@ repair_before_start() {
   fi
   if [[ "${#matches[@]}" -eq 1 ]]; then
     pid="${matches[0]}"
-    start_time="$(process_start_time "${pid}")"
-    stop_exact_process "${pid}" "${start_time}"
+    start_time="$(process_start_time "${pid}")" || return 2
+    if ! stop_exact_process "${pid}" "${start_time}"; then
+      warn "could not safely stop the unhealthy exact T3 process"
+      return 2
+    fi
   fi
   return 1
 }
@@ -258,9 +357,11 @@ start_server() {
 
   for attempt in $(seq 1 30); do
     mapfile -t matches < <(matching_pids)
-    if [[ "${#matches[@]}" -eq 1 ]] && health_is_ready; then
+    if [[ "${#matches[@]}" -eq 1 ]]; then
       pid="${matches[0]}"
-      start_time="$(process_start_time "${pid}")"
+      start_time="$(process_start_time "${pid}")" || { sleep 1; continue; }
+    fi
+    if [[ "${#matches[@]}" -eq 1 ]] && healthy_process "${pid}" "${start_time}"; then
       write_pid_record "${pid}" "${start_time}"
       log "ready (PID ${pid})"
       return 0
@@ -277,8 +378,8 @@ start_server() {
 
   mapfile -t matches < <(matching_pids)
   for pid in "${matches[@]}"; do
-    start_time="$(process_start_time "${pid}")"
-    stop_exact_process "${pid}" "${start_time}"
+    start_time="$(process_start_time "${pid}")" || continue
+    stop_exact_process "${pid}" "${start_time}" || warn "startup cleanup could not safely stop PID ${pid}"
   done
   rm -f "${PID_FILE}"
   warn "T3 did not become healthy within the bounded startup window; diagnostics are in ${SERVER_LOG}"
@@ -287,21 +388,29 @@ start_server() {
 
 stop_server() {
   local record pid start_time
+  local failed=false
   local -a matches=()
 
   if record="$(read_pid_record 2>/dev/null)"; then
     read -r pid start_time <<<"${record}"
     if process_matches "${pid}" "${start_time}"; then
-      stop_exact_process "${pid}" "${start_time}"
+      stop_exact_process "${pid}" "${start_time}" || failed=true
     fi
   fi
   rm -f "${PID_FILE}"
 
   mapfile -t matches < <(matching_pids)
   for pid in "${matches[@]}"; do
-    start_time="$(process_start_time "${pid}")"
-    stop_exact_process "${pid}" "${start_time}"
+    if ! start_time="$(process_start_time "${pid}")"; then
+      failed=true
+      continue
+    fi
+    stop_exact_process "${pid}" "${start_time}" || failed=true
   done
+  if [[ "${failed}" == true ]]; then
+    warn "one or more exact T3 process groups could not be confirmed stopped"
+    return 1
+  fi
   log "stopped"
 }
 

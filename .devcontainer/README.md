@@ -112,3 +112,11 @@ checklist, and host-side verbatim steps: **`../docs/devcontainer.md`**.
 ## T3 remote access
 
 `postStartCommand` starts one identity-checked T3 server for `/workspace`. Owner-only state persists in `forgetfuldrinker-t3-state`; never delete that volume during a rebuild. Install the Windows Firewall boundary before rebuilding so host TCP 3775 accepts only OpenVPN `10.8.0.0/24`. Pair project 015 separately from project 010.
+
+From an elevated PowerShell opened at the repository root, install that boundary once with:
+
+```powershell
+& '.devcontainer/install-host-t3-firewall.ps1'
+```
+
+Before every build or start, `initializeCommand` runs the plain-text host verifier. It fails closed if the three firewall rules drift or TCP 3775 belongs to anything other than the existing project 015 devcontainer.

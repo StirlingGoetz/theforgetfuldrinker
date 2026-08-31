@@ -10,6 +10,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - `tools/` owns T3's isolated exact manifest, lock, policy, and reviewed native-build allowlist.
 - `t3-server.sh` is the sole T3 start, stop, status, identity, locking, readiness, and stale-process authority.
 - `on-create.sh`, `post-create.sh`, and `post-start.sh` own rebuild initialization and verification.
+- `verify-host-t3-boundary.ps1` fail-closes initialization unless the exact VPN-only firewall policy exists and TCP 3775 is free or belongs to the existing project 015 container.
 
 ## Local Contracts
 
@@ -19,6 +20,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
 - Windows Firewall must allow 3775 only from OpenVPN `10.8.0.0/24`, block other IPv4 except loopback, and block IPv6.
+- Host initialization must verify the firewall rules and reject a foreign TCP 3775 collision before Docker can publish the service.
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
 - A foreign listener is left untouched and startup fails closed.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.

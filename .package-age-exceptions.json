@@ -322,7 +322,9 @@
           "reviewedBy": "StirlingGoetz",
           "reviewReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482904868",
           "reviewedAt": "2026-08-31T18:47:09.000Z",
-          "lockSha256": "9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe"
+          "lockSha256": "9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe",
+          "evidence": "The resolved isolated pnpm lock contains the exact reviewed 225-package tuple set, reviewed T3 registry integrity, and only the separately authorized msgpackr-extract@3.0.4 and node-pty@1.1.0 native lifecycle paths.",
+          "conclusion": "approved"
         }
       }
     }
