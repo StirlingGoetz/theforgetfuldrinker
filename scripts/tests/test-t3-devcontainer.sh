@@ -19,6 +19,7 @@ bash -n .devcontainer/t3-server.sh .devcontainer/post-start.sh scripts/install-p
 node <<'NODE'
 const fs = require('node:fs');
 const crypto = require('node:crypto');
+const path = require('node:path');
 const fail = (m) => { console.error(`FAIL [T3 devcontainer]: ${m}`); process.exit(1); };
 const dc = JSON.parse(fs.readFileSync('.devcontainer/devcontainer.json', 'utf8'));
 const dockerIgnore = fs.readFileSync('.dockerignore', 'utf8').trim();
@@ -33,7 +34,10 @@ const lock = fs.readFileSync('.devcontainer/tools/pnpm-lock.yaml', 'utf8');
 const guard = fs.readFileSync('scripts/install-package-age-exception.sh', 'utf8');
 
 if (dc.build?.args?.T3_VERSION !== '0.0.36') fail('T3 build arg mismatch');
-if (dc.build?.context !== '..' || dc.build?.dockerfile !== '.devcontainer/Dockerfile') fail('Docker build context must expose only the root exception and devcontainer inputs');
+if (dc.build?.context !== '..' || dc.build?.dockerfile !== 'Dockerfile') fail('Dev Containers build path contract drifted');
+const configDir = '.devcontainer';
+if (path.posix.normalize(path.posix.join(configDir, dc.build.context)) !== '.') fail('Dev Containers context must resolve to the repository root');
+if (path.posix.normalize(path.posix.join(configDir, dc.build.dockerfile)) !== '.devcontainer/Dockerfile') fail('Dev Containers Dockerfile must resolve exactly once beneath .devcontainer');
 if (dockerIgnore !== '**\n!.devcontainer/\n!.devcontainer/**\n!.package-age-exceptions.json\n.devcontainer/tools/node_modules/') fail('Docker build context allowlist drifted');
 if (!/^ARG T3_VERSION=0\.0\.36$/m.test(docker)) fail('Dockerfile T3 pin mismatch');
 if (!/EXPECTED_T3_VERSION="0\.0\.36"/.test(post)) fail('post-create T3 pin mismatch');

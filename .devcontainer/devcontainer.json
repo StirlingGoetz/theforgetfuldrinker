@@ -1,7 +1,7 @@
 {
   "name": "forgetfuldrinker",
   "build": {
-    "dockerfile": ".devcontainer/Dockerfile",
+    "dockerfile": "Dockerfile",
     "context": "..",
     "args": {
       "NODE_VERSION": "24.18.0",
