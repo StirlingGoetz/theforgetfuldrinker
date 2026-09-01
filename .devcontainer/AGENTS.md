@@ -23,7 +23,8 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - Host initialization must verify the firewall rules and reject a foreign TCP 3775 collision before Docker can publish the service.
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
 - A foreign listener is left untouched and startup fails closed.
-- The Codex CLI and the `openai.chatgpt` VS Code extension are intentionally absent (uninstalled from the image, lifecycle scripts, BMad tools wiring, and docs); re-adding them requires owner approval.
+- The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`, BMad `--tools kilo,codex`, manifest `ides` entry). The volume is credential-bearing. Restored with owner approval 2026-09-01.
+- The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
 - Projects 010 and 014 are outside this subtree and must remain untouched.
 

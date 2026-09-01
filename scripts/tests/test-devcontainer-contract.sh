@@ -64,7 +64,7 @@ for (const m of post.matchAll(/^readonly EXPECTED_([A-Z0-9_]+)="([^"]*)"$/gm)) e
 const runtimeChecked = [
   "NODE_VERSION", "COREPACK_VERSION", "PNPM_VERSION", "PYTHON_VERSION",
   "UV_VERSION", "BMAD_LOOP_VERSION", "GITLEAKS_VERSION", "GH_VERSION",
-  "KILO_CLI_VERSION", "OPENCODE_VERSION", "T3_VERSION", "PLATFORM_TOOLS_VERSION",
+  "CODEX_VERSION", "KILO_CLI_VERSION", "OPENCODE_VERSION", "T3_VERSION", "PLATFORM_TOOLS_VERSION",
 ];
 
 const pins = [];
@@ -89,7 +89,9 @@ const env = dc.containerEnv ?? {};
 const ports = (dc.forwardPorts ?? []).map(String);
 const shape = [];
 shape.push("fdvol=" + /fd-github-creds[^"]*\/home\/node\/\.credentials/.test(mounts));
-shape.push("legacycodex=" + mounts.includes("015-codex-home"));
+shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts));
+shape.push("codexenv=" + (env.CODEX_HOME ?? ""));
+shape.push("codexsqlenv=" + (env.CODEX_SQLITE_HOME ?? ""));
 shape.push("legacyext=" + JSON.stringify(dc.customizations?.vscode?.extensions ?? []).includes("openai.chatgpt"));
 shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
 shape.push("kilocfgvol=" + /forgetfuldrinker-kilo-config[^"]*\/home\/node\/\.config\/kilo/.test(mounts));
@@ -118,10 +120,14 @@ NODEEOF
     done <<< "$contract_out"
     printf '%s' "$shape_lines" | grep -q '^fdvol=true' \
       || FAILURES+=("devcontainer.json: fd-github-creds -> /home/node/.credentials volume missing (loop manual 4.4a)")
-    printf '%s' "$shape_lines" | grep -q '^legacycodex=true' \
-      && FAILURES+=("devcontainer.json: 015-codex-home volume must stay removed (Codex CLI + extension uninstalled)")
+    printf '%s' "$shape_lines" | grep -q '^codexvol=true' \
+      || FAILURES+=("devcontainer.json: 015-codex-home -> /home/node/.codex volume missing (Codex CLI sessions/auth durability)")
+    printf '%s' "$shape_lines" | grep -qx 'codexenv=/home/node/.codex' \
+      || FAILURES+=("devcontainer.json: containerEnv CODEX_HOME must be /home/node/.codex (Codex state on the 015-codex-home volume)")
+    printf '%s' "$shape_lines" | grep -qx 'codexsqlenv=/home/node/.codex' \
+      || FAILURES+=("devcontainer.json: containerEnv CODEX_SQLITE_HOME must be /home/node/.codex (Codex state on the 015-codex-home volume)")
     printf '%s' "$shape_lines" | grep -q '^legacyext=true' \
-      && FAILURES+=("devcontainer.json: openai.chatgpt extension must stay removed (Codex uninstalled)")
+      && FAILURES+=("devcontainer.json: openai.chatgpt extension must stay removed (Codex CLI restored without the IDE extension, owner decision 2026-09-01)")
     printf '%s' "$shape_lines" | grep -q '^vscodeuserdata=true' \
       || FAILURES+=("devcontainer.json: 015-vscode-user-data -> /home/node/.vscode-server/data/User volume missing (VS Code user/workspace history durability)")
     printf '%s' "$shape_lines" | grep -q '^kilocfgvol=true' \
@@ -154,7 +160,7 @@ fi
 
 # --- Stale-doc purge (TravelSync-era claims) -----------------------------------
 if [ -f "$DC/README.md" ]; then
-  for stale in "TanStack" "Convex" "codex/gh" "no Android SDK" "Codex"; do
+  for stale in "TanStack" "Convex" "codex/gh" "no Android SDK"; do
     grep -qF "$stale" "$DC/README.md" \
       && FAILURES+=(".devcontainer/README.md still carries stale claim: '$stale'")
   done

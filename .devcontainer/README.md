@@ -8,7 +8,7 @@ toolchain checks to pass before opening the remote workspace.
 
 The first build downloads several digest- or checksum-pinned inputs and can
 take a few minutes. Later rebuilds reuse Docker layers and the named pnpm,
-credential, VS Code user-data, and VS Code extension volumes.
+Codex, credential, VS Code user-data, and VS Code extension volumes.
 
 ## Image toolchain
 
@@ -17,6 +17,7 @@ The image pins the environment-level tools (full pins table with checksums:
 
 - Node.js 24.18.0 Active LTS
 - Corepack 0.35.0 and pnpm 11.15.0
+- Codex CLI 0.145.0
 - Kilo Code CLI 7.4.15
 - OpenCode CLI 1.18.25
 - T3 Code 0.0.36 (isolated lock; host TCP 3775 → container TCP 3773)
@@ -88,15 +89,16 @@ host action — `docs/devcontainer.md` §5). No credentials, Docker socket,
 elevated Linux capabilities, background services, or Android SDK are added
 automatically.
 
-The Kilo Code, OpenCode, credential, VS Code user-data, and VS Code
+The Codex, Kilo Code, OpenCode, credential, VS Code user-data, and VS Code
 extension named volumes persist local editor/tool state between rebuilds.
-Kilo Code spans **two** volumes: `forgetfuldrinker-kilo-config`
+Codex CLI state lives on `015-codex-home` (`~/.codex` — CLI auth and
+sessions). Kilo Code spans **two** volumes: `forgetfuldrinker-kilo-config`
 (`~/.config/kilo`) and `forgetfuldrinker-kilo-data` (`~/.local/share/kilo` —
 CLI auth and session history database). Both must survive a rebuild. OpenCode
 CLI also spans **two** volumes: `forgetfuldrinker-opencode-config`
 (`~/.config/opencode`) and `forgetfuldrinker-opencode-data`
 (`~/.local/share/opencode` — CLI auth `auth.json` and session state). Both
-must survive a rebuild. `fd-github-creds` and the Kilo/OpenCode volumes
+must survive a rebuild. `fd-github-creds` and the Codex/Kilo/OpenCode volumes
 are credential-bearing: do not copy, commit, or share them. Run
 `bash .devcontainer/setup-github-auth.sh` after the first corrected rebuild;
 its hidden prompt configures git and GitHub CLI together.

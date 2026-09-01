@@ -19,6 +19,7 @@
       "GITLEAKS_VERSION": "8.30.1",
       "GITLEAKS_AMD64_SHA256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
       "GITLEAKS_ARM64_SHA256": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
+      "CODEX_VERSION": "0.145.0",
       "KILO_CLI_VERSION": "7.4.15",
       "OPENCODE_VERSION": "1.18.25",
       "T3_VERSION": "0.0.36",
@@ -34,6 +35,7 @@
   "workspaceFolder": "/workspace",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   "mounts": [
+    "source=015-codex-home,target=/home/node/.codex,type=volume",
     "source=forgetfuldrinker-kilo-config,target=/home/node/.config/kilo,type=volume",
     "source=forgetfuldrinker-kilo-data,target=/home/node/.local/share/kilo,type=volume",
     "source=forgetfuldrinker-opencode-config,target=/home/node/.config/opencode,type=volume",
@@ -59,6 +61,8 @@
     "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp-bwrap.json"
   ],
   "containerEnv": {
+    "CODEX_HOME": "/home/node/.codex",
+    "CODEX_SQLITE_HOME": "/home/node/.codex",
     "GH_CONFIG_DIR": "/home/node/.credentials/gh",
     "GIT_CONFIG_NOSYSTEM": "true",
     "GIT_CONFIG_GLOBAL": "/home/node/.git-config.d/gitconfig",

@@ -73,4 +73,5 @@ modules:
     sha: b867f450cb66ec758a9926211577610cc35e85b6
 
 ides:
+  - codex
   - kilo
