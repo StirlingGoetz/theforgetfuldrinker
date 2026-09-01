@@ -25,7 +25,6 @@ ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.145.0
 ARG KILO_CLI_VERSION=7.4.15
 ARG OPENCODE_VERSION=1.18.25
 ARG T3_VERSION=0.0.36
@@ -184,16 +183,14 @@ RUN UV_TOOL_DIR=/opt/uv-tools \
     && test "$(bmad-loop --version)" = "bmad-loop ${BMAD_LOOP_VERSION}" \
     && rm /tmp/bmad-loop-build-constraints.txt
 
-# Codex and Kilo Code are environment tools. Application and framework dependencies are
+# Kilo Code is an environment tool. Application and framework dependencies are
 # deliberately not global so the repository lockfile remains authoritative.
 # Kilo's reviewed post-install script selects and verifies its exact platform binary.
 # pnpm v11 links global packages into its store by content hash, but the default
 # store is shadowed at runtime by the persistent 015-pnpm-store volume whose
 # hashes come from an earlier image build. A dedicated image-internal store keeps
 # the environment tools self-contained so a stale store volume cannot break them.
-RUN pnpm add --global --store-dir=/opt/pnpm-global-store --ignore-scripts "@openai/codex@${CODEX_VERSION}" \
-    && pnpm add --global --store-dir=/opt/pnpm-global-store "@kilocode/cli@${KILO_CLI_VERSION}" \
-    && codex --version | grep -F "${CODEX_VERSION}" \
+RUN pnpm add --global --store-dir=/opt/pnpm-global-store "@kilocode/cli@${KILO_CLI_VERSION}" \
     && test "$(kilo --version)" = "${KILO_CLI_VERSION}" \
     && pnpm store prune --store-dir=/opt/pnpm-global-store
 
@@ -246,7 +243,6 @@ RUN printf '%s\n' \
     && printf 'node ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/node \
     && chmod 0440 /etc/sudoers.d/node \
     && mkdir -p \
-      /home/node/.codex \
       /home/node/.config/kilo \
       /home/node/.config/opencode \
       /home/node/.credentials/gh \
@@ -257,7 +253,6 @@ RUN printf '%s\n' \
       /home/node/.vscode-server/data/User \
       /workspace \
     && chown -R node:node \
-      /home/node/.codex \
       /home/node/.config \
       /home/node/.credentials \
       /home/node/.local \

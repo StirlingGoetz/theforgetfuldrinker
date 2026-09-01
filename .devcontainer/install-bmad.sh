@@ -163,7 +163,7 @@ install_modules() {
   node "$installer" install \
     --directory "$workspace" \
     --modules bmm,tea,cis \
-    --tools kilo,codex \
+    --tools kilo \
     --user-name Stirling \
     -y
 }

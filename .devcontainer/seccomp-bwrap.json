@@ -640,7 +640,7 @@
 				"unshare"
 			],
 			"action": "SCMP_ACT_ALLOW",
-			"comment": "Permit the namespace and mount operations used by the Codex Bubblewrap sandbox."
+			"comment": "Permit the namespace and mount operations used by the agent Bubblewrap sandbox."
 		},
 		{
 			"names": [

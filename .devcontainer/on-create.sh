@@ -47,7 +47,6 @@ chown_tree() {
 }
 
 main() {
-  chown_tree /home/node/.codex
   chown_tree /home/node/.t3
   chown_tree /home/node/.config/kilo
   chown_tree /home/node/.local/share/kilo

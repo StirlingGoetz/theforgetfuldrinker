@@ -24,7 +24,6 @@ readonly EXPECTED_PYTHON_VERSION="Python 3.14.6"
 readonly EXPECTED_UV_VERSION="uv 0.11.31"
 readonly EXPECTED_BMAD_LOOP_VERSION="bmad-loop 0.9.0"
 readonly EXPECTED_GITLEAKS_VERSION="8.30.1"
-readonly EXPECTED_CODEX_VERSION="0.145.0"
 readonly EXPECTED_KILO_CLI_VERSION="7.4.15"
 readonly EXPECTED_OPENCODE_VERSION="1.18.25"
 readonly EXPECTED_T3_VERSION="0.0.36"
@@ -140,14 +139,6 @@ verify_toolchain() {
   assert_equal "T3 Code" "t3 v${EXPECTED_T3_VERSION}" \
     "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)"
 
-  local codex_version
-  codex_version="$(codex --version)"
-  if [[ "$codex_version" != *"$EXPECTED_CODEX_VERSION"* ]]; then
-    printf 'Expected Codex CLI %s, found %s.\n' \
-      "$EXPECTED_CODEX_VERSION" "$codex_version" >&2
-    exit 1
-  fi
-
   adb version | grep -qF "${EXPECTED_PLATFORM_TOOLS_VERSION}-" \
     || { printf 'Expected Android platform-tools %s, found: %s\n' \
         "$EXPECTED_PLATFORM_TOOLS_VERSION" "$(adb version | head -n 2 | tr '\n' ' ')" >&2; exit 1; }
@@ -158,7 +149,7 @@ verify_toolchain() {
 
   if ! unshare --user --map-root-user true; then
     printf '%s\n' \
-      "Codex sandbox prerequisite failed: unprivileged user namespaces are unavailable." >&2
+      "Agent sandbox prerequisite failed: unprivileged user namespaces are unavailable." >&2
     exit 1
   fi
 }
