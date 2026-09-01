@@ -104,7 +104,7 @@ Shared context for every prompt (do not repeat in the session — the story file
 
 ```text
 Implement Epic 1 Story S1 (Repository initialization) per the manual loop in
-_bmad-output/planning-artifacts/implementation-loop-manual.md.
+_bmad-output/planning-artifacts/implementation-loop.md.
 Scope: git init; RN/Expo/pnpm/Node .gitignore extended with secret/PII patterns;
 git author identity = GitHub noreply address; pre-commit secret+PII scanning hook
 (e.g. gitleaks + PII rules); initial commit; create and wire the private remote
@@ -179,7 +179,7 @@ Loop per §3; zero-tolerance; agent/E1-S5 under <repo>/.worktrees/ (§3 rule).
 
 ```text
 Implement <epic.story> (<title>) per the manual loop in
-_bmad-output/planning-artifacts/implementation-loop-manual.md.
+_bmad-output/planning-artifacts/implementation-loop.md.
 Scope: <bounded story scope from the story spec/epics.md>.
 Loop per §3; zero-tolerance remediation; ATDD red scaffolds before
 implementation; close per §3 step 10 (verification, team review, record-shape
