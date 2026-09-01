@@ -79,6 +79,7 @@ Default section order:
 When the user requests a durable behavior change, record it here or in the relevant child AGENTS.md.
 
 - Standing preference: token-optimized operation, recorded as the binding protocol in the section `# Token-Optimized Agent Protocol` below (read caps, truncated test wrappers, concise output, context-resolution hierarchy).
+- Standing implementation method (2026-09-01, founder): `_bmad-output/planning-artifacts/implementation-loop.md` is TUI-neutral and runs through Codex or OpenCode native child-agent delegation; retain its fresh-child-per-step, artifact-borne-state, and structured-handoff contracts without binding the loop to an editor extension.
 - Standing strategy (2026-08-20, founder): mobile debug-APK builds run INSIDE the devcontainer via the CI-canonical chain (`expo prebuild --platform android --no-install` → `gradlew assembleDebug`); the Windows host is for emulation/testing only (Android Studio emulator reached over the adb bridge `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`). The image ships JDK/SDK-less by design; build sessions provision OpenJDK 17 + Android SDK (currently `/opt/android-sdk`) on demand.
 - Standing preference (2026-08-28, founder): user-facing status reports use EXECUTIVE LANGUAGE — summarized, succinct, jargon-free. Loop/technical terminology stays inside record artifacts; any summary presented to the user is restated in plain business terms.
 
