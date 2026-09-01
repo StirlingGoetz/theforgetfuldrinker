@@ -25,6 +25,7 @@ The image pins the environment-level tools (full pins table with checksums:
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
 - BMAD Loop 0.9.0 from an immutable upstream commit
 - Gitleaks 8.30.1, Git, OpenSSH, curl, ping (iputils-ping), ripgrep, jq, tmux, unzip, process utilities
+- bubblewrap (Codex CLI sandbox binary, on PATH)
 - Android platform-tools 37.0.1 — adb/fastboot **client only**, for
   adb-over-TCP to the host Android emulator (no SDK, no emulator in the image)
 

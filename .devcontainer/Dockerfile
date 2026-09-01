@@ -58,6 +58,7 @@ RUN printf '%s\n' \
     && rm -f /etc/apt/sources.list.d/debian.sources \
     && apt-get -o Acquire::Check-Valid-Until=false update \
     && apt-get install -y --no-install-recommends \
+      bubblewrap \
       ca-certificates \
       curl \
       g++ \
