@@ -15,7 +15,6 @@ title = "theforgetfuldrinker gitleaks config (secrets + PII)"
 # an exemption):
 #   - lockfiles: generated artifacts embedding third-party maintainer emails (PII rule only)
 #   - scripts/tests/: planted ATDD fixtures — fictional secrets/PII by design
-#   - _bmad/wds/: vendored upstream WDS module content (third-party example emails)
 #   - _bmad/_config/files-manifest.csv: installer-generated hash manifest (hex false-positives)
 # Residual documented evasion: a determined author with local control can always bypass
 # client-side gates (--no-verify, hand-forged files); the compensating control is the
@@ -57,7 +56,6 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
     '''^package-lock\.json$''',
     '''^yarn\.lock$''',
     '''^scripts/tests/''',        # planted ATDD fixtures (fictional addresses, by design)
-    '''^_bmad/wds/''',            # vendored WDS module data/skills (upstream example content)
   ]
 
 # --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an

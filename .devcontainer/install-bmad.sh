@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # BMAD toolchain ensure — verify-first, install-only-if-missing.
-# Story 1.3 AC1/AC2: BMAD Method (core, BMM, TEA, CIS) + the community
+# Story 1.3 AC1/AC2: BMAD Method (core, BMM, TEA, BMB, CIS) + the community
 # infra-devops module (matthew-on-git/bmad-module-infrastructure-devops,
 # MIT, pinned to commit b867f450cb66ec758a9926211577610cc35e85b6, vendored
 # markdown/Python only — never `npm install` inside the module repo).
@@ -18,11 +18,16 @@
 #                              module, then re-verify.
 #
 # BMAD_SKILLS_DIR overrides <workspace>/.agents/skills (tests target scratch
-# workspaces; the container's Kilo IDE materialization lives at the workspace
-# root and is never modified when verification passes).
+# workspaces; Codex and OpenCode share the workspace-root skill materialization).
 set -euo pipefail
 
 readonly BMAD_METHOD_VERSION="6.10.0"
+readonly TEA_VERSION="v1.23.4"
+readonly TEA_SHA="f2cb09a5ebc1c16f65a52265bad50e831760c988"
+readonly BMB_VERSION="v2.2.2"
+readonly BMB_SHA="4a1422274a2acb0fb0ec0511753da6263948f072"
+readonly CIS_VERSION="v0.3.2"
+readonly CIS_SHA="97298b22fee1c7e482710d3a8414adb5cfccccd9"
 readonly INFRA_REPO="matthew-on-git/bmad-module-infrastructure-devops"
 readonly INFRA_SHA="b867f450cb66ec758a9926211577610cc35e85b6"
 # Single source of the infra tarball pin (BBH-6: a Dockerfile ARG for a
@@ -30,12 +35,14 @@ readonly INFRA_SHA="b867f450cb66ec758a9926211577610cc35e85b6"
 # are the two records).
 readonly INFRA_TARBALL_SHA256="dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede"
 readonly VENDOR_DIGEST=".vendor-sha256sums"
+readonly INFRA_VENDOR_MANIFEST_SHA256="dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3"
 
 # One canonical skill per required module (install-test via SKILL.md).
 readonly -a REQUIRED_SKILLS=(
   "bmad-brainstorming"      # core
   "bmad-create-story"       # bmm
   "bmad-testarch-atdd"      # tea
+  "bmad-agent-builder"      # bmb
   "bmad-cis-storytelling"   # cis
   "bmad-agent-devops"       # infra (community)
 )
@@ -58,29 +65,85 @@ done
 
 workspace="$(cd "$workspace" && pwd)"
 skills_dir="${BMAD_SKILLS_DIR:-$workspace/.agents/skills}"
+opencode_commands_dir="${BMAD_OPENCODE_COMMANDS_DIR:-$workspace/.opencode/commands}"
 manifest="$workspace/_bmad/_config/manifest.yaml"
+skill_manifest="$workspace/_bmad/_config/skill-manifest.csv"
+files_manifest="$workspace/_bmad/_config/files-manifest.csv"
 
-# Extract the EXACT "- name: infra" block (EC-8: substring needles match
-# "infra-extra" first; a missing entry must be a named error, not a traceback).
-# Prints the block; exit 3 when missing.
-infra_block() {
-  python3 - "$manifest" <<'PYEOF'
+# The generated manifest is the installed-state record. Reject stale but
+# syntactically valid module sets, pins, and IDE selections. The optional
+# skip-infra mode lets ensure distinguish isolated infra drift from a stale
+# official-module/IDE contract so only true infra drift takes the narrow repair.
+manifest_contract_ok() {
+  local mode="${1:-full}"
+  python3 - "$manifest" \
+    "$BMAD_METHOD_VERSION" "$TEA_VERSION" "$TEA_SHA" \
+    "$BMB_VERSION" "$BMB_SHA" "$CIS_VERSION" "$CIS_SHA" "$INFRA_SHA" "$mode" "$INFRA_REPO" <<'PYEOF'
 import re, sys
-lines = open(sys.argv[1]).read().splitlines(keepends=True)
-start = None
-for i, line in enumerate(lines):
-    if re.match(r"^\s*- name:\s*infra\s*$", line):
-        start = i
-        break
-if start is None:
-    print("infra entry missing from manifest", file=sys.stderr)
-    sys.exit(3)
-end = len(lines)
-for j in range(start + 1, len(lines)):
-    if re.match(r"^\s*- name:", lines[j]) or re.match(r"^ides:", lines[j]):
-        end = j
-        break
-sys.stdout.write("".join(lines[start:end]))
+
+path = sys.argv[1]
+expected_versions = {
+    "core": sys.argv[2], "bmm": sys.argv[2], "tea": sys.argv[3],
+    "bmb": sys.argv[5], "cis": sys.argv[7],
+}
+expected_shas = {
+    "tea": sys.argv[4], "bmb": sys.argv[6], "cis": sys.argv[8],
+}
+if sys.argv[10] != "skip-infra":
+    expected_shas["infra"] = sys.argv[9]
+expected_modules = ["core", "bmm", "tea", "bmb", "cis", "infra"]
+expected_ides = ["codex", "opencode"]
+
+modules, ides, current, duplicates = {}, [], None, []
+section = None
+for raw in open(path):
+    line = raw.rstrip("\n")
+    if line == "modules:":
+        section = "modules"
+        continue
+    if line == "ides:":
+        section, current = "ides", None
+        continue
+    if section == "modules":
+        match = re.match(r"^\s*- name:\s*(\S+)\s*$", line)
+        if match:
+            current = match.group(1)
+            if current in modules:
+                duplicates.append(current)
+            modules[current] = {}
+            continue
+        field = re.match(r"^\s+(version|sha|repoUrl|source|channel):\s*(.*?)\s*$", line)
+        if current and field:
+            modules[current][field.group(1)] = field.group(2)
+    elif section == "ides":
+        match = re.match(r"^\s*-\s*(\S+)\s*$", line)
+        if match:
+            ides.append(match.group(1))
+
+failures = []
+if duplicates:
+    failures.append(f"duplicate module entries {duplicates!r}")
+if list(modules) != expected_modules:
+    failures.append(f"module set/order {list(modules)!r}, expected {expected_modules!r}")
+for name, version in expected_versions.items():
+    if modules.get(name, {}).get("version") != version:
+        failures.append(f"{name} version {modules.get(name, {}).get('version')!r}, expected {version!r}")
+for name, sha in expected_shas.items():
+    if modules.get(name, {}).get("sha") != sha:
+        failures.append(f"{name} sha {modules.get(name, {}).get('sha')!r}, expected {sha!r}")
+if ides != expected_ides:
+    failures.append(f"IDE set/order {ides!r}, expected {expected_ides!r}")
+expected_infra_repo = f"https://github.com/{sys.argv[11]}"
+if modules.get("infra", {}).get("repoUrl") != expected_infra_repo:
+    failures.append(
+        f"infra repoUrl {modules.get('infra', {}).get('repoUrl')!r}, expected {expected_infra_repo!r}"
+    )
+for field, expected in (("version", "main"), ("source", "custom"), ("channel", "next")):
+    if modules.get("infra", {}).get(field) != expected:
+        failures.append(f"infra {field} {modules.get('infra', {}).get(field)!r}, expected {expected!r}")
+for failure in failures:
+    print(f"MISSING manifest contract: {failure}", file=sys.stderr)
+sys.exit(bool(failures))
 PYEOF
 }
 
@@ -88,8 +151,99 @@ PYEOF
 # (BH-5: an emptied/tampered file must never verify as "toolchain present").
 skill_ok() {
   local f="$skills_dir/$1/SKILL.md"
-  [[ -s "$f" ]] || return 1
-  head -n 1 "$f" | grep -q '^---' || return 1
+  python3 - "$f" <<'PYEOF'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+if not path.is_file():
+    raise SystemExit(1)
+lines = path.read_text().splitlines()
+if not lines or lines[0] != "---":
+    raise SystemExit(1)
+try:
+    close = lines.index("---", 1)
+except ValueError:
+    raise SystemExit(1)
+if not any(line.strip() for line in lines[close + 1:]):
+    raise SystemExit(1)
+PYEOF
+}
+
+# Validate the complete generated surface against the tracked installer
+# manifests. Hashes bind every materialized skill to the exact installed
+# module content; strict wrapper bodies prevent malformed false greens.
+materialization_ok() {
+  local mode="${1:-full}"
+  python3 - "$skill_manifest" "$files_manifest" "$skills_dir" "$opencode_commands_dir" "$mode" <<'PYEOF'
+import csv, hashlib, pathlib, sys
+
+skill_manifest = pathlib.Path(sys.argv[1])
+files_manifest = pathlib.Path(sys.argv[2])
+skills_dir = pathlib.Path(sys.argv[3])
+commands_dir = pathlib.Path(sys.argv[4])
+mode = sys.argv[5]
+failures = []
+
+for required in (skill_manifest, files_manifest):
+    if not required.is_file():
+        failures.append(f"tracked manifest missing: {required}")
+if failures:
+    for failure in failures:
+        print(f"MISSING materialization contract: {failure}", file=sys.stderr)
+    raise SystemExit(1)
+
+with skill_manifest.open(newline="") as handle:
+    rows = list(csv.DictReader(handle))
+with files_manifest.open(newline="") as handle:
+    file_hashes = {row["path"]: row["hash"] for row in csv.DictReader(handle)}
+
+ids = [row["canonicalId"] for row in rows]
+if len(ids) != len(set(ids)):
+    failures.append("duplicate canonicalId entries in skill-manifest.csv")
+expected = {row["canonicalId"]: row for row in rows}
+if mode == "skip-infra":
+    expected = {key: row for key, row in expected.items() if row["module"] != "infra"}
+
+actual_skills = {path.name for path in skills_dir.iterdir() if path.is_dir()} if skills_dir.is_dir() else set()
+actual_commands = {path.stem for path in commands_dir.glob("*.md")} if commands_dir.is_dir() else set()
+if mode == "skip-infra":
+    actual_skills.discard("bmad-agent-devops")
+    actual_commands.discard("bmad-agent-devops")
+expected_ids = set(expected)
+if actual_skills != expected_ids:
+    failures.append(
+        f"skill IDs missing={sorted(expected_ids - actual_skills)!r} extra={sorted(actual_skills - expected_ids)!r}"
+    )
+if actual_commands != expected_ids:
+    failures.append(
+        f"OpenCode command IDs missing={sorted(expected_ids - actual_commands)!r} extra={sorted(actual_commands - expected_ids)!r}"
+    )
+
+for skill_id, row in expected.items():
+    skill_path = skills_dir / skill_id / "SKILL.md"
+    manifest_path = row["path"].removeprefix("_bmad/")
+    expected_hash = file_hashes.get(manifest_path)
+    if not skill_path.is_file() or not expected_hash:
+        failures.append(f"{skill_id}: skill or tracked hash missing")
+    elif hashlib.sha256(skill_path.read_bytes()).hexdigest() != expected_hash:
+        failures.append(f"{skill_id}: skill hash differs from files-manifest.csv")
+
+    command_path = commands_dir / f"{skill_id}.md"
+    if not command_path.is_file():
+        failures.append(f"{skill_id}: OpenCode command missing")
+        continue
+    lines = command_path.read_text().splitlines()
+    try:
+        close = lines.index("---", 1) if lines and lines[0] == "---" else -1
+    except ValueError:
+        close = -1
+    body = "\n".join(lines[close + 1:]).strip() if close > 0 else ""
+    if close <= 0 or body != f"@skills/{skill_id}":
+        failures.append(f"{skill_id}: OpenCode command is malformed or targets the wrong skill")
+
+for failure in failures:
+    print(f"MISSING materialization contract: {failure}", file=sys.stderr)
+raise SystemExit(bool(failures))
+PYEOF
 }
 
 # The vendored infra tree carries a digest of record (sha256 of every file,
@@ -99,6 +253,7 @@ infra_ok() {
   local dir="$skills_dir/bmad-agent-devops"
   skill_ok bmad-agent-devops || return 1
   [[ -f "$dir/$VENDOR_DIGEST" ]] || return 1
+  [[ "$(sha256sum "$dir/$VENDOR_DIGEST" | cut -d' ' -f1)" == "$INFRA_VENDOR_MANIFEST_SHA256" ]] || return 1
   ( cd "$dir" && sha256sum --check --quiet "$VENDOR_DIGEST" )
 }
 
@@ -110,18 +265,17 @@ verify() {
       failures=1
     fi
   done
+  if ! materialization_ok; then
+    failures=1
+  fi
   if [[ ! -f "$manifest" ]]; then
     printf 'MISSING manifest: %s\n' "$manifest" >&2
     failures=1
-  else
-    local block
-    if ! block="$(infra_block 2>/dev/null)"; then
-      printf 'MISSING manifest entry: "- name: infra" in %s\n' "$manifest" >&2
-      failures=1
-    elif ! printf '%s' "$block" | grep -qF "$INFRA_SHA"; then
-      printf 'MISSING manifest pin: infra module sha %s (scoped to the infra entry)\n' "$INFRA_SHA" >&2
-      failures=1
-    fi
+  elif ! manifest_contract_ok; then
+    failures=1
+  fi
+  if ! durable_config check; then
+    failures=1
   fi
   if skill_ok bmad-agent-devops; then
     if [[ ! -f "$skills_dir/bmad-agent-devops/$VENDOR_DIGEST" ]]; then
@@ -129,7 +283,7 @@ verify() {
         "$skills_dir/bmad-agent-devops/$VENDOR_DIGEST" >&2
       failures=1
     elif ! infra_ok; then
-      printf 'MISSING infra pin fidelity: vendored content drifted from the pinned tarball digest\n' >&2
+      printf 'MISSING infra pin fidelity: vendored content or its trusted digest drifted from the pinned tarball\n' >&2
       failures=1
     fi
   fi
@@ -147,42 +301,176 @@ backup_bmad() {
     mkdir "$backup_root" \
       || { printf 'backup collision at %s — refusing to merge snapshots\n' "$backup_root" >&2; return 1; }
     cp -a "$workspace/_bmad/." "$backup_root/"
+    [[ ! -d "$skills_dir" ]] || cp -a "$skills_dir" "$backup_root/agents-skills"
+    [[ ! -d "$opencode_commands_dir" ]] || cp -a "$opencode_commands_dir" "$backup_root/opencode-commands"
     printf 'Backed up _bmad -> %s\n' "$backup_root"
   fi
 }
 
-install_modules() {
+fetch_infra_source() {
+  local tmp="$1"
+  curl -fsSLo "$tmp/infra.tar.gz" \
+    "https://github.com/${INFRA_REPO}/archive/${INFRA_SHA}.tar.gz"
+  printf '%s  %s\n' "$INFRA_TARBALL_SHA256" "$tmp/infra.tar.gz" \
+    | sha256sum --check --strict --status
+  tar -xzf "$tmp/infra.tar.gz" -C "$tmp"
+  local src
+  src="$(find "$tmp" -maxdepth 1 -type d -name 'bmad-module-infrastructure-devops-*' | head -1)"
+  [[ -d "$src/skills/bmad-agent-devops" ]] \
+    || { printf 'infra tarball layout unexpected: %s\n' "$src" >&2; return 1; }
+  printf '%s\n' "$src"
+}
+
+durable_config() {
+  local mode="${1:-check}"
+  python3 - "$workspace/_bmad" "$mode" <<'PYEOF'
+import json, pathlib, re, sys, tomllib
+
+bmad = pathlib.Path(sys.argv[1])
+mode = sys.argv[2]
+custom_path = bmad / "custom/config.toml"
+user_path = bmad / "config.user.toml"
+team_path = bmad / "config.toml"
+if not custom_path.is_file() or not user_path.is_file() or not team_path.is_file():
+    print("MISSING durable BMAD config file", file=sys.stderr)
+    raise SystemExit(1)
+with custom_path.open("rb") as handle:
+    team = tomllib.load(handle)
+with user_path.open("rb") as handle:
+    user = tomllib.load(handle)
+
+def yaml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return json.dumps(str(value))
+
+def yaml_lines(values):
+    lines = []
+    for key, value in values.items():
+        if isinstance(value, list):
+            lines.append(f"{key}:")
+            lines.extend(f"  - {json.dumps(item)}" for item in value)
+        else:
+            lines.append(f"{key}: {yaml_value(value)}")
+    return lines
+
+core = {**team.get("core", {}), **user.get("core", {})}
+modules = team.get("modules", {})
+user_modules = user.get("modules", {})
+failures = []
+for module in ("core", "bmm", "tea", "bmb", "cis", "infra"):
+    path = bmad / module / "config.yaml"
+    if not path.is_file():
+        failures.append(f"missing {path}")
+        continue
+    existing = path.read_text()
+    header = []
+    for line in existing.splitlines():
+        if line.startswith("#") or not line.strip():
+            header.append(line)
+        else:
+            break
+    values = core if module == "core" else {
+        **modules.get(module, {}), **user_modules.get(module, {})
+    }
+    body = yaml_lines(values)
+    if module != "core":
+        body.extend(["", "# Core Configuration Values"])
+        body.extend(yaml_lines(core))
+    expected = "\n".join(header + body).rstrip() + "\n"
+    if mode == "write":
+        path.write_text(expected)
+    elif existing != expected:
+        failures.append(f"{path} does not reflect custom/config.toml")
+
+def section_blocks(text):
+    blocks, current, lines = {}, None, []
+    for line in text.splitlines():
+        match = re.match(r"^\[(core|modules\.[^]]+)\]$", line.strip())
+        any_section = re.match(r"^\[[^]]+\]$", line.strip())
+        if match:
+            if current:
+                blocks[current] = lines
+            current, lines = match.group(1), [line]
+        elif any_section:
+            if current:
+                blocks[current] = lines
+            current, lines = None, []
+        elif current:
+            lines.append(line)
+    if current:
+        blocks[current] = lines
+    return blocks
+
+custom_blocks = section_blocks(custom_path.read_text())
+central = team_path.read_text()
+central_blocks = section_blocks(central)
+for name, expected in custom_blocks.items():
+    actual = central_blocks.get(name, [])
+    if [line for line in actual if line.strip()] != [line for line in expected if line.strip()]:
+        failures.append(f"config.toml section [{name}] differs from custom/config.toml")
+
+if mode == "write":
+    lines = central.splitlines()
+    kept, skipping = [], False
+    for line in lines:
+        section = re.match(r"^\[([^]]+)\]$", line.strip())
+        if section:
+            skipping = section.group(1) == "core" or section.group(1).startswith("modules.")
+        if not skipping:
+            kept.append(line)
+    insert = next((i for i, line in enumerate(kept) if line.startswith("[agents.")), len(kept))
+    rendered = []
+    for block in custom_blocks.values():
+        rendered.extend(block)
+        rendered.append("")
+    merged = kept[:insert] + rendered + kept[insert:]
+    team_path.write_text("\n".join(merged).rstrip() + "\n")
+    failures = []
+
+for failure in failures:
+    print(f"MISSING durable config contract: {failure}", file=sys.stderr)
+raise SystemExit(bool(failures))
+PYEOF
+}
+
+install_modules() (
   # Repo-frozen installer (root devDependency bmad-method@6.10.0 — the lockfile
-  # pins it; no new dependencies are introduced here). Non-interactive.
+  # pins it; no new dependencies are introduced here). The audited infra
+  # tarball is exposed as a package-free local custom source so the installer
+  # generates its manifest/help/IDE artifacts instead of deleting them.
   local installer="$workspace/node_modules/bmad-method/tools/installer/bmad-cli.js"
   if [[ ! -f "$installer" ]]; then
     printf 'bmad-method@%s installer not found at %s — run: pnpm install --frozen-lockfile --ignore-scripts\n' \
       "$BMAD_METHOD_VERSION" "$installer" >&2
     return 1
   fi
-  node "$installer" install \
-    --directory "$workspace" \
-    --modules bmm,tea,cis \
-    --tools kilo,codex \
-    --user-name Stirling \
-    -y
-}
-
-# Subshell body: BH-11 — the tarball temp dir is reclaimed via trap on ANY
-# failure path (curl/sha256/tar/copy), never leaked into /tmp.
-vendor_infra() (
-  local tmp
+  local tmp src
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
-  curl -fsSLo "$tmp/infra.tar.gz" \
-    "https://github.com/${INFRA_REPO}/archive/${INFRA_SHA}.tar.gz"
-  printf '%s  %s\n' "$INFRA_TARBALL_SHA256" "$tmp/infra.tar.gz" | sha256sum --check --strict -
-  tar -xzf "$tmp/infra.tar.gz" -C "$tmp"
-  local src
-  src="$(find "$tmp" -maxdepth 1 -type d -name 'bmad-module-infrastructure-devops-*' | head -1)"
-  [[ -d "$src/skills/bmad-agent-devops" ]] \
-    || { printf 'infra tarball layout unexpected: %s\n' "$src" >&2; return 1; }
+  src="$(fetch_infra_source "$tmp")"
+  node "$installer" install \
+    --directory "$workspace" \
+    --modules bmm,tea,bmb,cis \
+    --tools codex,opencode \
+    --custom-source "$src/skills" \
+    --pin "tea=$TEA_VERSION" \
+    --pin "bmb=$BMB_VERSION" \
+    --pin "cis=$CIS_VERSION" \
+    --user-name Stirling \
+    --communication-language English \
+    --document-output-language English \
+    --output-folder _bmad-output \
+    --set core.project_name=forgetfuldrinker \
+    -y
+  vendor_infra_from_source "$src"
+  durable_config write
+)
 
+vendor_infra_from_source() {
+  local src="$1"
   # Vendored markdown/Python only: copy skill assets and module metadata; the
   # module's package.json/package-lock.json are explicitly NOT installed
   # (never `npm install` inside the module repo — AC2).
@@ -217,16 +505,33 @@ for j in range(start + 1, len(lines)):
         end = j
         break
 block = "".join(lines[start:end])
-block = re.sub(r"repoUrl:.*", f"repoUrl: https://github.com/{repo}", block)
-if "sha:" in block:
-    block = re.sub(r"sha:.*", f"sha: {sha}", block)
-else:
-    block = block.rstrip("\n") + f"\n    sha: {sha}\n"
+fields = {
+    "version": "main",
+    "source": "custom",
+    "repoUrl": f"https://github.com/{repo}",
+    "channel": "next",
+    "sha": sha,
+}
+for key, value in fields.items():
+    if re.search(rf"^\s+{key}:", block, re.MULTILINE):
+        block = re.sub(rf"^(\s+){key}:.*$", rf"\g<1>{key}: {value}", block, flags=re.MULTILINE)
+    else:
+        block = block.rstrip("\n") + f"\n    {key}: {value}\n"
 lines[start:end] = [block]
 open(path, "w").write("".join(lines))
 PYEOF
   fi
   printf 'Vendored infra module at %s (markdown/Python only).\n' "$INFRA_SHA"
+}
+
+# Subshell body: BH-11 — the tarball temp dir is reclaimed via trap on ANY
+# failure path (curl/sha256/tar/copy), never leaked into /tmp.
+vendor_infra() (
+  local tmp src
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  src="$(fetch_infra_source "$tmp")"
+  vendor_infra_from_source "$src"
 )
 
 if [[ "$command" == "verify" ]]; then
@@ -243,17 +548,23 @@ if verify; then
   exit 0
 fi
 
-# Minimal-surface repair: if only the infra module failed verification (drift,
-# tamper, or missing vendor digest) while the bmad-method modules are intact,
-# re-vendor from the pinned tarball — no installer, no module rewrite.
+# Minimal-surface repair: config-only drift is re-synchronized from the tracked
+# custom file; isolated infra drift is re-vendored. Official materialization or
+# manifest drift takes the guarded full installer path.
 modules_intact=1
-for skill in "bmad-brainstorming" "bmad-create-story" "bmad-testarch-atdd" "bmad-cis-storytelling"; do
+for skill in "bmad-brainstorming" "bmad-create-story" "bmad-testarch-atdd" "bmad-agent-builder" "bmad-cis-storytelling"; do
   skill_ok "$skill" || { modules_intact=0; break; }
 done
+materialization_ok skip-infra || modules_intact=0
+manifest_contract_ok skip-infra || modules_intact=0
 
-if [[ "$modules_intact" -eq 1 && -f "$manifest" ]]; then
+if materialization_ok && manifest_contract_ok && infra_ok; then
+  backup_bmad
+  durable_config write
+elif [[ "$modules_intact" -eq 1 && -f "$manifest" ]]; then
   backup_bmad
   vendor_infra
+  durable_config write
 else
   # Full install path. BH-1/BH-10: confirm the repo-frozen installer BEFORE
   # taking any backup, so an aborted run leaves no noise snapshot.
@@ -265,7 +576,6 @@ else
   fi
   backup_bmad
   install_modules
-  vendor_infra
 fi
 
 if verify; then

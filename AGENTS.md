@@ -88,6 +88,11 @@ When the user requests a durable behavior change, record it here or in the relev
 - `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
 - Create child AGENTS.md files when a folder gains its own durable rules (e.g., `scripts/`, `packages/*`, `apps/mobile/`); register each here when created.
 
+## BMAD Tooling Contract
+
+- `_bmad/custom/config.toml` owns tracked team-level BMAD answers that must survive installer regeneration. `_bmad/config.toml`, `_bmad/config.user.toml`, `.agents/skills`, `.opencode/commands`, and `*.bak` files are installer-owned or generated state; preserve intentional installer updates, but do not treat generated materializations or backups as durable project configuration.
+- `.devcontainer/install-bmad.sh` owns rebuild-time BMAD restoration; its more specific safety and verification rules live in `.devcontainer/AGENTS.md`.
+
 # Token-Optimized Agent Protocol
 
 - Tool Discipline:

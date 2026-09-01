@@ -79,10 +79,16 @@ environment tool and the tracked Node/Python version files, and:
 3. installs the locked project dependency graph (`pnpm install
    --frozen-lockfile --ignore-scripts`) — this must precede step 4, because the
    repo-frozen BMAD installer lives inside `node_modules`;
-4. ensures the BMAD toolchain (core, BMM, TEA, CIS + the pinned community
-   infra-devops module) via `.devcontainer/install-bmad.sh` — verify-first at
-   content level (skill front matter, scoped manifest pin, vendored-digest
-   fidelity), so a working materialization is never clobbered.
+4. ensures the exact BMAD toolchain (core/BMM 6.10.0, TEA 1.23.4, BMB 2.2.2,
+   CIS 0.3.2, and the pinned community infra-devops module) for Codex and
+   OpenCode via `.devcontainer/install-bmad.sh` — verify-first at content level
+   (all 72 pinned skill hashes, all 72 OpenCode command shims, exact
+   manifest/IDE records, and anchored vendored-digest fidelity), so a working
+   materialization is never clobbered.
+
+Tracked project answers live in `_bmad/custom/config.toml`; installer-generated
+`.agents/skills` and `.opencode/commands` are disposable and restored by
+post-create when missing or stale.
 
 `containerEnv` sets `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` so adb
 attaches to the Windows host's emulator (host listener setup is a documented

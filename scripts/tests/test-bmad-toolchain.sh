@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ATDD gate — Story 1.3 AC1/AC2 (+ risk R-005): BMAD toolchain persistence.
-# Asserts the functional BMAD skill materialization exists (Kilo IDE channel),
+# Asserts the functional BMAD skill materialization exists for Codex/OpenCode,
 # the infra-devops community module pin (b867f45, vendored-only) is recorded, and
 # install-bmad.sh is verify-first (never clobbers a working materialization) and
 # takes a _bmad backup before any module (re)install.
@@ -14,8 +14,9 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 # --- Resolve the BMAD skills materialization ----------------------------------
-# Skills live at <main-worktree>/.agents/skills (gitignored; the container's Kilo
-# IDE channel). From a linked worktree, resolve via git-common-dir.
+# Skills live at <main-worktree>/.agents/skills (gitignored; shared by the
+# container's Codex/OpenCode channels). From a linked worktree, resolve via
+# git-common-dir.
 COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null)" \
   || { FAILURES+=("cannot resolve git common dir"); summarize "$TEST_NAME"; }
 MAIN_ROOT="$(cd "$COMMON_DIR/.." && pwd)"
@@ -23,15 +24,16 @@ SKILLS_DIR="$MAIN_ROOT/.agents/skills"
 ENSURE="$REPO_ROOT/.devcontainer/install-bmad.sh"
 
 # --- Functional materialization (AC1) ------------------------------------------
-# One canonical skill per required module: core, bmm, tea, cis, infra.
+# One canonical skill per required module: core, bmm, tea, bmb, cis, infra.
 declare -A module_skill=(
   [core]="bmad-brainstorming"
   [bmm]="bmad-create-story"
   [tea]="bmad-testarch-atdd"
+  [bmb]="bmad-agent-builder"
   [cis]="bmad-cis-storytelling"
   [infra]="bmad-agent-devops"
 )
-for module in core bmm tea cis infra; do
+for module in core bmm tea bmb cis infra; do
   skill="${module_skill[$module]}"
   [ -f "$SKILLS_DIR/$skill/SKILL.md" ] \
     || FAILURES+=("BMAD functional materialization missing: $SKILLS_DIR/$skill/SKILL.md (module $module)")
@@ -54,6 +56,51 @@ if [ -f "$MANIFEST" ]; then
   printf '%s' "$infra_block" | grep -qF "matthew-on-git/bmad-module-infrastructure-devops" \
     || FAILURES+=("manifest: infra module entry does not record repoUrl matthew-on-git/bmad-module-infrastructure-devops")
 fi
+
+# Exact module identities and IDE channels are rebuild inputs, not merely
+# descriptive manifest data.
+for required in \
+  'version: v1.23.4' \
+  'sha: f2cb09a5ebc1c16f65a52265bad50e831760c988' \
+  'version: v2.2.2' \
+  'sha: 4a1422274a2acb0fb0ec0511753da6263948f072' \
+  'version: v0.3.2' \
+  'sha: 97298b22fee1c7e482710d3a8414adb5cfccccd9'; do
+  grep -qF "$required" "$MANIFEST" \
+    || FAILURES+=("manifest: missing updated BMAD contract '$required'")
+done
+grep -A3 '^ides:$' "$MANIFEST" | grep -qE '^  - codex$' \
+  || FAILURES+=("manifest: Codex IDE integration missing")
+grep -A3 '^ides:$' "$MANIFEST" | grep -qE '^  - opencode$' \
+  || FAILURES+=("manifest: OpenCode IDE integration missing")
+[ -s "$REPO_ROOT/.opencode/commands/bmad-quick-dev.md" ] \
+  || FAILURES+=("OpenCode BMAD command wrapper missing or empty")
+
+if ! out="$(python3 - "$REPO_ROOT/_bmad/custom/config.toml" <<'PYEOF'
+import sys, tomllib
+
+with open(sys.argv[1], "rb") as handle:
+    config = tomllib.load(handle)
+required = {
+    ("core", "project_name"): "forgetfuldrinker",
+    ("modules", "bmm", "project_knowledge"): "{project-root}/docs",
+    ("modules", "tea", "test_stack_type"): "mobile",
+    ("modules", "tea", "ci_platform"): "github-actions",
+    ("modules", "bmb", "bmad_builder_output_folder"): "{project-root}/skills",
+    ("modules", "cis", "visual_tools"): ["mermaid"],
+    ("modules", "infra", "infra_container_platform"): "none",
+}
+for path, expected in required.items():
+    value = config
+    for segment in path:
+        value = value[segment]
+    if value != expected:
+        raise SystemExit(f"{'.'.join(path)}={value!r}, expected {expected!r}")
+PYEOF
+)"; then
+  FAILURES+=("_bmad/custom/config.toml is invalid or incomplete: $out")
+fi
+
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
   grep -qF "b867f45" "$REPO_ROOT/docs/devcontainer.md" \
     || FAILURES+=("docs/devcontainer.md: infra pin b867f45 not recorded")
@@ -71,11 +118,29 @@ grep -qF "_bmad-backup" "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no _bmad-backup step before module (re)install (AC2)")
 grep -qF "b867f45" "$ENSURE" \
   || FAILURES+=("install-bmad.sh: infra pin b867f45 not baked into the ensure path")
+for required in \
+  '--modules bmm,tea,bmb,cis' \
+  '--tools codex,opencode' \
+  '--custom-source "$src/skills"' \
+  'tea=$TEA_VERSION' \
+  'bmb=$BMB_VERSION' \
+  'cis=$CIS_VERSION'; do
+  grep -qF -- "$required" "$ENSURE" \
+    || FAILURES+=("install-bmad.sh: missing rebuild argument '$required'")
+done
+grep -qF 'INFRA_VENDOR_MANIFEST_SHA256="dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3"' "$ENSURE" \
+  || FAILURES+=("install-bmad.sh: trusted infra tree-manifest digest missing")
 if grep -vE '^\s*#' "$ENSURE" | grep -qE '(^|[^a-zA-Z-])npm install'; then
   FAILURES+=("install-bmad.sh invokes 'npm install' — infra module must be vendored markdown/Python only (AC2)")
 fi
 grep -qE '^(verify|main|ensure)\(\)|^usage\(\)|case ' "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no command structure (verify/ensure modes expected)")
+if out="$(bash "$ENSURE" verify --workspace "$REPO_ROOT" 2>&1)"; then
+  printf '%s' "$out" | grep -qiE 'present|verified' \
+    || FAILURES+=("live BMAD verification passed without a positive status message")
+else
+  FAILURES+=("live BMAD verification failed: $(printf '%s' "$out" | tail -3)")
+fi
 
 # BH-1 ordering: post-create must install project deps (node_modules carries the
 # repo-frozen bmad installer) BEFORE install-bmad.sh ensure, or fresh-clone
@@ -107,11 +172,13 @@ if [ -f "$ENSURE" ]; then
   # BH-5: presence-without-content must NOT verify — emptied SKILL.md shells and
   # an absent vendor digest are missing assets, not a toolchain.
   mkdir -p "$scratch/empty/_bmad/_config" "$scratch/empty/skills"
-  for s in bmad-brainstorming bmad-create-story bmad-testarch-atdd bmad-cis-storytelling bmad-agent-devops; do
+  for s in bmad-brainstorming bmad-create-story bmad-testarch-atdd bmad-agent-builder bmad-cis-storytelling bmad-agent-devops; do
     mkdir -p "$scratch/empty/skills/$s"
     : > "$scratch/empty/skills/$s/SKILL.md"
   done
   cp "$MANIFEST" "$scratch/empty/_bmad/_config/manifest.yaml"
+  cp "$REPO_ROOT/_bmad/_config/skill-manifest.csv" "$scratch/empty/_bmad/_config/"
+  cp "$REPO_ROOT/_bmad/_config/files-manifest.csv" "$scratch/empty/_bmad/_config/"
   if out="$(BMAD_SKILLS_DIR="$scratch/empty/skills" bash "$ENSURE" verify --workspace "$scratch/empty" 2>&1)"; then
     FAILURES+=("verify passed on emptied SKILL.md shells — content verification missing (BH-5)")
   else
@@ -119,14 +186,13 @@ if [ -f "$ENSURE" ]; then
       || FAILURES+=("emptied-shell verify failure does not name MISSING assets: $(printf '%s' "$out" | head -2)")
   fi
 
-  # Proof-reading note: building the composite copies only the 5 module-canonical
-  # skills; the digest of record is seeded exactly the way vendor_infra seeds it
-  # (same computation), emulating a verified vendored state without network.
-  mkdir -p "$scratch/composite/_bmad/_config" "$scratch/composite/skills"
-  cp "$MANIFEST" "$scratch/composite/_bmad/_config/manifest.yaml"
-  for s in bmad-brainstorming bmad-create-story bmad-testarch-atdd bmad-cis-storytelling bmad-agent-devops; do
-    cp -a "$SKILLS_DIR/$s" "$scratch/composite/skills/"
-  done
+  # The composite copies the complete manifest-declared generated surface; the
+  # digest of record is seeded exactly the way vendor_infra seeds it.
+  mkdir -p "$scratch/composite/_bmad" "$scratch/composite/skills" \
+    "$scratch/composite/.opencode/commands"
+  cp -a "$REPO_ROOT/_bmad/." "$scratch/composite/_bmad/"
+  cp -a "$REPO_ROOT/.opencode/commands/." "$scratch/composite/.opencode/commands/"
+  cp -a "$SKILLS_DIR/." "$scratch/composite/skills/"
   ( cd "$scratch/composite/skills/bmad-agent-devops" \
       && find . -type f ! -name .vendor-sha256sums -print0 | sort -z | xargs -0 sha256sum ) \
       > "$scratch/composite/skills/bmad-agent-devops/.vendor-sha256sums"
@@ -150,16 +216,66 @@ if [ -f "$ENSURE" ]; then
     FAILURES+=("install-bmad.sh ensure on complete scratch composite must be a no-op green, got: $(printf '%s' "$out" | head -3)")
   fi
 
+  # Truncated skills, malformed wrappers, and retired extra IDs must not pass.
+  cp "$scratch/composite/skills/bmad-quick-dev/SKILL.md" "$scratch/quick-dev.valid.md"
+  printf '%s\n' '---' > "$scratch/composite/skills/bmad-quick-dev/SKILL.md"
+  if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
+    FAILURES+=("verify passed a one-line SKILL.md front-matter delimiter")
+  fi
+  cp "$scratch/quick-dev.valid.md" "$scratch/composite/skills/bmad-quick-dev/SKILL.md"
+
+  cp "$scratch/composite/.opencode/commands/bmad-quick-dev.md" "$scratch/quick-command.valid.md"
+  printf '%s\n' '---' '@skills/bmad-quick-dev' > "$scratch/composite/.opencode/commands/bmad-quick-dev.md"
+  if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
+    FAILURES+=("verify passed a malformed OpenCode command wrapper")
+  fi
+  cp "$scratch/quick-command.valid.md" "$scratch/composite/.opencode/commands/bmad-quick-dev.md"
+
+  mkdir -p "$scratch/composite/skills/retired-wds"
+  cp "$scratch/quick-dev.valid.md" "$scratch/composite/skills/retired-wds/SKILL.md"
+  cp "$scratch/quick-command.valid.md" "$scratch/composite/.opencode/commands/retired-wds.md"
+  if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
+    FAILURES+=("verify passed retired generated skill/command IDs absent from skill-manifest.csv")
+  fi
+  rm -rf "$scratch/composite/skills/retired-wds"
+  rm "$scratch/composite/.opencode/commands/retired-wds.md"
+
+  # Exact identity is verified: a syntactically valid stale version cannot
+  # produce a false green and must name the affected manifest contract.
+  cp "$scratch/composite/_bmad/_config/manifest.yaml" "$scratch/manifest.valid.yaml"
+  sed -i 's/version: v1.23.4/version: v1.19.1/' "$scratch/composite/_bmad/_config/manifest.yaml"
+  if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" 2>&1)"; then
+    FAILURES+=("verify passed with a stale TEA version — exact module identity is not enforced")
+  else
+    printf '%s' "$out" | grep -qi "manifest contract.*tea version" \
+      || FAILURES+=("stale-version failure does not name TEA manifest drift: $(printf '%s' "$out" | head -2)")
+  fi
+  if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" ensure --workspace "$scratch/composite" 2>&1)"; then
+    FAILURES+=("ensure unexpectedly repaired stale TEA without the repo-frozen installer")
+  else
+    printf '%s' "$out" | grep -q "installer not found" \
+      || FAILURES+=("stale official-module drift did not take the guarded full-repair path: $(printf '%s' "$out" | tail -2)")
+    [ ! -d "$scratch/composite/_bmad-backup" ] \
+      || FAILURES+=("full-repair preflight took a backup before confirming the installer path")
+  fi
+  cp "$scratch/manifest.valid.yaml" "$scratch/composite/_bmad/_config/manifest.yaml"
+
   # BH-5/AA-2 fidelity: tamper with one vendored file → verify must fail and
   # name the digest drift (the no-op green above plus this arm bracket the
   # fidelity contract).
-  victim="$(cd "$scratch/composite/skills/bmad-agent-devops" && find . -type f ! -name .vendor-sha256sums | head -1)"
+  victim="$(cd "$scratch/composite/skills/bmad-agent-devops" && find . -type f ! -name .vendor-sha256sums ! -name SKILL.md | head -1)"
   printf 'tampered\n' >> "$scratch/composite/skills/bmad-agent-devops/${victim#./}"
   if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" 2>&1)"; then
     FAILURES+=("verify passed after vendored-content tamper — digest fidelity missing (BH-5/AA-2)")
   else
     printf '%s' "$out" | grep -qi "fidelity\|digest" \
       || FAILURES+=("tamper verify failure does not name digest drift: $(printf '%s' "$out" | head -2)")
+  fi
+  ( cd "$scratch/composite/skills/bmad-agent-devops" \
+      && find . -type f ! -name .vendor-sha256sums -print0 | sort -z | xargs -0 sha256sum ) \
+      > "$scratch/composite/skills/bmad-agent-devops/.vendor-sha256sums"
+  if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
+    FAILURES+=("verify trusted a rewritten adjacent infra digest after content tampering")
   fi
 
   rm -rf "$scratch"

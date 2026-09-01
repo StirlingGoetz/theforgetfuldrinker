@@ -23,7 +23,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - Host initialization must verify the firewall rules and reject a foreign TCP 3775 collision before Docker can publish the service.
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
 - A foreign listener is left untouched and startup fails closed.
-- The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`, BMad `--tools kilo,codex`, manifest `ides` entry). The volume is credential-bearing. Restored with owner approval 2026-09-01.
+- The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`). BMAD is restored for `--tools codex,opencode`, with exact module and manifest checks owned by `install-bmad.sh`; Kilo remains a separately installed CLI but is not a BMAD IDE target. The Codex volume is credential-bearing. Restored with owner approval 2026-09-01.
 - The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
 - Projects 010 and 014 are outside this subtree and must remain untouched.
@@ -32,9 +32,13 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 
 Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create expected version, exception evidence, docs, and tests together. Preserve the state volume during rollback and forensic recovery.
 
+Every `.devcontainer/` change requires an explicit rebuild-safety audit before closeout. Re-check shell/JSON syntax, resolve every referenced path from the lifecycle command's actual working directory, confirm required scripts retain executable permissions, verify lifecycle ordering and user/ownership assumptions, and inspect the localized diff for accidental mode or path changes. Do not infer rebuild safety from a narrow feature test.
+
 ## Verification
 
 Run `bash scripts/tests/test-t3-devcontainer.sh`, `bash scripts/tests/test-devcontainer-contract.sh`, `bash scripts/dev/test-integration.sh`, shell syntax checks, and an isolated Docker image build/probe before merge.
+
+If the current environment cannot perform the image build/probe, report that check as outstanding and provide the exact host-side rebuild verification command or checklist; never describe the devcontainer change as rebuild-verified without that evidence.
 
 ## Child DOX Index
 

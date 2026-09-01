@@ -31,7 +31,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 | Tests | jest-expo + React Native Testing Library · Maestro (E2E) | Domain/validation test in plain Node (no Expo/RN imports) |
 | Quality | Biome (single root config) · TS compiler typecheck | Optional ESLint only for a rule Biome lacks |
 | Release | EAS Build / Submit / Update | Release channels; runtime-version compatibility; migrations must survive OTA delivery |
-| Dev tooling | BMAD Method (core, BMM, TEA, CIS + community IaC module) | **Dev tooling only — never an app dependency** |
+| Dev tooling | BMAD Method (core/BMM 6.10.0, TEA 1.23.4, BMB 2.2.2, CIS 0.3.2 + pinned community IaC module; Codex/OpenCode) | **Dev tooling only — never an app dependency** |
 
 **Deferred/banned from v1 app code:** Convex, Better Auth, TanStack Start/web, Sentry, PostHog, any analytics/ads/social/payment SDK.
 
@@ -144,4 +144,4 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Review quarterly for outdated rules
 - Remove rules that become obvious over time
 
-Last Updated: 2026-08-09
+Last Updated: 2026-09-01
