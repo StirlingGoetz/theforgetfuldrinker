@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-08-20T06:35Z
+last_updated: 2026-09-01T00:00Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -100,14 +100,14 @@ development_status:
   1-4-ci-cd-release-machinery: done
   1-5-security-posture-completion-alex-validation-gate: done
   epic-1-retrospective: done
-  epic-2: in-progress
+  epic-2: done
   2-1-design-tokens-design-system-chrome-components: done
   2-2-quiet-error-externalized-copy-infrastructure: done
   2-3-encrypted-local-store-ota-safe-schema: done
   2-4-app-shell-navigation-launch-routing-cold-open: done
   2-5-bundled-data-artifacts: done
   2-6-performance-budgets-e2e-harness: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
   epic-3: backlog
   3-1-log-flow-shell-type-cascade-entries-table: backlog
   3-2-distillery-picker-from-bundled-data: backlog
@@ -250,3 +250,21 @@ action_items:
     action: "Legacy clutter disposition call: superseded TravelSync docs/architecture/technology-stack.md and package.json.orig — recorded twice in Epic 1 stories as 'noted for the founder'"
     owner: "Paige (decision: Stirling)"
     status: done
+  # Epic-2 retro (2026-09-01): full record epic-2-retro-2026-09-01.md in this directory.
+  # Epic-1 audit at the retro: 7/8 closed, #6 open-by-design (clock items ride on as E2-A3).
+  - epic: 2
+    action: "Close the budget-gate measured-value half: sub-budget cold-start capture on a mid-range ARM target; first sub-budget pair lands BOTH rows (baseline + measurement) in one change (F-V26-2 path (b), D-26-1)"
+    owner: "Stirling (host), Amelia (harness)"
+    status: open
+  - epic: 2
+    action: "Platform-recovery handshake: when GitHub Actions recovers, re-verify main CI and the PR-gates job (red-by-design until E2-A1 lands); retire the C-5 standing-red record"
+    owner: "Alex (dev), Stirling (owner)"
+    status: open
+  - epic: 2
+    action: "(Clock, Epic-1 #6 continuation) image-size allowlist halves REMOVE 2026-09-12; LICENSE choice at go-public"
+    owner: "Amelia (decision: Stirling)"
+    status: open
+  - epic: 2
+    action: "Obtained full three-arm recipe green re-run under calm fleet conditions (2.6 Driver condition (4), 2.4 lineage)"
+    owner: "Amelia"
+    status: open
