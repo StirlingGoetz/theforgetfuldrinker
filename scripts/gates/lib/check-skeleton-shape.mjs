@@ -1,6 +1,6 @@
 // AC1 — skeleton shape + exact foundation pins.
-// Shape: exact package set, apps/ allowlist (mobile only), no convex/, no lockfile
-// duplicates ANYWHERE (pnpm-lock/yarn.lock/package-lock outside root), Node 24 files.
+// Shape: exact package set, apps/ allowlist (mobile only), no convex/, one root
+// application lockfile plus exact isolated tooling locks, Node 24 files.
 import fs from "node:fs";
 import path from "node:path";
 import { makeReporter, readJson, walkAllFiles } from "./scan.mjs";
@@ -17,6 +17,14 @@ const REQUIRED_PACKAGES = [
 	"test-utils",
 ];
 const LOCKFILE_NAMES = new Set(["pnpm-lock.yaml", "yarn.lock", "package-lock.json"]);
+const ALLOWED_NONROOT_LOCKFILES = new Set([
+	".devcontainer/tools/pnpm-lock.yaml",
+	".opencode/package-lock.json",
+]);
+const TOOLING_MANIFEST_BY_LOCKFILE = new Map([
+	[".devcontainer/tools/pnpm-lock.yaml", ".devcontainer/tools/package.json"],
+	[".opencode/package-lock.json", ".opencode/package.json"],
+]);
 
 if (!fs.existsSync(root)) {
 	console.error(`VIOLATION: shape: ${root}: target root does not exist`);
@@ -47,14 +55,26 @@ if (fs.existsSync(appsDir)) {
 if (fs.existsSync(path.join(root, "convex")))
 	r.add("convex/", "forbidden directory exists (AD-2: no convex/)");
 
-// Single root lockfile: no pnpm-lock/yarn.lock/package-lock anywhere except the root's own pnpm-lock.yaml.
+// The application workspace has one root lockfile. Only these exact isolated tooling locks are separate.
+if (!fs.existsSync(path.join(root, "pnpm-lock.yaml"))) {
+	r.add("pnpm-lock.yaml", "root application lockfile missing");
+}
 for (const abs of walkAllFiles(root)) {
-	const rel = path.relative(root, abs);
+	const rel = path.relative(root, abs).split(path.sep).join("/");
 	// Planted-violation fixture trees are intentional and excluded from gate sweeps.
 	if (rel.startsWith(`scripts/tests/fixtures/`)) continue;
 	const base = path.basename(abs);
-	if (LOCKFILE_NAMES.has(base) && rel !== "pnpm-lock.yaml") {
-		r.add(rel, "lockfile outside the root — single root pnpm-lock.yaml only");
+	const toolingManifest = TOOLING_MANIFEST_BY_LOCKFILE.get(rel);
+	const isOwnedToolingLock =
+		ALLOWED_NONROOT_LOCKFILES.has(rel) &&
+		toolingManifest !== undefined &&
+		fs.existsSync(path.join(root, toolingManifest));
+	if (
+		LOCKFILE_NAMES.has(base) &&
+		rel !== "pnpm-lock.yaml" &&
+		!isOwnedToolingLock
+	) {
+		r.add(rel, "non-root lockfile is not an exact manifest-backed tooling lock");
 	}
 }
 

@@ -34,6 +34,46 @@ if [ -x "$GATE" ]; then
   sed -i 's/"typescript": "7.0.2"/"typescript": "^7.0.2"/' "$TMP/pins-bad/package.json"
   expect_fail_named "$GATE" "$TMP/pins-bad" "typescript" "planted: tampered pin names typescript"
   expect_fail_named "$GATE" "$TMP/pins-bad" "7.0.2"      "planted: tampered pin names required value"
+
+  # Variant 4: the root application lockfile is required
+  cp -r "$FIX/shape-base-good" "$TMP/missing-root-lock"
+  rm "$TMP/missing-root-lock/pnpm-lock.yaml"
+  expect_fail_named "$GATE" "$TMP/missing-root-lock" "pnpm-lock.yaml" "planted: missing root lock named"
+
+  # Variant 5: exact manifest-backed tooling lockfiles are accepted
+  cp -r "$FIX/shape-base-good" "$TMP/devcontainer-tooling-lock"
+  mkdir -p "$TMP/devcontainer-tooling-lock/.devcontainer/tools"
+  printf '{"name":"devcontainer-tools","private":true}\n' > "$TMP/devcontainer-tooling-lock/.devcontainer/tools/package.json"
+  printf 'lockfileVersion: '\''9.0'\''\nsettings: {}\nimporters:\n  .: {}\n' > "$TMP/devcontainer-tooling-lock/.devcontainer/tools/pnpm-lock.yaml"
+  expect_pass "$GATE" "$TMP/devcontainer-tooling-lock" "fixture: exact devcontainer tooling lock"
+
+  cp -r "$FIX/shape-base-good" "$TMP/opencode-tooling-lock"
+  mkdir -p "$TMP/opencode-tooling-lock/.opencode"
+  printf '{"name":"opencode-tools","private":true}\n' > "$TMP/opencode-tooling-lock/.opencode/package.json"
+  printf '{"name":"opencode-tools","lockfileVersion":3,"requires":true,"packages":{}}\n' > "$TMP/opencode-tooling-lock/.opencode/package-lock.json"
+  expect_pass "$GATE" "$TMP/opencode-tooling-lock" "fixture: exact opencode tooling lock"
+
+  # Variant 6: an exact tooling lock path without its owner manifest is rejected
+  cp -r "$FIX/shape-base-good" "$TMP/unowned-exact-lock"
+  mkdir -p "$TMP/unowned-exact-lock/.opencode"
+  printf '{"name":"opencode-tools","lockfileVersion":3,"requires":true,"packages":{}}\n' > "$TMP/unowned-exact-lock/.opencode/package-lock.json"
+  expect_fail_named "$GATE" "$TMP/unowned-exact-lock" ".opencode/package-lock.json" "planted: unowned exact lock rejected"
+
+  # Variant 7: lockfile allowances are exact path matches, not directory or filename patterns
+  cp -r "$FIX/shape-base-good" "$TMP/nonowned-locks"
+  mkdir -p \
+    "$TMP/nonowned-locks/tooling" \
+    "$TMP/nonowned-locks/.devcontainer/tooling" \
+    "$TMP/nonowned-locks/.devcontainer/tools" \
+    "$TMP/nonowned-locks/.opencode/nested"
+  printf '{}\n' > "$TMP/nonowned-locks/tooling/package-lock.json"
+  printf 'lockfileVersion: 9.0\n' > "$TMP/nonowned-locks/.devcontainer/tooling/pnpm-lock.yaml"
+  printf '{}\n' > "$TMP/nonowned-locks/.devcontainer/tools/package-lock.json"
+  printf '{}\n' > "$TMP/nonowned-locks/.opencode/nested/package-lock.json"
+  expect_fail_named "$GATE" "$TMP/nonowned-locks" "tooling/package-lock.json" "planted: arbitrary lock path rejected"
+  expect_fail_named "$GATE" "$TMP/nonowned-locks" ".devcontainer/tooling/pnpm-lock.yaml" "planted: sibling tooling path rejected"
+  expect_fail_named "$GATE" "$TMP/nonowned-locks" ".devcontainer/tools/package-lock.json" "planted: wrong lock filename rejected"
+  expect_fail_named "$GATE" "$TMP/nonowned-locks" ".opencode/nested/package-lock.json" "planted: nested neighbor rejected"
 fi
 
 summarize "check-skeleton-shape gate (AC1)"
