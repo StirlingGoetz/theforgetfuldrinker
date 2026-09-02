@@ -89,6 +89,7 @@ so that capture starts in under a second and the form never makes me wait.
 - [x] [Review][Patch] F-7-22 (MEDIUM · AC1/NFR-12): `Other (+)` conditionally discloses four additional Spirit Type chips, but the interactive option exposes only selected/disabled state. A screen reader receives no programmatic collapsed/expanded state for the disclosure. Extend the option/accessibility contract so this chip reports `accessibilityState.expanded` in both states and prove the transition. [`apps/mobile/app/log/new.tsx:91`; `packages/ui-native/src/components/chip-group.tsx:175`]
 - [x] [Review][Patch] F-7-23 (LOW · no-false-green evidence): F-7-20 removed name deduplication but the replacement increments on any line containing `✔ ` or `✖ `, including ordinary diagnostic/application output. A direct probe with one reporter-shaped pass plus `# ✔ diagnostic text` reports two passed tests, so execution totals remain inflatable and the current fixture proves only fabricated marker counting. Parse anchored reporter execution records or authoritative structured/per-run totals while preserving duplicate-name collision safety. [`scripts/dev/lib-filter.sh:27`; `apps/mobile/src/story-3-1-contract.atdd.test.ts:97`]
 - [x] [Review][Patch] F-7-24 (LOW · durable contract truth): Story 3.1 changed the data layer to declare `entries` and permit pure domain/Drizzle imports, but the owning headers still state `entries` is absent and external imports are limited to `drizzle-orm/sqlite-core`; the static-corpus header likewise names the retired negative arm while its executable test now requires the transition. Update both headers to describe the current Story 2.3→3.1 contract. [`apps/mobile/src/data/schema.ts:1`; `apps/mobile/src/data/static-corpus.test.ts:7`]
+- [x] [Review][Test] AUTO-11-1 (HIGH · public API regression): the exact `@forgetfuldrinker/domain` runtime export-set expectation omitted Story 3.1's intentional `VERDICTS` export. Retain exact export-set enforcement, include `VERDICTS`, and assert its runtime value is exactly `Disliked`, `Fine`, `Liked`, `Loved`. [`packages/domain/src/index.test.ts:28`]
 
 ## Dev Notes
 
@@ -228,6 +229,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Remediation bounce 9: make read-list identity native-effective, dependency observation callback-stable, and wrapper execution totals collision-safe while strengthening existing scenarios only.
 - Consolidated remediation wave 1: close F-7-21..F-7-24 with caller-owned read-list copy and shared-UI gate coverage, accurate disclosure state, reporter-authoritative wrapper totals, and current data-layer contract headers.
 - Consolidated remediation wave 2: close A11Y-11-1 by tracing shared-UI `accessibilityLabel` identifier flows through local literal/composition bindings while preserving caller-supplied localized values.
+- Consolidated remediation wave 3: close AUTO-11-1 by extending the exact domain runtime export-set expectation with `VERDICTS` and directly locking its four-value Story 3.1 vocabulary without changing production exports.
 
 ### Debug Log References
 
@@ -266,6 +268,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 1 red evidence: the mobile Node lane rejected missing shared-UI gate scope and reported diagnostic-inflated `4 total`; the render lane rejected absent `expanded` state in the shared component and `Other (+)` route.
 - Consolidated remediation wave 1 green evidence: targeted mobile Node `237/237` (`1/1` task), Jest/RNTL `126/126` (`19/19` suites, `1/1` task), `mobile` + `ui-native` typecheck `2/2` tasks, changed-file Biome, and `git diff --check` all pass. Counts are reporter-authoritative; the prior marker-derived `247` total is retired.
 - Consolidated remediation wave 2 integration evidence: `scripts/dev/test-integration.sh` authoritatively resolved `2` scripts with `1` PASS, then halted before the affected externalized-string arm at the already-recorded unrelated cold-start pre-first-capture vacuity (`docs/cold-start-measurements.json` absent and baseline empty); no unexecuted tail is claimed green.
+- Consolidated remediation wave 3 domain evidence: the required uncached wrapper first reproduced AUTO-11-1 at `13/14`, then passed `14/14` tests with `1/1` task and zero skips after the exact-surface/vocabulary repair. Full integration was intentionally not run in this impact-targeted remediation session; no integration or ARM qualification claim is made.
 
 ### Completion Notes List
 
@@ -321,6 +324,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 1 resolves F-7-21..F-7-24 without changing the 30-scenario ID inventory: read-list identity is fully caller-supplied/localizable, `Other (+)` reports collapsed/expanded while retaining the six-to-ten transition, wrapper totals use authoritative per-task reporter summaries immune to diagnostic markers, and data-layer headers match executable Story 3.1 contracts.
 - DOX closeout for consolidated remediation wave 1 updates root `AGENTS.md` for the durable reporter-total and shared-UI copy-gate contracts; project context and child DOX remain unchanged because their existing ownership and all-copy-externalized rules already cover the feature behavior.
 - Consolidated remediation wave 2 resolves A11Y-11-1 with exact standalone and transitive-composition mutants, two flow-specific diagnostics, and an exact-count guard proving a caller-provided localized label remains legal. DOX leaves `AGENTS.md` and project context unchanged because their existing shared-UI externalized-copy contract already owns this regression repair.
+- Consolidated remediation wave 3 resolves AUTO-11-1 while preserving strict runtime export-set enforcement: `VERDICTS` is now expected by name and directly asserted as `Disliked`, `Fine`, `Liked`, `Loved`; `index.ts` and `verdict.ts` remain unchanged. DOX leaves `AGENTS.md` and project context unchanged because this is a Story 3.1-local test/record correction with no ownership, workflow, or durable contract change.
 
 ### File List
 
@@ -335,6 +339,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - `packages/ui-native/src/components/chip-group.tsx` (five-mode controlled component with grouped read semantics)
 - `packages/domain/src/verdict.ts` (shared locked Verdict vocabulary and type)
 - `packages/domain/src/index.ts` (public Verdict exports)
+- `packages/domain/src/index.test.ts` (exact public runtime export set and locked Verdict vocabulary assertion)
 - `packages/ui-native/src/index.ts` (public component/type exports)
 - `packages/ui-native/src/jest-matchers.d.ts` (ATDD matcher typing)
 - `apps/mobile/app/log/new.render.test.tsx` (active route/cascade and canonical-copy ATDD; Story 2.4 chrome guards retained)
@@ -399,3 +404,4 @@ GPT-5.6-sol (Codex, high reasoning)
 - 2026-09-01 — Step-7 rerun 9 recorded F-7-21..F-7-24; the tenth remediation-bounce bound is exhausted, lifecycle remains `review`, and the loop terminates fail-closed before remediation, step 8, PR creation, or merge.
 - 2026-09-02 — Consolidated remediation wave 1 closed F-7-21..F-7-24 with localized read-list semantics, programmatic disclosure state, reporter-authoritative wrapper totals, shared-UI copy-gate coverage, and current data-layer headers; targeted affected lanes are green and lifecycle remains `review` for independent revalidation.
 - 2026-09-02 — Consolidated remediation wave 2 closed A11Y-11-1 by tracing local standalone/composed literals into shared-UI `accessibilityLabel` while retaining caller-localized values; integration remains blocked before the affected arm by the pre-existing cold-start measurement vacuity.
+- 2026-09-02 — Consolidated remediation wave 3 closed AUTO-11-1 by retaining exact domain runtime export-set enforcement, adding `VERDICTS`, and directly locking its four Story 3.1 values; the targeted domain lane passed `14/14` with `1/1` task and zero skips.
