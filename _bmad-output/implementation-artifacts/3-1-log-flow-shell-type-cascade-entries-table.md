@@ -4,7 +4,7 @@ baseline_commit: 48d15a852a1792371b996bfd46ec1cddbfac84cd
 
 # Story 3.1: Log Flow Shell, Type Cascade & Entries Table
 
-Status: review
+Status: done
 
 ## Story
 
@@ -334,11 +334,13 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 4 resolves all 12 mandatory obligations without expanding Story 3.1: reset evidence proves selected-before/removed-after state, SQLite locks all normalized PRAGMA fields, pressed/touch-target branches use production resolver seams, child and wrapper evidence rejects zero work, Unicode and scoped-package mutants are executable, bundled Origin data is strictly parsed, and public/runtime/documentation contracts are exact. DOX updates root `AGENTS.md` and `docs/monorepo.md` for the durable non-vacuity and Unicode shared-copy rules; sprint lifecycle remains `review`.
 - Consolidated remediation wave 5 resolves MIG-FINAL-3 without production or dependency changes: every Babel `ImportDeclaration` spelling enters the schema census independent of quotes, the real schema retains the exact three-import allowlist, and all six unapproved declaration mutants are rejected. DOX leaves root and child `AGENTS.md` plus project context unchanged because the existing Story 3.1 schema whitelist contract already owns this test-evidence repair. Lifecycle remains `review`; x86_64 evidence remains diagnostic/PENDING with no compliance claim, and ARM publish authorization remains fail-closed until a representative machine-produced result is strictly below `2000ms`.
 - Consolidated remediation wave 6 resolves FINAL-GATE-1 with a formatter-only assertion layout correction. Targeted Biome, mobile lint, and the affected mobile unit lane are green; DOX leaves root and child `AGENTS.md` plus project context unchanged because no behavior, ownership boundary, workflow, or durable contract changed. Lifecycle remains `review`; x86_64 evidence remains diagnostic/PENDING with no compliance claim, and ARM publish authorization remains fail-closed until a representative machine-produced result is strictly below `2000ms`.
+- Terminal close: release ruling `ACCEPT`; PR #344 merged by GitHub rebase at `bba12fcdc8401eb5e0214cf6c00fe26a8a31203a`. The exact merged `main` passed lint/typecheck/build `19/19`, unit `304/304`, and integration `12/12` gates plus `42/42` harnesses. Story lifecycle is `done`; Epic 3 remains `in-progress` for Stories 3.2–3.9. The retained `5,191ms` x86_64 result remains diagnostic/PENDING with no compliance claim; publishing remains fail-closed until representative ARM evidence is strictly below `2,000ms`.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md` (story specification and loop state)
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` (story lifecycle transitions)
+- `_bmad-output/implementation-artifacts/merge-packet-story-3-1.md` (terminal ruling, merge, post-merge validation, CI, and release-boundary evidence)
 - `_bmad-output/test-artifacts/test-design/test-design-story-3-1.md` (step-3 story-scoped test design)
 - `_bmad-output/test-artifacts/test-design-progress-epic-3.md` (TEA workflow checkpoint; completed)
 - `_bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md` (step-4 ATDD record and renderless-only dependency handoff)
@@ -424,3 +426,4 @@ GPT-5.6-sol (Codex, high reasoning)
 - 2026-09-02 — Consolidated remediation wave 4 closed all 12 mandatory test-quality, shared-API, migration, accessibility, infrastructure, and documentation obligations; affected lanes and exact-tree integration are green, lifecycle remains `review`, x86 evidence remains diagnostic/PENDING, and ARM publish authorization remains fail-closed below the strict `2000ms` threshold.
 - 2026-09-02 — Consolidated remediation wave 5 closed MIG-FINAL-3 with a complete AST-based static-import census and executable named/default/namespace/side-effect quote-style mutants; the affected mobile lane passes `237/237`, lifecycle remains `review`, and no integration or publish qualification is claimed.
 - 2026-09-02 — Consolidated remediation wave 6 closed FINAL-GATE-1 with a formatter-only assertion layout correction; targeted Biome, mobile lint, and `237/237` affected mobile tests pass while release-evidence boundaries remain unchanged.
+- 2026-09-02 — Release ruling accepted the exact candidate; PR #344 merged by rebase, post-merge validation passed on `main`, Story 3.1 and sprint status advanced to `done`, Epic 3 remained `in-progress`, and the separate ARM publication qualification remained pending.
