@@ -38,8 +38,11 @@
 //   2. NAMED USER-FACING PROPS (maintained list, this header):
 //      accessibilityLabel · accessibilityHint · placeholder. A STRING LITERAL
 //      passed directly to one of these props (attr="..." or attr={"..."}) is a
-//      violation; keyed references (attr={strings.x}) carry no literal and never
-//      fire.
+//      violation. In shared UI, accessibilityLabel={localIdentifier} also traces
+//      backward through local variable initializers: standalone or composed
+//      alphanumeric literals in that flow violate, while punctuation-only
+//      composition and caller-supplied localized identifiers remain legal.
+//      Keyed references (attr={strings.x}) carry no literal and never fire.
 //   3. PASS-THROUGH LEGALS: strings-module keyed references; non-user-facing
 //      channels by attribute name — className, testID, route paths/hrefs, import
 //      specifiers (attribute/channel names, not content guessing).
@@ -70,7 +73,9 @@
 //     COMMENT-POSITIONED literals escape — `accessibilityLabel={/* note */ "…"}`
 //     (the raw-source prefix regex cannot skip comments). The 96-char window
 //     boundary is exact: 76 whitespace chars between `{` and the literal FIRES,
-//     77 ESCAPES. Dynamic prop names (accessibilityLabel composed at runtime).
+//     77 ESCAPES. Dynamic prop expressions generally escape; the shared-UI
+//     accessibilityLabel simple-identifier flow described in channel 2 is the
+//     targeted exception (function-return/property flows remain recorded).
 //   - Cross-channel: user-facing copy in non-JSX, non-maintained-prop literals
 //     (e.g. Alert titles — v1 has none; extending the prop/channel list is a
 //     constitution decision).
@@ -97,6 +102,107 @@ function nextNonSpace(text, from) {
 		if (!/\s/.test(text[i])) return { ch: text[i], index: i };
 	}
 	return null;
+}
+
+function findMatchingBrace(code, openIndex) {
+	let depth = 0;
+	for (let index = openIndex; index < code.length; index += 1) {
+		if (code[index] === "{") depth += 1;
+		if (code[index] === "}") depth -= 1;
+		if (depth === 0) return index;
+	}
+	return -1;
+}
+
+function findInitializerEnd(code, start) {
+	let parens = 0;
+	let brackets = 0;
+	let braces = 0;
+	for (let index = start; index < code.length; index += 1) {
+		switch (code[index]) {
+			case "(":
+				parens += 1;
+				break;
+			case ")":
+				parens -= 1;
+				break;
+			case "[":
+				brackets += 1;
+				break;
+			case "]":
+				brackets -= 1;
+				break;
+			case "{":
+				braces += 1;
+				break;
+			case "}":
+				braces -= 1;
+				break;
+			case ";":
+				if (parens === 0 && brackets === 0 && braces === 0) return index;
+				break;
+		}
+	}
+	return code.length;
+}
+
+function hasAlphanumericCopy(literal) {
+	const staticContent =
+		literal.quote === "`" ? literal.content.replace(/\$\{[^}]*\}/g, "") : literal.content;
+	return /[A-Za-z0-9]/.test(staticContent);
+}
+
+function collectLocalBindings(code, strings) {
+	const bindings = new Map();
+	for (const match of code.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g)) {
+		const initializerStart = match.index + match[0].length;
+		const initializerEnd = findInitializerEnd(code, initializerStart);
+		const expression = code.slice(initializerStart, initializerEnd);
+		const references = new Set(expression.match(/[A-Za-z_$][\w$]*/g) ?? []);
+		const literals = strings.filter(
+			(literal) =>
+				literal.start >= initializerStart &&
+				literal.end < initializerEnd &&
+				hasAlphanumericCopy(literal),
+		);
+		const binding = {
+			declarationStart: match.index,
+			initializerStart,
+			literals,
+			references,
+		};
+		const named = bindings.get(match[1]) ?? [];
+		named.push(binding);
+		bindings.set(match[1], named);
+	}
+	return bindings;
+}
+
+function nearestBindingBefore(bindings, name, before) {
+	const candidates = bindings.get(name) ?? [];
+	for (let index = candidates.length - 1; index >= 0; index -= 1) {
+		if (candidates[index].declarationStart < before) return candidates[index];
+	}
+	return null;
+}
+
+function localLiteralsFlowingTo(bindings, rootIdentifier, useIndex) {
+	const found = new Map();
+	const visited = new Set();
+	const pending = [{ identifier: rootIdentifier, before: useIndex }];
+	while (pending.length > 0) {
+		const current = pending.pop();
+		const binding = nearestBindingBefore(bindings, current.identifier, current.before);
+		if (!binding) continue;
+		const bindingKey = `${current.identifier}:${binding.declarationStart}`;
+		if (visited.has(bindingKey)) continue;
+		visited.add(bindingKey);
+		for (const literal of binding.literals) found.set(literal.start, literal);
+		for (const reference of binding.references) {
+			pending.push({ identifier: reference, before: binding.declarationStart });
+		}
+	}
+	return found.values();
 }
 const r = makeReporter("externalized-strings");
 
@@ -170,6 +276,31 @@ for (const file of corpusFiles()) {
 			rel,
 			`hardcoded user-facing string passed to '${hit[1]}': ${JSON.stringify(s.content)} — reference copy by key from apps/mobile/src/strings/`,
 		);
+	}
+
+	// Channel 2 shared-UI extension — trace a simple accessibilityLabel identifier
+	// through local initializers. This catches the original read-list pattern where
+	// standalone copy was composed into a variable before reaching JSX, without
+	// treating caller-owned localized props or punctuation-only joins as copy.
+	if (file.startsWith(sharedUiDir + path.sep)) {
+		const bindings = collectLocalBindings(code, strings);
+		const reported = new Set();
+		for (const match of code.matchAll(/\baccessibilityLabel\s*=\s*\{/g)) {
+			const open = match.index + match[0].lastIndexOf("{");
+			const close = findMatchingBrace(code, open);
+			if (close === -1) continue;
+			const expression = code.slice(open + 1, close).trim();
+			if (!/^[A-Za-z_$][\w$]*$/.test(expression)) continue;
+			for (const literal of localLiteralsFlowingTo(bindings, expression, match.index)) {
+				if (reported.has(literal.start)) continue;
+				reported.add(literal.start);
+				namedPropChecks += 1;
+				r.add(
+					rel,
+					`hardcoded shared-UI string flows through local composition into 'accessibilityLabel': ${JSON.stringify(literal.content)} — receive localized copy from the caller`,
+				);
+			}
+		}
 	}
 
 	// Channel 1.5 — bare string literal spanning an entire JSX expression-brace
