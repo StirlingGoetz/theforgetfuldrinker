@@ -155,6 +155,11 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 RUN test "$(uv --version | cut -d ' ' -f 1-2)" = "uv ${UV_VERSION}" \
     && test "$(uvx --version | cut -d ' ' -f 1-2)" = "uvx ${UV_VERSION}"
 
+COPY .devcontainer/backup-now /usr/local/bin/backup-now
+RUN chown root:root /usr/local/bin/backup-now \
+    && chmod 0755 /usr/local/bin/backup-now \
+    && bash -n /usr/local/bin/backup-now
+
 # BMAD Loop is pinned to an immutable commit and every direct runtime addition
 # is pinned. Project-specific BMAD modules remain owned by the repository.
 COPY .devcontainer/bmad-loop-build-constraints.txt /tmp/bmad-loop-build-constraints.txt

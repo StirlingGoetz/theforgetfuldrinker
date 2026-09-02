@@ -7,6 +7,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 ## Ownership
 
 - `Dockerfile` and `devcontainer.json` own exact image pins, mounts, and runtime publication.
+- `backup-now` is the image-baked, credential-free launcher for the host-managed WSL backup broker endpoint.
 - `tools/` owns T3's isolated exact manifest, lock, policy, and reviewed native-build allowlist.
 - `t3-server.sh` is the sole T3 start, stop, status, identity, locking, readiness, and stale-process authority.
 - `on-create.sh`, `post-create.sh`, and `post-start.sh` own rebuild initialization and verification.
@@ -14,6 +15,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 
 ## Local Contracts
 
+- `/usr/local/bin/backup-now` must remain a root-owned image-baked wrapper that delegates to the executable `/workspace/.git/codex-backup/backup-now` endpoint. It must not contain, request, or expose Restic credentials.
 - T3 is exactly `0.0.36`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
 - The seven-day exception exists only during the guarded resolution/build command. Never persist `minimumReleaseAgeExclude`.
 - Only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` may execute reviewed native lifecycle paths.
@@ -39,6 +41,8 @@ Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create exp
 Every `.devcontainer/` change requires an explicit rebuild-safety audit before closeout. Re-check shell/JSON syntax, resolve every referenced path from the lifecycle command's actual working directory, confirm required scripts retain executable permissions, verify lifecycle ordering and user/ownership assumptions, and inspect the localized diff for accidental mode or path changes. Do not infer rebuild safety from a narrow feature test.
 
 ## Verification
+
+Run `bash -n .devcontainer/backup-now` and verify an isolated image exposes an executable `/usr/local/bin/backup-now` after changing the backup launcher.
 
 Run `bash scripts/tests/test-t3-devcontainer.sh`, `bash scripts/tests/test-devcontainer-contract.sh`, `bash scripts/dev/test-integration.sh`, shell syntax checks, and an isolated Docker image build/probe before merge.
 
