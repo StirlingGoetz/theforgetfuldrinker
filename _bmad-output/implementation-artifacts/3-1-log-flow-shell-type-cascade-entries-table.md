@@ -230,6 +230,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 1: close F-7-21..F-7-24 with caller-owned read-list copy and shared-UI gate coverage, accurate disclosure state, reporter-authoritative wrapper totals, and current data-layer contract headers.
 - Consolidated remediation wave 2: close A11Y-11-1 by tracing shared-UI `accessibilityLabel` identifier flows through local literal/composition bindings while preserving caller-supplied localized values.
 - Consolidated remediation wave 3: close AUTO-11-1 by extending the exact domain runtime export-set expectation with `VERDICTS` and directly locking its four-value Story 3.1 vocabulary without changing production exports.
+- Consolidated remediation wave 4: close TQ-FINAL-1..6, SHARED-API-1, MIG-FINAL-1..2, A11Y-FINAL-1, and INFRA-FINAL-1..2 with before/after route evidence, exact SQLite metadata, supported resolver seams, authoritative child/wrapper non-vacuity, Unicode copy coverage, strict Origin parsing, scoped-import census coverage, exact public exports, platform minima, and current durable documentation.
 
 ### Debug Log References
 
@@ -269,6 +270,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 1 green evidence: targeted mobile Node `237/237` (`1/1` task), Jest/RNTL `126/126` (`19/19` suites, `1/1` task), `mobile` + `ui-native` typecheck `2/2` tasks, changed-file Biome, and `git diff --check` all pass. Counts are reporter-authoritative; the prior marker-derived `247` total is retired.
 - Consolidated remediation wave 2 integration evidence: `scripts/dev/test-integration.sh` authoritatively resolved `2` scripts with `1` PASS, then halted before the affected externalized-string arm at the already-recorded unrelated cold-start pre-first-capture vacuity (`docs/cold-start-measurements.json` absent and baseline empty); no unexecuted tail is claimed green.
 - Consolidated remediation wave 3 domain evidence: the required uncached wrapper first reproduced AUTO-11-1 at `13/14`, then passed `14/14` tests with `1/1` task and zero skips after the exact-surface/vocabulary repair. Full integration was intentionally not run in this impact-targeted remediation session; no integration or ARM qualification claim is made.
+- Consolidated remediation wave 4 evidence: route reset/offline-back and both platform touch-target branches pass the Jest/RNTL lane at `126/126` tests (`19/19` suites); strict Origin parsing, exact 15-row SQLite metadata, scoped import rejection, public exports, and authoritative child execution pass the affected Node lanes at mobile `237/237` and ui-native `4/4`. The exact-tree integration receipt covers Unicode mutants, zero-work wrapper rejection, gates, and documentation. x86_64 cold-start remains diagnostic/PENDING with no compliance claim; ARM publish authorization remains fail-closed until a representative machine-produced result is strictly below `2000ms`.
 
 ### Completion Notes List
 
@@ -325,6 +327,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - DOX closeout for consolidated remediation wave 1 updates root `AGENTS.md` for the durable reporter-total and shared-UI copy-gate contracts; project context and child DOX remain unchanged because their existing ownership and all-copy-externalized rules already cover the feature behavior.
 - Consolidated remediation wave 2 resolves A11Y-11-1 with exact standalone and transitive-composition mutants, two flow-specific diagnostics, and an exact-count guard proving a caller-provided localized label remains legal. DOX leaves `AGENTS.md` and project context unchanged because their existing shared-UI externalized-copy contract already owns this regression repair.
 - Consolidated remediation wave 3 resolves AUTO-11-1 while preserving strict runtime export-set enforcement: `VERDICTS` is now expected by name and directly asserted as `Disliked`, `Fine`, `Liked`, `Loved`; `index.ts` and `verdict.ts` remain unchanged. DOX leaves `AGENTS.md` and project context unchanged because this is a Story 3.1-local test/record correction with no ownership, workflow, or durable contract change.
+- Consolidated remediation wave 4 resolves all 12 mandatory obligations without expanding Story 3.1: reset evidence proves selected-before/removed-after state, SQLite locks all normalized PRAGMA fields, pressed/touch-target branches use production resolver seams, child and wrapper evidence rejects zero work, Unicode and scoped-package mutants are executable, bundled Origin data is strictly parsed, and public/runtime/documentation contracts are exact. DOX updates root `AGENTS.md` and `docs/monorepo.md` for the durable non-vacuity and Unicode shared-copy rules; sprint lifecycle remains `review`.
 
 ### File List
 
@@ -349,6 +352,8 @@ GPT-5.6-sol (Codex, high reasoning)
 - `apps/mobile/src/jest-matchers.d.ts` (ATDD matcher typing)
 - `apps/mobile/src/data/origin-options.atdd.test.ts` (active bundled Origin adapter ATDD)
 - `apps/mobile/src/data/origin-options.ts` (bundled Origin adapter)
+- `apps/mobile/src/data/taxonomy-loader.ts` (strict parsed taxonomy boundary)
+- `apps/mobile/src/data/taxonomy-loader.test.ts` (full strict Origin fixture coverage)
 - `apps/mobile/src/data/entries-migration.atdd.test.ts` (real-SQLite JSON-array, schema/migration, and OTA ATDD)
 - `apps/mobile/src/data/schema.ts` (exact `entries` table with SQLite JSON-array enforcement)
 - `apps/mobile/src/data/static-corpus.test.ts` (Story 3.1 schema-transition guard)
@@ -366,6 +371,11 @@ GPT-5.6-sol (Codex, high reasoning)
 - `scripts/tests/test-externalized-strings.sh` (shared-UI accessibility-literal gate arm)
 - `scripts/tests/fixtures/strings-bad-shared-ui-a11y/needles.txt` (shared-UI copy-gate planted needles)
 - `scripts/tests/fixtures/strings-bad-shared-ui-a11y/packages/ui-native/src/bad.tsx` (shared-UI accessibility-literal fixture)
+- `scripts/tests/fixtures/strings-bad-shared-ui-unicode/needles.txt` (non-Latin shared-copy diagnostic needles)
+- `scripts/tests/fixtures/strings-bad-shared-ui-unicode/packages/ui-native/src/bad.tsx` (direct/composed non-Latin shared-copy fixture)
+- `scripts/tests/test-unit-wrapper.sh` (positive Node/Jest totals and zero-work render-wrapper harness)
+- `packages/ui-native/src/index.test.ts` (exact multi-name-aware runtime export surface)
+- `docs/monorepo.md` (current shared-copy gate scope and residual limits)
 - `AGENTS.md` (durable unit-wrapper render-lane and execution-counter contract)
 
 ## Change Log
@@ -405,3 +415,4 @@ GPT-5.6-sol (Codex, high reasoning)
 - 2026-09-02 — Consolidated remediation wave 1 closed F-7-21..F-7-24 with localized read-list semantics, programmatic disclosure state, reporter-authoritative wrapper totals, shared-UI copy-gate coverage, and current data-layer headers; targeted affected lanes are green and lifecycle remains `review` for independent revalidation.
 - 2026-09-02 — Consolidated remediation wave 2 closed A11Y-11-1 by tracing local standalone/composed literals into shared-UI `accessibilityLabel` while retaining caller-localized values; integration remains blocked before the affected arm by the pre-existing cold-start measurement vacuity.
 - 2026-09-02 — Consolidated remediation wave 3 closed AUTO-11-1 by retaining exact domain runtime export-set enforcement, adding `VERDICTS`, and directly locking its four Story 3.1 values; the targeted domain lane passed `14/14` with `1/1` task and zero skips.
+- 2026-09-02 — Consolidated remediation wave 4 closed all 12 mandatory test-quality, shared-API, migration, accessibility, infrastructure, and documentation obligations; affected lanes and exact-tree integration are green, lifecycle remains `review`, x86 evidence remains diagnostic/PENDING, and ARM publish authorization remains fail-closed below the strict `2000ms` threshold.

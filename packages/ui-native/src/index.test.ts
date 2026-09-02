@@ -10,28 +10,31 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const indexSrc = readFileSync(path.join(here, "index.ts"), "utf8");
 
-const CONTRACT_EXPORTS = [
+const CONTRACT_COMPONENTS = [
 	"GlobalHeader",
 	"BottomBar",
 	"DrillInHeader",
 	"ActionBar",
 	"SectionLabel",
-	// Additive (Story 2.2): QuietError — the six-component contract, extended not relaxed.
 	"QuietError",
+	"ChipGroup",
 ];
+const CONTRACT_RUNTIME_EXPORTS = [...CONTRACT_COMPONENTS, "CHIP_GROUP_MODES"];
 
-test("public entry exports EXACTLY the six DS components (contract, loops 2.1+2.2; BH-9)", () => {
-	// Parse-and-count, not substring presence: a seventh export must fail this test.
+test("public entry exports the exact runtime surface across single- and multi-name declarations", () => {
 	const exportMatches = [
-		...indexSrc.matchAll(/export \{ ([A-Za-z]+) \} from "\.\/components\//g),
-	].map((m) => m[1]);
+		...indexSrc.matchAll(/export\s*\{\s*([^}]+)\s*\}\s*from\s*"\.\/components\//g),
+	]
+		.flatMap((match) => match[1]?.split(",") ?? [])
+		.map((name) => name.trim().split(/\s+as\s+/)[1] ?? name.trim())
+		.filter(Boolean);
 	assert.deepEqual(
 		exportMatches.sort(),
-		[...CONTRACT_EXPORTS].sort(),
-		`public entry must export exactly the 6 contract components (got ${JSON.stringify(exportMatches)})`,
+		[...CONTRACT_RUNTIME_EXPORTS].sort(),
+		`public entry runtime exports drifted (got ${JSON.stringify(exportMatches)})`,
 	);
 	let checked = 0;
-	for (const name of CONTRACT_EXPORTS) {
+	for (const name of CONTRACT_COMPONENTS) {
 		const componentFile = path.join(
 			here,
 			"components",
@@ -40,8 +43,10 @@ test("public entry exports EXACTLY the six DS components (contract, loops 2.1+2.
 		assert.ok(existsSync(componentFile), `component file ${componentFile} must exist`);
 		checked += 1;
 	}
-	assert.equal(checked, 6, "expected exactly 6 contract component files verified");
-	console.log(`[ui-native] contract exports verified exact: ${checked}/6`);
+	assert.equal(checked, CONTRACT_COMPONENTS.length);
+	console.log(
+		`[ui-native] runtime exports exact: ${exportMatches.length}; component files: ${checked}`,
+	);
 });
 
 test("public entry carries NO placeholder marker (Story 1.2 placeholder fully retired)", () => {

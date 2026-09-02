@@ -13,15 +13,17 @@ cd "$REPO_ROOT"
 
 task="test"
 label="unit (node --test via turbo)"
+require_positive_execution=0
 args=()
 for arg in "$@"; do
-  if [ "$arg" = "--render" ]; then
-    task="test:render"
-    label="render (Jest/RNTL via turbo)"
+	  if [ "$arg" = "--render" ]; then
+	    task="test:render"
+	    label="render (Jest/RNTL via turbo)"
+	    require_positive_execution=1
   else
     args+=("$arg")
   fi
 done
 
-run_capped "$label" -- \
+KF_REQUIRE_POSITIVE_EXECUTION="$require_positive_execution" run_capped "$label" -- \
   pnpm exec turbo run "$task" --output-logs=full "${args[@]}"

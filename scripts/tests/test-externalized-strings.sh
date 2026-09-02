@@ -119,6 +119,34 @@ if [ "$GATE_MISSING" != 1 ]; then
 		|| FAILURES+=("fixture strings-bad-shared-ui-a11y: expected exactly 2 dynamic literal diagnostics, got $shared_a11y_count")
 fi
 
+# --- P1: Unicode letter/number semantics cover non-Latin shared-UI copy in both
+# direct JSX and local-composition accessibility flows. Exact two diagnostics
+# prove each planted channel fires once without ASCII being required.
+UNICODE_DIRECT=""
+UNICODE_COMPOSED=""
+UNICODE_FILE=""
+if [ "$GATE_MISSING" != 1 ]; then
+	mapfile -t UNICODE_NEEDLES < "$FIX/strings-bad-shared-ui-unicode/needles.txt"
+	UNICODE_DIRECT="${UNICODE_NEEDLES[0]:-}"
+	UNICODE_COMPOSED="${UNICODE_NEEDLES[1]:-}"
+	UNICODE_FILE="${UNICODE_NEEDLES[2]:-}"
+	for PLANTED in "$UNICODE_DIRECT" "$UNICODE_COMPOSED"; do
+		[ -n "$PLANTED" ] || FAILURES+=("fixture strings-bad-shared-ui-unicode: planted value missing — needle guard")
+		grep -qF -- "$PLANTED" "$FIX/strings-bad-shared-ui-unicode/$UNICODE_FILE" \
+			|| FAILURES+=("fixture strings-bad-shared-ui-unicode: planted value absent from $UNICODE_FILE — needle guard")
+	done
+	unicode_out="$(bash "$GATE" "$FIX/strings-bad-shared-ui-unicode" 2>&1)"; unicode_rc=$?
+	[ "$unicode_rc" -ne 0 ] \
+		|| FAILURES+=("fixture strings-bad-shared-ui-unicode: non-Latin literal mutants must fail")
+	for PLANTED in "$UNICODE_DIRECT" "$UNICODE_COMPOSED" "$UNICODE_FILE"; do
+		printf '%s\n' "$unicode_out" | grep -qF -- "$PLANTED" \
+			|| FAILURES+=("fixture strings-bad-shared-ui-unicode: exact diagnostic missing $PLANTED")
+	done
+	unicode_count="$(printf '%s\n' "$unicode_out" | grep -cF "VIOLATION: externalized-strings: $UNICODE_FILE:" || true)"
+	[ "$unicode_count" -eq 2 ] \
+		|| FAILURES+=("fixture strings-bad-shared-ui-unicode: expected exactly 2 diagnostics, got $unicode_count")
+fi
+
 # --- P1 narrowing/discovery arms (loop step 8, reviews EC-1/BH-2/BH-3): channel 1
 # is slash-anchored — generic/type-argument adjacency and comparison operators
 # (bare or inside expression braces) on copy-free code must stay GREEN, and the

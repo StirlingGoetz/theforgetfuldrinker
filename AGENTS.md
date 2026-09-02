@@ -117,6 +117,7 @@ When the user requests a durable behavior change, record it here or in the relev
 ## Test wrappers (token-capped, fail-fast)
 
 - Unit: `scripts/dev/test-unit.sh [--render]` — Turbo `node --test` by default; `--render` dispatches the existing Jest/RNTL `test:render` task. It halts on the first failed task. Pass `--filter=<pkg>` for targeted runs; the Story 3.1 render lane is `scripts/dev/test-unit.sh --render --filter=mobile`. The wrapper's `Spec Tests` summary sums anchored per-task reporter totals, preserving equal-named executions across suites/packages without counting diagnostic checkmarks.
+- A successful `--render` command is still RED unless Turbo reports positive task totals and the child reports positive authoritative Jest suite/test totals or Node test totals; exit-zero zero-work output is never accepted.
 - Integration: `scripts/dev/test-integration.sh` — gates + `scripts/tests/`, halts on first failure.
 - The integration CI-behavior arm runs its deterministic target-job helper matrix, then proves a clean scratch PR's CI + Mobile Preview before planting lockfile drift, `minimist`, and `network-probe.ts`; each plant must fail its exact intended job and step, and scratch remote state is cleaned on exit.
 - E2E: `scripts/dev/test-e2e.sh [smoke|arms]` — wraps `scripts/e2e/` runners.
@@ -125,7 +126,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## User-facing copy gate
 
-- `scripts/gates/check-externalized-strings.sh` scans production app sources and `packages/ui-native/src`; shared components receive localized accessibility wording from callers and may not own hard-coded user-facing copy.
+- `scripts/gates/check-externalized-strings.sh` scans production app sources and `packages/ui-native/src` using Unicode letter/number semantics; shared components receive localized accessibility wording from callers and may not own hard-coded user-facing copy.
 
 ## Context & API Resolution Hierarchy
 1. Local Type Definitions (First Priority): For third-party or rapidly evolving FOSS libraries, inspect installed declaration files (`node_modules/<package>/**/*.d.ts`) to verify exact exports, parameters, and type signatures before writing code.

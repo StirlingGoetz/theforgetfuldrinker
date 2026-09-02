@@ -1,11 +1,12 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import type React from "react";
 import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 import * as UiNative from "../index.ts";
+import { resolveChipStyle, resolveChipTapTarget } from "./chip-group.tsx";
 
 const SPIRIT = {
 	scotch: { id: "scotch", label: "Scotch" },
@@ -248,43 +249,18 @@ describe("Story 3.1 ChipGroup ATDD mode matrix", () => {
 			view.unmount();
 		}
 		expect(renderedModeIds).toEqual(EXPECTED_MODES.map((mode) => `mode-${mode}`));
-		const pressedView = render(
-			<ChipGroup
-				mode="single-select"
-				onSelectionChange={() => {}}
-				options={OPTIONS}
-				selectedValues={[]}
-			/>,
-		);
-		const pressedChip = pressedView.getByLabelText(SPIRIT.scotch.label);
-		const responderEvent = (registrationName: string) => ({
-			currentTarget: { measure: () => {} },
-			dispatchConfig: { registrationName },
-			isDefaultPrevented: () => false,
-			isPersistent: () => false,
-			isPropagationStopped: () => false,
-			nativeEvent: {
-				changedTouches: [],
-				identifier: 0,
-				locationX: 0,
-				locationY: 0,
-				pageX: 0,
-				pageY: 0,
-				target: 0,
-				timestamp: Date.now(),
-				touches: [],
-			},
-			persist: () => {},
-			preventDefault: () => {},
-			stopPropagation: () => {},
-			target: {},
-			timeStamp: 0,
-		});
-		fireEvent(pressedChip, "responderGrant", responderEvent("onResponderGrant"));
-		expect(
-			StyleSheet.flatten(pressedView.getByLabelText(SPIRIT.scotch.label).props.style),
-		).toMatchObject({ backgroundColor: colors.accentPress });
-		fireEvent(pressedChip, "responderRelease", responderEvent("onResponderRelease"));
+		const pressPhases = [
+			{ pressed: false, backgroundColor: colors.bgBase },
+			{ pressed: true, backgroundColor: colors.accentPress },
+			{ pressed: false, backgroundColor: colors.bgBase },
+		] as const;
+		for (const phase of pressPhases) {
+			expect(
+				StyleSheet.flatten(
+					resolveChipStyle({ selected: false, pressed: phase.pressed, disabled: false }),
+				),
+			).toMatchObject({ backgroundColor: phase.backgroundColor });
+		}
 		console.info(
 			`[Story 3.1 ChipGroup] modes=${renderedModeIds.length}; states=default,pressed,selected,read,disabled,edit`,
 		);
@@ -366,8 +342,13 @@ describe("Story 3.1 ChipGroup ATDD mode matrix", () => {
 			string,
 			unknown
 		>;
-		expect(chipStyle.minWidth).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
-		expect(chipStyle.minHeight).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
+		expect(resolveChipTapTarget("ios")).toBe(platformConstants.tapTarget.minPt);
+		expect(resolveChipTapTarget("android")).toBe(platformConstants.tapTarget.minDp);
+		expect(platformConstants.tapTarget.minPt).toBe(44);
+		expect(platformConstants.tapTarget.minDp).toBe(48);
+		const activeMinimum = resolveChipTapTarget(Platform.OS === "ios" ? "ios" : "android");
+		expect(chipStyle.minWidth).toBe(activeMinimum);
+		expect(chipStyle.minHeight).toBe(activeMinimum);
 		expect(chipStyle.fontSize).toBe(typeScale["text-md"]);
 		expect(groupStyle.gap ?? groupStyle.columnGap).toBe(spacing["space-xs"]);
 	});

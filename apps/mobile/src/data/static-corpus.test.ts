@@ -600,17 +600,28 @@ describe("Data-layer static corpus contracts", () => {
 		const schemas = corpus.filter(({ file }) => basename(file) === "schema.ts");
 		assert.equal(schemas.length, 1, "schema.ts absent from the data layer corpus (A2-schema)");
 		assert.ok(schemas[0], "schema element present (count asserted above)");
-		const sites = schemas[0].text.match(/import\s[^;]*from\s+"((?:[^./@]|\.)[^"]*)"/g) ?? [];
+		const externalImports = (source: string) =>
+			(source.match(/import\s[^;]*from\s+"(?!\.)[^"]+"/g) ?? []).map((site) => site.trim());
+		const sites = externalImports(schemas[0].text);
 		const allowed =
 			/^import\s[^;]*from\s+"(?:@forgetfuldrinker\/domain|drizzle-orm(?:\/sqlite-core)?)"$/;
-		const violations = sites.filter(
-			(site) => !allowed.test(site) && !/^import\s[^;]*from\s+"\./.test(site),
+		const violations = sites.filter((site) => !allowed.test(site));
+		assert.ok(
+			sites.some((site) => site.endsWith('from "@forgetfuldrinker/domain"')),
+			"the approved scoped domain public-entry import must be present in the census",
 		);
 		assert.deepEqual(
 			violations,
 			[],
 			"schema.ts stays node-safe composable: external imports limited to pure domain and Drizzle modules; " +
 				`violations: ${violations.join("; ")}`,
+		);
+		const scopedLookalike = externalImports('import { poison } from "@evil/data";');
+		assert.deepEqual(scopedLookalike, ['import { poison } from "@evil/data"']);
+		assert.deepEqual(
+			scopedLookalike.filter((site) => !allowed.test(site)),
+			scopedLookalike,
+			"an unapproved scoped package cannot escape the external-import census",
 		);
 		console.log(`[A2-schema whitelist] import sites scanned: ${sites.length}`);
 	});

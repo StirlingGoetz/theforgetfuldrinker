@@ -61,10 +61,32 @@ export type ChipGroupProps = ChipGroupCommonProps &
 		  }
 	);
 
-const tapTargetMin = Platform.select({
-	ios: platformConstants.tapTarget.minPt,
-	default: platformConstants.tapTarget.minDp,
-});
+export function resolveChipTapTarget(platform: "ios" | "android"): number {
+	return platform === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+}
+
+const tapTargetMin = resolveChipTapTarget(Platform.OS === "ios" ? "ios" : "android");
+
+/**
+ * Deterministic press-phase style seam. RNTL's user-event API exposes a complete press,
+ * but not the transient press-in/press-out phases needed to observe this visual state.
+ */
+export function resolveChipStyle({
+	selected,
+	pressed,
+	disabled,
+}: {
+	selected: boolean;
+	pressed: boolean;
+	disabled: boolean;
+}) {
+	return [
+		styles.chip,
+		selected ? styles.selectedChip : styles.defaultChip,
+		pressed && styles.pressedChip,
+		disabled && styles.disabledChip,
+	];
+}
 
 function nextSelection(
 	mode: ChipGroupSelectionMode,
@@ -184,12 +206,9 @@ export function ChipGroup({
 								nextSelection(interactiveMode as ChipGroupSelectionMode, selectedValues, option.id),
 							)
 						}
-						style={({ pressed }) => [
-							styles.chip,
-							selected ? styles.selectedChip : styles.defaultChip,
-							pressed && styles.pressedChip,
-							groupDisabled && styles.disabledChip,
-						]}
+						style={({ pressed }) =>
+							resolveChipStyle({ selected, pressed, disabled: groupDisabled })
+						}
 					>
 						<Text
 							style={[

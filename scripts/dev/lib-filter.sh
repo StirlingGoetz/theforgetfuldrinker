@@ -29,7 +29,7 @@ kf_passthrough_counters() { # <logfile> — keep run counts vacuity-visible on g
 	      sub(/\r$/, "", line)
 	      key = "__bare__"
 	      payload = line
-	      if (match(line, /^[^[:space:]]+:test:[[:space:]]*/)) {
+	      if (match(line, /^[^[:space:]]+:test(:render)?:[[:space:]]*/)) {
 	        key = substr(line, 1, RLENGTH)
 	        payload = substr(line, RLENGTH + 1)
 	      }
@@ -56,12 +56,48 @@ kf_passthrough_counters() { # <logfile> — keep run counts vacuity-visible on g
 	  grep -aE '(^|: )[[:space:]]*(>>> |Tasks:|Cached:|Time:|(ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo|duration)|[0-9]+ (tests|suites|pass|fail|todo|duration)|Tests:|Test Suites:)' "$1" | _kf_cap 20 || true
 }
 
+kf_validate_positive_execution() { # <logfile> — authoritative runner + Turbo non-vacuity
+	awk '
+		{
+			line = $0
+			sub(/\r$/, "", line)
+			payload = line
+			if (match(line, /^[^[:space:]]+:test(:render)?:[[:space:]]*/)) {
+				payload = substr(line, RLENGTH + 1)
+			}
+			if (line ~ /Tasks:[[:space:]]+[1-9][0-9]* successful,[[:space:]]+[1-9][0-9]* total/) turbo = 1
+			if (payload ~ /^(ℹ|#) tests [1-9][0-9]*$/) nodeTests = 1
+			if (payload ~ /^Tests:.*[1-9][0-9]* total$/) jestTests = 1
+			if (payload ~ /^Test Suites:.*[1-9][0-9]* total$/) jestSuites = 1
+		}
+		END {
+			failed = 0
+			if (!turbo) {
+				print "non-vacuity: missing positive Turbo task totals" > "/dev/stderr"
+				failed = 1
+			}
+			if (!(nodeTests || (jestTests && jestSuites))) {
+				print "non-vacuity: missing positive authoritative child test/suite totals" > "/dev/stderr"
+				failed = 1
+			}
+			exit failed
+		}
+	' "$1"
+}
+
 run_capped() { # <label> -- <cmd...>
   local label="$1"; shift
   [ "${1:-}" = "--" ] && shift
   local log rc
   log="$(mktemp)" || return 98
   if "$@" >"$log" 2>&1; then rc=0; else rc=$?; fi
+  if [ "$rc" -eq 0 ] && [ "${KF_REQUIRE_POSITIVE_EXECUTION:-0}" = "1" ]; then
+	local validation
+	if ! validation="$(kf_validate_positive_execution "$log" 2>&1)"; then
+	  printf '%s\n' "$validation" >>"$log"
+	  rc=97
+	fi
+  fi
   if [ "$rc" -eq 0 ]; then
     if [ "${VERBOSE:-0}" = "1" ]; then cat "$log"; else echo "PASS [$label]"; kf_passthrough_counters "$log"; fi
   else
