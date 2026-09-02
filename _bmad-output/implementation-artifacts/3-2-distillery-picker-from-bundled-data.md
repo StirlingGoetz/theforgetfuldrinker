@@ -4,7 +4,7 @@ baseline_commit: a39514faaf21a1612110866d36709a317323e436
 
 # Story 3.2: Distillery Picker from Bundled Data
 
-Status: review
+Status: done
 
 ## Story
 

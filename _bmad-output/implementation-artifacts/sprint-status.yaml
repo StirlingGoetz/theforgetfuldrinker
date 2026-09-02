@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-02T00:00Z
+# last_updated: 2026-09-02T20:55Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -92,6 +92,20 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # recovery — this pass's own registered live-lane fire at merged tip reproduced the signature:
 # BOTH-CHANNELS-EXHAUSTED ×3 over 361/370/379 s + gh pr create failure).
 
+# GATE NOTE: Story 3.2 (Epic 3) merged to main 2026-09-02 — PR #374 rebase-merge under the
+# release-judge ACCEPT ruling (ruling 1 of 3, EXPLICITLY CONDITIONED; merged main SHA
+# 2461bc010ac37c226afb8678967936fe7372c13f, PR head 3ea7fc2f7b2f76b94472415aa950f53b40244d3f;
+# candidate + merged-main CI Quality/Install/Hygiene/Semgrep success with the Dependencies
+# (pnpm audit) failure EXPLICITLY ATTRIBUTED to the external @xmldom/xmldom advisory
+# GHSA-6gmq-8vp8-gcm6 — founder-owned F-V2 class, not story-introduced; CodeQL + Dependency
+# Review GHAS-gated skipped, Mobile Preview success; review disposition: 2 MEDIUM + blocking
+# LOWs → one consolidated remediation wave (1/10) closed, final revalidation clean,
+# traceability verdict PASS 16/16; E2E n/a — hermetic no-device story, validated in-container;
+# post-merge item-5 receipts on merged main: lint/typecheck/build 19/19, unit 312/312, render
+# 20 suites/142 tests, integration lane red ONLY with the identical xmldom attribution).
+# Named carried advisories: F-H device remainder → story-owned debug-APK a11y pass; F-G cap
+# perceivability hint; xmldom external advisory (founder-owned F-V2 class).
+
 development_status:
   epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
@@ -110,7 +124,7 @@ development_status:
   epic-2-retrospective: done
   epic-3: in-progress
   3-1-log-flow-shell-type-cascade-entries-table: done
-  3-2-distillery-picker-from-bundled-data: review
+  3-2-distillery-picker-from-bundled-data: done
   3-3-expression-capture-with-own-catalog-autocomplete: backlog
   3-4-adaptive-origin-selection: backlog
   3-5-closed-lexicon-flavor-tagging: backlog
