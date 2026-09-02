@@ -2,10 +2,14 @@ import { colors, spacing } from "@forgetfuldrinker/design-tokens";
 import { ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
+import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { getOriginOptionsForType } from "../../src/data/origin-options.ts";
+import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { strings } from "../../src/strings/en.ts";
+import { DistilleryPicker } from "./distillery-picker.tsx";
 
 const PRIMARY_TYPES = [
 	{ id: "scotch", label: strings.logTypeScotch },
@@ -43,6 +47,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
+	// Story 3.2 picker state (supersedes the renderless seam as the picker contract;
+	// the seam is retained unchanged as the Story 3.1 dependency-observer surface).
+	const [ownDistilleries, setOwnDistilleries] = useState<readonly string[]>([]);
+	const [pickerOpen, setPickerOpen] = useState(false);
+	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
+	const [distilleryFilterText, setDistilleryFilterText] = useState("");
+	const [otherActive, setOtherActive] = useState(false);
+	const [otherText, setOtherText] = useState("");
 	const dependencyObserver = useRef(onDependencyStateChange);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
@@ -59,17 +71,58 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		dependencyObserver.current?.({ distilleryFilterKey });
 	}, [distilleryFilterKey]);
 
+	// Story 3.2 own-record pins: ONE read on mount through the narrow seam over the
+	// single long-lived connection (never Drizzle from a screen). A rejected seam
+	// (store not booted — the pre-store render shape) resolves to zero pins, matching
+	// the 2.4 not-found ownership pattern; pinning is additive, never a gate.
+	useEffect(() => {
+		let cancelled = false;
+		void readOwnDistilleryNames(createStoreQuery()).then(
+			(names) => {
+				if (!cancelled) setOwnDistilleries(names);
+			},
+			() => {
+				if (!cancelled) setOwnDistilleries([]);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
+	// selection, Other text/path, narrowing text, and the open sheet all clear in the
+	// same transition as Origin, keying off the SAME type state so no stale corpus,
+	// filter, or selection can survive a re-key (F-7-5/F-7-9 contract retained).
+	const resetDistilleryPicker = () => {
+		setPickerOpen(false);
+		setSelectedDistillery(null);
+		setDistilleryFilterText("");
+		setOtherActive(false);
+		setOtherText("");
+	};
+
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
 		const resetDependencies = selectedType !== null && selectedType !== nextType;
 		setSelectedType(nextType);
 		setSelectedOrigin([]);
 		setDistilleryFilterKey(nextType);
+		if (selectedType !== nextType) resetDistilleryPicker();
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
 		if (resetDependencies) {
 			AccessibilityInfo.announceForAccessibility(strings.logTypeDependentResetAnnouncement);
 		}
+	};
+
+	const distilleryFieldText = otherActive ? otherText : (selectedDistillery ?? "");
+	const handleDistillerySelect = (name: string) => {
+		setSelectedDistillery(name);
+		setOtherActive(false);
+		setOtherText("");
+		setPickerOpen(false);
+		setDistilleryFilterText("");
 	};
 
 	return (
@@ -101,6 +154,22 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					/>
 				</View>
 
+				<View testID="log-flow-distillery-section" style={styles.section}>
+					<SectionLabel label={strings.logDistilleryLabel} testID="log-flow-distillery-label" />
+					<Pressable
+						testID="log-flow-distillery-field"
+						accessibilityRole="button"
+						accessible
+						accessibilityLabel={strings.logDistilleryLabel}
+						style={styles.field}
+						onPress={() => setPickerOpen((open) => !open)}
+					>
+						<Text style={distilleryFieldText === "" ? styles.fieldPlaceholder : styles.fieldValue}>
+							{distilleryFieldText === "" ? strings.logDistilleryPlaceholder : distilleryFieldText}
+						</Text>
+					</Pressable>
+				</View>
+
 				<View
 					testID="log-flow-origin-section"
 					style={[styles.section, selectedType === null && styles.disabledSection]}
@@ -117,6 +186,20 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					/>
 				</View>
 			</ScrollView>
+
+			{pickerOpen ? (
+				<DistilleryPicker
+					bundledNames={selectedType ? getDistilleriesForType(selectedType) : []}
+					ownNames={ownDistilleries}
+					filterText={distilleryFilterText}
+					onFilterChange={setDistilleryFilterText}
+					onSelect={handleDistillerySelect}
+					otherActive={otherActive}
+					otherText={otherText}
+					onOtherActivate={() => setOtherActive(true)}
+					onOtherChange={setOtherText}
+				/>
+			) : null}
 		</View>
 	);
 }
@@ -134,6 +217,21 @@ const styles = StyleSheet.create({
 	},
 	section: {
 		gap: spacing["space-sm"],
+	},
+	field: {
+		minHeight: 44, // 44pt/48dp platform tap-target floor
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-sm"],
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: 1,
+		borderRadius: spacing["space-xs"],
+	},
+	fieldValue: {
+		color: colors.textPrimary,
+	},
+	fieldPlaceholder: {
+		color: colors.textMuted,
 	},
 	disabledSection: {
 		opacity: 0.5,

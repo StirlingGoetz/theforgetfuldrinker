@@ -59,19 +59,22 @@ describe("Story 3.2 own-record distillery pinning seam", () => {
 		assert.equal(calls.length, 1, "one read issues exactly one statement");
 		const statement = calls[0]?.sql ?? "";
 		assert.ok(/SELECT/i.test(statement), `the seam issues a SELECT (got: ${statement})`);
-		assert.ok(/"entries"/.test(statement), `the SELECT targets the entries table (got: ${statement})`);
-		assert.ok(/"distillery"/i.test(statement), `the SELECT projects the distillery column`);
-		assert.doesNotMatch(
-			statement,
-			/INSERT|UPDATE|DELETE|DROP|CREATE/i,
-			"a READ seam never writes",
+		assert.ok(
+			/"entries"/.test(statement),
+			`the SELECT targets the entries table (got: ${statement})`,
 		);
+		assert.ok(/"distillery"/i.test(statement), `the SELECT projects the distillery column`);
+		assert.doesNotMatch(statement, /INSERT|UPDATE|DELETE|DROP|CREATE/i, "a READ seam never writes");
 	});
 
 	test("3.2-UNIT-003 [P1] an empty entries table resolves to an empty pin set, not an error", async () => {
 		const seam = await importSeam();
 		const read = seam.readOwnDistilleryNames as (q: RowQuery) => Promise<readonly string[]>;
-		assert.equal(typeof read, "function", "entry-distillery-read.ts exports readOwnDistilleryNames");
+		assert.equal(
+			typeof read,
+			"function",
+			"entry-distillery-read.ts exports readOwnDistilleryNames",
+		);
 		const { query } = recordingQuery([]);
 		assert.deepEqual(await read(query), [], "no entries means no pins, never a failure");
 	});

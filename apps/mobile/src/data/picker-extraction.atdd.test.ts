@@ -76,7 +76,9 @@ describe("Story 3.2 page-local extraction and static bans", () => {
 			try {
 				source = read(path);
 			} catch {
-				assert.fail(`Story 3.2 RED: ${path} is missing — the Story 3.2 production module is absent`);
+				assert.fail(
+					`Story 3.2 RED: ${path} is missing — the Story 3.2 production module is absent`,
+				);
 			}
 			for (const { pattern, label } of BANNED_PATTERNS) {
 				assert.doesNotMatch(source, pattern, `${path} must not contain ${label}`);

@@ -59,6 +59,12 @@ export const strings = {
 	logTypeDependentResetAnnouncement:
 		"Spirit Type changed. Origin and distillery choices were reset.",
 
+	// Story 3.2 distillery picker (page-local field label, empty-state placeholder,
+	// and the inline free-text "Other" affordance — UX-DR9; never promoted).
+	logDistilleryLabel: "Distillery or brand",
+	logDistilleryPlaceholder: "Tap to choose — or skip",
+	logDistilleryOtherOption: "Other",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

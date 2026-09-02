@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import {
-	fireEvent,
-	render,
-	screen,
-	userEvent,
-	within,
-} from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -37,7 +31,7 @@ const SCOTCH_DISTILLERIES = corpusFor("scotch");
 const OWN_PINS = ["Glenfiddich", "FIXT Own Croft Distillery"] as const;
 const EXPECTED_SCOTCH_ROWS = [
 	...OWN_PINS,
-	...SCOTCH_DISTILLERIES.filter((name) => !OWN_PINS.includes(name)),
+	...SCOTCH_DISTILLERIES.filter((name) => !(OWN_PINS as readonly string[]).includes(name)),
 ];
 const INTERNAL_TYPE_KEYS = [
 	"scotch",
@@ -72,7 +66,7 @@ function pickerRowLabels(): string[] {
 			(label): label is string =>
 				typeof label === "string" &&
 				label !== copy.logDistilleryOtherOption &&
-				(SCOTCH_DISTILLERIES.includes(label) || OWN_PINS.includes(label as string)),
+				(SCOTCH_DISTILLERIES.includes(label) || (OWN_PINS as readonly string[]).includes(label)),
 		);
 }
 
@@ -98,10 +92,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		await user.press(field);
 		expect(await screen.findByTestId("log-flow-distillery-picker")).toBeTruthy();
 		expect(pickerRowLabels()).toEqual(EXPECTED_SCOTCH_ROWS);
-		expect(
-			pickerRowLabels().filter((label) => label === "Glenfiddich"),
-			"a name in both seams appears exactly once, pin first",
-		).toHaveLength(1);
+		// a name in both seams appears exactly once, pin first
+		expect(pickerRowLabels().filter((label) => label === "Glenfiddich")).toHaveLength(1);
 	});
 
 	test("3.2-COMP-002 [P0] type-to-filter narrows live per keystroke and clearing restores the pinned list", async () => {
