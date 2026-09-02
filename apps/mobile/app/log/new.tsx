@@ -8,8 +8,8 @@ import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { getOriginOptionsForType } from "../../src/data/origin-options.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import { strings } from "../../src/strings/en.ts";
-import { DistilleryPicker } from "./distillery-picker.tsx";
 
 const PRIMARY_TYPES = [
 	{ id: "scotch", label: strings.logTypeScotch },
@@ -117,6 +117,23 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	};
 
 	const distilleryFieldText = otherActive ? otherText : (selectedDistillery ?? "");
+	// Remediation wave 1 (A11Y-3.2-01/CR-3.2-03): the field's SR label conveys the
+	// CURRENT selection through the 3.1 chip-group read-mode <base>: <value> concat
+	// convention — never hidden behind an unchanging label.
+	const distilleryFieldLabel = strings.logDistilleryFieldLabel.concat(
+		distilleryFieldText === "" ? "" : `: ${distilleryFieldText}`,
+	);
+	// Remediation wave 1 (A11Y-3.2-04 static arm): opening the sheet announces its
+	// presence through the house announcement channel (same pattern as the 3.1
+	// type-dependent reset); the re-rendered field stays the focus-return target
+	// after one-tap dismiss (physical assistive-tech focus retention is the
+	// device-verified remainder of the Story-owned debug-APK a11y pass).
+	const toggleDistilleryPicker = () => {
+		if (!pickerOpen) {
+			AccessibilityInfo.announceForAccessibility(strings.logDistillerySheetOpenedAnnouncement);
+		}
+		setPickerOpen((open) => !open);
+	};
 	const handleDistillerySelect = (name: string) => {
 		setSelectedDistillery(name);
 		setOtherActive(false);
@@ -160,9 +177,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						testID="log-flow-distillery-field"
 						accessibilityRole="button"
 						accessible
-						accessibilityLabel={strings.logDistilleryLabel}
+						accessibilityLabel={distilleryFieldLabel}
+						accessibilityState={{ expanded: pickerOpen }}
 						style={styles.field}
-						onPress={() => setPickerOpen((open) => !open)}
+						onPress={toggleDistilleryPicker}
 					>
 						<Text style={distilleryFieldText === "" ? styles.fieldPlaceholder : styles.fieldValue}>
 							{distilleryFieldText === "" ? strings.logDistilleryPlaceholder : distilleryFieldText}
@@ -194,6 +212,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					filterText={distilleryFilterText}
 					onFilterChange={setDistilleryFilterText}
 					onSelect={handleDistillerySelect}
+					selectedName={otherActive ? null : selectedDistillery}
 					otherActive={otherActive}
 					otherText={otherText}
 					onOtherActivate={() => setOtherActive(true)}

@@ -65,6 +65,17 @@ export const strings = {
 	logDistilleryPlaceholder: "Tap to choose — or skip",
 	logDistilleryOtherOption: "Other",
 
+	// Story 3.2 remediation wave 1 (A11Y-3.2-01/02, CR-3.2-03): four DISTINCT SR
+	// labels for the section label, field, filter input, and Other input — the
+	// field carries the chosen value via the 3.1 read-mode <label>: <value> concat
+	// in the screen, so one shared key across controls must never return. The
+	// sheet-open announcement (A11Y-3.2-04 static arm) flows through the house
+	// announceForAccessibility channel like the 3.1 reset announcement.
+	logDistilleryFieldLabel: "Choose distillery or brand",
+	logDistilleryFilterLabel: "Filter distilleries",
+	logDistilleryOtherInputLabel: "Other distillery or brand",
+	logDistillerySheetOpenedAnnouncement: "Distillery choices shown. Type to filter.",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

@@ -67,7 +67,7 @@ describe("Story 3.2 own-record distillery pinning seam", () => {
 		assert.doesNotMatch(statement, /INSERT|UPDATE|DELETE|DROP|CREATE/i, "a READ seam never writes");
 	});
 
-	test("3.2-UNIT-003 [P1] an empty entries table resolves to an empty pin set, not an error", async () => {
+	test("3.2-UNIT-003b [P1] an empty entries table resolves to an empty pin set, not an error", async () => {
 		const seam = await importSeam();
 		const read = seam.readOwnDistilleryNames as (q: RowQuery) => Promise<readonly string[]>;
 		assert.equal(
