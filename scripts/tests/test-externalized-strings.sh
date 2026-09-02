@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# ATDD — Story 2.2 AC3: externalized strings. Every user-facing string in app code
-# is referenced by key from the single strings module (apps/mobile/src/strings/);
+# ATDD — Story 2.2→3.1: externalized strings. Every user-facing string in app and
+# shared-UI production code is caller/key supplied from the app strings boundary;
 # the gate fails on planted hardcoded user-facing strings (JSX text nodes and the
 # maintained user-facing prop list), stays green on keyed references, non-user-facing
 # channels (className/testID/route paths/import specifiers), comment-quoted prose,
@@ -24,7 +24,7 @@ FIX="$REPO_ROOT/scripts/tests/fixtures"
 gate_exists "$GATE"
 
 # --- P0: real repo tree is green (post-migration final state) -------------------
-expect_pass "$GATE" "$REPO_ROOT" "repo: apps/mobile user-facing strings externalized (placeholder title migrated to the strings module)"
+expect_pass "$GATE" "$REPO_ROOT" "repo: app and shared-UI user-facing strings externalized"
 
 # --- P0: clean fixture — every legal form green ---------------------------------
 expect_pass "$GATE" "$FIX/strings-clean" "fixture strings-clean: keyed refs + className/testID/href/import channels + comment prose + sanctuary + exclusions"
@@ -69,6 +69,7 @@ for SPEC in \
 	"strings-bad-a11y-hint|maintained prop accessibilityHint direct literal" \
 	"strings-bad-placeholder|maintained prop placeholder direct literal" \
 	"strings-bad-brace-form|attr={...} brace form of accessibilityLabel is still a direct literal" \
+	"strings-bad-shared-ui-a11y|shared UI accessibilityLabel direct literal" \
 	"strings-bad-multiline-jsx|multi-line JSX text child cannot hide behind a line wrap"
 do
 	FX="${SPEC%%|*}"; FX_LABEL="${SPEC#*|}"

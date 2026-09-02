@@ -43,6 +43,22 @@ export const strings = {
 	entryDetailPlaceholderBody: "This entry can't be found right now.",
 	settingsPlaceholderBody: "Your settings live here.",
 
+	// Story 3.1 capture scaffold and Type-dependent reset announcement.
+	logTypeLabel: "What kind of spirit?",
+	logOriginLabel: "Where's it from?",
+	logTypeScotch: "Scotch",
+	logTypeBourbon: "Bourbon",
+	logTypeRye: "Rye",
+	logTypeRum: "Rum",
+	logTypeIrish: "Irish",
+	logTypeOtherExpanded: "Other (+)",
+	logTypeAmericanSingleMalt: "American Single Malt",
+	logTypeJapanese: "Japanese",
+	logTypeCanadian: "Canadian",
+	logTypeWorldWhisky: "World Whisky",
+	logTypeDependentResetAnnouncement:
+		"Spirit Type changed. Origin and distillery choices were reset.",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

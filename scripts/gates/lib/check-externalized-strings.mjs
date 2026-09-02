@@ -2,10 +2,10 @@
 // referenced BY KEY from the single strings module (apps/mobile/src/strings/);
 // hardcoded user-facing copy in app code is a violation (NFR-6).
 //
-// Scanned corpus (design §B): apps/mobile/app/** + apps/mobile/src/** non-test
-// TS/TSX — excluding *.test.*, *.render.test.*, *.d.ts, and the strings module
-// directory itself (its values are the source-of-truth copies — sanitation, not
-// loophole).
+// Scanned corpus (design §B): apps/mobile/app/** + apps/mobile/src/** and
+// packages/ui-native/src/** non-test TS/TSX — excluding *.test.*,
+// *.render.test.*, *.d.ts, and the strings module directory itself (its values
+// are the source-of-truth copies — sanitation, not loophole).
 //
 // Violation channels (user-facing surfaces only — channel discipline per R-001,
 // never content guessing). Each VIOLATION names file + value.
@@ -109,10 +109,11 @@ const NAMED_PROP_RE = new RegExp(
 
 const appDir = path.join(root, "apps", "mobile", "app");
 const srcDir = path.join(root, "apps", "mobile", "src");
+const sharedUiDir = path.join(root, "packages", "ui-native", "src");
 const stringsModuleDir = path.join(root, "apps", "mobile", "src", "strings");
 
 function* corpusFiles() {
-	for (const dir of [appDir, srcDir]) {
+	for (const dir of [appDir, srcDir, sharedUiDir]) {
 		if (!fs.existsSync(dir)) continue;
 		for (const file of walkSources(dir)) {
 			if (file.startsWith(stringsModuleDir + path.sep)) continue; // sanctuary
@@ -150,6 +151,7 @@ for (const file of corpusFiles()) {
 			.replace(/\s+/g, " ")
 			.trim();
 		if (value.length === 0) continue; // whitespace between tags is not copy
+		if (file.startsWith(sharedUiDir + path.sep) && !/[A-Za-z0-9]/.test(value)) continue;
 		r.add(
 			rel,
 			`hardcoded user-facing JSX text outside the strings module: ${JSON.stringify(value)} — reference copy by key from apps/mobile/src/strings/`,
@@ -192,10 +194,13 @@ for (const file of corpusFiles()) {
 }
 
 if (filesScanned === 0) {
-	r.add("apps/mobile/{app,src}", "no scannable source files (gate would pass vacuously)");
+	r.add(
+		"apps/mobile/{app,src} + packages/ui-native/src",
+		"no scannable source files (gate would pass vacuously)",
+	);
 }
 
 console.log(
 	`scanned ${filesScanned} source files, ${namedPropChecks} named user-facing prop literals checked, ${keyedRefs} keyed references seen`,
 );
-r.finish("apps/mobile user-facing strings externalized");
+r.finish("app and shared UI user-facing strings externalized");

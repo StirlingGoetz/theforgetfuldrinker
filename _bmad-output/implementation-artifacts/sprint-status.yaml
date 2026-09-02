@@ -108,8 +108,8 @@ development_status:
   2-5-bundled-data-artifacts: done
   2-6-performance-budgets-e2e-harness: done
   epic-2-retrospective: done
-  epic-3: backlog
-  3-1-log-flow-shell-type-cascade-entries-table: backlog
+  epic-3: in-progress
+  3-1-log-flow-shell-type-cascade-entries-table: review
   3-2-distillery-picker-from-bundled-data: backlog
   3-3-expression-capture-with-own-catalog-autocomplete: backlog
   3-4-adaptive-origin-selection: backlog

@@ -20,3 +20,5 @@ export {
 	ERR_STORE_READ_FAILED,
 	ERR_TAXONOMY_LOAD_FAILED,
 } from "./errors.ts";
+export type { Verdict } from "./verdict.ts";
+export { VERDICTS } from "./verdict.ts";
