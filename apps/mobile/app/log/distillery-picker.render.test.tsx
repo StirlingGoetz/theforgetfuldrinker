@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
@@ -14,10 +14,14 @@ import LogNew from "./new.tsx";
 // The own-record read seam is supplied virtually: pinning fixtures never touch a store (3.9
 // owns writes); the seam module itself is proven in entry-distillery-read.atdd.test.ts.
 
+// Mutable per-arm pin fixture (remediation wave 1, CR-3.2-04 arm needs a
+// case-colliding pin); jest.mock factories may only close over mock-prefixed
+// bindings.
+let mockPinnedNames: readonly string[] = ["Glenfiddich", "FIXT Own Croft Distillery"];
 jest.mock(
 	"../../src/data/entry-distillery-read.ts",
 	() => ({
-		readOwnDistilleryNames: async () => ["Glenfiddich", "FIXT Own Croft Distillery"],
+		readOwnDistilleryNames: async () => [...mockPinnedNames],
 	}),
 	{ virtual: true },
 );
@@ -45,6 +49,15 @@ const INTERNAL_TYPE_KEYS = [
 	"canadian",
 	"world_whisky",
 ];
+// Cross-type probe corpus (TR-3.2-01): every bundled name NOT typed "scotch" —
+// pre-type, none of these may leak into the picker regardless of type filter.
+const NON_SCOTCH_BUNDLED = [
+	...new Set(
+		distilleriesArtifact.distilleries
+			.filter((record) => !record.types.includes("scotch"))
+			.map(({ name }) => name),
+	),
+];
 const NETWORK_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
 
 function restoreGlobals(
@@ -57,6 +70,13 @@ function restoreGlobals(
 	}
 }
 
+/**
+ * FULL, unfiltered census of pickable row labels (pins + corpus rows; the Other
+ * affordance row excluded). Remediation wave 1 (TR-3.2-01): the previous
+ * whitelist filter against scotch+pins masked any cross-type leak — a projection
+ * pass, not a census. This helper never filters against expectations, so any
+ * leaked row fails the equality below by NAME.
+ */
 function pickerRowLabels(): string[] {
 	const picker = screen.getByTestId("log-flow-distillery-picker");
 	return within(picker)
@@ -64,13 +84,12 @@ function pickerRowLabels(): string[] {
 		.map(({ props }) => props.accessibilityLabel as string | undefined)
 		.filter(
 			(label): label is string =>
-				typeof label === "string" &&
-				label !== copy.logDistilleryOtherOption &&
-				(SCOTCH_DISTILLERIES.includes(label) || (OWN_PINS as readonly string[]).includes(label)),
+				typeof label === "string" && label !== copy.logDistilleryOtherOption,
 		);
 }
 
 afterEach(() => {
+	mockPinnedNames = [...OWN_PINS];
 	jest.restoreAllMocks();
 });
 
@@ -96,13 +115,23 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(pickerRowLabels().filter((label) => label === "Glenfiddich")).toHaveLength(1);
 	});
 
-	test("3.2-COMP-002 [P0] type-to-filter narrows live per keystroke and clearing restores the pinned list", async () => {
+	test("3.2-COMP-002 [P0] type-to-filter narrows live PER KEYSTROKE and clearing restores the pinned list", async () => {
+		const narrow = (needle: string) =>
+			EXPECTED_SCOTCH_ROWS.filter((name) => name.toLowerCase().includes(needle.toLowerCase()));
+		expect(SCOTCH_DISTILLERIES).toContain("Ardbeg");
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
 		await user.press(screen.getByTestId("log-flow-distillery-field"));
 		const filter = await screen.findByTestId("log-flow-distillery-filter");
-		await user.type(filter, "Glen");
+		// TR-3.2-02: progressive per-keystroke assertions (never one batched end
+		// state) — a deferred/microtask narrowing would leave a stale intermediate
+		// census and fail the step it missed BY NAME.
+		for (const prefix of ["G", "Gl", "Gle"]) {
+			fireEvent.changeText(filter, prefix);
+			expect(pickerRowLabels()).toEqual(narrow(prefix));
+		}
+		fireEvent.changeText(filter, "Glen");
 		expect(pickerRowLabels()).toEqual(["Glenfiddich", "Glenmorangie"]);
 		fireEvent.changeText(filter, "");
 		expect(pickerRowLabels()).toEqual(EXPECTED_SCOTCH_ROWS);
@@ -173,7 +202,9 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		const field = screen.getByTestId("log-flow-distillery-field");
 		expect(field.props.accessible).toBe(true);
 		expect(field.props.accessibilityRole).toBe("button");
-		expect(field.props.accessibilityLabel).toBe(copy.logDistilleryLabel);
+		// Remediation wave 1 (A11Y-3.2-02): section/field/filter/Other-input labels
+		// are DISTINCT (the value re-pins below); the bare field carries its own key.
+		expect(field.props.accessibilityLabel).toBe(copy.logDistilleryFieldLabel);
 		const fieldStyle = StyleSheet.flatten(field.props.style);
 		expect(Math.max(fieldStyle?.minHeight ?? 0, fieldStyle?.height ?? 0)).toBeGreaterThanOrEqual(
 			44,
@@ -192,9 +223,15 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		render(<LogNew />);
 		await user.press(screen.getByTestId("log-flow-distillery-field"));
 		expect(await screen.findByTestId("log-flow-distillery-picker")).toBeTruthy();
+		// TR-3.2-01: FULL unfiltered row census (any stray row fails by name) —
+		// plus a cross-type probe over every non-scotch bundled name below.
 		expect(pickerRowLabels()).toEqual([...OWN_PINS]);
 		// a bundled-only Scotch row must not leak in before a type is chosen (B.2 boundary)
 		expect(screen.queryByLabelText("Glenmorangie")).toBeNull();
+		expect(NON_SCOTCH_BUNDLED.length).toBeGreaterThan(0);
+		for (const name of NON_SCOTCH_BUNDLED) {
+			expect(screen.queryByLabelText(name)).toBeNull();
+		}
 		expect(screen.getByLabelText(copy.logDistilleryOtherOption)).toBeTruthy();
 	});
 
@@ -220,8 +257,11 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			"Tap to choose — or skip",
 		);
 		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
-		expect(announce).toHaveBeenCalledTimes(1);
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+		// wave 1 (A11Y-3.2-04): opening the sheet announces once, then the deselect
+		// reset announces once — both through the same house channel, in order.
+		expect(announce).toHaveBeenCalledTimes(2);
+		expect(announce).toHaveBeenNthCalledWith(1, copy.logDistillerySheetOpenedAnnouncement);
+		expect(announce).toHaveBeenNthCalledWith(2, copy.logTypeDependentResetAnnouncement);
 	});
 
 	test("3.2-COMP-007b [P1] the Other row exposes a non-color selected state and every row honors the 44pt floor", async () => {
@@ -290,12 +330,123 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
 			const input = await screen.findByTestId("log-flow-distillery-other-input");
 			fireEvent.changeText(input, "FIXT Other Name");
-			await user.press(screen.getByTestId("drill-in-header-exit"));
+			// The open modal sheet traps SR focus (its accessibilityViewIsModal hides
+			// the backdrop — the correct F-H semantics); the drill-in header exit
+			// remains a sighted-tap target above the bottom-anchored sheet, so the
+			// composed journey exercises that tap without SR-visibility filtering.
+			fireEvent.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
 			expect(__control.calls).toContainEqual({ method: "back", args: [] });
 			expect(screen.queryByTestId("loading-spinner")).toBeNull();
 			expect(calls).toEqual([]);
 		} finally {
 			restoreGlobals(descriptors);
 		}
+	});
+
+	test("3.2-COMP-001c [P1] the own-vs-bundled dedupe is case/trim-symmetric — 'ardbeg' pin absorbs bundled 'Ardbeg' (CR-3.2-04)", async () => {
+		expect(SCOTCH_DISTILLERIES).toContain("Ardbeg");
+		mockPinnedNames = ["ardbeg"];
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(await screen.findByTestId("log-flow-distillery-picker")).toBeTruthy();
+		const rows = pickerRowLabels();
+		// exactly ONE row, pin wins, pin casing preserved; the bundled double is absorbed
+		expect(rows.filter((label) => label.trim().toLowerCase() === "ardbeg")).toEqual(["ardbeg"]);
+		expect(rows).not.toContain("Ardbeg");
+		expect(rows[0]).toBe("ardbeg");
+	});
+
+	test("3.2-COMP-003b [P0] the field conveys the chosen value via the 3.1 read-mode label concat and exposes expanded state; opening announces (A11Y-3.2-01/04)", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		const user = userEvent.setup();
+		render(<LogNew />);
+		expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityState).toEqual({
+			expanded: false,
+		});
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await screen.findByTestId("log-flow-distillery-picker");
+		// announce-on-open through the house channel (statically provable F-H arm)
+		expect(announce).toHaveBeenCalledWith(copy.logDistillerySheetOpenedAnnouncement);
+		// While the modal sheet is open its `accessibilityViewIsModal` hides the
+		// backdrop from the SR tree (correct modal semantics — F-H); the view-model
+		// expanded flip is still pinned beneath via the explicit hidden opt-in.
+		expect(
+			screen.getByTestId("log-flow-distillery-field", { includeHiddenElements: true }).props
+				.accessibilityState,
+		).toEqual({
+			expanded: true,
+		});
+		await user.press(screen.getByLabelText("Ardbeg"));
+		const field = screen.getByTestId("log-flow-distillery-field");
+		// value conveyed IN the label (never hidden behind an unchanging one)
+		expect(field.props.accessibilityLabel).toBe(`${copy.logDistilleryFieldLabel}: Ardbeg`);
+		expect(field.props.accessibilityState).toEqual({ expanded: false });
+		// focus-return target stays a stable, identified accessible field after dismiss
+		expect(field.props.accessibilityRole).toBe("button");
+		expect(field).toHaveTextContent("Ardbeg");
+	});
+
+	test("3.2-COMP-004b [P1] the sheet is modal, scroll-bounded, and keyboard-avoiding (CR-3.2-02 / A11Y-3.2-04 static arms)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		const picker = await screen.findByTestId("log-flow-distillery-picker");
+		// A11Y-3.2-04 static: the sheet container carries modal semantics
+		expect(picker.props.accessibilityViewIsModal).toBe(true);
+		// CR-3.2-02: the sheet renders inside KeyboardAvoidingView (iOS padding)…
+		const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView);
+		expect(avoiding.props.behavior).toBe(Platform.OS === "ios" ? "padding" : undefined);
+		// …and the row territory is a bounded ScrollView (row overflow scrolls)
+		const rowsList = screen.getByTestId("log-flow-distillery-rows");
+		const rowsStyle = StyleSheet.flatten(rowsList.props.style);
+		expect(typeof rowsStyle?.maxHeight).toBe("number");
+		expect(rowsStyle?.maxHeight).toBeGreaterThan(0);
+	});
+
+	test("3.2-COMP-007c [P1] section/field/filter/Other-input labels are four DISTINCT keys and corpus rows expose a non-color selected state (A11Y-3.2-01/02, CR-3.2-03)", async () => {
+		// copy-level distinction first (never one shared key across controls)
+		expect(
+			new Set([
+				copy.logDistilleryLabel,
+				copy.logDistilleryFieldLabel,
+				copy.logDistilleryFilterLabel,
+				copy.logDistilleryOtherInputLabel,
+			]).size,
+		).toBe(4);
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await screen.findByTestId("log-flow-distillery-picker");
+		// rendered control labels pin the four distinct keys
+		expect(screen.getByTestId("log-flow-distillery-filter").props.accessibilityLabel).toBe(
+			copy.logDistilleryFilterLabel,
+		);
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(screen.getByTestId("log-flow-distillery-other-input").props.accessibilityLabel).toBe(
+			copy.logDistilleryOtherInputLabel,
+		);
+		// field label is the bare field key while the Other path owns the value…
+		// (the open modal sheet SR-covers the backdrop — F-H correct — so the
+		// beneath-the-modal label pin takes the explicit hidden opt-in)
+		expect(
+			screen.getByTestId("log-flow-distillery-field", { includeHiddenElements: true }).props
+				.accessibilityLabel,
+		).toBe(copy.logDistilleryFieldLabel);
+		// …and a corpus-row selection owns the value + row selected state on reopen
+		await user.press(screen.getByLabelText("Ardbeg"));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(screen.getByLabelText("Ardbeg").props.accessibilityState).toEqual({ selected: true });
+		expect(screen.getByLabelText("Glenmorangie").props.accessibilityState).toEqual({
+			selected: false,
+		});
+		expect(screen.getByLabelText(copy.logDistilleryOtherOption).props.accessibilityState).toEqual({
+			selected: false,
+		});
 	});
 });

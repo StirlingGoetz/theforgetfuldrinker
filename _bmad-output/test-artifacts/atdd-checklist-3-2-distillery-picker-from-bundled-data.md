@@ -73,3 +73,10 @@ Red→green→refactor: run each scaffold before its production task, confirm th
 - A first Node-lane run caught a scaffolding slip (repo-root resolution off by one level in `picker-extraction.atdd.test.ts`, surfacing as `ENOENT` instead of a named missing-module red); corrected and re-verified — reds must name the missing contract, never a harness error.
 - Static registry re-checked: zero skip/focus/optional-green markers in the four scaffolds.
 - DOX closeout: no AGENTS.md contract changed (no new wrapper, lane, or durable workflow); docs left unchanged intentionally.
+
+## Remediation Wave 1 Update (2026-09-02)
+
+- Scenario-ID mapping (TR-3.2-03 — duplicate IDs renamed to unique b-suffix arms; original IDs preserved in this table's history): `3.2-UNIT-003` (empty-entries arm) → `3.2-UNIT-003b` in `entry-distillery-read.atdd.test.ts`; `3.2-INT-002` (ui-native negative pin) → `3.2-INT-002b` in `picker-extraction.atdd.test.ts`. The remaining single-arm tests keep their base IDs (`3.2-INT-002` page-local module existence, `3.2-UNIT-003` distinct/dedupe arm).
+- Placement re-pin (CR-3.2-01): the page-local picker module's sanctioned home is `apps/mobile/src/log/` (outside the expo-router-scanned `app/` surface); `3.2-INT-002` existence check and `3.2-INT-004` static bans now scan `src/log/`, plus a negative arm proving no picker-shaped production file remains under `app/log/`. `3.2-INT-004` additionally bans scheduling primitives (`setTimeout`/`setInterval`/`queueMicrotask`/`requestAnimationFrame`) as the static arm of TR-3.2-02.
+- New proving arms in `distillery-picker.render.test.tsx`: `3.2-COMP-001c` (case/trim-symmetric dedupe), `3.2-COMP-003b` (read-mode value-in-label + expanded state + announce-on-open), `3.2-COMP-004b` (modal semantics + bounded ScrollView + KeyboardAvoidingView), `3.2-COMP-007c` (four distinct labels + corpus-row selected state); `3.2-COMP-002` hardened to per-keystroke assertions; pre-type exclusivity hardened to a full unfiltered census plus a cross-type probe.
+- Post-wave validation (uncached): node lane 245/245 green; render lane 20 suites / 142 tests green; `check-externalized-strings.sh` PASS.

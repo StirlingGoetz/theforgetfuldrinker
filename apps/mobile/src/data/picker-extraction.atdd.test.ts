@@ -8,10 +8,17 @@ import { describe, test } from "node:test";
 // the log flow; nothing is promoted to packages/ui-native until a second use exists. RED at the
 // Story 3.2 baseline: the page-local picker module and the two data seams below are absent —
 // every red names the missing Story 3.2 module, never a weakened negative-assertion pin.
+// Remediation wave 1 re-pin (CR-3.2-01): the picker module lives under
+// `apps/mobile/src/log/` — OUTSIDE the expo-router-scanned `app/` surface. The
+// installed expo-router 57.0.12 registers every nested production file under
+// `app/` as a route and rejects nested `+`-prefixed names outright, so a
+// route-excluded placement inside `app/` does not exist; `src/log/` is the
+// sanctioned page-local home (UX-DR9 preserved: feature-owned, never ui-native).
 
 const REPO = join(import.meta.dirname, "../../../..");
 const read = (path: string): string => readFileSync(join(REPO, path), "utf8");
-const LOG_DIR = "apps/mobile/app/log";
+const LOG_FEATURE_DIR = "apps/mobile/src/log";
+const APP_LOG_DIR = "apps/mobile/app/log";
 const UI_NATIVE_SRC = "packages/ui-native/src";
 const DATA_SEAMS = [
 	"apps/mobile/src/data/distillery-options.ts",
@@ -24,10 +31,17 @@ const BANNED_PATTERNS = [
 	{ pattern: /drizzle-orm/, label: "direct Drizzle access" },
 	{ pattern: /node:fs|from\s+"fs"/, label: "runtime file I/O" },
 	{ pattern: /ActivityIndicator|loading-spinner/, label: "spinner primitives" },
+	// Remediation wave 1 (TR-3.2-02 static arm): narrowing is synchronous by
+	// contract — no deferral primitive may smuggle it beyond the per-keystroke
+	// render assertions.
+	{ pattern: /\bsetTimeout\s*\(/, label: "setTimeout scheduling" },
+	{ pattern: /\bsetInterval\s*\(/, label: "setInterval scheduling" },
+	{ pattern: /\bqueueMicrotask\s*\(/, label: "microtask scheduling" },
+	{ pattern: /\brequestAnimationFrame\s*\(/, label: "frame scheduling" },
 ] as const;
 
 function pickerModules(): string[] {
-	return readdirSync(join(REPO, LOG_DIR), { withFileTypes: true })
+	return readdirSync(join(REPO, LOG_FEATURE_DIR), { withFileTypes: true })
 		.filter(
 			(entry) =>
 				entry.isFile() &&
@@ -35,11 +49,11 @@ function pickerModules(): string[] {
 				!/\.test\./.test(entry.name) &&
 				!entry.name.endsWith("new.tsx"),
 		)
-		.map((entry) => join(LOG_DIR, entry.name));
+		.map((entry) => join(LOG_FEATURE_DIR, entry.name));
 }
 
 describe("Story 3.2 page-local extraction and static bans", () => {
-	test("3.2-INT-002 [P1] nothing distillery- or picker-shaped is exported from packages/ui-native", () => {
+	test("3.2-INT-002b [P1] nothing distillery- or picker-shaped is exported from packages/ui-native", () => {
 		const index = read(join(UI_NATIVE_SRC, "index.ts"));
 		assert.doesNotMatch(
 			index,
@@ -54,11 +68,25 @@ describe("Story 3.2 page-local extraction and static bans", () => {
 		);
 	});
 
-	test("3.2-INT-002 [P0] the picker module exists page-local under apps/mobile/app/log/", () => {
+	test("3.2-INT-002 [P0] the picker module exists page-local under apps/mobile/src/log/ (outside the scanned app/ route surface)", () => {
 		const modules = pickerModules();
 		assert.ok(
 			modules.length > 0,
-			"Story 3.2 RED: page-local distillery picker module is absent under apps/mobile/app/log/ (UX-DR9: page-local, never packages/ui-native)",
+			"Story 3.2 RED: page-local distillery picker module is absent under apps/mobile/src/log/ (UX-DR9: page-local, never packages/ui-native)",
+		);
+		// CR-3.2-01 negative arm: NO picker-shaped production module may remain under
+		// the expo-router-scanned app/ surface (a named-export-only module there
+		// becomes a broken registered route).
+		const appLeak = readdirSync(join(REPO, APP_LOG_DIR), { withFileTypes: true })
+			.filter(
+				(entry) =>
+					entry.isFile() && /distillery|picker/i.test(entry.name) && !/\.test\./.test(entry.name),
+			)
+			.map((entry) => entry.name);
+		assert.deepEqual(
+			appLeak,
+			[],
+			`CR-3.2-01: picker-shaped production files must not sit under the scanned app/ route surface: ${appLeak.join(", ") || "none"}`,
 		);
 		for (const path of modules) {
 			assert.doesNotMatch(
