@@ -85,6 +85,7 @@ When the user requests a durable behavior change, record it here or in the relev
 - Standing preference (2026-08-28, founder): user-facing status reports use EXECUTIVE LANGUAGE — summarized, succinct, jargon-free. Loop/technical terminology stays inside record artifacts; any summary presented to the user is restated in plain business terms.
 - Standing release-evidence rule (2026-09-02, founder): complete x86_64 cold-start evidence may satisfy development integrity with an explicit pending/no-compliance-claim result and must not block unrelated story completion. Publish authorization remains fail-closed until a machine-produced result on an explicitly representative ARM target is strictly below 2,000 ms; diagnostic evidence is never relabeled or estimated into qualification.
 - Standing project-change workflow (2026-09-02, founder): treat the `main` branch and its worktree as read-only for project changes. Create each change on a dedicated short-lived branch in a dedicated Git worktree based on the intended current `main`; preserve unrelated worktrees and edits. Complete verification and the DOX pass there, commit only in-scope changes, push the branch, and open a PR targeting `main`. Do not merge the PR or clean another worktree without explicit authorization.
+- Standing editor preference (2026-09-02, founder): keep VS Code extension recommendations disabled. The devcontainer must not install or recommend Kilo Code, Playwright Test for VS Code, or Tailwind CSS IntelliSense.
 
 ## Child DOX Index
 

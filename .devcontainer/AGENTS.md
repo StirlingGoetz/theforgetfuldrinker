@@ -25,6 +25,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - A foreign listener is left untouched and startup fails closed.
 - The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`). BMAD is restored for `--tools codex,opencode`, with exact module and manifest checks owned by `install-bmad.sh`; Kilo remains a separately installed CLI but is not a BMAD IDE target. The Codex volume is credential-bearing. Restored with owner approval 2026-09-01.
 - The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
+- VS Code extension recommendations stay disabled. `kilocode.Kilo-Code`, `ms-playwright.playwright`, and `bradlc.vscode-tailwindcss` must remain absent from devcontainer-installed extensions and listed as unwanted workspace recommendations; only `biomejs.biome` is installed automatically.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
 - Project 015 exclusively owns host AVD `Pixel_9_Pro_XL_015` at serial `emulator-5554`. Every project ADB or Maestro mutation must verify both values and target that serial explicitly; a missing or mismatched target fails before mutation.
 - The shared Windows ADB server remains `tcp:host.docker.internal:5037`. Project automation must never start, stop, or restart it and must leave all foreign AVDs untouched.
