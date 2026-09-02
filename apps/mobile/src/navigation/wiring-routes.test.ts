@@ -34,6 +34,9 @@ function census(dir: string, base: string, out: string[]): void {
 	}
 }
 
+// The seed table is extended additively by story-pinned page-local modules:
+// "log/distillery-picker.tsx" is Story 3.2's UX-DR9 page-local picker (a non-route
+// module, imported by log/new.tsx; its placement is pinned by picker-extraction.atdd).
 const expected = [
 	"_layout.tsx",
 	"index.tsx",
@@ -41,6 +44,7 @@ const expected = [
 	"(tabs)/catalog.tsx",
 	"(tabs)/palate.tsx",
 	"log/new.tsx",
+	"log/distillery-picker.tsx",
 	"entry/[id].tsx",
 	"settings.tsx",
 ];
@@ -55,7 +59,7 @@ assert.ok(
 	"app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)",
 );
 
-test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (8 files, exact paths)", () => {
+test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (9 files, exact paths)", () => {
 	const missing = expected.filter((p) => !actual.includes(p));
 	const unexpected = actual.filter((p) => !expected.includes(p));
 	assert.deepEqual(
