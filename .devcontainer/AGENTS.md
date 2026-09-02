@@ -26,11 +26,14 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`). BMAD is restored for `--tools codex,opencode`, with exact module and manifest checks owned by `install-bmad.sh`; Kilo remains a separately installed CLI but is not a BMAD IDE target. The Codex volume is credential-bearing. Restored with owner approval 2026-09-01.
 - The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
+- Project 015 exclusively owns host AVD `Pixel_9_Pro_XL_015` at serial `emulator-5554`. Every project ADB or Maestro mutation must verify both values and target that serial explicitly; a missing or mismatched target fails before mutation.
+- The shared Windows ADB server remains `tcp:host.docker.internal:5037`. Project automation must never start, stop, or restart it and must leave all foreign AVDs untouched.
+- Metro remains on container/device TCP 8081. Docker publishes it only as Windows loopback TCP 8015, VS Code auto-forwarding is disabled, and the assigned AVD reverse is `tcp:8081 -> tcp:8015`.
 - Projects 010 and 014 are outside this subtree and must remain untouched.
 
 ## Work Guidance
 
-Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create expected version, exception evidence, docs, and tests together. Preserve the state volume during rollback and forensic recovery.
+Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create expected version, exception evidence, docs, and tests together. Preserve the state volume during rollback and forensic recovery. Establish the assigned AVD reverse with `scripts/dev/connect-project-android.sh`; do not use global ADB lifecycle commands.
 
 Every `.devcontainer/` change requires an explicit rebuild-safety audit before closeout. Re-check shell/JSON syntax, resolve every referenced path from the lifecycle command's actual working directory, confirm required scripts retain executable permissions, verify lifecycle ordering and user/ownership assumptions, and inspect the localized diff for accidental mode or path changes. Do not infer rebuild safety from a narrow feature test.
 

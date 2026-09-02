@@ -76,10 +76,14 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="tcp:host.docker.internal:5037"
+SERIAL="emulator-5554"
+EXPECTED_AVD="Pixel_9_Pro_XL_015"
 APK="${STORE_NATIVE_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${STORE_NATIVE_PKG:-com.forgetfuldrinker}"
 SEED_NEEDLE="${STORE_NATIVE_SEED_NEEDLE:-FD_L3_SEED_MARKER_FIXT01}"
 BURN_IN=1
+export ADB_SERVER_SOCKET="$SOCKET"
+export ANDROID_SERIAL="$SERIAL"
 
 usage() {
 	echo "usage: $0 [--burn-in N]   (N >= 1; default 1 — repeats the full N1/N2/N3 pass)" >&2
@@ -99,21 +103,56 @@ while [ $# -gt 0 ]; do
 done
 
 # Contract-socket adb wrapper — never trusts ambient ADB_SERVER_SOCKET for gating.
-adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout 30 adb "$@"; }
+adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout 30 adb -s "$SERIAL" "$@"; }
+
+OWNERSHIP_ERROR=""
+project_ownership_ok() {
+	local state actual_avd
+	state="$(adb_dev get-state 2>/dev/null || true)"
+	if [ "$state" != "device" ]; then
+		OWNERSHIP_ERROR="assigned AVD $EXPECTED_AVD at $SERIAL is absent or not ready on $SOCKET"
+		return 1
+	fi
+	actual_avd="$(adb_dev shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
+	if [ "$actual_avd" != "$EXPECTED_AVD" ]; then
+		OWNERSHIP_ERROR="assigned serial $SERIAL reports AVD '${actual_avd:-unknown}', expected '$EXPECTED_AVD'"
+		return 1
+	fi
+	OWNERSHIP_ERROR=""
+}
+
+require_project_ownership() {
+	local label="$1"
+	project_ownership_ok || {
+		echo "$label RED: project AVD ownership lost: $OWNERSHIP_ERROR; refusing device operation" >&2
+		return 1
+	}
+}
+
+adb_owned() {
+	local label="$1"
+	shift
+	require_project_ownership "$label" || return 1
+	adb_dev "$@"
+}
+
+run_instrumentation_hook() {
+	local label="$1" command="$2" rc=0
+	require_project_ownership "$label" || return 1
+	eval "$command" || rc=$?
+	require_project_ownership "$label" || return 1
+	return "$rc"
+}
 
 # Returns 0 when BOTH preconditions hold; prints a PRECONDITION-MISSING line per
 # absent precondition and returns 1 otherwise (fail closed, named).
 preconditions_ok() {
 	local missing=0
-	# P1: host adb listener with a device attached (never trust ambient env sockets).
+	# P1: the exact project AVD must be attached and ready before any mutation.
 	if command -v adb >/dev/null 2>&1; then
-		devices="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb devices 2>/dev/null || true)"
-		if ! printf '%s' "$devices" | grep -qE '^[A-Za-z0-9._:-]+[[:space:]]+device$'; then
-			echo "PRECONDITION-MISSING: host adb listener (127.0.0.1:5037) absent — start the host-side TCP listener and attach an emulator (see docs/devcontainer.md host steps)" >&2
-			missing=1
-		fi
+		project_ownership_ok || { echo "PRECONDITION-MISSING: $OWNERSHIP_ERROR; refusing device mutation" >&2; missing=1; }
 	else
-		echo "PRECONDITION-MISSING: host adb listener (127.0.0.1:5037) absent — adb client not installed" >&2
+		echo "PRECONDITION-MISSING: assigned AVD unavailable — adb client not installed" >&2
 		missing=1
 	fi
 	# P2: dev build artifact with SQLCipher wired.
@@ -152,18 +191,18 @@ need_hook() { # <hook-env-name> <arm-label>
 # store mount would have run). Fails NAMED on each transport fault.
 install_and_boot() { # <arm-label>
 	local label="$1"
-	if ! adb_dev install -r "$APK" >/dev/null 2>&1; then
+	if ! adb_owned "$label" install -r "$APK" >/dev/null 2>&1; then
 		echo "$label RED: adb install of $APK failed (transport fault — named)" >&2
 		return 1
 	fi
 	local activity
-	activity="$(adb_dev shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
+	activity="$(adb_owned "$label" shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
 	if [ -z "$activity" ]; then
 		echo "$label RED: launcher activity for $PKG unresolvable (named)" >&2
 		return 1
 	fi
-	adb_dev shell "am force-stop $PKG" >/dev/null 2>&1 || true
-	if ! adb_dev shell "am start -n $activity" >/dev/null 2>&1; then
+	adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1 || true
+	if ! adb_owned "$label" shell "am start -n $activity" >/dev/null 2>&1; then
 		echo "$label RED: cold boot of $activity failed (named)" >&2
 		return 1
 	fi
@@ -174,7 +213,7 @@ install_and_boot() { # <arm-label>
 # Seed the deterministic fixture rows through the instrumentation hook.
 seed_fixture_rows() { # <arm-label>
 	local label="$1" count
-	count="$(eval "${STORE_NATIVE_SEED_CMD}" 2>&1)" || {
+	count="$(run_instrumentation_hook "$label" "${STORE_NATIVE_SEED_CMD}" 2>&1)" || {
 		echo "$label RED: seed hook failed: $count" >&2; return 1; }
 	if ! [[ "$count" =~ ^[0-9]+$ ]] || [ "$count" -le 0 ]; then
 		echo "$label RED: seed hook printed no positive row count (got '$count') — vacuity is RED (loop §3 #2)" >&2
@@ -195,14 +234,14 @@ pull_database_file() { # <arm-label> <dest>
 			case "$name" in
 				*.db|*.sqlite|*.sqlite3)
 					p="$rel/$name"
-					if adb_dev exec-out "run-as $PKG cat '$p'" > "$dest" 2>/dev/null && [ -s "$dest" ]; then
+					if adb_owned "$label" exec-out "run-as $PKG cat '$p'" > "$dest" 2>/dev/null && [ -s "$dest" ]; then
 						found=$((found + 1))
 						echo "$label: database file pulled: $p (candidate #$found)" >&2
 						return 0
 					fi
 					;;
 			esac
-		done < <(adb_dev shell "run-as $PKG ls '$rel'" 2>/dev/null || true)
+		done < <(adb_owned "$label" shell "run-as $PKG ls '$rel'" 2>/dev/null || true)
 	done
 	if [ "$found" -eq 0 ]; then
 		echo "$label RED: SUB-PRECONDITION-MISSING: no database file observable under run-as $PKG (databases/, files/SQLite/) — 2.3 mounts no store at boot (D1); run against a build whose boot mounts initStore or whose instrumentation hook seeds on demand" >&2
@@ -218,7 +257,7 @@ n1_at_rest_bytes() {
 	need_hook STORE_NATIVE_SEED_CMD "N1" || return 1
 	install_and_boot "N1" || return 1
 	seed_fixture_rows "N1" || return 1
-	adb_dev shell "am force-stop $PKG" >/dev/null 2>&1 || true
+	adb_owned "N1" shell "am force-stop $PKG" >/dev/null 2>&1 || true
 	local tmp; tmp="$(mktemp -d)"
 	trap 'rm -rf "'"$tmp"'"' RETURN
 	pull_database_file "N1" "$tmp/store.db" || return 1
@@ -253,9 +292,9 @@ n2_boot_kill_boot() {
 	need_hook STORE_NATIVE_READ_CMD "N2" || return 1
 	install_and_boot "N2" || return 1
 	local seeded; seed_fixture_rows "N2" || return 1
-	adb_dev shell "am force-stop $PKG" >/dev/null 2>&1 || return 1
+	adb_owned "N2" shell "am force-stop $PKG" >/dev/null 2>&1 || return 1
 	install_and_boot "N2" || return 1 # cold boot
-	local readback; readback="$(eval "${STORE_NATIVE_READ_CMD}" 2>&1)" || {
+	local readback; readback="$(run_instrumentation_hook "N2" "${STORE_NATIVE_READ_CMD}" 2>&1)" || {
 		echo "N2 RED: read hook failed after cold boot: $readback" >&2; return 1; }
 	local rows_back; rows_back="$(printf '%s\n' "$readback" | grep -c -F "$SEED_NEEDLE" || true)"
 	echo "N2: rows seeded: ${STORE_NATIVE_SEED_COUNT:-hook-reported}; rows read back: $rows_back (byte-equal audit vs seeded markers)"
@@ -276,14 +315,14 @@ n3_ota_survival() {
 	install_and_boot "N3" || return 1
 	seed_fixture_rows "N3" || return 1
 	local before after retained
-	before="$(eval "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
+	before="$(run_instrumentation_hook "N3" "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
 	[ "${before:-0}" -gt 0 ] || { echo "N3 RED: populated-store precondition failed (rows before = $before)" >&2; return 1; }
-	eval "${STORE_NATIVE_MIGRATE_CMD}" >/dev/null 2>&1 || { echo "N3 RED: migrator re-run hook failed (named)" >&2; return 1; }
-	after="$(eval "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
+	run_instrumentation_hook "N3" "${STORE_NATIVE_MIGRATE_CMD}" >/dev/null 2>&1 || { echo "N3 RED: migrator re-run hook failed (named)" >&2; return 1; }
+	after="$(run_instrumentation_hook "N3" "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
 	echo "N3: rows before: $before; rows after: $after"
 	[ "${after:-0}" -eq "$before" ] || { echo "N3 RED: OTA re-application regressed data ($before → $after)" >&2; return 1; }
-	eval "${STORE_NATIVE_FAULT_CMD}" >/dev/null 2>&1 || true # the fault IS the scenario — hook may rc!=0 by design
-	retained="$(eval "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
+	run_instrumentation_hook "N3" "${STORE_NATIVE_FAULT_CMD}" >/dev/null 2>&1 || true # the fault IS the scenario — hook may rc!=0 by design
+	retained="$(run_instrumentation_hook "N3" "${STORE_NATIVE_READ_CMD}" | grep -c -F "$SEED_NEEDLE" || true)"
 	echo "N3: fault-injected rows retained: ${retained:-0} (expect $before at last-good)"
 	[ "${retained:-0}" -eq "$before" ] || { echo "N3 RED: mid-chain fault destroyed prior state ($before → ${retained:-0})" >&2; return 1; }
 	echo "N3 GREEN: OTA-survival + fault-readability verified (before=$before after=$after retained=$retained)"

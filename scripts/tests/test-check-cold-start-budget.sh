@@ -386,7 +386,7 @@ if grep -q . "$REPO_ROOT/$E2E_SCRIPT"; then
 	# incl. the timing arm's per-run maestro timeout knob (design B5 "per-run timeout NAMED red on wedge" — its
 	# repo-text witness; the wedge-red behavior itself rides the §A close-chain capture, never a repo arm).
 	for needle in \
-		"PRECONDITION-MISSING: host adb listener absent" \
+		'echo "PRECONDITION-MISSING: $OWNERSHIP_ERROR; refusing device mutation"' \
 		"PRECONDITION-MISSING: dev build artifact absent" \
 		"PRECONDITION-MISSING: scheme deep-link unresolved" \
 		"satisfied by provisioning, not probed" \

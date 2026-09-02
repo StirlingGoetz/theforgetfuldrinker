@@ -90,9 +90,14 @@ Tracked project answers live in `_bmad/custom/config.toml`; installer-generated
 `.agents/skills` and `.opencode/commands` are disposable and restored by
 post-create when missing or stale.
 
-`containerEnv` sets `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` so adb
-attaches to the Windows host's emulator (host listener setup is a documented
-host action — `docs/devcontainer.md` §5). No credentials, Docker socket,
+`containerEnv` sets `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`,
+`ANDROID_SERIAL=emulator-5554`, and
+`PROJECT_ANDROID_AVD=Pixel_9_Pro_XL_015`. Project commands therefore use the
+shared Windows ADB server but own only project 015's assigned AVD. Docker
+publishes Metro's container port 8081 as loopback-only Windows port 8015;
+generic VS Code auto-forwarding is disabled. After starting the assigned AVD,
+run `bash scripts/dev/connect-project-android.sh` to verify its identity and
+establish `device tcp:8081 -> host tcp:8015`. No credentials, Docker socket,
 elevated Linux capabilities, background services, or Android SDK are added
 automatically.
 

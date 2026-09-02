@@ -55,6 +55,8 @@
     "forgetfuldrinker-dev",
     "--publish",
     "0.0.0.0:3775:3773/tcp",
+    "--publish",
+    "127.0.0.1:8015:8081/tcp",
     "--label",
     "devcontainer.workspace=015",
     "--security-opt",
@@ -67,6 +69,8 @@
     "GIT_CONFIG_NOSYSTEM": "true",
     "GIT_CONFIG_GLOBAL": "/home/node/.git-config.d/gitconfig",
     "ADB_SERVER_SOCKET": "tcp:host.docker.internal:5037",
+    "ANDROID_SERIAL": "emulator-5554",
+    "PROJECT_ANDROID_AVD": "Pixel_9_Pro_XL_015",
     "COREPACK_DEFAULT_TO_LATEST": "0",
     "COREPACK_ENABLE_AUTO_PIN": "0",
     "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
@@ -78,17 +82,15 @@
   "postStartCommand": "bash .devcontainer/post-start.sh",
   "waitFor": "postCreateCommand",
   "shutdownAction": "stopContainer",
-  "forwardPorts": [
-    8081
-  ],
+  "forwardPorts": [],
   "portsAttributes": {
     "3773": {
       "label": "T3 Code Server (Docker host port 3775)",
       "onAutoForward": "ignore"
     },
     "8081": {
-      "label": "Expo Metro bundler",
-      "onAutoForward": "notify"
+      "label": "Project 015 Expo Metro (host 8015 to container 8081)",
+      "onAutoForward": "ignore"
     }
   },
   "customizations": {
