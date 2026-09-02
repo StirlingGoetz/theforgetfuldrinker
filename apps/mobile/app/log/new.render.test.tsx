@@ -1,35 +1,266 @@
-// UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native navigation/routing proof.
-//
-// ATDD Story 2.4 — AC1 S2 drill-in chrome (log/new) — Coverage Plan S2-drillin-chrome:
-// render the REAL log/new route DIRECTLY (no group wrapper) ⇒
-//   - DrillInHeader present with EXACTLY ONE leading exit (back — 2.1: the exit is
-//     the `drill-in-header-exit` testID; back-only: no secondary exit, no trailing
-//     action — the 2.1 component matrix pins this shape);
-//   - BottomBar ABSENT and GlobalHeader ABSENT (chrome visibility by construction —
-//     drill-ins live OUTSIDE the (tabs) group);
-//   - the placeholder flow body line (strings.logPlaceholderBody, key-anchored —
-//     E3 replaces the body, the chrome contract stays).
-// RED at baseline 8f218cb: app/log/new.tsx absent — ERR_MODULE_NOT_FOUND names
-// the route module.
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 
-import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
-
+import { __control } from "../../src/__mocks__/expo-router.ts";
+import originOptionsArtifact from "../../src/assets/data/origin-options.json";
 import { strings } from "../../src/strings/en.ts";
-// Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
-// at suite load (file-level red, 2.3 precedent).
 import LogNew from "./new.tsx";
 
-describe("S2-drillin chrome: log/new (unit-level)", () => {
-	test("back-only DrillInHeader with EXACTLY ONE leading exit; NO BottomBar/GlobalHeader; the string-keyed placeholder body", () => {
+const copy = strings;
+const EXPECTED_SPIRIT_TYPE_LABEL = "What kind of spirit?";
+const EXPECTED_ORIGIN_LABEL = "Where's it from?";
+const SCOTCH_ORIGINS = originOptionsArtifact.types.scotch.options.map(({ name }) => name);
+
+function firstOrigin(options: readonly { name: string }[]): string {
+	const first = options[0];
+	if (!first) throw new Error("Story 3.1 taxonomy fixture must contain an Origin option");
+	return first.name;
+}
+
+const ROUTE_TAXONOMY = {
+	scotch: {
+		key: "scotch",
+		label: copy.logTypeScotch,
+		origin: firstOrigin(originOptionsArtifact.types.scotch.options),
+	},
+	rum: {
+		key: "rum",
+		label: copy.logTypeRum,
+		origin: firstOrigin(originOptionsArtifact.types.rum.options),
+	},
+} as const;
+const NETWORK_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
+
+function restoreGlobals(
+	descriptors: Map<(typeof NETWORK_GLOBALS)[number], PropertyDescriptor | undefined>,
+) {
+	const failures: unknown[] = [];
+	for (const name of NETWORK_GLOBALS) {
+		try {
+			const descriptor = descriptors.get(name);
+			if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+			else Reflect.deleteProperty(globalThis, name);
+		} catch (error) {
+			failures.push(error);
+		}
+	}
+	if (failures.length > 0) throw new AggregateError(failures, "network global restoration failed");
+}
+
+afterEach(() => {
+	jest.restoreAllMocks();
+});
+
+describe("Story 3.1 /log/new ATDD", () => {
+	test("3.1-COMP-001 [P0] renders the real scaffold with back-only drill-in chrome", () => {
 		render(<LogNew />);
-		// DrillInHeader present with exactly one exit
-		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
-		// chrome contract: the bottom bar and the global header are ABSENT on drill-ins
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();
-		// placeholder body (E3 replaces the body; the key + chrome stay)
-		expect(screen.queryByText(strings.logPlaceholderBody)).toBeTruthy();
+		expect(screen.getByTestId("log-flow-scaffold")).not.toHaveTextContent(
+			strings.logPlaceholderBody,
+		);
+	});
+
+	test("Given the capture scaffold, it has no loading state and all visible copy is externalized", () => {
+		render(<LogNew />);
+		expect(screen.queryByTestId("loading-spinner")).toBeNull();
+		expect(screen.getByTestId("log-flow-type-chips")).toBeTruthy();
+		expect(copy.logTypeLabel).toBe(EXPECTED_SPIRIT_TYPE_LABEL);
+		expect(copy.logOriginLabel).toBe(EXPECTED_ORIGIN_LABEL);
+		expect(screen.getByTestId("log-flow-type-label")).toHaveTextContent(EXPECTED_SPIRIT_TYPE_LABEL);
+		expect(screen.getByTestId("log-flow-origin-label")).toHaveTextContent(EXPECTED_ORIGIN_LABEL);
+	});
+
+	test("3.1-COMP-009 [P0] begins with Origin visibly and accessibly disabled and empty dependent seams", async () => {
+		const user = userEvent.setup();
+		const onDependencyStateChange = jest.fn();
+		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
+		const origin = screen.getByTestId("log-flow-origin-chips");
+		expect(origin).toHaveAccessibilityState({ disabled: true });
+		expect(origin.props.accessible).toBe(true);
+		expect(origin.props.accessibilityRole).toBe("button");
+		expect(
+			StyleSheet.flatten(screen.getByTestId("log-flow-origin-section").props.style),
+		).toMatchObject({
+			opacity: 0.5,
+		});
+		expect(
+			within(origin)
+				.queryAllByRole("button")
+				.filter((button) => button !== origin),
+		).toHaveLength(0);
+		expect(onDependencyStateChange).toHaveBeenLastCalledWith({
+			distilleryFilterKey: null,
+		});
+		expect(screen.queryByTestId("distillery-filter-key")).toBeNull();
+		await user.press(origin);
+		expect(
+			within(origin)
+				.queryAllByRole("button")
+				.filter((button) => button !== origin),
+		).toHaveLength(0);
+	});
+
+	test("3.1-COMP-010 [P0] selection synchronously enables exact bundled Origin options and filter key", async () => {
+		const user = userEvent.setup();
+		const initialDependencyObserver = jest.fn();
+		const replacementDependencyObserver = jest.fn();
+		const view = render(<LogNew onDependencyStateChange={initialDependencyObserver} />);
+		expect(initialDependencyObserver).toHaveBeenCalledTimes(1);
+		view.rerender(<LogNew onDependencyStateChange={replacementDependencyObserver} />);
+		expect(replacementDependencyObserver).not.toHaveBeenCalled();
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+		expect(screen.getByTestId("log-flow-origin-chips")).toHaveAccessibilityState({
+			disabled: false,
+		});
+		expect(
+			StyleSheet.flatten(screen.getByTestId("log-flow-origin-section").props.style),
+		).not.toMatchObject({ opacity: 0.5 });
+		const origin = within(screen.getByTestId("log-flow-origin-chips"));
+		expect(origin.getAllByRole("button").map(({ props }) => props.accessibilityLabel)).toEqual(
+			SCOTCH_ORIGINS,
+		);
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+			selected: true,
+		});
+		expect(replacementDependencyObserver).toHaveBeenCalledTimes(1);
+		expect(replacementDependencyObserver).toHaveBeenLastCalledWith({
+			distilleryFilterKey: ROUTE_TAXONOMY.scotch.key,
+		});
+		expect(screen.queryByText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+		expect(screen.queryByTestId("loading-spinner")).toBeNull();
+	});
+
+	test("3.1-COMP-011 [P0] re-tap clears Type, Origin selection/options, and distillery filter and announces once", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		const onDependencyStateChange = jest.fn();
+		const user = userEvent.setup();
+		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+			selected: false,
+		});
+		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+		expect(onDependencyStateChange).toHaveBeenLastCalledWith({
+			distilleryFilterKey: null,
+		});
+		expect(screen.queryByText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+		expect(copy.logTypeDependentResetAnnouncement).toBeTruthy();
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+	});
+
+	test("3.1-COMP-012 [P0] cross-type switch excludes the stale Type/Origin pair", async () => {
+		const user = userEvent.setup();
+		const onDependencyStateChange = jest.fn();
+		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.rum.label));
+		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.rum.origin)).toBeTruthy();
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.rum.label)).toHaveAccessibilityState({
+			selected: true,
+		});
+		expect(onDependencyStateChange).toHaveBeenLastCalledWith({
+			distilleryFilterKey: ROUTE_TAXONOMY.rum.key,
+		});
+		expect(screen.queryByText(ROUTE_TAXONOMY.rum.key)).toBeNull();
+		expect(screen.queryByLabelText(ROUTE_TAXONOMY.rum.key)).toBeNull();
+	});
+
+	test("3.1-COMP-013 [P1] capture body owns exactly one scroll container between pinned chrome", () => {
+		render(<LogNew />);
+		expect(screen.getAllByTestId("log-flow-scroll")).toHaveLength(1);
+	});
+
+	test("3.1-COMP-014 [P1] Other expands the exact closed Spirit Type taxonomy inline", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const typeGroup = within(screen.getByTestId("log-flow-type-chips"));
+
+		expect(typeGroup.getAllByRole("button")).toHaveLength(6);
+		expect(typeGroup.queryByLabelText(copy.logTypeAmericanSingleMalt)).toBeNull();
+		expect(typeGroup.getByLabelText(copy.logTypeOtherExpanded)).toHaveAccessibilityState({
+			expanded: false,
+		});
+		await user.press(typeGroup.getByLabelText(copy.logTypeOtherExpanded));
+
+		expect(typeGroup.getAllByRole("button")).toHaveLength(10);
+		expect(typeGroup.getByLabelText(copy.logTypeOtherExpanded)).toHaveAccessibilityState({
+			expanded: true,
+		});
+		for (const label of [
+			copy.logTypeAmericanSingleMalt,
+			copy.logTypeJapanese,
+			copy.logTypeCanadian,
+			copy.logTypeWorldWhisky,
+		]) {
+			expect(typeGroup.getByLabelText(label)).toBeTruthy();
+		}
+	});
+
+	test("3.1-INT-012 [P1] composed route cascade remains hermetic across every network API", async () => {
+		const descriptors = new Map(
+			NETWORK_GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
+		);
+		const calls: string[] = [];
+		const fail = (api: string): never => {
+			calls.push(api);
+			throw new Error(`Story 3.1 offline violation: ${api} invoked`);
+		};
+		Object.defineProperty(globalThis, "fetch", {
+			configurable: true,
+			writable: true,
+			value: jest.fn(() => fail("fetch")),
+		});
+		Object.defineProperty(globalThis, "XMLHttpRequest", {
+			configurable: true,
+			writable: true,
+			value: class FailXMLHttpRequest {
+				constructor() {
+					fail("XMLHttpRequest");
+				}
+			},
+		});
+		Object.defineProperty(globalThis, "WebSocket", {
+			configurable: true,
+			writable: true,
+			value: class FailWebSocket {
+				constructor() {
+					fail("WebSocket");
+				}
+			},
+		});
+
+		try {
+			__control.reset();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeTruthy();
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+			expect(calls).toEqual([]);
+		} finally {
+			restoreGlobals(descriptors);
+		}
+	});
+
+	test("Given the drill-in header, pressing back exits through Expo Router", async () => {
+		__control.reset();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByTestId("drill-in-header-exit"));
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 	});
 });

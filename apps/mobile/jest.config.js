@@ -32,4 +32,5 @@ module.exports = {
 		"\\.(css|less|scss)$": "<rootDir>/jest.css-stub.js",
 	},
 	setupFiles: ["<rootDir>/jest.setup.ts"],
+	setupFilesAfterEnv: ["<rootDir>/jest.matchers.ts"],
 };

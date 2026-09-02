@@ -1,7 +1,7 @@
-// Story 2.3 (AC2; A2-schema arm — spine ER verbatim). The store's initial
-// schema: exactly TWO tables this story (create-tables-when-needed — the
-// `entries` table is 3.1's migration through this machinery, never created
-// here; static-corpus carries the NEGATIVE arm).
+// Story 2.3→3.1 (AC2/AC3; A2-schema transition — spine ER verbatim). The
+// current schema retains Story 2.3's `draft` and `meta` tables and declares the
+// Story 3.1 `entries` table appended through the existing migration machinery;
+// static-corpus pins `entries` to this schema plus the runtime migration chain.
 //
 //   draft { integer id PK (singleton = 1 discipline lives at draft-writer.ts);
 //           text draft_entry (JSON mode);
@@ -17,11 +17,16 @@
 // Ownership is by KEY NAMING; this story ships the table + seam ONLY and
 // pre-creates zero consumer key rows (META_SEED_ROWS = [], R-012).
 //
-// External imports limited to drizzle-orm/sqlite-core (design assumption 2:
-// sqlite-core table defs are plain-JS composable and node-safe; static-corpus
-// carries the whitelist arm).
+// External imports are limited to the pure domain public entry plus
+// drizzle-orm and drizzle-orm/sqlite-core (design assumption 2: these table
+// definitions and constraints remain plain-JS composable and node-safe;
+// static-corpus carries the current whitelist arm).
 
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
+import { sql } from "drizzle-orm";
+import { check, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+const VERDICT_SQL_LIST = VERDICTS.map((verdict) => `'${verdict}'`).join(", ");
 
 /** The draft singleton — the app holds at most ONE in-flight draft, row id=1. */
 export const draft = sqliteTable("draft", {
@@ -35,3 +40,36 @@ export const meta = sqliteTable("meta", {
 	key: text("key").primaryKey(),
 	value: text("value"),
 });
+
+/**
+ * Logged entries. Story 3.9 owns local UUID generation and writes; this table
+ * only establishes storage. `logged_at` is immutable after capture, while
+ * `activity_at` is ordering-only and never a displayed timestamp.
+ */
+export const entries = sqliteTable(
+	"entries",
+	{
+		id: text("id").primaryKey(),
+		type: text("type").notNull(),
+		distillery: text("distillery"),
+		expression: text("expression"),
+		nameOverride: text("name_override"),
+		origin: text("origin"),
+		flavorTags: text("flavor_tags", { mode: "json" }).$type<string[]>().notNull(),
+		sliderSweetDry: real("slider_sweet_dry"),
+		sliderLightFull: real("slider_light_full"),
+		sliderSmoothPunchy: real("slider_smooth_punchy"),
+		verdict: text("verdict", { enum: VERDICTS }).$type<Verdict>().notNull(),
+		notes: text("notes"),
+		pricePaid: text("price_paid"),
+		loggedAt: text("logged_at").notNull(),
+		activityAt: text("activity_at").notNull(),
+	},
+	(table) => [
+		check(
+			"entries_flavor_tags_json_array_check",
+			sql`json_valid(${table.flavorTags}) and json_type(${table.flavorTags}) = 'array'`,
+		),
+		check("entries_verdict_check", sql`${table.verdict} in (${sql.raw(VERDICT_SQL_LIST)})`),
+	],
+);

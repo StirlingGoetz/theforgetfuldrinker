@@ -23,7 +23,37 @@ _kf_digest() { # <logfile>
 }
 
 kf_passthrough_counters() { # <logfile> — keep run counts vacuity-visible on green
-  grep -aE '^[[:space:]]*(>>> |Tasks:|Cached:|Time:|# (tests|suites|pass|fail|cancelled|skipped|todo|duration)|. (tests|suites|pass|fail|todo|duration)|Tests:|Test Suites:)' "$1" | _kf_cap 12 || true
+	  awk '
+	    {
+	      line = $0
+	      sub(/\r$/, "", line)
+	      key = "__bare__"
+	      payload = line
+	      if (match(line, /^[^[:space:]]+:test:[[:space:]]*/)) {
+	        key = substr(line, 1, RLENGTH)
+	        payload = substr(line, RLENGTH + 1)
+	      }
+	      if (payload ~ /^(ℹ|#) tests [0-9]+$/) {
+	        split(payload, fields, /[[:space:]]+/)
+	        totals[key] = fields[3]
+	      } else if (payload ~ /^(ℹ|#) pass [0-9]+$/) {
+	        split(payload, fields, /[[:space:]]+/)
+	        passes[key] = fields[3]
+	      } else if (payload ~ /^(ℹ|#) fail [0-9]+$/) {
+	        split(payload, fields, /[[:space:]]+/)
+	        failures[key] = fields[3]
+	      }
+	    }
+    END {
+	      for (key in totals) {
+	        total += totals[key]
+	        passed += passes[key]
+	        failed += failures[key]
+	      }
+	      if (total > 0) printf "Spec Tests: %d total, %d passed, %d failed\n", total, passed, failed
+    }
+  ' "$1"
+	  grep -aE '(^|: )[[:space:]]*(>>> |Tasks:|Cached:|Time:|(ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo|duration)|[0-9]+ (tests|suites|pass|fail|todo|duration)|Tests:|Test Suites:)' "$1" | _kf_cap 20 || true
 }
 
 run_capped() { # <label> -- <cmd...>
@@ -37,6 +67,7 @@ run_capped() { # <label> -- <cmd...>
   else
     echo "FAIL [$label] (exit=$rc), truncated digest:" >&2
     _kf_digest "$log" >&2
+    kf_passthrough_counters "$log" >&2
   fi
   rm -f "$log"
   return "$rc"

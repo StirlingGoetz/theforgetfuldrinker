@@ -8,6 +8,13 @@ export type { ActionBarAction, ActionBarProps } from "./components/action-bar.ts
 export { ActionBar } from "./components/action-bar.tsx";
 export type { BottomBarProps, BottomBarTab } from "./components/bottom-bar.tsx";
 export { BottomBar } from "./components/bottom-bar.tsx";
+export type {
+	ChipGroupMode,
+	ChipGroupOption,
+	ChipGroupProps,
+	ChipGroupSelectionMode,
+} from "./components/chip-group.tsx";
+export { CHIP_GROUP_MODES, ChipGroup } from "./components/chip-group.tsx";
 export type { DrillInHeaderExit, DrillInHeaderProps } from "./components/drill-in-header.tsx";
 export { DrillInHeader } from "./components/drill-in-header.tsx";
 export type { GlobalHeaderAction, GlobalHeaderProps } from "./components/global-header.tsx";
