@@ -187,6 +187,62 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		}
 	});
 
+	test("3.2-COMP-001b [P1] before any type selection the picker shows only pins and the Other path, never the full corpus", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(await screen.findByTestId("log-flow-distillery-picker")).toBeTruthy();
+		expect(pickerRowLabels()).toEqual([...OWN_PINS]);
+		// a bundled-only Scotch row must not leak in before a type is chosen (B.2 boundary)
+		expect(screen.queryByLabelText("Glenmorangie")).toBeNull();
+		expect(screen.getByLabelText(copy.logDistilleryOtherOption)).toBeTruthy();
+	});
+
+	test("3.2-COMP-005b [P0] type deselect resets the picker selection, filter, and sheet and announces once", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		// re-spying the suite-shared native singleton re-adopts the earlier spy's recorded
+		// calls (COMP-005 announced once); clear so this arm counts only its own transition.
+		announce.mockClear();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		const filter = await screen.findByTestId("log-flow-distillery-filter");
+		fireEvent.changeText(filter, "Ard");
+		await user.press(screen.getByLabelText("Ardbeg"));
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+		// single-select re-press deselects (ChipGroup toggle contract), exercising the
+		// updateType(null) arm of R-3.2-01 that the re-key test cannot reach
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
+			"Tap to choose — or skip",
+		);
+		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+	});
+
+	test("3.2-COMP-007b [P1] the Other row exposes a non-color selected state and every row honors the 44pt floor", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		const picker = await screen.findByTestId("log-flow-distillery-picker");
+		for (const row of within(picker).getAllByRole("button")) {
+			const style = StyleSheet.flatten(row.props.style);
+			expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(44);
+		}
+		expect(screen.getByLabelText(copy.logDistilleryOtherOption).props.accessibilityState).toEqual({
+			selected: false,
+		});
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(screen.getByLabelText(copy.logDistilleryOtherOption).props.accessibilityState).toEqual({
+			selected: true,
+		});
+	});
+
 	test("3.2-INT-001 [P0] the composed picker journey remains hermetic across every network API", async () => {
 		const descriptors = new Map(
 			NETWORK_GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
