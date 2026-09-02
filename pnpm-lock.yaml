@@ -20,7 +20,7 @@ importers:
     devDependencies:
       '@biomejs/biome':
         specifier: 2.5.7
-        version: 2.5.7
+        version: 0.0.0-ci-probe
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
