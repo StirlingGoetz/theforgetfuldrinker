@@ -93,6 +93,7 @@ When the user requests a durable behavior change, record it here or in the relev
 ## Secrets and PII
 
 - Never commit secrets or personal data, or expose them through logs, generated artifacts, images, or container layers.
+- Secret/PII history gates define publishable history as HEAD plus every local branch, tag, and remote-tracking ref. Tool-owned `refs/codex/**` and `refs/t3/**` snapshots are non-publishable internal state and are the only ref namespaces excluded from that boundary.
 - Inject credentials at runtime from the host environment, read-only mounts, or a project-scoped named volume. Project automation must not bridge shared credential stores.
 - Repository credentials must be least-privilege, restricted to this repository, stored with mode `0600`, and revoked when orphaned. Use provider-supported private/noreply identities for commits.
 - Rebuild verification must prove credentials are absent from image history and filesystems while runtime-injected tooling still works.

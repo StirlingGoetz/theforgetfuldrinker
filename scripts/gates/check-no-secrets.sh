@@ -8,9 +8,11 @@
 #                              symlinks are never dereferenced: the publishable
 #                              content of a symlink is its link text, which is
 #                              what gets scanned (EC-4).
-#   1b. git history          — gitleaks git over full commit history when the
-#                              target is a repository (BH-2: a deleted file's
-#                              secret is still publishable via history).
+#   1b. git history          — gitleaks git over every publishable ref class
+#                              (HEAD, local branches, tags, remote-tracking
+#                              refs). Tool-owned refs/codex/** and refs/t3/**
+#                              snapshots are not publishable history (BH-2: a
+#                              deleted file's secret remains reachable).
 #   2.  environment          — token-bearing variable names (GH_TOKEN et al.,
 #                              plus never-sanctioned git credential env vectors
 #                              GIT_CONFIG_PARAMETERS/GIT_CONFIG_COUNT/GIT_ASKPASS/
@@ -104,8 +106,17 @@ if [ "$in_repo" -eq 1 ]; then
   # trees (node_modules, .pnpm-store, .agents, .worktrees, build outputs) whose
   # vendored material is out of the publishable surface by design.
   corpus="$(mktemp -d)"; _tmp_dirs+=("$corpus")
+  corpus_manifest="$(mktemp)"; _tmp_files+=("$corpus_manifest")
+  regular_manifest="$(mktemp)"; _tmp_files+=("$regular_manifest")
+  if ! git -C "$TARGET" ls-files -co --exclude-standard -z > "$corpus_manifest"; then
+    error "corpus incomplete: git entry listing failed"
+  fi
   count=0
-  skipped=""
+  regular_count=0
+  symlink_count=0
+  gitlink_count=0
+  missing_count=0
+  symlink_failed=0
   while IFS= read -r -d '' rel; do
     count=$((count + 1))
     src="$TARGET/$rel"
@@ -113,20 +124,44 @@ if [ "$in_repo" -eq 1 ]; then
     if [ -L "$src" ]; then
       # EC-4: never dereference a tracked symlink. Git publishes only the link
       # text — scan exactly that.
+      symlink_count=$((symlink_count + 1))
       mkdir -p "$(dirname "$dst")"
-      if ! readlink "$src" > "$dst"; then skipped="$skipped $rel"; fi
+      if ! readlink -n -- "$src" > "$dst"; then
+        symlink_failed=$((symlink_failed + 1))
+      fi
     elif [ -f "$src" ]; then
-      mkdir -p "$(dirname "$dst")"
-      if ! cp -- "$src" "$dst"; then skipped="$skipped $rel"; fi
+      regular_count=$((regular_count + 1))
+      printf '%s\0' "$rel" >> "$regular_manifest"
     else
-      # missing worktree file (index-only) or submodule gitlink: not copiable,
-      # never silently shrink the scanned set.
-      skipped="$skipped $rel"
+      # Missing worktree files and submodule gitlinks are not materializable;
+      # classify both and fail closed after the complete Git listing is counted.
+      if git -C "$TARGET" ls-files --stage -- "$rel" | grep -q '^160000 '; then
+        gitlink_count=$((gitlink_count + 1))
+      else
+        missing_count=$((missing_count + 1))
+      fi
     fi
-  done < <(git -C "$TARGET" ls-files -co --exclude-standard -z)
+  done < "$corpus_manifest"
   [ "$count" -gt 0 ] || error "git corpus empty under $TARGET (vacuous scan refused)"
-  [ -z "$skipped" ] \
-    || error "corpus incomplete: $count entries listed, unscannable:$skipped"
+  [ "$gitlink_count" -eq 0 ] && [ "$missing_count" -eq 0 ] && [ "$symlink_failed" -eq 0 ] \
+    || error "corpus incomplete: $count entries listed; $gitlink_count gitlink(s), $missing_count missing, $symlink_failed symlink read failure(s)"
+
+  # Bound process startup while preserving arbitrary Git path bytes: xargs
+  # receives NUL-delimited names and starts at most one cp per 128 files.
+  if ! (cd "$TARGET" && xargs -0 -r -n 128 \
+      cp --no-dereference --parents --target-directory="$corpus" -- < "$regular_manifest"); then
+    error "corpus incomplete: batched regular-file copy failed ($regular_count regular entries)"
+  fi
+  materialized_count=0
+  materialized_manifest="$(mktemp)"; _tmp_files+=("$materialized_manifest")
+  if ! find "$corpus" -type f -print0 > "$materialized_manifest"; then
+    error "corpus incomplete: materialized entry listing failed"
+  fi
+  while IFS= read -r -d '' _; do
+    materialized_count=$((materialized_count + 1))
+  done < "$materialized_manifest"
+  [ "$materialized_count" -eq "$count" ] \
+    || error "corpus incomplete: $count entries listed, $materialized_count materialized ($regular_count regular, $symlink_count symlink)"
   SCANDIR="$corpus"
 fi
 # Run from inside the scan dir: gitleaks allowlist paths are CWD-relative, so the
@@ -157,8 +192,13 @@ esac
 if [ "$in_repo" -eq 1 ]; then
   hist_out="$(mktemp)"; _tmp_files+=("$hist_out")
   hist_rc=0
+  # gitleaks otherwise defaults to git log --all, which admits tool-owned
+  # snapshot refs. These exact git-log selectors are the publishable boundary:
+  # detached/current HEAD plus local branches, tags, and remote-tracking refs.
+  history_log_opts='HEAD --branches --tags --remotes --full-history --diff-filter=tuxdb'
   ( cd "$TARGET" && gitleaks git --no-banner --redact=25 --config "$REPO_CONFIG" \
-      --report-format json --report-path "$hist_out" . >/dev/null 2>&1 ) || hist_rc=$?
+      --report-format json --report-path "$hist_out" \
+      --log-opts="$history_log_opts" . >/dev/null 2>&1 ) || hist_rc=$?
   case "$hist_rc" in
     0) ;;
     1) report_findings "history secret-content finding" "$hist_out" ;;

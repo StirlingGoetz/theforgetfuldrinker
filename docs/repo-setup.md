@@ -72,7 +72,7 @@ On a **GitHub Free private repository**, GitHub secret scanning and push protect
 **Classification: DEFERRED-WITH-TRIGGER.**
 
 - **Trigger:** the repository becoming public (or the plan tier gaining GHAS). On that event, enable secret scanning + push protection in repo settings immediately.
-- **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the full-history CI scan (Story 1.4: `scripts/gates/check-no-secrets.sh` CI-mode arm in `ci.yml`, plus the weekly full-history gitleaks arm in `scheduled-security.yml`) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
+- **Compensating enforcement meanwhile:** the gitleaks pre-commit gate (staged scanning, this repo) + the publishable-history CI scan (Story 1.4: `scripts/gates/check-no-secrets.sh` CI-mode arm in `ci.yml`, plus the weekly arm in `scheduled-security.yml`; HEAD, local branches, tags, and remote-tracking refs, excluding tool-owned snapshot refs) + this `.gitignore`'s secret patterns + noreply commit identity. These layers carry the enforcement the GitHub-side features would provide.
 - Other Free-tier gaps and their compensating controls (branch protection, required checks, CODEOWNERS — agent PR evaluation gate, `gh`-gated merge, human-controlled `main`) are recorded in the architecture spine (Repo security / GitHub remote rows); Story 1.5's Alex validation gate re-verifies this table. **Story 1.4 delivered the CI security posture** — full pipeline record (workflow inventory, SHA pins, permissions model, deferred-with-trigger inventory incl. GHAS gate-off activation, Dependabot state) lives in `docs/ci-cd.md`.
 
 ## 5. DevOps gate record (Story 1.5 AC4)

@@ -4,8 +4,9 @@
 # red-with-named-findings on every planted channel shape (persisted token file,
 # token-bearing env incl. `export `-prefixed and git-config-injecting names,
 # credential-embedded remote URL, helper-carried secrets, HTTP extraHeader,
-# credentialed insteadOf rewrites, git-history leaks). Subdirectory targets and
-# symlink evasions are regression-armed. Never a vacuous pass.
+# credentialed insteadOf rewrites, publishable-ref history leaks). Subdirectory
+# targets, internal snapshot refs, and symlink evasions are regression-armed.
+# Never a vacuous pass.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -95,6 +96,23 @@ if [ -x "$GATE" ]; then
       || FAILURES+=("subdirectory refusal message does not name the repo-root requirement (EC-1): $(printf '%s' "$out" | head -2)")
   fi
 
+  # Fail-closed completeness: missing tracked entries and gitlinks are refused
+  # as operational errors, never omitted from a clean corpus verdict.
+  mkdir -p "$scratch/incomplete"
+  ( cd "$scratch/incomplete" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && echo benign > README.md && echo transient > missing.txt \
+      && git add . && git commit -qm init && rm missing.txt \
+      && git update-index --add --cacheinfo 160000 "$(git rev-parse HEAD)" nested-module ) \
+    || FAILURES+=("incomplete corpus: scratch setup failed")
+  out="$(bash "$GATE" "$scratch/incomplete" 2>&1)"; rc=$?
+  if [ "$rc" -ne 2 ]; then
+    FAILURES+=("incomplete corpus: expected operational rc 2 for missing/gitlink entries, got $rc")
+  else
+    printf '%s' "$out" | grep -qF "1 gitlink(s), 1 missing" \
+      || FAILURES+=("incomplete corpus: refusal did not retain exact gitlink/missing counts")
+  fi
+
   # BH-2: a secret committed then "removed" lives on in history — must be caught.
   mkdir -p "$scratch/history"
   ( cd "$scratch/history" && git init -q && git config user.email tfd@users.noreply.github.com \
@@ -107,6 +125,75 @@ if [ -x "$GATE" ]; then
   else
     printf '%s' "$out" | grep -q "leak.sh" \
       || FAILURES+=("history finding does not name the leaked file (BH-2): $(printf '%s' "$out" | head -3)")
+  fi
+
+  # NS-RUNTIME-1: deleted secrets reachable only from a secondary local branch,
+  # a tag, or a remote-tracking ref remain publishable and must all be scanned.
+  mkdir -p "$scratch/publishable-refs"
+  ( cd "$scratch/publishable-refs" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && echo benign > README.md && git add . && git commit -qm init \
+      && git switch -qc secondary \
+      && printf 'export EXPO_TOKEN="Br4nch8Qp2Lk6Vw0Ys5Hd9Fm3Nc7Tz1J"\n' > branch-only.sh \
+      && git add . && git commit -qm 'add branch token' \
+      && git rm -q branch-only.sh && git commit -qm 'delete branch token' \
+      && git switch -q main && git switch -qc tag-source \
+      && printf 'export EXPO_TOKEN="Qx8m2Zp4Rv7Nw1Lk6Tg3Hs5Yb9Ue0Ca2"\n' > tag-only.sh \
+      && git add . && git commit -qm 'add tag token' \
+      && git rm -q tag-only.sh && git commit -qm 'delete tag token' \
+      && git tag archived-secret && git switch -q main && git branch -D tag-source >/dev/null \
+      && git switch -qc remote-source \
+      && printf 'export EXPO_TOKEN="R3mote8Qp2Lk6Vw0Ys5Hd9Fm3Nc7Tz1"\n' > remote-only.sh \
+      && git add . && git commit -qm 'add remote token' \
+      && git rm -q remote-only.sh && git commit -qm 'delete remote token' \
+      && git update-ref refs/remotes/origin/archive HEAD \
+      && git switch -q main && git branch -D remote-source >/dev/null \
+      && git switch -q --detach main \
+      && printf 'export EXPO_TOKEN="Dx7m2Qp4Rv9Nk1Lw6Tg3Hs5Yb8Ue0Ca2"\n' > detached-only.sh \
+      && git add . && git commit -qm 'add detached token' \
+      && git rm -q detached-only.sh && git commit -qm 'delete detached token' ) \
+    || FAILURES+=("publishable refs: scratch setup failed (NS-RUNTIME-1)")
+  out="$(bash "$GATE" "$scratch/publishable-refs" 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ]; then
+    FAILURES+=("publishable refs: sweep missed history outside current HEAD (NS-RUNTIME-1)")
+  elif [ "$rc" -ne 1 ]; then
+    FAILURES+=("publishable refs: expected finding rc 1, got operational rc $rc (NS-RUNTIME-1)")
+  else
+    for finding_path in branch-only.sh tag-only.sh remote-only.sh detached-only.sh; do
+      printf '%s' "$out" | grep -qF "$finding_path" \
+        || FAILURES+=("publishable refs: history finding missing for $finding_path (NS-RUNTIME-1)")
+    done
+    for planted_value in \
+      Br4nch8Qp2Lk6Vw0Ys5Hd9Fm3Nc7Tz1J \
+      Qx8m2Zp4Rv7Nw1Lk6Tg3Hs5Yb9Ue0Ca2 \
+      R3mote8Qp2Lk6Vw0Ys5Hd9Fm3Nc7Tz1 \
+      Dx7m2Qp4Rv9Nk1Lw6Tg3Hs5Yb8Ue0Ca2; do
+      printf '%s' "$out" | grep -qF "$planted_value" \
+        && FAILURES+=("publishable refs: finding output exposed planted secret value (NS-RUNTIME-1)")
+    done
+  fi
+
+  # NS-RUNTIME-1: tool snapshots are not publishable refs. Even a large fanout
+  # to a secret-bearing snapshot commit must not widen or alter the clean scan.
+  mkdir -p "$scratch/internal-snapshots"
+  ( cd "$scratch/internal-snapshots" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && echo benign > README.md \
+      && for i in $(seq 1 129); do printf 'benign\n' > "batch-$i.txt" || exit 1; done \
+      && odd_name="$(printf 'odd\nname.txt')" && printf 'benign\n' > "$odd_name" \
+      && git add . && git commit -qm init \
+      && snapshot_blob="$(printf 'export EXPO_TOKEN="Sn4psh8Qp2Lk6Vw0Ys5Hd9Fm3Nc7Tz1"\n' | git hash-object -w --stdin)" \
+      && snapshot_tree="$(printf '100644 blob %s\tsnapshot-only.sh\n' "$snapshot_blob" | git mktree)" \
+      && snapshot_commit="$(printf 'internal snapshot\n' | git commit-tree "$snapshot_tree" -p HEAD)" \
+      && for i in $(seq 1 256); do
+        git update-ref "refs/codex/turn-diffs/checkpoints/$i" "$snapshot_commit" \
+          && git update-ref "refs/t3/checkpoints/$i/turn/0" "$snapshot_commit" || exit 1
+      done ) || FAILURES+=("internal snapshots: scratch fanout setup failed (NS-RUNTIME-1)")
+  if out="$(bash "$GATE" "$scratch/internal-snapshots" 2>&1)"; then
+    printf '%s' "$out" | grep -qF "NO-SECRET-SWEEP: clean" \
+      || FAILURES+=("internal snapshots: clean boundary verdict missing (NS-RUNTIME-1)")
+  else
+    FAILURES+=("internal snapshots: non-publishable snapshot refs changed sweep verdict (NS-RUNTIME-1): $(printf '%s' "$out" | head -3)")
   fi
 
   # SEC-PII-HIST-1: deleted generated WDS fixtures may contain synthetic role
