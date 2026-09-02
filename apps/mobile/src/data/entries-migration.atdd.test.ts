@@ -27,6 +27,23 @@ const EXPECTED_COLUMNS = [
 	"logged_at",
 	"activity_at",
 ] as const;
+const EXPECTED_ENTRY_TABLE_INFO = [
+	{ name: "id", type: "TEXT", notnull: 1, pk: 1, default: null },
+	{ name: "type", type: "TEXT", notnull: 1, pk: 0, default: null },
+	{ name: "distillery", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "expression", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "name_override", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "origin", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "flavor_tags", type: "TEXT", notnull: 1, pk: 0, default: null },
+	{ name: "slider_sweet_dry", type: "REAL", notnull: 0, pk: 0, default: null },
+	{ name: "slider_light_full", type: "REAL", notnull: 0, pk: 0, default: null },
+	{ name: "slider_smooth_punchy", type: "REAL", notnull: 0, pk: 0, default: null },
+	{ name: "verdict", type: "TEXT", notnull: 1, pk: 0, default: null },
+	{ name: "notes", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "price_paid", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "logged_at", type: "TEXT", notnull: 1, pk: 0, default: null },
+	{ name: "activity_at", type: "TEXT", notnull: 1, pk: 0, default: null },
+] as const;
 const ACCESSORS = [
 	"id",
 	"type",
@@ -122,6 +139,16 @@ function tableInfo(db: DatabaseSync, table: string): TableInfoRow[] {
 		.prepare(`PRAGMA table_info(${table})`)
 		.all()
 		.map((row) => ({ ...row })) as unknown as TableInfoRow[];
+}
+
+function normalizedTableInfo(rows: readonly TableInfoRow[]) {
+	return rows.map(({ name, type, notnull, pk, dflt_value }) => ({
+		name,
+		type: type.trim().toUpperCase(),
+		notnull,
+		pk,
+		default: dflt_value ?? null,
+	}));
 }
 
 function tableNames(db: DatabaseSync): string[] {
@@ -390,10 +417,8 @@ describe("Story 3.1 executable migration replay", () => {
 		assert.equal(MIGRATION_CHAIN.length, journal.length, "fresh replay mirrors the journal");
 		assert.deepEqual(generated.tables, EXPECTED_TABLES);
 		assert.deepEqual(runtime, generated);
-		assert.deepEqual(
-			generated.columns.map(({ name }) => name),
-			EXPECTED_COLUMNS,
-		);
+		assert.deepEqual(normalizedTableInfo(generated.columns), EXPECTED_ENTRY_TABLE_INFO);
+		assert.deepEqual(normalizedTableInfo(runtime.columns), EXPECTED_ENTRY_TABLE_INFO);
 		assert.equal(generated.columns.length, EXPECTED_COLUMNS.length);
 	});
 

@@ -6,15 +6,8 @@
 // pin (live-shape-pin.ts — Stirling's step-10 ruling is the only flip trigger, B4 live pin).
 //
 // Validation surface (N3 public-entry-only): distilleries + flavorLexicon through their
-// STRICT Zod schemas; originOptions through a constant-based key-closure check over
-// SPIRIT_TYPE_KEYS + the integer-version rule. RECORDED RESOLUTION (scaffold tension,
-// never silent): the loader's runtime contract is deliberately LIGHTER than OriginOptionsSchema —
-// L1's legal trio carries a PARTIAL type map (2 of 10 keys) that must resolve ok:true, while
-// S3/S4 pin FULL closedness (all ten keys + exact per-type sets) on the schema itself. No single
-// strict-schema pass satisfies both arms at once: the full-closedness OriginOptionsSchema remains
-// the conformance contract (T-family green parse of the shipped artifact; E3 consumes it), and
-// this loader enforces the value-level classes the AC names — bad shape / missing version /
-// off-enum key — which is also exactly what a static-import boot path can observe.
+// STRICT Zod schemas, including OriginOptionsSchema. Parsed values, rather than cast input,
+// cross this boundary so malformed same-key taxonomy data cannot become trusted domain data.
 // Boundary note (§C-concern 2): inputs are already-parsed static-import values; byte-level
 // corruption throws at bundle time, outside this contract's reach by construction (CI build +
 // the D-25-6 fingerprint gate net it upstream). Zero network: no import here is network-capable
@@ -24,7 +17,7 @@
 import {
 	DistilleriesSchema,
 	FlavorLexiconSchema,
-	SPIRIT_TYPE_KEYS,
+	OriginOptionsSchema,
 	taxonomyVersionMap,
 } from "@forgetfuldrinker/validation";
 import { LIVE_SHAPE, SHAPES } from "../navigation/live-shape-pin.ts";
@@ -41,20 +34,6 @@ export type LoadTaxonomyResult =
 	| { ok: true; taxonomy: TaxonomyTrio; versions: Record<string, number> }
 	| { ok: false; code: string; artifact: "distilleries" | "flavorLexicon" | "originOptions" };
 
-/** Runtime origin-options check (see module header): integer version ≥1 + type keys within the closed enum. */
-function originOptionsOk(value: unknown): boolean {
-	if (typeof value !== "object" || value === null) return false;
-	const doc = value as { version?: unknown; types?: unknown };
-	if (typeof doc.version !== "number" || !Number.isInteger(doc.version) || doc.version < 1)
-		return false;
-	if (typeof doc.types !== "object" || doc.types === null || Array.isArray(doc.types)) return false;
-	const keys = Object.keys(doc.types as Record<string, unknown>);
-	for (const key of keys) {
-		if (!(SPIRIT_TYPE_KEYS as readonly string[]).includes(key)) return false;
-	}
-	return true;
-}
-
 /**
  * Validate the three bundled taxonomy artifacts. Async per the boot seam shape (§E); pure —
  * no I/O, no network. NEVER throws: every failure path (including an unexpected internal
@@ -70,9 +49,14 @@ export async function loadTaxonomy(artifacts: TaxonomyTrio): Promise<LoadTaxonom
 		if (!distilleries.success) return { ok: false, code, artifact: "distilleries" };
 		const flavorLexicon = FlavorLexiconSchema.safeParse(artifacts.flavorLexicon);
 		if (!flavorLexicon.success) return { ok: false, code, artifact: "flavorLexicon" };
-		if (!originOptionsOk(artifacts.originOptions))
-			return { ok: false, code, artifact: "originOptions" };
-		return { ok: true, taxonomy: artifacts, versions: taxonomyVersionMap(artifacts) };
+		const originOptions = OriginOptionsSchema.safeParse(artifacts.originOptions);
+		if (!originOptions.success) return { ok: false, code, artifact: "originOptions" };
+		const taxonomy = {
+			distilleries: distilleries.data,
+			flavorLexicon: flavorLexicon.data,
+			originOptions: originOptions.data,
+		};
+		return { ok: true, taxonomy, versions: taxonomyVersionMap(taxonomy) };
 	} catch (e) {
 		void e; // defense-in-depth: the contract is never-throws + a typed fail, not a precise cause for unexpected escapes
 		return { ok: false, code, artifact: "distilleries" };

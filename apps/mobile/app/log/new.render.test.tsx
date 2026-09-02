@@ -142,7 +142,13 @@ describe("Story 3.1 /log/new ATDD", () => {
 		const user = userEvent.setup();
 		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+			selected: true,
+		});
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toHaveAccessibilityState({
+			selected: true,
+		});
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
 		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
 			selected: false,
@@ -164,8 +170,14 @@ describe("Story 3.1 /log/new ATDD", () => {
 		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toHaveAccessibilityState({
+			selected: true,
+		});
 		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.rum.label));
 		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+			selected: false,
+		});
 		expect(screen.getByLabelText(ROUTE_TAXONOMY.rum.origin)).toBeTruthy();
 		expect(screen.getByLabelText(ROUTE_TAXONOMY.rum.label)).toHaveAccessibilityState({
 			selected: true,
@@ -246,10 +258,21 @@ describe("Story 3.1 /log/new ATDD", () => {
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+				selected: true,
+			});
 			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeTruthy();
 			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toHaveAccessibilityState({
+				selected: true,
+			});
 			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+				selected: false,
+			});
 			expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+			await user.press(screen.getByTestId("drill-in-header-exit"));
+			expect(__control.calls).toContainEqual({ method: "back", args: [] });
 			expect(calls).toEqual([]);
 		} finally {
 			restoreGlobals(descriptors);

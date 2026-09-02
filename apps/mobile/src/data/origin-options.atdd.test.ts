@@ -41,12 +41,23 @@ describe("Story 3.1 bundled Origin adapter", () => {
 		const getOptions = adapter.getOriginOptionsForType;
 		assert.equal(typeof getOptions, "function", "adapter exports getOriginOptionsForType(type)");
 		const resolve = getOptions as (type: string) => readonly string[];
+		const parseArtifact = adapter.parseOriginOptionsArtifact as (value: unknown) => unknown;
+		assert.equal(typeof parseArtifact, "function", "adapter exposes its strict runtime boundary");
 		assert.deepEqual(
 			resolve(TYPE_SCOTCH),
 			corpora.scotch,
 			"adapter exposes exact Scotch artifact order",
 		);
 		assert.deepEqual(resolve(TYPE_RUM), corpora.rum, "adapter exposes exact Rum artifact order");
+		for (const malformed of [
+			{ ...artifact, types: { ...artifact.types, scotch: { options: [{ name: 42 }] } } },
+			{ ...artifact, types: [] },
+		]) {
+			assert.throws(
+				() => parseArtifact(malformed),
+				"malformed bundled Origin data must be rejected before becoming trusted adapter data",
+			);
+		}
 		console.info(
 			`[Story 3.1 Origin] types=${TYPES_UNDER_TEST.length}; scotch=${corpora.scotch.length}; rum=${corpora.rum.length}`,
 		);

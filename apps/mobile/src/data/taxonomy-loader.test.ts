@@ -62,7 +62,7 @@ async function invoke(
 	return result;
 }
 
-// ── self-contained pinned legal trio (§B locked sets; the AC's planted classes are VALUE-level) ──
+// ── legal trio (§B locked sets; Origin uses the exact bundled strict-schema artifact) ──
 const LEGAL_TRIO = {
 	distilleries: {
 		version: 1,
@@ -80,14 +80,9 @@ const LEGAL_TRIO = {
 			{ id: "FIXT-caramel", label: "Caramel", family: "Sweet" },
 		],
 	},
-	originOptions: {
-		version: 1,
-		meta: { sources: ["FIXT origins source"] },
-		types: {
-			scotch: { kind: "region", options: [{ name: "Islay" }, { name: "Speyside" }] },
-			world_whisky: { kind: "free", freeText: true, options: [] as string[] },
-		},
-	},
+	originOptions: JSON.parse(
+		readFileSync(join(DATA_DIR, "../assets/data/origin-options.json"), "utf8"),
+	) as unknown,
 };
 
 interface FailResult {

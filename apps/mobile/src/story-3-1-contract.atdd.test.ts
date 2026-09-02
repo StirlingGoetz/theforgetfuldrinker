@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { describe, test } from "node:test";
 
 const REPO = join(import.meta.dirname, "../../..");
@@ -22,6 +23,54 @@ const REGRESSION_GUARDS = [
 	"apps/mobile/src/global-css-tokens.test.ts",
 	"apps/mobile/src/strings/content.test.ts",
 ] as const;
+
+function standaloneTestEnv() {
+	const env = { ...process.env };
+	delete env.NODE_TEST_CONTEXT;
+	return env;
+}
+
+function requirePositiveTapEvidence(output: string, childPath: string) {
+	const metric = (name: string): number => {
+		const match = output.match(new RegExp(`^\\s*# ${name} (\\d+)$`, "m"));
+		assert.ok(
+			match,
+			`${childPath} omitted authoritative TAP ${name} count; reporter tail=${JSON.stringify(output.slice(-800))}`,
+		);
+		return Number(match[1]);
+	};
+	const tests = metric("tests");
+	const passed = metric("pass");
+	const failed = metric("fail");
+	assert.ok(tests > 0, `${childPath} reported zero tests`);
+	assert.equal(passed, tests, `${childPath} did not report every child test passing`);
+	assert.equal(failed, 0, `${childPath} reported failed child tests`);
+	const names = [...output.matchAll(/^\s*# Subtest: (.+)$/gm)].map(
+		(match) => match[1]?.trim() ?? "",
+	);
+	assert.ok(names.length > 0, `${childPath} omitted reporter-authored child test names`);
+	assert.ok(
+		names.some((name) => !name.includes(basename(childPath))),
+		`${childPath} reported only its file wrapper and zero executable child test names`,
+	);
+	return { tests, names };
+}
+
+function runTestFixture(source: string, name: string) {
+	const directory = mkdtempSync(join(tmpdir(), "story-3-1-child-evidence-"));
+	const path = join(directory, name);
+	try {
+		writeFileSync(path, source);
+		const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap", path], {
+			encoding: "utf8",
+			env: standaloneTestEnv(),
+		});
+		assert.equal(run.status, 0, run.stderr);
+		return { output: run.stdout, path };
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+}
 
 describe("Story 3.1 integration contracts", () => {
 	test("3.1-INT-001 [P0] first-open and home + remain wired to /log/new", () => {
@@ -69,13 +118,21 @@ describe("Story 3.1 integration contracts", () => {
 		});
 	});
 
-	test("Given each named regression guard, its source contains an executable test declaration", () => {
-		for (const guard of REGRESSION_GUARDS)
-			assert.match(read(guard), /\btest\s*\(/, `${guard} has no tests`);
+	test("regression evidence rejects zero-child and comment-only marker bait", () => {
+		for (const fixture of [
+			runTestFixture("", "zero-child.test.mjs"),
+			runTestFixture('// test("comment-only bait", () => {});\n', "comment-bait.test.mjs"),
+		]) {
+			assert.throws(
+				() => requirePositiveTapEvidence(fixture.output, fixture.path),
+				/omitted authoritative TAP tests count|zero tests|zero executable child test names/,
+			);
+		}
 	});
 
 	test("3.1-INT-011 [P1] boot/chrome/taxonomy/key/draft/meta/token/string guards execute cleanly", async (t) => {
 		const cleanExecutions: string[] = [];
+		let childTests = 0;
 		for (const guard of REGRESSION_GUARDS) {
 			await t.test(guard, () => {
 				const run = spawnSync(
@@ -84,6 +141,7 @@ describe("Story 3.1 integration contracts", () => {
 					{
 						cwd: REPO,
 						encoding: "utf8",
+						env: standaloneTestEnv(),
 						maxBuffer: 4 * 1024 * 1024,
 					},
 				);
@@ -92,6 +150,8 @@ describe("Story 3.1 integration contracts", () => {
 					0,
 					`${guard} did not execute cleanly:\n${run.stdout}\n${run.stderr}`,
 				);
+				const evidence = requirePositiveTapEvidence(`${run.stdout}\n${run.stderr}`, guard);
+				childTests += evidence.tests;
 				cleanExecutions.push(guard);
 			});
 		}
@@ -100,6 +160,10 @@ describe("Story 3.1 integration contracts", () => {
 			cleanExecutions,
 			REGRESSION_GUARDS,
 			"every explicit guard process completed cleanly",
+		);
+		assert.ok(childTests >= REGRESSION_GUARDS.length);
+		console.info(
+			`[Story 3.1 regression guards] files=${cleanExecutions.length}; child tests=${childTests}`,
 		);
 		await t.test(
 			"wrapper uses reporter totals for equal names and ignores diagnostic markers",

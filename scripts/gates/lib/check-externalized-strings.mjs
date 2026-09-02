@@ -149,7 +149,7 @@ function findInitializerEnd(code, start) {
 function hasAlphanumericCopy(literal) {
 	const staticContent =
 		literal.quote === "`" ? literal.content.replace(/\$\{[^}]*\}/g, "") : literal.content;
-	return /[A-Za-z0-9]/.test(staticContent);
+	return /[\p{L}\p{N}]/u.test(staticContent);
 }
 
 function collectLocalBindings(code, strings) {
@@ -257,7 +257,7 @@ for (const file of corpusFiles()) {
 			.replace(/\s+/g, " ")
 			.trim();
 		if (value.length === 0) continue; // whitespace between tags is not copy
-		if (file.startsWith(sharedUiDir + path.sep) && !/[A-Za-z0-9]/.test(value)) continue;
+		if (file.startsWith(sharedUiDir + path.sep) && !/[\p{L}\p{N}]/u.test(value)) continue;
 		r.add(
 			rel,
 			`hardcoded user-facing JSX text outside the strings module: ${JSON.stringify(value)} — reference copy by key from apps/mobile/src/strings/`,
