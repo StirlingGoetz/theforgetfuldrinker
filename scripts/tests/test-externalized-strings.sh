@@ -69,7 +69,6 @@ for SPEC in \
 	"strings-bad-a11y-hint|maintained prop accessibilityHint direct literal" \
 	"strings-bad-placeholder|maintained prop placeholder direct literal" \
 	"strings-bad-brace-form|attr={...} brace form of accessibilityLabel is still a direct literal" \
-	"strings-bad-shared-ui-a11y|shared UI accessibilityLabel direct literal" \
 	"strings-bad-multiline-jsx|multi-line JSX text child cannot hide behind a line wrap"
 do
 	FX="${SPEC%%|*}"; FX_LABEL="${SPEC#*|}"
@@ -86,6 +85,39 @@ do
 	expect_fail_named "$GATE" "$FIX/$FX" "$FX_VALUE" "fixture $FX ($FX_LABEL): gate names the planted value"
 	expect_fail_named "$GATE" "$FIX/$FX" "$FX_FILE"  "fixture $FX ($FX_LABEL): gate names the offending file"
 done
+
+# --- P1: shared UI dynamic accessibilityLabel flows reject local copy without
+# rejecting the caller-supplied localized value used by the same composition.
+# Needles: standalone literal, composed literal, offending file. Exactly two
+# diagnostics prove both mutants fire and the caller value does not overreach.
+SHARED_A11Y_STANDALONE=""
+SHARED_A11Y_COMPOSED=""
+SHARED_A11Y_FILE=""
+if [ "$GATE_MISSING" != 1 ]; then
+	mapfile -t SHARED_A11Y_NEEDLES < "$FIX/strings-bad-shared-ui-a11y/needles.txt"
+	SHARED_A11Y_STANDALONE="${SHARED_A11Y_NEEDLES[0]:-}"
+	SHARED_A11Y_COMPOSED="${SHARED_A11Y_NEEDLES[1]:-}"
+	SHARED_A11Y_FILE="${SHARED_A11Y_NEEDLES[2]:-}"
+	[ -n "$SHARED_A11Y_STANDALONE" ] || FAILURES+=("fixture strings-bad-shared-ui-a11y: standalone planted value missing — needle guard")
+	[ -n "$SHARED_A11Y_COMPOSED" ] || FAILURES+=("fixture strings-bad-shared-ui-a11y: composed planted value missing — needle guard")
+	[ -n "$SHARED_A11Y_FILE" ] || FAILURES+=("fixture strings-bad-shared-ui-a11y: offending file missing — needle guard")
+	for PLANTED in "$SHARED_A11Y_STANDALONE" "$SHARED_A11Y_COMPOSED"; do
+		grep -qF -- "$PLANTED" "$FIX/strings-bad-shared-ui-a11y/$SHARED_A11Y_FILE" \
+			|| FAILURES+=("fixture strings-bad-shared-ui-a11y: planted value absent from $SHARED_A11Y_FILE — needle guard")
+	done
+fi
+expect_fail_named "$GATE" "$FIX/strings-bad-shared-ui-a11y" "$SHARED_A11Y_STANDALONE" "fixture strings-bad-shared-ui-a11y: dynamic standalone accessibilityLabel literal is diagnosed"
+expect_fail_named "$GATE" "$FIX/strings-bad-shared-ui-a11y" "$SHARED_A11Y_COMPOSED" "fixture strings-bad-shared-ui-a11y: dynamic composed accessibilityLabel literal is diagnosed"
+expect_fail_named "$GATE" "$FIX/strings-bad-shared-ui-a11y" "$SHARED_A11Y_FILE" "fixture strings-bad-shared-ui-a11y: dynamic accessibilityLabel diagnostics name the offending file"
+expect_fail_named "$GATE" "$FIX/strings-bad-shared-ui-a11y" "hardcoded shared-UI string flows through local composition into 'accessibilityLabel'" "fixture strings-bad-shared-ui-a11y: dynamic accessibilityLabel uses the flow-specific diagnostic"
+if [ "$GATE_MISSING" != 1 ]; then
+	shared_a11y_out="$(bash "$GATE" "$FIX/strings-bad-shared-ui-a11y" 2>&1)"; shared_a11y_rc=$?
+	[ "$shared_a11y_rc" -ne 0 ] \
+		|| FAILURES+=("fixture strings-bad-shared-ui-a11y: dynamic literal mutants must fail")
+	shared_a11y_count="$(printf '%s\n' "$shared_a11y_out" | grep -cF "VIOLATION: externalized-strings: $SHARED_A11Y_FILE:" || true)"
+	[ "$shared_a11y_count" -eq 2 ] \
+		|| FAILURES+=("fixture strings-bad-shared-ui-a11y: expected exactly 2 dynamic literal diagnostics, got $shared_a11y_count")
+fi
 
 # --- P1 narrowing/discovery arms (loop step 8, reviews EC-1/BH-2/BH-3): channel 1
 # is slash-anchored — generic/type-argument adjacency and comparison operators
@@ -119,13 +151,17 @@ GATE_LIB="$REPO_ROOT/scripts/gates/lib/check-externalized-strings.mjs"
 if [ "$GATE_MISSING" != 1 ]; then
 	NEEDLE_SWEPT=0
 	for NEEDLES_FILE in "$FIX"/strings-bad-*/needles.txt; do
-		PLANTED="$(sed -n 1p "$NEEDLES_FILE")"
-		[ -n "$PLANTED" ] || continue
-		grep -qF -- "$PLANTED" "$GATE" "$GATE_LIB" \
-			&& FAILURES+=("needle guards: planted value leaks into the gate source: $PLANTED")
-		grep -qF -- "$PLANTED" "${BASH_SOURCE[0]}" \
-			&& FAILURES+=("needle guards: planted value leaks into this harness source: $PLANTED")
-		NEEDLE_SWEPT=$((NEEDLE_SWEPT + 1))
+		mapfile -t PLANTED_NEEDLES < "$NEEDLES_FILE"
+		NEEDLE_LAST_INDEX=$((${#PLANTED_NEEDLES[@]} - 1))
+		for ((NEEDLE_INDEX = 0; NEEDLE_INDEX < NEEDLE_LAST_INDEX; NEEDLE_INDEX++)); do
+			PLANTED="${PLANTED_NEEDLES[$NEEDLE_INDEX]}"
+			[ -n "$PLANTED" ] || continue
+			grep -qF -- "$PLANTED" "$GATE" "$GATE_LIB" \
+				&& FAILURES+=("needle guards: planted value leaks into the gate source: $PLANTED")
+			grep -qF -- "$PLANTED" "${BASH_SOURCE[0]}" \
+				&& FAILURES+=("needle guards: planted value leaks into this harness source: $PLANTED")
+			NEEDLE_SWEPT=$((NEEDLE_SWEPT + 1))
+		done
 	done 2>/dev/null
 	[ "$NEEDLE_SWEPT" -ge 1 ] \
 		|| FAILURES+=("needle guards: zero strings-bad-* needles swept — the guard itself is vacuous (named non-vacuity)")
@@ -160,6 +196,8 @@ if [ -f "$GATE_LIB" ]; then
 		|| FAILURES+=("record-proof: channel-2 comment-positioned literal evasion class must stay documented")
 	grep -qF "96-char" "$GATE_LIB" \
 		|| FAILURES+=("record-proof: channel-2 96-char window boundary (76 fires / 77 escapes) must stay documented")
+	grep -qF "accessibilityLabel simple-identifier flow" "$GATE_LIB" \
+		|| FAILURES+=("record-proof: shared-UI dynamic accessibilityLabel local-binding exception must stay documented")
 	grep -qF "CONTRACTION-SAFE" "$GATE_LIB" \
 		|| FAILURES+=("record-proof: contraction-safe tokenizer + raw-slice apostrophe fidelity record must stay documented")
 fi

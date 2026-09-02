@@ -1,2 +1,3 @@
-grouped list
+grouped inventory
+recorded selections
 packages/ui-native/src/bad.tsx

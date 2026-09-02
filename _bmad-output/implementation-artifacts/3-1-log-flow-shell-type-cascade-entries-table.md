@@ -227,6 +227,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Remediation bounce 8: centralize the six-field SQLite entry insert payload and name the WCAG non-text contrast threshold without changing behavior, assertions, or the 30-scenario inventory.
 - Remediation bounce 9: make read-list identity native-effective, dependency observation callback-stable, and wrapper execution totals collision-safe while strengthening existing scenarios only.
 - Consolidated remediation wave 1: close F-7-21..F-7-24 with caller-owned read-list copy and shared-UI gate coverage, accurate disclosure state, reporter-authoritative wrapper totals, and current data-layer contract headers.
+- Consolidated remediation wave 2: close A11Y-11-1 by tracing shared-UI `accessibilityLabel` identifier flows through local literal/composition bindings while preserving caller-supplied localized values.
 
 ### Debug Log References
 
@@ -264,6 +265,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Terminal integration remained non-green at `check-cold-start-budget.sh`: no committed machine-produced measurement baseline; later integration arms did not execute and were not claimed green.
 - Consolidated remediation wave 1 red evidence: the mobile Node lane rejected missing shared-UI gate scope and reported diagnostic-inflated `4 total`; the render lane rejected absent `expanded` state in the shared component and `Other (+)` route.
 - Consolidated remediation wave 1 green evidence: targeted mobile Node `237/237` (`1/1` task), Jest/RNTL `126/126` (`19/19` suites, `1/1` task), `mobile` + `ui-native` typecheck `2/2` tasks, changed-file Biome, and `git diff --check` all pass. Counts are reporter-authoritative; the prior marker-derived `247` total is retired.
+- Consolidated remediation wave 2 integration evidence: `scripts/dev/test-integration.sh` authoritatively resolved `2` scripts with `1` PASS, then halted before the affected externalized-string arm at the already-recorded unrelated cold-start pre-first-capture vacuity (`docs/cold-start-measurements.json` absent and baseline empty); no unexecuted tail is claimed green.
 
 ### Completion Notes List
 
@@ -318,6 +320,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - DOX closeout after remediation left the root `AGENTS.md` and project context unchanged because the changes refine Story 3.1 implementation/tests without introducing a new ownership boundary or durable repository workflow.
 - Consolidated remediation wave 1 resolves F-7-21..F-7-24 without changing the 30-scenario ID inventory: read-list identity is fully caller-supplied/localizable, `Other (+)` reports collapsed/expanded while retaining the six-to-ten transition, wrapper totals use authoritative per-task reporter summaries immune to diagnostic markers, and data-layer headers match executable Story 3.1 contracts.
 - DOX closeout for consolidated remediation wave 1 updates root `AGENTS.md` for the durable reporter-total and shared-UI copy-gate contracts; project context and child DOX remain unchanged because their existing ownership and all-copy-externalized rules already cover the feature behavior.
+- Consolidated remediation wave 2 resolves A11Y-11-1 with exact standalone and transitive-composition mutants, two flow-specific diagnostics, and an exact-count guard proving a caller-provided localized label remains legal. DOX leaves `AGENTS.md` and project context unchanged because their existing shared-UI externalized-copy contract already owns this regression repair.
 
 ### File List
 
@@ -395,3 +398,4 @@ GPT-5.6-sol (Codex, high reasoning)
 - 2026-09-01 — Re-ran step 6b after remediation bounce 9; all four quality dimensions are clean at `100/100`, F-7-18..F-7-20 are closed, and the loop may proceed to a fresh step 7 at count 9/10.
 - 2026-09-01 — Step-7 rerun 9 recorded F-7-21..F-7-24; the tenth remediation-bounce bound is exhausted, lifecycle remains `review`, and the loop terminates fail-closed before remediation, step 8, PR creation, or merge.
 - 2026-09-02 — Consolidated remediation wave 1 closed F-7-21..F-7-24 with localized read-list semantics, programmatic disclosure state, reporter-authoritative wrapper totals, shared-UI copy-gate coverage, and current data-layer headers; targeted affected lanes are green and lifecycle remains `review` for independent revalidation.
+- 2026-09-02 — Consolidated remediation wave 2 closed A11Y-11-1 by tracing local standalone/composed literals into shared-UI `accessibilityLabel` while retaining caller-localized values; integration remains blocked before the affected arm by the pre-existing cold-start measurement vacuity.
