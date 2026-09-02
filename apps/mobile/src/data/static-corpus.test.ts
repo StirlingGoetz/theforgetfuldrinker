@@ -211,6 +211,7 @@ describe("Data-layer static corpus contracts", () => {
 	}
 	interface CorpusScan {
 		sites: FoundSite[];
+		staticImports: string[];
 		computed: ComputedSite[];
 		syntaxError: string | null;
 	}
@@ -283,6 +284,7 @@ describe("Data-layer static corpus contracts", () => {
 
 	function scanCorpusFile(file: string, text: string): CorpusScan {
 		const sites: FoundSite[] = [];
+		const staticImports: string[] = [];
 		const computed: ComputedSite[] = [];
 		let ast: AstNode;
 		try {
@@ -294,6 +296,7 @@ describe("Data-layer static corpus contracts", () => {
 		} catch (error) {
 			return {
 				sites,
+				staticImports,
 				computed,
 				syntaxError: `${basename(file)}: ${(error as Error).message.split("\n")[0]}`,
 			};
@@ -313,9 +316,12 @@ describe("Data-layer static corpus contracts", () => {
 		};
 		walkAst(ast, null, "", (node, parent, key) => {
 			switch (node.type) {
-				case "ImportDeclaration":
+				case "ImportDeclaration": {
+					const specifier = literalSpecifier((node.source as AstNode) ?? null);
+					if (specifier !== null) staticImports.push(specifier);
 					pushChannel(node, "staticImport", (node.source as AstNode) ?? null);
 					return;
+				}
 				case "ExportNamedDeclaration":
 				case "ExportAllDeclaration":
 					if (node.source) pushChannel(node, "staticImport", node.source as AstNode);
@@ -412,7 +418,7 @@ describe("Data-layer static corpus contracts", () => {
 					return;
 			}
 		});
-		return { sites, computed, syntaxError: null };
+		return { sites, staticImports, computed, syntaxError: null };
 	}
 
 	// Engine lineage: F-7-2/BH-2/AA-2, F-7re-1/F-7re2-1, and F-7re3-1.
@@ -600,29 +606,42 @@ describe("Data-layer static corpus contracts", () => {
 		const schemas = corpus.filter(({ file }) => basename(file) === "schema.ts");
 		assert.equal(schemas.length, 1, "schema.ts absent from the data layer corpus (A2-schema)");
 		assert.ok(schemas[0], "schema element present (count asserted above)");
-		const externalImports = (source: string) =>
-			(source.match(/import\s[^;]*from\s+"(?!\.)[^"]+"/g) ?? []).map((site) => site.trim());
-		const sites = externalImports(schemas[0].text);
-		const allowed =
-			/^import\s[^;]*from\s+"(?:@forgetfuldrinker\/domain|drizzle-orm(?:\/sqlite-core)?)"$/;
-		const violations = sites.filter((site) => !allowed.test(site));
-		assert.ok(
-			sites.some((site) => site.endsWith('from "@forgetfuldrinker/domain"')),
-			"the approved scoped domain public-entry import must be present in the census",
-		);
+		const staticImports = (source: string) => {
+			const scan = scanCorpusFile("schema-import-census.ts", source);
+			assert.equal(scan.syntaxError, null, `schema import census must parse: ${scan.syntaxError}`);
+			return scan.staticImports;
+		};
+		const approved = [
+			"@forgetfuldrinker/domain",
+			"drizzle-orm",
+			"drizzle-orm/sqlite-core",
+		];
+		const sites = staticImports(schemas[0].text);
+		const violations = sites.filter((specifier) => !approved.includes(specifier));
+		assert.deepEqual([...sites].sort(), approved, "schema.ts must retain the exact approved imports");
 		assert.deepEqual(
 			violations,
 			[],
 			"schema.ts stays node-safe composable: external imports limited to pure domain and Drizzle modules; " +
 				`violations: ${violations.join("; ")}`,
 		);
-		const scopedLookalike = externalImports('import { poison } from "@evil/data";');
-		assert.deepEqual(scopedLookalike, ['import { poison } from "@evil/data"']);
-		assert.deepEqual(
-			scopedLookalike.filter((site) => !allowed.test(site)),
-			scopedLookalike,
-			"an unapproved scoped package cannot escape the external-import census",
-		);
+		const negativeMutants = [
+			['import { poison } from "@evil/named-double";', "@evil/named-double"],
+			["import { poison } from '@evil/named-single';", "@evil/named-single"],
+			['import poison from "@evil/default";', "@evil/default"],
+			["import * as poison from '@evil/namespace';", "@evil/namespace"],
+			['import "@evil/side-effect-double";', "@evil/side-effect-double"],
+			["import '@evil/side-effect-single';", "@evil/side-effect-single"],
+		] as const;
+		for (const [source, expectedSpecifier] of negativeMutants) {
+			const mutantSites = staticImports(source);
+			assert.deepEqual(mutantSites, [expectedSpecifier]);
+			assert.deepEqual(
+				mutantSites.filter((specifier) => !approved.includes(specifier)),
+				mutantSites,
+				`unapproved import must not escape the census: ${source}`,
+			);
+		}
 		console.log(`[A2-schema whitelist] import sites scanned: ${sites.length}`);
 	});
 });
