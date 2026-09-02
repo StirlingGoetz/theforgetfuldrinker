@@ -117,6 +117,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - Unit: `scripts/dev/test-unit.sh` — turbo `node --test`, halts on first failed task. Pass `--filter=<pkg>` for the targeted runs the loop's step-10(a) requires.
 - Integration: `scripts/dev/test-integration.sh` — gates + `scripts/tests/`, halts on first failure.
+- The integration CI-behavior arm runs its deterministic target-job helper matrix, then proves a clean scratch PR's CI + Mobile Preview before planting lockfile drift, `minimist`, and `network-probe.ts`; each plant must fail its exact intended job and step, and scratch remote state is cleaned on exit.
 - E2E: `scripts/dev/test-e2e.sh [smoke|arms]` — wraps `scripts/e2e/` runners.
 - Digest on red: failing test names, expected-vs-received lines, final 35 lines of trace. On green, turbo task/counter lines pass through so run counts stay vacuity-visible (loop-manual no-false-green convention).
 - Never loop fix→retest blind: if the 35-line tail lacks the root cause, escalate with `VERBOSE=1` on the same wrapper (full stream to the local log) instead of re-running the whole suite.

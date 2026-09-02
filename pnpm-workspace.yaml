@@ -45,8 +45,8 @@ minimumReleaseAgeExclude:
   # Never force-passed, never silenced; the decay record stands, and it is pushed to main.)
 
 # Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
-# carried OSV/pnpm-audit findings in build-tooling transitives. Overrides pin the
-# patched releases for the four advisories with fixes; image-size has NO patched
+# carried OSV/pnpm-audit findings in transitive dependencies. Overrides pin the
+# patched releases for advisories with fixes; image-size has NO patched
 # release (unfixed upstream as of 2026-08-12) — build tooling only (Metro/expo
 # image probes in the dev pipeline, hostile-image DoS into a CI/dev build), so it
 # is allowlisted with expiry and re-validated at the Alex S5 gate.
@@ -56,6 +56,9 @@ minimumReleaseAgeExclude:
 # REMOVE 2026-09-12 (manual removal date, asserted by test-ci-structure.sh) and
 # re-validate at the Alex S5 gate.
 overrides:
+  # GHSA-vcc3-ghjq-m6fr: 0.5.0 is the first published patched release. Its patch changes
+  # only the ESM export wrapper to CommonJS for the existing query-string@7.1.3 caller.
+  "decode-uri-component@<=0.4.2": 0.5.0
   "brace-expansion@>=4.0.0 <5.0.9": 5.0.9
   "js-yaml@>=4.0.0 <4.3.1": 4.3.1
   uuid@7.0.3: 11.1.1
@@ -65,3 +68,5 @@ auditConfig:
     # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-09-12 + S5 re-validation)
     - GHSA-5p2g-fcmc-qvqq
     - GHSA-w3rx-r6r6-pgpr
+patchedDependencies:
+  decode-uri-component@0.5.0: patches/decode-uri-component-0.5.0.patch

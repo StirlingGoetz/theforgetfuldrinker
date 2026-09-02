@@ -49,22 +49,11 @@ trap cleanup EXIT
 # (scripts/tests/fixtures/ci-log-channels/gh) drives `fetch_log_needle`
 # (lib/ci-log-channels.sh) through the scenario matrix; a no-op `sleep`
 # compresses the wall-clock budget (the 15 s cadence is a production property —
-# the logic under test is the tick/verdict/attribution machinery). The 9
-# scenarios prove: (1) a definitive hit is immediate-final and the archive is
-# never consulted (ready_hit); (2) a complete-and-absent definitive holds its
-# miss epoch to the window end — a contradictory needle-bearing archive is
-# UNREACHABLE once the definitive is complete (ready_miss; the pre-hardening
-# interleave would have false-passed); (3) the live incident — a same-size
-# settlement replace landing after the miss epoch RE-OPENS it: settling INTO
-# the needle is a hit on the re-stabilized pair (settle_late_hit; round 3's
-# single-confirmation semantics would have false-finalized the miss), and
-# settling into another needle-absent content is a window-end miss that NAMES
-# the mid-window re-settlement (settle_late_miss); (4) a never-ready
-# definitive falls back to the STABILITY-gated archive, attributed NAMED to
-# the FALLBACK channel (fallback_hit), a partial-union hit refused until the
-# archive stabilizes (unstable_then_stable); (5) bound exhaustion is a NAMED
-# per-channel timeout including a needle seen only in a still-propagating
-# archive (exhausted / empty_both / unstable_forever) — never a silent pass.
+# the logic under test is the tick/verdict/attribution machinery). Fourteen
+# scenarios prove: one exact failed job/step is mandatory; only that job's API
+# log is fetched; a stable definitive hit wins; same-size settlement remains
+# guarded; fallback is target-job-filtered and stability-gated; a decoy failed
+# job cannot delay or satisfy the needle; and every exhaustion is named.
 # Every failure layer reds with a name; the stdout capture stays stream-only.
 selftest() {
 	local ST="$SCRATCH_BASE/selftest"
@@ -87,10 +76,11 @@ selftest() {
 		# command a trailing redirect does not attach to the subshell (bash
 		# semantics) and the channel record would leak to the parent — inside,
 		# it binds to the invoked command as intended
-		out="$(fetch_log_needle 999999 "$NEEDLE" 2>"$state/err.txt")"
+		out="$(fetch_log_needle 999999 "AuditJob" "AuditStep" "$NEEDLE" 2>"$state/err.txt")"
 		rc=$?
 		why=""
 		[ "$rc" -eq "$exp_rc" ] || why="expected rc=$exp_rc, got $rc"
+		[ ! -e "$state/forbidden-fetch" ] || why="helper fetched a forbidden decoy/skipped-step job log"
 		if [ -z "$why" ]; then
 			if [ "${#err_needles[@]}" -gt 0 ]; then
 				for n in "${err_needles[@]}"; do
@@ -118,18 +108,42 @@ selftest() {
 	done
 	return "$ok"
 }
-if [ "${1:-}" = "--selftest" ]; then
+run_selftest_matrix() {
 	selftest \
-		ready_hit 0 "FOUND via the definitive jobs-api channel" "archive channel not consulted" "!FOUND via the archive fallback" "!BOTH CHANNELS EXHAUSTED" -- stream FAKELOGSTREAM-9001 \
-		ready_miss 1 "DEFINITIVE WINDOW-END MISS" "never named it" "NOT sampled" "!FOUND via the archive fallback" -- empty - \
-		settle_late_hit 0 "miss RECORDED" "PERSISTING" "NOT sampled" "FOUND via the definitive jobs-api channel" "!DEFINITIVE WINDOW-END MISS" "!RE-OPENED" -- stream FAKELOGSTREAM-9001 \
-		settle_late_miss 1 "RE-OPENED" "RE-SETTLED" "DEFINITIVE WINDOW-END MISS" "never named it" "!FOUND via the archive fallback" -- empty - \
-		fallback_hit 0 "FOUND via the archive fallback" "FALLBACK channel" "waiting for stability" "!NOT sampled" -- stream FAKEARCHSTREAM-9001 \
-		exhausted 1 "BOTH CHANNELS EXHAUSTED" "non-empty at a prior tick but NO" -- empty - \
-		empty_both 1 "BOTH CHANNELS EXHAUSTED" "NEVER non-empty" -- empty - \
-		unstable_then_stable 0 "FOUND via the archive fallback" "waiting for stability" "unchanged across 2 observations" -- stream FAKEARCHSTREAM-9001 \
-		unstable_forever 1 "BOTH CHANNELS EXHAUSTED" "NEVER in a STABLE one" -- empty -
+		ready_hit 0 "exact target job 'AuditJob' and step 'AuditStep'" "definitive per-job log channel" "archive fallback not consulted" -- stream FAKELOGSTREAM-9001 \
+		metadata_lag 0 "conclusion still pending" "FOUND in exact target job" -- stream FAKELOGSTREAM-9001 \
+		ready_miss 1 "DEFINITIVE TARGET-JOB WINDOW-END MISS" "failed step 'AuditStep'" "!FOUND" -- empty - \
+		settle_late_hit 0 "miss RECORDED" "miss PERSISTING" "FOUND in exact target job" -- stream FAKELOGSTREAM-9001 \
+		settle_late_miss 1 "DEFINITIVE TARGET-JOB WINDOW-END MISS" "failed step 'AuditStep'" "!FOUND" -- empty - \
+		fallback_hit 0 "FOUND in exact target job 'AuditJob' via stable archive fallback" -- stream FAKEARCHSTREAM-9001 \
+		exhausted 1 "TARGET-JOB CHANNELS EXHAUSTED" "never named" -- empty - \
+		empty_both 1 "TARGET-JOB CHANNELS EXHAUSTED" "archive never exposed exact target job" -- empty - \
+		unstable_then_stable 0 "archive fallback target slice contains" "stable archive fallback" -- stream FAKEARCHSTREAM-9001 \
+		unstable_forever 1 "TARGET-JOB CHANNELS EXHAUSTED" "only while unsettled" -- empty - \
+		step_skipped 1 "intended step 'AuditStep' did not execute and fail" -- empty - \
+		wrong_step_needle 1 "DEFINITIVE TARGET-JOB WINDOW-END MISS" "!FOUND" -- empty - \
+		fallback_decoy_only 1 "TARGET-JOB CHANNELS EXHAUSTED" "archive slices for 'AuditJob' never named" -- empty - \
+		|| return $?
+	local empty_state="$SCRATCH_BASE/selftest/empty_needle" empty_out empty_rc
+	mkdir -p "$empty_state"
+	export FAKE_GH_SCENARIO="ready_hit" FAKE_GH_STATE="$empty_state"
+	empty_out="$(fetch_log_needle 999999 "AuditJob" "AuditStep" "" 2>"$empty_state/err.txt")"
+	empty_rc=$?
+	if [ "$empty_rc" -eq 2 ] && [ -z "$empty_out" ] && grep -qF "empty diagnostic needle refused" "$empty_state/err.txt"; then
+		echo "PASS [selftest/empty_needle]: rc=2 — empty diagnostic cannot match arbitrary logs"
+	else
+		echo "FAIL [selftest/empty_needle]: expected rc=2, empty stdout, and named refusal" >&2
+		return 1
+	fi
+}
+if [ "${1:-}" = "--selftest" ]; then
+	run_selftest_matrix
 	exit $?
+fi
+if ! ( run_selftest_matrix ); then
+	FAILURES+=("ci-log helper selftest failed — live probes not executed")
+	summarize "CI behavior probes (AC2/AC3)"
+	exit 1
 fi
 
 # --- Preconditions (fail loudly, before any remote mutation) -------------------
@@ -212,73 +226,107 @@ run_case() {
 # fetch_log_needle — the evidence-channel machine: defined in
 # scripts/tests/lib/ci-log-channels.sh (sourced at the top; shared by the
 # live cases below and the --selftest above). F-24-1 contract: the definitive
-# Jobs-API channel first — a ready+stable stream is a FINAL verdict; the
+# Exact per-job log channel first — a ready+stable stream is a FINAL verdict; the
 # archive only as a bounded fallback with a NAMED per-channel timeout.
 
-# --- Case a: lockfile drift -----------------------------------------------------
-if mkcase lockfile-drift; then
-	sed -i '0,/  version: /s/  version: .*/  version: 0.0.0-ci-probe/' "$SCRATCH_REPO/pnpm-lock.yaml"
-	if run_case "lockfile-drift" "ci.yml"; then
-		if [ "$RES_CONCL" != "failure" ]; then
-			FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
-		else
-			log="$(fetch_log_needle "$RES_RID" "pnpm-lock.yaml drift")" \
-				|| FAILURES+=("lockfile-drift: failure log never named the drift diagnostic (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
-		fi
-	fi
-fi
+CLEAN_EXPECTED=2; CLEAN_ATTEMPTED=0; CLEAN_PROVEN=0
+PLANTED_EXPECTED=3; PLANTED_ATTEMPTED=0; PLANTED_PROVEN=0
+CLEAN_BASELINE_OK=0
 
-# --- Case b: vulnerable dependency ----------------------------------------------
-if mkcase vuln-dep; then
-	plant_ok=1
-	( cd "$SCRATCH_REPO" && corepack pnpm add minimist@0.0.8 -w >/dev/null 2>&1 ) || {
-		plant_ok=0; FAILURES+=("vuln-dep: could not plant minimist@0.0.8 (pnpm add failed)"); }
-	if [ "$plant_ok" -eq 1 ]; then
-		if run_case "vuln-dep" "ci.yml"; then
-			if [ "$RES_CONCL" != "failure" ]; then
-				FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
-			else
-				log="$(fetch_log_needle "$RES_RID" "minimist")" \
-					|| FAILURES+=("vuln-dep: failure log never named the vulnerable package (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
-			fi
-		fi
-	fi
-fi
-
-# --- Case c: fetch( in app code ---------------------------------------------------
-if mkcase network-ban; then
-	mkdir -p "$SCRATCH_REPO/apps/mobile/src"
-	cat > "$SCRATCH_REPO/apps/mobile/src/network-probe.ts" <<'EOF'
-export async function probe(): Promise<Response> {
-	return fetch("https://example.invalid/");
-}
-EOF
-	if run_case "network-ban" "ci.yml"; then
-		if [ "$RES_CONCL" != "failure" ]; then
-			FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
-		else
-				log="$(fetch_log_needle "$RES_RID" "network-probe.ts")" \
-					|| FAILURES+=("network-ban: failure log never named the planted file (bound ${CI_LOG_CHANNELS_BOUND_S} s, single-sourced from lib/ci-log-channels.sh; the channel verdict on stderr names the exhausted channel + why)")
-			printf '%s' "$log" | grep -qF "network-ban" \
-				|| FAILURES+=("network-ban: failure log does not name the network-ban gate")
-		fi
-	fi
-fi
-
-# --- Case d: clean PR green -------------------------------------------------------
+# --- Clean baseline: both PR workflows must be green before any plant ---------
 if mkcase clean; then
+	printf '\n<!-- ci-behavior clean baseline %s -->\n' "$STAMP" >> "$SCRATCH_REPO/docs/ci-cd.md"
+	CLEAN_ATTEMPTED=$((CLEAN_ATTEMPTED + 1))
 	if run_case "clean" "ci.yml"; then
-		[ "$RES_CONCL" = "success" ] || FAILURES+=("clean: expected ci.yml SUCCESS, got '$RES_CONCL'")
+		if [ "$RES_CONCL" = "success" ]; then
+			CLEAN_PROVEN=$((CLEAN_PROVEN + 1))
+		else
+			FAILURES+=("clean: expected ci.yml SUCCESS, got '$RES_CONCL'")
+		fi
 	fi
+	CLEAN_ATTEMPTED=$((CLEAN_ATTEMPTED + 1))
 	rid2="$(poll_run "$BRANCH" "mobile-preview.yml" 2>/dev/null)" || rid2=""
 	if [ -z "$rid2" ]; then
 		FAILURES+=("clean: no mobile-preview.yml run appeared for the clean PR")
 	else
 		PROBE_RECORD+=("clean mobile-preview run: $(gh run view "$rid2" --json url --jq .url)")
 		concl2="$(wait_done "$rid2")" || concl2="timeout"
-		[ "$concl2" = "success" ] || FAILURES+=("clean: expected mobile-preview.yml SUCCESS, got '$concl2'")
+		if [ "$concl2" = "success" ]; then
+			CLEAN_PROVEN=$((CLEAN_PROVEN + 1))
+		else
+			FAILURES+=("clean: expected mobile-preview.yml SUCCESS, got '$concl2'")
+		fi
+	fi
+	[ "$CLEAN_PROVEN" -eq "$CLEAN_EXPECTED" ] && CLEAN_BASELINE_OK=1
+fi
+
+if [ "$CLEAN_BASELINE_OK" -ne 1 ]; then
+	FAILURES+=("planted cases not executed: clean baseline must first prove CI + Mobile Preview green")
+else
+	# --- Plant a: lockfile drift -------------------------------------------------
+	if mkcase lockfile-drift; then
+		sed -i '0,/  version: /s/  version: .*/  version: 0.0.0-ci-probe/' "$SCRATCH_REPO/pnpm-lock.yaml"
+		PLANTED_ATTEMPTED=$((PLANTED_ATTEMPTED + 1))
+		if run_case "lockfile-drift" "ci.yml"; then
+			if [ "$RES_CONCL" != "failure" ]; then
+				FAILURES+=("lockfile-drift: expected ci.yml FAILURE, got '$RES_CONCL'")
+			elif log="$(fetch_log_needle "$RES_RID" "Install (frozen lockfile)" "pnpm install --frozen-lockfile" "pnpm-lock.yaml drift")"; then
+				PLANTED_PROVEN=$((PLANTED_PROVEN + 1))
+			else
+				FAILURES+=("lockfile-drift: exact failed install job/step log never named pnpm-lock.yaml drift within ${CI_LOG_CHANNELS_BOUND_S} s")
+			fi
+		fi
+	fi
+
+	# --- Plant b: known-vulnerable dependency -----------------------------------
+	if mkcase vuln-dep; then
+		plant_ok=1
+		( cd "$SCRATCH_REPO" && corepack pnpm add minimist@0.0.8 -w >/dev/null 2>&1 ) || {
+			plant_ok=0; FAILURES+=("vuln-dep: could not plant minimist@0.0.8 (pnpm add failed)"); }
+		if [ "$plant_ok" -eq 1 ]; then
+			PLANTED_ATTEMPTED=$((PLANTED_ATTEMPTED + 1))
+			if run_case "vuln-dep" "ci.yml"; then
+				if [ "$RES_CONCL" != "failure" ]; then
+					FAILURES+=("vuln-dep: expected ci.yml FAILURE, got '$RES_CONCL'")
+				elif log="$(fetch_log_needle "$RES_RID" "Dependencies (pnpm audit + OSV-Scanner)" "pnpm audit (≥ moderate fails, names the package)" "minimist")"; then
+					PLANTED_PROVEN=$((PLANTED_PROVEN + 1))
+				else
+					FAILURES+=("vuln-dep: exact failed dependency-audit job/step log never named minimist within ${CI_LOG_CHANNELS_BOUND_S} s")
+				fi
+			fi
+		fi
+	fi
+
+	# --- Plant c: fetch( in app code --------------------------------------------
+	if mkcase network-ban; then
+		mkdir -p "$SCRATCH_REPO/apps/mobile/src"
+		printf '%s\n' \
+			'export async function probe(): Promise<Response> {' \
+			'  return fetch("https://example.invalid/");' \
+			'}' > "$SCRATCH_REPO/apps/mobile/src/network-probe.ts"
+		PLANTED_ATTEMPTED=$((PLANTED_ATTEMPTED + 1))
+		if run_case "network-ban" "ci.yml"; then
+			if [ "$RES_CONCL" != "failure" ]; then
+				FAILURES+=("network-ban: expected ci.yml FAILURE, got '$RES_CONCL'")
+			elif log="$(fetch_log_needle "$RES_RID" "Hygiene gates + network ban + no-secret sweep" "Network-import ban (constitution AD-1)" "network-probe.ts")"; then
+				if printf '%s' "$log" | grep -qF "network-ban"; then
+					PLANTED_PROVEN=$((PLANTED_PROVEN + 1))
+				else
+					FAILURES+=("network-ban: exact failed target-step log names network-probe.ts but not network-ban")
+				fi
+			else
+				FAILURES+=("network-ban: exact failed network-ban job/step log never named network-probe.ts within ${CI_LOG_CHANNELS_BOUND_S} s")
+			fi
+		fi
 	fi
 fi
 
+[ "$CLEAN_ATTEMPTED" -eq "$CLEAN_EXPECTED" ] && [ "$CLEAN_PROVEN" -eq "$CLEAN_EXPECTED" ] \
+	|| FAILURES+=("clean evidence count mismatch: attempted=$CLEAN_ATTEMPTED proven=$CLEAN_PROVEN required=$CLEAN_EXPECTED")
+[ "$PLANTED_ATTEMPTED" -eq "$PLANTED_EXPECTED" ] && [ "$PLANTED_PROVEN" -eq "$PLANTED_EXPECTED" ] \
+	|| FAILURES+=("planted evidence count mismatch: attempted=$PLANTED_ATTEMPTED proven=$PLANTED_PROVEN required=$PLANTED_EXPECTED")
+
 if [ "${#PROBE_RECORD[@]}" -gt 0 ]; then printf '%s\n' "${PROBE_RECORD[@]}"; fi
+printf 'CI behavior evidence: clean attempted=%d proven=%d required=%d; planted attempted=%d proven=%d required=%d\n' \
+	"$CLEAN_ATTEMPTED" "$CLEAN_PROVEN" "$CLEAN_EXPECTED" "$PLANTED_ATTEMPTED" "$PLANTED_PROVEN" "$PLANTED_EXPECTED"
 summarize "CI behavior probes (AC2/AC3)"
