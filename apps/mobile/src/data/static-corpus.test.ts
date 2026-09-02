@@ -611,14 +611,14 @@ describe("Data-layer static corpus contracts", () => {
 			assert.equal(scan.syntaxError, null, `schema import census must parse: ${scan.syntaxError}`);
 			return scan.staticImports;
 		};
-		const approved = [
-			"@forgetfuldrinker/domain",
-			"drizzle-orm",
-			"drizzle-orm/sqlite-core",
-		];
+		const approved = ["@forgetfuldrinker/domain", "drizzle-orm", "drizzle-orm/sqlite-core"];
 		const sites = staticImports(schemas[0].text);
 		const violations = sites.filter((specifier) => !approved.includes(specifier));
-		assert.deepEqual([...sites].sort(), approved, "schema.ts must retain the exact approved imports");
+		assert.deepEqual(
+			[...sites].sort(),
+			approved,
+			"schema.ts must retain the exact approved imports",
+		);
 		assert.deepEqual(
 			violations,
 			[],
