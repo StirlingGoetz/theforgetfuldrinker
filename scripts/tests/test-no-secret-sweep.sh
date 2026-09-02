@@ -109,6 +109,64 @@ if [ -x "$GATE" ]; then
       || FAILURES+=("history finding does not name the leaked file (BH-2): $(printf '%s' "$out" | head -3)")
   fi
 
+  # SEC-PII-HIST-1: deleted generated WDS fixtures may contain synthetic role
+  # emails. Only the two exact root paths are exempt; nested lookalikes stay red.
+  mkdir -p "$scratch/wds-history/_bmad/wds/data/agent-guides/saga"
+  mkdir -p "$scratch/wds-history/_bmad/wds/skills/shared"
+  ( cd "$scratch/wds-history" && git init -q && git config user.email tfd@users.noreply.github.com \
+      && git config user.name tfd \
+      && printf 'role: generated.role@fixture.invalid\n' > _bmad/wds/data/agent-guides/saga/seo-strategy-guide.md \
+      && printf 'example: generated.example@fixture.invalid\n' > _bmad/wds/skills/shared/git.md \
+      && git add . && git commit -qm 'add generated WDS fixtures' \
+      && git rm -qr _bmad && git commit -qm 'remove generated WDS fixtures' \
+      && echo benign > README.md && git add . && git commit -qm benign ) \
+    || FAILURES+=("generated WDS history: exact-path scratch setup failed (SEC-PII-HIST-1)")
+  if bash "$GATE" "$scratch/wds-history" >/dev/null 2>&1; then :; else
+    FAILURES+=("generated WDS history: exact synthetic-email fixture paths were not exempt (SEC-PII-HIST-1)")
+  fi
+
+  mkdir -p "$scratch/wds-secret-history/_bmad/wds/skills/shared"
+  ( cd "$scratch/wds-secret-history" && git init -q && git config user.email tfd@users.noreply.github.com \
+      && git config user.name tfd \
+      && printf 'access_key = AKIA1111222233334444\n' > _bmad/wds/skills/shared/git.md \
+      && git add . && git commit -qm 'add generated WDS secret plant' \
+      && git rm -qr _bmad && git commit -qm 'remove generated WDS secret plant' \
+      && echo benign > README.md && git add . && git commit -qm benign ) \
+    || FAILURES+=("generated WDS history: rule-scope scratch setup failed (SEC-PII-HIST-1)")
+  if out="$(bash "$GATE" "$scratch/wds-secret-history" 2>&1)"; then
+    FAILURES+=("generated WDS history: PII exception suppressed another secret rule (SEC-PII-HIST-1)")
+  else
+    printf '%s' "$out" | grep -qF "aws-access-key-id in _bmad/wds/skills/shared/git.md" \
+      || FAILURES+=("generated WDS history: exact-path secret finding did not name its rule and path (SEC-PII-HIST-1)")
+  fi
+
+  mkdir -p "$scratch/wds-lookalike/nested/_bmad/wds/data/agent-guides/saga"
+  mkdir -p "$scratch/wds-lookalike/nested/_bmad/wds/skills/shared"
+  mkdir -p "$scratch/wds-lookalike/_bmad/wds/data/agent-guides/saga"
+  mkdir -p "$scratch/wds-lookalike/_bmad/wds/skills/shared"
+  ( cd "$scratch/wds-lookalike" && git init -q && git config user.email tfd@users.noreply.github.com \
+      && git config user.name tfd \
+      && printf 'role: generated.role@fixture.invalid\n' > nested/_bmad/wds/data/agent-guides/saga/seo-strategy-guide.md \
+      && printf 'example: generated.example@fixture.invalid\n' > nested/_bmad/wds/skills/shared/git.md \
+      && printf 'role: generated.role@fixture.invalid\n' > _bmad/wds/data/agent-guides/saga/seo-strategy-guide.md.suffix \
+      && printf 'example: generated.example@fixture.invalid\n' > _bmad/wds/skills/shared/git.md.suffix \
+      && git add . && git commit -qm 'add nested lookalike' \
+      && git rm -qr nested _bmad && git commit -qm 'remove path lookalikes' \
+      && echo benign > README.md && git add . && git commit -qm benign ) \
+    || FAILURES+=("generated WDS history: nested-lookalike scratch setup failed (SEC-PII-HIST-1)")
+  if out="$(bash "$GATE" "$scratch/wds-lookalike" 2>&1)"; then
+    FAILURES+=("generated WDS history: path lookalikes inherited an exact-path exemption (SEC-PII-HIST-1)")
+  else
+    for finding_path in \
+      nested/_bmad/wds/data/agent-guides/saga/seo-strategy-guide.md \
+      nested/_bmad/wds/skills/shared/git.md \
+      _bmad/wds/data/agent-guides/saga/seo-strategy-guide.md.suffix \
+      _bmad/wds/skills/shared/git.md.suffix; do
+      printf '%s' "$out" | grep -qF "pii-personal-email in $finding_path" \
+        || FAILURES+=("generated WDS history: lookalike finding did not name its PII rule and path: $finding_path")
+    done
+  fi
+
   # EC-4: tracked symlinks are never dereferenced (target content is NOT
   # scanned); the link text is what git publishes — a clean repo with a symlink
   # pointing at an external secret must stay clean, with no corpus error.
