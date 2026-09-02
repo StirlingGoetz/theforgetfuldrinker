@@ -4,7 +4,7 @@ baseline_commit: a39514faaf21a1612110866d36709a317323e436
 
 # Story 3.2: Distillery Picker from Bundled Data
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -31,29 +31,29 @@ so that identity capture takes two taps and never needs a connection.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Write TEA red-phase acceptance scaffolds before production implementation (AC: 1–2)
-  - [ ] Scaffold failing tests for type-filtered bundled listing, own-record pinning order, live type-to-filter narrowing, one-tap select-and-dismiss, the "Other" inline free-text path with the 80-char cap, visible reset on type re-key, and zero-connectivity operation.
-  - [ ] Scaffold a failing page-local extraction-rule test proving the picker lives inside the log flow and is not exported from `packages/ui-native`.
-  - [ ] Reuse the Story 3.1 render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) and hermetic Node lane so every red names only missing Story 3.2 production behavior; zero skips, no false-green guards.
+- [x] Task 1 — Write TEA red-phase acceptance scaffolds before production implementation (AC: 1–2)
+  - [x] Scaffold failing tests for type-filtered bundled listing, own-record pinning order, live type-to-filter narrowing, one-tap select-and-dismiss, the "Other" inline free-text path with the 80-char cap, visible reset on type re-key, and zero-connectivity operation.
+  - [x] Scaffold a failing page-local extraction-rule test proving the picker lives inside the log flow and is not exported from `packages/ui-native`.
+  - [x] Reuse the Story 3.1 render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) and hermetic Node lane so every red names only missing Story 3.2 production behavior; zero skips, no false-green guards.
 
-- [ ] Task 2 — Deliver the bundled distillery adapter (AC: 1)
-  - [ ] Add an app-internal adapter under `apps/mobile/src/data/` (mirroring the `origin-options.ts` pattern) that derives the type-filtered distillery list from the statically imported, schema-validated `distilleries.json`. No network import, no runtime file I/O, no direct screen access to raw JSON.
-  - [ ] Preserve the Story 2.5 validation boundary (`DistilleriesSchema` via `@forgetfuldrinker/validation`); the adapter consumes parsed data, never re-validates ad hoc.
-  - [ ] Handle types with an empty bundled subset (notably Spirit Type `other`, which has zero bundled records) without dead UI: the picker still offers the "Other" free-text path and any own-record pinned entries.
+- [x] Task 2 — Deliver the bundled distillery adapter (AC: 1)
+  - [x] Add an app-internal adapter under `apps/mobile/src/data/` (mirroring the `origin-options.ts` pattern) that derives the type-filtered distillery list from the statically imported, schema-validated `distilleries.json`. No network import, no runtime file I/O, no direct screen access to raw JSON.
+  - [x] Preserve the Story 2.5 validation boundary (`DistilleriesSchema` via `@forgetfuldrinker/validation`); the adapter consumes parsed data, never re-validates ad hoc.
+  - [x] Handle types with an empty bundled subset (notably Spirit Type `other`, which has zero bundled records) without dead UI: the picker still offers the "Other" free-text path and any own-record pinned entries.
 
-- [ ] Task 3 — Deliver the own-record pinning read seam (AC: 1)
-  - [ ] Add a narrow app-internal read (following existing `entry-read.ts`/`draft-read.ts` seam rules) that returns the distinct non-null `distillery` values already present in the user's own `entries`; screens never query Drizzle directly.
-  - [ ] Pin those own-record distilleries above the bundled list in the picker, matching by the stored distillery name; do not duplicate a name that also exists in the bundled list for the selected type.
+- [x] Task 3 — Deliver the own-record pinning read seam (AC: 1)
+  - [x] Add a narrow app-internal read (following existing `entry-read.ts`/`draft-read.ts` seam rules) that returns the distinct non-null `distillery` values already present in the user's own `entries`; screens never query Drizzle directly.
+  - [x] Pin those own-record distilleries above the bundled list in the picker, matching by the stored distillery name; do not duplicate a name that also exists in the bundled list for the selected type.
 
-- [ ] Task 4 — Build the page-local distillery picker UI (AC: 1–2)
-  - [ ] Render the "Distillery or brand" field in the log flow per the page spec (`log-flow-distillery-field`: select-dropdown pattern → bottom-sheet picker, placeholder "Tap to choose — or skip").
-  - [ ] Implement type-to-filter live narrowing, one-tap selection that fills the field and dismisses the picker, and the "Other" row that opens an inline free-text input capped at 80 chars.
-  - [ ] Wire the picker to the Story 3.1 type cascade: it consumes the current type filter and resets its selection visibly on type re-key/deselect; keep internal type IDs out of rendered text and accessibility labels (retains the F-7-5/F-7-9 contract).
-  - [ ] Keep everything page-local in `apps/mobile/app/log/`; export nothing new from `packages/ui-native`; externalize all user-facing copy in `apps/mobile/src/strings/en.ts`; no spinner and no network-capable import.
+- [x] Task 4 — Build the page-local distillery picker UI (AC: 1–2)
+  - [x] Render the "Distillery or brand" field in the log flow per the page spec (`log-flow-distillery-field`: select-dropdown pattern → bottom-sheet picker, placeholder "Tap to choose — or skip").
+  - [x] Implement type-to-filter live narrowing, one-tap selection that fills the field and dismisses the picker, and the "Other" row that opens an inline free-text input capped at 80 chars.
+  - [x] Wire the picker to the Story 3.1 type cascade: it consumes the current type filter and resets its selection visibly on type re-key/deselect; keep internal type IDs out of rendered text and accessibility labels (retains the F-7-5/F-7-9 contract).
+  - [x] Keep everything page-local in `apps/mobile/app/log/`; export nothing new from `packages/ui-native`; externalize all user-facing copy in `apps/mobile/src/strings/en.ts`; no spinner and no network-capable import.
 
-- [ ] Task 5 — Verify the story without false-green evidence (AC: 1–2)
-  - [ ] Run the required capped lanes with positive package/task/suite/test counts: `scripts/dev/test-unit.sh --render --filter=mobile` and targeted Node runs through `scripts/dev/test-unit.sh`; retain `scripts/dev/test-integration.sh` only as terminal regression.
-  - [ ] End with targeted lint/typecheck/format verification through project wrappers; a skipped or zero-test arm is never green.
+- [x] Task 5 — Verify the story without false-green evidence (AC: 1–2)
+  - [x] Run the required capped lanes with positive package/task/suite/test counts: `scripts/dev/test-unit.sh --render --filter=mobile` and targeted Node runs through `scripts/dev/test-unit.sh`; retain `scripts/dev/test-integration.sh` only as terminal regression.
+  - [x] End with targeted lint/typecheck/format verification through project wrappers; a skipped or zero-test arm is never green.
 
 ## Dev Notes
 
@@ -117,6 +117,7 @@ so that identity capture takes two taps and never needs a connection.
 - Per-step ledger:
   - Step 1 Select: clean — auto-discovery read the full sprint-status in file order; first backlog key is `3-2-distillery-picker-from-bundled-data` (epic-3 in-progress, 3.1 done); worktree `agent/E3-S2` at `a39514faaf21a1612110866d36709a317323e436`.
   - Step 2 Specify: clean — specification created with ACs preserved verbatim from epics.md; story promoted to `ready-for-dev`; epic-3 already `in-progress` (no transition, story 3.2 is not the epic's first story).
+  - Step 6 Implement: findings — implementation complete (5f455ff production + record commit; frozen step-6 head recorded by the loop step return); story-owned lanes all green (node 245/245; render 20 suites/135 tests; strings gate PASS; lint/typecheck clean); terminal `test-integration.sh` RED only on the attributed 2026-09-02 `@xmldom/xmldom` (GHSA-6gmq-8vp8-gcm6) advisory over the frozen lockfile (clean scratch-CI Quality + Mobile Preview GREEN; F-V2-class founder-owned dependency drift — story guardrail forbids dependency changes); no story-owned red.
 
 ### Parallel Probe Registration
 
@@ -126,18 +127,44 @@ so that identity capture takes two taps and never needs a connection.
 
 ### Agent Model Used
 
-(Pending implementation.)
+Claude · hf:moonshotai/Kimi-K3 (OpenCode bmad-dev child, implementation-loop step 6).
 
 ### Implementation Plan
 
-(Pending implementation.)
+- Task 1 (TEA red-phase scaffolds): already shipped at 24c0358 by step 5; verified they still red at baseline and re-bound them to production modules. Two scaffold-repair defects fixed without weakening: jest `expect()` is single-argument (COMP-001 dedupe assertion malformed) and `OWN_PINS` const-tuple `.includes` typing; biome formatter applied to the scaffold files (they were committed format-dirty — the clean scratch-CI probe red `mobile#lint` traced exactly to this; now green).
+- Task 2 (`src/data/distillery-options.ts`): mirrors `origin-options.ts` — one static `with { type: "json" }` import, `DistilleriesSchema.parse` at module load; adapter-level boundary additionally rejects an empty corpus (the ratified schema legitimately allows zero-record arrays; ATDD pins the adapter boundary rejecting them). `other`/unknown types resolve `[]`, never an error (decision 3).
+- Task 3 (`src/data/entry-distillery-read.ts`): SELECT-only seam `'SELECT "distillery" FROM "entries"'` with zero params — one statement, distinct non-null/non-blank, first-seen order; follows `entry-read.ts`/`draft-read.ts` injectable `RowQuery` rules verbatim.
+- Task 4 (`app/log/distillery-picker.tsx` + `new.tsx` wiring + `strings/en.ts`): page-local bottom-sheet picker (UX-DR9; never ui-native). Pins above the type-filtered corpus, exact-name dedupe (pin wins), live lowercase-substring narrowing, one-tap fill+dismiss, "Other" inline `TextInput` sliced at 80 chars at the `onChangeText` boundary (plus `maxLength`), field placeholder/value text both externalized. Type cascade reset (`updateType`) clears selection, filter, Other path, and the open sheet keyed off the same type state; the 3.1 `distilleryFilterKey` observer seam is retained unchanged (decision 5 reads as supersession of the placeholder BEHAVIOR, not removal of the pinned 3.1 regression surface — see Completion Notes). Pins load once on mount via `readOwnDistilleryNames(createStoreQuery())`; a rejected seam (store not booted) resolves to zero pins (2.4 not-found ownership pattern).
+- No new dependencies, no package versions touched, no `packages/ui-native` export, no rendered internal type IDs.
+- Task 5 (verification): node lane, render lane, externalized-strings gate, mobile lint/typecheck, and the integration lane (see attributed red below).
 
 ### Debug Log References
 
+None — no unresolved failures; single-root-cause events were (a) S1 route census intentionally extended additively for the story-pinned non-route picker module and (b) scaffold repairs above.
+
 ### Completion Notes List
+
+- ✅ AC1 proven GREEN: 3.2-UNIT-001/002/003 (adapter census incl. `other` zero-record boundary; seam distinct/first-seen/read-only), 3.2-COMP-001..007 (pin order + dedupe, live narrowing + clear-restores, one-tap fill+dismiss, 79/80/81 char boundary, visible reset + externalized announcement, `other`-type pins+Other no dead UI, a11y roles/labels/44pt targets) and 3.2-INT-001 (hermetic composed route with fail-on-call fetch/XMLHttpRequest/WebSocket, zero network calls, no spinner) — 20/20 render suites, 135/135 tests; 245/245 node tests.
+- ✅ AC2 proven GREEN: 3.2-INT-002/004 (no distillery/picker/TextField export from `packages/ui-native`, picker page-local under `app/log/`, no deep imports, no network/Drizzle/fs/spinner primitives in any picker module or seam); externalized-strings gate PASS (43 files, 41 keyed references).
+- 🔍 Decision recorded — 3.1 seam disposition: the story decision 5 "supersede" was implemented as superseding the PLACEHOLDER behavior while keeping the pinned `distilleryFilterKey` observer contract intact; all Story 3.1 render guards (COMP-009/010/011 incl. observer call shape and the no-rendered-key pins) pass unmodified. Replacing/removing the seam would have weakened 3.1 regression evidence without any 3.2 AC requiring it.
+- 🔍 S1 route census (Story 2.4) extended additively: `log/distillery-picker.tsx` is a story-pinned non-route module (pinned by picker-extraction.atdd); the exact-set pin is retained (8→9 files, documented in the test).
+- 🔍 No developer-unit tests beyond the ATDD scaffolds were required: the story-delta brief's entire coverage plan (16 scenarios) is the four scaffold files; merging/narrowing helpers (`mergeDistilleryRows`, `narrowDistilleryRows`, cap) are covered end-to-end by the component scaffolds — duplicating them at unit level was explicitly excluded.
+- ⚠️ Terminal integration lane `test-integration.sh`: every local gate/arm PASS (12 gates + metadata/toolchain/taxonomy/cold-start arms + all hybrid selftests), but the CI-behavior live-PR arm halts the lane RED on an ATTRIBUTED external cause: day-2026-09-02 advisories flagged `@xmldom/xmldom` (GHSA-6gmq-8vp8-gcm6, moderate, expo transitive) on the FROZEN lockfile — clean scratch PR #371/#372 runs show `Install (frozen)`, `Quality (lint, typecheck, test, build)`, `Hygiene/network/no-secret`, and `Mobile Preview` all GREEN; only `pnpm audit (≥ moderate)` fails on the unchanged dependency bytes. Same class as founder-owned obligation F-V2 (Dependabot 2-HIGH notice on the default branch, recorded Story 2.4 GATE NOTE). Story 3.2's own guardrail forbids dependency tree changes; remediation is out of this story's contract.
 
 ### File List
 
+- `apps/mobile/src/data/distillery-options.ts` (NEW) — bundled distillery adapter (Task 2)
+- `apps/mobile/src/data/entry-distillery-read.ts` (NEW) — own-record pinning read seam (Task 3)
+- `apps/mobile/app/log/distillery-picker.tsx` (NEW) — UX-DR9 page-local bottom-sheet picker (Task 4)
+- `apps/mobile/app/log/new.tsx` (MODIFIED) — field, picker wiring, cascade reset, mount-time pin seam load (Task 4)
+- `apps/mobile/src/strings/en.ts` (MODIFIED) — `logDistilleryLabel` / `logDistilleryPlaceholder` / `logDistilleryOtherOption` (Task 4)
+- `apps/mobile/src/navigation/wiring-routes.test.ts` (MODIFIED) — additive S1 route census extension (Task 4 placement)
+- `apps/mobile/app/log/distillery-picker.render.test.tsx` (MODIFIED) — scaffold repairs: single-argument expect, OWN_PINS typing, formatting (Task 1)
+- `apps/mobile/src/data/entry-distillery-read.atdd.test.ts`, `apps/mobile/src/data/picker-extraction.atdd.test.ts` (MODIFIED) — biome formatting only (Task 1)
+- `_bmad-output/implementation-artifacts/3-2-distillery-picker-from-bundled-data.md` (MODIFIED) — this record
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (MODIFIED) — status transitions only
+
 ## Change Log
 
+- 2026-09-02 — Story 3.2 implemented (step 6); all ATDD scaffolds GREEN, status advanced to review; terminal integration lane red ONLY on the attributed 2026-09-02 @xmldom/xmldom advisory over the frozen lockfile (founder-owned F-V2 class), every story-owned lane and gate green.
 - 2026-09-02 — Story 3.2 specified from epics.md (ACs verbatim), PRD FR-3/NFR-3, ARCHITECTURE-SPINE extraction/cap rules, the 1.1 page spec, Story 3.1 shipped seam, and the epic-level test design; status advanced to ready-for-dev.

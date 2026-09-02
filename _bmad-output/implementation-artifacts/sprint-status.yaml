@@ -110,7 +110,7 @@ development_status:
   epic-2-retrospective: done
   epic-3: in-progress
   3-1-log-flow-shell-type-cascade-entries-table: done
-  3-2-distillery-picker-from-bundled-data: ready-for-dev
+  3-2-distillery-picker-from-bundled-data: review
   3-3-expression-capture-with-own-catalog-autocomplete: backlog
   3-4-adaptive-origin-selection: backlog
   3-5-closed-lexicon-flavor-tagging: backlog
