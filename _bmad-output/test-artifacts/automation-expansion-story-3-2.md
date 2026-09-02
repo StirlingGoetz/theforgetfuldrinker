@@ -10,7 +10,7 @@
 |---|---|---|
 | 3.2-UNIT-001 | `distillery-options.atdd.test.ts` — exact per-type corpus in artifact order, `parseDistilleriesArtifact` rejects 3 malformed shapes | COVERED |
 | 3.2-UNIT-002 | same file — `other` → `[]`, unknown type → `[]` | COVERED |
-| 3.2-UNIT-003 | `entry-distillery-read.atdd.test.ts` — distinct/non-null/first-seen/read-only SQL pins + empty-table arm | COVERED |
+| 3.2-UNIT-003 | `entry-distillery-read.atdd.test.ts` — distinct/non-null/first-seen/read-only SQL pins + empty-table arm | COVERED | (Wave-1 note per ATDD checklist Remediation Wave 1: the empty-entries arm was renamed to `3.2-UNIT-003b`; the distinct/dedupe arm keeps the base ID.)
 | 3.2-COMP-001 | render scaffold — exact pinned+deduped Scotch rows; pin-wins single occurrence | COVERED for post-type listing; **GAP**: B.2 pre-type boundary (below) |
 | 3.2-COMP-002 | render scaffold — per-keystroke narrowing ("Glen" → 2 rows), clear-restore | COVERED |
 | 3.2-COMP-003 | render scaffold — one tap fill+dismiss | COVERED |
@@ -19,7 +19,7 @@
 | 3.2-COMP-006 | render scaffold — `other` type pins + Other, no dead UI, no spinner | COVERED |
 | 3.2-COMP-007 | render scaffold — roles/labels/field 44pt/internal-ID ban | Partially covered: **GAP** — rows' 44pt floor and Other-row non-color `accessibilityState.selected` unasserted despite scenario naming "states" and "44pt/48dp targets" (below) |
 | 3.2-INT-001 | render scaffold — hermetic composed route, fail-on-call fetch/XHR/WebSocket, zero calls, no spinner | COVERED |
-| 3.2-INT-002 | `picker-extraction.atdd.test.ts` — both arms (ui-native negative pins; page-local existence + no deep imports) | COVERED |
+| 3.2-INT-002 | `picker-extraction.atdd.test.ts` — both arms (ui-native negative pins; page-local existence + no deep imports) | COVERED | (Wave-1 note per ATDD checklist Remediation Wave 1: the ui-native negative-pin arm was renamed to `3.2-INT-002b`; the page-local module-existence arm keeps the base ID.)
 | 3.2-INT-003 | repository gate `scripts/gates/check-externalized-strings.sh` + undefined-copy-key reds in COMP-001/004 (ATDD checklist strategy note; no duplicate harness by design) | COVERED |
 | 3.2-INT-004 | `picker-extraction.atdd.test.ts` — network/Drizzle/IO/spinner bans over the two seams + picker modules + validation-boundary pin | COVERED |
 | 3.2-INT-005 | wrapper positive totals (receipts §4) | COVERED |
