@@ -87,6 +87,13 @@ for (const key of runtimeChecked) {
 const mounts = JSON.stringify(dc.mounts ?? []);
 const env = dc.containerEnv ?? {};
 const ports = (dc.forwardPorts ?? []).map(String);
+const runArgs = dc.runArgs ?? [];
+const portAttrs = dc.portsAttributes ?? {};
+const publishes = [];
+for (let i = 0; i < runArgs.length; i++) {
+  if (runArgs[i] === "--publish") publishes.push(runArgs[i + 1] ?? "<missing>");
+}
+const metroPublishes = publishes.filter((value) => /:8081\/tcp$/.test(value));
 const shape = [];
 shape.push("fdvol=" + /fd-github-creds[^"]*\/home\/node\/\.credentials/.test(mounts));
 shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts));
@@ -102,6 +109,12 @@ shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
 shape.push("gitnosys=" + (env.GIT_CONFIG_NOSYSTEM ?? ""));
 shape.push("gitglobal=" + (env.GIT_CONFIG_GLOBAL ?? ""));
 shape.push("adbsock=" + (env.ADB_SERVER_SOCKET ?? ""));
+shape.push("androidserial=" + (env.ANDROID_SERIAL ?? ""));
+shape.push("projectavd=" + (env.PROJECT_ANDROID_AVD ?? ""));
+shape.push("metropublish=" + (metroPublishes.length === 1 && metroPublishes[0] === "127.0.0.1:8015:8081/tcp"));
+shape.push("metropublishcount=" + metroPublishes.length);
+shape.push("metroattr=" + (portAttrs["8081"]?.onAutoForward ?? ""));
+shape.push("metrolabel=" + (portAttrs["8081"]?.label ?? ""));
 shape.push("legacygh=" + mounts.includes("forgetfuldrinker-gh-config"));
 shape.push("legacycreds=" + mounts.includes("forgetfuldrinker-git-credentials"));
 shape.push("ports=" + ports.join(","));
@@ -146,6 +159,18 @@ NODEEOF
       || FAILURES+=("devcontainer.json: containerEnv GIT_CONFIG_GLOBAL must be /home/node/.git-config.d/gitconfig (frozen location; blocks post-attach bridge re-injection)")
     printf '%s' "$shape_lines" | grep -qx 'adbsock=tcp:host.docker.internal:5037' \
       || FAILURES+=("devcontainer.json: containerEnv ADB_SERVER_SOCKET must be tcp:host.docker.internal:5037")
+    printf '%s' "$shape_lines" | grep -qx 'androidserial=emulator-5554' \
+      || FAILURES+=("devcontainer.json: containerEnv ANDROID_SERIAL must be emulator-5554")
+    printf '%s' "$shape_lines" | grep -qx 'projectavd=Pixel_9_Pro_XL_015' \
+      || FAILURES+=("devcontainer.json: containerEnv PROJECT_ANDROID_AVD must be Pixel_9_Pro_XL_015")
+    printf '%s' "$shape_lines" | grep -qx 'metropublish=true' \
+      || FAILURES+=("devcontainer.json: Docker must pair exactly one --publish with 127.0.0.1:8015:8081/tcp and no other container-8081 publication")
+    printf '%s' "$shape_lines" | grep -qx 'metropublishcount=1' \
+      || FAILURES+=("devcontainer.json: exactly one Docker publication may target container TCP 8081")
+    printf '%s' "$shape_lines" | grep -qx 'metroattr=ignore' \
+      || FAILURES+=("devcontainer.json: container port 8081 auto-forwarding must be ignored")
+    printf '%s' "$shape_lines" | grep -qx 'metrolabel=Project 015 Expo Metro (host 8015 to container 8081)' \
+      || FAILURES+=("devcontainer.json: Metro port label must identify the project 015 host/container mapping")
     printf '%s' "$shape_lines" | grep -q '^legacygh=true' \
       && FAILURES+=("devcontainer.json: legacy forgetfuldrinker-gh-config volume must be removed (superseded per 4.4a)")
     printf '%s' "$shape_lines" | grep -q '^legacycreds=true' \
@@ -154,7 +179,7 @@ NODEEOF
     for p in 3000 3210 5173; do
       case ",$ports_line," in *",$p,"*) FAILURES+=("stale TravelSync-era forwarded port still present: $p");; esac
     done
-    case ",$ports_line," in *",8081,"*) : ;; *) FAILURES+=("Expo Metro port 8081 must remain forwarded");; esac
+    case ",$ports_line," in *",8081,"*) FAILURES+=("Expo Metro 8081 must not use generic VS Code forwarding");; esac
   fi
 fi
 

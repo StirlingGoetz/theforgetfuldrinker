@@ -12,7 +12,7 @@
 # Preconditions (checked FIRST before ANY arm; fail closed and NAMED, loop §3
 # no-false-green #1 — never skip, never green, never a vacuous pass):
 #   P1 host adb listener — the host-side adb-over-TCP listener / attached device
-#      (devcontainer has no host).      => PRECONDITION-MISSING: host adb listener absent
+#      (devcontainer has no host).      => PRECONDITION-MISSING: assigned AVD ... absent or not ready
 #   P2 dev build artifact — a dev-build APK with the shell wired ($SHELL_COLD_OPEN_APK
 #      override; default android/.../app-debug.apk). => PRECONDITION-MISSING: dev build artifact absent
 #   P3 (C3 arm ONLY, sub-precondition) — the dev build resolves the forgetfuldrinker://
@@ -108,6 +108,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # Host-wiring knob (like $SHELL_COLD_OPEN_APK): override the adb-over-TCP contract socket
 # if the bridge endpoint differs; defaulted to the 1.3 devcontainer host bridge.
 SOCKET="${SHELL_COLD_OPEN_ADB_SOCKET:-tcp:host.docker.internal:5037}"
+SERIAL="emulator-5554"
+EXPECTED_AVD="Pixel_9_Pro_XL_015"
 APK="${SHELL_COLD_OPEN_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}"
 FLOW="$REPO_ROOT/.maestro/shell-smoke.yaml"      # TD-5 pinned name (DEV step-5 artifact)
@@ -115,6 +117,8 @@ SCHEME="forgetfuldrinker"
 MAESTRO="${SHELL_COLD_OPEN_MAESTRO:-maestro}"
 MAESTRO_TIMEOUT="${SHELL_COLD_OPEN_MAESTRO_TIMEOUT:-1800}" # named per-run budget (a wedged device reds, never hangs the weekly step)
 BURN_IN=1
+export ADB_SERVER_SOCKET="$SOCKET"
+export ANDROID_SERIAL="$SERIAL"
 
 usage() { echo "usage: $0 [--burn-in N]   (N >= 1; default 1 — repeats the full C1/C2/C3 pass)" >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -133,7 +137,38 @@ done
 # bridge transfer complete instead of wedging the arm mid-push. The P1–P4 discipline lines are unchanged.
 ADB_BUDGET="${SHELL_COLD_OPEN_ADB_BUDGET:-30}" # per-call adb budget in seconds; default 30 preserved
 # Contract-socket adb wrapper — never trusts an ambient ADB_SERVER_SOCKET for gating.
-adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb "$@"; }
+adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb -s "$SERIAL" "$@"; }
+
+OWNERSHIP_ERROR=""
+project_ownership_ok() {
+	local state actual_avd
+	state="$(adb_dev get-state 2>/dev/null || true)"
+	if [ "$state" != "device" ]; then
+		OWNERSHIP_ERROR="assigned AVD $EXPECTED_AVD at $SERIAL is absent or not ready on $SOCKET"
+		return 1
+	fi
+	actual_avd="$(adb_dev shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"
+	if [ "$actual_avd" != "$EXPECTED_AVD" ]; then
+		OWNERSHIP_ERROR="assigned serial $SERIAL reports AVD '${actual_avd:-unknown}', expected '$EXPECTED_AVD'"
+		return 1
+	fi
+	OWNERSHIP_ERROR=""
+}
+
+require_project_ownership() {
+	local label="$1"
+	project_ownership_ok || {
+		echo "$label RED: project AVD ownership lost: $OWNERSHIP_ERROR; refusing device operation" >&2
+		return 1
+	}
+}
+
+adb_owned() {
+	local label="$1"
+	shift
+	require_project_ownership "$label" || return 1
+	adb_dev "$@"
+}
 
 need_tool() { # <tool> <arm-label> — named host-tool precondition (arm-internal).
 	if ! command -v "$1" >/dev/null 2>&1; then
@@ -146,16 +181,12 @@ need_tool() { # <tool> <arm-label> — named host-tool precondition (arm-interna
 # P1 + P2 preconditions (checked FIRST in every arm; fail closed + NAMED). Returns 1 if
 # ANY is missing (a missing precondition is a RED, never a skip).
 preconditions_ok() {
-	local missing=0 devices
-	# P1: host adb listener with an attached device (never trust ambient env sockets).
+	local missing=0
+	# P1: the exact project AVD must be attached and ready before any mutation.
 	if command -v adb >/dev/null 2>&1; then
-		devices="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb devices 2>/dev/null || true)"
-		if ! printf '%s\n' "$devices" | grep -qE '^[A-Za-z0-9._:-]+[[:space:]]+device$'; then
-			echo "PRECONDITION-MISSING: host adb listener absent — no attached device on the host-side TCP listener ($SOCKET); start the host emulator over the adb bridge (docs/devcontainer.md host steps)" >&2
-			missing=1
-		fi
+		project_ownership_ok || { echo "PRECONDITION-MISSING: $OWNERSHIP_ERROR; refusing device mutation" >&2; missing=1; }
 	else
-		echo "PRECONDITION-MISSING: host adb listener absent — the adb client is not installed on this runner" >&2
+		echo "PRECONDITION-MISSING: assigned AVD unavailable — adb client not installed" >&2
 		missing=1
 	fi
 	# P2: the dev build artifact (APK) this arm installs and cold-boots.
@@ -173,7 +204,7 @@ scheme_resolves() {
 		echo "$label: PRECONDITION-MISSING: scheme deep-link unresolved — dev build artifact absent, cannot probe $SCHEME://" >&2
 		return 1
 	fi
-	activity="$(adb_dev shell "cmd package resolve-activity --brief $SCHEME:// 2>/dev/null | tail -1" | tr -d '\r' || true)"
+	activity="$(adb_owned "$label" shell "cmd package resolve-activity --brief $SCHEME:// 2>/dev/null | tail -1" | tr -d '\r' || true)"
 	if [ -z "$activity" ]; then
 		echo "$label: PRECONDITION-MISSING: scheme deep-link unresolved — $SCHEME:// is not handled by the dev build (the $PKG scheme anchor is missing); named (R-012: deferral to 4.5), never a vacuous pass" >&2
 		return 1
@@ -187,13 +218,13 @@ scheme_resolves() {
 install_and_boot() { # <arm-label>
 	local label="$1" activity
 	if [ ! -f "$APK" ]; then echo "$label RED: dev build artifact absent ($APK)" >&2; return 1; fi
-	if ! adb_dev install -r "$APK" >/dev/null 2>&1; then
+	if ! adb_owned "$label" install -r "$APK" >/dev/null 2>&1; then
 		echo "$label RED: adb install of $APK failed (transport fault — named)" >&2; return 1
 	fi
-	activity="$(adb_dev shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
+	activity="$(adb_owned "$label" shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
 	if [ -z "$activity" ]; then echo "$label RED: launcher activity for $PKG unresolvable (named)" >&2; return 1; fi
-	adb_dev shell "am force-stop $PKG" >/dev/null 2>&1 || true
-	if ! adb_dev shell "am start -n $activity" >/dev/null 2>&1; then
+	adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1 || true
+	if ! adb_owned "$label" shell "am start -n $activity" >/dev/null 2>&1; then
 		echo "$label RED: cold boot of $activity failed (named)" >&2; return 1
 	fi
 	# Settle, PAINT-VERIFIED (bounded): the arms' own flows cold-relaunch the app, so the
@@ -209,7 +240,7 @@ install_and_boot() { # <arm-label>
 	sleep 8 # settle window: cold boot + the boot composition (in-flight → replace) must complete
 	local waited=8 budget=120 dump=""
 	while [ "$waited" -lt "$budget" ]; do
-		dump="$(adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
+		dump="$(adb_owned "$label" shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_owned "$label" shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
 		if printf '%s' "$dump" | grep -qE "Catalog|Palate|Log a pour and pick it back up any time\."; then
 			printf '%s: settle-boot painted a pinned landing string after %ss — the bundle cache is proven hot for the arm flow relaunch\n' "$label" "$waited"
 			return 0
@@ -230,7 +261,7 @@ airplane_on() { # <arm-label>
 	local label="$1"
 	# native channel: the flow-level command is exercised in the C2 flow; here we probe
 	# the device state to confirm the toggle took effect.
-	if adb_dev shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
+	if adb_owned "$label" shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
 		echo "$label: airplane mode confirmed ON (native setAirplaneMode channel held)"
 		return 0
 	fi
@@ -239,16 +270,16 @@ airplane_on() { # <arm-label>
 	# drive it, while the legacy `am broadcast AIRPLANE_MODE` is denied
 	# (SecurityException uid=2000 — settings bit flips but radios stay up, so a
 	# put+broadcast "confirmation" would green a NOT-actually-offline device).
-	if adb_dev shell "cmd connectivity airplane-mode enable" >/dev/null 2>&1; then
-		if adb_dev shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
+	if adb_owned "$label" shell "cmd connectivity airplane-mode enable" >/dev/null 2>&1; then
+		if adb_owned "$label" shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
 			echo "$label: airplane mode confirmed ON via cmd-connectivity fallback — the native setAirplaneMode channel was unavailable; SUBSTITUTION RECORDED (R-005)"
 			return 0
 		fi
 	fi
 	# fallback channel 2 (recorded): settings write + sticky-broadcast, only if the
 	# channels above are absent (legacy hosts that still permit the shell broadcast).
-	if adb_dev shell "settings put global airplane_mode_on 1" >/dev/null 2>&1 && adb_dev shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1; then
-		if adb_dev shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
+	if adb_owned "$label" shell "settings put global airplane_mode_on 1" >/dev/null 2>&1 && adb_owned "$label" shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1; then
+		if adb_owned "$label" shell "settings get global airplane_mode_on" 2>/dev/null | tr -d '\r' | grep -q '^1$'; then
 			echo "$label: airplane mode confirmed ON via ADB fallback (settings put + broadcast) — the native setAirplaneMode channel was unavailable; SUBSTITUTION RECORDED (R-005)"
 			return 0
 		fi
@@ -259,9 +290,9 @@ airplane_on() { # <arm-label>
 
 # Restore airplane mode off (idempotent; run in trap so a red arm leaves the host clean).
 airplane_off() {
-	adb_dev shell "cmd connectivity airplane-mode disable" >/dev/null 2>&1 || true
-	adb_dev shell "settings put global airplane_mode_on 0" >/dev/null 2>&1 || true
-	adb_dev shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
+	adb_owned "airplane-cleanup" shell "cmd connectivity airplane-mode disable" >/dev/null 2>&1 || true
+	adb_owned "airplane-cleanup" shell "settings put global airplane_mode_on 0" >/dev/null 2>&1 || true
+	adb_owned "airplane-cleanup" shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
 	return 0
 }
 
@@ -280,7 +311,7 @@ c1_shell_flow() {
 	# the settle boot above completed (a fresh device's first-ever open committed
 	# first_open_done in it, D-24-1); stop the app so the flow's launchApp is a true
 	# restart, not a warm foreground of the settle boot's landing.
-	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+	if ! adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1; then
 		echo "$label RED: force-stop before the flow launch failed (named) — the flow would warm-foreground the settle boot's landing, not cold-start from the provisioned pre-state" >&2
 		return 1
 	fi
@@ -303,14 +334,15 @@ c1_shell_flow() {
 	# settle boot's stale Displayed line readable and it would parse into a valid-looking value,
 	# so the record stays provably this launch's; a missing/unparseable platform record also reds.
 	clear_ok=0
-	if adb_dev logcat -c >/dev/null 2>&1; then
+	if adb_owned "$label" logcat -c >/dev/null 2>&1; then
 		clear_ok=1
 	else
 		echo "$label RED: the logcat buffer clear FAILED so the platform launch record cannot be provably scoped to this launch — COLD_START_TO_INTERACTIVE_MS is NOT produced, never an unmeasured green (D-26-1); the maestro flow still runs and gates AC3 functionally" >&2
 	fi
-	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$FLOW" >"$cap" 2>&1 || rc=$?
+	require_project_ownership "$label" || return 1
+	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" --device "$SERIAL" test "$FLOW" >"$cap" 2>&1 || rc=$?
 	if [ "$clear_ok" -eq 1 ]; then
-		logdump="$(adb_dev logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"
+		logdump="$(adb_owned "$label" logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"
 		grep -E "START u0 .*cmp=${PKG}/|Displayed ${PKG}/" <<<"${logdump:-}" >>"$cap" 2>/dev/null || true
 		disp="$(grep -m1 "Displayed ${PKG}/" <<<"${logdump:-}" || true)"
 		if [[ "$disp" =~ \+([0-9]+)s([0-9]+)ms ]]; then
@@ -372,7 +404,7 @@ c2_airplane_walk() {
 	install_and_boot "$label" || return 1
 	airplane_on "$label" || { airplane_off; return 1; }
 	trap 'airplane_off' RETURN
-	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+	if ! adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1; then
 		echo "$label RED: force-stop before the zero-connectivity cold boot failed (named) — a warm launch would not prove the AC2-And cold start" >&2
 		airplane_off
 		return 1
@@ -432,7 +464,8 @@ EOF
 		airplane_off
 		return 1
 	fi
-	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" test "$tmp" >"$cap" 2>&1 || rc=$?
+	require_project_ownership "$label" || { airplane_off; return 1; }
+	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" --device "$SERIAL" test "$tmp" >"$cap" 2>&1 || rc=$?
 	if [ "$rc" -eq 0 ]; then
 		if [ ! -s "$cap" ]; then
 			echo "$label RED: maestro rc=0 but the run captured NO output artifact — the capture channel is broken (named; never a green on an uncaptured run)" >&2
@@ -467,12 +500,12 @@ c3_deep_link() {
 	# top-most activity after getInitialURL resolved (launcher intent) but before
 	# expo-router's url listener attaches — the event is lost and the app parks
 	# on the catalog (verified natively; a warm INTERACTIVE app navigates in ~4s).
-	if ! adb_dev shell "am force-stop $PKG" >/dev/null 2>&1; then
+	if ! adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1; then
 		echo "$label RED: force-stop before the scheme-URI cold start failed (named) — a warm deep link would not prove the doorway cold open" >&2
 		return 1
 	fi
 	sleep 1
-	if ! adb_dev shell "am start -a android.intent.action.VIEW -d '$SCHEME://entry/$fixt_id'" >/dev/null 2>&1; then
+	if ! adb_owned "$label" shell "am start -a android.intent.action.VIEW -d '$SCHEME://entry/$fixt_id'" >/dev/null 2>&1; then
 		echo "$label RED: the $SCHEME:// deep link did not launch natively (named flake; deferral to 4.5 — R-012, never a silent skip)" >&2
 		return 1
 	fi
@@ -484,7 +517,7 @@ c3_deep_link() {
 	local out="" waited=0 budget=30
 	while [ "$waited" -lt "$budget" ]; do
 		sleep 2; waited=$((waited + 2))
-		out="$(adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
+		out="$(adb_owned "$label" shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_owned "$label" shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
 		if printf '%s' "$out" | grep -qiE "cannot be found|not found|can.t be found|can.t find|placeholder"; then
 			echo "$label GREEN: cold-start on $SCHEME://entry/$fixt_id rendered the doorway not-found placeholder natively after ${waited}s settle (P2; the single-doorway re-read seam resolves to the string-keyed body)"
 			return 0

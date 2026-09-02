@@ -82,14 +82,14 @@ The running container cannot rebuild itself (no Docker socket). Rebuild is a hos
                                             and filesystem sweep of the image: no /home/node/.credentials content in image layers (the volume masks the dir — image dir must be empty/0700).
 5. Pre-commit hook re-proof:                attempt a commit with a planted test secret → hook rejects, names the finding.
 6. Git auth proof:                          bash scripts/tests/test-git-auth-bridge.sh → State A green (volume token).
-7. adb proof:                               bash scripts/tests/test-adb-connectivity.sh → green (host emulator reachable).
+7. adb proof:                               bash scripts/tests/test-adb-connectivity.sh → green (project 015's assigned host AVD reachable and correctly identified).
 ```
 
 Every step that cannot run inside the session that authored the change is listed here verbatim so the rebuild owner has an executable checklist; completion is recorded in the story file.
 
 ## 5. Host-side adb TCP listener steps (verbatim)
 
-The founder runs the Android emulator via Android Studio on the Windows 11 host (founder-confirmed 2026-08-11). The container reaches it over TCP: container-side `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` (baked into `devcontainer.json` `containerEnv`; verified honoring — `adb devices` from the container dials that socket and `host.docker.internal` resolves on this Docker-Desktop-WSL2 setup without `--add-host`).
+The founder runs Android emulators via Android Studio on the Windows 11 host (founder-confirmed 2026-08-11). Containers share one host ADB server at `tcp:host.docker.internal:5037`; they do not own its lifecycle. Project 015 owns only `Pixel_9_Pro_XL_015` at `emulator-5554`, declared by `ANDROID_SERIAL` and `PROJECT_ANDROID_AVD` in `devcontainer.json`. Every project mutation validates both values and uses an explicit serial.
 
 On the Windows host (PowerShell), once per host session (or as a startup task):
 
@@ -101,16 +101,45 @@ adb -a -P 5037 nodaemon server
 #     or register it as a scheduled task for permanence.)
 # 2. Firewall: allow inbound TCP 5037 for the WSL/Docker network profile:
 New-NetFirewallRule -DisplayName "adb-over-TCP (devcontainers)" -Direction Inbound -Protocol TCP -LocalPort 5037 -Action Allow
-# 3. Start the Android emulator from Android Studio; on the host, `adb devices` must list it.
+# 3. Start Pixel_9_Pro_XL_015 from Android Studio; on the host, adb must list emulator-5554.
 # 4. Container-side verification (inside the devcontainer):
-adb devices   # must show the same emulator line
+adb -s emulator-5554 get-state
+adb -s emulator-5554 shell getprop ro.boot.qemu.avd_name
+# Expected: device, then Pixel_9_Pro_XL_015
 ```
+
+The host setup above is an owner-run host operation, not project automation.
+Once the shared server is running, do not run `adb kill-server` or
+`adb start-server` from this project: doing so can interrupt every connected
+devcontainer. A missing or mismatched project AVD is resolved in Android
+Studio, never by restarting the shared server.
 
 If `host.docker.internal` ever stops resolving from the container (host networking change), add `"--add-host=host.docker.internal:host-gateway"` to `runArgs` in `devcontainer.json` — verbatim fallback, recorded here so it is applied deliberately, not drifted into. (Probed 2026-08-11: DNS resolved; connection refused only because the host listener was not yet enabled.)
 
+### Project 015 AVD and Metro connection
+
+Project 015 reserves Windows loopback port 8015 for Metro. Docker maps
+`127.0.0.1:8015` to container port 8081; port 8081 is not generically
+auto-forwarded by VS Code. With Metro listening on container port 8081 and the
+assigned AVD running, establish the device route from the devcontainer:
+
+```bash
+bash scripts/dev/connect-project-android.sh
+```
+
+The connector first proves that `emulator-5554` is ready and reports
+`Pixel_9_Pro_XL_015`. Only then does it idempotently set and verify
+`device tcp:8081 -> host tcp:8015`. A second AVD may remain connected; the
+connector never selects it, changes its reverse mappings, or restarts ADB.
+
+Rollback is equally scoped: revert the project change and, only on
+`emulator-5554` after re-verifying its AVD name, restore the previous
+`tcp:8081 -> tcp:8081` reverse. Leave the shared ADB server and foreign AVDs
+running.
+
 ## 5b. Container-side local 127.0.0.1:5037 forwarder (required for local-loopback tools that ignore ADB_SERVER_SOCKET — e.g. the Maestro CLI)
 
-Local-loopback adb clients that dial 127.0.0.1:5037 and ignore `ADB_SERVER_SOCKET` (the Maestro CLI included — it cannot be pointed at `tcp:host.docker.internal:5037`) cannot reach the host adb server over the §5 bridge. The documented evidence path (docs/ci-cd.md, E2E-economics governance) is "Maestro via the ADB_SERVER_SOCKET bridge + 127.0.0.1:5037 forwarder". The forwarder is NOT present after a container rebuild — start the attached python3 forwarder (or `socat TCP-LISTEN:5037,fork,reuseaddr TCP:host.docker.internal:5037` if socat is installed; it is not in the image). Verify with `env -u ADB_SERVER_SOCKET adb devices` (default socket → forwarder → host server): the emulator line must be listed.
+Local-loopback adb clients that dial 127.0.0.1:5037 and ignore `ADB_SERVER_SOCKET` (the Maestro CLI included — it cannot be pointed at `tcp:host.docker.internal:5037`) cannot reach the host adb server over the §5 bridge. The documented evidence path (docs/ci-cd.md, E2E-economics governance) is "Maestro via the ADB_SERVER_SOCKET bridge + 127.0.0.1:5037 forwarder". The forwarder is NOT present after a container rebuild — start the attached python3 forwarder (or `socat TCP-LISTEN:5037,fork,reuseaddr TCP:host.docker.internal:5037` if socat is installed; it is not in the image). Verify with `env -u ADB_SERVER_SOCKET adb -s emulator-5554 get-state`; every Maestro invocation also supplies `--device emulator-5554`.
 
 Gotchas recorded from the 2026-08-20 Story 2.4 post-merge capture session:
 
@@ -145,12 +174,12 @@ while True:
     threading.Thread(target=handle, args=(c,), daemon=True).start()
 ```
 
-- Also verify the Metro DATA path each session, not just the port: a 2026-08-20 container rebuild left the device→container published-port leg silently broken (host loopback 8081/8082 refused; device `10.0.2.2:8082` TCP-accepted with zero data — so `adb reverse` was unusable AND the guest NAT leg blackholed), while container→host (`curl host.docker.internal:<port>/status`) still worked. A container-side probe alone proves only half the path; the device side must be probed too (raw `printf 'GET /status HTTP/1.0\r\n...' | adb shell nc 10.0.2.2 <port>`, or the app's own logcat: `handleHostException … "Unable to load script."` = the dev-server data path is dead). The RN dev loader in this build fetches the bundle from the DEVICE loopback (it hints `adb reverse tcp:8081 tcp:8081`), so a host-loopback-bound published Metro is what makes the dev build bootable from the emulator.
+- Also verify the Metro DATA path each session, not just the port. A container-side probe proves only half the path. Run the project connector, then probe the assigned device explicitly (for example, a raw `/status` request through `adb -s emulator-5554 shell nc`, or the app's own logcat). The RN dev loader fetches from device loopback 8081; project 015 routes that endpoint through host loopback 8015 to container 8081. Never probe or rewrite another AVD's mapping.
 
 ## 6. Removed legacy wiring (2026-08-11)
 
 - Volumes `forgetfuldrinker-gh-config` (`/home/node/.config/gh`) and `forgetfuldrinker-git-credentials` (`/home/node/.git-credentials.d` + `~/.git-credentials` symlink) — both empty in practice (`gh` was never authenticated; the credentials file was a 0600 placeholder). Superseded by `fd-github-creds`. Volume cleanup on the host is optional (`docker volume rm forgetfuldrinker-gh-config forgetfuldrinker-git-credentials`).
-- Forwarded ports 3000 (TanStack), 3210 (Convex), 5173 (Vite) — TravelSync-era leftovers; the project is `apps/mobile`-only (Expo). 8081 (Expo Metro) remains.
+- Forwarded ports 3000 (TanStack), 3210 (Convex), 5173 (Vite) — TravelSync-era leftovers. Expo Metro uses Docker's explicit loopback-only `127.0.0.1:8015 -> container:8081` publication instead of generic VS Code forwarding.
 - Global git identity via host gitconfig sync — replaced by the pinned `noreply` identity (post-create enforces; sync is disabled host-side via `dev.containers.copyGitConfig: false` in the host VS Code settings, §2 step 0, and `containerEnv` `GIT_CONFIG_NOSYSTEM=true` makes the image/system scope inert).
 
 ## 7. New-clone / fresh-container behavior

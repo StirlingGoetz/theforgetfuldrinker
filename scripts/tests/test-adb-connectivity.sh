@@ -14,6 +14,8 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 SOCKET="tcp:host.docker.internal:5037"
+SERIAL="emulator-5554"
+EXPECTED_AVD="Pixel_9_Pro_XL_015"
 
 # --- Static: adb binary installed and pinned ------------------------------------
 if ! command -v adb >/dev/null 2>&1; then
@@ -37,6 +39,8 @@ grep -qF "ADB_SERVER_SOCKET" "$REPO_ROOT/.devcontainer/devcontainer.json" \
   || FAILURES+=("devcontainer.json: containerEnv ADB_SERVER_SOCKET missing")
 grep -qF "$SOCKET" "$REPO_ROOT/.devcontainer/devcontainer.json" \
   || FAILURES+=("devcontainer.json: ADB_SERVER_SOCKET must be $SOCKET")
+[ -x "$REPO_ROOT/scripts/dev/connect-project-android.sh" ] \
+  || FAILURES+=("scripts/dev/connect-project-android.sh missing or not executable")
 
 # --- Static: verbatim host-side steps documented --------------------------------
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
@@ -56,14 +60,16 @@ if command -v adb >/dev/null 2>&1; then
   # export, another container's env) must never redirect the probe or green an
   # arm the contract socket can't satisfy.
   ambient="${ADB_SERVER_SOCKET:-}"
-  devices_out="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb devices 2>&1)" || true
-  # Only a fully attached device counts: lines are '<serial>\t<state>' and the
-  # state must be exactly 'device' (never offline/unauthorized/no-permissions).
-  if ! printf '%s' "$devices_out" | grep -qE '^[^*#[:space:]]+[[:space:]]+device$'; then
+  state="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb -s "$SERIAL" get-state 2>&1)" || true
+  if [ "$state" != "device" ]; then
     ambient_note=""
     [ -n "$ambient" ] && [ "$ambient" != "$SOCKET" ] \
       && ambient_note=" (ambient ADB_SERVER_SOCKET=$ambient was overridden; the probe used the contract socket)"
-    FAILURES+=("adb devices on $SOCKET shows no attached emulator: ${devices_out:-<empty>}$ambient_note — HOST PRECONDITION: enable the adb TCP listener on the Windows host (verbatim steps in docs/devcontainer.md)")
+    FAILURES+=("assigned AVD $EXPECTED_AVD at $SERIAL is not ready on $SOCKET: ${state:-<empty>}$ambient_note — HOST PRECONDITION: enable the host listener and start the assigned AVD")
+  else
+    actual_avd="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb -s "$SERIAL" shell getprop ro.boot.qemu.avd_name 2>&1 | tr -d '\r')" || true
+    [ "$actual_avd" = "$EXPECTED_AVD" ] \
+      || FAILURES+=("assigned serial $SERIAL reports AVD '${actual_avd:-unknown}', expected '$EXPECTED_AVD'")
   fi
 fi
 
