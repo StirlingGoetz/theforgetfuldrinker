@@ -83,6 +83,7 @@ The running container cannot rebuild itself (no Docker socket). Rebuild is a hos
 5. Pre-commit hook re-proof:                attempt a commit with a planted test secret → hook rejects, names the finding.
 6. Git auth proof:                          bash scripts/tests/test-git-auth-bridge.sh → State A green (volume token).
 7. adb proof:                               bash scripts/tests/test-adb-connectivity.sh → green (project 015's assigned host AVD reachable and correctly identified).
+8. VS Code extension proof:                 confirm Kilo Code, Playwright Test for VS Code, and Tailwind CSS IntelliSense are absent from the Dev Container extension list and no extension recommendations are shown.
 ```
 
 Every step that cannot run inside the session that authored the change is listed here verbatim so the rebuild owner has an executable checklist; completion is recorded in the story file.

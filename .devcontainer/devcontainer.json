@@ -96,12 +96,10 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "kilocode.Kilo-Code",
-        "biomejs.biome",
-        "bradlc.vscode-tailwindcss",
-        "ms-playwright.playwright"
+        "biomejs.biome"
       ],
       "settings": {
+        "extensions.ignoreRecommendations": true,
         "files.eol": "\n",
         "terminal.integrated.defaultProfile.linux": "bash",
         "typescript.tsdk": "node_modules/typescript/lib",

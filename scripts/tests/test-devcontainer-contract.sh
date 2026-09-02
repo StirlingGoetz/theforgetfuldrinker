@@ -16,6 +16,8 @@ source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 DC="$REPO_ROOT/.devcontainer"
 JSON="$DC/devcontainer.json"
+VSCODE_EXTENSIONS="$REPO_ROOT/.vscode/extensions.json"
+VSCODE_SETTINGS="$REPO_ROOT/.vscode/settings.json"
 
 # --- Required build-context assets -------------------------------------------
 for f in Dockerfile devcontainer.json on-create.sh post-create.sh setup-github-auth.sh install-bmad.sh gitconfig-lock.sh README.md \
@@ -25,14 +27,16 @@ done
 [ -x "$REPO_ROOT/.devcontainer/setup-github-auth.sh" ] \
   || FAILURES+=(".devcontainer/setup-github-auth.sh must be executable")
 [ -f "$REPO_ROOT/docs/devcontainer.md" ] || FAILURES+=("missing docs/devcontainer.md (pins table + per-tool secret storage + rebuild + adb host steps)")
+[ -f "$VSCODE_EXTENSIONS" ] || FAILURES+=("missing .vscode/extensions.json (extension recommendation policy)")
+[ -f "$VSCODE_SETTINGS" ] || FAILURES+=("missing .vscode/settings.json (workspace VS Code policy)")
 
 command -v node >/dev/null || { echo "node required for JSON assertions" >&2; exit 2; }
 
 # --- Single evaluation: pins + shape from one JSONC-tolerant parse --------------
-if [ -f "$JSON" ] && [ -f "$DC/Dockerfile" ] && [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
-  if ! contract_out="$(node - "$JSON" "$DC/Dockerfile" "$DC/post-create.sh" "$REPO_ROOT/docs/devcontainer.md" <<'NODEEOF'
+if [ -f "$JSON" ] && [ -f "$DC/Dockerfile" ] && [ -f "$REPO_ROOT/docs/devcontainer.md" ] && [ -f "$VSCODE_EXTENSIONS" ] && [ -f "$VSCODE_SETTINGS" ]; then
+  if ! contract_out="$(node - "$JSON" "$DC/Dockerfile" "$DC/post-create.sh" "$REPO_ROOT/docs/devcontainer.md" "$VSCODE_EXTENSIONS" "$VSCODE_SETTINGS" <<'NODEEOF'
 const fs = require("fs");
-const [, , jsonPath, dockerPath, postPath, docsPath] = process.argv;
+const [, , jsonPath, dockerPath, postPath, docsPath, vscodeExtensionsPath, vscodeSettingsPath] = process.argv;
 
 // JSONC-tolerant load (devcontainer spec permits comments/trailing commas);
 // a parse failure must surface, never silently skip the pin block (EC-11).
@@ -51,6 +55,8 @@ const boundedContains = (hay, val) =>
   new RegExp("(^|[^0-9])" + esc(val) + "($|[^A-Za-z0-9])").test(hay);
 
 const dc = loadJsonc(jsonPath);
+const workspaceExtensions = loadJsonc(vscodeExtensionsPath);
+const workspaceSettings = loadJsonc(vscodeSettingsPath);
 const docker = fs.readFileSync(dockerPath, "utf8");
 const post = fs.readFileSync(postPath, "utf8");
 const docs = fs.readFileSync(docsPath, "utf8");
@@ -100,6 +106,11 @@ shape.push("codexvol=" + /015-codex-home[^"]*\/home\/node\/\.codex/.test(mounts)
 shape.push("codexenv=" + (env.CODEX_HOME ?? ""));
 shape.push("codexsqlenv=" + (env.CODEX_SQLITE_HOME ?? ""));
 shape.push("legacyext=" + JSON.stringify(dc.customizations?.vscode?.extensions ?? []).includes("openai.chatgpt"));
+shape.push("vscodeextensions=" + JSON.stringify(dc.customizations?.vscode?.extensions ?? []));
+shape.push("ignorerecommendations=" + (dc.customizations?.vscode?.settings?.["extensions.ignoreRecommendations"] === true));
+shape.push("workspacerecommendations=" + JSON.stringify(workspaceExtensions.recommendations ?? []));
+shape.push("workspaceunwanted=" + JSON.stringify(workspaceExtensions.unwantedRecommendations ?? []));
+shape.push("workspaceignorerecommendations=" + (workspaceSettings["extensions.ignoreRecommendations"] === true));
 shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
 shape.push("kilocfgvol=" + /forgetfuldrinker-kilo-config[^"]*\/home\/node\/\.config\/kilo/.test(mounts));
 shape.push("kilodatavol=" + /forgetfuldrinker-kilo-data[^"]*\/home\/node\/\.local\/share\/kilo/.test(mounts));
@@ -141,6 +152,16 @@ NODEEOF
       || FAILURES+=("devcontainer.json: containerEnv CODEX_SQLITE_HOME must be /home/node/.codex (Codex state on the 015-codex-home volume)")
     printf '%s' "$shape_lines" | grep -q '^legacyext=true' \
       && FAILURES+=("devcontainer.json: openai.chatgpt extension must stay removed (Codex CLI restored without the IDE extension, owner decision 2026-09-01)")
+    printf '%s' "$shape_lines" | grep -Fqx 'vscodeextensions=["biomejs.biome"]' \
+      || FAILURES+=("devcontainer.json: only biomejs.biome may be installed automatically as a VS Code extension")
+    printf '%s' "$shape_lines" | grep -qx 'ignorerecommendations=true' \
+      || FAILURES+=("devcontainer.json: VS Code extension recommendations must remain disabled")
+    printf '%s' "$shape_lines" | grep -Fqx 'workspacerecommendations=[]' \
+      || FAILURES+=(".vscode/extensions.json: workspace recommendations must remain empty")
+    printf '%s' "$shape_lines" | grep -Fqx 'workspaceunwanted=["kilocode.Kilo-Code","bradlc.vscode-tailwindcss","ms-playwright.playwright"]' \
+      || FAILURES+=(".vscode/extensions.json: removed devcontainer extensions must remain explicitly unwanted")
+    printf '%s' "$shape_lines" | grep -qx 'workspaceignorerecommendations=true' \
+      || FAILURES+=(".vscode/settings.json: VS Code extension recommendations must remain disabled")
     printf '%s' "$shape_lines" | grep -q '^vscodeuserdata=true' \
       || FAILURES+=("devcontainer.json: 015-vscode-user-data -> /home/node/.vscode-server/data/User volume missing (VS Code user/workspace history durability)")
     printf '%s' "$shape_lines" | grep -q '^kilocfgvol=true' \

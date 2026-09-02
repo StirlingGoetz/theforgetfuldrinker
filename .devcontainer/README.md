@@ -33,9 +33,10 @@ The Node, Python, and uv images are pinned by digest. GitHub CLI, Gitleaks,
 OpenCode CLI, and platform-tools archives are pinned by checksum. Debian
 packages come from the dated `20260713T000000Z` snapshot.
 
-VS Code installs the Kilo Code (`kilocode.Kilo-Code`) extension in the remote
-container, plus the Biome extension. Host git configuration (including
-identity) is kept out of the
+VS Code installs only the Biome extension in the remote container. Workspace
+extension recommendations are disabled, and Kilo Code, Playwright Test for VS
+Code, and Tailwind CSS IntelliSense are explicitly unwanted. Host git
+configuration (including identity) is kept out of the
 container by three layers:
 
 1. **host** VS Code `settings.json`: `dev.containers.copyGitConfig:
