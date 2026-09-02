@@ -231,6 +231,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 2: close A11Y-11-1 by tracing shared-UI `accessibilityLabel` identifier flows through local literal/composition bindings while preserving caller-supplied localized values.
 - Consolidated remediation wave 3: close AUTO-11-1 by extending the exact domain runtime export-set expectation with `VERDICTS` and directly locking its four-value Story 3.1 vocabulary without changing production exports.
 - Consolidated remediation wave 4: close TQ-FINAL-1..6, SHARED-API-1, MIG-FINAL-1..2, A11Y-FINAL-1, and INFRA-FINAL-1..2 with before/after route evidence, exact SQLite metadata, supported resolver seams, authoritative child/wrapper non-vacuity, Unicode copy coverage, strict Origin parsing, scoped-import census coverage, exact public exports, platform minima, and current durable documentation.
+- Consolidated remediation wave 5: close MIG-FINAL-3 by replacing the schema whitelist regex with the existing Babel-parser census, retaining the exact approved imports, and executing declaration-form/quote-style negative mutants without changing production behavior.
 
 ### Debug Log References
 
@@ -271,6 +272,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 2 integration evidence: `scripts/dev/test-integration.sh` authoritatively resolved `2` scripts with `1` PASS, then halted before the affected externalized-string arm at the already-recorded unrelated cold-start pre-first-capture vacuity (`docs/cold-start-measurements.json` absent and baseline empty); no unexecuted tail is claimed green.
 - Consolidated remediation wave 3 domain evidence: the required uncached wrapper first reproduced AUTO-11-1 at `13/14`, then passed `14/14` tests with `1/1` task and zero skips after the exact-surface/vocabulary repair. Full integration was intentionally not run in this impact-targeted remediation session; no integration or ARM qualification claim is made.
 - Consolidated remediation wave 4 evidence: route reset/offline-back and both platform touch-target branches pass the Jest/RNTL lane at `126/126` tests (`19/19` suites); strict Origin parsing, exact 15-row SQLite metadata, scoped import rejection, public exports, and authoritative child execution pass the affected Node lanes at mobile `237/237` and ui-native `4/4`. The exact-tree integration receipt covers Unicode mutants, zero-work wrapper rejection, gates, and documentation. x86_64 cold-start remains diagnostic/PENDING with no compliance claim; ARM publish authorization remains fail-closed until a representative machine-produced result is strictly below `2000ms`.
+- Consolidated remediation wave 5 evidence: the AST census retains exactly `@forgetfuldrinker/domain`, `drizzle-orm`, and `drizzle-orm/sqlite-core`; executable unapproved mutants cover named imports in both quote styles, default, namespace, and side-effect imports in both quote styles. The exact affected mobile wrapper passes `237/237` tests across `7` suites with `1/1` uncached Turbo task. Integration was intentionally not run because this wave changes only the Node test census and no production, gate, wrapper, or runtime path; no integration qualification is claimed.
 
 ### Completion Notes List
 
@@ -328,6 +330,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - Consolidated remediation wave 2 resolves A11Y-11-1 with exact standalone and transitive-composition mutants, two flow-specific diagnostics, and an exact-count guard proving a caller-provided localized label remains legal. DOX leaves `AGENTS.md` and project context unchanged because their existing shared-UI externalized-copy contract already owns this regression repair.
 - Consolidated remediation wave 3 resolves AUTO-11-1 while preserving strict runtime export-set enforcement: `VERDICTS` is now expected by name and directly asserted as `Disliked`, `Fine`, `Liked`, `Loved`; `index.ts` and `verdict.ts` remain unchanged. DOX leaves `AGENTS.md` and project context unchanged because this is a Story 3.1-local test/record correction with no ownership, workflow, or durable contract change.
 - Consolidated remediation wave 4 resolves all 12 mandatory obligations without expanding Story 3.1: reset evidence proves selected-before/removed-after state, SQLite locks all normalized PRAGMA fields, pressed/touch-target branches use production resolver seams, child and wrapper evidence rejects zero work, Unicode and scoped-package mutants are executable, bundled Origin data is strictly parsed, and public/runtime/documentation contracts are exact. DOX updates root `AGENTS.md` and `docs/monorepo.md` for the durable non-vacuity and Unicode shared-copy rules; sprint lifecycle remains `review`.
+- Consolidated remediation wave 5 resolves MIG-FINAL-3 without production or dependency changes: every Babel `ImportDeclaration` spelling enters the schema census independent of quotes, the real schema retains the exact three-import allowlist, and all six unapproved declaration mutants are rejected. DOX leaves root and child `AGENTS.md` plus project context unchanged because the existing Story 3.1 schema whitelist contract already owns this test-evidence repair. Lifecycle remains `review`; x86_64 evidence remains diagnostic/PENDING with no compliance claim, and ARM publish authorization remains fail-closed until a representative machine-produced result is strictly below `2000ms`.
 
 ### File List
 
@@ -356,7 +359,7 @@ GPT-5.6-sol (Codex, high reasoning)
 - `apps/mobile/src/data/taxonomy-loader.test.ts` (full strict Origin fixture coverage)
 - `apps/mobile/src/data/entries-migration.atdd.test.ts` (real-SQLite JSON-array, schema/migration, and OTA ATDD)
 - `apps/mobile/src/data/schema.ts` (exact `entries` table with SQLite JSON-array enforcement)
-- `apps/mobile/src/data/static-corpus.test.ts` (Story 3.1 schema-transition guard)
+- `apps/mobile/src/data/static-corpus.test.ts` (Story 3.1 AST-based schema-transition/import-whitelist guard)
 - `apps/mobile/src/data/migrations/0001_left_jasper_sitwell.sql` (regenerated append-only migration with JSON-array constraint)
 - `apps/mobile/src/data/migrations/meta/0001_snapshot.json` (regenerated constrained schema snapshot)
 - `apps/mobile/src/data/migrations/meta/_journal.json` (generated journal append)
@@ -416,3 +419,4 @@ GPT-5.6-sol (Codex, high reasoning)
 - 2026-09-02 — Consolidated remediation wave 2 closed A11Y-11-1 by tracing local standalone/composed literals into shared-UI `accessibilityLabel` while retaining caller-localized values; integration remains blocked before the affected arm by the pre-existing cold-start measurement vacuity.
 - 2026-09-02 — Consolidated remediation wave 3 closed AUTO-11-1 by retaining exact domain runtime export-set enforcement, adding `VERDICTS`, and directly locking its four Story 3.1 values; the targeted domain lane passed `14/14` with `1/1` task and zero skips.
 - 2026-09-02 — Consolidated remediation wave 4 closed all 12 mandatory test-quality, shared-API, migration, accessibility, infrastructure, and documentation obligations; affected lanes and exact-tree integration are green, lifecycle remains `review`, x86 evidence remains diagnostic/PENDING, and ARM publish authorization remains fail-closed below the strict `2000ms` threshold.
+- 2026-09-02 — Consolidated remediation wave 5 closed MIG-FINAL-3 with a complete AST-based static-import census and executable named/default/namespace/side-effect quote-style mutants; the affected mobile lane passes `237/237`, lifecycle remains `review`, and no integration or publish qualification is claimed.
