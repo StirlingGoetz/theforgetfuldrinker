@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly ENDPOINT='/workspace/.git/codex-backup/backup-now'
+
+if [[ ! -x "${ENDPOINT}" ]]; then
+  printf 'backup-now: WSL backup broker endpoint is unavailable at %s.\n' "${ENDPOINT}" >&2
+  printf '%s\n' 'Wait for the broker watchdog or review Windows backup health.' >&2
+  exit 69
+fi
+
+exec "${ENDPOINT}" "$@"
