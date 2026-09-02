@@ -210,11 +210,13 @@ and renders placeholder" is proven by full Metro bundle compile (`expo export --
 android --platform ios`) emitting Hermes `.hbc` bundles for both platforms; runtime render
 proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
 
-## Supply-chain state additions (Story 1.4, 2026-08-12)
+## Supply-chain state additions (Story 1.4, updated 2026-09-02)
 
-- `pnpm-workspace.yaml` `overrides:` pins four OSV/pnpm-audit advisories to
+- `pnpm-workspace.yaml` `overrides:` pins five OSV/pnpm-audit advisories to
   patched releases (brace-expansion 5.0.9, js-yaml 4.3.1, uuid 11.1.1,
-  esbuild 0.28.2 for the drizzle-kit chain). `auditConfig.ignoreGhsas` +
+  esbuild 0.28.2 for the drizzle-kit chain, and decode-uri-component 0.5.0;
+  the last retains its CommonJS caller contract through the tracked
+  `patches/decode-uri-component-0.5.0.patch`). `auditConfig.ignoreGhsas` +
   root `osv-scanner.toml` carry the **dated (2026-09-12)** image-size acceptance
   (no patched upstream release; build tooling only). Full record + both halves
   documented in `docs/ci-cd.md` §deferred inventory / vulnerability allowlist.

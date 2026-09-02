@@ -32,7 +32,11 @@ const REPO = join(import.meta.dirname, "../../../..");
 // `pnpm install --frozen-lockfile` rc=0 "Already up to date" (byte-stable) AND the full base→HEAD diff vs
 // origin/main tip 14c41a5 is EXACTLY +15 lines / zero deletions — mobile importer +test-utils workspace link,
 // test-utils importer +the four promotion entries; no other version or package movement anywhere (R-011 cleared).
-const BASELINE_LOCK_SHA256 = "53fe4d4e057dfc9ec423d322667e148b694401a5ad39ffe07a396ce412dd1f03";
+// RE-BASELINED AGAIN by the 2026-09-02 CI security remediation: the baseline lockfile was byte-identical
+// to the 53fe4d4e… pin before the change, and its complete diff is restricted to the vulnerable-version
+// override, the tracked compatibility-patch hash, and decode-uri-component 0.2.2 → patched 0.5.0. No
+// importer or direct dependency changed; frozen install and the clean audit both pass (R-011 cleared).
+const BASELINE_LOCK_SHA256 = "0eeb34549090c911a3c07655c84700471c7f0e1f6d4e219354b1ab3ca847c2d9";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

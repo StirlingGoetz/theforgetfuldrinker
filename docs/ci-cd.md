@@ -302,9 +302,12 @@ Representative ARM capture procedure:
   runners); Free tier includes 2,000 minutes/month private — monitored against
   the tooling cost policy. Dependabot groups keep PR volume small.
 - **Vulnerability allowlist**: `osv-scanner.toml` + `pnpm-workspace.yaml`
-  `auditConfig.ignoreGhsas` carry the image-size acceptance; the four
+  `auditConfig.ignoreGhsas` carry the image-size acceptance; the five
   overridable advisories are pinned to patched releases in
-  `pnpm-workspace.yaml` `overrides:`. Expiry semantics (EC-15): the OSV half
+  `pnpm-workspace.yaml` `overrides:`. The decode-uri-component pin uses its
+  first published patched release (0.5.0); the tracked pnpm patch changes only
+  its module wrapper so the existing CommonJS caller remains compatible.
+  Expiry semantics (EC-15): the OSV half
   auto-expires 2026-09-12 (`ignoreUntil`); the audit half has no expiry field
   — manual removal dated 2026-09-12 (`REMOVE 2026-09-12` marker, asserted by
   `test-ci-structure.sh`) and re-validation at S5 for both.
