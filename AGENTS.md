@@ -79,8 +79,8 @@ Default section order:
 When the user requests a durable behavior change, record it here or in the relevant child AGENTS.md.
 
 - Standing preference: token-optimized operation, recorded as the binding protocol in the section `# Token-Optimized Agent Protocol` below (read caps, truncated test wrappers, concise output, context-resolution hierarchy).
-- Standing implementation method (2026-09-01, founder): `_bmad-output/planning-artifacts/implementation-loop.md` is TUI-neutral and runs through Codex or OpenCode native child-agent delegation; retain its fresh-child-per-step, artifact-borne-state, and structured-handoff contracts without binding the loop to an editor extension.
-- Standing implementation autonomy (2026-09-01, founder): `_bmad-output/planning-artifacts/implementation-loop.md` runs a full epic+story cycle without routine human authorization. A backlog epic is activated by the canonical `bmad-create-story` first-story transition; the tenth remediation bounce is the inner-loop terminal bound, and exhausted remediation or merge bounds fail closed with evidence rather than requesting approval or force-merging.
+- Standing implementation method (2026-09-01, founder): `_bmad-output/planning-artifacts/implementation-loop.md` is TUI-neutral and runs through Codex or OpenCode native child-agent delegation. Retain one BMAD skill per fresh child, bounded context capsules, compact artifact-borne state, two-layer test design, one initial post-implementation automation pass, frozen-snapshot independent review, one consolidated findings packet, and impact-targeted revalidation; local-model runtimes may serialize logically parallel reviewers without changing the frozen snapshot.
+- Standing implementation autonomy (2026-09-01, founder): `_bmad-output/planning-artifacts/implementation-loop.md` runs a full epic+story cycle without routine human authorization. A backlog epic is activated by the canonical `bmad-create-story` first-story transition. Every story-introduced HIGH/MEDIUM and consequence-blocking LOW finding is remediated before merge; other LOW findings are advisories. Up to ten completed consolidated remediation waves are allowed, and exhausted remediation or merge bounds fail closed with evidence rather than requesting approval or force-merging.
 - Standing strategy (2026-08-20, founder): mobile debug-APK builds run INSIDE the devcontainer via the CI-canonical chain (`expo prebuild --platform android --no-install` → `gradlew assembleDebug`); the Windows host is for emulation/testing only (Android Studio emulator reached over the adb bridge `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`). The image ships JDK/SDK-less by design; build sessions provision OpenJDK 17 + Android SDK (currently `/opt/android-sdk`) on demand.
 - Standing preference (2026-08-28, founder): user-facing status reports use EXECUTIVE LANGUAGE — summarized, succinct, jargon-free. Loop/technical terminology stays inside record artifacts; any summary presented to the user is restated in plain business terms.
 
@@ -88,6 +88,13 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
 - Create child AGENTS.md files when a folder gains its own durable rules (e.g., `scripts/`, `packages/*`, `apps/mobile/`); register each here when created.
+
+## Secrets and PII
+
+- Never commit secrets or personal data, or expose them through logs, generated artifacts, images, or container layers.
+- Inject credentials at runtime from the host environment, read-only mounts, or a project-scoped named volume. Project automation must not bridge shared credential stores.
+- Repository credentials must be least-privilege, restricted to this repository, stored with mode `0600`, and revoked when orphaned. Use provider-supported private/noreply identities for commits.
+- Rebuild verification must prove credentials are absent from image history and filesystems while runtime-injected tooling still works.
 
 ## BMAD Tooling Contract
 
