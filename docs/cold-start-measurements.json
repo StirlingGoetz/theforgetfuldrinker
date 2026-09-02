@@ -1,0 +1,16 @@
+{
+	"cold_start_to_interactive": {
+		"measured-ms": 5191,
+		"date": "2026-08-31",
+		"build-ref": "7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3",
+		"source-equivalent-ref": "7ef2194f73665265918ffb369d0c94a8d973d1b6",
+		"evidence-status": "diagnostic",
+		"measurement-source": "activity-task-manager-displayed",
+		"target": {
+			"platform": "android",
+			"device-model": "sdk_gphone16k_x86_64",
+			"abi": "x86_64",
+			"representative": false
+		}
+	}
+}

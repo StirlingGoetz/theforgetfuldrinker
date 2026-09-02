@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-08-20T06:35Z
+# last_updated: 2026-09-02T00:00Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-01T00:00Z
+last_updated: 2026-09-02T00:00Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -253,11 +253,11 @@ action_items:
   # Epic-2 retro (2026-09-01): full record epic-2-retro-2026-09-01.md in this directory.
   # Epic-1 audit at the retro: 7/8 closed, #6 open-by-design (clock items ride on as E2-A3).
   - epic: 2
-    action: "Close the budget-gate measured-value half: sub-budget cold-start capture on a mid-range ARM target; first sub-budget pair lands BOTH rows (baseline + measurement) in one change (F-V26-2 path (b), D-26-1)"
+    action: "Release-only cold-start qualification: capture a sub-2000 ms result on a representative mid-range ARM target and replace BOTH diagnostic rows (baseline + measurement) with release-qualified evidence in one change; the retained x86_64 pair satisfies development evidence without a compliance claim, so this item does not block subsequent story completion (F-V26-2 path (b), D-26-1)"
     owner: "Stirling (host), Amelia (harness)"
     status: open
   - epic: 2
-    action: "Platform-recovery handshake: when GitHub Actions recovers, re-verify main CI and the PR-gates job (red-by-design until E2-A1 lands); retire the C-5 standing-red record"
+    action: "Platform-recovery handshake: when GitHub Actions recovers, re-verify main CI and the PR-gates job with the named pending development-evidence result; retire the C-5 standing-red record. The publish-authorized release gate remains independently blocked until E2-A1 lands"
     owner: "Alex (dev), Stirling (owner)"
     status: open
   - epic: 2

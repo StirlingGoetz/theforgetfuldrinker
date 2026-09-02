@@ -1,0 +1,16 @@
+{
+  "fixt_unrelated_startup": {
+    "recorded-ms": 1480,
+    "date": "2026-09-02",
+    "build-ref": "FIXT-QUALIFIED-WRONG-TARGET",
+    "evidence-status": "release-qualified",
+    "measurement-source": "activity-task-manager-displayed",
+    "target": {
+      "id": "fixt-mid-range-arm",
+      "platform": "android",
+      "device-model": "FIXT-mid-range-arm",
+      "abi": "arm64-v8a",
+      "representative": true
+    }
+  }
+}

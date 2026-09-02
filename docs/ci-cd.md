@@ -12,7 +12,7 @@ Stack CI rows). Alex (E1 S5) re-validates every row here with evidence.
 | `.github/workflows/mobile-preview.yml` | PR, dispatch | JS build proof (`pnpm build`); EAS Update preview publish deferred-with-trigger (prints defer record, never fake-publishes) |
 | `.github/workflows/mobile-e2e.yml` | dispatch + weekly (Mon 04:41 UTC) | Maestro shell smoke flow `.maestro/shell-smoke.yaml` (REAL since Story 2.4 — the 1.4 placeholder flow is deleted, see tripwire below) on Android emulator: cold open → bottom bar → ＋ → log flow → back → catalog⇄palate → ⚙ → settings → back; additive Story-2.3 step runs `scripts/e2e/run-store-native-arms.sh` (L3 store-native arms: SQLCipher-at-rest bytes, boot→kill→boot persistence, OTA-migration survival) and additive Story-2.4 step runs `scripts/e2e/run-shell-cold-start-arms.sh` (L3 shell cold-start arms: C1 shell-smoke flow + FR-1 cold-open, C2 airplane-mode 4-route walk, C3 scheme deep-link P2), both at the same dispatch + weekly cadence, never PR-gated — precondition-gated per the E2E-economics DR (host-emulator-primary; continue-on-error until the CI runtime materializes in loop step 6a, never silently skipped) |
 | `.github/workflows/scheduled-security.yml` | weekly (Mon 03:23 UTC) + dispatch | Full-lockfile audit + OSV-Scanner + full-history no-secret sweep; failure opens/updates one tracking issue |
-| `.github/workflows/release.yml` | dispatch only | Typed-confirmation manual gate; build proof + SBOM (Syft) + provenance (cosign keyless/OIDC) as artifacts; nothing publishes without `RELEASE` |
+| `.github/workflows/release.yml` | dispatch only | Typed-confirmation manual gate; development cold-start evidence check; representative ARM qualification before publish authorization; build proof + SBOM (Syft) + provenance (cosign keyless/OIDC) as artifacts; nothing publishes without both `RELEASE` and qualifying evidence |
 | `.github/workflows/dependency-review.yml` | PR, dispatch — **gated off** | GHAS-gated; dormant until `GHAS_ENABLED=true` on repo going public |
 | `.github/workflows/codeql.yml` | PR/push/dispatch — **gated off** | GHAS-gated; same dormant guard |
 
@@ -187,10 +187,12 @@ Carried record (Story 2.3 AC1; the pin's location moves with the contract per th
    (`sbom.spdx.json`), and cosign provenance bundle (`provenance.bundle.json`)
    are produced and uploaded as artifacts (`release-artifacts`, 90-day
    retention); publish-shaped steps stay blocked (log line records the gate).
-2. With `confirm = RELEASE` typed exactly → publish-shaped steps unblock.
-   In v1 they remain deferred-with-trigger (EAS Submit/Update dormant, prints
-   the defer record; pre-store). The gate's semantics are load-bearing and
-   statically enforced by `scripts/tests/test-release-gate.sh`.
+2. With `confirm = RELEASE` typed exactly, the workflow first runs
+   `check-cold-start-budget.sh --release`. Publish-shaped steps are reachable only
+   when a representative ARM record is strictly below 2000 ms. The current
+   x86_64 diagnostic record fails this qualification by design. In v1 publishing
+   remains deferred-with-trigger (EAS Submit/Update dormant, prints the defer
+   record; pre-store). The ordering is enforced by `scripts/tests/test-release-gate.sh`.
 3. Verify provenance offline:
    `cosign verify-blob --bundle provenance.bundle.json --certificate-identity-regexp ... --certificate-oidc-issuer ...` — the certificate binds the signing identity to this repo's GitHub Actions OIDC claims (inspect via `cosign verify-blob --bundle ... --offline` output / Fulcio extension fields).
 
@@ -229,32 +231,63 @@ the billing dashboard, escalate to Stirling per loop §2.
 
 ## Performance budgets (Story 2.6, D-26-1)
 
-Budget statement: cold start to interactive < 2 s on mid-range Android (NFR-11 /
-spine AD-14) — the PR-gated STATIC gate enforces **2000 ms with STRICT less-than**
-semantics: a committed machine-produced measurement of exactly 2000 ms REDs, and any
-record ≥ 2000 ms fails the build naming target + measured-ms + budget-ms. The live
-re-measurement rides `mobile-e2e.yml`'s existing dispatch + weekly cadence ANNOTATING
-drift — never PR-gated (E2E-economics DR ruling 3).
+Budget statement: cold start to interactive < 2 s on representative mid-range Android
+(NFR-11 / spine AD-14). The limit remains **2000 ms with STRICT less-than** semantics:
+exactly 2000 ms is not release-qualified.
 
-| Target | Budget | Baseline row (`docs/performance-baseline.json`) | Committed records |
+| Evidence class | Current state | Development CI | Publish-authorized release |
 |---|---|---|---|
-| `cold_start_to_interactive` | 2000 ms strict less-than | **AWAITING FIRST MACHINE-PRODUCED RECORD** — no device-side green capture exists in the retained lineage (R-001 host-emulator capture OPEN since the 2.4 merge; C-2 NAMED CONCERNS at the 2.5 close); the row lands WITH the first committed record from registered probe #1 / the close-chain host-emulator run of `scripts/e2e/run-shell-cold-start-arms.sh` | `docs/cold-start-measurements.json` — created in the SAME change as the baseline row (see re-record procedure) |
+| Diagnostic | 5,191 ms on `sdk_gphone16k_x86_64`, ABI `x86_64`, capture build `7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3`, captured 2026-08-31; source-equivalent reachable build `7ef2194f73665265918ffb369d0c94a8d973d1b6` | PASS with `PENDING ARM QUALIFICATION`; output states `budget compliance NOT CLAIMED` | FAIL — diagnostic/non-ARM evidence cannot qualify, regardless of timing |
+| Release qualification | Awaiting a machine-produced measurement on an approved representative ARM target; `docs/performance-targets.json` is intentionally empty | Not required for unrelated story completion | Requires `evidence-status=release-qualified`, an ID matching the committed physical-target registry, a checksum-verified raw capture tied to an artifact digest, ARM ABI, and measured time < 2000 ms |
 
-Gate: `scripts/gates/check-cold-start-budget.{sh,mjs}` (auto-picked by
-`scripts/check-all.sh`; named EXPLICITLY in ci.yml's gates job). Counters are
-vacuity-visible; an empty/missing baseline or a committed record without its baseline
-row is a NAMED vacuity red — never green (no-false-green #2). `--selftest` carries the
-planted-drift anti-rot pair.
+Gate: `scripts/gates/check-cold-start-budget.{sh,mjs}`. Default mode validates
+development evidence and is auto-picked by `scripts/check-all.sh` and named in
+`ci.yml`. `--release` is invoked by `release.yml` after exact typed confirmation and
+before every publish-shaped step. Missing rows, malformed classified metadata, a
+baseline/record provenance mismatch, an unapproved target, a missing/tampered capture,
+or unsupported Android ABI is a named non-zero result. Stable status lines (`COLD_START_INTEGRITY` and
+`COLD_START_RELEASE_QUALIFICATION`) expose pass, pending, qualified, and failure states to
+automation. `--selftest` pins the strict-budget, diagnostic-pending, and
+release-rejection branches against weakening.
 
 Measurement source: the C1 arm's extended timing counter
 `COLD_START_TO_INTERACTIVE_MS=<ms>` in `scripts/e2e/run-shell-cold-start-arms.sh` —
 machine-produced from the platform's own cold-start record — the device logcat's
 ActivityTaskManager `Displayed` reading for the app, so counting starts at the application's
 launch and harness/tooling overhead is outside the bracket by construction (never console-text
-guessed, never estimated). Re-record procedure (the gate's update contract): any story
-that changes cold-start behavior commits the new machine-produced measurement record
-AND re-records the baseline row IN THE SAME CHANGE — a sub-budget pair passes, an over-
-budget record REDs loudly.
+guessed, never estimated).
+
+Re-record procedure: append the prior measurement to `docs/cold-start-history.json`, then
+update `docs/performance-baseline.json` and `docs/cold-start-measurements.json` together
+from one machine-produced event. Their date, build reference, evidence status,
+measurement source, target metadata, and timing must match. Never delete or relabel a
+historical diagnostic capture. An x86_64 or otherwise non-representative capture remains
+`diagnostic` and keeps the named pending state. A representative ARM capture below 2000
+ms becomes the current pair with `release-qualified` evidence; `--release` then becomes
+green. An ARM capture at or above 2000 ms is appended as diagnostic evidence while
+performance work continues—it must not be labeled release-qualified.
+
+Representative ARM capture procedure:
+
+1. Attach the selected physical/hosted Android target to the authoritative ADB server;
+   when more than one device is visible, export `ANDROID_SERIAL=<serial>` so every harness
+   command is pinned to that target.
+2. Record `adb shell getprop ro.product.cpu.abi` and `adb shell getprop ro.product.model`.
+   The ABI must be `arm64-v8a` or `armeabi-v7a`; selection as representative is an explicit
+   release decision, never inferred from a model-name substring. Add the physical or
+   hosted-physical target to `docs/performance-targets.json` under a stable ID; the evidence
+   row's `target.id`, model, platform, and ABI must exactly match that approved entry.
+3. Install a production-like APK with an embedded JavaScript bundle (not Expo Go and not a
+   live-Metro timing), record its SHA-256 digest, set `SHELL_COLD_OPEN_APK` to those exact
+   build bytes, and run `scripts/e2e/run-shell-cold-start-arms.sh` under the documented ADB
+   bridge. Retain the raw counter/model/ABI output as a repository-relative capture file.
+4. Copy the emitted `COLD_START_TO_INTERACTIVE_MS` value and the recorded target ID,
+   ABI/model/date/full build reference, capture path/SHA-256, and artifact SHA-256 into both
+   current evidence files, preserving the superseded pair in the history ledger first. Use
+   `release-qualified` only when the value is below 2000 ms; otherwise use `diagnostic` and
+   continue performance remediation.
+5. Run the default gate and `check-cold-start-budget.sh --release`; the second command is the
+   local oracle for the publish-authorized workflow.
 
 ## Local/CI scope notes
 

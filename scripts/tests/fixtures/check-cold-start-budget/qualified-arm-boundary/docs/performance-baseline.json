@@ -1,0 +1,19 @@
+{
+  "cold_start_to_interactive": {
+    "recorded-ms": 2000,
+    "date": "2026-09-02",
+    "build-ref": "FIXT-QUALIFIED-ARM-BOUNDARY",
+    "evidence-status": "release-qualified",
+    "measurement-source": "activity-task-manager-displayed",
+    "capture-file": "docs/qualified-arm-boundary-capture.log",
+    "capture-sha256": "1b03df72dc5df317801dd50617bd5ce9d846cab8d340c893495c24707ac65235",
+    "artifact-sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "target": {
+      "id": "fixt-mid-range-arm",
+      "platform": "android",
+      "device-model": "FIXT-mid-range-arm",
+      "abi": "arm64-v8a",
+      "representative": true
+    }
+  }
+}

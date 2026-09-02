@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# ATDD — Story 2.6 AC1 Then (B family: the D-26-1 PR-gated STATIC cold-start budget gate;
-# test-design-story-2-6.md §B + Coverage Plan B1–B6). The interleave contract's "budget-gate tests":
-# every arm here EXISTS and FAILS on its NAMED baseline red BEFORE the harness is built.
+# ATDD — Story 2.6 AC1 Then (B family: D-26-1 development evidence + ARM release qualification;
+# original test design §B plus the approved 2026-09-02 blocker repair).
 #
 # GATE CONTRACT (pinned for DEV, design §B — names/paths DEV-final within these semantics;
 # re-anchor in ONE place with a recorded deviation, house pattern):
-#   check-cold-start-budget <root>   (bash wrapper + lib under scripts/gates/, D-25-6 shape)
+#   check-cold-start-budget <root>             development evidence integrity
+#   check-cold-start-budget --release <root>   representative ARM release qualification
 #     baseline fixture:  docs/performance-baseline.json
 #       shaped { "<target>": { "recorded-ms": <number>, "date": "<ISO-8601>", "build-ref": "<non-empty>" } }
 #     measurement records (machine-produced ms counters from the extended cold-start timing arm;
@@ -14,12 +14,12 @@
 #     (both paths proposed BESIDE the docs §Performance budgets section per D-26-1; arms anchor on
 #      BEHAVIOR over these pinned proposed paths — a moved path = same-pass re-anchor here, recorded)
 #   budget = 2000 ms with STRICT less-than semantics (NFR-11 "< 2 s": exactly 2000 is RED).
-#     committed record ≥ budget            ⇒ non-zero exit + VIOLATION line naming target + measured-ms + budget-ms (+ build-ref/date context)
+#     release-qualified record ≥ budget    ⇒ non-zero exit + VIOLATION naming target + measured + budget
+#     complete diagnostic pair             ⇒ development PASS with PENDING ARM QUALIFICATION; release RED
 #     record present, baseline row ABSENT  ⇒ NON-ZERO exit NAMING THE VACUITY (never green; no-false-green #2)
 #     empty/missing baseline fixture       ⇒ NON-ZERO exit NAMING THE VACUITY
-#   check-cold-start-budget --selftest — the gate's OWN planted-drift pair + legal pair (internal, or
-#     reading fixtures/check-cold-start-budget/selftest-pair — DEV-final; BOTH halves must hold):
-#     drift MUST bite AND legal MUST pass; exit 0 only if both (anti-rot for the rot guard, D-25-6).
+#   check-cold-start-budget --selftest — strict drift, diagnostic-pending, diagnostic-release-red,
+#     and qualified-ARM-green halves must all hold (anti-rot for the rot guard).
 #   CI: named EXPLICITLY in ci.yml's gates job (B6; 2.1/2.2 wiring lesson) + auto-picked locally by
 #     check-all.sh's gate glob. Baseline UPDATE PROCEDURE documented in docs §Performance budgets: a
 #     story changing cold-start behavior commits the new record AND re-records the baseline row IN THE
@@ -58,6 +58,36 @@ else
 	else GATE="$GATE_MJS"; RUNNER="node"; fi
 
 	run_gate() { out="$("$RUNNER" "$GATE" "$@" 2>&1)"; rc=$?; }
+	TMP_FIX="$(mktemp -d)"
+	trap 'rm -rf -- "$TMP_FIX"' EXIT
+	make_mutation() { # <name> <source-fixture> <mutation>
+		local name="$1" source="$2" mutation="$3"
+		cp -R "$FIX/$source" "$TMP_FIX/$name"
+		node - "$TMP_FIX/$name/docs" "$mutation" <<'EOF'
+const fs = require("node:fs");
+const path = require("node:path");
+const dir = process.argv[2];
+const mutation = process.argv[3];
+for (const [file, msField] of [["performance-baseline.json", "recorded-ms"], ["cold-start-measurements.json", "measured-ms"]]) {
+  const filePath = path.join(dir, file);
+  const value = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  const row = value.cold_start_to_interactive;
+  if (mutation === "calendar") row.date = "2026-02-30";
+  if (mutation === "zero") row[msField] = 0;
+  if (mutation === "fraction") row[msField] = 1480.5;
+  if (mutation === "whitespace") row["build-ref"] = ` ${row["build-ref"]}`;
+  if (mutation === "unknown-abi") row.target.abi = "mips";
+  if (mutation === "capture-sha") row["capture-sha256"] = "c".repeat(64);
+  if (mutation === "duplicate") {
+    const encoded = JSON.stringify(row, null, 2);
+    fs.writeFileSync(filePath, `{\n  "cold_start_to_interactive": ${encoded},\n  "cold_start_to_interactive": ${encoded}\n}\n`);
+  } else {
+    fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`);
+  }
+}
+if (mutation === "unapproved") fs.writeFileSync(path.join(dir, "performance-targets.json"), "{}\n");
+EOF
+	}
 	violation_names_all_three() { # <target> <measured> <label>: all three tokens on ONE VIOLATION line
 		local target="$1" measured="$2" label="$3"
 		if [ "$rc" -eq 0 ]; then FAILURES+=("$label: expected FAIL but gate PASSED"); return; fi
@@ -105,6 +135,10 @@ else
 	else
 		printf '%s' "$out" | grep -qiE -- "selftest|drift" \
 			|| FAILURES+=("B4-antirot-selftest: output does not evidence the selftest ran (drift detected + legal passed both claimed)")
+		printf '%s' "$out" | grep -qF -- "diagnostic pending" \
+			|| FAILURES+=("B4-antirot-selftest: output does not prove complete diagnostic evidence remains pending rather than budget-qualified")
+		printf '%s' "$out" | grep -qF -- "release rejects non-qualified evidence" \
+			|| FAILURES+=("B4-antirot-selftest: output does not prove release rejects the diagnostic evidence class")
 	fi
 	# ── B7–B10 (step 6a pure additions; registered in the ATDD checklist + automation-expansion artifact).
 	# Each tree pins a detection branch no baseline arm exercised; each arm asserts rc expectation + its own
@@ -112,7 +146,10 @@ else
 	# the counter line proving the well-formed remainder was still checked. Staged-neutralization evidence:
 	# the automation-expansion probe ledger (emptiness-disable ⇒ these arms bite; per-branch rots re-proven).
 
-	for T in corpus-missing corpus-empty-both unparseable-json row-malformed multi-mixed multi-mixed-reordered baseline-only; do
+	for T in corpus-missing corpus-empty-both unparseable-json row-malformed multi-mixed multi-mixed-reordered baseline-only \
+		diagnostic-x86 diagnostic-x86-sub-budget qualified-arm qualified-arm-boundary \
+		classified-pair-mismatch classified-malformed-metadata classified-invalid-date qualified-unsupported-abi \
+		qualified-arm-wrong-target; do
 		[ -d "$FIX/$T" ] || FAILURES+=("B-fixture-presence: fixture tree $T missing — its arm cannot run (named precondition, §I canon a)")
 	done
 	for f in corpus-missing/docs/performance-baseline.json corpus-missing/docs/cold-start-measurements.json \
@@ -187,6 +224,138 @@ else
 	else
 		printf '%s' "$out" | grep -qiE -- 'evidence absent|re-record procedure commits BOTH' \
 			|| FAILURES+=("B11-baseline-only: failure does not NAME the baseline-without-records vacuity state")
+	fi
+
+	# B12 — the retained 5191 ms x86_64 capture is complete diagnostic evidence: normal development
+	# verification is non-vacuous and green, but its output must name the pending ARM qualification and
+	# explicitly avoid a budget-compliance claim. The same bytes are release-red.
+	run_gate "$FIX/diagnostic-x86"
+	if [ "$rc" -ne 0 ]; then
+		FAILURES+=("B12-diagnostic-development: expected PASS-with-pending over the complete 5191 ms x86_64 pair, got rc=$rc: $(printf '%s' "$out" | head -3)")
+	else
+		printf '%s' "$out" | grep -qF -- 'PENDING ARM QUALIFICATION' \
+			|| FAILURES+=("B12-diagnostic-development: output does not name PENDING ARM QUALIFICATION")
+		printf '%s' "$out" | grep -qF -- 'budget compliance NOT CLAIMED' \
+			|| FAILURES+=("B12-diagnostic-development: output omits the no-compliance-claim guard")
+		printf '%s' "$out" | grep -qF -- '5191' \
+			|| FAILURES+=("B12-diagnostic-development: output does not identify the retained timing")
+		printf '%s' "$out" | grep -qF -- 'x86_64' \
+			|| FAILURES+=("B12-diagnostic-development: output does not identify the retained ABI")
+		printf '%s' "$out" | grep -qF -- 'COLD_START_INTEGRITY=pass' \
+			|| FAILURES+=("B12-diagnostic-development: output omits the machine-readable integrity status")
+		printf '%s' "$out" | grep -qF -- 'COLD_START_RELEASE_QUALIFICATION=pending' \
+			|| FAILURES+=("B12-diagnostic-development: output omits the machine-readable pending status")
+	fi
+	run_gate --release "$FIX/diagnostic-x86"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B12-diagnostic-release: x86_64 diagnostic evidence incorrectly qualified release")
+	else
+		printf '%s' "$out" | grep -qiE -- 'release qualification|representative ARM|diagnostic|x86_64' \
+			|| FAILURES+=("B12-diagnostic-release: failure does not name why diagnostic x86_64 evidence cannot qualify")
+	fi
+
+	# B13 — a fast x86_64 timing is still not representative; speed never launders the evidence class.
+	run_gate --release "$FIX/diagnostic-x86-sub-budget"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B13-fast-x86-release: sub-budget x86_64 evidence incorrectly qualified release")
+	else
+		printf '%s' "$out" | grep -qiE -- 'release qualification|representative ARM|diagnostic|x86_64' \
+			|| FAILURES+=("B13-fast-x86-release: failure does not name non-representative evidence")
+	fi
+
+	# B14 — explicit representative ARM evidence below budget passes both modes; exact-budget ARM reds.
+	run_gate "$FIX/qualified-arm"
+	[ "$rc" -eq 0 ] || FAILURES+=("B14-qualified-arm-development: expected PASS, got rc=$rc: $(printf '%s' "$out" | head -3)")
+	for detail in 'release-qualified' 'arm64-v8a' '1480' 'FIXT-mid-range-arm' 'FIXT-QUALIFIED-ARM'; do
+		printf '%s' "$out" | grep -qF -- "$detail" \
+			|| FAILURES+=("B14-qualified-arm-development: output does not identify '$detail'")
+	done
+	run_gate --release "$FIX/qualified-arm"
+	if [ "$rc" -ne 0 ]; then
+		FAILURES+=("B14-qualified-arm-release: expected PASS, got rc=$rc: $(printf '%s' "$out" | head -3)")
+	else
+		printf '%s' "$out" | grep -qF -- 'RELEASE QUALIFIED' \
+			|| FAILURES+=("B14-qualified-arm-release: output does not identify qualified status")
+		printf '%s' "$out" | grep -qF -- 'arm64-v8a' \
+			|| FAILURES+=("B14-qualified-arm-release: output does not identify the ARM ABI")
+		printf '%s' "$out" | grep -qF -- '1480' \
+			|| FAILURES+=("B14-qualified-arm-release: output does not identify the timing")
+		printf '%s' "$out" | grep -qF -- 'COLD_START_RELEASE_QUALIFICATION=qualified' \
+			|| FAILURES+=("B14-qualified-arm-release: output omits the machine-readable qualified status")
+	fi
+	run_gate --release "$FIX/qualified-arm-boundary"
+	violation_names_all_three "cold_start_to_interactive" "2000" "B14-qualified-arm-boundary (exactly 2000 remains RED)"
+
+	# B15 — classified baseline/record pairs are one evidence event: provenance and metadata must match.
+	run_gate "$FIX/classified-pair-mismatch"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B15-classified-pair-mismatch: mismatched build-ref pair incorrectly passed")
+	else
+		printf '%s' "$out" | grep -qiE -- 'pair mismatch|build-ref' \
+			|| FAILURES+=("B15-classified-pair-mismatch: failure does not name the mismatched build-ref")
+	fi
+	run_gate "$FIX/classified-malformed-metadata"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B15-classified-malformed-metadata: missing target.representative incorrectly passed")
+	else
+		printf '%s' "$out" | grep -qF -- 'target.representative' \
+			|| FAILURES+=("B15-classified-malformed-metadata: failure does not name target.representative")
+	fi
+	run_gate "$FIX/classified-invalid-date"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B15-classified-invalid-date: invalid date incorrectly passed")
+	else
+		printf '%s' "$out" | grep -qiE -- 'date=.*ISO 8601|date.*malformed' \
+			|| FAILURES+=("B15-classified-invalid-date: failure does not name the invalid ISO date")
+	fi
+
+	# B16 — explicit release-qualified status cannot override an unsupported ABI declaration.
+	run_gate --release "$FIX/qualified-unsupported-abi"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B16-unsupported-abi: x86_64 row marked release-qualified incorrectly passed")
+	else
+		printf '%s' "$out" | grep -qiE -- 'unsupported ABI|representative ARM|x86_64' \
+			|| FAILURES+=("B16-unsupported-abi: failure does not name the unsupported ABI")
+	fi
+
+	# B17 — an unrelated qualified row cannot substitute for the required cold-start target.
+	run_gate --release "$FIX/qualified-arm-wrong-target"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B17-required-target: unrelated qualified evidence incorrectly satisfied cold-start release qualification")
+	else
+		printf '%s' "$out" | grep -qiE -- "required target.*cold_start_to_interactive|cold_start_to_interactive.*absent" \
+			|| FAILURES+=("B17-required-target: failure does not name the absent cold_start_to_interactive target")
+	fi
+	run_gate "$FIX/qualified-arm-wrong-target"
+	[ "$rc" -ne 0 ] || FAILURES+=("B17-required-target-development: unrelated evidence incorrectly satisfied development integrity")
+
+	# B18–B23 — reject normalized calendar dates, non-counter timings, whitespace metadata,
+	# unknown Android ABIs, duplicate target keys, and self-declared/unapproved release targets.
+	for case in calendar zero fraction whitespace unknown-abi duplicate; do
+		make_mutation "$case" diagnostic-x86 "$case"
+		run_gate "$TMP_FIX/$case"
+		if [ "$rc" -eq 0 ]; then
+			FAILURES+=("B18-validation-$case: malformed evidence incorrectly passed")
+		else
+			printf '%s' "$out" | grep -qiE -- 'ISO 8601|positive integer|whitespace|unsupported Android ABI|duplicate' \
+				|| FAILURES+=("B18-validation-$case: failure does not name the malformed field")
+		fi
+	done
+	make_mutation unapproved qualified-arm unapproved
+	run_gate --release "$TMP_FIX/unapproved"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B23-unapproved-target: self-declared representative target incorrectly qualified release")
+	else
+		printf '%s' "$out" | grep -qiE -- 'approved target registry|absent from the approved target' \
+			|| FAILURES+=("B23-unapproved-target: failure does not name the missing target approval")
+	fi
+	make_mutation bad-capture qualified-arm capture-sha
+	run_gate "$TMP_FIX/bad-capture"
+	if [ "$rc" -eq 0 ]; then
+		FAILURES+=("B24-capture-integrity: release-qualified evidence with a mismatched capture digest incorrectly passed")
+	else
+		printf '%s' "$out" | grep -qiE -- 'CAPTURE:.*SHA-256 does not match' \
+			|| FAILURES+=("B24-capture-integrity: failure does not name the capture digest mismatch")
 	fi
 
 fi

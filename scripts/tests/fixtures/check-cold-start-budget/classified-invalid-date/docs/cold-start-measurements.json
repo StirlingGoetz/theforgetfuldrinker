@@ -1,0 +1,15 @@
+{
+  "cold_start_to_interactive": {
+    "measured-ms": 1500,
+    "date": "not-a-date",
+    "build-ref": "FIXT-INVALID-DATE",
+    "evidence-status": "release-qualified",
+    "measurement-source": "activity-task-manager-displayed",
+    "target": {
+      "platform": "android",
+      "device-model": "FIXT-mid-range-arm",
+      "abi": "arm64-v8a",
+      "representative": true
+    }
+  }
+}

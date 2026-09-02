@@ -1,0 +1,15 @@
+{
+  "cold_start_to_interactive": {
+    "measured-ms": 1500,
+    "date": "2026-08-31",
+    "build-ref": "FIXT-DIAGNOSTIC-X86-FAST",
+    "evidence-status": "diagnostic",
+    "measurement-source": "activity-task-manager-displayed",
+    "target": {
+      "platform": "android",
+      "device-model": "FIXT-x86-emulator",
+      "abi": "x86_64",
+      "representative": false
+    }
+  }
+}

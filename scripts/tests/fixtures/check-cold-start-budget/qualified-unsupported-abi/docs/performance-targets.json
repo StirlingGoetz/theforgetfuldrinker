@@ -1,0 +1,8 @@
+{
+  "fixt-x86-device": {
+    "platform": "android",
+    "device-model": "FIXT-x86-emulator",
+    "abi": "x86_64",
+    "device-class": "physical"
+  }
+}

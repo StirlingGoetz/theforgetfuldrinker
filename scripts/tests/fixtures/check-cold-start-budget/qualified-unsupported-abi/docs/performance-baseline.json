@@ -1,0 +1,16 @@
+{
+  "cold_start_to_interactive": {
+    "recorded-ms": 1500,
+    "date": "2026-09-02",
+    "build-ref": "FIXT-UNSUPPORTED-ABI",
+    "evidence-status": "release-qualified",
+    "measurement-source": "activity-task-manager-displayed",
+    "target": {
+      "id": "fixt-x86-device",
+      "platform": "android",
+      "device-model": "FIXT-x86-emulator",
+      "abi": "x86_64",
+      "representative": true
+    }
+  }
+}

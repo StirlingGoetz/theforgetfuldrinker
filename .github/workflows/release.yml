@@ -44,7 +44,7 @@ jobs:
           # into shell source)
           if [ "$CONFIRM" = "RELEASE" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
-            echo "Typed confirmation accepted — publish-shaped steps are unblocked."
+            echo "Typed confirmation accepted — advancing to ARM qualification; publishing remains blocked until it passes."
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "No typed confirmation — dry-run/manual-gate mode: artifacts produced, nothing published."
@@ -53,10 +53,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # cold-start provenance validation resolves the recorded capture commit
       - name: Set up Node 24
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
+      - name: Cold-start development evidence integrity
+        run: bash scripts/gates/check-cold-start-budget.sh "$PWD"
+      - name: Cold-start representative ARM release qualification
+        if: steps.gate.outputs.ok == 'true'
+        run: bash scripts/gates/check-cold-start-budget.sh --release "$PWD"
       - name: Enable Corepack
         run: corepack enable
       - name: Install (frozen)
@@ -89,8 +95,10 @@ jobs:
             apps/mobile/dist/export/**
           retention-days: 90
       - name: "PUBLISH: EAS Submit/Update (deferred-with-trigger)"
+        id: publish
         if: steps.gate.outputs.ok == 'true'
         run: |
+          # release-publish-boundary: all real publish commands stay in this gated step.
           echo "Publish-shaped steps are deferred-with-trigger: EAS Submit/Update"
           echo "activate when EAS credentials (EXPO_TOKEN env injection) are"
           echo "provisioned — docs/ci-cd.md §EAS channels + §deferred-with-trigger"

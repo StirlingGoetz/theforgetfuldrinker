@@ -1,0 +1,14 @@
+{
+  "cold_start_to_interactive": {
+    "recorded-ms": 1500,
+    "date": "2026-09-02",
+    "build-ref": "FIXT-MALFORMED-METADATA",
+    "evidence-status": "release-qualified",
+    "measurement-source": "activity-task-manager-displayed",
+    "target": {
+      "platform": "android",
+      "device-model": "FIXT-mid-range-arm",
+      "abi": "arm64-v8a"
+    }
+  }
+}

@@ -92,9 +92,10 @@
 # console-text guess, per the green-capture obligation above. The app is force-stopped and the
 # logcat buffer cleared before maestro starts (the clear is FAIL-CLOSED: a failed clear reds NAMED
 # and the counter is NOT produced — the record stays provably this launch's), so the flow's first
-# action IS a true cold start and its Displayed record provably this launch's — this is the committed measurement record shape that the PR-gated STATIC budget
-# gate compares against (scripts/gates/check-cold-start-budget.{sh,mjs} over docs/performance-
-# baseline.json + docs/cold-start-measurements.json; 2000 ms strict less-than). A non-numeric clock
+# action IS a true cold start and its Displayed record provably this launch's — this is the committed
+# measurement shape validated by scripts/gates/check-cold-start-budget.{sh,mjs}. Target metadata
+# classifies a non-representative capture as development diagnostic evidence; `--release` accepts only
+# representative ARM evidence below the 2000 ms strict budget. A non-numeric clock
 # channel makes the counter NAMED red on that run — a green capture without its machine counter is a
 # contract violation, never an unmeasured green.
 # A per-run timeout (default 1800 s, override $SHELL_COLD_OPEN_MAESTRO_TIMEOUT) makes

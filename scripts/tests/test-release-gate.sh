@@ -60,6 +60,8 @@ if [ -f "$REPO_ROOT/$F" ]; then
 	req "$F" 'CONFIRM: ${{ inputs.confirm }}' "env-indirect confirm"
 	forbid "$F" '\[ "\$\{\{ inputs.confirm \}\}" = ' "no raw inputs interpolation in run"
 	req "$F" '[ "$CONFIRM" = "RELEASE" ]' "shell-literal compare"
+	req "$F" 'bash scripts/gates/check-cold-start-budget.sh "$PWD"' "development evidence check"
+	req "$F" 'bash scripts/gates/check-cold-start-budget.sh --release "$PWD"' "ARM release qualification"
 
 	# artifact-producing steps are NOT gated on confirmation; publish-shaped
 	# steps ARE — assert by step-block scan (blocks start at '- name:')
@@ -75,12 +77,35 @@ let bad = unnamed.length;
 for (const b of blocks) {
 	const name = b.split("\n")[0].toLowerCase();
 	const gated = /if:\s*[^\n]*steps\.gate\.outputs\.ok\s*==\s*'true'/.test(b);
-	const isPublish = /publish/.test(name);
+	const isPublish = /publish/.test(name) || /\bid:\s*publish\b/.test(b) || /release-publish-boundary/.test(b) || /\b(?:eas|npm)\s+(?:submit|update|publish)\b|\bgh\s+release\b|\bdocker\s+push\b/i.test(b);
 	const isArtifact = /sbom|provenance|attest|upload/.test(name);
 	if (isPublish && !gated) bad++;
 	if (isArtifact && gated) bad++;
 }
 process.exit(bad === 0 ? 0 : 1);
+EOF
+
+	# Development evidence is checked in dry-run mode. Representative ARM qualification is gated on
+	# exact confirmation and must complete before every publish-shaped step.
+	node - "$REPO_ROOT/$F" <<'EOF' || FAILURES+=("release qualification ordering: development evidence or ARM qualification is missing/mis-gated, or publishing can precede qualification")
+const fs = require("node:fs");
+const src = fs.readFileSync(process.argv[2], "utf8");
+const blocks = src.split(/^\s*- name: /m).slice(1).map((b) => "- name: " + b);
+const manualIndex = blocks.findIndex((b) => /^- name: Manual gate \(typed confirmation\)/m.test(b));
+const nodeIndex = blocks.findIndex((b) => /^- name: Set up Node 24/m.test(b));
+const developmentIndex = blocks.findIndex((b) => /^- name: Cold-start development evidence integrity/m.test(b));
+const qualificationIndex = blocks.findIndex((b) => /^- name: Cold-start representative ARM release qualification/m.test(b));
+const development = blocks[developmentIndex] || "";
+const qualification = blocks[qualificationIndex] || "";
+let bad = manualIndex < 0 || nodeIndex < 0 || developmentIndex < 0 || qualificationIndex < 0;
+if (!(manualIndex < qualificationIndex && nodeIndex < developmentIndex && developmentIndex < qualificationIndex)) bad = true;
+if (/if:\s*[^\n]*steps\.gate\.outputs\.ok/.test(development)) bad = true;
+if (!/if:\s*[^\n]*steps\.gate\.outputs\.ok\s*==\s*'true'/.test(qualification)) bad = true;
+if (!/check-cold-start-budget\.sh --release "\$PWD"/.test(qualification)) bad = true;
+for (let i = 0; i < blocks.length; i++) {
+	if ((/^- name: .*publish/i.test(blocks[i]) || /\bid:\s*publish\b/.test(blocks[i]) || /release-publish-boundary/.test(blocks[i])) && i <= qualificationIndex) bad = true;
+}
+process.exit(bad ? 1 : 0);
 EOF
 fi
 

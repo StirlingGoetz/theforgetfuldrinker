@@ -1,0 +1,8 @@
+{
+  "fixt-mid-range-arm": {
+    "platform": "android",
+    "device-model": "FIXT-mid-range-arm",
+    "abi": "arm64-v8a",
+    "device-class": "physical"
+  }
+}
