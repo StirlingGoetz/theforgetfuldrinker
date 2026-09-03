@@ -96,8 +96,10 @@ const ports = (dc.forwardPorts ?? []).map(String);
 const runArgs = dc.runArgs ?? [];
 const portAttrs = dc.portsAttributes ?? {};
 const publishes = [];
+const containerNames = [];
 for (let i = 0; i < runArgs.length; i++) {
   if (runArgs[i] === "--publish") publishes.push(runArgs[i + 1] ?? "<missing>");
+  if (runArgs[i] === "--name") containerNames.push(runArgs[i + 1] ?? "<missing>");
 }
 const metroPublishes = publishes.filter((value) => /:8081\/tcp$/.test(value));
 const shape = [];
@@ -122,6 +124,7 @@ shape.push("gitglobal=" + (env.GIT_CONFIG_GLOBAL ?? ""));
 shape.push("adbsock=" + (env.ADB_SERVER_SOCKET ?? ""));
 shape.push("androidserial=" + (env.ANDROID_SERIAL ?? ""));
 shape.push("projectavd=" + (env.PROJECT_ANDROID_AVD ?? ""));
+shape.push("containername=" + containerNames.join(","));
 shape.push("metropublish=" + (metroPublishes.length === 1 && metroPublishes[0] === "127.0.0.1:8015:8081/tcp"));
 shape.push("metropublishcount=" + metroPublishes.length);
 shape.push("metroattr=" + (portAttrs["8081"]?.onAutoForward ?? ""));
@@ -184,6 +187,8 @@ NODEEOF
       || FAILURES+=("devcontainer.json: containerEnv ANDROID_SERIAL must be emulator-5554")
     printf '%s' "$shape_lines" | grep -qx 'projectavd=Pixel_9_Pro_XL_015' \
       || FAILURES+=("devcontainer.json: containerEnv PROJECT_ANDROID_AVD must be Pixel_9_Pro_XL_015")
+    printf '%s' "$shape_lines" | grep -qx 'containername=015-dev-container' \
+      || FAILURES+=("devcontainer.json: exactly one runArgs pair must pin the Docker container name to 015-dev-container")
     printf '%s' "$shape_lines" | grep -qx 'metropublish=true' \
       || FAILURES+=("devcontainer.json: Docker must pair exactly one --publish with 127.0.0.1:8015:8081/tcp and no other container-8081 publication")
     printf '%s' "$shape_lines" | grep -qx 'metropublishcount=1' \
