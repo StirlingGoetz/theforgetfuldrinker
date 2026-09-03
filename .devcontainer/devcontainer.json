@@ -51,6 +51,8 @@
   "userEnvProbe": "loginInteractiveShell",
   "overrideCommand": true,
   "runArgs": [
+    "--name",
+    "015-dev-container",
     "--hostname",
     "forgetfuldrinker-dev",
     "--publish",

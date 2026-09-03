@@ -21,6 +21,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - Only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` may execute reviewed native lifecycle paths.
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
+- The Docker container name is pinned to `015-dev-container` via a single `--name` pair in `runArgs` (project numbering standard, matching 010/014). Host automation identifies the container by the `devcontainer.workspace=015` label, never by name.
 - Windows Firewall must allow 3775 only from OpenVPN `10.8.0.0/24`, block other IPv4 except loopback, and block IPv6.
 - Host initialization must verify the firewall rules and reject a foreign TCP 3775 collision before Docker can publish the service.
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
