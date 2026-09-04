@@ -1,0 +1,157 @@
+// Story 3.3 (AC1; UX-DR9; test-design-story-3-3 Contract Pin-Down B) — the
+// page-local expression field with its own-catalog autocomplete row. Lives
+// INSIDE the log flow as a src/ feature module (CR-3.2-01 ruling: the
+// expo-router-scanned `app/` surface registers every nested production file as
+// a route, so `src/log/` is the sanctioned page-local home); never promoted to
+// packages/ui-native (no second use exists — Story 4.7 edit-mode is the
+// extraction decision point) and never deep-importing shared internals. Fully
+// offline by construction: the suggestion census arrives as a prop from the
+// screen's narrow own-catalog read seam — no network primitive, no runtime
+// I/O, no spinner or loading state; narrowing is synchronous per keystroke
+// (R-3.3-04/R-3.3-09 — no deferral primitive in the visible path). The row is
+// entirely UNMOUNTED when the catalog is empty or nothing matches (zero dead
+// UI), and renders above the keyboard through the 3.2 sheet ergonomics
+// pattern. Return/keyboard dismiss never clear the controlled value (no
+// clear-on-blur). Tap targets honor the 44pt platform floor; labels carry
+// state — color is never the sole signal (NFR-12); internal IDs never appear
+// in rendered text or accessibility labels (F-7-5/F-7-9).
+import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import {
+	KeyboardAvoidingView,
+	Platform,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+} from "react-native";
+
+import { strings } from "../strings/en.ts";
+
+/** Ratified consistency convention: expression free text caps at 80 chars at the input boundary. */
+export const EXPRESSION_TEXT_MAX = 80;
+
+/** Platform tap-target floor (44pt/48dp). */
+const MIN_TAP_TARGET = 44;
+
+/**
+ * Live narrowing is token-prefix-per-keystroke, synchronous, over the
+ * own-catalog census: the typed needle must PREFIX-match at least one
+ * whitespace-separated token of an expression (case-folded) — the classic
+ * autocomplete rule pinned by 3.3-COMP-001 ("1" narrows to "12/18 Year Old"
+ * but never bleeds into "Cask Strength 59.1"). An empty needle shows the full
+ * census. Own values keep their stored casing in the row labels.
+ */
+export function narrowExpressionSuggestions(
+	catalog: readonly string[],
+	typed: string,
+): readonly string[] {
+	const needle = typed.trim().toLowerCase();
+	if (needle === "") return catalog;
+	return catalog.filter((name) =>
+		name
+			.toLowerCase()
+			.split(/\s+/)
+			.some((token) => token.startsWith(needle)),
+	);
+}
+
+export interface ExpressionInputProps {
+	/** Screen-owned controlled value; the type cascade visibly resets it with the other capture state. */
+	readonly value: string;
+	readonly onValueChange: (next: string) => void;
+}
+
+/**
+ * The optional expression text input (page spec `log-flow-expression-input`):
+ * placeholder "Which bottling? (optional)", ≤80 chars enforced at the
+ * `onChangeText` boundary (slice + `maxLength`), never an error — the 3.2
+ * "Other" input convention.
+ */
+export function ExpressionInput({ value, onValueChange }: ExpressionInputProps) {
+	return (
+		<TextInput
+			testID="log-flow-expression-input"
+			accessibilityLabel={strings.logExpressionInputLabel}
+			placeholder={strings.logExpressionPlaceholder}
+			placeholderTextColor={colors.textMuted}
+			style={styles.input}
+			value={value}
+			onChangeText={(next) => onValueChange(next.slice(0, EXPRESSION_TEXT_MAX))}
+			maxLength={EXPRESSION_TEXT_MAX}
+			autoCorrect={false}
+		/>
+	);
+}
+
+export interface ExpressionAutocompleteRowProps {
+	/**
+	 * The narrowed own-catalog census (screen-computed). The screen mounts the
+	 * row only when this list is non-empty — the hidden-when-empty contract is
+	 * an unmount, never an empty placeholder row.
+	 */
+	readonly suggestions: readonly string[];
+	readonly onSelect: (value: string) => void;
+}
+
+/** The own-catalog autocomplete row rendered above the keyboard per the authoritative page spec. */
+export function ExpressionAutocompleteRow({
+	suggestions,
+	onSelect,
+}: ExpressionAutocompleteRowProps) {
+	return (
+		<KeyboardAvoidingView
+			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			style={styles.row}
+		>
+			<ScrollView
+				testID="log-flow-expression-suggestions"
+				horizontal
+				keyboardShouldPersistTaps="handled"
+			>
+				{suggestions.map((name) => (
+					<Pressable
+						key={name}
+						accessibilityRole="button"
+						accessible
+						accessibilityLabel={name}
+						style={styles.suggestion}
+						onPress={() => onSelect(name)}
+					>
+						<Text style={styles.suggestionText}>{name}</Text>
+					</Pressable>
+				))}
+			</ScrollView>
+		</KeyboardAvoidingView>
+	);
+}
+
+const styles = StyleSheet.create({
+	input: {
+		minHeight: MIN_TAP_TARGET,
+		paddingHorizontal: spacing["space-sm"],
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: 1,
+		borderRadius: spacing["space-xs"],
+		color: colors.textPrimary,
+	},
+	row: {
+		backgroundColor: colors.bgRaised,
+		borderColor: colors.borderHairline,
+		borderTopWidth: 1,
+		paddingVertical: spacing["space-2xs"],
+		position: "absolute",
+		left: 0,
+		right: 0,
+		bottom: 0,
+	},
+	suggestion: {
+		minHeight: MIN_TAP_TARGET,
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-sm"],
+	},
+	suggestionText: {
+		color: colors.textPrimary,
+	},
+});
