@@ -1,0 +1,253 @@
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
+
+import { __control } from "../../src/__mocks__/expo-router.ts";
+import distilleriesArtifact from "../../src/assets/data/distilleries.json";
+import { strings } from "../../src/strings/en.ts";
+import LogNew from "./new.tsx";
+
+// Story 3.3 ATDD — page-local expression field with own-catalog autocomplete
+// (3.3-COMP-001..007 + 3.3-INT-001; test-design-story-3-3 Contract Pin-Down B).
+// RED at the Story 3.3 baseline: /log/new ends at the shipped 3.2 distillery field —
+// the expression input, its autocomplete row, and the logExpression* copy keys do not
+// exist yet, so every red names that missing contract. The own-catalog read seam is
+// supplied virtually (suggestion fixtures never touch a store — 3.9 owns writes);
+// the seam module itself is proven in entry-expression-read.atdd.test.ts.
+// Dedupe/order contract: distinct non-blank own expressions in FIRST-SEEN order
+// (test-design-story-3-3 Pin-Down A.2); no recency ordering is pinned by any
+// authoritative spec.
+
+// Mutable per-arm catalog fixture (empty-catalog and no-match arms need their own
+// census); jest.mock factories may only close over mock-prefixed bindings.
+let mockOwnExpressions: readonly string[] = ["12 Year Old", "18 Year Old", "Cask Strength 59.1"];
+jest.mock(
+	"../../src/data/entry-expression-read.ts",
+	() => ({
+		readOwnExpressions: async () => [...mockOwnExpressions],
+	}),
+	{ virtual: true },
+);
+
+const copy = strings;
+const OWN_EXPRESSIONS = ["12 Year Old", "18 Year Old", "Cask Strength 59.1"] as const;
+const EMPTY_CATALOG: readonly string[] = [];
+const BUNDLED_DISTILLERY_NAMES = [
+	...new Set(distilleriesArtifact.distilleries.map(({ name }) => name)),
+];
+const INTERNAL_TYPE_KEYS = [
+	"scotch",
+	"bourbon",
+	"rye",
+	"rum",
+	"irish",
+	"other",
+	"american_single_malt",
+	"japanese",
+	"canadian",
+	"world_whisky",
+];
+const NETWORK_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
+
+function restoreGlobals(
+	descriptors: Map<(typeof NETWORK_GLOBALS)[number], PropertyDescriptor | undefined>,
+) {
+	for (const name of NETWORK_GLOBALS) {
+		const descriptor = descriptors.get(name);
+		if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+		else Reflect.deleteProperty(globalThis, name);
+	}
+}
+
+/**
+ * FULL, unfiltered census of suggestion row labels (own-catalog rows only). Never
+ * filters against expectations — any leaked foreign row fails the equality by NAME.
+ */
+function suggestionRowLabels(): string[] {
+	const row = screen.getByTestId("log-flow-expression-suggestions");
+	return within(row)
+		.getAllByRole("button")
+		.map(({ props }) => props.accessibilityLabel as string | undefined)
+		.filter((label): label is string => typeof label === "string");
+}
+
+/** Flush the mount-time seam read so absence arms are deterministic, not racy. */
+async function flushSeamRead(): Promise<void> {
+	await act(async () => {});
+}
+
+afterEach(() => {
+	mockOwnExpressions = [...OWN_EXPRESSIONS];
+	jest.restoreAllMocks();
+});
+
+describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
+	test("Given the seeded own-catalog census, the presence arm has ≥2 expressions and the absence arm exactly 0", () => {
+		expect(OWN_EXPRESSIONS.length).toBeGreaterThanOrEqual(2);
+		expect(new Set(OWN_EXPRESSIONS).size).toBe(OWN_EXPRESSIONS.length);
+		expect(EMPTY_CATALOG).toHaveLength(0);
+		expect(BUNDLED_DISTILLERY_NAMES.length).toBeGreaterThan(0);
+	});
+
+	test("3.3-COMP-001 [P0] suggestions derive ONLY from the own catalog and narrow per keystroke; bundled/foreign strings never appear", async () => {
+		expect(copy.logExpressionPlaceholder).toBe("Which bottling? (optional)");
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		// TR-3.2-02 pattern: per-keystroke assertions — a deferred narrowing leaves a
+		// stale intermediate census and fails the step it missed BY NAME.
+		fireEvent.changeText(input, "1");
+		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+		expect(suggestionRowLabels()).toEqual(["12 Year Old", "18 Year Old"]);
+		fireEvent.changeText(input, "18");
+		expect(suggestionRowLabels()).toEqual(["18 Year Old"]);
+		fireEvent.changeText(input, "");
+		expect(suggestionRowLabels()).toEqual([...OWN_EXPRESSIONS]);
+		// bundled artifacts contain no expressions: no corpus name may leak into the row
+		fireEvent.changeText(input, "Glen");
+		for (const name of BUNDLED_DISTILLERY_NAMES) {
+			expect(screen.queryByLabelText(name)).toBeNull();
+		}
+	});
+
+	test("3.3-COMP-002 [P0] empty catalog: the row is entirely unmounted (zero dead UI) and the field stays fully functional", async () => {
+		mockOwnExpressions = [...EMPTY_CATALOG];
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		fireEvent.changeText(input, "12");
+		await flushSeamRead();
+		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+		expect(input.props.value).toBe("12");
+	});
+
+	test("3.3-COMP-003 [P0] Return and keyboard dismiss each keep the exact entered text", async () => {
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		fireEvent.changeText(input, "FIXT Cask 12");
+		fireEvent(input, "submitEditing");
+		expect(input.props.value).toBe("FIXT Cask 12");
+		fireEvent.changeText(input, "FIXT Cask 13");
+		Keyboard.dismiss();
+		fireEvent(input, "blur");
+		expect(input.props.value).toBe("FIXT Cask 13");
+	});
+
+	test("3.3-COMP-004 [P0] the 80-char cap is enforced at the onChangeText boundary (79/80/81), never an error", async () => {
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		fireEvent.changeText(input, "x".repeat(79));
+		expect(input.props.value).toHaveLength(79);
+		fireEvent.changeText(input, "x".repeat(80));
+		expect(input.props.value).toHaveLength(80);
+		fireEvent.changeText(input, "x".repeat(81));
+		expect(input.props.value).toHaveLength(80);
+	});
+
+	test("3.3-COMP-005 [P0] type re-key AND deselect visibly reset the expression value and any suggestion row in the same dependent-reset transition", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		// re-key arm
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		fireEvent.changeText(input, "12");
+		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+		await user.press(screen.getByLabelText(copy.logTypeRum));
+		expect(input.props.value).toBe("");
+		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+		// deselect arm (ChipGroup single-select toggle: re-press clears)
+		fireEvent.changeText(input, "12");
+		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+		await user.press(screen.getByLabelText(copy.logTypeRum));
+		expect(input.props.value).toBe("");
+		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+	});
+
+	test("3.3-COMP-006 [P1] non-empty catalog with no match: the row is hidden and the entered text is retained", async () => {
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		fireEvent.changeText(input, "zzz no bottling");
+		await flushSeamRead();
+		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+		expect(input.props.value).toBe("zzz no bottling");
+	});
+
+	test("3.3-COMP-007 [P1] the input and suggestion rows expose role/label, 44pt targets, and no internal IDs", async () => {
+		expect(typeof copy.logExpressionInputLabel).toBe("string");
+		expect(copy.logExpressionInputLabel).toBeTruthy();
+		expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
+		await flushSeamRead();
+		fireEvent.changeText(input, "1");
+		const row = await screen.findByTestId("log-flow-expression-suggestions");
+		for (const suggestion of within(row).getAllByRole("button")) {
+			expect(suggestion.props.accessibilityLabel).toBeTruthy();
+			expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
+			const style = StyleSheet.flatten(suggestion.props.style);
+			expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(44);
+		}
+	});
+
+	test("3.3-INT-001 [P0] the composed expression journey remains hermetic across every network API", async () => {
+		const descriptors = new Map(
+			NETWORK_GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
+		);
+		const calls: string[] = [];
+		const fail = (api: string): never => {
+			calls.push(api);
+			throw new Error(`Story 3.3 offline violation: ${api} invoked`);
+		};
+		Object.defineProperty(globalThis, "fetch", {
+			configurable: true,
+			writable: true,
+			value: jest.fn(() => fail("fetch")),
+		});
+		Object.defineProperty(globalThis, "XMLHttpRequest", {
+			configurable: true,
+			writable: true,
+			value: class FailXMLHttpRequest {
+				constructor() {
+					fail("XMLHttpRequest");
+				}
+			},
+		});
+		Object.defineProperty(globalThis, "WebSocket", {
+			configurable: true,
+			writable: true,
+			value: class FailWebSocket {
+				constructor() {
+					fail("WebSocket");
+				}
+			},
+		});
+
+		try {
+			__control.reset();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await flushSeamRead();
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			const input = screen.getByTestId("log-flow-expression-input");
+			fireEvent.changeText(input, "18");
+			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+			fireEvent(input, "submitEditing");
+			expect(input.props.value).toBe("18");
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			expect(input.props.value).toBe("");
+			fireEvent.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
+			expect(__control.calls).toContainEqual({ method: "back", args: [] });
+			expect(screen.queryByTestId("loading-spinner")).toBeNull();
+			expect(calls).toEqual([]);
+		} finally {
+			restoreGlobals(descriptors);
+		}
+	});
+});
