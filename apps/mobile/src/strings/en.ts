@@ -76,6 +76,14 @@ export const strings = {
 	logDistilleryOtherInputLabel: "Other distillery or brand",
 	logDistillerySheetOpenedAnnouncement: "Distillery choices shown. Type to filter.",
 
+	// Story 3.3 expression input (page-spec `log-flow-expression-input`): the
+	// placeholder is a spec-CONTRACT string; the SR label is DISTINCT from the
+	// placeholder (A11Y-3.2-01 lesson — one shared key across controls never
+	// returns). The autocomplete row's SR labels are the own-catalog values
+	// themselves (screen-passed), so no extra key is needed.
+	logExpressionPlaceholder: "Which bottling? (optional)",
+	logExpressionInputLabel: "Bottling name (optional)",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

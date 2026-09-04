@@ -6,9 +6,15 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
+import { readOwnExpressions } from "../../src/data/entry-expression-read.ts";
 import { getOriginOptionsForType } from "../../src/data/origin-options.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
+import {
+	ExpressionAutocompleteRow,
+	ExpressionInput,
+	narrowExpressionSuggestions,
+} from "../../src/log/expression-autocomplete.tsx";
 import { strings } from "../../src/strings/en.ts";
 
 const PRIMARY_TYPES = [
@@ -55,6 +61,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
 	const [otherText, setOtherText] = useState("");
+	// Story 3.3 own-catalog expression autocomplete state: the seam census loads
+	// once on mount; `expressionActive` turns true on first keystroke and false on
+	// the cascade reset, so the row surfaces only against real input intent and
+	// never survives a type re-key/deselect (R-3.3-01).
+	const [ownExpressions, setOwnExpressions] = useState<readonly string[]>([]);
+	const [expressionText, setExpressionText] = useState("");
+	const [expressionActive, setExpressionActive] = useState(false);
 	const dependencyObserver = useRef(onDependencyStateChange);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
@@ -90,6 +103,26 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		};
 	}, []);
 
+	// Story 3.3 own-catalog suggestion census: ONE read on mount through the
+	// narrow expression seam over the single long-lived connection (never
+	// Drizzle from a screen). The seam itself resolves a rejection (store not
+	// booted) to an empty set (Pin-Down A.3); the rejection arm here is the
+	// screen-boundary backstop kept symmetric with the 3.2 read.
+	useEffect(() => {
+		let cancelled = false;
+		void readOwnExpressions(createStoreQuery()).then(
+			(expressions) => {
+				if (!cancelled) setOwnExpressions(expressions);
+			},
+			() => {
+				if (!cancelled) setOwnExpressions([]);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
 	// selection, Other text/path, narrowing text, and the open sheet all clear in the
 	// same transition as Origin, keying off the SAME type state so no stale corpus,
@@ -102,6 +135,21 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setOtherText("");
 	};
 
+	// Story 3.3: expression participates in the SAME dependent reset — the
+	// entered value and any visible suggestion row clear in one transition
+	// (re-key AND deselect), consistent with the distillery reset contract.
+	const resetExpression = () => {
+		setExpressionText("");
+		setExpressionActive(false);
+	};
+	const handleExpressionChange = (next: string) => {
+		setExpressionText(next);
+		setExpressionActive(true);
+	};
+	const expressionSuggestions = expressionActive
+		? narrowExpressionSuggestions(ownExpressions, expressionText)
+		: [];
+
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
 		const resetDependencies = selectedType !== null && selectedType !== nextType;
@@ -109,6 +157,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setSelectedOrigin([]);
 		setDistilleryFilterKey(nextType);
 		if (selectedType !== nextType) resetDistilleryPicker();
+		if (selectedType !== nextType) resetExpression();
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
 		if (resetDependencies) {
@@ -188,6 +237,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					</Pressable>
 				</View>
 
+				<View testID="log-flow-expression-section" style={styles.section}>
+					<ExpressionInput value={expressionText} onValueChange={handleExpressionChange} />
+				</View>
+
 				<View
 					testID="log-flow-origin-section"
 					style={[styles.section, selectedType === null && styles.disabledSection]}
@@ -217,6 +270,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					otherText={otherText}
 					onOtherActivate={() => setOtherActive(true)}
 					onOtherChange={setOtherText}
+				/>
+			) : null}
+
+			{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
+		suggestions exist and the distillery sheet is closed (hidden-when-empty is
+		an unmount — zero dead UI). */}
+			{!pickerOpen && expressionSuggestions.length > 0 ? (
+				<ExpressionAutocompleteRow
+					suggestions={expressionSuggestions}
+					onSelect={setExpressionText}
 				/>
 			) : null}
 		</View>
