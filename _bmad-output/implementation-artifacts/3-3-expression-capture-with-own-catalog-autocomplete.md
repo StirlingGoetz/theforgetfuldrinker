@@ -152,6 +152,8 @@ None — one root-cause event: 3.3-COMP-001 token-prefix narrowing (see Implemen
 - 🔍 Sprint-status: left at `ready-for-dev` per the step-6 contract (the story file carries the status; the review transition is merge/loop bookkeeping — 3.2 precedent `8e64e45`).
 - ✅ Remediation wave 1 (step 10, frozen-HEAD review packet): all 4 mandatory findings closed in ONE wave — F1 (R-3.3-CR-01 ≡ A11Y-3.3-03): `logTypeDependentResetAnnouncement` now enumerates bottling alongside origin and distillery (`"Spirit Type changed. Origin, distillery, and bottling choices were reset."`), all three pinned consumers assert via the copy constant and follow, 3.3-COMP-005 gains the enumeration-content assertion (origin/distillery/bottling, case-insensitive). A11Y-3.3-01: null→first-type reset of a typed expression now announces (expression input is enabled pre-type — one defeated invariant: no destroyed content without an SR signal); empty-form first-selection stays silent. A11Y-3.3-02: `logExpressionSuggestionsAnnouncement` ("Bottling suggestions shown.") fires exactly once on the hidden→visible row transition per activation, never per narrowing keystroke. A11Y-3.3-04: suggestion chips carry `minWidth: MIN_TAP_TARGET` and 3.3-COMP-007 asserts both axes ≥44. Proving arms: new render tests 3.3-A11Y-001/002; wrappers render 21/21 suites 153/153 tests, node 255/255 (13 suites), strings gate PASS (45 files, 45 keyed refs), lint+typecheck 13/13. Advisory TRV-3.3-01 3.3-arm evidence discharged by the 3.3-A11Y-002 appearance-signal assertion.
 
+- ✅ Close-time traceability record (final-wave finding TRC-3.3-01, step 12.3): the per-story durable gate record restored at `_bmad-output/test-artifacts/traceability/traceability-story-3-3.md` — AC1 verdict FULL with per-clause evidence, design-scenario map 15/15+2, risks R-3.3-01..09 closed, gate_decision PASS (P0 10/10, P1 7/7) on force-rerun receipts at `75596a0`; final-wave advisories F-12.2-01 (announcement wording settled to per-materialization semantics), TR-3.3-FINAL-01, TRC-3.3-02/03 recorded with dispositions. Record-only remediation — zero gate invalidation, zero code.
+
 ### File List
 
 - `apps/mobile/src/data/entry-expression-read.ts` (NEW) — own-catalog expression read seam (Task 2)
@@ -161,6 +163,7 @@ None — one root-cause event: 3.3-COMP-001 token-prefix narrowing (see Implemen
 - `apps/mobile/src/strings/en.ts` (MODIFIED) — `logExpressionPlaceholder` / `logExpressionInputLabel` (Task 3); wave-1: bottling enumeration in `logTypeDependentResetAnnouncement` (F1) + new `logExpressionSuggestionsAnnouncement` key (A11Y-3.3-02)
 - `apps/mobile/app/log/expression-autocomplete.render.test.tsx` (MODIFIED) — lint-hygiene only (Task 1); wave-1: COMP-005 enumeration-content assertion, COMP-007 both-axes tap-floor assertion, new 3.3-A11Y-001/002 arms
 - `apps/mobile/src/data/entry-expression-read.atdd.test.ts` (MODIFIED) — biome formatting only (Task 1)
+- `_bmad-output/test-artifacts/traceability/traceability-story-3-3.md` (NEW) — close-time traceability & gate record (TRC-3.3-01)
 - `_bmad-output/implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md` (MODIFIED) — this record
 
 ## Change Log
