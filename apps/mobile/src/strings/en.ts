@@ -57,7 +57,7 @@ export const strings = {
 	logTypeCanadian: "Canadian",
 	logTypeWorldWhisky: "World Whisky",
 	logTypeDependentResetAnnouncement:
-		"Spirit Type changed. Origin and distillery choices were reset.",
+		"Spirit Type changed. Origin, distillery, and bottling choices were reset.",
 
 	// Story 3.2 distillery picker (page-local field label, empty-state placeholder,
 	// and the inline free-text "Other" affordance — UX-DR9; never promoted).
@@ -83,6 +83,11 @@ export const strings = {
 	// themselves (screen-passed), so no extra key is needed.
 	logExpressionPlaceholder: "Which bottling? (optional)",
 	logExpressionInputLabel: "Bottling name (optional)",
+
+	// Story 3.3 remediation wave 1 (A11Y-3.3-02): the autocomplete row announces
+	// its FIRST appearance per activation through the house announcement channel
+	// — never per keystroke/narrowing (parity with the 3.2 sheet-open arm).
+	logExpressionSuggestionsAnnouncement: "Bottling suggestions shown.",
 
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",

@@ -149,10 +149,28 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const expressionSuggestions = expressionActive
 		? narrowExpressionSuggestions(ownExpressions, expressionText)
 		: [];
+	const suggestionsVisible = !pickerOpen && expressionSuggestions.length > 0;
+	const suggestionsVisiblePrev = useRef(false);
+	// Remediation wave 1 (A11Y-3.3-02): the suggestion row announces its FIRST
+	// materialization per activation (hidden→visible transition) through the
+	// house channel — parity with the A11Y-3.2-04 sheet-open arm. Narrowing
+	// keystrokes while the row stays visible never re-announce.
+	useEffect(() => {
+		if (suggestionsVisible && !suggestionsVisiblePrev.current) {
+			AccessibilityInfo.announceForAccessibility(strings.logExpressionSuggestionsAnnouncement);
+		}
+		suggestionsVisiblePrev.current = suggestionsVisible;
+	}, [suggestionsVisible]);
 
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
 		const resetDependencies = selectedType !== null && selectedType !== nextType;
+		// Remediation wave 1 (A11Y-3.3-01): the expression input is enabled
+		// BEFORE any type exists, so the null→first-type arm can destroy a typed
+		// expression — a content-destroying reset must announce regardless of the
+		// prior type. An empty-form first selection destroyed nothing and stays
+		// silent (no spurious announcements).
+		const destroyedContent = expressionText !== "";
 		setSelectedType(nextType);
 		setSelectedOrigin([]);
 		setDistilleryFilterKey(nextType);
@@ -160,7 +178,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (selectedType !== nextType) resetExpression();
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
-		if (resetDependencies) {
+		if (resetDependencies || (selectedType !== nextType && destroyedContent)) {
 			AccessibilityInfo.announceForAccessibility(strings.logTypeDependentResetAnnouncement);
 		}
 	};
@@ -276,7 +294,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
 		suggestions exist and the distillery sheet is closed (hidden-when-empty is
 		an unmount — zero dead UI). */}
-			{!pickerOpen && expressionSuggestions.length > 0 ? (
+			{suggestionsVisible ? (
 				<ExpressionAutocompleteRow
 					suggestions={expressionSuggestions}
 					onSelect={setExpressionText}
