@@ -147,6 +147,7 @@ const styles = StyleSheet.create({
 		bottom: 0,
 	},
 	suggestion: {
+		minWidth: MIN_TAP_TARGET, // remediation wave 1 (A11Y-3.3-04): 44pt floor on BOTH axes
 		minHeight: MIN_TAP_TARGET,
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],

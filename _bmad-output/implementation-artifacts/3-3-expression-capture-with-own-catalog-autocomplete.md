@@ -150,18 +150,20 @@ None — one root-cause event: 3.3-COMP-001 token-prefix narrowing (see Implemen
 - ✅ Gates: `pnpm exec turbo run lint typecheck --force` 13/13 tasks; `scripts/gates/check-externalized-strings.sh` PASS (45 files scanned, 44 keyed references). New copy keys: `logExpressionPlaceholder`, `logExpressionInputLabel`.
 - 🔍 Developer tests beyond scaffolds: the brief's 15 scenarios map UNIT-001/002 + COMP-001..007 + INT-001/002/004 to the three scaffolds; INT-003 is the strings gate; INT-005 is wrapper-receipt positivity; INT-006 is the untouched 3.1/3.2 guard set (all green). The only seam edge cases NOT scaffold-pinned are covered by the added `entry-expression-read.test.ts`.
 - 🔍 Sprint-status: left at `ready-for-dev` per the step-6 contract (the story file carries the status; the review transition is merge/loop bookkeeping — 3.2 precedent `8e64e45`).
+- ✅ Remediation wave 1 (step 10, frozen-HEAD review packet): all 4 mandatory findings closed in ONE wave — F1 (R-3.3-CR-01 ≡ A11Y-3.3-03): `logTypeDependentResetAnnouncement` now enumerates bottling alongside origin and distillery (`"Spirit Type changed. Origin, distillery, and bottling choices were reset."`), all three pinned consumers assert via the copy constant and follow, 3.3-COMP-005 gains the enumeration-content assertion (origin/distillery/bottling, case-insensitive). A11Y-3.3-01: null→first-type reset of a typed expression now announces (expression input is enabled pre-type — one defeated invariant: no destroyed content without an SR signal); empty-form first-selection stays silent. A11Y-3.3-02: `logExpressionSuggestionsAnnouncement` ("Bottling suggestions shown.") fires exactly once on the hidden→visible row transition per activation, never per narrowing keystroke. A11Y-3.3-04: suggestion chips carry `minWidth: MIN_TAP_TARGET` and 3.3-COMP-007 asserts both axes ≥44. Proving arms: new render tests 3.3-A11Y-001/002; wrappers render 21/21 suites 153/153 tests, node 255/255 (13 suites), strings gate PASS (45 files, 45 keyed refs), lint+typecheck 13/13. Advisory TRV-3.3-01 3.3-arm evidence discharged by the 3.3-A11Y-002 appearance-signal assertion.
 
 ### File List
 
 - `apps/mobile/src/data/entry-expression-read.ts` (NEW) — own-catalog expression read seam (Task 2)
 - `apps/mobile/src/data/entry-expression-read.test.ts` (NEW) — developer seam edge-case unit tests (brief gap coverage)
-- `apps/mobile/src/log/expression-autocomplete.tsx` (NEW) — page-local expression input + autocomplete row (Task 3)
-- `apps/mobile/app/log/new.tsx` (MODIFIED) — expression section wiring, mount-time census load, cascade reset, row mount gate (Task 3)
-- `apps/mobile/src/strings/en.ts` (MODIFIED) — `logExpressionPlaceholder` / `logExpressionInputLabel` (Task 3)
-- `apps/mobile/app/log/expression-autocomplete.render.test.tsx` (MODIFIED) — lint-hygiene only: unused bindings removed (Task 1; no assertion touched)
+- `apps/mobile/src/log/expression-autocomplete.tsx` (NEW) — page-local expression input + autocomplete row (Task 3); wave-1: `minWidth` 44pt floor (A11Y-3.3-04)
+- `apps/mobile/app/log/new.tsx` (MODIFIED) — expression section wiring, mount-time census load, cascade reset, row mount gate (Task 3); wave-1: content-destroy reset announcement gating (A11Y-3.3-01) + row first-appearance announcement (A11Y-3.3-02)
+- `apps/mobile/src/strings/en.ts` (MODIFIED) — `logExpressionPlaceholder` / `logExpressionInputLabel` (Task 3); wave-1: bottling enumeration in `logTypeDependentResetAnnouncement` (F1) + new `logExpressionSuggestionsAnnouncement` key (A11Y-3.3-02)
+- `apps/mobile/app/log/expression-autocomplete.render.test.tsx` (MODIFIED) — lint-hygiene only (Task 1); wave-1: COMP-005 enumeration-content assertion, COMP-007 both-axes tap-floor assertion, new 3.3-A11Y-001/002 arms
 - `apps/mobile/src/data/entry-expression-read.atdd.test.ts` (MODIFIED) — biome formatting only (Task 1)
 - `_bmad-output/implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md` (MODIFIED) — this record
 
 ## Change Log
 
 - 2026-09-04 — Story 3.3 implemented (step 6): all ATDD scaffolds GREEN without assertion edits; seams, field, row, copy, and developer tests added; status advanced to review.
+- 2026-09-04 — Remediation wave 1 (step 10): 4 mandatory findings closed — reset-announcement enumeration (F1), null→first-type reset announcement (A11Y-3.3-01), suggestion-row first-appearance announcement + new copy key (A11Y-3.3-02), 44pt both-axes tap floor (A11Y-3.3-04); two new render arms (3.3-A11Y-001/002) plus COMP-005/007 extensions; all wrappers green; status remains review.

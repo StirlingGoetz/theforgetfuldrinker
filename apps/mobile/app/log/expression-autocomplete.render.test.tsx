@@ -145,6 +145,11 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 	});
 
 	test("3.3-COMP-005 [P0] type re-key AND deselect visibly reset the expression value and any suggestion row in the same dependent-reset transition", async () => {
+		// Remediation wave 1 (R-3.3-CR-01 / A11Y-3.3-03): the announced reset must
+		// enumerate EVERY field it destroys — origin, distillery, and bottling.
+		expect(copy.logTypeDependentResetAnnouncement).toMatch(/origin/i);
+		expect(copy.logTypeDependentResetAnnouncement).toMatch(/distillery/i);
+		expect(copy.logTypeDependentResetAnnouncement).toMatch(/bottling/i);
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
@@ -193,7 +198,52 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
 			const style = StyleSheet.flatten(suggestion.props.style);
 			expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(44);
+			// Remediation wave 1 (A11Y-3.3-04): the 44pt tap floor binds BOTH axes —
+			// 1–2 char own expressions render far narrower than 44pt without minWidth.
+			expect(Math.max(style?.minWidth ?? 0, style?.width ?? 0)).toBeGreaterThanOrEqual(44);
 		}
+	});
+
+	test("3.3-A11Y-001 [P0] first type selection that wipes a typed expression announces the reset; an empty-form first selection stays silent (remediation A11Y-3.3-01)", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		const user = userEvent.setup();
+		const view = render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		// no-match text keeps the suggestion row unmounted, isolating the reset arm
+		fireEvent.changeText(input, "zzz no bottling");
+		expect(input.props.value).toBe("zzz no bottling");
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		expect(input.props.value).toBe("");
+		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+		// empty-form arm: first-ever selection with nothing entered destroyed
+		// nothing — a spurious announcement here would cry wolf.
+		announce.mockClear();
+		view.unmount();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("");
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	test("3.3-A11Y-002 [P0] the suggestion row announces its first appearance exactly once per activation; narrowing keystrokes never re-announce (remediation A11Y-3.3-02)", async () => {
+		expect(typeof copy.logExpressionSuggestionsAnnouncement).toBe("string");
+		expect(copy.logExpressionSuggestionsAnnouncement.trim().length).toBeGreaterThan(0);
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		fireEvent.changeText(input, "1");
+		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(announce).toHaveBeenCalledWith(copy.logExpressionSuggestionsAnnouncement);
+		fireEvent.changeText(input, "18");
+		expect(suggestionRowLabels()).toEqual(["18 Year Old"]);
+		expect(announce).toHaveBeenCalledTimes(1);
 	});
 
 	test("3.3-INT-001 [P0] the composed expression journey remains hermetic across every network API", async () => {
