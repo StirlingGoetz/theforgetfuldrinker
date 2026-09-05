@@ -63,6 +63,10 @@ overrides:
   "js-yaml@>=4.0.0 <4.3.1": 4.3.1
   uuid@7.0.3: 11.1.1
   "esbuild@>=0.18.0 <0.25.0": 0.28.2
+  "@xmldom/xmldom@>=0.8.0 <0.8.15": 0.8.15
+  "@xmldom/xmldom@>=0.9.0 <0.9.12": 0.9.12
+# Local image-size mitigation is bound below and tested by test-source-security.sh.
+# These legacy scanner ignores retain their existing expiry; they are not OpenVEX evidence.
 auditConfig:
   ignoreGhsas:
     # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-09-12 + S5 re-validation)
@@ -70,3 +74,4 @@ auditConfig:
     - GHSA-w3rx-r6r6-pgpr
 patchedDependencies:
   decode-uri-component@0.5.0: patches/decode-uri-component-0.5.0.patch
+  image-size@1.2.1: patches/image-size-1.2.1.patch

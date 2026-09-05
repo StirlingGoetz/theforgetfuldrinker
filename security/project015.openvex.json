@@ -1,0 +1,45 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "urn:uuid:cf8f035c-2856-4658-b677-67bcaf70164d",
+  "author": "Project 015 source security maintenance",
+  "timestamp": "2026-09-05T05:24:45.099597+00:00",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GHSA-w3rx-r6r6-pgpr"
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/image-size@1.2.1"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact_statement": "The pnpm-bound image-size 1.2.1 patch rejects truncated ICNS entry headers, lengths below eight, and out-of-file lengths. Regression tests cover lengths zero through seven, truncation, oversized entries, and valid single/multiple entries. The unpatched zero-length fixture exceeds the enforced timeout; patched handling rejects it."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-5p2g-fcmc-qvqq"
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/image-size@1.2.1"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact_statement": "The pnpm-bound image-size 1.2.1 patch guarantees at least eight bytes of progress through JXLP boxes. Regression tests prove bounded handling of lengths zero through seven and valid JXL dimension parsing, including the public API. This exact HEIF implementation has no later multi-image loop and its existing malformed-meta rejection is regression-tested. The unpatched zero-length JXLP fixture exceeds the enforced timeout."
+    }
+  ],
+  "x-project015-evidence": {
+    "scope": "Only immutable commits containing this document and the exact bound patch/lock; not an assertion about current main or the running devcontainer.",
+    "sourceBaseCommit": "4dae90d1094bbf0162268fbaf2b3e8ab4063591b",
+    "patchPath": "patches/image-size-1.2.1.patch",
+    "patchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
+    "lockPath": "pnpm-lock.yaml",
+    "lockSha256": "31a5919e3f6b1c1400a62fe3fabf0f1fb185dd390646cbc52f45b75d358aa6cb",
+    "regressionPath": "scripts/tests/source-security-regression.test.cjs",
+    "verification": "Run the project capped source-security suite against the frozen installed graph; retain negative-control evidence externally."
+  }
+}

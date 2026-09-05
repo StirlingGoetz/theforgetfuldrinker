@@ -89,6 +89,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
+- `security/AGENTS.md` owns exact-source vulnerability dispositions and patch/lock evidence bindings.
 - `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
 - Create child AGENTS.md files when a folder gains its own durable rules (e.g., `scripts/`, `packages/*`, `apps/mobile/`); register each here when created.
 
@@ -135,3 +136,9 @@ When the user requests a durable behavior change, record it here or in the relev
 2. Local Workspace Artifacts: Check existing schemas, types, and module contracts in the repository.
 3. Graceful Remote Retrieval: If documentation is missing locally, query the Context7 MCP server or fetch targeted `llms.txt` / `llms-full.txt` endpoints for pre-condensed markdown documentation.
 4. Raw Web Scraping (Strict Fallback): Fetch standard web pages only as a last resort. Extract and ingest only the relevant API section—never dump full HTML pages or navigation trees into the context window.
+
+## Source dependency mitigation contract
+
+- Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.
+- The root pnpm graph binds the image-size 1.2.1 mitigation through `patchedDependencies`, preserving the decode-uri-component patch. Keep malformed-input and normal-image/XML regressions with changes to these dependencies.
+- Existing dated image-size OSV/pnpm ignore entries are not renewed by the patch; their September 12 removal/revalidation obligation remains. The source OpenVEX document requires explicit Project 016 consumption and may not be applied to unpatched main/runtime state.

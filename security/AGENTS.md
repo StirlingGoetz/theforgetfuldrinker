@@ -1,0 +1,29 @@
+# Source security evidence
+
+## Purpose
+
+Own exact-source vulnerability dispositions and their evidence bindings.
+
+## Ownership
+
+- `project015.openvex.json` records only dispositions supported by this repository's exact patched dependency graph.
+- The root pnpm policy/lock and `patches/` remain root-owned; runtime service configuration belongs to Project 016.
+
+## Local Contracts
+
+- A source disposition applies only to an immutable commit containing the declared patch and lock hashes. Never apply it to an unpatched installation or another project's findings.
+- Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
+- Do not add unsupported risk acceptance, blanket suppression, or new expiry exceptions.
+- Project 016 must explicitly enable and validate Project 015 VEX consumption before operational reporting may use this document; source-only candidate scans do not change the current service configuration.
+
+## Work Guidance
+
+Update patch/lock evidence and behavioral regressions together. Keep source credentials and application/user data absent from security records.
+
+## Verification
+
+Run `scripts/dev/test-integration.sh` within its authorized environment. For scoped local review, use `scripts/dev/lib-filter.sh` and `run_capped` to execute `scripts/tests/test-source-security.sh`; retain the full capped log and positive test counts. Live scratch-PR checks require separate publication authorization.
+
+## Child DOX Index
+
+- No child instructions.
