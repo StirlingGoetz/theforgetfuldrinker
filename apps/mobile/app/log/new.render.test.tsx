@@ -160,8 +160,12 @@ describe("Story 3.1 /log/new ATDD", () => {
 		expect(screen.queryByText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
 		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
 		expect(copy.logTypeDependentResetAnnouncement).toBeTruthy();
-		expect(announce).toHaveBeenCalledTimes(1);
+		// Story 3.4 (FR-24): the deselect clears a SELECTED origin, so the frozen
+		// re-key copy joins the same transition — each pinned copy fires exactly
+		// once, the census counting both additive announcements.
+		expect(announce).toHaveBeenCalledTimes(2);
 		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+		expect(announce).toHaveBeenCalledWith(copy.logOriginRekeyAnnouncement);
 	});
 
 	test("3.1-COMP-012 [P0] cross-type switch excludes the stale Type/Origin pair", async () => {

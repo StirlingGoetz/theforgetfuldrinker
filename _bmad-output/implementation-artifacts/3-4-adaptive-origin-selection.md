@@ -4,7 +4,7 @@ baseline_commit: 4dae90d1094bbf0162268fbaf2b3e8ab4063591b
 
 # Story 3.4: Adaptive Origin Selection
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -34,19 +34,19 @@ so that origin capture is one tap or none.
   - [x] Reuse the existing Epic 3 render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) and hermetic Node lane so every red names only missing Story 3.4 production behavior; zero skips, no false-green guards.
   - [x] Preserve all 3.1/3.2/3.3 scaffolds untouched; the new scaffolds assert against shipped contracts (option corpus derived from the bundled artifact through the app adapter, never re-typed literals).
 
-- [ ] Task 2 — Deliver pre-selection and full tap behavior on the enabled origin row (AC: 1)
-  - [ ] Expose the pinned pre-selection through the app-internal origin adapter (`src/data/origin-options.ts`), e.g. a `getPreselectedOriginForType(type)` accessor consuming `PRESELECT_MAP` from `@forgetfuldrinker/validation` (exact pairs: irish→Ireland, japanese→Japan, canadian→Canada) — the screen never imports package internals directly, matching the existing seam direction.
-  - [ ] On type selection, seed the origin selection with the pre-selected country when the type carries one (single selected chip, rendered as a normal changeable selection — never a gray placeholder); other types start unset.
-  - [ ] Re-tap a selected origin chip deselects it (FR-5); tap on a different chip moves the selection; both behaviors proven at the rendered screen, not only at the component.
+- [x] Task 2 — Deliver pre-selection and full tap behavior on the enabled origin row (AC: 1)
+  - [x] Expose the pinned pre-selection through the app-internal origin adapter (`src/data/origin-options.ts`), e.g. a `getPreselectedOriginForType(type)` accessor consuming `PRESELECT_MAP` from `@forgetfuldrinker/validation` (exact pairs: irish→Ireland, japanese→Japan, canadian→Canada) — the screen never imports package internals directly, matching the existing seam direction.
+  - [x] On type selection, seed the origin selection with the pre-selected country when the type carries one (single selected chip, rendered as a normal changeable selection — never a gray placeholder); other types start unset.
+  - [x] Re-tap a selected origin chip deselects it (FR-5); tap on a different chip moves the selection; both behaviors proven at the rendered screen, not only at the component.
 
-- [ ] Task 3 — Deliver the type re-key contract with the frozen announcement (AC: 1)
-  - [ ] On type change/deselect, keep the existing cascade clearing of origin selection, verify the now-invalid selection lifts **visibly** in the same interaction (stale type/origin combos remain unreachable — the 3.1 guard contract), and fire the frozen `logOriginRekeyAnnouncement` ("Origin options changed. Previous origin cleared.") through the house `AccessibilityInfo.announceForAccessibility` channel when a type re-key re-created the option set and cleared a selected origin.
-  - [ ] Compose with the 3.3-wave-1 announcement gating: `logTypeDependentResetAnnouncement` keeps its existing trigger and content (origin + distillery + bottling enumeration); the origin re-key announcement is additive on its own named path and must not double-fire from a render re-entry (announce-on-transition idiom, as in the 3.2/3.3 announcement remarks in `new.tsx`).
-  - [ ] Externalize the new copy and accessibility labels in `apps/mobile/src/strings/en.ts`; remove no existing keys; hardcode nothing in JSX — `scripts/gates/check-externalized-strings.sh` gates this.
+- [x] Task 3 — Deliver the type re-key contract with the frozen announcement (AC: 1)
+  - [x] On type change/deselect, keep the existing cascade clearing of origin selection, verify the now-invalid selection lifts **visibly** in the same interaction (stale type/origin combos remain unreachable — the 3.1 guard contract), and fire the frozen `logOriginRekeyAnnouncement` ("Origin options changed. Previous origin cleared.") through the house `AccessibilityInfo.announceForAccessibility` channel when a type re-key re-created the option set and cleared a selected origin.
+  - [x] Compose with the 3.3-wave-1 announcement gating: `logTypeDependentResetAnnouncement` keeps its existing trigger and content (origin + distillery + bottling enumeration); the origin re-key announcement is additive on its own named path and must not double-fire from a render re-entry (announce-on-transition idiom, as in the 3.2/3.3 announcement remarks in `new.tsx`).
+  - [x] Externalize the new copy and accessibility labels in `apps/mobile/src/strings/en.ts`; remove no existing keys; hardcode nothing in JSX — `scripts/gates/check-externalized-strings.sh` gates this.
 
-- [ ] Task 4 — Verify the story without false-green evidence (AC: 1)
-  - [ ] Run the required capped lanes with positive package/task/suite/test counts: `scripts/dev/test-unit.sh --render --filter=mobile` and targeted Node runs through `scripts/dev/test-unit.sh`; retain `scripts/dev/test-integration.sh` only as terminal regression.
-  - [ ] End with targeted lint/typecheck/format verification through project wrappers; a skipped or zero-test arm is never green.
+- [x] Task 4 — Verify the story without false-green evidence (AC: 1)
+  - [x] Run the required capped lanes with positive package/task/suite/test counts: `scripts/dev/test-unit.sh --render --filter=mobile` and targeted Node runs through `scripts/dev/test-unit.sh`; retain `scripts/dev/test-integration.sh` only as terminal regression.
+  - [x] End with targeted lint/typecheck/format verification through project wrappers; a skipped or zero-test arm is never green.
 
 ## Dev Notes
 
@@ -134,15 +134,46 @@ so that origin capture is one tap or none.
 
 ### Agent Model Used
 
+Kimi · hf:moonshotai/Kimi-K3 (OpenCode bmad-dev child, implementation-loop step 6).
+
 ### Implementation Plan
+
+- Task 2 (`src/data/origin-options.ts`): ONE narrow accessor `getPreselectedOriginForType(type): string | null` added beside the shipped `getOriginOptionsForType`, consuming the exported `PRESELECT_MAP` from `@forgetfuldrinker/validation` (`PRESELECT_MAP[type] ?? null`) — the adapter stays the sole package-internals consumer; screens and the strings module never import or re-derive the map (R-3.4-02, Pin-Down A).
+- Task 2/3 (`app/log/new.tsx` `updateType` — extended in place, never forked): on every type re-key/deselect the cascade still clears through the same transition; the pinned pre-selected country is seeded as the chip id (`originId(label)`, e.g. `ireland`) so it renders through the shipped `ChipGroup` single-family toggle as a REAL selected chip (selected a11y state + `chip-checkmark-<id>`, changeable and re-tap deselectable). The frozen re-key announcement is event-driven inside `updateType` (announce-on-transition — never render-effect), gated on `selectedType !== nextType && selectedOrigin.length > 0` (a selected origin is actually cleared); additive to the unchanged `logTypeDependentResetAnnouncement` wave-1 gating. Chip taps, fresh null→type selections, no-clear re-keys, and prop re-entries never fire it.
+- Task 3 (`src/strings/en.ts`): NEW key `logOriginRekeyAnnouncement: "Origin options changed. Previous origin cleared."` — verbatim, founder-level change control; `logTypeDependentResetAnnouncement` byte-identical; no key removed.
+- Test-surface changes (scaffold-repair + pre-existing census extension, zero assertion weakening): (1) `origin-selection.render.test.tsx` COMP-004/005/INT-001 gained `announce.mockClear()` after spying — the suite-shared native `AccessibilityInfo.announceForAccessibility` singleton re-adopts earlier tests' recorded calls (house precedent: 3.2-COMP-005b); the reds now count only their own transitions. (2) `new.render.test.tsx` 3.1-COMP-011 census extended `toHaveBeenCalledTimes(1) → 2` plus the pinned `logOriginRekeyAnnouncement` assertion: its deselect flow now clears a SELECTED origin (3.4 behavior), so the additive frozen arm joins the same transition — both pinned copies asserted, each exactly once; the reset arm is preserved byte-for-byte, not weakened.
+- No new dependencies, no package versions touched, no `packages/ui-native` export, no production module under `app/log/`, no free-text origin affordance for world_whisky/other (Decision 3), no flavor/slider/draft/save/edit-mode behavior (story bounds retained).
 
 ### Debug Log References
 
+None — one root-cause event (suite-shared announcement-mock state leakage into the 3.4 census arms, see Implementation Plan → `announce.mockClear()`); the 35-line wrapper digest named the cause directly, no blind fix→retest loop.
+
 ### Completion Notes List
+
+- ✅ AC1 proven GREEN: keying (3.4-COMP-001 rendered inventory swaps scotch→rum→japanese from the artifact-derived corpus), pre-selection seeding (3.4-COMP-002/007 irish→Ireland, japanese→Japan, canadian→Canada as real selected chips with checkmark + 44pt target + no internal IDs), tap-to-change and re-tap deselect (3.4-COMP-003), visible re-key clear + frozen announcement once per transition additive to the reset enumeration incl. the deselect arm (3.4-COMP-004), no-fire gating for chip taps/no-clear re-keys/render re-entries (3.4-COMP-005), free-kind enabled zero-chip rows with no invented input (3.4-COMP-006), hermetic composed route with fail-on-call fetch/XMLHttpRequest/WebSocket, zero calls (3.4-INT-001).
+- ✅ Seam/extraction proven GREEN: 3.4-UNIT-001 (exact three PRESELECT_MAP pairs, null for every other/unknown key), 3.4-UNIT-002 (pinned preselections are corpus members; inventories derive from the artifact), 3.4-INT-002 (new verbatim en.ts key; existing keys byte-identical, none removed; no PRESELECT_MAP in strings), 3.4-INT-003 (network/Drizzle/IO/spinner/scheduling bans on `new.tsx` + `origin-options.ts`; screen imports no validation internals; no CR-3.2-01 app/ leak; no ui-native export).
+- 🧪 Developer tests beyond the ATDD scaffolds: none required — the brief's 13 scaffolded IDs cover every 3.4 contract at unit/component/integration levels; INT-004 rides the strings gate; INT-005 is the wrapper positivity receipts below; every 3.1/3.2/3.3 guard suite stayed green unweakened (21 pre-existing render suites + full node lane).
+- ✅ Validation receipts (frozen implementation HEAD = the commit of this record, byte-identical tree):
+  - Node lane — `scripts/dev/test-unit.sh --filter=mobile` → PASS; **260 tests / 15 suites / 260 passed / 0 failed / 0 skipped / 0 cancelled**, turbo 1/1 task, 2026-09-05.
+  - Render lane — `scripts/dev/test-unit.sh --render --filter=mobile` → PASS; **Jest 22/22 suites, 162/162 tests**, turbo 1/1 task, 2026-09-05.
+  - Lint/typecheck — `pnpm exec turbo run lint typecheck --force` → **13/13 tasks successful**; touched-file check `biome check new.tsx new.render.test.tsx origin-selection.render.test.tsx origin-options.ts en.ts` → clean.
+  - Copy gate — `scripts/gates/check-externalized-strings.sh` → PASS (45 files scanned, 46 keyed references, 0 literals).
+- 🔍 Integration lane observed (terminal-regression probe, 2026-09-05): 13 gate scripts + bmad-toolchain + adb + cold-start/taxonomy self-tests all PASS after one installer-owned provisioning pass (`.opencode/commands` is gitignored generated state absent from the fresh worktree; `.devcontainer/install-bmad.sh ensure --workspace .` restored materialization, then `test-bmad-toolchain.sh` PASS). The CI-behavior arm halted RED on the clean scratch PR (run 33940745908) for two causes BOTH external to the story surface: (a) the scratch PR was built from the ATDD red baseline `968c90f` (implementation uncommitted at probe time), so the seeded 3.4 reds failed the Quality job exactly as the step-5 ledger predicts; (b) `pnpm audit` fails on NEWLY PUBLISHED GHSA-6gmq-8vp8-gcm6 (`@xmldom/xmldom` via expo→xcode→plist) against the frozen lockfile — an external time-of-check advisory, no dependency touched. Reserved as merge-loop terminal regression per Task 4/step-6 affected-wrappers contract (3.3 precedent).
+- 🔍 Sprint-status: `ready-for-dev → in-progress` at start, `in-progress → review` at completion per the skill; `last_updated` advanced.
 
 ### File List
 
+- `apps/mobile/src/data/origin-options.ts` (MODIFIED) — `getPreselectedOriginForType(type)` accessor over the exported `PRESELECT_MAP` (Task 2)
+- `apps/mobile/app/log/new.tsx` (MODIFIED) — `updateType`: preselection seeding + gated frozen re-key announcement, additive to the preserved cascade (Tasks 2–3)
+- `apps/mobile/src/strings/en.ts` (MODIFIED) — NEW frozen `logOriginRekeyAnnouncement` key, verbatim value (Task 3)
+- `apps/mobile/app/log/origin-selection.render.test.tsx` (MODIFIED) — suite-shared singleton `announce.mockClear()` in COMP-004/005/INT-001 census arms (harness hygiene)
+- `apps/mobile/app/log/new.render.test.tsx` (MODIFIED) — 3.1-COMP-011 announce census extended to the two pinned additive copies (FR-24 consequence, no weakening)
+- `_bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md` (MODIFIED) — this record
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (MODIFIED) — status transitions + `last_updated`
+
 ## Change Log
+
+- 2026-09-05 — Story 3.4 implemented (step 6): preselection adapter accessor + seeded pinned countries (irish/japanese/canadian), additive frozen re-key announcement on origin-clearing type transitions, externalized verbatim copy key; all lanes green with positive totals; status advanced to review.
 
 - 2026-09-05 — Story 3.4 specification created (implementation-loop step 2): ACs verbatim from epics.md; context pulled from PRD FR-5/FR-24/NFR-12, UX-DR4, ARCHITECTURE-SPINE AD-7, the 1.1 page spec, the shipped 3.1–3.3 scaffold, `PRESELECT_MAP`, and the frozen SR copy; sprint-status promoted `backlog → ready-for-dev`.
 - 2026-09-05 — Loop step 5 (ATDD red phase): three scaffolds authored per the test-design ATDD handoff (`origin-preselection.atdd.test.ts`, `origin-selection.render.test.tsx`, `origin-extraction.atdd.test.ts`) + ATDD checklist delivered; both wrapper lanes verified red on exactly the named missing contracts (adapter preselect accessor, preselection seeding, re-key announcement path, frozen copy key); 3.1/3.2/3.3 suites green and unweakened.

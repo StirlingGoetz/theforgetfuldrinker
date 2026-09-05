@@ -178,6 +178,10 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
+		// re-spying the suite-shared native singleton re-adopts the earlier arms'
+		// recorded calls; clear so this census counts only its own transition
+		// (house precedent: 3.2-COMP-005b).
+		announce.mockClear();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -211,6 +215,7 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
+		announce.mockClear(); // suite-shared singleton re-adoption — count only this arm
 		const user = userEvent.setup();
 		const view = render(<LogNew />);
 		// Fresh selection (null→type) cleared no origin: no re-key fire.
@@ -301,6 +306,7 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 			const announce = jest
 				.spyOn(AccessibilityInfo, "announceForAccessibility")
 				.mockImplementation(() => {});
+			announce.mockClear(); // suite-shared singleton re-adoption — count only this arm
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeIrish));
