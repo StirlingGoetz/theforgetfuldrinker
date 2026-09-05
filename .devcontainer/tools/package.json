@@ -28,33 +28,17 @@
     "lockSha256": "9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe",
     "reviewedClosureCount": 225,
     "reviewedClosureSha256": "72cbe5dc6369e62c83fb4399dc9cf5b875a7b22fa55c20a885ff16876a16b4be",
-    "normalEligibilityAt": "2026-09-05T00:21:52.405Z",
-    "authorization": {
-      "reference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
-      "authorizedAt": "2026-08-31T17:51:09.000Z"
-    },
-    "lockReview": {
-      "reference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482904868",
-      "reviewedAt": "2026-08-31T18:47:09.000Z",
-      "conclusion": "approved"
-    },
     "authorizedNativePackages": {
       "msgpackr-extract": {
         "version": "3.0.4",
-        "integrity": "sha512-4kmO/MdyUIkLIvTPr8VHLil4AtoKIoniWPIEk5+CDy0xnWC84azhSFmuJ7PxZdsYtiP5kEeQsORAVIeMgxT+Hw==",
-        "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
-        "authorizedAt": "2026-08-31T17:51:09.000Z",
-        "expiresAt": "2026-09-05T00:21:52.405Z"
+        "integrity": "sha512-4kmO/MdyUIkLIvTPr8VHLil4AtoKIoniWPIEk5+CDy0xnWC84azhSFmuJ7PxZdsYtiP5kEeQsORAVIeMgxT+Hw=="
       },
       "node-pty": {
         "version": "1.1.0",
-        "integrity": "sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg==",
-        "authorizationReference": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/284#issuecomment-5482267795",
-        "authorizedAt": "2026-08-31T17:51:09.000Z",
-        "expiresAt": "2026-09-05T00:21:52.405Z"
+        "integrity": "sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg=="
       }
     },
-    "overrideRationale": "Hold T3's broad compatible transitive ranges to the newest exact versions already past the 168-hour release hold, reducing the urgent exception set from 21 tuples to the reviewed T3 root only.",
+    "overrideRationale": "Hold T3's broad compatible transitive ranges to the reviewed exact versions already past the 168-hour release hold.",
     "lifecycleRationale": "Trust only the exact msgpackr-extract and node-pty native setup paths after their separate independent approval; every other lifecycle script remains blocked."
   }
 }

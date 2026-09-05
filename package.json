@@ -11,8 +11,7 @@
 		"typecheck": "turbo run typecheck",
 		"test": "turbo run test",
 		"build": "turbo run build",
-		"check-all": "bash scripts/check-all.sh",
-		"deps:install-age-exception": "bash scripts/install-package-age-exception.sh"
+		"check-all": "bash scripts/check-all.sh"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.7",
