@@ -1,5 +1,4 @@
 **
 !.devcontainer/
 !.devcontainer/**
-!.package-age-exceptions.json
 .devcontainer/tools/node_modules/

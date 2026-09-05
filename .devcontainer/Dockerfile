@@ -221,24 +221,16 @@ RUN architecture="$(dpkg --print-architecture)" \
     && rm /tmp/opencode.tar.gz \
     && test "$(opencode --version)" = "${OPENCODE_VERSION}"
 
-# T3 is isolated from the application graph. The verifier consumes the exact
-# authoritative repository exception, chronology, expiry, reviewed lock digest,
-# closure, integrity, and native-lifecycle evidence before any install or script.
+# T3 is isolated from the application graph. The verifier consumes the reviewed
+# lock digest, closure, integrity, and native-build allowlist before any install.
 COPY .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml .devcontainer/tools/pnpm-workspace.yaml /opt/devcontainer-tools/
-COPY .package-age-exceptions.json /opt/devcontainer-tools/age-exceptions.json
 COPY .devcontainer/verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
 RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
       /opt/devcontainer-tools/package.json /opt/devcontainer-tools/pnpm-lock.yaml \
-      /opt/devcontainer-tools/pnpm-workspace.yaml /opt/devcontainer-tools/age-exceptions.json \
-      "t3@${T3_VERSION}" \
-    && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
-    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n' "${T3_VERSION}" \
-      >> /opt/devcontainer-tools/pnpm-workspace.yaml \
+      /opt/devcontainer-tools/pnpm-workspace.yaml "t3@${T3_VERSION}" \
     && pnpm --dir /opt/devcontainer-tools install --frozen-lockfile --ignore-scripts \
     && pnpm --dir /opt/devcontainer-tools rebuild msgpackr-extract node-pty \
     && test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v${T3_VERSION}" \
-    && cp /tmp/t3-pnpm-workspace.yaml /opt/devcontainer-tools/pnpm-workspace.yaml \
-    && rm /tmp/t3-pnpm-workspace.yaml \
     && chown -R root:root /opt/devcontainer-tools \
     && chmod -R a-w /opt/devcontainer-tools \
     && test -z "$(find /opt/devcontainer-tools -xdev ! -type l -perm /0222 -print -quit)"
