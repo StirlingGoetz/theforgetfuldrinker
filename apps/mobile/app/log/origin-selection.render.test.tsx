@@ -85,10 +85,10 @@ function rekeyCalls(announce: { mock: { calls: readonly (readonly unknown[])[] }
 
 // ADV-3.4-02 (A11Y-3.4-01) test-side drain: with the announcement serializer
 // in the flow, a paired copy flushes only after the inter-utterance gap; arms
-// below run under jest fake timers and drain deterministically. 10_000 ms ≥
-// every paired chain reachable here (re-key 2.4s + reset enumeration 3.75s =
-// 6.15s max, computed via announcementGapFor) — generous, never a sleep on
-// real time.
+// below run under jest fake timers and drain deterministically. The drain is
+// computed programmatically as the exact sum of the reachable pair's gaps via
+// announcementGapFor — sufficient for every chain reachable here, and never a
+// sleep on real time.
 const ANNOUNCE_DRAIN_MS =
 	announcementGapFor(copy.logOriginRekeyAnnouncement) +
 	announcementGapFor(copy.logTypeDependentResetAnnouncement);
@@ -508,7 +508,7 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 		}
 	});
 
-	test("ADV-3.4-03(i) expanded kinds [P1] japanese/canadian selections suppress the seed copy — any reachable transition already announces the enumeration", async () => {
+	test("ADV-3.4-03(v) expanded kinds [P1] japanese/canadian selections suppress the seed copy — any reachable transition already announces the enumeration", async () => {
 		jest.useFakeTimers();
 		try {
 			const announce = jest
