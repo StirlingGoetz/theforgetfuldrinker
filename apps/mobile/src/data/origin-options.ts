@@ -21,7 +21,12 @@ export function getOriginOptionsForType(type: string): readonly string[] {
  * Returns the founder-pinned pre-selected Origin country for a Spirit Type
  * (EXACTLY irish→Ireland, japanese→Japan, canadian→Canada per the exported
  * PRESELECT_MAP), or null for every other/unknown type key.
+ *
+ * Advisory remediation ADV-3.4-04 (FCR-3.4-01-ADV): the own-property check
+ * keeps Object-prototype members ('toString', 'constructor', …) resolving null
+ * instead of a built-in — PRESELECT_MAP is a plain literal over string lookup.
  */
 export function getPreselectedOriginForType(type: string): string | null {
-	return PRESELECT_MAP[type] ?? null;
+	// tsconfig target/lib ES2022 — Object.hasOwn is in the shipped surface.
+	return Object.hasOwn(PRESELECT_MAP, type) ? (PRESELECT_MAP[type] ?? null) : null;
 }

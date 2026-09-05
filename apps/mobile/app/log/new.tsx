@@ -1,8 +1,8 @@
 import { colors, spacing } from "@forgetfuldrinker/design-tokens";
 import { ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
@@ -12,6 +12,7 @@ import {
 	getPreselectedOriginForType,
 } from "../../src/data/origin-options.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { createAnnouncementSerializer } from "../../src/log/announcement-serializer.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import {
 	ExpressionAutocompleteRow,
@@ -72,6 +73,18 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [expressionText, setExpressionText] = useState("");
 	const [expressionActive, setExpressionActive] = useState(false);
 	const dependencyObserver = useRef(onDependencyStateChange);
+	// Advisory remediation ADV-3.4-02 (A11Y-3.4-01): EVERY announcement from this
+	// screen routes through ONE page-local serializer (re-key copy, reset
+	// enumeration, 3.3 first-appearance, 3.2 sheet-open, 3.4 seed) so a
+	// synchronously-fired pair can no longer be eaten by platform articulation —
+	// the first copy fires immediately and the rest flush one at a time with an
+	// inter-utterance gap, preserving push order. The instance is fresh per
+	// mount (no module-level sticky timing state) and unmount cleanup cancels
+	// the pending timer and any queued message.
+	const announcer = useMemo(() => createAnnouncementSerializer(), []);
+	useEffect(() => {
+		return () => announcer.cancel();
+	}, [announcer]);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
 		: [];
@@ -160,10 +173,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// keystrokes while the row stays visible never re-announce.
 	useEffect(() => {
 		if (suggestionsVisible && !suggestionsVisiblePrev.current) {
-			AccessibilityInfo.announceForAccessibility(strings.logExpressionSuggestionsAnnouncement);
+			announcer.announce(strings.logExpressionSuggestionsAnnouncement);
 		}
 		suggestionsVisiblePrev.current = suggestionsVisible;
-	}, [suggestionsVisible]);
+	}, [suggestionsVisible, announcer]);
 
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
@@ -185,15 +198,33 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setSelectedType(nextType);
 		setSelectedOrigin(preselectedOrigin === null ? [] : [originId(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
+		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
+		// the serializer captures both into one articulated sequence (ADV-3.4-02).
+		const announcesReset = resetDependencies || (selectedType !== nextType && destroyedContent);
 		if (clearedSelectedOrigin) {
-			AccessibilityInfo.announceForAccessibility(strings.logOriginRekeyAnnouncement);
+			announcer.announce(strings.logOriginRekeyAnnouncement);
 		}
 		if (selectedType !== nextType) resetDistilleryPicker();
 		if (selectedType !== nextType) resetExpression();
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
-		if (resetDependencies || (selectedType !== nextType && destroyedContent)) {
-			AccessibilityInfo.announceForAccessibility(strings.logTypeDependentResetAnnouncement);
+		if (announcesReset) {
+			announcer.announce(strings.logTypeDependentResetAnnouncement);
+		}
+		// Advisory remediation ADV-3.4-03 (A11Y-3.4-02): a seeded preselection on
+		// the otherwise-SILENT path (e.g. first-ever null→irish) names itself
+		// through the serializer, composed at the call site from approved frozen
+		// copies only — `${logOriginLabel}: <adapter label>` (no new copy). On
+		// transitions that already announce (re-key with a cleared origin, any
+		// reset enumeration) the seed is SUPPRESSED — the paired copy already
+		// covers origin context; never triple-announce.
+		if (
+			preselectedOrigin !== null &&
+			selectedType !== nextType &&
+			!clearedSelectedOrigin &&
+			!announcesReset
+		) {
+			announcer.announce(`${strings.logOriginLabel}: ${preselectedOrigin}`);
 		}
 	};
 
@@ -211,7 +242,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// device-verified remainder of the Story-owned debug-APK a11y pass).
 	const toggleDistilleryPicker = () => {
 		if (!pickerOpen) {
-			AccessibilityInfo.announceForAccessibility(strings.logDistillerySheetOpenedAnnouncement);
+			announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
 		}
 		setPickerOpen((open) => !open);
 	};

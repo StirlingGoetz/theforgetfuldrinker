@@ -3,7 +3,11 @@ import { render, screen, userEvent, within } from "@testing-library/react-native
 import { AccessibilityInfo, StyleSheet, TextInput } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
-import { getOriginOptionsForType } from "../../src/data/origin-options.ts";
+import {
+	getOriginOptionsForType,
+	getPreselectedOriginForType,
+} from "../../src/data/origin-options.ts";
+import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
@@ -77,6 +81,19 @@ async function expandTypes(user: ReturnType<typeof userEvent.setup>): Promise<vo
 /** Census of frozen re-key copy firings through the house announcement channel. */
 function rekeyCalls(announce: { mock: { calls: readonly (readonly unknown[])[] } }) {
 	return announce.mock.calls.filter(([message]) => message === REKEY_COPY);
+}
+
+// ADV-3.4-02 (A11Y-3.4-01) test-side drain: with the announcement serializer
+// in the flow, a paired copy flushes only after the inter-utterance gap; arms
+// below run under jest fake timers and drain deterministically. 10_000 ms ≥
+// every paired chain reachable here (re-key 2.4s + reset enumeration 3.75s =
+// 6.15s max, computed via announcementGapFor) — generous, never a sleep on
+// real time.
+const ANNOUNCE_DRAIN_MS =
+	announcementGapFor(copy.logOriginRekeyAnnouncement) +
+	announcementGapFor(copy.logTypeDependentResetAnnouncement);
+function drainAnnouncements(): void {
+	jest.advanceTimersByTime(ANNOUNCE_DRAIN_MS);
 }
 
 /** Tap-target probe: Pressable ships a callback style; resolve one phase and flatten. */
@@ -175,66 +192,89 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 
 	test("3.4-COMP-004 [P0] a type re-key/deselect clears a selected origin visibly and fires the frozen announcement byte-exact, once, additive to the reset enumeration", async () => {
 		expect(REKEY_COPY).toBe(FROZEN_REKEY_COPY);
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		// re-spying the suite-shared native singleton re-adopts the earlier arms'
-		// recorded calls; clear so this census counts only its own transition
-		// (house precedent: 3.2-COMP-005b).
-		announce.mockClear();
-		const user = userEvent.setup();
-		render(<LogNew />);
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
-		expect(screen.getByLabelText(SCOTCH_ORIGINS[0] as string)).toHaveAccessibilityState({
-			selected: true,
-		});
-		await user.press(screen.getByLabelText(copy.logTypeRum));
-		expect(screen.queryByLabelText(SCOTCH_ORIGINS[0] as string)).toBeNull();
-		expect(originChipLabels()).toEqual(RUM_ORIGINS);
-		for (const name of RUM_ORIGINS) {
-			expect(screen.getByLabelText(name)).toHaveAccessibilityState({ selected: false });
+		// ADV-3.4-02 (A11Y-3.4-01): fake timers control the announcement serializer;
+		// the re-key copy fires synchronously first and the reset enumeration
+		// flushes after the gap — same censuses, serialized (strengthened, never
+		// weakened: the "queued until the gap" window is now pinned explicitly).
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			// re-spying the suite-shared native singleton re-adopts the earlier arms'
+			// recorded calls; clear so this census counts only its own transition
+			// (house precedent: 3.2-COMP-005b).
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
+			expect(screen.getByLabelText(SCOTCH_ORIGINS[0] as string)).toHaveAccessibilityState({
+				selected: true,
+			});
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			expect(screen.queryByLabelText(SCOTCH_ORIGINS[0] as string)).toBeNull();
+			expect(originChipLabels()).toEqual(RUM_ORIGINS);
+			for (const name of RUM_ORIGINS) {
+				expect(screen.getByLabelText(name)).toHaveAccessibilityState({ selected: false });
+			}
+			expect(announce).toHaveBeenCalledWith(REKEY_COPY);
+			expect(rekeyCalls(announce)).toHaveLength(1);
+			// serializer pin: the reset enumeration is queued, not lost
+			expect(announce).not.toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			drainAnnouncements();
+			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			// Deselect arm (Pin-Down C.1): re-tap the type with an origin selected —
+			// the same clear-and-announce contract, still once per transition.
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
+			drainAnnouncements(); // flush the rum→scotch change's reset enumeration → idle
+			const beforeDeselect = rekeyCalls(announce).length;
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			expect(originChipLabels()).toEqual([]);
+			drainAnnouncements();
+			expect(rekeyCalls(announce)).toHaveLength(beforeDeselect + 1);
+			// Render re-entry after a firing transition never re-fires in-place below;
+			// the narrowing/gating census stays in COMP-005.
+		} finally {
+			jest.useRealTimers();
 		}
-		expect(announce).toHaveBeenCalledWith(REKEY_COPY);
-		expect(rekeyCalls(announce)).toHaveLength(1);
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
-		// Deselect arm (Pin-Down C.1): re-tap the type with an origin selected —
-		// the same clear-and-announce contract, still once per transition.
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
-		const beforeDeselect = rekeyCalls(announce).length;
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		expect(originChipLabels()).toEqual([]);
-		expect(rekeyCalls(announce)).toHaveLength(beforeDeselect + 1);
-		// Render re-entry after a firing transition never re-fires in-place below;
-		// the narrowing/gating census stays in COMP-005.
 	});
 
 	test("3.4-COMP-005 [P0] gating: chip taps, selections without a clear, and render re-entries never fire the re-key announcement", async () => {
 		expect(typeof REKEY_COPY).toBe("string");
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		announce.mockClear(); // suite-shared singleton re-adoption — count only this arm
-		const user = userEvent.setup();
-		const view = render(<LogNew />);
-		// Fresh selection (null→type) cleared no origin: no re-key fire.
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		expect(rekeyCalls(announce)).toHaveLength(0);
-		// Chip taps (select / move / deselect) never announce a re-key.
-		await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
-		await user.press(screen.getByLabelText(SCOTCH_ORIGINS[1] as string));
-		await user.press(screen.getByLabelText(SCOTCH_ORIGINS[1] as string));
-		expect(rekeyCalls(announce)).toHaveLength(0);
-		// Type change with NO origin selected clears nothing: no re-key fire.
-		await user.press(screen.getByLabelText(copy.logTypeRum));
-		expect(rekeyCalls(announce)).toHaveLength(0);
-		// A firing transition announces once; a prop re-entry never re-fires it.
-		await user.press(screen.getByLabelText(RUM_ORIGINS[0] as string));
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		expect(rekeyCalls(announce)).toHaveLength(1);
-		view.rerender(<LogNew />);
-		expect(rekeyCalls(announce)).toHaveLength(1);
+		// ADV-3.4-02: fake timers — the firing transition's re-key copy must land
+		// synchronously, so each announcing step is drained back to idle first.
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear(); // suite-shared singleton re-adoption — count only this arm
+			const user = userEvent.setup();
+			const view = render(<LogNew />);
+			// Fresh selection (null→type) cleared no origin: no re-key fire.
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			expect(rekeyCalls(announce)).toHaveLength(0);
+			// Chip taps (select / move / deselect) never announce a re-key.
+			await user.press(screen.getByLabelText(SCOTCH_ORIGINS[0] as string));
+			await user.press(screen.getByLabelText(SCOTCH_ORIGINS[1] as string));
+			await user.press(screen.getByLabelText(SCOTCH_ORIGINS[1] as string));
+			expect(rekeyCalls(announce)).toHaveLength(0);
+			// Type change with NO origin selected clears nothing: no re-key fire.
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			drainAnnouncements(); // flush the change's reset enumeration → idle
+			expect(rekeyCalls(announce)).toHaveLength(0);
+			// A firing transition announces once; a prop re-entry never re-fires it.
+			await user.press(screen.getByLabelText(RUM_ORIGINS[0] as string));
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			expect(rekeyCalls(announce)).toHaveLength(1);
+			drainAnnouncements();
+			view.rerender(<LogNew />);
+			expect(rekeyCalls(announce)).toHaveLength(1);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	test("3.4-COMP-006 [P1] free kinds render the enabled zero-chip row with NO invented input affordance (world_whisky + other)", async () => {
@@ -319,6 +359,10 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 		});
 
 		try {
+			// ADV-3.4-02: fake timers — the irish first selection announces the seed
+			// (ADV-3.4-03) and arms the serializer gap; drain to idle so the later
+			// re-key transition's frozen copy still lands synchronously.
+			jest.useFakeTimers();
 			__control.reset();
 			const announce = jest
 				.spyOn(AccessibilityInfo, "announceForAccessibility")
@@ -328,6 +372,7 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeIrish));
 			expect(screen.getByLabelText("Ireland")).toHaveAccessibilityState({ selected: true });
+			drainAnnouncements();
 			const target = IRISH_ORIGINS.find((name) => name !== "Ireland") as string;
 			await user.press(screen.getByLabelText(target));
 			expect(screen.getByLabelText(target)).toHaveAccessibilityState({ selected: true });
@@ -343,7 +388,149 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 			expect(__control.calls).toContainEqual({ method: "back", args: [] });
 			expect(calls).toEqual([]);
 		} finally {
+			jest.useRealTimers();
 			restoreGlobals(descriptors);
+		}
+	});
+
+	const seedMessageFor = (type: string) => {
+		const label = getPreselectedOriginForType(type);
+		expect(label).not.toBeNull();
+		return `${copy.logOriginLabel}: ${label}`;
+	};
+	const seedCalls = (announce: { mock: { calls: readonly (readonly unknown[])[] } }) =>
+		announce.mock.calls.filter(
+			([message]) => typeof message === "string" && message.startsWith(`${copy.logOriginLabel}: `),
+		);
+
+	// Advisory remediation ADV-3.4-03 (A11Y-3.4-02, silent preselection seeding):
+	// a seeded preselection on the otherwise-SILENT path (first-ever null→irish,
+	// empty form) names itself through the serializer — composed at the call
+	// site from frozen copies only, `${logOriginLabel}: <adapter label>`.
+	test("ADV-3.4-03(i) [P0] first-ever selection of irish announces the composed seed copy exactly once (silent path)", async () => {
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear(); // suite-shared singleton re-adoption — count only this arm
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeIrish));
+			expect(screen.getByLabelText("Ireland")).toHaveAccessibilityState({ selected: true });
+			const seedMessage = seedMessageFor("irish");
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenNthCalledWith(1, seedMessage);
+			drainAnnouncements(); // the seed is a lone copy — nothing follows it
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(seedCalls(announce)).toHaveLength(1);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("ADV-3.4-03(ii) [P0] first-ever selection of a non-preselect type announces nothing (no spurious seed)", async () => {
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			expect(announce).not.toHaveBeenCalled();
+			drainAnnouncements();
+			expect(announce).not.toHaveBeenCalled();
+			await user.press(screen.getByLabelText(copy.logTypeBourbon));
+			drainAnnouncements();
+			// the re-key announces the enumeration (non-preselect kinds never seed)
+			expect(seedCalls(announce)).toHaveLength(0);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("ADV-3.4-03(iii) [P0] a re-key that clears the seeded origin fires re-key + enumeration and NEVER the seed copy on the new seed (no triple-announce)", async () => {
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await expandTypes(user); // null→other: silent empty-form selection
+			await user.press(screen.getByLabelText(copy.logTypeJapanese));
+			// other→japanese: enumeration-only announce (no cleared origin) — the
+			// japanese seed copy is suppressed because the transition announces.
+			expect(screen.getByLabelText("Japan")).toHaveAccessibilityState({ selected: true });
+			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			expect(seedCalls(announce)).toHaveLength(0);
+			drainAnnouncements();
+			expect(seedCalls(announce)).toHaveLength(0);
+			// Cleared-origin leg: japanese (seeded Japan selected) → irish re-key
+			// clears Japan — frozen re-key + enumeration fire, in order, and the
+			// irish seed copy NEVER joins the new seed (no triple-announce).
+			announce.mockClear();
+			await user.press(screen.getByLabelText(copy.logTypeIrish));
+			expect(screen.getByLabelText("Ireland")).toHaveAccessibilityState({ selected: true });
+			expect(announce).toHaveBeenCalledWith(REKEY_COPY);
+			expect(rekeyCalls(announce)).toHaveLength(1);
+			expect(announce).not.toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			drainAnnouncements();
+			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			expect(seedCalls(announce)).toHaveLength(0);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("ADV-3.4-03(iv) [P1] the composed seed copy uses the adapter-derived label — never a retyped literal, never an internal id", async () => {
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeIrish));
+			const seedMessage = `${copy.logOriginLabel}: ${getPreselectedOriginForType("irish")}`;
+			expect(announce).toHaveBeenCalledWith(seedMessage);
+			for (const internalId of INTERNAL_TYPE_KEYS) {
+				expect(announce.mock.calls.some(([message]) => message === internalId)).toBe(false);
+			}
+			expect(seedMessage).not.toContain("irish");
+			expect(getPreselectedOriginForType("not-a-type")).toBeNull();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("ADV-3.4-03(i) expanded kinds [P1] japanese/canadian selections suppress the seed copy — any reachable transition already announces the enumeration", async () => {
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await expandTypes(user); // selection lands on `other` — silent, empty form
+			drainAnnouncements();
+			await user.press(screen.getByLabelText(copy.logTypeJapanese));
+			expect(screen.getByLabelText("Japan")).toHaveAccessibilityState({ selected: true });
+			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			expect(seedCalls(announce)).toHaveLength(0);
+			drainAnnouncements();
+			await user.press(screen.getByLabelText(copy.logTypeCanadian));
+			expect(screen.getByLabelText("Canada")).toHaveAccessibilityState({ selected: true });
+			expect(seedCalls(announce)).toHaveLength(0);
+			drainAnnouncements();
+			expect(seedCalls(announce)).toHaveLength(0);
+		} finally {
+			jest.useRealTimers();
 		}
 	});
 });

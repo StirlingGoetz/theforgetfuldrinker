@@ -4,6 +4,10 @@ import { AccessibilityInfo, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import originOptionsArtifact from "../../src/assets/data/origin-options.json";
+import {
+	ANNOUNCE_GAP_FLOOR_MS,
+	announcementGapFor,
+} from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
@@ -134,38 +138,61 @@ describe("Story 3.1 /log/new ATDD", () => {
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
 	});
 
-	test("3.1-COMP-011 [P0] re-tap clears Type, Origin selection/options, and distillery filter and announces once", async () => {
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		const onDependencyStateChange = jest.fn();
-		const user = userEvent.setup();
-		render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
-		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
-		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
-			selected: true,
-		});
-		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
-		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toHaveAccessibilityState({
-			selected: true,
-		});
-		await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
-		expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
-			selected: false,
-		});
-		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
-		expect(onDependencyStateChange).toHaveBeenLastCalledWith({
-			distilleryFilterKey: null,
-		});
-		expect(screen.queryByText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
-		expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
-		expect(copy.logTypeDependentResetAnnouncement).toBeTruthy();
-		// Story 3.4 (FR-24): the deselect clears a SELECTED origin, so the frozen
-		// re-key copy joins the same transition — each pinned copy fires exactly
-		// once, the census counting both additive announcements.
-		expect(announce).toHaveBeenCalledTimes(2);
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
-		expect(announce).toHaveBeenCalledWith(copy.logOriginRekeyAnnouncement);
+	test("3.1-COMP-011 [P0] re-tap clears Type, Origin selection/options, and distillery filter and announces each pinned copy exactly once", async () => {
+		// ADV-3.4-01 (CR-3.4-01-ADV): title precision — the census pins TWO additive
+		// copies, so "announces once" misread the contract; the test ID is kept
+		// byte-identical. ADV-3.4-02 (A11Y-3.4-01): this arm is now the paired-
+		// announcement SERIALIZATION pin — jest fake timers fully control the
+		// serializer; the first copy fires synchronously, the second only after
+		// the inter-utterance gap, in frozen order, each exactly once.
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			// re-spying the suite-shared native singleton re-adopts earlier arms'
+			// recorded calls; clear so this census counts only its own transitions
+			// (house precedent: 3.2-COMP-005b).
+			announce.mockClear();
+			const onDependencyStateChange = jest.fn();
+			const user = userEvent.setup();
+			render(<LogNew onDependencyStateChange={onDependencyStateChange} />);
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+				selected: true,
+			});
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.origin)).toHaveAccessibilityState({
+				selected: true,
+			});
+			await user.press(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label));
+			expect(screen.getByLabelText(ROUTE_TAXONOMY.scotch.label)).toHaveAccessibilityState({
+				selected: false,
+			});
+			expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.origin)).toBeNull();
+			expect(onDependencyStateChange).toHaveBeenLastCalledWith({
+				distilleryFilterKey: null,
+			});
+			expect(screen.queryByText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+			expect(screen.queryByLabelText(ROUTE_TAXONOMY.scotch.key)).toBeNull();
+			expect(copy.logTypeDependentResetAnnouncement).toBeTruthy();
+			// Serialization pin: the re-key copy fires synchronously FIRST...
+			const rekeyGap = announcementGapFor(copy.logOriginRekeyAnnouncement);
+			expect(rekeyGap).toBeGreaterThanOrEqual(ANNOUNCE_GAP_FLOOR_MS);
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenNthCalledWith(1, copy.logOriginRekeyAnnouncement);
+			// ...the reset enumeration is queued and never fires before the gap...
+			jest.advanceTimersByTime(rekeyGap - 1);
+			expect(announce).toHaveBeenCalledTimes(1);
+			// ...then fires exactly once at the gap, in frozen order.
+			jest.advanceTimersByTime(1);
+			expect(announce).toHaveBeenCalledTimes(2);
+			expect(announce).toHaveBeenNthCalledWith(2, copy.logTypeDependentResetAnnouncement);
+			jest.advanceTimersByTime(announcementGapFor(copy.logTypeDependentResetAnnouncement));
+			expect(announce).toHaveBeenCalledTimes(2);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	test("3.1-COMP-012 [P0] cross-type switch excludes the stale Type/Origin pair", async () => {
