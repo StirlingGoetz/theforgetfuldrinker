@@ -1,3 +1,4 @@
+import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { ChipGroup } from "@forgetfuldrinker/ui-native";
 import {
 	FLAVOR_FAMILIES,
@@ -5,8 +6,16 @@ import {
 	FlavorLexiconSchema,
 } from "@forgetfuldrinker/validation";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { ActivityIndicator, Modal, ScrollView, TextInput, View } from "react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	ActivityIndicator,
+	Modal,
+	Platform,
+	ScrollView,
+	StyleSheet,
+	TextInput,
+	View,
+} from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import corpus from "../../src/assets/data/flavor-lexicon.json";
@@ -138,5 +147,126 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 				.map((tag) => tag.id)
 				.sort(),
 		);
+	});
+});
+
+describe("Story 3.5 commitment, independence and offline boundaries", () => {
+	test("3.5-C05 amber, checkmark and selected state toggle together on the real chip", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const id = starters.find((tag) => tag.label === "Smoke")?.id;
+		expect(chip("Smoke")).toHaveStyle({ backgroundColor: colors.bgBase });
+		expect(screen.queryByTestId(`chip-checkmark-${id}`)).toBeNull();
+		await user.press(chip("Smoke"));
+		expect(chip("Smoke")).toHaveStyle({ backgroundColor: colors.accent });
+		expect(chip("Smoke")).toHaveAccessibilityState({ selected: true });
+		expect(screen.getByTestId(`chip-checkmark-${id}`)).toHaveTextContent("✓");
+		await user.press(chip("Smoke"));
+		expect(chip("Smoke")).toHaveStyle({ backgroundColor: colors.bgBase });
+		expect(chip("Smoke")).toHaveAccessibilityState({ selected: false });
+		expect(screen.queryByTestId(`chip-checkmark-${id}`)).toBeNull();
+	});
+
+	test.each(["ios", "android"] as const)(
+		"3.5-C06 %s expander target, label scaling and inline reveal",
+		async (platform) => {
+			jest.replaceProperty(Platform, "OS", platform);
+			const user = userEvent.setup();
+			render(<LogNew />);
+			const expander = screen.getByRole("button", { name: "(+ more)" });
+			const target =
+				platform === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+			expect(expander).toHaveAccessibilityState({ expanded: false });
+			expect(expander).toHaveStyle({ minWidth: target, minHeight: target });
+			for (const label of ["(+ more)", "Apple & Pear", "Tropical Fruit"]) {
+				const text = within(section()).getByText(label);
+				expect(text.props.allowFontScaling).not.toBe(false);
+				expect(text.props.numberOfLines).toBeUndefined();
+			}
+			expect(StyleSheet.flatten(groups()[0]?.findByType(View).props.style)).toMatchObject({
+				flexWrap: "wrap",
+			});
+			await user.press(expander);
+			expect(screen.queryByRole("button", { name: "(+ more)" })).toBeNull();
+			for (const family of FLAVOR_FAMILIES)
+				expect(within(section()).getByText(family)).toBeTruthy();
+		},
+	);
+
+	test("3.5-C07 flavors survive type selection/re-key/deselection and all established capture field changes", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(chip("Smoke"));
+		await user.press(screen.getByRole("button", { name: "(+ more)" }));
+		await user.press(chip("Lavender"));
+		const expected = expectedIds(["Smoke", "Lavender"]);
+		await user.press(screen.getByRole("button", { name: "Scotch" }));
+		expect(selected()).toEqual(expected);
+		await user.press(
+			within(screen.getByTestId("log-flow-origin-chips")).getByRole("button", { name: "Islay" }),
+		);
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(screen.getByRole("button", { name: "Ardbeg" }));
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+		const expression = within(screen.getByTestId("log-flow-expression-section")).UNSAFE_getByType(
+			TextInput,
+		);
+		fireEvent.changeText(expression, "Ten");
+		expect(expression.props.value).toBe("Ten");
+		expect(selected()).toEqual(expected);
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(selected()).toEqual(expected);
+		expect(expression.props.value).toBe("");
+		expect(screen.getByTestId("log-flow-distillery-field")).not.toHaveTextContent("Ardbeg");
+		expect(
+			within(screen.getByTestId("log-flow-origin-chips")).queryAllByRole("button", {
+				selected: true,
+			}),
+		).toHaveLength(0);
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(selected()).toEqual(expected);
+		await user.press(chip("Smoke"));
+		await user.press(chip("Lavender"));
+		await user.press(screen.getByRole("button", { name: "Irish" }));
+		await user.press(screen.getByRole("button", { name: "Irish" }));
+		expect(selected()).toEqual([]);
+	});
+
+	test("3.5-I01 complete local selection journey cannot call network, navigate or add loading/scroll containers", async () => {
+		const names = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
+		const descriptors = new Map(
+			names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
+		);
+		const calls: string[] = [];
+		try {
+			for (const name of names)
+				Object.defineProperty(globalThis, name, {
+					configurable: true,
+					writable: true,
+					value: function networkForbidden() {
+						calls.push(name);
+						throw new Error(`Network forbidden: ${name}`);
+					},
+				});
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(chip("Smoke"));
+			await user.press(screen.getByRole("button", { name: "(+ more)" }));
+			await user.press(chip("Rye"));
+			await user.press(screen.getByRole("button", { name: "Irish" }));
+			await user.press(screen.getByRole("button", { name: "Rum" }));
+			expect(selected()).toEqual(expectedIds(["Smoke", "Rye"]));
+			expect(calls).toEqual([]);
+			expect(__control.calls).toEqual([]);
+			expect(screen.UNSAFE_getAllByType(ScrollView)).toHaveLength(1);
+			expect(screen.UNSAFE_queryAllByType(Modal)).toHaveLength(0);
+			expect(screen.UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0);
+		} finally {
+			for (const name of names) {
+				const descriptor = descriptors.get(name);
+				if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+				else Reflect.deleteProperty(globalThis, name);
+			}
+		}
 	});
 });
