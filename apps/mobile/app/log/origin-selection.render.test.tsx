@@ -252,6 +252,23 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 		).not.toMatchObject({ opacity: 0.5 });
 	});
 
+	// `other` free-kind arm (same scenario ID, house equal-named-execution
+	// convention): expandTypes presses the logTypeOtherExpanded chip, selection
+	// landing on `other` per the shipped contract — then the same four contracts.
+	test("3.4-COMP-006 [P1] free kinds render the enabled zero-chip row with NO invented input affordance (world_whisky + other)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await expandTypes(user);
+		const originRow = screen.getByTestId("log-flow-origin-chips");
+		expect(originRow).toHaveAccessibilityState({ disabled: false });
+		expect(originChipLabels()).toEqual([]);
+		const section = within(screen.getByTestId("log-flow-origin-section"));
+		expect(section.UNSAFE_queryAllByType(TextInput)).toHaveLength(0);
+		expect(
+			StyleSheet.flatten(screen.getByTestId("log-flow-origin-section").props.style),
+		).not.toMatchObject({ opacity: 0.5 });
+	});
+
 	test("3.4-COMP-007 [P1] the pre-selected chip keeps 44pt targets, a non-color selected signal, and never leaks internal IDs", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
