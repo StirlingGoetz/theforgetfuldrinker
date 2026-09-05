@@ -36,7 +36,14 @@ const REPO = join(import.meta.dirname, "../../../..");
 // to the 53fe4d4e… pin before the change, and its complete diff is restricted to the vulnerable-version
 // override, the tracked compatibility-patch hash, and decode-uri-component 0.2.2 → patched 0.5.0. No
 // importer or direct dependency changed; frozen install and the clean audit both pass (R-011 cleared).
-const BASELINE_LOCK_SHA256 = "0eeb34549090c911a3c07655c84700471c7f0e1f6d4e219354b1ab3ca847c2d9";
+// Rebaselined for Project 016 Gate 3D: bases 4dae90d/fcb421c have the prior
+// 0eeb3454 pin. Review confirms identical importers and 993 package identities;
+// only xmldom 0.8.13 -> 0.8.15 and 0.9.10 -> 0.9.12 versions move, plus the
+// image-size 1.2.1 patch binding and its propagated snapshot references.
+// The existing decode-uri-component patch is unchanged. Restricted acquisition
+// completed a frozen install with all 993 release-age checks and scripts disabled.
+// See security/dependency-change-gate3d.json for the bound baseline/delta proof.
+const BASELINE_LOCK_SHA256 = "31a5919e3f6b1c1400a62fe3fabf0f1fb185dd390646cbc52f45b75d358aa6cb";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
