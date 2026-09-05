@@ -1,0 +1,105 @@
+# Story 3.5: Closed-Lexicon Flavor Tagging
+
+Status: ready-for-dev
+
+## Story
+
+As Drew,
+I want flavor tags from a fixed lexicon that expands only when I ask,
+so that my record stays consistent enough to derive a palate from later.
+
+## Dependencies and Scope
+
+- Auto-discovery selected the first `backlog` story in canonical `sprint-status.yaml`: `3-5-closed-lexicon-flavor-tagging`. All lower-numbered stories are `done`; Epic 3 is already `in-progress` and stays so.
+- Satisfied prerequisites: Story 2.5 supplies the validated bundled lexicon and retirement helpers; Story 3.1 supplies the route and full five-mode ChipGroup; Stories 3.2–3.4 supply the current integrated capture form and its regression contracts. Epic 1/2 gates are complete for development.
+- This story owns local flavor selection and inline expansion only. Sliders (3.6), naming (3.7), draft persistence/discard (3.8), saving (3.9), entry editing (Epic 4), and palate derivation (Epic 5) remain their owners' work. Do not add database writes, migrations, restored-entry handling, new taxonomy values, or dependency changes.
+- Carried release-only representative ARM cold-start qualification remains pending and does not block this story's development integrity; no release-compliance claim is made. Preserve retrospective `action_items` verbatim.
+
+## Acceptance Criteria
+
+1. **Starter set and placement (FR-6).** Given the log flow, including a fresh form with no Spirit Type, when the flavor section renders after Origin in the existing scroll container, then `What do you taste?` labels exactly the ten active starter chips resolved from `flavor-lexicon.json`: Smoke, Vanilla, Caramel, Honey, Citrus, Apple & Pear, Tropical Fruit, Dried Fruit, Spice, Oak, in that order. All start unselected and are usable without selecting a type. No non-starter chip or family rows appear before expansion.
+2. **Inline families (FR-6).** Given the starter view with zero or more selections, when `(+ more)` is pressed, then seven family groups appear inline, ordered Sweet, Fruit, Spice & Herbal, Floral & Green, Smoke & Earth, Aged & Woody, Grain. Their selectable members come from the active bundled lexicon with each tag under its declared family, all active tags reachable, and existing selections retained. No navigation, modal, second scroll container, network call, or loading state occurs. Repeated interactions cannot duplicate tags or lose selections.
+3. **Unlimited toggles and accessible commitment (FR-6, UX-DR5, NFR-12).** Given either presentation, when a chip is tapped it toggles independently, re-tapping removes only that tag, and selection has no application-imposed limit. Selections across different family groups coexist. A selected chip has the shared amber filled style, visible ✓ glyph, and accessible selected state; deselection removes all three. Labels wrap and respect font scaling; controls meet 44pt iOS/48dp Android targets. Expander has an accessible button name and exposes expansion state while present.
+4. **Closed values and independent state (AD-7).** Every newly selected value is an active artifact tag ID, never a label-derived slug, free text, family name, or invented ID. No text input, add-custom action, or unknown/retired selectable tag exists in the flavor section. Selection remains intact when Spirit Type changes/deselects or unrelated capture fields change; the type-dependent reset still affects only its established fields. A gate proves the real selectable inventory and selection path are restricted to the lexicon, including a planted retired-tag case at the adapter boundary.
+
+## Tasks / Subtasks
+
+- [ ] Task 1 — Freeze the story test contract before production implementation (AC: 1–4).
+  - [ ] Use the shared Epic 3 strategy plus a focused Story 3.5 test delta; current `test-design-progress-epic-3.md` is constrained to Story 3.1 and does not constitute a complete epic strategy.
+  - [ ] Add ATDD tests proving missing starter rendering, expansion, cross-family toggles, and no-free-text/closed-ID behavior fail for the expected missing feature; preserve existing suites.
+- [ ] Task 2 — Add a narrow synchronous app-internal flavor adapter (AC: 1, 2, 4).
+  - [ ] Parse the real artifact using public `FlavorLexiconSchema`; reuse `FLAVOR_STARTER_10`, `FLAVOR_FAMILIES`, and `activeTags` from the public validation package.
+  - [ ] Resolve starter labels to artifact IDs; expose typed active options and grouped families. Preserve canonical family/starter order and artifact order within families. Exclude retired values; do not infer starter membership from the first ten array positions.
+  - [ ] Provide a pure input seam for malformed/retired fixtures without editing the real artifact; narrow the existing helper's optional property types after schema validation rather than unsafe casts.
+- [ ] Task 3 — Integrate the controlled flavor view (AC: 1–4).
+  - [ ] Keep selection and expansion state page-local; optionally use a controlled page-local component under `src/log/`. Reuse `ChipGroup mode="multi-select"`; use one canonical ID selection across groups.
+  - [ ] Add the labeled section after Origin inside `log-flow-scroll`, with stable IDs `log-flow-flavors` and `log-flow-flavor-chips`. Reveal families inline and preserve selections across the presentation change and type resets.
+  - [ ] Externalize approved label/expander copy in `src/strings/en.ts`; keep artifact-owned tag labels and family names sourced from the adapter. Apply shared tokens and platform target constants to any new expander.
+- [ ] Task 4 — Verify and record delivered scope (AC: 1–4).
+  - [ ] Run targeted Node and rendered mobile suites through capped wrappers, retaining positive executed test/suite/task totals, followed by appropriate existing integration and quality checks under the loop.
+  - [ ] Preserve the full shared ChipGroup matrix, type cascade, origin preselection/announcements, distillery picker, expression autocomplete, and network/string/token gates.
+  - [ ] Complete the DOX pass and maintain one Completion Notes List and one File List with truthful task states and evidence. Device-only accessibility claims require device evidence, never component-test substitution.
+
+## Dev Notes
+
+### Existing Code and Change Seams
+
+| Path | Current behavior | Story change / preservation |
+|---|---|---|
+| `apps/mobile/app/log/new.tsx` | Controlled type, distillery, expression, origin state; one ScrollView; picker and autocomplete overlays; serialized accessibility announcements. | Add flavor state/view below Origin. Preserve `updateType`, its observer seam, existing resets, seed behavior, and announcements. No flavor reset belongs in `updateType`. |
+| `apps/mobile/src/strings/en.ts` | Typed externalized EN table, content/voice tests, frozen existing announcements and error copy. | Add `What do you taste?` and `(+ more)` keys; no existing key/value removal. Derive any needed accessible wording from these approved strings. |
+| `apps/mobile/src/data/origin-options.ts` | Parses bundled artifact once behind an app-internal adapter; screen imports adapter only. | Pattern to follow for new `flavor-options.ts`; do not modify origin behavior. |
+| `packages/validation/src/index.ts` | Already exports `FlavorLexiconSchema`, `FLAVOR_STARTER_10`, `FLAVOR_FAMILIES`, `activeTags`. Public export surface is pinned by existing tests. | Reuse public exports; no new schema, duplicate taxonomy constants, or public export required. |
+| `packages/validation/src/retirement-helpers.ts` | `activeTags(unknown)` excludes `retired: true`; returned structural tag properties are optional. | Consume after validation with truthful type narrowing; retired values cannot become new choices. |
+| `packages/ui-native/src/components/chip-group.tsx` | Five modes implemented; multi-select callback toggles against supplied `selectedValues`; selected amber style, ✓, button role/selected state, wrapping, platform touch floors supplied. | Reuse unchanged if possible. Passing only a family's selected subset directly into global state would erase other families: provide the full selection or explicitly merge changes. Do not rebuild chips locally. |
+| `apps/mobile/src/assets/data/flavor-lexicon.json` | Version 1, sixteen tags, seven families; starter ten currently happen to be first. Includes Peat, Coriander, Lavender, Lemon Grass, Barley, Rye beyond starters. | Read only. No artifact/version/baseline modification or invented family members. |
+
+### Implementation Decisions
+
+1. **Expanded presentation:** replace the starter row with the complete seven family rows in the same section; each active tag appears once. Starter selections remain visible within their families. A one-way reveal is sufficient: no collapse behavior/copy is specified. The initial expander may disappear after reveal; while mounted it exposes its expansion state. Avoid redundant starter and family copies of the same interactive chip.
+2. **State ownership:** use a unique array of artifact IDs at the screen owner, initially empty, ready for later draft/save stories. Flavor selection is independent of Spirit Type: FR-2 and the frozen existing reset enumeration name origin/distillery/bottling, not flavors. Expansion alone is presentation state and never a record write.
+3. **Taxonomy is authoritative:** UI chip faces use artifact labels, not parenthetical explanatory synonyms from the page example. The page's object inventory contains an obsolete “Starter 8” cell; FR-6, current Glossary, amended page detail, schema constants, and artifact all require ten. The cited page detail and canonical source win; do not perpetuate eight.
+4. **Closedness:** selecting through the rendered surface can only emit active IDs from validated options. If a separately exported input/selection adapter accepts arbitrary values, it must reject/filter unknown and retired IDs instead of exposing a bypass. Do not introduce a public mutation seam merely for tests.
+5. **No new dependencies or remote research:** this story uses installed workspace APIs and local declarations only, with no version/API migration. Inspect installed declarations before implementation as necessary; do not upgrade the pinned Expo/React Native/validation stack. A frozen/offline install was provisioned in this dedicated worktree by the orchestrator.
+
+### Risks and Tests
+
+- **Wrong source / hardcoded copies:** assert exact starter labels and IDs from the real artifact plus the canonical ten constants; test a shuffled valid artifact so first-ten slicing cannot pass. Assert family membership/order and full active-ID union after expansion.
+- **Cross-family loss / hidden selections:** start with multiple starter selections, expand, select tags from different families, deselect one, and prove the complete remaining set. Select all sixteen shipped active tags to witness no artificial cap. Toggle the same tag repeatedly without duplicate IDs.
+- **Retirement drift:** pass a valid fixture with a non-starter tag marked retired into the adapter; prove it is absent from selectable starter/family output. Keep existing taxonomy validation/retirement tests intact; no persisted-entry migration in this story.
+- **False UI proof:** use real composed `LogNewScreen` and shared ChipGroup render tests, not mocked chips or only testID presence. Assert selected accessibility state, ✓ and shared style, actual inventory and label visibility, no flavor TextInput, no router call on expansion, and type-reset independence. Maintain offline fail-on-call globals.
+- **Accessibility / layout:** expansion remains reachable with native text scaling and 44pt/48dp targets; groups and button labels are understandable. Any announcement uses the existing page serializer and approved externalized copy, never competing direct announcement timers.
+- **Test placement:** app adapter tests under `apps/mobile/src/data/`; composed route suite `apps/mobile/app/log/flavor-tagging.render.test.tsx`; optional page-local component under `src/log/`. Production helpers must not live under `app/` because Expo Router discovers routes there.
+- **Execution:** `scripts/dev/test-unit.sh --filter=mobile`; `scripts/dev/test-unit.sh --render --filter=mobile`; use `scripts/dev/test-integration.sh` for required terminal regression. All test invocations use wrappers. Zero tasks/tests is RED. Escalate missing failure detail using `VERBOSE=1` on the same wrapper, not blind full-suite repetition. Quality verification follows project/loop conventions.
+
+### Previous Story Intelligence and Source References
+
+- Story 3.4 record: `_bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md`. Current code additionally serializes all page announcements, suppresses redundant seed announcements, and guards prototype-like preselection keys; do not regress these later advisory fixes by copying earlier snippets from that story.
+- Recent five commits at preparation base `931909ff1fc2b9ea75febc1ce14426b8ca1fa20e` concern the Codex devcontainer upgrade and verification records, not capture behavior. Story 3.4 is already merged; build on current files, not old review snapshots.
+- Epic requirements: `_bmad-output/planning-artifacts/epics.md`, Epic 3 / Story 3.5 and adjacent story scope exclusions.
+- PRD: `_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md`, §3 Flavor Tag, FR-6, NFR-3/6/12.
+- Architecture: `_bmad-output/planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md`, AD-7/8 and structural seed; spine wins architectural conflicts.
+- UX: `design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/1.1-log-flow/1.1-log-flow.md`, Section Flavors; `design-artifacts/D-Design-System/components/interactive/chip-group.md`, mode/state/content tables.
+- Project context: `_bmad-output/project-context.md`; root `AGENTS.md` controls current workflow and overrides stale historical facts such as the old seven-code error enumeration. No error-code change is required here.
+
+## Dev Agent Record
+
+### Agent Model Used
+
+Codex create-story child; one skill, `bmad-create-story`.
+
+### Debug Log References
+
+- Auto-discovery and dependency check performed against canonical sprint status at preparation base.
+- Story preparation changes only this document plus its canonical ready-for-dev status and timestamp. Tests are not claimed as executed by preparation.
+
+### Completion Notes List
+
+- Ultimate context engine analysis completed - comprehensive developer guide created.
+- Checklist pass resolves starter-eight stale reference, cross-family state loss, retirement exclusion, type-reset independence, inline expansion semantics, and existing-API reuse.
+- DOX pass: root AGENTS.md intentionally unchanged; preparation instantiates an existing story workflow without changing ownership, durable structure, or global operating contracts. No child AGENTS.md exists on either changed path.
+
+### File List
+
+- `_bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md` — new ready-for-dev specification.
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` — only selected story readiness and `last_updated` changed.
