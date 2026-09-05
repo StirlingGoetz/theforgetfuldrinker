@@ -193,7 +193,22 @@
     "shellSyntax": "pass: post-create.sh, on-create.sh, post-start.sh",
     "devcontainerJson": "pass",
     "fullIntegration": "not run: includes explicitly remote scratch-PR behavior",
-    "fullImageBuild": "outstanding; no full rebuild verification claimed",
+    "fullImageBuild": {
+      "status": "pass",
+      "image": "sha256:d2f9f73e7a9c64b279ce99cc80130085e4f68ef1b36c5f177cb86fdc82a23ec1",
+      "tag": "project015-codex-cli:0.153.4-review",
+      "buildLogSha256": "858b157021a4bcee2568d822b79d151496a108cc35e73617164cede4eae6fd32",
+      "sourceRuntimeCommit": "7e78fca2faebd38ff8aec383b6b597e79f6e24d9",
+      "probe": {
+        "network": "none",
+        "readOnly": true,
+        "user": "65534:65534",
+        "credentialsMounted": false,
+        "stdout": "codex-cli 0.153.4",
+        "exitCode": 0
+      },
+      "scope": "Isolated full-image build and version probe; no live replacement or full lifecycle acceptance."
+    },
     "packageInstallation": "none; exact binary extracted from integrity-verified platform tarball for isolated probe",
     "packageExecution": "isolated networkless --version only",
     "runtimeProbe": {

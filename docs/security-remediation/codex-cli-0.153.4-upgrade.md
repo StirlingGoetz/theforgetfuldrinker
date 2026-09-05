@@ -10,13 +10,13 @@ Retained npm cryptographic provenance evidence binds the packages to `openai/cod
 
 ## Validation and rebuild safety
 
-Existing devcontainer-contract and T3-devcontainer checks passed through `scripts/dev/lib-filter.sh` in a disposable networkless container, with this worktree read-only and no credentials mounted. Shell syntax and JSON parsing passed. The exact x64 binary returned `codex-cli 0.153.4` in a second isolated networkless probe and contains `gpt-6-astra`; no authenticated session or model request ran. The binary probe is not a full image build.
+Existing devcontainer-contract and T3-devcontainer checks passed through `scripts/dev/lib-filter.sh` in a disposable networkless container, with this worktree read-only and no credentials mounted. Shell syntax and JSON parsing passed. The exact x64 binary returned `codex-cli 0.153.4` in a second isolated networkless probe and contains `gpt-6-astra`; no authenticated session or model request ran. The subsequent isolated full image build also passed, producing `sha256:d2f9f73e7a9c64b279ce99cc80130085e4f68ef1b36c5f177cb86fdc82a23ec1`. Its networkless, read-only, unprivileged probe returned `codex-cli 0.153.4` without credentials. The review JSON records the build-log digest and exact source runtime commit.
 
 The localized diff preserves lifecycle order, working-directory paths, users, mounts, port mappings, T3 state/closure, and executable modes. Only existing pin values change in runtime files. No new lifecycle command or build input is introduced. `docs/devcontainer.md` remains the complete host-side rebuild and acceptance checklist.
 
-Full integration (which includes remote scratch-PR creation), full image build/probe, authenticated model-picker checks, and live activation remain outstanding. Before merge/rebuild, run the existing integration wrapper in an authorized environment and complete the isolated image build/probe and the documented acceptance checklist. Do not treat focused checks as completion of those broader requirements.
+Full integration (which includes remote scratch-PR creation), authenticated model-picker checks, and live activation remain outstanding. Before merge/live rebuild, run the existing integration wrapper in an authorized environment and complete the documented acceptance checklist. The isolated build/probe does not establish those remaining results.
 
-An isolated full-image build can be prepared from this worktree with:
+The isolated full-image build/probe can be repeated from this worktree with:
 
 ```bash
 docker build --file .devcontainer/Dockerfile --tag project015-codex-cli:0.153.4-review .
@@ -25,6 +25,6 @@ docker run --rm --network none --entrypoint codex project015-codex-cli:0.153.4-r
 
 ## Live installation options
 
-The durable route is to merge the reviewed source candidate, then let the owner rebuild Project 015 while retaining all named volumes, followed by the documented acceptance checks. No merge or rebuild was performed here.
+The durable route is to merge the reviewed source candidate, then let the owner rebuild Project 015 while retaining all named volumes, followed by the documented acceptance checks. No merge or live rebuild was performed here.
 
 For immediate use before a rebuild, a separately coordinated operation can stage the already integrity-verified binary at a version-specific image-local path and atomically redirect only the resolved Codex launcher, retaining the old launcher for rollback. It must first verify the selected `devcontainer.workspace=015` container identity and exact launcher path/owner, preserve `/home/node/.codex`, and avoid re-resolving the shared Codex/Kilo global pnpm graph. Existing processes keep their loaded executable until the next launch. This runtime overlay is not durable across a rebuild; the reviewed source pin remains necessary. No runtime overlay was installed here.
