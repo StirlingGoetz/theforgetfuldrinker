@@ -12,6 +12,8 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 ## Local Contracts
 
 - A source disposition applies only to an immutable commit containing the declared patch and lock hashes. Never apply it to an unpatched installation or another project's findings.
+- `dependency-change-gate3d.json` binds the intentional lockfile ratchet update to its prior baseline and reviewed graph delta.
+- Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
 - Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
 - Do not add unsupported risk acceptance, blanket suppression, or new expiry exceptions.
 - Project 016 must explicitly enable and validate Project 015 VEX consumption before operational reporting may use this document; source-only candidate scans do not change the current service configuration.

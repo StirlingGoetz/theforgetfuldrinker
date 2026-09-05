@@ -1,0 +1,21 @@
+{
+  "baseCommit": "4dae90d1094bbf0162268fbaf2b3e8ab4063591b",
+  "baseLockSha256": "0eeb34549090c911a3c07655c84700471c7f0e1f6d4e219354b1ab3ca847c2d9",
+  "candidateLockSha256": "31a5919e3f6b1c1400a62fe3fabf0f1fb185dd390646cbc52f45b75d358aa6cb",
+  "importersUnchanged": true,
+  "packageCount": 993,
+  "removed": [
+    "@xmldom/xmldom@0.8.13",
+    "@xmldom/xmldom@0.9.10"
+  ],
+  "added": [
+    "@xmldom/xmldom@0.8.15",
+    "@xmldom/xmldom@0.9.12"
+  ],
+  "unchangedCommonPackageMetadata": true,
+  "existingDecodePatchUnchanged": true,
+  "imagePatchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
+  "frozenInstall": "passed during registry-only acquisition; lifecycle scripts disabled; 993 release-age entries checked",
+  "offlineInstallFixtureStatus": "metadata lookup blocked; not counted as passing",
+  "minimumReleaseAgeMinutes": 10080
+}
