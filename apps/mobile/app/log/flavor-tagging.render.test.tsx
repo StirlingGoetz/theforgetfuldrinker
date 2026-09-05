@@ -6,8 +6,9 @@ import {
 	FlavorLexiconSchema,
 } from "@forgetfuldrinker/validation";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import {
+	AccessibilityInfo,
 	ActivityIndicator,
 	Modal,
 	Platform,
@@ -19,6 +20,7 @@ import {
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import corpus from "../../src/assets/data/flavor-lexicon.json";
+import { strings as copy } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
 // Independent oracle: never import the production flavor adapter into this suite.
@@ -46,7 +48,9 @@ function expectClosedInventory(expected: typeof active) {
 	);
 	// Count every interactive control, not just labels matching the oracle.
 	const buttons = within(section()).getAllByRole("button");
-	const expander = within(section()).queryByRole("button", { name: "(+ more)" });
+	const expander = within(section()).queryByRole("button", {
+		name: copy.logFlavorsMoreAccessibilityLabel,
+	});
 	expect(buttons).toHaveLength(expected.length + (expander ? 1 : 0));
 	expect(within(section()).UNSAFE_queryAllByType(TextInput)).toHaveLength(0);
 	for (const group of groups()) expect(group.props.mode).toBe("multi-select");
@@ -85,7 +89,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 	test("3.5-C02 [P1] empty expansion reveals seven ordered inline families with each active tag once", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
-		await user.press(screen.getByRole("button", { name: "(+ more)" }));
+		await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 		const familyOptions = FLAVOR_FAMILIES.map((family) =>
 			active.filter((tag) => tag.family === family),
 		);
@@ -107,7 +111,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 		render(<LogNew />);
 		await user.press(screen.getByRole("button", { name: "Smoke" }));
 		await user.press(chip("Honey"));
-		await user.press(screen.getByRole("button", { name: "(+ more)" }));
+		await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 		expect(selected()).toEqual(expectedIds(["Smoke", "Honey"]));
 		await user.press(chip("Lavender"));
 		await user.press(chip("Rye"));
@@ -128,7 +132,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 		render(<LogNew />);
 		expect(screen.queryByTestId("log-flow-flavors")).not.toBeNull();
 		expectClosedInventory(starters);
-		await user.press(screen.getByRole("button", { name: "(+ more)" }));
+		await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 		expectClosedInventory(
 			FLAVOR_FAMILIES.flatMap((family) => active.filter((tag) => tag.family === family)),
 		);
@@ -171,14 +175,21 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		"3.5-C06 %s expander target, label scaling and inline reveal",
 		async (platform) => {
 			jest.replaceProperty(Platform, "OS", platform);
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
 			const user = userEvent.setup();
-			render(<LogNew />);
-			const expander = screen.getByRole("button", { name: "(+ more)" });
+			const rendered = render(<LogNew />);
+			const expander = screen.getByRole("button", {
+				name: copy.logFlavorsMoreAccessibilityLabel,
+			});
 			const target =
 				platform === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
 			expect(expander).toHaveAccessibilityState({ expanded: false });
+			expect(expander.props.accessibilityLabel).toBe(copy.logFlavorsMoreAccessibilityLabel);
 			expect(expander).toHaveStyle({ minWidth: target, minHeight: target });
-			for (const label of ["(+ more)", "Apple & Pear", "Tropical Fruit"]) {
+			for (const label of [copy.logFlavorsMore, "Apple & Pear", "Tropical Fruit"]) {
 				const text = within(section()).getByText(label);
 				expect(text.props.allowFontScaling).not.toBe(false);
 				expect(text.props.numberOfLines).toBeUndefined();
@@ -187,9 +198,16 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 				flexWrap: "wrap",
 			});
 			await user.press(expander);
-			expect(screen.queryByRole("button", { name: "(+ more)" })).toBeNull();
+			expect(
+				screen.queryByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }),
+			).toBeNull();
 			for (const family of FLAVOR_FAMILIES)
 				expect(within(section()).getByText(family)).toBeTruthy();
+			expect(within(section()).getByRole("header", { name: FLAVOR_FAMILIES[0] })).toBeTruthy();
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenCalledWith(copy.logFlavorsExpandedAnnouncement);
+			rendered.rerender(<LogNew />);
+			expect(announce).toHaveBeenCalledTimes(1);
 		},
 	);
 
@@ -197,7 +215,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(chip("Smoke"));
-		await user.press(screen.getByRole("button", { name: "(+ more)" }));
+		await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 		await user.press(chip("Lavender"));
 		const expected = expectedIds(["Smoke", "Lavender"]);
 		await user.press(screen.getByRole("button", { name: "Scotch" }));
@@ -208,10 +226,8 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		await user.press(screen.getByTestId("log-flow-distillery-field"));
 		await user.press(screen.getByRole("button", { name: "Ardbeg" }));
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
-		const expression = within(screen.getByTestId("log-flow-expression-section")).UNSAFE_getByType(
-			TextInput,
-		);
-		fireEvent.changeText(expression, "Ten");
+		const expression = screen.getByTestId("log-flow-expression-input");
+		await user.type(expression, "Ten");
 		expect(expression.props.value).toBe("Ten");
 		expect(selected()).toEqual(expected);
 		await user.press(screen.getByRole("button", { name: "Bourbon" }));
@@ -251,7 +267,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(chip("Smoke"));
-			await user.press(screen.getByRole("button", { name: "(+ more)" }));
+			await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 			await user.press(chip("Rye"));
 			await user.press(screen.getByRole("button", { name: "Irish" }));
 			await user.press(screen.getByRole("button", { name: "Rum" }));

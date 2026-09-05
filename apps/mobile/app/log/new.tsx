@@ -167,6 +167,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionText(next);
 		setExpressionActive(true);
 	};
+	const expandFlavors = () => {
+		setFlavorsExpanded(true);
+		announcer.announce(strings.logFlavorsExpandedAnnouncement);
+	};
 	const expressionSuggestions = expressionActive
 		? narrowExpressionSuggestions(ownExpressions, expressionText)
 		: [];
@@ -354,9 +358,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					{!flavorsExpanded ? (
 						<Pressable
 							accessibilityRole="button"
-							accessibilityLabel={strings.logFlavorsMore}
+							accessibilityLabel={strings.logFlavorsMoreAccessibilityLabel}
 							accessibilityState={{ expanded: false }}
-							onPress={() => setFlavorsExpanded(true)}
+							onPress={expandFlavors}
 							style={[
 								styles.flavorExpander,
 								{ minHeight: flavorTapTarget, minWidth: flavorTapTarget },
