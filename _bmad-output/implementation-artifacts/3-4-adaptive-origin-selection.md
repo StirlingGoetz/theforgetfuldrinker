@@ -4,7 +4,7 @@ baseline_commit: 4dae90d1094bbf0162268fbaf2b3e8ab4063591b
 
 # Story 3.4: Adaptive Origin Selection
 
-Status: review
+Status: done
 
 ## Story
 
@@ -125,6 +125,8 @@ so that origin capture is one tap or none.
   - Step 1 Select: clean — auto-discovery read the full sprint-status in file order; first backlog key is `3-4-adaptive-origin-selection` (epic-3 in-progress, 3.1/3.2/3.3 done); worktree `agent/E3-S4` at `4dae90d1094bbf0162268fbaf2b3e8ab4063591b`.
   - Step 2 Specify: clean — specification created with ACs preserved verbatim from epics.md; story promoted to `ready-for-dev`; epic-3 already `in-progress` (no transition — story 3.4 is not the epic's first story).
   - Step 5 ATDD: clean — red-phase scaffolds BEFORE implementation (`_bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md` is the evidence of record): Node lane 260 tests / 15 suites — 3 intended reds (`3.4-UNIT-001/002` missing `getPreselectedOriginForType` export; `3.4-INT-002` missing verbatim `logOriginRekeyAnnouncement` key); render lane 22 suites / 162 tests — 6 intended reds (`3.4-COMP-002/003/004/005/007`, `3.4-INT-001`: preselection seeding absent + frozen copy key undefined); all 21 pre-existing render suites and 250 pre-existing Node tests green, zero skips; every red names a missing Story 3.4 contract, never a harness error. DEV starts on this red evidence.
+  - Step 12.4 Release judge: ACCEPT (ruling 1 of 3), verdict class `CONCERNS-with-named-preconditions` — sole red is the external `@xmldom/xmldom` advisory `GHSA-6gmq-8vp8-gcm6` (founder-owned F-V2 class, NOT story-introduced — the story diff touches zero dependency files; remediation founder-owned outside the loop; identical attribution at candidate CI and the integration clean-baseline probe); zero do-not-merge rulings; traceability verdict PASS (P0 8/8 · P1 7/7, 16 executions); founder granted explicit merge authorization.
+  - Step 12.5 Merge closeout: PR #386 rebase-merged (no force) — merged main `d00469020a7b4054c4dc78fb75f6429fb303cbcb`; drift-refusal pre-checks PASS (headRefOid == frozen `6912488d…`, state OPEN, MERGEABLE, origin/main == recorded base); per-check table for the exact candidate SHA `6912488…`: 4 CI success (Quality/Install/Hygiene/Semgrep) + Mobile Preview success · 1 named Dependencies failure (GHSA-6gmq-8vp8-gcm6) · CodeQL + Dependency Review GHAS-gated skipped; post-merge item-5 gate on merged main: lint/typecheck/build `19/19` (`--force`, 0 cached), unit `327/327` (`--force`), render `22/22` suites · `163/163` tests, integration `12/12` gates + adb/bmad/harness arms PASS with red ONLY at the named advisory clean-probe baseline (scratch run `33946317030`; Mobile Preview `33946317018` success; planted cases not executed — standing behavior); bookkeeping `docs(story-3.4): merge packet + sprint status done` pushed to origin main; worktree `agent-E3-S4` + branch `agent/E3-S4` (local + remote) removed; loop records finalized at `/workspace/.worktrees/loop-control/E3-S4/`.
 
 ### Parallel Probe Registration
 
@@ -173,6 +175,7 @@ None — one root-cause event (suite-shared announcement-mock state leakage into
 
 ## Change Log
 
+- 2026-09-05 — Merged (step 12.5): PR #386 rebase-merged under the release-judge ACCEPT ruling (ruling 1 of 3, CONCERNS-with-named-preconditions; founder-authorized); status advanced `review → done`; merge packet `merge-packet-story-3-4.md`; merged main `d00469020a7b4054c4dc78fb75f6429fb303cbcb`.
 - 2026-09-05 — Remediation wave 1 (O-1, TQ-3.4-001 ≡ TRC-3.4-01, MEDIUM test-only): COMP-006 gained its `other` free-kind render arm as a second equal-named `3.4-COMP-006` execution (house equal-named-execution convention) — `expandTypes` presses the `logTypeOtherExpanded` chip (selection lands on `other`), then the same four contracts as the world_whisky arm (enabled origin row; `originChipLabels()` `=== []`; zero `TextInput` under `log-flow-origin-section`; section not dimmed). No production code, other tests, or assertion semantics touched; artifact-derived corpus discipline preserved (F-7-13). Receipt: `scripts/dev/test-unit.sh --render --filter=mobile` → PASS, Jest 22/22 suites, **163/163 tests** (162→163), turbo 1/1 task, 0 cached; `biome check apps/mobile/app/log/origin-selection.render.test.tsx` → clean. Remediation HEAD recorded at commit time.
 - 2026-09-05 — Story 3.4 implemented (step 6): preselection adapter accessor + seeded pinned countries (irish/japanese/canadian), additive frozen re-key announcement on origin-clearing type transitions, externalized verbatim copy key; all lanes green with positive totals; status advanced to review.
 
