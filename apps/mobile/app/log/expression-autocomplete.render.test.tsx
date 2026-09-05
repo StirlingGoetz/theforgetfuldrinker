@@ -4,6 +4,7 @@ import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
+import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
@@ -30,6 +31,15 @@ jest.mock(
 );
 
 const copy = strings;
+// ADV-3.4-02 (A11Y-3.4-01) test-side drain: a first-appearance utterance arms
+// the serializer's inter-utterance gap; fake-timer arms advance past the worst
+// reachable pair chain so a following reset enumeration still flushes.
+const ANNOUNCE_DRAIN_MS =
+	announcementGapFor(copy.logExpressionSuggestionsAnnouncement) +
+	announcementGapFor(copy.logTypeDependentResetAnnouncement);
+function drainAnnouncements(): void {
+	jest.advanceTimersByTime(ANNOUNCE_DRAIN_MS);
+}
 const OWN_EXPRESSIONS = ["12 Year Old", "18 Year Old", "Cask Strength 59.1"] as const;
 const EMPTY_CATALOG: readonly string[] = [];
 const BUNDLED_DISTILLERY_NAMES = [
@@ -150,27 +160,41 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		expect(copy.logTypeDependentResetAnnouncement).toMatch(/origin/i);
 		expect(copy.logTypeDependentResetAnnouncement).toMatch(/distillery/i);
 		expect(copy.logTypeDependentResetAnnouncement).toMatch(/bottling/i);
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		const user = userEvent.setup();
-		render(<LogNew />);
-		const input = screen.getByTestId("log-flow-expression-input");
-		await flushSeamRead();
-		// re-key arm
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		fireEvent.changeText(input, "12");
-		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
-		await user.press(screen.getByLabelText(copy.logTypeRum));
-		expect(input.props.value).toBe("");
-		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
-		// deselect arm (ChipGroup single-select toggle: re-press clears)
-		fireEvent.changeText(input, "12");
-		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
-		await user.press(screen.getByLabelText(copy.logTypeRum));
-		expect(input.props.value).toBe("");
-		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+		// ADV-3.4-02 (A11Y-3.4-01): the first-appearance utterance arms the
+		// serializer gap, so the re-key reset enumeration flushes only after the
+		// gap — fake timers drain it; assertion censuses unchanged.
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			// re-spying the suite-shared native singleton re-adopts earlier arms'
+			// recorded calls; clear so this census counts only its own transitions
+			// (house precedent: 3.2-COMP-005b).
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			const input = screen.getByTestId("log-flow-expression-input");
+			await flushSeamRead();
+			// re-key arm
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			fireEvent.changeText(input, "12");
+			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			expect(input.props.value).toBe("");
+			expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+			drainAnnouncements();
+			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+			// deselect arm (ChipGroup single-select toggle: re-press clears)
+			fireEvent.changeText(input, "12");
+			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			expect(input.props.value).toBe("");
+			expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
+			drainAnnouncements();
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	test("3.3-COMP-006 [P1] non-empty catalog with no match: the row is hidden and the entered text is retained", async () => {

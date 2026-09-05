@@ -4,6 +4,7 @@ import { AccessibilityInfo, KeyboardAvoidingView, Platform, StyleSheet } from "r
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
+import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
@@ -27,6 +28,15 @@ jest.mock(
 );
 
 const copy = strings;
+// ADV-3.4-02 (A11Y-3.4-01) test-side drain: paired announcements (sheet-open →
+// reset enumeration) flush through the serializer only after the inter-utterance
+// gap; fake-timer arms advance past the worst reachable pair chain.
+const ANNOUNCE_DRAIN_MS =
+	announcementGapFor(copy.logDistillerySheetOpenedAnnouncement) +
+	announcementGapFor(copy.logTypeDependentResetAnnouncement);
+function drainAnnouncements(): void {
+	jest.advanceTimersByTime(ANNOUNCE_DRAIN_MS);
+}
 const corpusFor = (type: string): string[] =>
 	distilleriesArtifact.distilleries
 		.filter((record) => record.types.includes(type))
@@ -164,24 +174,41 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	});
 
 	test("3.2-COMP-005 [P0] type re-key visibly resets the picker selection and filter and announces once", async () => {
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		const user = userEvent.setup();
-		render(<LogNew />);
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		await user.press(screen.getByTestId("log-flow-distillery-field"));
-		await user.press(screen.getByLabelText("Ardbeg"));
-		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
-		await user.press(screen.getByLabelText(copy.logTypeRum));
-		expect(screen.getByTestId("log-flow-distillery-field")).not.toHaveTextContent("Ardbeg");
-		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
-			"Tap to choose — or skip",
-		);
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
-		for (const key of INTERNAL_TYPE_KEYS) {
-			expect(screen.queryByText(key)).toBeNull();
-			expect(screen.queryByLabelText(key)).toBeNull();
+		// ADV-3.4-02 (A11Y-3.4-01): this arm fires TWO announcements (sheet-open,
+		// then the re-key reset) — under the serializer the second flushes after
+		// the inter-utterance gap; fake timers drain it, order pinned (strengthened,
+		// never weakened).
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			// re-spying the suite-shared native singleton re-adopts earlier arms'
+			// recorded calls; clear so this census counts only its own transitions
+			// (house precedent: 3.2-COMP-005b).
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			await user.press(screen.getByLabelText("Ardbeg"));
+			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+			await user.press(screen.getByLabelText(copy.logTypeRum));
+			expect(screen.getByTestId("log-flow-distillery-field")).not.toHaveTextContent("Ardbeg");
+			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
+				"Tap to choose — or skip",
+			);
+			// sheet-open fired synchronously first; the reset enumeration is queued
+			expect(announce).toHaveBeenNthCalledWith(1, copy.logDistillerySheetOpenedAnnouncement);
+			drainAnnouncements();
+			expect(announce).toHaveBeenCalledTimes(2);
+			expect(announce).toHaveBeenNthCalledWith(2, copy.logTypeDependentResetAnnouncement);
+			for (const key of INTERNAL_TYPE_KEYS) {
+				expect(screen.queryByText(key)).toBeNull();
+				expect(screen.queryByLabelText(key)).toBeNull();
+			}
+		} finally {
+			jest.useRealTimers();
 		}
 	});
 
@@ -236,32 +263,40 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	});
 
 	test("3.2-COMP-005b [P0] type deselect resets the picker selection, filter, and sheet and announces once", async () => {
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		// re-spying the suite-shared native singleton re-adopts the earlier spy's recorded
-		// calls (COMP-005 announced once); clear so this arm counts only its own transition.
-		announce.mockClear();
-		const user = userEvent.setup();
-		render(<LogNew />);
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		await user.press(screen.getByTestId("log-flow-distillery-field"));
-		const filter = await screen.findByTestId("log-flow-distillery-filter");
-		fireEvent.changeText(filter, "Ard");
-		await user.press(screen.getByLabelText("Ardbeg"));
-		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
-		// single-select re-press deselects (ChipGroup toggle contract), exercising the
-		// updateType(null) arm of R-3.2-01 that the re-key test cannot reach
-		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
-			"Tap to choose — or skip",
-		);
-		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
-		// wave 1 (A11Y-3.2-04): opening the sheet announces once, then the deselect
-		// reset announces once — both through the same house channel, in order.
-		expect(announce).toHaveBeenCalledTimes(2);
-		expect(announce).toHaveBeenNthCalledWith(1, copy.logDistillerySheetOpenedAnnouncement);
-		expect(announce).toHaveBeenNthCalledWith(2, copy.logTypeDependentResetAnnouncement);
+		// ADV-3.4-02: the deselect reset enumeration is the second utterance of the
+		// pair — fake timers drain the serializer gap; both copies, in order.
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			// re-spying the suite-shared native singleton re-adopts the earlier spy's recorded
+			// calls (COMP-005 announced once); clear so this arm counts only its own transition.
+			announce.mockClear();
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			const filter = await screen.findByTestId("log-flow-distillery-filter");
+			fireEvent.changeText(filter, "Ard");
+			await user.press(screen.getByLabelText("Ardbeg"));
+			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+			// single-select re-press deselects (ChipGroup toggle contract), exercising the
+			// updateType(null) arm of R-3.2-01 that the re-key test cannot reach
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
+				"Tap to choose — or skip",
+			);
+			expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+			// wave 1 (A11Y-3.2-04): opening the sheet announces once, then the deselect
+			// reset announces once — both through the same house channel, in order.
+			expect(announce).toHaveBeenNthCalledWith(1, copy.logDistillerySheetOpenedAnnouncement);
+			drainAnnouncements();
+			expect(announce).toHaveBeenCalledTimes(2);
+			expect(announce).toHaveBeenNthCalledWith(2, copy.logTypeDependentResetAnnouncement);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	test("3.2-COMP-007b [P1] the Other row exposes a non-color selected state and every row honors the 44pt floor", async () => {

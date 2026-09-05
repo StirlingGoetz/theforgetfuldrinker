@@ -92,6 +92,17 @@ describe("Story 3.4 Origin preselection seam (adapter)", () => {
 			assert.equal(preselect(type), null, `${type} carries NO preselection`);
 		}
 		assert.equal(preselect("not-a-type"), null, "unknown type keys resolve null, never a throw");
+		// Advisory remediation ADV-3.4-04 (FCR-3.4-01-ADV): PRESELECT_MAP is a plain
+		// object literal, so a bare `PRESELECT_MAP[type] ?? null` resolves INHERITED
+		// Object-prototype members to built-ins instead of null. The own-property
+		// guard must return null for every prototype key of this identical class.
+		for (const probe of ["toString", "constructor", "hasOwnProperty", "valueOf"]) {
+			assert.equal(
+				preselect(probe),
+				null,
+				`prototype-chain key '${probe}' resolves null, never an inherited built-in`,
+			);
+		}
 	});
 
 	test("3.4-UNIT-002 [P0] the pinned preselection is a member of its adapter-keyed corpus; keyed inventories derive from the artifact", async () => {
