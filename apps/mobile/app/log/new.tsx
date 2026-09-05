@@ -7,7 +7,10 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { readOwnExpressions } from "../../src/data/entry-expression-read.ts";
-import { getOriginOptionsForType } from "../../src/data/origin-options.ts";
+import {
+	getOriginOptionsForType,
+	getPreselectedOriginForType,
+} from "../../src/data/origin-options.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import {
@@ -171,9 +174,20 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		// prior type. An empty-form first selection destroyed nothing and stays
 		// silent (no spurious announcements).
 		const destroyedContent = expressionText !== "";
+		// Story 3.4 (FR-5/FR-24): the type re-key clears the origin selection
+		// visibly in the same transition, seeds the founder-pinned pre-selected
+		// country for irish/japanese/canadian as a REAL changeable selected chip,
+		// and announces the frozen re-key copy exactly once per transition that
+		// cleared a selected origin — additive to the reset enumeration below
+		// (chip taps and no-clear transitions never fire it).
+		const clearedSelectedOrigin = selectedType !== nextType && selectedOrigin.length > 0;
+		const preselectedOrigin = nextType === null ? null : getPreselectedOriginForType(nextType);
 		setSelectedType(nextType);
-		setSelectedOrigin([]);
+		setSelectedOrigin(preselectedOrigin === null ? [] : [originId(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
+		if (clearedSelectedOrigin) {
+			AccessibilityInfo.announceForAccessibility(strings.logOriginRekeyAnnouncement);
+		}
 		if (selectedType !== nextType) resetDistilleryPicker();
 		if (selectedType !== nextType) resetExpression();
 		if (nextType === "other") setTypesExpanded(true);

@@ -1,4 +1,4 @@
-import { OriginOptionsSchema } from "@forgetfuldrinker/validation";
+import { OriginOptionsSchema, PRESELECT_MAP } from "@forgetfuldrinker/validation";
 import originOptionsArtifact from "../assets/data/origin-options.json" with { type: "json" };
 
 export function parseOriginOptionsArtifact(value: unknown) {
@@ -15,4 +15,13 @@ export function getOriginOptionsForType(type: string): readonly string[] {
 		if (typeof option !== "object" || option === null || !("name" in option)) return [];
 		return typeof option.name === "string" ? [option.name] : [];
 	});
+}
+
+/**
+ * Returns the founder-pinned pre-selected Origin country for a Spirit Type
+ * (EXACTLY irish→Ireland, japanese→Japan, canadian→Canada per the exported
+ * PRESELECT_MAP), or null for every other/unknown type key.
+ */
+export function getPreselectedOriginForType(type: string): string | null {
+	return PRESELECT_MAP[type] ?? null;
 }

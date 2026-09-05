@@ -59,6 +59,11 @@ export const strings = {
 	logTypeDependentResetAnnouncement:
 		"Spirit Type changed. Origin, distillery, and bottling choices were reset.",
 
+	// Story 3.4 (FR-24): the frozen Origin re-key SR announcement — VERBATIM,
+	// founder-level change control. Fired once per type re-key/deselect transition
+	// that clears a selected Origin; additive to the reset enumeration above.
+	logOriginRekeyAnnouncement: "Origin options changed. Previous origin cleared.",
+
 	// Story 3.2 distillery picker (page-local field label, empty-state placeholder,
 	// and the inline free-text "Other" affordance — UX-DR9; never promoted).
 	logDistilleryLabel: "Distillery or brand",
