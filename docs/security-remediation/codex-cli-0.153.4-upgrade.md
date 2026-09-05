@@ -14,7 +14,11 @@ Existing devcontainer-contract and T3-devcontainer checks passed through `script
 
 The localized diff preserves lifecycle order, working-directory paths, users, mounts, port mappings, T3 state/closure, and executable modes. Only existing pin values change in runtime files. No new lifecycle command or build input is introduced. `docs/devcontainer.md` remains the complete host-side rebuild and acceptance checklist.
 
-Full integration (which includes remote scratch-PR creation), authenticated model-picker checks, and live activation remain outstanding. Before merge/live rebuild, run the existing integration wrapper in an authorized environment and complete the documented acceptance checklist. The isolated build/probe does not establish those remaining results.
+A subsequent isolated image rebuild passed with cached layers. Runtime probes returned `codex-cli 0.153.4` with temporary empty mounts over the pnpm store and Codex state paths. A separate probe seeded temporary mounts with stale-UID ownership, ran `on-create.sh` twice, and confirmed ownership normalization, preserved sentinel files, and Codex `0.153.4`. These probes used disposable state and did not modify the live container or its named volumes. The existing devcontainer-contract and T3-devcontainer tests passed again.
+
+The feature worktree initially lacked generated BMAD command and infrastructure-skill prerequisites. The supported `install-bmad.sh ensure` restored them, and a subsequent `verify` passed. Installer changes to tracked generated metadata were restored to the reviewed commit; the checkout was clean afterward. This prerequisite restoration did not change the source candidate.
+
+Full integration remains outstanding. Automatic approval review rejected the authenticated scratch-PR test run because its external network access requires exact authorization; the project-scoped token also received HTTP 403 when reading the checks API. Other local tests are still being evaluated, so this record does not claim a complete integration pass. Authenticated model-picker checks and live activation remain outstanding, and this change has not been merged. Before merge/live rebuild, complete the required integration verification and the documented acceptance checklist. The isolated build/probes do not establish those remaining results.
 
 The isolated full-image build/probe can be repeated from this worktree with:
 
