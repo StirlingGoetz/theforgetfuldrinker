@@ -17,7 +17,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | BMAD Loop | 0.9.0 (immutable commit 72551742617b4e1c9cb72d2038dc67ce973f7eea) | build + post-create |
 | Gitleaks | 8.30.1 (amd64 sha256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb · arm64 sha256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080) | build + post-create |
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
-| Codex CLI | 0.145.0 | build + post-create |
+| Codex CLI | 0.153.4 | build + post-create |
 | Kilo Code CLI | 7.4.15 | build + post-create |
 | OpenCode CLI | 1.18.25 (amd64 sha256 58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78 · arm64 sha256 35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5 — release tarball `opencode-linux-<arch>.tar.gz`, digest as attested by the GitHub release-assets API; upstream publishes no checksum file for the CLI artifacts; the x64 artifact is the default AVX2 build, `-baseline` variants exist for pre-AVX2 CPUs) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
