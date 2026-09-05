@@ -29,10 +29,10 @@ so that origin capture is one tap or none.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Write TEA red-phase acceptance scaffolds before production implementation (AC: 1)
-  - [ ] Scaffold failing tests for: the type-keyed option set at the rendered screen (at least three types with disjoint sets), the pre-selection applied for irish/japanese/canadian (exact country per the pinned map; pre-selected chip renders as a normal selected chip — filled state, changeable), tap-to-change away from a pre-selection, re-tap deselect (selection clears to none), and the frozen SR announcement "Origin options changed. Previous origin cleared." firing when a type change re-keys the set and clears a selected origin.
-  - [ ] Reuse the existing Epic 3 render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) and hermetic Node lane so every red names only missing Story 3.4 production behavior; zero skips, no false-green guards.
-  - [ ] Preserve all 3.1/3.2/3.3 scaffolds untouched; the new scaffolds assert against shipped contracts (option corpus derived from the bundled artifact through the app adapter, never re-typed literals).
+- [x] Task 1 — Write TEA red-phase acceptance scaffolds before production implementation (AC: 1)
+  - [x] Scaffold failing tests for: the type-keyed option set at the rendered screen (at least three types with disjoint sets), the pre-selection applied for irish/japanese/canadian (exact country per the pinned map; pre-selected chip renders as a normal selected chip — filled state, changeable), tap-to-change away from a pre-selection, re-tap deselect (selection clears to none), and the frozen SR announcement "Origin options changed. Previous origin cleared." firing when a type change re-keys the set and clears a selected origin.
+  - [x] Reuse the existing Epic 3 render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) and hermetic Node lane so every red names only missing Story 3.4 production behavior; zero skips, no false-green guards.
+  - [x] Preserve all 3.1/3.2/3.3 scaffolds untouched; the new scaffolds assert against shipped contracts (option corpus derived from the bundled artifact through the app adapter, never re-typed literals).
 
 - [ ] Task 2 — Deliver pre-selection and full tap behavior on the enabled origin row (AC: 1)
   - [ ] Expose the pinned pre-selection through the app-internal origin adapter (`src/data/origin-options.ts`), e.g. a `getPreselectedOriginForType(type)` accessor consuming `PRESELECT_MAP` from `@forgetfuldrinker/validation` (exact pairs: irish→Ireland, japanese→Japan, canadian→Canada) — the screen never imports package internals directly, matching the existing seam direction.
@@ -52,9 +52,9 @@ so that origin capture is one tap or none.
 
 ### ATDD Artifacts
 
-- Checklist: `_bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md` (to be written by the TEA step)
-- Render tests: colocated at `apps/mobile/app/log/new.render.test.tsx` (story-scoped 3.4 arms) and/or a page-local `apps/mobile/app/log/origin-selection.render.test.tsx` per the TEA checklist's placement decision
-- Seam/unit tests: an origin-preselection seam test under `apps/mobile/src/data/` mirroring the existing `origin-options.atdd.test.ts` conventions (the 3.1 corpus adapter tests remain untouched)
+- Checklist: `_bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md` (DELIVERED by the TEA step — red evidence + implementation handoff of record)
+- Render tests: page-local `apps/mobile/app/log/origin-selection.render.test.tsx` (the checklist's placement decision — 3.4 arms live here; `new.render.test.tsx` stays the untouched 3.1 guard)
+- Seam/unit tests: `apps/mobile/src/data/origin-preselection.atdd.test.ts` (mirroring the existing `origin-options.atdd.test.ts` conventions; the 3.1 corpus adapter tests remain untouched) + `apps/mobile/src/data/origin-extraction.atdd.test.ts` (copy/static-ban contracts)
 
 ### Current State and Required Preservation
 
@@ -124,6 +124,7 @@ so that origin capture is one tap or none.
 - Per-step ledger:
   - Step 1 Select: clean — auto-discovery read the full sprint-status in file order; first backlog key is `3-4-adaptive-origin-selection` (epic-3 in-progress, 3.1/3.2/3.3 done); worktree `agent/E3-S4` at `4dae90d1094bbf0162268fbaf2b3e8ab4063591b`.
   - Step 2 Specify: clean — specification created with ACs preserved verbatim from epics.md; story promoted to `ready-for-dev`; epic-3 already `in-progress` (no transition — story 3.4 is not the epic's first story).
+  - Step 5 ATDD: clean — red-phase scaffolds BEFORE implementation (`_bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md` is the evidence of record): Node lane 260 tests / 15 suites — 3 intended reds (`3.4-UNIT-001/002` missing `getPreselectedOriginForType` export; `3.4-INT-002` missing verbatim `logOriginRekeyAnnouncement` key); render lane 22 suites / 162 tests — 6 intended reds (`3.4-COMP-002/003/004/005/007`, `3.4-INT-001`: preselection seeding absent + frozen copy key undefined); all 21 pre-existing render suites and 250 pre-existing Node tests green, zero skips; every red names a missing Story 3.4 contract, never a harness error. DEV starts on this red evidence.
 
 ### Parallel Probe Registration
 
@@ -144,3 +145,4 @@ so that origin capture is one tap or none.
 ## Change Log
 
 - 2026-09-05 — Story 3.4 specification created (implementation-loop step 2): ACs verbatim from epics.md; context pulled from PRD FR-5/FR-24/NFR-12, UX-DR4, ARCHITECTURE-SPINE AD-7, the 1.1 page spec, the shipped 3.1–3.3 scaffold, `PRESELECT_MAP`, and the frozen SR copy; sprint-status promoted `backlog → ready-for-dev`.
+- 2026-09-05 — Loop step 5 (ATDD red phase): three scaffolds authored per the test-design ATDD handoff (`origin-preselection.atdd.test.ts`, `origin-selection.render.test.tsx`, `origin-extraction.atdd.test.ts`) + ATDD checklist delivered; both wrapper lanes verified red on exactly the named missing contracts (adapter preselect accessor, preselection seeding, re-key announcement path, frozen copy key); 3.1/3.2/3.3 suites green and unweakened.
