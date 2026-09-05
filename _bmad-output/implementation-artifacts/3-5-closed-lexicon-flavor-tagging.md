@@ -95,6 +95,7 @@ Codex create-story child; one skill, `bmad-create-story`.
 
 - Implemented with one `bmad-dev-story` skill session from the recorded baseline; original ATDD four behavioral failures turned green.
 - Full commands, counts, environment, baseline-vs-working-byte distinction and final live CI disposition: `_bmad-output/test-artifacts/implementation-story-3-5.md`.
+- Review remediation wave 1 commands, counts, invalidations and component-only accessibility boundary: `_bmad-output/test-artifacts/remediation-story-3-5-wave-1.md`.
 
 ### Completion Notes List
 
@@ -103,6 +104,7 @@ Codex create-story child; one skill, `bmad-create-story`.
 - All story component/unit acceptance cases pass: four adapter tests and nine composed tests. Full regression: 331 Node tests and 24 render suites/184 tests; lint/typecheck/build 19/19 tasks. Existing shared controls and type/picker/origin/expression behavior preserved.
 - Integration local gates and four harness arms pass after ignored BMAD materialization was provisioned in this worktree. The live scratch CI ran ATDD baseline HEAD and failed exactly its four expected feature tests; Mobile Preview passed. Scratch PR/branch cleanup is verified. This is not final implementation CI evidence; root owns exact-snapshot terminal validation.
 - DOX pass updated nearest root AGENTS.md with the durable adapter and selection contract; no child index changed. Device accessibility and representative ARM qualification are unmeasured/pending, with no compliance claim.
+- Resolved all three review findings: C07 now types through `userEvent`; the visible `(+ more)` expander has a distinct localized contextual name; expansion announces the first revealed family exactly once through the existing page serializer. Focused/full render, mobile unit, scoped typecheck/lint and copy checks pass. Native VoiceOver/TalkBack behavior remains unmeasured with no qualification claim.
 
 ### File List
 
@@ -115,7 +117,9 @@ Codex create-story child; one skill, `bmad-create-story`.
 - `_bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md` — implementation status and record.
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` — selected story review status and timestamp only.
 - `_bmad-output/test-artifacts/implementation-story-3-5.md` — implementation evidence receipt.
+- `_bmad-output/test-artifacts/remediation-story-3-5-wave-1.md` — review remediation evidence receipt.
 
 ## Change Log
 
 - 2026-09-05: Implemented closed-lexicon flavor capture and completed scoped acceptance/regression coverage; ready for independent review with pending remote verification explicitly recorded.
+- 2026-09-05: Addressed review remediation wave 1 (three MEDIUM findings) while retaining review status and unchanged action items.

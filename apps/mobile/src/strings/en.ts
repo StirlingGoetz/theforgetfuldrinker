@@ -47,6 +47,8 @@ export const strings = {
 	logTypeLabel: "What kind of spirit?",
 	logFlavorsLabel: "What do you taste?",
 	logFlavorsMore: "(+ more)",
+	logFlavorsMoreAccessibilityLabel: "Show all flavor choices",
+	logFlavorsExpandedAnnouncement: "All flavor choices shown. Sweet family first.",
 	logOriginLabel: "Where's it from?",
 	logTypeScotch: "Scotch",
 	logTypeBourbon: "Bourbon",
