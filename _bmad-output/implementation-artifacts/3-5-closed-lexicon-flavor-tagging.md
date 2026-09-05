@@ -1,6 +1,9 @@
+---
+baseline_commit: cfab5f69625c445f614db14721b4151cb464cd01
+---
 # Story 3.5: Closed-Lexicon Flavor Tagging
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -24,21 +27,21 @@ so that my record stays consistent enough to derive a palate from later.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Freeze the story test contract before production implementation (AC: 1–4).
-  - [ ] Use the shared Epic 3 strategy plus a focused Story 3.5 test delta; current `test-design-progress-epic-3.md` is constrained to Story 3.1 and does not constitute a complete epic strategy.
-  - [ ] Add ATDD tests proving missing starter rendering, expansion, cross-family toggles, and no-free-text/closed-ID behavior fail for the expected missing feature; preserve existing suites.
-- [ ] Task 2 — Add a narrow synchronous app-internal flavor adapter (AC: 1, 2, 4).
-  - [ ] Parse the real artifact using public `FlavorLexiconSchema`; reuse `FLAVOR_STARTER_10`, `FLAVOR_FAMILIES`, and `activeTags` from the public validation package.
-  - [ ] Resolve starter labels to artifact IDs; expose typed active options and grouped families. Preserve canonical family/starter order and artifact order within families. Exclude retired values; do not infer starter membership from the first ten array positions.
-  - [ ] Provide a pure input seam for malformed/retired fixtures without editing the real artifact; narrow the existing helper's optional property types after schema validation rather than unsafe casts.
-- [ ] Task 3 — Integrate the controlled flavor view (AC: 1–4).
-  - [ ] Keep selection and expansion state page-local; optionally use a controlled page-local component under `src/log/`. Reuse `ChipGroup mode="multi-select"`; use one canonical ID selection across groups.
-  - [ ] Add the labeled section after Origin inside `log-flow-scroll`, with stable IDs `log-flow-flavors` and `log-flow-flavor-chips`. Reveal families inline and preserve selections across the presentation change and type resets.
-  - [ ] Externalize approved label/expander copy in `src/strings/en.ts`; keep artifact-owned tag labels and family names sourced from the adapter. Apply shared tokens and platform target constants to any new expander.
-- [ ] Task 4 — Verify and record delivered scope (AC: 1–4).
-  - [ ] Run targeted Node and rendered mobile suites through capped wrappers, retaining positive executed test/suite/task totals, followed by appropriate existing integration and quality checks under the loop.
-  - [ ] Preserve the full shared ChipGroup matrix, type cascade, origin preselection/announcements, distillery picker, expression autocomplete, and network/string/token gates.
-  - [ ] Complete the DOX pass and maintain one Completion Notes List and one File List with truthful task states and evidence. Device-only accessibility claims require device evidence, never component-test substitution.
+- [x] Task 1 — Freeze the story test contract before production implementation (AC: 1–4).
+  - [x] Use the shared Epic 3 strategy plus a focused Story 3.5 test delta; current `test-design-progress-epic-3.md` is constrained to Story 3.1 and does not constitute a complete epic strategy.
+  - [x] Add ATDD tests proving missing starter rendering, expansion, cross-family toggles, and no-free-text/closed-ID behavior fail for the expected missing feature; preserve existing suites.
+- [x] Task 2 — Add a narrow synchronous app-internal flavor adapter (AC: 1, 2, 4).
+  - [x] Parse the real artifact using public `FlavorLexiconSchema`; reuse `FLAVOR_STARTER_10`, `FLAVOR_FAMILIES`, and `activeTags` from the public validation package.
+  - [x] Resolve starter labels to artifact IDs; expose typed active options and grouped families. Preserve canonical family/starter order and artifact order within families. Exclude retired values; do not infer starter membership from the first ten array positions.
+  - [x] Provide a pure input seam for malformed/retired fixtures without editing the real artifact; narrow the existing helper's optional property types after schema validation rather than unsafe casts.
+- [x] Task 3 — Integrate the controlled flavor view (AC: 1–4).
+  - [x] Keep selection and expansion state page-local; optionally use a controlled page-local component under `src/log/`. Reuse `ChipGroup mode="multi-select"`; use one canonical ID selection across groups.
+  - [x] Add the labeled section after Origin inside `log-flow-scroll`, with stable IDs `log-flow-flavors` and `log-flow-flavor-chips`. Reveal families inline and preserve selections across the presentation change and type resets.
+  - [x] Externalize approved label/expander copy in `src/strings/en.ts`; keep artifact-owned tag labels and family names sourced from the adapter. Apply shared tokens and platform target constants to any new expander.
+- [x] Task 4 — Verify and record delivered scope (AC: 1–4).
+  - [x] Run targeted Node and rendered mobile suites through capped wrappers, retaining positive executed test/suite/task totals, followed by appropriate existing integration and quality checks under the loop.
+  - [x] Preserve the full shared ChipGroup matrix, type cascade, origin preselection/announcements, distillery picker, expression autocomplete, and network/string/token gates.
+  - [x] Complete the DOX pass and maintain one Completion Notes List and one File List with truthful task states and evidence. Device-only accessibility claims require device evidence, never component-test substitution.
 
 ## Dev Notes
 
@@ -90,16 +93,29 @@ Codex create-story child; one skill, `bmad-create-story`.
 
 ### Debug Log References
 
-- Auto-discovery and dependency check performed against canonical sprint status at preparation base.
-- Story preparation changes only this document plus its canonical ready-for-dev status and timestamp. Tests are not claimed as executed by preparation.
+- Implemented with one `bmad-dev-story` skill session from the recorded baseline; original ATDD four behavioral failures turned green.
+- Full commands, counts, environment, baseline-vs-working-byte distinction and final live CI disposition: `_bmad-output/test-artifacts/implementation-story-3-5.md`.
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed - comprehensive developer guide created.
-- Checklist pass resolves starter-eight stale reference, cross-family state loss, retirement exclusion, type-reset independence, inline expansion semantics, and existing-API reuse.
-- DOX pass: root AGENTS.md intentionally unchanged; preparation instantiates an existing story workflow without changing ownership, durable structure, or global operating contracts. No child AGENTS.md exists on either changed path.
+- Added schema-validated active options with canonical starter/family order, a pure malformed/retired fixture seam, and truthful structural narrowing of public activeTags output.
+- Added ten initial starters and seven inline families after Origin; shared multi-select chips retain all IDs across expansion, independent toggles, type changes and unrelated fields. Approved copy is externalized; expander uses platform touch floors and exposes its initial expansion state.
+- All story component/unit acceptance cases pass: four adapter tests and nine composed tests. Full regression: 331 Node tests and 24 render suites/184 tests; lint/typecheck/build 19/19 tasks. Existing shared controls and type/picker/origin/expression behavior preserved.
+- Integration local gates and four harness arms pass after ignored BMAD materialization was provisioned in this worktree. The live scratch CI ran ATDD baseline HEAD and failed exactly its four expected feature tests; Mobile Preview passed. Scratch PR/branch cleanup is verified. This is not final implementation CI evidence; root owns exact-snapshot terminal validation.
+- DOX pass updated nearest root AGENTS.md with the durable adapter and selection contract; no child index changed. Device accessibility and representative ARM qualification are unmeasured/pending, with no compliance claim.
 
 ### File List
 
-- `_bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md` — new ready-for-dev specification.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` — only selected story readiness and `last_updated` changed.
+- `AGENTS.md` — durable mobile flavor capture contract.
+- `apps/mobile/src/data/flavor-options.ts` — validated active lexicon adapter.
+- `apps/mobile/src/data/flavor-options.test.ts` — adapter ordering, malformed and retirement coverage.
+- `apps/mobile/app/log/new.tsx` — controlled flavor state and inline presentation.
+- `apps/mobile/app/log/flavor-tagging.render.test.tsx` — completed composed acceptance and offline coverage.
+- `apps/mobile/src/strings/en.ts` — approved flavor label and expander copy.
+- `_bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md` — implementation status and record.
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` — selected story review status and timestamp only.
+- `_bmad-output/test-artifacts/implementation-story-3-5.md` — implementation evidence receipt.
+
+## Change Log
+
+- 2026-09-05: Implemented closed-lexicon flavor capture and completed scoped acceptance/regression coverage; ready for independent review with pending remote verification explicitly recorded.

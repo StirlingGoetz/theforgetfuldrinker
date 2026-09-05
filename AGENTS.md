@@ -137,6 +137,11 @@ When the user requests a durable behavior change, record it here or in the relev
 3. Graceful Remote Retrieval: If documentation is missing locally, query the Context7 MCP server or fetch targeted `llms.txt` / `llms-full.txt` endpoints for pre-condensed markdown documentation.
 4. Raw Web Scraping (Strict Fallback): Fetch standard web pages only as a last resort. Extract and ingest only the relevant API section—never dump full HTML pages or navigation trees into the context window.
 
+## Mobile flavor capture contract
+
+- `apps/mobile/src/data/flavor-options.ts` validates the bundled lexicon and owns the active selectable projection. Starter order follows public `FLAVOR_STARTER_10`; family order follows `FLAVOR_FAMILIES`, with artifact order inside each family. Retired tags never become choices.
+- `apps/mobile/app/log/new.tsx` owns one local flavor-ID selection across starter/family presentations. Type-dependent resets do not clear flavors; expansion is synchronous and introduces no persistence or network work. Preserve the adapter and composed flavor acceptance suites through the existing unit/render wrappers.
+
 ## Source dependency mitigation contract
 
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.

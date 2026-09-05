@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-05T23:04Z
+last_updated: 2026-09-05T23:24Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -163,7 +163,7 @@ development_status:
   3-2-distillery-picker-from-bundled-data: done
   3-3-expression-capture-with-own-catalog-autocomplete: done
   3-4-adaptive-origin-selection: done
-  3-5-closed-lexicon-flavor-tagging: ready-for-dev
+  3-5-closed-lexicon-flavor-tagging: review
   3-6-unset-by-default-intensity-sliders: backlog
   3-7-derived-entry-naming: backlog
   3-8-draft-continuity-discard: backlog

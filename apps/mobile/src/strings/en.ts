@@ -45,6 +45,8 @@ export const strings = {
 
 	// Story 3.1 capture scaffold and Type-dependent reset announcement.
 	logTypeLabel: "What kind of spirit?",
+	logFlavorsLabel: "What do you taste?",
+	logFlavorsMore: "(+ more)",
 	logOriginLabel: "Where's it from?",
 	logTypeScotch: "Scotch",
 	logTypeBourbon: "Bourbon",
