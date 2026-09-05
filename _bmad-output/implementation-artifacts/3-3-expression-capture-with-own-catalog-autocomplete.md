@@ -4,7 +4,7 @@ baseline_commit: 01bb58fde25b4c61056212fe6cd26a81b40116fa
 
 # Story 3.3: Expression Capture with Own-Catalog Autocomplete
 
-Status: review
+Status: done
 
 ## Story
 
@@ -120,6 +120,8 @@ so that repeat bottlings take a fraction of the effort.
 - Per-step ledger:
   - Step 1 Select: clean — auto-discovery read the full sprint-status in file order; first backlog key is `3-3-expression-capture-with-own-catalog-autocomplete` (epic-3 in-progress, 3.1 and 3.2 done); worktree `agent/E3-S3` at `01bb58fde25b4c61056212fe6cd26a81b40116fa`.
   - Step 2 Specify: clean — specification created with ACs preserved verbatim from epics.md; story promoted to `ready-for-dev`; epic-3 already `in-progress` (no transition, story 3.3 is not the epic's first story).
+  - Step 12.5 Release judge: ACCEPT, verdict class `CONCERNS-with-named-preconditions` — sole red is the external `@xmldom/xmldom` advisory `GHSA-6gmq-8vp8-gcm6` (founder-owned F-V2 standing ledger, identical E3-S2 named deviation; candidate + merged-main CI + local integration probe attribution identical); zero do-not-merge rulings; traceability verdict PASS (P0 10/10 · P1 7/7); founder granted explicit merge authorization.
+  - Step 12.6 Merge closeout: PR #382 rebase-merged (no force) — merged main `649e1ea9540741f2f35f35148c101b5dbd279f33`, all 5 story commits patch-equivalent; per-check table for the exact candidate SHA `e6c0615…`: 6 success (Quality/Install/Hygiene/Semgrep + Mobile Preview) · 1 named Dependencies failure (GHSA-6gmq-8vp8-gcm6) · CodeQL + Dependency Review GHAS-gated skipped; post-merge item-5 gate on merged main: lint/typecheck/build `19/19`, unit `322/322`, integration `12/12` gates + adb arm PASS with red ONLY at the named advisory clean-probe baseline; bookkeeping `docs(story-3.3): merge packet + sprint status done` pushed to origin main; worktree `agent-E3-S3` + branch `agent/E3-S3` (local + remote) removed; loop records at `/workspace/.worktrees/loop-control/E3-S3/`.
 
 ### Parallel Probe Registration
 
@@ -170,3 +172,4 @@ None — one root-cause event: 3.3-COMP-001 token-prefix narrowing (see Implemen
 
 - 2026-09-04 — Story 3.3 implemented (step 6): all ATDD scaffolds GREEN without assertion edits; seams, field, row, copy, and developer tests added; status advanced to review.
 - 2026-09-04 — Remediation wave 1 (step 10): 4 mandatory findings closed — reset-announcement enumeration (F1), null→first-type reset announcement (A11Y-3.3-01), suggestion-row first-appearance announcement + new copy key (A11Y-3.3-02), 44pt both-axes tap floor (A11Y-3.3-04); two new render arms (3.3-A11Y-001/002) plus COMP-005/007 extensions; all wrappers green; status remains review.
+- 2026-09-05 — Merged (step 12.6): PR #382 rebase-merged under the release-judge ACCEPT ruling (CONCERNS-with-named-preconditions; founder-authorized); status advanced `review → done`; merge packet `merge-packet-story-3-3.md`; merged main `649e1ea9540741f2f35f35148c101b5dbd279f33`.

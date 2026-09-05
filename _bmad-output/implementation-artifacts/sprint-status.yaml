@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-04T00:00Z
+last_updated: 2026-09-05T02:15Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -106,6 +106,22 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # Named carried advisories: F-H device remainder → story-owned debug-APK a11y pass; F-G cap
 # perceivability hint; xmldom external advisory (founder-owned F-V2 class).
 
+# GATE NOTE: Story 3.3 (Epic 3) merged to main 2026-09-05 — PR #382 rebase-merge under the
+# release-judge ACCEPT ruling, verdict class CONCERNS-with-named-preconditions, merge EXPLICITLY
+# AUTHORIZED by the founder (merged main SHA 649e1ea9540741f2f35f35148c101b5dbd279f33, PR head
+# e6c061595334a3395cf855deccd80fef9d3ec23d; candidate CI 33936955246 Quality/Install/Hygiene/
+# Semgrep success with the Dependencies (pnpm audit + OSV-Scanner) failure EXPLICITLY ATTRIBUTED
+# to the external @xmldom/xmldom advisory GHSA-6gmq-8vp8-gcm6 — founder-owned F-V2 class, not
+# story-introduced; merged-main CI 33938251102 identical single red; Mobile Preview 33936955266
+# success; CodeQL + Dependency Review GHAS-gated skipped, Free tier; review disposition: wave-1
+# 4 mandatory findings (F1=R-3.3-CR-01≡A11Y-3.3-03, A11Y-3.3-01, A11Y-3.3-02, A11Y-3.3-04) closed
+# in ONE wave + revalidated clean, final-wave TRC-3.3-01 closed record-only by
+# traceability-story-3-3.md, remaining advisories recorded; traceability verdict PASS P0 10/10 ·
+# P1 7/7; E2E n/a — hermetic no-device story, validated in-container; post-merge item-5 receipts
+# on merged main: lint/typecheck/build 19/19, unit 322/322, integration lane red ONLY with the
+# identical GHSA attribution, adb arm PASS). Carried conditions: F-V2 remediation founder-owned;
+# ARM cold-start publish gate pending (fail-closed); merge authorized by founder.
+
 development_status:
   epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
@@ -125,7 +141,7 @@ development_status:
   epic-3: in-progress
   3-1-log-flow-shell-type-cascade-entries-table: done
   3-2-distillery-picker-from-bundled-data: done
-  3-3-expression-capture-with-own-catalog-autocomplete: ready-for-dev
+  3-3-expression-capture-with-own-catalog-autocomplete: done
   3-4-adaptive-origin-selection: backlog
   3-5-closed-lexicon-flavor-tagging: backlog
   3-6-unset-by-default-intensity-sliders: backlog
