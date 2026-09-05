@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "project": "015",
+  "baseCommit": "2a50fb126ce6b6c78088f1e13cdecfbc00dc709b",
+  "recordedAt": "2026-09-05T14:39:51.082676+00:00",
+  "purpose": "Exact Codex CLI 0.153.4 upgrade for GPT-6 Astra model-picker support",
+  "officialReleaseNotes": "https://learn.chatgpt.com/docs/changelog",
+  "registryUrl": "https://registry.npmjs.org/@openai%2fcodex",
+  "registryResponseSha256": "146029423b7257f8014502db41f71f72ec9b86dba3e1a3e59494e5d744c6fe98",
+  "releaseAgeException": {
+    "authority": "Explicit owner authorization in the current Codex conversation, relayed in the delegated Project 015 task on 2026-09-05",
+    "scope": "Only the exact Codex root and Linux platform tuples and integrity digests below. No unrelated dependency or lifecycle-script exception.",
+    "expires": "Each tuple exception ends at its normalEligibilityAt timestamp.",
+    "reason": "Enable the requested GPT-6 Astra client support before the normal seven-day hold ends.",
+    "baselineUnchanged": true,
+    "persistentMinimumReleaseAgeExcludeAdded": false
+  },
+  "packages": [
+    {
+      "package": "@openai/codex",
+      "version": "0.153.4",
+      "publishedAt": "2026-09-04T23:31:18.513Z",
+      "normalEligibilityAt": "2026-09-11T23:31:18.513000+00:00",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.153.4.tgz",
+      "integrity": "sha512-wbHDmit7S/YvBGVX1DQmk13xtWblZ2cApeJ/pB7xDZ10Cna+DZc5ij7f0F4OxdsXN4FW1oLT48OpogUI1+8Y2w==",
+      "dependencies": {},
+      "optionalDependencies": {
+        "@openai/codex-linux-x64": "npm:@openai/codex@0.153.4-linux-x64",
+        "@openai/codex-win32-x64": "npm:@openai/codex@0.153.4-win32-x64",
+        "@openai/codex-darwin-x64": "npm:@openai/codex@0.153.4-darwin-x64",
+        "@openai/codex-linux-arm64": "npm:@openai/codex@0.153.4-linux-arm64",
+        "@openai/codex-win32-arm64": "npm:@openai/codex@0.153.4-win32-arm64",
+        "@openai/codex-darwin-arm64": "npm:@openai/codex@0.153.4-darwin-arm64"
+      },
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.153.4",
+      "attestationsSha256": "54a5d7a703acb175b2691fbe2cc7eb3216b64fd4ba8ea645ec69b8f3e7b1cb55",
+      "attestationSubjectsMatchRegistryIntegrity": true,
+      "provenance": {
+        "buildDefinition": {
+          "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+          "externalParameters": {
+            "workflow": {
+              "ref": "refs/tags/rust-v0.153.4",
+              "repository": "https://github.com/openai/codex",
+              "path": ".github/workflows/rust-release.yml"
+            }
+          },
+          "internalParameters": {
+            "github": {
+              "event_name": "push",
+              "repository_id": "965415649",
+              "repository_owner_id": "14957082"
+            }
+          },
+          "resolvedDependencies": [
+            {
+              "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.153.4",
+              "digest": {
+                "gitCommit": "3d2ee51ca2d5db578f328aa75e20aa22c0197c9a"
+              }
+            }
+          ]
+        },
+        "runDetails": {
+          "builder": {
+            "id": "https://github.com/actions/runner/github-hosted"
+          },
+          "metadata": {
+            "invocationId": "https://github.com/openai/codex/actions/runs/33926543788/attempts/1"
+          }
+        }
+      },
+      "verificationLimit": "Cryptographic provenance verified by the parallel Project 010 candidate task; this task independently checked retained evidence digests and matching package identities.",
+      "cryptographicProvenanceVerified": true,
+      "verificationEvidence": "codex-cli-0.153.4-provenance/0.153.4.json",
+      "verificationEvidenceSha256": "e04480bd12af90911a75965c812c6ad83305b9bb54183b1b2f55f3fdf2ab66c7"
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.153.4-linux-x64",
+      "publishedAt": "2026-09-04T23:31:02.759Z",
+      "normalEligibilityAt": "2026-09-11T23:31:02.759000+00:00",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.153.4-linux-x64.tgz",
+      "integrity": "sha512-x1EcwBlY3AObM1VTUHNM2AzAJQsyreGdagpF+qFiYi/Oa30VBktvvG0C6tLtCzqW6hjZNWkGZQWmeVk7MuJKWg==",
+      "dependencies": {},
+      "optionalDependencies": {},
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.153.4-linux-x64",
+      "attestationsSha256": "01fb41243367c30343c577d37d64cf570f9dafb1e6f3bd72f26aec79a49a1166",
+      "attestationSubjectsMatchRegistryIntegrity": true,
+      "provenance": {
+        "buildDefinition": {
+          "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+          "externalParameters": {
+            "workflow": {
+              "ref": "refs/tags/rust-v0.153.4",
+              "repository": "https://github.com/openai/codex",
+              "path": ".github/workflows/rust-release.yml"
+            }
+          },
+          "internalParameters": {
+            "github": {
+              "event_name": "push",
+              "repository_id": "965415649",
+              "repository_owner_id": "14957082"
+            }
+          },
+          "resolvedDependencies": [
+            {
+              "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.153.4",
+              "digest": {
+                "gitCommit": "3d2ee51ca2d5db578f328aa75e20aa22c0197c9a"
+              }
+            }
+          ]
+        },
+        "runDetails": {
+          "builder": {
+            "id": "https://github.com/actions/runner/github-hosted"
+          },
+          "metadata": {
+            "invocationId": "https://github.com/openai/codex/actions/runs/33926543788/attempts/1"
+          }
+        }
+      },
+      "verificationLimit": "Cryptographic provenance verified by the parallel Project 010 candidate task; this task independently checked retained evidence digests and matching package identities.",
+      "cryptographicProvenanceVerified": true,
+      "verificationEvidence": "codex-cli-0.153.4-provenance/0.153.4-linux-x64.json",
+      "verificationEvidenceSha256": "e624eac994649468134e29b8964b6906ebd5b3fa64d4e9b62bda462710a7ab57"
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.153.4-linux-arm64",
+      "publishedAt": "2026-09-04T23:32:19.724Z",
+      "normalEligibilityAt": "2026-09-11T23:32:19.724000+00:00",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.153.4-linux-arm64.tgz",
+      "integrity": "sha512-QKdjYLYV4hXIuUQDP3P6F4NXuWFoKo9WUoV4nAREIx55kiUyi8UsYdsVobkeXir5n/maEQgYMCKLHVma4rNPiw==",
+      "dependencies": {},
+      "optionalDependencies": {},
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.153.4-linux-arm64",
+      "attestationsSha256": "6ef1d96bf8302c80f22b90cc1d693898dfa166821328769d59924b8a31af7bca",
+      "attestationSubjectsMatchRegistryIntegrity": true,
+      "provenance": {
+        "buildDefinition": {
+          "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+          "externalParameters": {
+            "workflow": {
+              "ref": "refs/tags/rust-v0.153.4",
+              "repository": "https://github.com/openai/codex",
+              "path": ".github/workflows/rust-release.yml"
+            }
+          },
+          "internalParameters": {
+            "github": {
+              "event_name": "push",
+              "repository_id": "965415649",
+              "repository_owner_id": "14957082"
+            }
+          },
+          "resolvedDependencies": [
+            {
+              "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.153.4",
+              "digest": {
+                "gitCommit": "3d2ee51ca2d5db578f328aa75e20aa22c0197c9a"
+              }
+            }
+          ]
+        },
+        "runDetails": {
+          "builder": {
+            "id": "https://github.com/actions/runner/github-hosted"
+          },
+          "metadata": {
+            "invocationId": "https://github.com/openai/codex/actions/runs/33926543788/attempts/1"
+          }
+        }
+      },
+      "verificationLimit": "Cryptographic provenance verified by the parallel Project 010 candidate task; this task independently checked retained evidence digests and matching package identities.",
+      "cryptographicProvenanceVerified": true,
+      "verificationEvidence": "codex-cli-0.153.4-provenance/0.153.4-linux-arm64.json",
+      "verificationEvidenceSha256": "c0d81a6ff8469164ea6b853a00f6beb90b75178b7406425161d654e6112f344f"
+    }
+  ],
+  "validation": {
+    "contractTests": {
+      "devcontainer-contract": "pass",
+      "t3-devcontainer": "pass",
+      "wrapper": "scripts/dev/lib-filter.sh run_capped",
+      "image": "sha256:f4354173ba66850ae984a704e97b9067a34fe0979c44d4a2bb26d4819928bcf2",
+      "network": "none",
+      "sourceMount": "read-only",
+      "credentialsMounted": false
+    },
+    "shellSyntax": "pass: post-create.sh, on-create.sh, post-start.sh",
+    "devcontainerJson": "pass",
+    "fullIntegration": "not run: includes explicitly remote scratch-PR behavior",
+    "fullImageBuild": "outstanding; no full rebuild verification claimed",
+    "packageInstallation": "none; exact binary extracted from integrity-verified platform tarball for isolated probe",
+    "packageExecution": "isolated networkless --version only",
+    "runtimeProbe": {
+      "image": "sha256:f4354173ba66850ae984a704e97b9067a34fe0979c44d4a2bb26d4819928bcf2",
+      "network": "none",
+      "readOnlyFilesystem": true,
+      "sourceReadOnly": true,
+      "credentialsMounted": false,
+      "versionExitCode": 0,
+      "versionStdout": "codex-cli 0.153.4",
+      "binarySha256": "56ef98ab4032d317ab26e9b5e5a175650717351edb16ed9cde0cb6d1734d62da",
+      "binaryBytes": 258659424,
+      "gpt6AstraIdentifierPresent": true,
+      "modelPickerLimit": "Identifier presence and official release notes establish client support; interactive authenticated picker and account entitlement were not exercised."
+    },
+    "liveContainerMutation": false
+  },
+  "sharedProvenanceVerification": {
+    "verifiedAt": "2026-09-05T14:38:48.353821+00:00",
+    "verifier": {
+      "source": "scripts/package-age-policy.js#verifyNpmProvenance",
+      "npm": "11.12.1",
+      "pacote": "21.5.0",
+      "sigstore": "4.1.0"
+    },
+    "summarySha256": "4aaf9d2e91a8a6b80dc1a30ffb0b156f847917c0567cc1fb641e69718eb7becc"
+  }
+}
