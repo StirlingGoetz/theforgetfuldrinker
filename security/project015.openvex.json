@@ -34,7 +34,7 @@
   ],
   "x-project015-evidence": {
     "scope": "Only immutable commits containing this document and the exact bound patch/lock; not an assertion about current main or the running devcontainer.",
-    "sourceBaseCommit": "4dae90d1094bbf0162268fbaf2b3e8ab4063591b",
+    "sourceBaseCommit": "fcb421c6c99572e38a998c5eaa6ee38d166fc4a6",
     "patchPath": "patches/image-size-1.2.1.patch",
     "patchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
     "lockPath": "pnpm-lock.yaml",

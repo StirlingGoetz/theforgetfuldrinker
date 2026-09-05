@@ -36,7 +36,7 @@ const REPO = join(import.meta.dirname, "../../../..");
 // to the 53fe4d4e… pin before the change, and its complete diff is restricted to the vulnerable-version
 // override, the tracked compatibility-patch hash, and decode-uri-component 0.2.2 → patched 0.5.0. No
 // importer or direct dependency changed; frozen install and the clean audit both pass (R-011 cleared).
-// Rebaselined for Project 016 Gate 3D: base 4dae90d's lock equals the prior
+// Rebaselined for Project 016 Gate 3D: bases 4dae90d/fcb421c have the prior
 // 0eeb3454 pin. Review confirms identical importers and 993 package identities;
 // only xmldom 0.8.13 -> 0.8.15 and 0.9.10 -> 0.9.12 versions move, plus the
 // image-size 1.2.1 patch binding and its propagated snapshot references.
