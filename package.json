@@ -1,25 +1,28 @@
 {
-	"name": "forgetfuldrinker",
-	"private": true,
-	"version": "0.0.0",
-	"packageManager": "pnpm@11.15.0",
-	"engines": {
-		"node": "24.x"
-	},
-	"scripts": {
-		"lint": "turbo run lint",
-		"typecheck": "turbo run typecheck",
-		"test": "turbo run test",
-		"build": "turbo run build",
-		"check-all": "bash scripts/check-all.sh"
-	},
-	"devDependencies": {
-		"@biomejs/biome": "2.5.7",
-		"@types/node": "24.13.3",
-		"bmad-method": "6.10.0",
-		"drizzle-kit": "0.31.10",
-		"drizzle-orm": "0.45.2",
-		"turbo": "2.10.9",
-		"typescript": "7.0.2"
-	}
+  "name": "forgetfuldrinker",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@11.15.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "check-all": "bash scripts/check-all.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.7",
+    "@types/node": "24.13.3",
+    "bmad-method": "6.10.0",
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2",
+    "turbo": "2.10.9",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "minimist": "0.0.8"
+  }
 }
