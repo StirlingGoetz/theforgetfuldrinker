@@ -1,12 +1,13 @@
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { readOwnExpressions } from "../../src/data/entry-expression-read.ts";
+import { flavorOptions } from "../../src/data/flavor-options.ts";
 import {
 	getOriginOptionsForType,
 	getPreselectedOriginForType,
@@ -53,8 +54,12 @@ interface LogNewScreenProps {
 }
 
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
+	const flavorTapTarget =
+		Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
+	const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
+	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	// Story 3.2 picker state (supersedes the renderless seam as the picker contract;
@@ -85,6 +90,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
+	const flavorsExpandedPrev = useRef(false);
+	useEffect(() => {
+		if (flavorsExpanded && !flavorsExpandedPrev.current) {
+			announcer.announce(strings.logFlavorsExpandedAnnouncement);
+		}
+		flavorsExpandedPrev.current = flavorsExpanded;
+	}, [flavorsExpanded, announcer]);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
 		: [];
@@ -161,6 +173,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const handleExpressionChange = (next: string) => {
 		setExpressionText(next);
 		setExpressionActive(true);
+	};
+	const expandFlavors = () => {
+		setFlavorsExpanded(true);
 	};
 	const expressionSuggestions = expressionActive
 		? narrowExpressionSuggestions(ownExpressions, expressionText)
@@ -319,6 +334,48 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						testID="log-flow-origin-chips"
 					/>
 				</View>
+
+				<View testID="log-flow-flavors" style={styles.section}>
+					<SectionLabel label={strings.logFlavorsLabel} />
+					<View testID="log-flow-flavor-chips" style={styles.section}>
+						{flavorsExpanded ? (
+							flavorOptions.families.map(({ family, options }) => (
+								<View key={family} style={styles.section}>
+									<SectionLabel label={family} />
+									<ChipGroup
+										mode="multi-select"
+										options={options}
+										selectedValues={selectedFlavors}
+										onSelectionChange={setSelectedFlavors}
+										accessibilityLabel={family}
+									/>
+								</View>
+							))
+						) : (
+							<ChipGroup
+								mode="multi-select"
+								options={flavorOptions.starters}
+								selectedValues={selectedFlavors}
+								onSelectionChange={setSelectedFlavors}
+								accessibilityLabel={strings.logFlavorsLabel}
+							/>
+						)}
+					</View>
+					{!flavorsExpanded ? (
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={strings.logFlavorsMoreAccessibilityLabel}
+							accessibilityState={{ expanded: false }}
+							onPress={expandFlavors}
+							style={[
+								styles.flavorExpander,
+								{ minHeight: flavorTapTarget, minWidth: flavorTapTarget },
+							]}
+						>
+							<Text style={styles.flavorExpanderLabel}>{strings.logFlavorsMore}</Text>
+						</Pressable>
+					) : null}
+				</View>
 			</ScrollView>
 
 			{pickerOpen ? (
@@ -362,6 +419,15 @@ const styles = StyleSheet.create({
 	},
 	section: {
 		gap: spacing["space-sm"],
+	},
+	flavorExpander: {
+		alignSelf: "flex-start",
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-sm"],
+	},
+	flavorExpanderLabel: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
 	},
 	field: {
 		minHeight: 44, // 44pt/48dp platform tap-target floor

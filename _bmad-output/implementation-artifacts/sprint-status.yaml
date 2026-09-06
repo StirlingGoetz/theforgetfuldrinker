@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-02T20:55Z
+# last_updated: 2026-09-06T01:20Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-05T05:15Z
+last_updated: 2026-09-05T23:24Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -142,6 +142,16 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # Carried conditions: F-V2 remediation founder-owned outside the loop; ARM cold-start publish
 # gate pending (fail-closed); merge authorized by founder.
 
+# GATE NOTE: Story 3.5 (Epic 3) merged to main 2026-09-06 — PR #414 rebase-merged under
+# release-judge ACCEPT ruling 1 after two remediation waves (2/10), with exact accepted PR head
+# 3ff239d9b55f4c095bf650233300f0ce29907cac and merged-main SHA
+# cd274882ded0270c24200199f826ab7350947380. Exact-head PR CI: Install, Quality, Hygiene,
+# Dependencies, Semgrep, and Mobile Preview success; CodeQL and Dependency Review validly skipped
+# under their inactive GHAS gates. Post-merge main receipts: quality 19/19, unit 331/331, render
+# 24 suites/184 tests, integration 56/56 with terminal PASS. E2E n/a — no device/system boundary.
+# Native assistive-technology and representative ARM qualification remain pending/no-claim;
+# merge does not authorize publication. Epic 3 remains in-progress because Stories 3.6–3.9 backlog.
+
 development_status:
   epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
@@ -163,7 +173,7 @@ development_status:
   3-2-distillery-picker-from-bundled-data: done
   3-3-expression-capture-with-own-catalog-autocomplete: done
   3-4-adaptive-origin-selection: done
-  3-5-closed-lexicon-flavor-tagging: backlog
+  3-5-closed-lexicon-flavor-tagging: done
   3-6-unset-by-default-intensity-sliders: backlog
   3-7-derived-entry-naming: backlog
   3-8-draft-continuity-discard: backlog
