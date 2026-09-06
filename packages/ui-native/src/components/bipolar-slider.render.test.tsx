@@ -1,7 +1,7 @@
 import { BipolarSlider, type BipolarSliderProps } from "@forgetfuldrinker/ui-native";
 import { describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 
 const wording = (value: number | null) =>
 	value === null
@@ -161,3 +161,88 @@ test("3.6-C12 [P0] edit away and back returns the exact original value", () => {
 	tap(46);
 	expect(onValueChange).toHaveBeenLastCalledWith(0.23);
 });
+
+for (const mode of ["capture", "edit"] as const) {
+	test(`3.6-C05/C06/C07 [P1] ${mode} drag uses measured narrow and remeasured local geometry`, () => {
+		const { onValueChange } = subject(mode, null);
+		fireEvent(track(), "layout", {
+			nativeEvent: { layout: { x: 175, y: 0, width: 40, height: 48 } },
+		});
+		tap(10);
+		expect(onValueChange).toHaveBeenLastCalledWith(0.25);
+		fireEvent(track(), "layout", {
+			nativeEvent: { layout: { x: 175, y: 0, width: 100, height: 48 } },
+		});
+		tap(10);
+		expect(onValueChange).toHaveBeenLastCalledWith(0.1);
+		fireEvent(track(), "responderGrant", touch(10));
+		for (const [x, expected] of [
+			[75, 0.75],
+			[-20, 0],
+			[120, 1],
+		] as const) {
+			fireEvent(track(), "responderMove", touch(x));
+			expect(onValueChange).toHaveBeenLastCalledWith(expected);
+		}
+		fireEvent(track(), "responderRelease", touch(120));
+	});
+	for (const width of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+		test(`3.6-C08 [P1] ${mode} rejects measured width ${width}`, () => {
+			const { onValueChange } = subject(mode, null);
+			fireEvent(track(), "layout", { nativeEvent: { layout: { x: 0, y: 0, width, height: 48 } } });
+			tap(30);
+			expect(onValueChange).not.toHaveBeenCalled();
+		});
+	}
+	for (const coordinate of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+		test(`3.6-C08 [P1] ${mode} rejects malformed coordinate ${coordinate}`, () => {
+			const { onValueChange } = subject(mode, null);
+			layout();
+			const event = { nativeEvent: { ...touch(0).nativeEvent, locationX: coordinate } };
+			fireEvent(track(), "responderGrant", event);
+			fireEvent(track(), "responderMove", event);
+			fireEvent(track(), "responderRelease", event);
+			expect(onValueChange).not.toHaveBeenCalled();
+		});
+	}
+	test(`3.6-C09 [P1] ${mode} yields vertical movement and resets on termination`, () => {
+		const { onValueChange } = subject(mode, null);
+		layout();
+		fireEvent(track(), "responderGrant", touch(30));
+		const vertical = { nativeEvent: { ...touch(32).nativeEvent, pageY: 100 } };
+		fireEvent(track(), "responderMove", vertical);
+		expect(track().props.onResponderTerminationRequest()).toBe(true);
+		fireEvent(track(), "responderRelease", vertical);
+		expect(onValueChange).not.toHaveBeenCalled();
+		fireEvent(track(), "responderGrant", touch(30));
+		fireEvent(track(), "responderTerminate", touch(30));
+		fireEvent(track(), "responderRelease", touch(50));
+		expect(onValueChange).not.toHaveBeenCalled();
+		tap(100);
+		expect(onValueChange).toHaveBeenLastCalledWith(0.5);
+	});
+}
+
+for (const [platform, minimum] of [
+	["ios", 44],
+	["android", 48],
+] as const) {
+	test(`3.6-C18 [P1] ${platform} target floor and wrapping scalable labels`, () => {
+		const original = Platform.OS;
+		Object.defineProperty(Platform, "OS", { value: platform, configurable: true });
+		try {
+			subject("capture", null);
+			const style = StyleSheet.flatten(track().props.style);
+			expect(style.minHeight).toBeGreaterThanOrEqual(minimum);
+			expect(style.minWidth).toBeGreaterThanOrEqual(minimum);
+			for (const label of ["Sweet", "Dry"]) {
+				const text = screen.getByText(label);
+				expect(text.props.allowFontScaling).toBe(true);
+				expect(text.props.numberOfLines).toBeUndefined();
+				expect(text.props.maxFontSizeMultiplier).toBeUndefined();
+			}
+		} finally {
+			Object.defineProperty(Platform, "OS", { value: original, configurable: true });
+		}
+	});
+}

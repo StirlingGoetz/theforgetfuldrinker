@@ -153,3 +153,6 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - Story 3.6 acceptance uses normalized `[0, 1]` positions and explicit `null`; zero and answered midpoint must remain distinct from unanswered in shared capture/read/edit behavior and capture projection.
 - Preserve the shared and composed intensity render suites through the mobile render wrapper and the production-projection/real migrated SQLite suites through the mobile Node wrapper. Database evidence must select stored values, SQL types and null predicates; component simulations do not establish native scrolling or spoken-output evidence.
+
+- `BipolarSlider` is a public controlled capture/read/edit primitive. Callers own endpoint and accessible wording; read mode has no interaction handlers. Track width is measured, native local coordinates produce clamped positions, stationary taps commit on release, and vertical movement yields without answering. Native scrolling/spoken output remain separate evidence boundaries.
+- Capture owns independent `IntensityState` values and consumes `projectIntensity` for explicit nullable entries fields. Type/origin/identity/flavor interactions do not reset these values; no draft/save work is introduced. English intensity templates remain string-table values.

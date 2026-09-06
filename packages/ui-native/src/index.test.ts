@@ -15,6 +15,7 @@ const CONTRACT_COMPONENTS = [
 	"BottomBar",
 	"DrillInHeader",
 	"ActionBar",
+	"BipolarSlider",
 	"SectionLabel",
 	"QuietError",
 	"ChipGroup",
