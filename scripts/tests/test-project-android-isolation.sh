@@ -5,6 +5,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="project 015 Android isolation"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+REAL_PYTHON="$(command -v python3)"
+export REAL_PYTHON
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -30,17 +32,40 @@ case "${1:-}" in
     [ "${FAKE_ADB_MODE:-good}" = "wait_fail" ] && exit 1
     ;;
   shell)
-    [ "${2:-}" = "getprop" ] && [ "${3:-}" = "ro.boot.qemu.avd_name" ] || exit 92
-    count=0
-    [ ! -f "$FAKE_ADB_ID_COUNT" ] || count="$(cat "$FAKE_ADB_ID_COUNT")"
-    count=$((count + 1))
-    printf '%s' "$count" >"$FAKE_ADB_ID_COUNT"
-    [ "${FAKE_ADB_MODE:-good}" = "query_fail" ] && exit 2
-    if [ "${FAKE_ADB_MODE:-good}" = "wrong" ] || { [ "${FAKE_ADB_MODE:-good}" = "recycle" ] && [ "$count" -gt 1 ]; }; then
-      echo Pixel_9_Pro_XL_010
+    if [ "${2:-}" = "getprop" ] && [ "${3:-}" = "ro.boot.qemu.avd_name" ]; then
+      count=0
+      [ ! -f "$FAKE_ADB_ID_COUNT" ] || count="$(cat "$FAKE_ADB_ID_COUNT")"
+      count=$((count + 1))
+      printf '%s' "$count" >"$FAKE_ADB_ID_COUNT"
+      [ "${FAKE_ADB_MODE:-good}" = "query_fail" ] && exit 2
+      if [ "${FAKE_ADB_MODE:-good}" = "wrong" ] || { [ "${FAKE_ADB_MODE:-good}" = "recycle" ] && [ "$count" -gt 1 ]; }; then
+        echo Pixel_9_Pro_XL_010
+      else
+        echo Pixel_9_Pro_XL_015
+      fi
+    elif [ "${2:-}" = "pm" ] && [ "${3:-}" = "clear" ]; then
+      [ -z "${FAKE_APP_STATE_FILE:-}" ] || printf '%s' normalized >"$FAKE_APP_STATE_FILE"
+      echo Success
+    elif [[ "$*" == *"if [ -f shared_prefs/"* ]]; then
+      echo __FD_PREFS_MISSING__
+    elif [[ "$*" == *"cat shared_prefs/"*".tmp."* ]] || [[ "$*" == *"cat shared_prefs/"*"_preferences.xml"* ]]; then
+      printf '%s\n' '<?xml version="1.0"?><map><string name="debug_http_host">localhost:8081</string></map>'
+    elif [[ "$*" == *"resolve-activity --brief"* ]]; then
+      echo com.forgetfuldrinker/.MainActivity
+    elif [[ "$*" == *"settings get global airplane_mode_on"* ]]; then
+      echo 1
+    elif [[ "$*" == *"cat /sdcard/window_dump.xml"* ]]; then
+      printf '%s\n' '<hierarchy text="What kind of spirit? not found" />'
     else
-      echo Pixel_9_Pro_XL_015
+      :
     fi
+    ;;
+  install) : ;;
+  logcat)
+    if [ "${2:-}" = "-d" ]; then
+      printf '%s\n' 'ActivityTaskManager: Displayed com.forgetfuldrinker/.MainActivity: +123ms'
+    fi
+    :
     ;;
   reverse)
     if [ "${2:-}" = "--list" ]; then
@@ -60,9 +85,16 @@ esac
 FAKEADB
 chmod +x "$tmp/adb"
 
+cat >"$tmp/curl" <<'FAKECURL'
+#!/usr/bin/env bash
+[ "${FAKE_CURL_MODE:-good}" = "good" ] || exit 7
+printf 'packager-status:running'
+FAKECURL
+chmod +x "$tmp/curl"
+
 run_connector() {
   : >"$tmp/identity-count"
-  FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE="$1" PATH="$tmp:$PATH" \
+  FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE="$1" FAKE_CURL_MODE="${2:-good}" PATH="$tmp:$PATH" \
     bash "$REPO_ROOT/scripts/dev/connect-project-android.sh" 2>&1
 }
 
@@ -96,6 +128,13 @@ for mode in reverse_fail reverse_empty reverse_wrong; do
     && FAILURES+=("$mode reverse-verification case printed a false ready result")
 done
 
+: >"$tmp/adb.log"
+if bad_out="$(run_connector good fail)"; then
+  FAILURES+=("missing Metro readiness case unexpectedly passed: $bad_out")
+fi
+grep -qF ' reverse ' "$tmp/adb.log" \
+  && FAILURES+=("connector changed reverse mappings while Metro was unavailable")
+
 # A serial recycled after the initial precondition must be rejected immediately
 # before either native runner can install, force-stop, change settings, or launch.
 : >"$tmp/fake.apk"
@@ -105,9 +144,99 @@ exit 1
 FAKESQLITE
 cat >"$tmp/maestro" <<'FAKEMAESTRO'
 #!/usr/bin/env bash
+echo 'fake Maestro flow completed'
 exit 0
 FAKEMAESTRO
-chmod +x "$tmp/sqlite3" "$tmp/maestro"
+cat >"$tmp/sleep" <<'FAKESLEEP'
+#!/usr/bin/env bash
+exit 0
+FAKESLEEP
+chmod +x "$tmp/sqlite3" "$tmp/maestro" "$tmp/sleep"
+
+cat >"$tmp/fake-adb-server.py" <<'FAKEADBSERVER'
+#!/usr/bin/env python3
+import socket
+import sys
+
+avd, probe_count, port_file = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+
+def exact(channel, size):
+    chunks = []
+    while size:
+        chunk = channel.recv(size)
+        if not chunk:
+            raise RuntimeError("probe client closed early")
+        chunks.append(chunk)
+        size -= len(chunk)
+    return b"".join(chunks)
+
+def request(channel):
+    size = int(exact(channel, 4), 16)
+    return exact(channel, size).decode()
+
+with socket.socket() as server:
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    with open(port_file, "w", encoding="utf-8") as handle:
+        handle.write(str(server.getsockname()[1]))
+    for _ in range(probe_count):
+        with server.accept()[0] as channel:
+            assert request(channel) == "host:devices-l"
+            payload = b"emulator-5554\tdevice product:sdk model:project015\n"
+            channel.sendall(b"OKAY" + f"{len(payload):04x}".encode() + payload)
+        with server.accept()[0] as channel:
+            assert request(channel) == "host:transport:emulator-5554"
+            channel.sendall(b"OKAY")
+            assert request(channel) == "shell:getprop ro.boot.qemu.avd_name"
+            channel.sendall(b"OKAY" + avd.encode() + b"\n")
+FAKEADBSERVER
+
+start_local_probe() {
+  local avd="$1" count="${2:-1}" attempt=0
+  rm -f "$tmp/probe.port" "$tmp/probe.err"
+  "$REAL_PYTHON" "$tmp/fake-adb-server.py" "$avd" "$count" "$tmp/probe.port" 2>"$tmp/probe.err" &
+  PROBE_PID=$!
+  while [ ! -s "$tmp/probe.port" ] && [ "$attempt" -lt 100 ]; do
+    /bin/sleep 0.01
+    attempt=$((attempt + 1))
+  done
+  [ -s "$tmp/probe.port" ] || return 1
+  PROBE_PORT="$(cat "$tmp/probe.port")"
+}
+
+finish_local_probe() {
+  wait "$PROBE_PID"
+}
+
+# Exercise the real parser against controlled raw-ADB servers. Production call
+# sites remain pinned to Maestro's fixed 127.0.0.1:5037 endpoint.
+start_local_probe Pixel_9_Pro_XL_015 || FAILURES+=("could not start the correct raw-ADB parser fixture")
+"$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --host 127.0.0.1 --port "$PROBE_PORT" \
+  || FAILURES+=("raw-ADB ownership helper rejected the correct AVD fixture")
+finish_local_probe || FAILURES+=("correct raw-ADB parser fixture did not complete")
+
+start_local_probe Pixel_9_Pro_XL_010 || FAILURES+=("could not start the foreign raw-ADB parser fixture")
+helper_out="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --host 127.0.0.1 --port "$PROBE_PORT" 2>&1)" && \
+  FAILURES+=("raw-ADB ownership helper accepted a foreign AVD fixture")
+finish_local_probe || FAILURES+=("foreign raw-ADB parser fixture did not complete")
+printf '%s' "$helper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
+  || FAILURES+=("raw-ADB ownership helper did not name the foreign fixture: $helper_out")
+
+cat >"$tmp/python3" <<'FAKEPYTHON'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FAKE_PYTHON_LOG:-/dev/null}"
+if [[ "$*" == *"check-local-project-adb.py"* ]]; then
+  [[ "$*" == *"--host 127.0.0.1 --port 5037"* ]] || exit 97
+  if [ "${FAKE_LOCAL_AVD:-Pixel_9_Pro_XL_015}" != "Pixel_9_Pro_XL_015" ]; then
+    echo "local Maestro ADB ownership check failed: emulator-5554 reports AVD '${FAKE_LOCAL_AVD}'; expected 'Pixel_9_Pro_XL_015'" >&2
+    exit 1
+  fi
+  exit 0
+fi
+exec "$REAL_PYTHON" "$@"
+FAKEPYTHON
+chmod +x "$tmp/python3"
 
 for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   : >"$tmp/adb.log"
@@ -120,6 +249,183 @@ for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)' "$tmp/adb.log" >/dev/null \
     && FAILURES+=("$runner mutated a device after the assigned serial changed identity")
 done
+
+# The shell runner's executable selection contract is one C1 arm for local
+# smoke and the unchanged C1/C2/C3 set by default. A missing APK stops both
+# after selection and before any arm mutation, keeping this test hermetic.
+run_shell_selection() {
+  : >"$tmp/adb.log"
+  : >"$tmp/identity-count"
+  FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+    PATH="$tmp:$PATH" SHELL_COLD_OPEN_APK="$tmp/missing.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
+    bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" "$@" 2>&1 || true
+}
+
+default_selection="$(run_shell_selection)"
+printf '%s' "$default_selection" | grep -qF 'selected-arms=3 mode=full' \
+  || FAILURES+=("shell cold-start default does not select exactly C1/C2/C3")
+smoke_selection="$(run_shell_selection --smoke-only)"
+printf '%s' "$smoke_selection" | grep -qF 'selected-arms=1 mode=smoke-only' \
+  || FAILURES+=("shell cold-start --smoke-only does not select exactly C1")
+rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)| reverse tcp:' "$tmp/adb.log" >/dev/null \
+  && FAILURES+=("shell cold-start selection probe mutated a device before prerequisites held")
+
+# Execute both selector modes against the deterministic fake device. This
+# proves the selected function set reaches matching authoritative counters and
+# exercises fresh-preference write/chmod/atomic-move quoting in smoke mode.
+run_shell_execution() {
+  local state="$1" output rc=0
+  shift
+  : >"$tmp/adb.log"
+  : >"$tmp/identity-count"
+  : >"$tmp/python.log"
+  printf '%s' "$state" >"$tmp/app-state"
+  output="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+    FAKE_APP_STATE_FILE="$tmp/app-state" FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" \
+    SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
+    bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" "$@" 2>&1)" || rc=$?
+  printf '%s\n' "$output"
+  return "$rc"
+}
+
+smoke_execution="$(run_shell_execution fresh --smoke-only)"
+printf '%s' "$smoke_execution" | grep -qF 'attempted=1 failed=0' \
+  || FAILURES+=("shell cold-start --smoke-only did not execute exactly one green arm: $(printf '%s' "$smoke_execution" | tail -8)")
+[ "$(cat "$tmp/app-state")" = normalized ] \
+  || FAILURES+=("fresh app state was not normalized before the local measured launch")
+grep -qE 'base64 -d > shared_prefs/.+\.tmp\.[0-9]+' "$tmp/adb.log" \
+  || FAILURES+=("fresh-AVD Metro preference did not use a temporary device file")
+grep -qE 'chmod 600 shared_prefs/.+\.tmp\.[0-9]+' "$tmp/adb.log" \
+  || FAILURES+=("fresh-AVD Metro preference temporary file was not secured")
+grep -qE 'mv shared_prefs/.+\.tmp\.[0-9]+ shared_prefs/.+_preferences\.xml' "$tmp/adb.log" \
+  || FAILURES+=("fresh-AVD Metro preference was not committed by atomic rename")
+
+draft_execution="$(run_shell_execution draft --smoke-only)"
+printf '%s' "$draft_execution" | grep -qF 'attempted=1 failed=0' \
+  || FAILURES+=("shell cold-start did not normalize a planted draft state: $(printf '%s' "$draft_execution" | tail -8)")
+[ "$(cat "$tmp/app-state")" = normalized ] \
+  || FAILURES+=("planted draft state was not cleared before the local measured launch")
+grep -qF 'shell pm clear com.forgetfuldrinker' "$tmp/adb.log" \
+  || FAILURES+=("local smoke did not clear app data after proving device ownership")
+
+full_execution="$(run_shell_execution normalized)"
+printf '%s' "$full_execution" | grep -qF 'attempted=3 failed=0' \
+  || FAILURES+=("shell cold-start default did not execute exactly three green arms: $(printf '%s' "$full_execution" | tail -8)")
+rg -n 'debug_http_host|_preferences\.xml' "$tmp/adb.log" >/dev/null \
+  && FAILURES+=("full shell arms unexpectedly rewrote local debug-Metro preferences")
+
+# The capped local selector owns two independent identity gates. A correct local
+# Maestro bridge must reach the remote connector and reject a recycled identity
+# there for that exact reason.
+: >"$tmp/adb.log"
+: >"$tmp/identity-count"
+: >"$tmp/python.log"
+wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=recycle \
+  FAKE_PYTHON_LOG="$tmp/python.log" FAKE_LOCAL_AVD=Pixel_9_Pro_XL_015 \
+  PROJECT_ADB_BRIDGE_HOST=203.0.113.1 PROJECT_ADB_BRIDGE_PORT=1 PATH="$tmp:$PATH" \
+  bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAILURES+=("local smoke wrapper unexpectedly passed after assigned-serial identity changed")
+printf '%s' "$wrapper_out" | grep -qF "changed to 'Pixel_9_Pro_XL_010' before Metro setup" \
+  || FAILURES+=("recycled-identity test did not fail on the remote connector's exact AVD check: $wrapper_out")
+grep -qF 'shell getprop ro.boot.qemu.avd_name' "$tmp/adb.log" \
+  || FAILURES+=("recycled-identity wrapper test did not reach the remote connector")
+grep -qF -- '--host 127.0.0.1 --port 5037' "$tmp/python.log" \
+  || FAILURES+=("production wrapper redirected its ownership proof away from Maestro's fixed endpoint")
+rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)| reverse tcp:' "$tmp/adb.log" >/dev/null \
+  && FAILURES+=("local smoke wrapper mutated a device after the assigned serial changed identity")
+
+# A divergent loopback bridge is rejected before the correct remote endpoint is
+# queried, so Maestro can never mutate a foreign emulator that recycled -5554.
+: >"$tmp/adb.log"
+: >"$tmp/identity-count"
+: >"$tmp/python.log"
+wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+  FAKE_PYTHON_LOG="$tmp/python.log" FAKE_LOCAL_AVD=Pixel_9_Pro_XL_010 \
+  PROJECT_ADB_BRIDGE_HOST=203.0.113.1 PROJECT_ADB_BRIDGE_PORT=1 PATH="$tmp:$PATH" \
+  bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAILURES+=("local smoke wrapper accepted a foreign AVD through Maestro's bridge")
+printf '%s' "$wrapper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
+  || FAILURES+=("divergent local bridge did not report the exact foreign AVD: $wrapper_out")
+[ ! -s "$tmp/adb.log" ] \
+  || FAILURES+=("remote connector ran after the local Maestro bridge exposed a foreign AVD")
+grep -qF -- '--host 127.0.0.1 --port 5037' "$tmp/python.log" \
+  || FAILURES+=("foreign-bridge test did not exercise the fixed production endpoint arguments")
+
+# A package override is rejected before even the first device query; local
+# normalization can erase data only for the fixed application under test.
+: >"$tmp/adb.log"
+: >"$tmp/identity-count"
+: >"$tmp/python.log"
+package_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+  FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" SHELL_COLD_OPEN_PKG=com.example.foreign \
+  SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
+  bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only 2>&1)" && \
+  FAILURES+=("local smoke runner accepted a foreign package override")
+printf '%s' "$package_out" | grep -qF 'local smoke package must be com.forgetfuldrinker' \
+  || FAILURES+=("foreign package override did not produce the named rejection: $package_out")
+[ ! -s "$tmp/adb.log" ] || FAILURES+=("foreign package override reached a device operation")
+[ ! -s "$tmp/python.log" ] || FAILURES+=("foreign package override reached the Maestro ownership probe")
+: >"$tmp/adb.log"
+: >"$tmp/python.log"
+wrapper_package_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 \
+  FAKE_ADB_MODE=good FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" \
+  SHELL_COLD_OPEN_PKG=com.example.foreign bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAILURES+=("local smoke wrapper accepted a foreign package override")
+printf '%s' "$wrapper_package_out" | grep -qF 'local smoke package must be com.forgetfuldrinker' \
+  || FAILURES+=("wrapper did not name the foreign package rejection: $wrapper_package_out")
+[ ! -s "$tmp/adb.log" ] || FAILURES+=("wrapper foreign package override reached a device operation")
+[ ! -s "$tmp/python.log" ] || FAILURES+=("wrapper foreign package override reached the Maestro ownership probe")
+
+smoke_case="$(sed -n '/^[[:space:]]*smoke)/,/;;/p' "$REPO_ROOT/scripts/dev/test-e2e.sh")"
+printf '%s' "$smoke_case" | grep -qF 'connect-project-android.sh' \
+  || FAILURES+=("local smoke wrapper does not run the Project 015 connector")
+printf '%s' "$smoke_case" | grep -qF 'run-shell-cold-start-arms.sh" --smoke-only' \
+  || FAILURES+=("local smoke wrapper does not route to the host-safe C1 selector")
+printf '%s' "$smoke_case" | grep -qF 'run-android-smoke.sh' \
+  && FAILURES+=("local smoke wrapper routes through the CI-owned emulator lifecycle")
+android_smoke_case="$(sed -n '/^[[:space:]]*android-smoke)/,/;;/p' "$REPO_ROOT/scripts/dev/test-e2e.sh")"
+printf '%s' "$android_smoke_case" | grep -qF 'run-android-smoke.sh' \
+  || FAILURES+=("explicit android-smoke selector no longer routes to the CI-owned runner")
+grep -qF '"${RUNNER[@]}"' "$REPO_ROOT/scripts/dev/test-e2e.sh" \
+  || FAILURES+=("E2E wrapper does not execute runner arguments through an argv array")
+
+# A wiped AVD has no retained React Native developer preference and otherwise
+# defaults an Android emulator to 10.0.2.2. The host-safe runner must seed and
+# verify localhost:8081 after install so the owned reverse is actually used.
+shell_runner="$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh"
+grep -qF 'METRO_HOST="localhost:8081"' "$shell_runner" \
+  || FAILURES+=("shell cold-start runner does not pin the fresh-AVD Metro host")
+grep -qF 'name=\"debug_http_host\"' "$shell_runner" \
+  || FAILURES+=("shell cold-start runner does not write React Native's debug host preference")
+grep -qF 'configure_debug_server_host "$label" || return 1' "$shell_runner" \
+  || FAILURES+=("shell cold-start runner does not fail closed when fresh-AVD Metro setup fails")
+grep -qF 'mv "$tmp_prefs" "$DEV_PREFS"' "$shell_runner" \
+  || FAILURES+=("shell cold-start runner does not atomically commit the Metro preference")
+grep -qF 'if [ "$SMOKE_ONLY" -eq 1 ]; then' "$shell_runner" \
+  || FAILURES+=("app-scoped Metro preference is not limited to the local smoke mode")
+grep -qF 'project_metro_route_ok' "$shell_runner" \
+  || FAILURES+=("local shell runner does not revalidate the Project 015 Metro reverse")
+grep -qF 'require_local_maestro_ownership "$label" || return 1' "$shell_runner" \
+  || FAILURES+=("local shell runner does not revalidate Maestro's exact AVD before invocation")
+rg -n 'PROJECT_ADB_BRIDGE_(HOST|PORT)' "$REPO_ROOT/scripts/dev/test-e2e.sh" "$shell_runner" >/dev/null \
+  && FAILURES+=("production smoke can redirect its ownership proof away from Maestro's fixed endpoint")
+grep -qF 'shell pm clear "$PKG"' "$shell_runner" \
+  || FAILURES+=("local shell runner does not normalize reusable app state")
+grep -qF 'for arm in "${SELECTED_ARMS[@]}"' "$shell_runner" \
+  || FAILURES+=("shell cold-start runner does not execute the selected arm array")
+install_line="$(grep -n 'install -r' "$shell_runner" | head -1 | cut -d: -f1)"
+metro_line="$(grep -n 'configure_debug_server_host "\$label"' "$shell_runner" | tail -1 | cut -d: -f1)"
+launch_line="$(grep -n 'am start -n' "$shell_runner" | head -1 | cut -d: -f1)"
+[ -n "$install_line" ] && [ -n "$metro_line" ] && [ -n "$launch_line" ] \
+  && [ "$install_line" -lt "$metro_line" ] && [ "$metro_line" -lt "$launch_line" ] \
+  || FAILURES+=("fresh-AVD Metro preference is not configured between APK install and app launch")
+grep -qF 'assertVisible: "What kind of spirit?"' "$REPO_ROOT/.maestro/shell-smoke.yaml" \
+  || FAILURES+=("C1 shell flow does not assert the implemented log screen after navigation")
+grep -qF 'assertVisible: "What kind of spirit?"' "$shell_runner" \
+  || FAILURES+=("C2 shell flow does not assert the implemented log screen after navigation")
+rg -n 'Log a pour and pick it back up any time\.' \
+  "$REPO_ROOT/.maestro/shell-smoke.yaml" "$shell_runner" >/dev/null \
+  && FAILURES+=("shell runner still uses the retired log placeholder in an executable check")
 
 # The CI runner refuses even an offline foreign serial and owns cleanup by the
 # exact PID it spawned when ADB ownership is never established.

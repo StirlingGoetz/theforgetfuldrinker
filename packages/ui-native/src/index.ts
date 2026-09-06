@@ -6,6 +6,8 @@
 
 export type { ActionBarAction, ActionBarProps } from "./components/action-bar.tsx";
 export { ActionBar } from "./components/action-bar.tsx";
+export type { BipolarSliderMode, BipolarSliderProps } from "./components/bipolar-slider.tsx";
+export { BipolarSlider } from "./components/bipolar-slider.tsx";
 export type { BottomBarProps, BottomBarTab } from "./components/bottom-bar.tsx";
 export { BottomBar } from "./components/bottom-bar.tsx";
 export type {

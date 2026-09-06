@@ -2,16 +2,38 @@
 # E2E suite, token-capped. The underlying runners (scripts/e2e/) are already fail-fast:
 # hard boot/adb budgets, maestro halts on first failed flow. This wrapper adds the
 # output cap: PASS line on green; failing names + diffs + 35-line tail on red.
-# Usage: scripts/dev/test-e2e.sh [smoke|arms]   (default: smoke)
+# Usage: scripts/dev/test-e2e.sh [smoke|android-smoke|arms]   (default: smoke)
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$REPO_ROOT/scripts/dev/lib-filter.sh"
 
 SUITE="${1:-smoke}"
+PREPARE=()
+RUNNER=()
 case "$SUITE" in
-  smoke|android-smoke)      RUNNER="$REPO_ROOT/scripts/e2e/run-android-smoke.sh" ;;
-  arms|store-native-arms)   RUNNER="$REPO_ROOT/scripts/e2e/run-store-native-arms.sh" ;;
-  *) echo "unknown E2E suite '$SUITE' (expected: smoke|arms)" >&2; exit 2 ;;
+  smoke)
+    PREPARE=(bash "$REPO_ROOT/scripts/dev/connect-project-android.sh")
+    RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only)
+    ;;
+  android-smoke)            RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh") ;;
+  arms|store-native-arms)   RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-store-native-arms.sh") ;;
+  *) echo "unknown E2E suite '$SUITE' (expected: smoke|android-smoke|arms)" >&2; exit 2 ;;
 esac
 
-run_capped "e2e:$SUITE" -- bash "$RUNNER"
+run_selected() {
+  if [ "$SUITE" = "smoke" ]; then
+    if [ "${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}" != "com.forgetfuldrinker" ]; then
+      echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2
+      return 1
+    fi
+    if ! command -v python3 >/dev/null 2>&1 || ! python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" \
+      --host 127.0.0.1 --port 5037; then
+      echo "PRECONDITION-MISSING: local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554" >&2
+      return 1
+    fi
+  fi
+  [ "${#PREPARE[@]}" -eq 0 ] || "${PREPARE[@]}" || return
+  "${RUNNER[@]}"
+}
+
+run_capped "e2e:$SUITE" -- run_selected

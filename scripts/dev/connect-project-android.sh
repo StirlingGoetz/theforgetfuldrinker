@@ -15,6 +15,7 @@ fail() {
 }
 
 command -v adb >/dev/null 2>&1 || fail "adb client is unavailable"
+command -v curl >/dev/null 2>&1 || fail "curl is unavailable for the Metro readiness probe"
 
 adb_project() {
   ADB_SERVER_SOCKET="$ADB_SOCKET" timeout 30 adb -s "$PROJECT_SERIAL" "$@"
@@ -35,6 +36,11 @@ if ! actual_avd="$(adb_project shell getprop ro.boot.qemu.avd_name 2>/dev/null |
 fi
 [ "$actual_avd" = "$PROJECT_AVD" ] \
   || fail "serial $PROJECT_SERIAL changed to '${actual_avd:-unknown}' before Metro setup; refusing mutation"
+
+metro_status="$(curl --fail --silent --show-error --max-time 5 \
+  "http://host.docker.internal:$HOST_METRO_PORT/status" 2>/dev/null || true)"
+[ "$metro_status" = "packager-status:running" ] \
+  || fail "Metro is not reachable through host port $HOST_METRO_PORT"
 
 adb_project reverse "tcp:$DEVICE_METRO_PORT" "tcp:$HOST_METRO_PORT" >/dev/null \
   || fail "could not establish tcp:$DEVICE_METRO_PORT -> tcp:$HOST_METRO_PORT"
