@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import { deriveEntryName, type EntryNameInput } from "./index.ts";
 
-const ENGLISH_FALLBACK_TEMPLATE = "Untitled {type}";
+const SYNTHETIC_FALLBACK_TEMPLATE = "⟦{type}⟧";
 const VISIBLE_TYPE_LABELS = [
 	"Scotch",
 	"Bourbon",
@@ -19,7 +19,7 @@ const VISIBLE_TYPE_LABELS = [
 const ABSENT_FACTS = [undefined, null, "", " \t\n "] as const;
 
 function namingInput(overrides: Partial<EntryNameInput> = {}): EntryNameInput {
-	return { typeLabel: "Scotch", fallbackTemplate: ENGLISH_FALLBACK_TEMPLATE, ...overrides };
+	return { typeLabel: "Scotch", fallbackTemplate: SYNTHETIC_FALLBACK_TEMPLATE, ...overrides };
 }
 
 function expectedName(input: EntryNameInput): string {
@@ -28,9 +28,7 @@ function expectedName(input: EntryNameInput): string {
 	const identity = [input.distillery?.trim(), input.expression?.trim()].filter(
 		(value): value is string => Boolean(value),
 	);
-	return identity.length > 0
-		? identity.join(" ")
-		: input.fallbackTemplate.replace("{type}", input.typeLabel);
+	return identity.length > 0 ? identity.join(" ") : `⟦${input.typeLabel}⟧`;
 }
 
 const EXPLICIT_UNDEFINED_PUBLIC_INPUT: EntryNameInput = namingInput({
@@ -92,7 +90,7 @@ describe("Story 3.7 derived entry naming through the public domain contract", ()
 							expression,
 						}),
 					);
-					assert.equal(actual, "Untitled American Single Malt");
+					assert.equal(actual, "⟦American Single Malt⟧");
 					assert.ok(actual.length > 0);
 					assert.equal(actual.includes("Unknown"), false);
 				}
@@ -138,23 +136,36 @@ describe("Story 3.7 derived entry naming through the public domain contract", ()
 
 	test("3.7-U07 [P0] visible labels and localized template order remain caller-owned", () => {
 		for (const typeLabel of VISIBLE_TYPE_LABELS) {
-			assert.equal(deriveEntryName(namingInput({ typeLabel })), `Untitled ${typeLabel}`);
+			assert.equal(deriveEntryName(namingInput({ typeLabel })), `⟦${typeLabel}⟧`);
 		}
 		assert.equal(
 			deriveEntryName(namingInput({ typeLabel: "american_single_malt" })),
-			"Untitled american_single_malt",
+			"⟦american_single_malt⟧",
 			"the helper consumes a display-ready label and never reformats a wire key",
 		);
 		assert.equal(
 			deriveEntryName(
-				namingInput({ typeLabel: "Scotch", fallbackTemplate: "Whisky écossais — sans titre" }),
+				namingInput({ typeLabel: "Whisky escocés", fallbackTemplate: "{type} — sin título" }),
 			),
-			"Whisky écossais — sans titre",
-			"a non-English caller controls complete fallback wording and word order",
+			"Whisky escocés — sin título",
+			"a non-English caller controls complete fallback wording and reordered insertion",
 		);
 	});
 
+	test("3.7-U10 [P0] fallback interpolation preserves replacement metacharacters literally", () => {
+		for (const [typeLabel, expected] of [
+			["Cask $& Reserve", "Cask $& Reserve — sin título"],
+			["Cask $` Reserve", "Cask $` Reserve — sin título"],
+			["Cask $' Reserve", "Cask $' Reserve — sin título"],
+		] as const) {
+			assert.equal(
+				deriveEntryName(namingInput({ typeLabel, fallbackTemplate: "{type} — sin título" })),
+				expected,
+			);
+		}
+	});
+
 	test("3.7-U09 [P0] public optional facts accept explicit undefined without casts", () => {
-		assert.equal(deriveEntryName(EXPLICIT_UNDEFINED_PUBLIC_INPUT), "Untitled Scotch");
+		assert.equal(deriveEntryName(EXPLICIT_UNDEFINED_PUBLIC_INPUT), "⟦Scotch⟧");
 	});
 });
