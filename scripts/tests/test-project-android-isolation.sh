@@ -41,6 +41,9 @@ case "${1:-}" in
       else
         echo Pixel_9_Pro_XL_015
       fi
+    elif [ "${2:-}" = "pm" ] && [ "${3:-}" = "clear" ]; then
+      [ -z "${FAKE_APP_STATE_FILE:-}" ] || printf '%s' normalized >"$FAKE_APP_STATE_FILE"
+      echo Success
     elif [[ "$*" == *"if [ -f shared_prefs/"* ]]; then
       echo __FD_PREFS_MISSING__
     elif [[ "$*" == *"cat shared_prefs/"*".tmp."* ]] || [[ "$*" == *"cat shared_prefs/"*"_preferences.xml"* ]]; then
@@ -50,7 +53,7 @@ case "${1:-}" in
     elif [[ "$*" == *"settings get global airplane_mode_on"* ]]; then
       echo 1
     elif [[ "$*" == *"cat /sdcard/window_dump.xml"* ]]; then
-      printf '%s\n' '<hierarchy text="Catalog Palate not found" />'
+      printf '%s\n' '<hierarchy text="What kind of spirit? not found" />'
     else
       :
     fi
@@ -148,6 +151,62 @@ exit 0
 FAKESLEEP
 chmod +x "$tmp/sqlite3" "$tmp/maestro" "$tmp/sleep"
 
+cat >"$tmp/fake-adb-server.py" <<'FAKEADBSERVER'
+#!/usr/bin/env python3
+import socket
+import sys
+
+avd, probe_count, port_file = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+
+def exact(channel, size):
+    chunks = []
+    while size:
+        chunk = channel.recv(size)
+        if not chunk:
+            raise RuntimeError("probe client closed early")
+        chunks.append(chunk)
+        size -= len(chunk)
+    return b"".join(chunks)
+
+def request(channel):
+    size = int(exact(channel, 4), 16)
+    return exact(channel, size).decode()
+
+with socket.socket() as server:
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    with open(port_file, "w", encoding="utf-8") as handle:
+        handle.write(str(server.getsockname()[1]))
+    for _ in range(probe_count):
+        with server.accept()[0] as channel:
+            assert request(channel) == "host:devices-l"
+            payload = b"emulator-5554\tdevice product:sdk model:project015\n"
+            channel.sendall(b"OKAY" + f"{len(payload):04x}".encode() + payload)
+        with server.accept()[0] as channel:
+            assert request(channel) == "host:transport:emulator-5554"
+            channel.sendall(b"OKAY")
+            assert request(channel) == "shell:getprop ro.boot.qemu.avd_name"
+            channel.sendall(b"OKAY" + avd.encode() + b"\n")
+FAKEADBSERVER
+
+start_local_probe() {
+  local avd="$1" count="${2:-1}" attempt=0
+  rm -f "$tmp/probe.port" "$tmp/probe.err"
+  python3 "$tmp/fake-adb-server.py" "$avd" "$count" "$tmp/probe.port" 2>"$tmp/probe.err" &
+  PROBE_PID=$!
+  while [ ! -s "$tmp/probe.port" ] && [ "$attempt" -lt 100 ]; do
+    /bin/sleep 0.01
+    attempt=$((attempt + 1))
+  done
+  [ -s "$tmp/probe.port" ] || return 1
+  PROBE_PORT="$(cat "$tmp/probe.port")"
+}
+
+finish_local_probe() {
+  wait "$PROBE_PID"
+}
+
 for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   : >"$tmp/adb.log"
   : >"$tmp/identity-count"
@@ -184,16 +243,32 @@ rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)|
 # proves the selected function set reaches matching authoritative counters and
 # exercises fresh-preference write/chmod/atomic-move quoting in smoke mode.
 run_shell_execution() {
+  local state="$1" output rc=0
+  shift
   : >"$tmp/adb.log"
   : >"$tmp/identity-count"
-  FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
-    PATH="$tmp:$PATH" SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
-    bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" "$@" 2>&1
+  printf '%s' "$state" >"$tmp/app-state"
+  if [ "${1:-}" = "--smoke-only" ]; then
+    start_local_probe Pixel_9_Pro_XL_015 || return 1
+  else
+    PROBE_PORT=5037
+  fi
+  output="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+    FAKE_APP_STATE_FILE="$tmp/app-state" PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" \
+    SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
+    bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" "$@" 2>&1)" || rc=$?
+  if [ "${1:-}" = "--smoke-only" ]; then
+    finish_local_probe || rc=1
+  fi
+  printf '%s\n' "$output"
+  return "$rc"
 }
 
-smoke_execution="$(run_shell_execution --smoke-only)"
+smoke_execution="$(run_shell_execution fresh --smoke-only)"
 printf '%s' "$smoke_execution" | grep -qF 'attempted=1 failed=0' \
   || FAILURES+=("shell cold-start --smoke-only did not execute exactly one green arm: $(printf '%s' "$smoke_execution" | tail -8)")
+[ "$(cat "$tmp/app-state")" = normalized ] \
+  || FAILURES+=("fresh app state was not normalized before the local measured launch")
 grep -qE 'base64 -d > shared_prefs/.+\.tmp\.[0-9]+' "$tmp/adb.log" \
   || FAILURES+=("fresh-AVD Metro preference did not use a temporary device file")
 grep -qE 'chmod 600 shared_prefs/.+\.tmp\.[0-9]+' "$tmp/adb.log" \
@@ -201,21 +276,50 @@ grep -qE 'chmod 600 shared_prefs/.+\.tmp\.[0-9]+' "$tmp/adb.log" \
 grep -qE 'mv shared_prefs/.+\.tmp\.[0-9]+ shared_prefs/.+_preferences\.xml' "$tmp/adb.log" \
   || FAILURES+=("fresh-AVD Metro preference was not committed by atomic rename")
 
-full_execution="$(run_shell_execution)"
+draft_execution="$(run_shell_execution draft --smoke-only)"
+printf '%s' "$draft_execution" | grep -qF 'attempted=1 failed=0' \
+  || FAILURES+=("shell cold-start did not normalize a planted draft state: $(printf '%s' "$draft_execution" | tail -8)")
+[ "$(cat "$tmp/app-state")" = normalized ] \
+  || FAILURES+=("planted draft state was not cleared before the local measured launch")
+grep -qF 'shell pm clear com.forgetfuldrinker' "$tmp/adb.log" \
+  || FAILURES+=("local smoke did not clear app data after proving device ownership")
+
+full_execution="$(run_shell_execution normalized)"
 printf '%s' "$full_execution" | grep -qF 'attempted=3 failed=0' \
   || FAILURES+=("shell cold-start default did not execute exactly three green arms: $(printf '%s' "$full_execution" | tail -8)")
 rg -n 'debug_http_host|_preferences\.xml' "$tmp/adb.log" >/dev/null \
   && FAILURES+=("full shell arms unexpectedly rewrote local debug-Metro preferences")
 
-# The capped local selector owns the Project 015 connector gate. A recycled
-# identity must fail before Metro setup or any E2E runner can mutate a device.
+# The capped local selector owns two independent identity gates. A correct local
+# Maestro bridge must reach the remote connector and reject a recycled identity
+# there for that exact reason.
 : >"$tmp/adb.log"
 : >"$tmp/identity-count"
-FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=recycle \
-  PATH="$tmp:$PATH" bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke >/dev/null 2>&1 && \
+start_local_probe Pixel_9_Pro_XL_015 || FAILURES+=("could not start the correct local ADB protocol fixture")
+wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=recycle \
+  PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
   FAILURES+=("local smoke wrapper unexpectedly passed after assigned-serial identity changed")
+finish_local_probe || FAILURES+=("correct local ADB protocol fixture did not complete")
+printf '%s' "$wrapper_out" | grep -qF "changed to 'Pixel_9_Pro_XL_010' before Metro setup" \
+  || FAILURES+=("recycled-identity test did not fail on the remote connector's exact AVD check: $wrapper_out")
+grep -qF 'shell getprop ro.boot.qemu.avd_name' "$tmp/adb.log" \
+  || FAILURES+=("recycled-identity wrapper test did not reach the remote connector")
 rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)| reverse tcp:' "$tmp/adb.log" >/dev/null \
   && FAILURES+=("local smoke wrapper mutated a device after the assigned serial changed identity")
+
+# A divergent loopback bridge is rejected before the correct remote endpoint is
+# queried, so Maestro can never mutate a foreign emulator that recycled -5554.
+: >"$tmp/adb.log"
+: >"$tmp/identity-count"
+start_local_probe Pixel_9_Pro_XL_010 || FAILURES+=("could not start the foreign local ADB protocol fixture")
+wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+  PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAILURES+=("local smoke wrapper accepted a foreign AVD through Maestro's bridge")
+finish_local_probe || FAILURES+=("foreign local ADB protocol fixture did not complete")
+printf '%s' "$wrapper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
+  || FAILURES+=("divergent local bridge did not report the exact foreign AVD: $wrapper_out")
+[ ! -s "$tmp/adb.log" ] \
+  || FAILURES+=("remote connector ran after the local Maestro bridge exposed a foreign AVD")
 
 smoke_case="$(sed -n '/^[[:space:]]*smoke)/,/;;/p' "$REPO_ROOT/scripts/dev/test-e2e.sh")"
 printf '%s' "$smoke_case" | grep -qF 'connect-project-android.sh' \
@@ -246,6 +350,10 @@ grep -qF 'if [ "$SMOKE_ONLY" -eq 1 ]; then' "$shell_runner" \
   || FAILURES+=("app-scoped Metro preference is not limited to the local smoke mode")
 grep -qF 'project_metro_route_ok' "$shell_runner" \
   || FAILURES+=("local shell runner does not revalidate the Project 015 Metro reverse")
+grep -qF 'require_local_maestro_ownership "$label" || return 1' "$shell_runner" \
+  || FAILURES+=("local shell runner does not revalidate Maestro's exact AVD before invocation")
+grep -qF 'shell pm clear "$PKG"' "$shell_runner" \
+  || FAILURES+=("local shell runner does not normalize reusable app state")
 grep -qF 'for arm in "${SELECTED_ARMS[@]}"' "$shell_runner" \
   || FAILURES+=("shell cold-start runner does not execute the selected arm array")
 install_line="$(grep -n 'install -r' "$shell_runner" | head -1 | cut -d: -f1)"
@@ -258,9 +366,9 @@ grep -qF 'assertVisible: "What kind of spirit?"' "$REPO_ROOT/.maestro/shell-smok
   || FAILURES+=("C1 shell flow does not assert the implemented log screen after navigation")
 grep -qF 'assertVisible: "What kind of spirit?"' "$shell_runner" \
   || FAILURES+=("C2 shell flow does not assert the implemented log screen after navigation")
-rg -n 'assertVisible: "Log a pour and pick it back up any time\."' \
+rg -n 'Log a pour and pick it back up any time\.' \
   "$REPO_ROOT/.maestro/shell-smoke.yaml" "$shell_runner" >/dev/null \
-  && FAILURES+=("shell flow still asserts the retired log placeholder after navigation")
+  && FAILURES+=("shell runner still uses the retired log placeholder in an executable check")
 
 # The CI runner refuses even an offline foreign serial and owns cleanup by the
 # exact PID it spawned when ADB ownership is never established.

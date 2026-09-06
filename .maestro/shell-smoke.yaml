@@ -6,15 +6,10 @@
 # Flow shape (design §H): cold open → the project BottomBar is the ONLY bottom
 # chrome with the FR-18 contract labels → center ＋ routes the log flow (first-
 # ever / draft-resume destination) → back → catalog ⇄ palate tab navigation →
-# the sole ⚙ door → settings → back. PRE-STATE (P4 in the L3 arm's contract —
-# named, not probeable, the marker lives in the SQLCipher-encrypted DB): a
-# device whose first_open_done marker is committed and holds no draft row lands
-# on the catalog tab; a FRESH install is a first-ever open and lands on /log/new
-# BY the pinned launch table, where this flow's first asserts have no target —
-# the L3 arm's settle boot provisions a fresh device (its completed first-open
-# commits the marker, D-24-1) and force-stops before the flow, so the flow's
-# launch is the cold start this flow claims, and a red with the first-open
-# signature is named P4 in the arm, never a cold-open defect. EVERY asserted
+# the sole ⚙ door → settings → back. PRE-STATE (P4 in the L3 arm's contract):
+# local smoke clears the owned app data, launches once to commit first_open_done,
+# and force-stops before this flow. That removes any prior draft and makes this
+# flow's launch a deterministic catalog cold start. EVERY asserted
 # string below is single-sourced from
 # apps/mobile/src/strings/en.ts (the M4 extractor asserts per-key resolution —
 # static copy, exact-match is safe per the 2.6 known-defects register note).

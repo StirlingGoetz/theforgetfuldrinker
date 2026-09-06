@@ -17,26 +17,24 @@
 #      override; default android/.../app-debug.apk). => PRECONDITION-MISSING: dev build artifact absent
 #   P3 (C3 arm ONLY, sub-precondition) — the dev build resolves the forgetfuldrinker://
 #      scheme (the deep-link arm).       => PRECONDITION-MISSING: scheme deep-link unresolved
-#   P4 (C1 + C2 arms, device STATE — named, not probeable) — by the time the arm's
+#   P4 (C1 + C2 arms, device STATE) — by the time the arm's
 #      FLOW LAUNCH executes, the device is NOT a first-ever state: the first_open_done
 #      marker (D-24-1) is committed and no draft row holds. A fresh install's FIRST
 #      launch is a first-ever open — the pinned launch table routes it to /log/new
 #      (no (tabs) chrome: no Catalog/Palate labels, no ⚙) and a back from there has
 #      no catalog to return to (the boot replaced the root) — so the flows' asserted
 #      catalog landing is unreachable from an un-provisioned device BY CONTRACT. The
-#      marker lives in the SQLCipher-encrypted DB (not adb-readable), so P4 is
-#      satisfied by provisioning, not probed: the arms' own settle boot (a completed
-#      prior cold start) commits it on a fresh device; an already-used device holds
-#      it. A red with the first-open signature (the asserted Catalog/Palate labels
-#      absent — the app sitting on the /log/new first-ever landing) is a P4/marker
-#      STATE event (provision: one completed cold start, re-run) — NOT a cold-open
-#      defect. The arms' red wording names this (the step-7 EC-3 repair: a fresh-device
-#      red used to be misnamed "cold-open not proven").
+#      marker lives in the SQLCipher-encrypted DB. Local smoke normalizes P4 after
+#      exact ownership proof by clearing only this app's data, then uses its settle
+#      boot to commit the marker before the measured launch. This removes retained
+#      drafts and makes repeated local runs independent. Full C1/C2 retain their
+#      existing externally provisioned-state contract: satisfied by provisioning, not probed.
 #
 # Arms (each body runs only after BOTH P1+P2 hold; C1 + C2 additionally require the
 # P4 device state; C3 additionally requires P3):
 #   C1 shell-smoke flow (AC3 + FR-1 cold-open): run the REAL .maestro/shell-smoke.yaml
-#      (TD-5) — cold open lands directly on the P4-provisioned landing (no wall, no
+#      (TD-5) — local mode clears app state before the settle boot; the measured cold
+#      open lands directly on the resulting P4-provisioned landing (no wall, no
 #      splash, no spinner surface), bottom bar visible, full step chain (launch →
 #      chrome → ＋ → log/new → back → catalog⇄palate → ⚙ → settings → back). The flow
 #      green IS the FR-1 cold-open integrity proof + AC3 the flow is real. The arm
@@ -117,6 +115,7 @@ APK="${SHELL_COLD_OPEN_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk
 PKG="${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}"
 DEV_PREFS="shared_prefs/${PKG}_preferences.xml"
 METRO_HOST="localhost:8081"
+LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
 FLOW="$REPO_ROOT/.maestro/shell-smoke.yaml"      # TD-5 pinned name (DEV step-5 artifact)
 SCHEME="forgetfuldrinker"
 MAESTRO="${SHELL_COLD_OPEN_MAESTRO:-maestro}"
@@ -186,6 +185,16 @@ adb_owned() {
 	shift
 	require_project_ownership "$label" || return 1
 	adb_dev "$@"
+}
+
+require_local_maestro_ownership() {
+	local label="$1"
+	[ "$SMOKE_ONLY" -eq 1 ] || return 0
+	python3 "$LOCAL_ADB_PROBE" --host "${PROJECT_ADB_BRIDGE_HOST:-127.0.0.1}" \
+		--port "${PROJECT_ADB_BRIDGE_PORT:-5037}" --serial "$SERIAL" --avd "$EXPECTED_AVD" || {
+		echo "$label RED: Maestro's local ADB bridge no longer exposes $EXPECTED_AVD at $SERIAL; refusing Maestro mutation" >&2
+		return 1
+	}
 }
 
 configure_debug_server_host() { # <arm-label>
@@ -297,12 +306,20 @@ scheme_resolves() {
 # Install the dev build + cold-boot it (settles the JS runtime so the boot composition
 # has run). Fails NAMED on each transport fault.
 install_and_boot() { # <arm-label>
-	local label="$1" activity
+	local label="$1" activity cleared
 	if [ ! -f "$APK" ]; then echo "$label RED: dev build artifact absent ($APK)" >&2; return 1; fi
 	if ! adb_owned "$label" install -r "$APK" >/dev/null 2>&1; then
 		echo "$label RED: adb install of $APK failed (transport fault — named)" >&2; return 1
 	fi
 	if [ "$SMOKE_ONLY" -eq 1 ]; then
+		cleared="$(adb_owned "$label" shell pm clear "$PKG" 2>/dev/null | tr -d '\r')" || {
+			echo "$label RED: could not reset the owned app state before local smoke" >&2
+			return 1
+		}
+		if [ "$cleared" != "Success" ]; then
+			echo "$label RED: owned app-state reset was not acknowledged (got '${cleared:-empty}')" >&2
+			return 1
+		fi
 		configure_debug_server_host "$label" || return 1
 	fi
 	activity="$(adb_owned "$label" shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
@@ -316,7 +333,7 @@ install_and_boot() { # <arm-label>
 	# settle boot was the root of the bare-window stall class (burn-in iter-2 C2 RED;
 	# the 18:0x C1/C2 first-assert REDs on a post-11h-idle Metro cache). Marker = any
 	# pinned string the device can show: the catalog landing OR the launch-table
-	# landing (log/new copy — fresh/draft-resume devices, P4 by contract). The poll
+	# landing (log/new copy — the normalized local first open, P4 by contract). The poll
 	# can only DEFER a verdict, never invent one; a device that never paints inside
 	# the budget REDs naming the cold-boot transport.
 	# (Founder directive, same wave as the flow-level extendedWaitUntil arms: the test
@@ -325,7 +342,7 @@ install_and_boot() { # <arm-label>
 	local waited=8 budget=120 dump=""
 	while [ "$waited" -lt "$budget" ]; do
 		dump="$(adb_owned "$label" shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_owned "$label" shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
-		if printf '%s' "$dump" | grep -qE "Catalog|Palate|Log a pour and pick it back up any time\."; then
+		if printf '%s' "$dump" | grep -qE "Catalog|Palate|What kind of spirit\?"; then
 			printf '%s: settle-boot painted a pinned landing string after %ss — the bundle cache is proven hot for the arm flow relaunch\n' "$label" "$waited"
 			return 0
 		fi
@@ -392,8 +409,8 @@ c1_shell_flow() {
 	[ -f "$FLOW" ] || { echo "$label RED: $FLOW absent (DEV step-5 artifact) — the AC3 real flow does not exist yet (named; never a vacuous pass)" >&2; return 1; }
 	install_and_boot "$label" || return 1
 	# The flow's launch must be a COLD start from the P4-provisioned pre-state:
-	# the settle boot above completed (a fresh device's first-ever open committed
-	# first_open_done in it, D-24-1); stop the app so the flow's launchApp is a true
+	# the settle boot above completed (local mode first cleared app data, and that
+	# first-ever open committed first_open_done, D-24-1); stop the app so launchApp is a true
 	# restart, not a warm foreground of the settle boot's landing.
 	if ! adb_owned "$label" shell "am force-stop $PKG" >/dev/null 2>&1; then
 		echo "$label RED: force-stop before the flow launch failed (named) — the flow would warm-foreground the settle boot's landing, not cold-start from the provisioned pre-state" >&2
@@ -424,6 +441,7 @@ c1_shell_flow() {
 		echo "$label RED: the logcat buffer clear FAILED so the platform launch record cannot be provably scoped to this launch — COLD_START_TO_INTERACTIVE_MS is NOT produced, never an unmeasured green (D-26-1); the maestro flow still runs and gates AC3 functionally" >&2
 	fi
 	require_project_ownership "$label" || return 1
+	require_local_maestro_ownership "$label" || return 1
 	timeout "$MAESTRO_TIMEOUT" "$MAESTRO" --device "$SERIAL" test "$FLOW" >"$cap" 2>&1 || rc=$?
 	if [ "$clear_ok" -eq 1 ]; then
 		logdump="$(adb_owned "$label" logcat -d ActivityTaskManager:I ActivityManager:I '*:S' 2>/dev/null || true)"

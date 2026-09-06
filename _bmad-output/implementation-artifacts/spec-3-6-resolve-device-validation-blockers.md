@@ -4,7 +4,7 @@ type: 'bugfix'
 created: '2026-09-06'
 status: 'done'
 baseline_commit: 'd03d1e0636c97ce201ff134f38194d384f6205e3'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - '{project-root}/AGENTS.md'
   - '{project-root}/_bmad-output/project-context.md'
@@ -64,6 +64,13 @@ context:
 - Given the scheduled/manual CI workflow, when smoke runs, then it still directly uses the self-owned `smoke` runner.
 - Given wrong, absent, or recycled identity, when local smoke starts or continues, then it fails before device mutation and never touches another AVD.
 
+## Review Remediation
+
+- [x] Verify `Pixel_9_Pro_XL_015` through the exact loopback ADB endpoint used by Maestro at wrapper entry and immediately before local Maestro execution.
+- [x] Normalize local app state after ownership proof so fresh and draft-bearing runs both reach the same measured catalog launch.
+- [x] Replace the retired settle marker with `What kind of spirit?` and exercise a first-open-only fake hierarchy.
+- [x] Add controlled raw-ADB endpoint tests that distinguish a remote recycled identity from a divergent foreign local bridge.
+
 ## Spec Change Log
 
 ## Design Notes
@@ -76,7 +83,7 @@ A wiped stock emulator also clears React Native's app-scoped debug-server prefer
 
 **Commands:**
 - `scripts/dev/test-integration.sh` -- PASS: complete 56-script inventory, including device ownership and deterministic runner execution.
-- `scripts/dev/test-e2e.sh smoke` -- PASS: one C1 arm, seven assertions, zero failures on `Pixel_9_Pro_XL_015`; x86_64 diagnostic cold start 2,566 ms.
+- `scripts/dev/test-e2e.sh smoke` -- PASS after fresh-state normalization: one C1 arm, seven assertions, zero failures on `Pixel_9_Pro_XL_015`; x86_64 diagnostic cold start 3,010 ms.
 - `scripts/dev/test-unit.sh --force` -- PASS: 344/344 tests.
 - `pnpm exec turbo run lint typecheck build --force` -- PASS: 19/19 tasks.
 

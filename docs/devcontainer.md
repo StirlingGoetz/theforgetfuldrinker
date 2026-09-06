@@ -146,13 +146,14 @@ Before running it, start Metro on container port 8081, start the §5b
 The wrapper runs the connector, then only the C1 shell smoke arm through
 `run-shell-cold-start-arms.sh --smoke-only`. It never boots, kills, renames, or
 deletes an emulator and never starts or stops the shared ADB server. The
-runner also writes and verifies the app-scoped React Native debug host as
+wrapper and runner both verify the exact AVD name through the loopback endpoint
+that Maestro uses. After that proof, the runner clears only
+`com.forgetfuldrinker` app data to remove retained drafts and normalize the
+first-open marker, then writes and verifies the app-scoped React Native debug host as
 `localhost:8081` after installing the debug APK. This is required after an AVD
 wipe because React Native otherwise defaults a stock emulator to
 `10.0.2.2:8081`, bypassing the project reverse and leaving the first screen
-blank. The setting remains available for subsequent local debug sessions; on
-rollback, restore its prior value in the React Native developer menu (a blank
-value removes the override). The `android-smoke` selector is reserved for explicit CI-runner diagnostics because
+blank. The `android-smoke` selector is reserved for explicit CI-runner diagnostics because
 that runner owns an ephemeral `smoke` AVD lifecycle.
 
 Rollback is equally scoped: revert the project change and, only on

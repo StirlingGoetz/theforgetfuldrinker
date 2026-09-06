@@ -112,8 +112,8 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 
 - Implemented controlled capture/read/edit slider, hollow null versus solid recorded marker, stationary taps and horizontal drags with measured/clamped positions, accessible plain-language adjustments, scalable wrapping poles and platform target floors. Read has no interaction handlers. Capture consumes the production projection and keeps all three nullable values independent of existing resets.
 - All new and existing Node tests pass (344/344); all rendered suites pass (26 suites, 239 tests); lint/typecheck/build pass (19/19 tasks). Expanded tests cover geometry, malformed widths/coordinates, scroll-yield/termination, target floors, populated resets, identity continuity and local-only interactions. Real migrated SQLite queries prove actual NULL versus numeric midpoint/zero and rotated mixed columns.
-- The restarted AVD now reports `Pixel_9_Pro_XL_015` at `emulator-5554`. The original local selector incorrectly invoked the CI-owned ephemeral-emulator runner; the corrected selector verifies Project 015, Metro and the Maestro bridge, then runs only C1 without managing any emulator or ADB lifecycle. A wiped AVD's React Native host default and a retired log-placeholder assertion were also corrected. Integration passes all 56 scripts; local E2E passes one arm and seven assertions with authoritative counters.
-- Native scrolling, VoiceOver/TalkBack speech and 130% visual appearance remain unmeasured. The x86_64 cold-start result of 2,566 ms is development evidence only; representative ARM qualification remains pending with no release compliance claim. No live save/draft writer, migration, dependency or network layer added.
+- The restarted AVD now reports `Pixel_9_Pro_XL_015` at `emulator-5554`. The local selector verifies Project 015 through both ADB endpoints, Metro and the Maestro bridge, then runs only C1 without managing any emulator or ADB lifecycle. Local smoke clears only the owned app's data after identity proof, so fresh and draft-bearing runs converge before measurement. A wiped AVD's React Native host default and a retired log-placeholder assertion were also corrected. Integration passes all 56 scripts; real local E2E passes one arm and seven assertions.
+- Native scrolling, VoiceOver/TalkBack speech and 130% visual appearance remain unmeasured. The latest x86_64 cold-start result of 3,010 ms is development evidence only; representative ARM qualification remains pending with no release compliance claim. No live save/draft writer, migration, dependency or network layer added.
 - DOX pass updated root `AGENTS.md` plus the CI/devcontainer operating docs with the durable local/CI runner split and wiped-AVD Metro setup. No child boundaries or indexes changed. Epic strategy, story test design and historical ATDD handoff remain accurate; sprint retrospective `action_items` are byte-preserved.
 
 ### File List
@@ -142,6 +142,7 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 - `docs/ci-cd.md`
 - `docs/devcontainer.md`
 - `scripts/dev/connect-project-android.sh`
+- `scripts/dev/check-local-project-adb.py`
 - `scripts/dev/lib-filter.sh`
 - `scripts/dev/test-e2e.sh`
 - `scripts/e2e/run-shell-cold-start-arms.sh`
@@ -150,6 +151,8 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 - `scripts/tests/test-unit-wrapper.sh`
 
 ## Change Log
+
+- 2026-09-06: Closed final-review ownership and determinism findings by verifying Maestro's exact loopback AVD, normalizing owned app state, and adding controlled fresh/draft and divergent-endpoint regression cases.
 
 - 2026-09-06: Restored full integration and local device validation after the AVD wipe; separated local/CI emulator ownership, pinned fresh-AVD Metro routing, updated the stale smoke assertion and retained authoritative green counters.
 

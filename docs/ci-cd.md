@@ -225,7 +225,10 @@ the billing dashboard, escalate to Stirling per loop §2.
    `scripts/dev/test-e2e.sh smoke` first connects and verifies Project 015, then
    runs C1 only through `run-shell-cold-start-arms.sh --smoke-only`. It never
    invokes the CI-owned emulator runner. Its preflight requires the Metro host
-   publication and the local Maestro ADB forwarder before app installation. The explicit `android-smoke` selector
+   publication and verifies the exact assigned AVD through both the host endpoint
+   and the local Maestro ADB forwarder before app installation. The local arm then
+   clears only the app's data so fresh and draft-bearing starts converge before the
+   measured launch. The explicit `android-smoke` selector
    retains that runner for CI-runner diagnostics; `mobile-e2e.yml` calls
    `run-android-smoke.sh` directly and continues to own its ephemeral AVD.
 3. **CI emulator at controlled cadence** — `mobile-e2e.yml` stays

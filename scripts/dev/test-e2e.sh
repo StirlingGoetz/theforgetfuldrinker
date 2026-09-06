@@ -22,39 +22,9 @@ esac
 
 run_selected() {
   if [ "$SUITE" = "smoke" ]; then
-    if ! command -v python3 >/dev/null 2>&1 || ! python3 - emulator-5554 <<'PY'
-import socket
-import sys
-
-serial = sys.argv[1]
-
-def receive_exact(channel: socket.socket, size: int) -> bytes:
-    chunks = []
-    remaining = size
-    while remaining:
-        chunk = channel.recv(remaining)
-        if not chunk:
-            raise ConnectionError("ADB server closed the readiness probe")
-        chunks.append(chunk)
-        remaining -= len(chunk)
-    return b"".join(chunks)
-
-try:
-    with socket.create_connection(("127.0.0.1", 5037), timeout=2) as channel:
-        request = b"host:devices-l"
-        channel.sendall(f"{len(request):04x}".encode() + request)
-        if receive_exact(channel, 4) != b"OKAY":
-            raise ConnectionError("ADB server rejected device inventory")
-        payload_size = int(receive_exact(channel, 4), 16)
-        devices = receive_exact(channel, payload_size).decode("utf-8", "replace")
-except (OSError, ValueError, ConnectionError):
-    raise SystemExit(1)
-
-if not any(line.split()[:2] == [serial, "device"] for line in devices.splitlines()):
-    raise SystemExit(1)
-PY
-    then
-      echo "PRECONDITION-MISSING: local 127.0.0.1:5037 does not forward Maestro to emulator-5554" >&2
+    if ! command -v python3 >/dev/null 2>&1 || ! python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" \
+      --host "${PROJECT_ADB_BRIDGE_HOST:-127.0.0.1}" --port "${PROJECT_ADB_BRIDGE_PORT:-5037}"; then
+      echo "PRECONDITION-MISSING: local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554" >&2
       return 1
     fi
   fi
