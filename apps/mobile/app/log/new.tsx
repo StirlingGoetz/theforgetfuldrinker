@@ -197,6 +197,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionText(next);
 		setExpressionActive(true);
 	};
+	// CR-3.8-02 remediation: a suggestion-row select is draft user content on the
+	// SAME touched-field footing as typing — the tapped value wins the restore
+	// race exactly like keystrokes do (the field is marked touched either way).
+	const handleExpressionSuggestionSelect = (next: string) => {
+		markTouched("expression");
+		setExpressionText(next);
+	};
 	const expandFlavors = () => {
 		setFlavorsExpanded(true);
 	};
@@ -248,11 +255,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const backHandlerActiveRef = useRef(true);
 
 	// One runtime capture per mount (pre-boot renders resolve to a fresh form);
+	// each mount begins a draft session, re-arming the seam after a previous
+	// session's Discard (CR-3.8-01 remediation — suppression is session-scoped);
 	// the write-failure observer registration preserves the silent, counted
 	// channel — never a user-visible error (NFR-9).
 	useEffect(() => {
 		const draft = getStoreRuntime()?.draft ?? null;
 		draftRuntimeRef.current = draft;
+		draft?.beginDraftSession();
 		draft?.setWriteErrorObserver(() => undefined);
 		return () => {
 			draft?.setWriteErrorObserver(null);
@@ -671,7 +681,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			{suggestionsVisible ? (
 				<ExpressionAutocompleteRow
 					suggestions={expressionSuggestions}
-					onSelect={setExpressionText}
+					onSelect={handleExpressionSuggestionSelect}
 				/>
 			) : null}
 		</View>

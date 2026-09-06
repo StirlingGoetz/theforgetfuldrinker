@@ -130,6 +130,8 @@ opencode (GLM-5.3-Flash)
 
 - Node lane red→green: `scripts/dev/test-unit.sh --filter=mobile` — 12 expected-failures (U01×2, U02–U06, U07–U09, I01–I02) flipped green against the replaced scaffold; final **294 tests, 294 passed, 0 failed, 0 skipped** (22 suites).
 - Render lane red→green: `scripts/dev/test-unit.sh --render --filter=mobile` — 13 expected-failures (C01×2, C02, C07, C03×3, C03/C06, C04×3, C05×3, C06) flipped green; final **27 suites, 274 tests, 274 passed, 0 skipped**; the suite-internal green-prelude pins held.
+- Remediation wave 1 red proof (production files reverted to c1fbe5cc behavior, test files kept): render lane **1 failed / 279 passed** — R1 failed exactly per the packet's CR-3.8-01 proving check (`Expected: {"type": "scotch"} / Received: undefined`); node lane **1 failed / 299 passed** — R5 failed (`beginDraftSession is not a function`). Restored fix → both lanes green.
+- Remediation wave 1 terminal chain: `pnpm turbo run lint` and `typecheck` 13/13 tasks green (repairing two c1fbe5cc-introduced format/typecheck defects in the touched test files: the exit-file import shape and the U08 indexed-access guard); `check-externalized-strings.sh` PASS.
 - One freeze nuance resolved during implementation: U02 (object-input round-trip) requires unanswered intensity axes to read as explicit `null` while U04 (raw-string tolerant scan) pins absent intensity to the verbatim `{}` analogue — `parseDraftPayload` normalizes axes when handed an already-parsed record (the read seam's `draftEntry` shape) and preserves the unset analogue on the raw-string path. Both freezes pass unmodified.
 - `3.8-C03 app-background` initially failed only in the full-suite run: the test asserts the FIRST `AppState` `change` registration, which can be a stale leaked tree's handler; the background-flush handler now resolves the current runtime at event time (`getStoreRuntime()?.draft.flushWrite()`), which is semantics-identical in production (exactly one runtime) and makes the pinned handler flush the live runtime.
 - Integration wrapper's CI-behavior arm failed on the pre-implementation tree because the committed freeze scaffolds (`ab4a015`) are intentionally red, so the clean scratch PR's `ci.yml` Test job failed; re-run after committing the implementation (see verification receipt).
@@ -145,6 +147,12 @@ opencode (GLM-5.3-Flash)
 - Three existing render arms re-pinned to the story-mandated FR-10 arms (NOT weakened): `expression-autocomplete`, `distillery-picker`, `origin-selection` pressed the header exit on dirty forms and pinned immediate back — under the new contract a dirty exit gates the frozen confirmation, so each arm now spies `Alert`, asserts the confirmation, and completes the composed exit journey via Discard (hermeticity/no-spinner assertions preserved). `intensity-sliders`' "only mount reads occur" count moved 2 → 3: the two census reads plus exactly ONE draft read (AD-14), still proving slider adjustment adds no reads.
 - Evidence boundaries preserved: no device-kill/relaunch, E2E, native assistive-technology, or representative-ARM claim is made; those remain pending/no-claim obligations outside the wrappers. 3.9's save transaction, `ERR_ENTRY_WRITE_FAILED`, and the FR-12 notice are untouched.
 - DOX pass: the root `AGENTS.md` "Draft continuity & discard contract" section already records this story's binding contract and matches the implemented behavior (omit-when-unset payload, silent verbatim restore, ≤500 ms persist + boundary flushes, gated discard arms with frozen copy, deliver-or-cancel + FIFO delete + suppression, silent counted failures); verified accurate, no doc change required. No new child DOX (no new durable-boundary folders; no new error code; no dependency/schema/route change).
+- Remediation wave 1 (review packet at frozen HEAD c1fbe5cc; all four obligations in one wave):
+  - CR-3.8-01 (HIGH): post-discard suppression is session-scoped — `discardDraft()` now also resets the scheduler's delivered-payload tracking (the delete empties the row, so nothing is persisted anymore), `DraftRuntime.beginDraftSession()` re-arms the seam, and each `new.tsx` mount opens the draft session; the discarding session stays fully suppressed and the deliver-or-cancel + FIFO delete guarantees are untouched. Regression-pinned at both layers against a SINGLE booted runtime (render R1 cross-mount persistence; node R5 seam re-arm), RED at c1fbe5cc behavior.
+  - TQ-1 (MEDIUM): restored-draft composition coverage added (R2 seeded-row persist carries restored AND new fields; pure restore never re-writes; R3 seeded dirty exit shows the frozen confirmation and consumes hardware back instead of immediate back).
+  - TQ-2 (LOW): the pre-boot-rejection I01 test now asserts the positive exit (`router.back` recorded).
+  - CR-3.8-02 (LOW): the suggestion-row select routes through `markTouched("expression")`; R4 proves the tapped value wins the restore race and composes into the persisted payload (the pure pre-read-tap differential is unreachable through the public surface — revealing the row requires a keystroke that already marks the field; wiring recorded as the packet's instrumentation intent).
+  - Totals: Node 300/300 (23 suites), render 280/280 (29 suites); lint/typecheck 13/13 green; receipt at `_bmad-output/test-artifacts/verification-story-3-8-remediation-wave1.md`.
 
 ### File List
 
@@ -152,13 +160,19 @@ opencode (GLM-5.3-Flash)
 - apps/mobile/src/data/draft-payload.ts
 - apps/mobile/src/data/draft-writer.ts
 - apps/mobile/src/data/connection.ts
+- apps/mobile/src/data/runtime-access.ts
 - apps/mobile/src/strings/en.ts
 - apps/mobile/src/__mocks__/expo-router.ts
 - apps/mobile/app/log/expression-autocomplete.render.test.tsx
 - apps/mobile/app/log/distillery-picker.render.test.tsx
 - apps/mobile/app/log/origin-selection.render.test.tsx
 - apps/mobile/app/log/intensity-sliders.render.test.tsx
+- apps/mobile/app/log/draft-continuity-exit.render.test.tsx
+- apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx
+- apps/mobile/src/data/draft-discard-behavior.test.ts
+- AGENTS.md
 - _bmad-output/test-artifacts/verification-story-3-8-implementation.md
+- _bmad-output/test-artifacts/verification-story-3-8-remediation-wave1.md
 - _bmad-output/implementation-artifacts/3-8-draft-continuity-discard.md
 - _bmad-output/implementation-artifacts/sprint-status.yaml
 
@@ -166,3 +180,4 @@ opencode (GLM-5.3-Flash)
 
 - 2026-09-06: Story context created from sprint auto-discovery (`3-8-draft-continuity-discard`, first backlog story); status set to ready-for-dev.
 - 2026-09-06: Implemented draft continuity & discard — replaced the `draft-payload.ts` RED scaffold with the real payload projection; added the delete builder + scheduler discard + composition-root `discardDraft` seam (cancel pending → FIFO singleton delete → suppression) through the single-writer queue; wired `log/new.tsx` for verbatim silent restore, ≤500 ms persist-on-interaction with background/unmount boundary flushes, ✕/back gated discard arms with the frozen copy, and the disabled iOS swipe-pop; added the four frozen copy keys; re-pinned three dirty-exit render arms to the FR-10 confirmation and the 3.6 mount-read count (2→3). Both freeze lanes green (Node 294/294, render 274/274); lint/typecheck/gates green; status → review.
+- 2026-09-06: Remediation wave 1 (review packet at c1fbe5cc) — CR-3.8-01: discard suppression scoped to the discarding session (`beginDraftSession()` re-arm at each mount + scheduler delivered-tracking reset on discard); TQ-1: restored-draft composition persist + restored-dirty frozen-confirmation render coverage; TQ-2: positive exit assertion in the pre-boot-rejection test; CR-3.8-02: suggestion-row select marks the field touched. Node 300/300, render 280/280; lint/typecheck 13/13 (repaired two c1fbe5cc-introduced format/typecheck defects in touched test files); root AGENTS.md draft contract updated for the session-scoped suppression; receipt `verification-story-3-8-remediation-wave1.md`.

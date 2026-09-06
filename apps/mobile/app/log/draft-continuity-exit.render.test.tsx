@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 
 import { __control, Stack } from "../../src/__mocks__/expo-router.ts";
@@ -57,9 +52,7 @@ describe("Story 3.8 automation expansion (C05 swipe-pop, I01 pre-boot rejection)
 	test("3.8-C05 [P0] the screen disables the iOS interactive swipe-pop so no gesture bypasses the discard confirmation", () => {
 		seedRuntime();
 		render(<LogNew />);
-		const screens = screen.UNSAFE_getAllByType(
-			Stack.Screen,
-		) as unknown as ScreenElement[];
+		const screens = screen.UNSAFE_getAllByType(Stack.Screen) as unknown as ScreenElement[];
 		const withOptions = screens.filter((el) => el.props.options !== undefined);
 		expect(withOptions.length).toBeGreaterThan(0);
 		for (const el of withOptions) {
@@ -82,6 +75,10 @@ describe("Story 3.8 automation expansion (C05 swipe-pop, I01 pre-boot rejection)
 
 		// Fresh form is empty: the ✕ exits immediately with no prompt.
 		fireEvent.press(exit);
+		// TQ-2 remediation: the POSITIVE exit arm — a dead exit handler after a
+		// rejected read must not pass as "fresh" (absence arms alone are not an
+		// exit oracle).
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 		expect(alert).not.toHaveBeenCalled();
 		expect(announce).not.toHaveBeenCalled();
 	});
