@@ -3,7 +3,7 @@ baseline_commit: 79df7ed66b6d81627605de6f28aa441a92d1f55f
 ---
 # Story 3.6: Unset-by-Default Intensity Sliders
 
-Status: in-progress
+Status: review
 
 ## Story
 
@@ -38,19 +38,19 @@ so that my record never claims a neutrality I never expressed.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Freeze focused Story 3.6 tests before production changes (AC: 1–6).
-  - [ ] Reference shared `test-design-epic-3.md` J4 and risks E3-R1/R2/R5/R6/R7 in a story delta; ATDD must demonstrate expected missing-feature failures for unset/touch/mode/storage behavior.
-  - [ ] Reuse the existing rendered mobile/shared-component lane and real migrated SQLite harness. Keep later draft/save journeys explicitly assigned to 3.8/3.9.
-- [ ] Task 2 — Implement the project-owned controlled bipolar slider and public exports (AC: 2, 3, 5).
-  - [ ] Define explicit mode and `number | null` value contracts, caller-supplied endpoint/accessible wording and an interactive callback; read mode must not attach interaction handlers.
-  - [ ] Implement measured track tap/drag, solid-versus-hollow state, accessible adjustment, token geometry and platform target floors; cover all six matrix cells and boundary cases.
-- [ ] Task 3 — Integrate local capture and storage projection (AC: 1, 4, 6).
-  - [ ] Add three independent null-initialized values and the intensity section after Flavors; externalize `How intense?`, six poles and plain-language accessible wording in the EN table.
-  - [ ] Add a small pure field-state/projection module under `apps/mobile/src/log/`, consumed by the screen and storage fixture tests; retain nullable entries field names. No helpers under the route directory.
-  - [ ] Demonstrate real database NULL, numeric midpoint and zero round-trip with production-projected fixtures, without adding runtime persistence.
-- [ ] Task 4 — Verify, preserve regressions and complete records (AC: 1–6).
-  - [ ] Run capped targeted unit/render wrappers and required terminal integration/quality checks with positive task/suite/test totals; no zero-work green.
-  - [ ] Record native-only evidence limitations truthfully; complete DOX pass and retain exactly one Completion Notes List and one File List with accurate checkbox state.
+- [x] Task 1 — Freeze focused Story 3.6 tests before production changes (AC: 1–6).
+  - [x] Reference shared `test-design-epic-3.md` J4 and risks E3-R1/R2/R5/R6/R7 in a story delta; ATDD must demonstrate expected missing-feature failures for unset/touch/mode/storage behavior.
+  - [x] Reuse the existing rendered mobile/shared-component lane and real migrated SQLite harness. Keep later draft/save journeys explicitly assigned to 3.8/3.9.
+- [x] Task 2 — Implement the project-owned controlled bipolar slider and public exports (AC: 2, 3, 5).
+  - [x] Define explicit mode and `number | null` value contracts, caller-supplied endpoint/accessible wording and an interactive callback; read mode must not attach interaction handlers.
+  - [x] Implement measured track tap/drag, solid-versus-hollow state, accessible adjustment, token geometry and platform target floors; cover all six matrix cells and boundary cases.
+- [x] Task 3 — Integrate local capture and storage projection (AC: 1, 4, 6).
+  - [x] Add three independent null-initialized values and the intensity section after Flavors; externalize `How intense?`, six poles and plain-language accessible wording in the EN table.
+  - [x] Add a small pure field-state/projection module under `apps/mobile/src/log/`, consumed by the screen and storage fixture tests; retain nullable entries field names. No helpers under the route directory.
+  - [x] Demonstrate real database NULL, numeric midpoint and zero round-trip with production-projected fixtures, without adding runtime persistence.
+- [x] Task 4 — Verify, preserve regressions and complete records (AC: 1–6).
+  - [x] Run capped targeted unit/render wrappers and required terminal integration/quality checks with positive task/suite/test totals; no zero-work green.
+  - [x] Record native-only evidence limitations truthfully; complete DOX pass and retain exactly one Completion Notes List and one File List with accurate checkbox state.
 
 ## Dev Notes
 
@@ -103,15 +103,36 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 
 ### Debug Log References
 
-- Auto-discovery checked against the complete sprint file; selected key matched the orchestrator expectation. Checklist validation applied before readiness transition. No application tests run during documentation-only preparation.
+- Implementation: `bmad-dev-story` on isolated branch/worktree; baseline_commit preserved. ATDD handoff froze 46 behavioral RED cases before implementation. Exact command/count/evidence receipts: `_bmad-output/test-artifacts/verification-story-3-6-implementation.md`.
+- Diagnostic failures resolved: RNTL probes responder negotiation without an event (the measured-width guard blocked layout dispatch); string table requires string templates; percentage conversion is unit math outside spacing values; public export inventory required the new component. Expanded spy test fixes used installed React 19/RNTL semantics, absent network-global restoration, and explicit clearing of pre-mocked announcement history.
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed - comprehensive developer guide created.
-- Preparation only: production tasks remain unchecked. Full mode matrix, NULL evidence, local scope and later-story owners are explicit.
-- DOX pass: root AGENTS.md is the nearest owner, with no child DOX along either changed artifact path. It remains unchanged because this spec instantiates existing planning/workflow contracts and creates no new durable directory boundary or operating rule; implementation must record its delivered component/data contract during its own DOX pass.
+- Implemented controlled capture/read/edit slider, hollow null versus solid recorded marker, stationary taps and horizontal drags with measured/clamped positions, accessible plain-language adjustments, scalable wrapping poles and platform target floors. Read has no interaction handlers. Capture consumes the production projection and keeps all three nullable values independent of existing resets.
+- All new and existing Node tests pass (344/344); all rendered suites pass (26 suites, 239 tests); lint/typecheck/build pass (19/19 tasks). Expanded tests cover geometry, malformed widths/coordinates, scroll-yield/termination, target floors, populated resets, identity continuity and local-only interactions. Real migrated SQLite queries prove actual NULL versus numeric midpoint/zero and rotated mixed columns.
+- Required integration ran against implementation commit `216ea0e89000a15482b9350addefc25aabdedf49`: 12/12 source gates pass, then fail-closed at assigned emulator identity (`unknown` instead of `Pixel_9_Pro_XL_015`). Later integration arms were not executed. Orchestrator authorized review transition with this named external limitation; the complete integration battery is not green.
+- Native scrolling, VoiceOver/TalkBack speech, 130% visual appearance and representative ARM cold-start remain unmeasured/pending with no compliance claim. No live save/draft writer, migration, dependency or network layer added.
+- DOX pass updated root AGENTS.md with delivered shared-component/capture ownership. No child boundaries/index changes. Epic strategy, story test-design and historical ATDD handoff intentionally unchanged because their requirements and original evidence remain accurate; current execution receipts are separate. Sprint retrospective action_items are byte-preserved.
 
 ### File List
 
-- `_bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md` — ready-for-dev story specification.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` — selected story readiness and timestamp only; action items preserved.
+- `AGENTS.md`
+- `_bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md`
+- `_bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md`
+- `_bmad-output/test-artifacts/verification-story-3-6-implementation.md`
+- `apps/mobile/app/log/new.tsx`
+- `apps/mobile/app/log/intensity-sliders.render.test.tsx`
+- `apps/mobile/src/log/intensity-state.ts`
+- `apps/mobile/src/log/intensity-state.test.ts`
+- `apps/mobile/src/data/intensity-projection.atdd.test.ts`
+- `apps/mobile/src/strings/en.ts`
+- `packages/ui-native/src/components/bipolar-slider.tsx`
+- `packages/ui-native/src/components/bipolar-slider.render.test.tsx`
+- `packages/ui-native/src/index.ts`
+- `packages/ui-native/src/index.test.ts`
+
+## Change Log
+
+- 2026-09-06: Implemented Story 3.6, completed automated behavior coverage and quality checks, and advanced to review with the explicitly failed-closed external emulator prerequisite recorded above.
