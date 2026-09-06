@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-06T13:45Z
+last_updated: 2026-09-06T14:20Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -187,7 +187,7 @@ development_status:
   3-5-closed-lexicon-flavor-tagging: done
   3-6-unset-by-default-intensity-sliders: done
   3-7-derived-entry-naming: done
-  3-8-draft-continuity-discard: backlog
+  3-8-draft-continuity-discard: ready-for-dev
   3-9-verdict-as-save-write-failure-handling: backlog
   epic-3-retrospective: optional
   epic-4: backlog
