@@ -90,6 +90,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
+	const flavorsExpandedPrev = useRef(false);
+	useEffect(() => {
+		if (flavorsExpanded && !flavorsExpandedPrev.current) {
+			announcer.announce(strings.logFlavorsExpandedAnnouncement);
+		}
+		flavorsExpandedPrev.current = flavorsExpanded;
+	}, [flavorsExpanded, announcer]);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
 		: [];
@@ -169,7 +176,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	};
 	const expandFlavors = () => {
 		setFlavorsExpanded(true);
-		announcer.announce(strings.logFlavorsExpandedAnnouncement);
 	};
 	const expressionSuggestions = expressionActive
 		? narrowExpressionSuggestions(ownExpressions, expressionText)
