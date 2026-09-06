@@ -1,5 +1,5 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
-import { ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
+import { BipolarSlider, ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -20,6 +20,7 @@ import {
 	ExpressionInput,
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
+import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
 import { strings } from "../../src/strings/en.ts";
 
 const PRIMARY_TYPES = [
@@ -59,6 +60,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
 	const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
+	const [intensity, setIntensity] = useState(createIntensityState);
+	const intensityFields = projectIntensity(intensity);
 	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
@@ -376,6 +379,62 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						</Pressable>
 					) : null}
 				</View>
+				<View testID="log-flow-intensity" style={styles.intensitySection}>
+					<SectionLabel label={strings.logIntensityLabel} />
+					{(
+						[
+							[
+								"sweetDry",
+								"sliderSweetDry",
+								"sweet-dry",
+								strings.logIntensitySweet,
+								strings.logIntensityDry,
+							],
+							[
+								"lightFull",
+								"sliderLightFull",
+								"light-full",
+								strings.logIntensityLight,
+								strings.logIntensityFull,
+							],
+							[
+								"smoothPunchy",
+								"sliderSmoothPunchy",
+								"smooth-punchy",
+								strings.logIntensitySmooth,
+								strings.logIntensityPunchy,
+							],
+						] as const
+					).map(([axis, field, id, left, right]) => (
+						<BipolarSlider
+							key={axis}
+							mode="capture"
+							value={intensityFields[field]}
+							leftLabel={left}
+							rightLabel={right}
+							accessibilityLabel={strings.logIntensityAxis
+								.replace("{left}", left)
+								.replace("{right}", right)}
+							getValueText={(value) =>
+								value === null
+									? strings.logIntensityUnanswered
+									: value === 0
+										? left
+										: value === 1
+											? right
+											: value === 0.5
+												? strings.logIntensityMidway
+														.replace("{left}", left)
+														.replace("{right}", right)
+												: strings.logIntensityCloser.replace("{pole}", value < 0.5 ? left : right)
+							}
+							onValueChange={(value) =>
+								setIntensity((previous) => ({ ...previous, [axis]: value }))
+							}
+							testID={`log-flow-slider-${id}`}
+						/>
+					))}
+				</View>
 			</ScrollView>
 
 			{pickerOpen ? (
@@ -417,6 +476,7 @@ const styles = StyleSheet.create({
 		padding: spacing["space-lg"],
 		gap: spacing["space-xl"],
 	},
+	intensitySection: { gap: spacing["space-md"] },
 	section: {
 		gap: spacing["space-sm"],
 	},
