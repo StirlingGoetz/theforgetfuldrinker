@@ -3,7 +3,7 @@ baseline_commit: fdd16b372e1bca3ce9844fdcb3c6ae1cf34e318b
 ---
 # Story 3.7: Derived Entry Naming
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -30,17 +30,17 @@ so that my catalog is never littered with blanks or "Unknown".
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Freeze Story 3.7 acceptance tests before production changes (AC: 1–6).
-  - [ ] Reference `_bmad-output/test-artifacts/test-design-epic-3.md` Journey J5 and risks E3-R2/R5/R7 in the Story 3.7 test-design delta; demonstrate named RED failures for the absent function/export before implementation.
-  - [ ] Add table and deterministic property-style coverage for override, full/partial/empty identity, whitespace and all ten canonical visible type labels. Use Node's existing test stack; do not add `fast-check` or another dependency.
-  - [ ] Add the real migrated-SQLite sparse-row proof using the established Story 3.1 migration replay/harness pattern. Keep production save behavior assigned to Story 3.9.
-- [ ] Task 2 — Implement the pure naming contract (AC: 1–3, 5).
-  - [ ] Add `packages/domain/src/entry-name.ts` with a readonly input contract containing required `typeLabel` and optional/null `nameOverride`, `distillery`, and `expression`.
-  - [ ] Normalize optional facts only at their outer boundaries, apply the exact precedence, and return synchronously without mutation or side effects.
-  - [ ] Re-export the function and input type from `packages/domain/src/index.ts`; update its exact runtime-export inventory without weakening the additive-change guard.
-- [ ] Task 3 — Prove sparse persistence compatibility without changing persistence (AC: 4, 6).
-  - [ ] Insert a minimal fixture through a real migrated SQLite database, select the stored row, assert nullable identity/origin columns are NULL, and derive the visible fallback from the selected type's display label.
-  - [ ] Retain the existing `display_name` absence assertion and byte-preserve generated migrations/schema. Do not add a production writer, repository projection, stored derived-name field, trigger, or schema default.
+- [x] Task 1 — Freeze Story 3.7 acceptance tests before production changes (AC: 1–6).
+  - [x] Reference `_bmad-output/test-artifacts/test-design-epic-3.md` Journey J5 and risks E3-R2/R5/R7 in the Story 3.7 test-design delta; demonstrate named RED failures for the absent function/export before implementation.
+  - [x] Add table and deterministic property-style coverage for override, full/partial/empty identity, whitespace and all ten canonical visible type labels. Use Node's existing test stack; do not add `fast-check` or another dependency.
+  - [x] Add the real migrated-SQLite sparse-row proof using the established Story 3.1 migration replay/harness pattern. Keep production save behavior assigned to Story 3.9.
+- [x] Task 2 — Implement the pure naming contract (AC: 1–3, 5).
+  - [x] Add `packages/domain/src/entry-name.ts` with a readonly input contract containing required `typeLabel` and optional/null `nameOverride`, `distillery`, and `expression`.
+  - [x] Normalize optional facts only at their outer boundaries, apply the exact precedence, and return synchronously without mutation or side effects.
+  - [x] Re-export the function and input type from `packages/domain/src/index.ts`; update its exact runtime-export inventory without weakening the additive-change guard.
+- [x] Task 3 — Prove sparse persistence compatibility without changing persistence (AC: 4, 6).
+  - [x] Insert a minimal fixture through a real migrated SQLite database, select the stored row, assert nullable identity/origin columns are NULL, and derive the visible fallback from the selected type's display label.
+  - [x] Retain the existing `display_name` absence assertion and byte-preserve generated migrations/schema. Do not add a production writer, repository projection, stored derived-name field, trigger, or schema default.
 - [ ] Task 4 — Verify and complete records (AC: 1–6).
   - [ ] Run the capped domain and mobile unit wrappers plus integration/quality gates with positive task/test counters; use `VERBOSE=1` only if a red digest lacks its root cause.
   - [ ] Confirm no UI/render/E2E claim is made, perform the DOX pass, and keep exactly one Completion Notes List and one File List with truthful checkbox state.
@@ -114,17 +114,34 @@ Codex create-story child; one skill, `bmad-create-story`; read-only source and c
 
 ### Debug Log References
 
-- Story context creation only. Implementation and executable evidence are pending `bmad-dev-story`.
+- 2026-09-06: Preserved committed ATDD RED receipt at `fc88947224c7c18beeb78bac66c0046de09c98dd`: domain 21 discovered / 8 intended failures; mobile 278 discovered / 1 intended failure; all failures named the absent public function/export.
+
+### Implementation Plan
+
+- Add one dependency-free pure helper that trims only optional identity boundaries and applies override → joined identity → visible-label fallback precedence.
+- Export only the helper value and its erased readonly input type through the domain package entry, then prove the frozen L1/L3 acceptance suite and affected repository gates through capped wrappers.
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed - comprehensive developer guide created.
-- Auto-discovered Story 3.7 from the complete sprint ledger and reconciled FR-11 with the authoritative architecture's `name_override` precedence and read-time-only rule.
-- Identified the storage-key/display-label boundary, sparse-entry database evidence, property-test semantics, exact export guard, and downstream exclusions needed to prevent an incorrect or stored name implementation.
-- Checklist validation applied without user intervention. No application tests ran because this change creates planning artifacts and lifecycle state only; source links, story status, sprint preservation, diff scope and repository cleanliness were checked.
-- DOX pass: root `AGENTS.md` is the closest owner and remains unchanged because the story instantiates existing contracts without changing durable repository structure, ownership, workflow, or behavior.
+- Implemented `deriveEntryName` as a synchronous, immutable pure-domain helper with exact override → trimmed identity → `Untitled {typeLabel}` precedence and no storage-key formatting.
+- Published only the helper runtime value and erased readonly `EntryNameInput` type through `@forgetfuldrinker/domain`; no dependency, framework, I/O, schema, migration, writer, repository, route, copy, or UI change was introduced.
+- Confirmed the real migrated-SQLite sparse fixture preserves all four nullable facts as SQL NULL, stores no `display_name`, and derives `Untitled American Single Malt` from the separately supplied visible label.
+- Verification to date: domain wrapper 21/21; mobile Node wrapper 278/278; full unit wrapper 352/352; terminal lint/typecheck/build 19/19. The integration wrapper's local gates passed through its CI-behavior arm; its first remote clean probe correctly exercised committed RED HEAD `fc889472...` and failed on the absent function, so final integration evidence awaits a committed implementation snapshot.
+- Evidence boundaries remain explicit: no UI/render/E2E, native accessibility, writer, catalog/search, or representative-ARM claim is made.
+- DOX pass: root `AGENTS.md` remains the closest owner and is intentionally unchanged because this bounded additive helper instantiates existing public-domain, test, workflow, and naming contracts without changing durable structure, ownership, or operating rules.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md`
+- `_bmad-output/test-artifacts/test-design/test-design-story-3-7.md`
+- `apps/mobile/src/data/entry-name.atdd.test.ts`
+- `packages/domain/src/entry-name.test.ts`
+- `packages/domain/src/entry-name.ts`
+- `packages/domain/src/index.test.ts`
+- `packages/domain/src/index.ts`
+
+## Change Log
+
+- 2026-09-06: Added the pure public derived-entry naming contract and frozen L1/L3 acceptance evidence; lifecycle advanced to implementation pending the committed-snapshot integration rerun.
