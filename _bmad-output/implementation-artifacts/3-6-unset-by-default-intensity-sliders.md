@@ -3,7 +3,7 @@ baseline_commit: 79df7ed66b6d81627605de6f28aa441a92d1f55f
 ---
 # Story 3.6: Unset-by-Default Intensity Sliders
 
-Status: review
+Status: done
 
 ## Story
 
