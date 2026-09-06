@@ -148,3 +148,8 @@ When the user requests a durable behavior change, record it here or in the relev
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.
 - The root pnpm graph binds the image-size 1.2.1 mitigation through `patchedDependencies`, preserving the decode-uri-component patch. Keep malformed-input and normal-image/XML regressions with changes to these dependencies.
 - Existing dated image-size OSV/pnpm ignore entries are not renewed by the patch; their September 12 removal/revalidation obligation remains. The source OpenVEX document requires explicit Project 016 consumption and may not be applied to unpatched main/runtime state.
+
+## Intensity acceptance contract
+
+- Story 3.6 acceptance uses normalized `[0, 1]` positions and explicit `null`; zero and answered midpoint must remain distinct from unanswered in shared capture/read/edit behavior and capture projection.
+- Preserve the shared and composed intensity render suites through the mobile render wrapper and the production-projection/real migrated SQLite suites through the mobile Node wrapper. Database evidence must select stored values, SQL types and null predicates; component simulations do not establish native scrolling or spoken-output evidence.
