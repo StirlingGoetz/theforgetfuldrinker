@@ -12,7 +12,7 @@ Accepted source/test candidate: `5386da3602d5629af5dc1572a91ba1c9cabcea82`; base
 
 Rebuild recovery followed the project chain: `expo prebuild --platform android --no-install`, then `gradlew assembleDebug`; the fresh Gradle build completed 499 tasks. Metro returned `packager-status:running` through container port 8081 and host port 8015. Both host ADB and Maestro's fixed loopback endpoint identified the assigned AVD before mutation.
 
-The final Maestro capture is retained at `/workspace/.worktrees/loop-control/3-6-intensity-sliders-20260906/final-e2e-smoke-5386da3.log`, SHA-256 `5de525c5e10e6a67828aecccaf99c545512d5f16835ed0d5878f740d5a0943a4`.
+The final integration capture is retained at `/workspace/.worktrees/loop-control/3-6-intensity-sliders-20260906/final-integration.log`, SHA-256 `9f721bf69152e82b07c4d02e245c6dcf25645310a96211ce64829931c281354b`; its 56 PASS lines and terminal `INTEGRATION: PASS` bind the replacement machine receipt. The final Maestro capture is retained at `/workspace/.worktrees/loop-control/3-6-intensity-sliders-20260906/final-e2e-smoke-5386da3.log`, SHA-256 `5de525c5e10e6a67828aecccaf99c545512d5f16835ed0d5878f740d5a0943a4`.
 
 Independent final code/acceptance and test-quality reviews pass at the exact candidate. The prior product review remains valid because the device remediation changes no product source. All mandatory findings are closed; `SHARED-02` remains a nonblocking LOW advisory.
 

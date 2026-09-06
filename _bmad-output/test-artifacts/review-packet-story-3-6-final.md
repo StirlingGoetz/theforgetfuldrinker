@@ -41,6 +41,7 @@ Verification: `_bmad-output/test-artifacts/verification-story-3-6-final.md`.
 - Unit: 344/344 tests.
 - Integration: 56/56 scripts.
 - Local E2E: one selected C1 arm, seven executable assertions, zero failures, `COLD_START_TO_INTERACTIVE_MS=2656`.
+- Retained integration capture: `/workspace/.worktrees/loop-control/3-6-intensity-sliders-20260906/final-integration.log`, SHA-256 `9f721bf69152e82b07c4d02e245c6dcf25645310a96211ce64829931c281354b`.
 - Retained capture: `/workspace/.worktrees/loop-control/3-6-intensity-sliders-20260906/final-e2e-smoke-5386da3.log`, SHA-256 `5de525c5e10e6a67828aecccaf99c545512d5f16835ed0d5878f740d5a0943a4`.
 
 DOX pass: root `AGENTS.md` owns these records. The root contract already records the durable ownership, fixed bridge, app-state reset, and release-evidence rules; no child boundary or index changed.
