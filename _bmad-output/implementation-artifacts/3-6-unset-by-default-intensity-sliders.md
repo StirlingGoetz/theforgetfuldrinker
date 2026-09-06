@@ -108,20 +108,23 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 
 ### Completion Notes List
 
-- Review remediation R1/R2: stable accessible tenths now recover exact original controlled values without pointer quantization; sequential shared capture/edit and all-axis midpoint/endpoint wording tests pass. Composed tests are grouped; TQ-02 exact read marker positions added. SHARED-02 callback typing remains a nonblocking advisory. Local revalidation: 259 render tests/26 suites, 277 mobile Node tests, 19 quality tasks, 12 source gates; all forced tasks executed. Independent wave revalidation remains pending; complete integration remains blocked as below. Receipt: `_bmad-output/test-artifacts/verification-story-3-6-remediation-wave1.md`.
+- Review remediation R1/R2: stable accessible tenths now recover exact original controlled values without pointer quantization; sequential shared capture/edit and all-axis midpoint/endpoint wording tests pass. Composed tests are grouped; TQ-02 exact read marker positions added. SHARED-02 callback typing remains a nonblocking advisory. Independent review and revalidation closed all mandatory product findings. Receipt: `_bmad-output/test-artifacts/verification-story-3-6-remediation-wave1.md`.
 
 - Implemented controlled capture/read/edit slider, hollow null versus solid recorded marker, stationary taps and horizontal drags with measured/clamped positions, accessible plain-language adjustments, scalable wrapping poles and platform target floors. Read has no interaction handlers. Capture consumes the production projection and keeps all three nullable values independent of existing resets.
 - All new and existing Node tests pass (344/344); all rendered suites pass (26 suites, 239 tests); lint/typecheck/build pass (19/19 tasks). Expanded tests cover geometry, malformed widths/coordinates, scroll-yield/termination, target floors, populated resets, identity continuity and local-only interactions. Real migrated SQLite queries prove actual NULL versus numeric midpoint/zero and rotated mixed columns.
-- Required integration ran against implementation commit `216ea0e89000a15482b9350addefc25aabdedf49`: 12/12 source gates pass, then fail-closed at assigned emulator identity (`unknown` instead of `Pixel_9_Pro_XL_015`). Later integration arms were not executed. Orchestrator authorized review transition with this named external limitation; the complete integration battery is not green.
-- Native scrolling, VoiceOver/TalkBack speech, 130% visual appearance and representative ARM cold-start remain unmeasured/pending with no compliance claim. No live save/draft writer, migration, dependency or network layer added.
-- DOX pass updated root AGENTS.md with delivered shared-component/capture ownership. No child boundaries/index changes. Epic strategy, story test-design and historical ATDD handoff intentionally unchanged because their requirements and original evidence remain accurate; current execution receipts are separate. Sprint retrospective action_items are byte-preserved.
+- The restarted AVD now reports `Pixel_9_Pro_XL_015` at `emulator-5554`. The original local selector incorrectly invoked the CI-owned ephemeral-emulator runner; the corrected selector verifies Project 015, Metro and the Maestro bridge, then runs only C1 without managing any emulator or ADB lifecycle. A wiped AVD's React Native host default and a retired log-placeholder assertion were also corrected. Integration passes all 56 scripts; local E2E passes one arm and seven assertions with authoritative counters.
+- Native scrolling, VoiceOver/TalkBack speech and 130% visual appearance remain unmeasured. The x86_64 cold-start result of 2,566 ms is development evidence only; representative ARM qualification remains pending with no release compliance claim. No live save/draft writer, migration, dependency or network layer added.
+- DOX pass updated root `AGENTS.md` plus the CI/devcontainer operating docs with the durable local/CI runner split and wiped-AVD Metro setup. No child boundaries or indexes changed. Epic strategy, story test design and historical ATDD handoff remain accurate; sprint retrospective `action_items` are byte-preserved.
 
 ### File List
 
 - `_bmad-output/test-artifacts/verification-story-3-6-remediation-wave1.md`
 
+- `.maestro/shell-smoke.yaml`
 - `AGENTS.md`
 - `_bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md`
+- `_bmad-output/implementation-artifacts/epic-3-context.md`
+- `_bmad-output/implementation-artifacts/spec-3-6-resolve-device-validation-blockers.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md`
 - `_bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md`
@@ -136,9 +139,20 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 - `packages/ui-native/src/components/bipolar-slider.render.test.tsx`
 - `packages/ui-native/src/index.ts`
 - `packages/ui-native/src/index.test.ts`
+- `docs/ci-cd.md`
+- `docs/devcontainer.md`
+- `scripts/dev/connect-project-android.sh`
+- `scripts/dev/lib-filter.sh`
+- `scripts/dev/test-e2e.sh`
+- `scripts/e2e/run-shell-cold-start-arms.sh`
+- `scripts/tests/test-ci-structure.sh`
+- `scripts/tests/test-project-android-isolation.sh`
+- `scripts/tests/test-unit-wrapper.sh`
 
 ## Change Log
 
-- 2026-09-06: Remediated consolidated R1/R2 and TQ-02; preserved exact accessible recovery, grouped composed tests and recorded bounded verification. Independent wave revalidation pending; external integration limitation unchanged.
+- 2026-09-06: Restored full integration and local device validation after the AVD wipe; separated local/CI emulator ownership, pinned fresh-AVD Metro routing, updated the stale smoke assertion and retained authoritative green counters.
+
+- 2026-09-06: Remediated consolidated R1/R2 and TQ-02; preserved exact accessible recovery, grouped composed tests and recorded bounded product verification.
 
 - 2026-09-06: Implemented Story 3.6, completed automated behavior coverage and quality checks, and advanced to review with the explicitly failed-closed external emulator prerequisite recorded above.

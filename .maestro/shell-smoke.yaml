@@ -43,7 +43,7 @@ appId: com.forgetfuldrinker
 - assertVisible: "Palate"
 - assertVisible: "Your catalog fills as you log pours."
 - tapOn: "Log a pour"
-- assertVisible: "Log a pour and pick it back up any time."
+- assertVisible: "What kind of spirit?"
 - tapOn: "Back"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."

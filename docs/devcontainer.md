@@ -130,8 +130,30 @@ bash scripts/dev/connect-project-android.sh
 
 The connector first proves that `emulator-5554` is ready and reports
 `Pixel_9_Pro_XL_015`. Only then does it idempotently set and verify
+that Metro answers through host port 8015 and establishes
 `device tcp:8081 -> host tcp:8015`. A second AVD may remain connected; the
 connector never selects it, changes its reverse mappings, or restarts ADB.
+
+Local shell smoke uses the same ownership gate:
+
+```bash
+SHELL_COLD_OPEN_APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk \
+  scripts/dev/test-e2e.sh smoke
+```
+
+Before running it, start Metro on container port 8081, start the §5b
+127.0.0.1:5037 forwarder, make `maestro` available, and attach the assigned AVD.
+The wrapper runs the connector, then only the C1 shell smoke arm through
+`run-shell-cold-start-arms.sh --smoke-only`. It never boots, kills, renames, or
+deletes an emulator and never starts or stops the shared ADB server. The
+runner also writes and verifies the app-scoped React Native debug host as
+`localhost:8081` after installing the debug APK. This is required after an AVD
+wipe because React Native otherwise defaults a stock emulator to
+`10.0.2.2:8081`, bypassing the project reverse and leaving the first screen
+blank. The setting remains available for subsequent local debug sessions; on
+rollback, restore its prior value in the React Native developer menu (a blank
+value removes the override). The `android-smoke` selector is reserved for explicit CI-runner diagnostics because
+that runner owns an ephemeral `smoke` AVD lifecycle.
 
 Rollback is equally scoped: revert the project change and, only on
 `emulator-5554` after re-verifying its AVD name, restore the previous

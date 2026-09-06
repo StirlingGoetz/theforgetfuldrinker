@@ -63,9 +63,10 @@
 #      placeholder detail renders natively. Sub-precondition P3 named; on E2 flakiness
 #      => NAMED finding + deferral to 4.5 (R-012), never a silent skip.
 #
-# Burn-in: --burn-in N (default 1) repeats the full C1/C2/C3 pass N times and exits 0
-# ONLY if every arm that could run was green in EVERY iteration (flake accounting);
-# any missing precondition (or arm red) fails that iteration — never skip-green.
+# Selection: the default runs C1/C2/C3. --smoke-only runs C1 alone for the local
+# host-AVD smoke path. Burn-in repeats the selected set N times and exits 0 ONLY
+# if every selected arm was green in EVERY iteration (flake accounting); any
+# missing precondition (or arm red) fails that iteration — never skip-green.
 #
 # HOST-EMULATOR GREEN CAPTURE OBLIGATION (the step-7 EC-2 repair; the 2.3
 # device-side-observable discipline restored — a passing flow must never red on a
@@ -110,19 +111,25 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="${SHELL_COLD_OPEN_ADB_SOCKET:-tcp:host.docker.internal:5037}"
 SERIAL="emulator-5554"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
+DEVICE_METRO_PORT="8081"
+HOST_METRO_PORT="8015"
 APK="${SHELL_COLD_OPEN_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}"
+DEV_PREFS="shared_prefs/${PKG}_preferences.xml"
+METRO_HOST="localhost:8081"
 FLOW="$REPO_ROOT/.maestro/shell-smoke.yaml"      # TD-5 pinned name (DEV step-5 artifact)
 SCHEME="forgetfuldrinker"
 MAESTRO="${SHELL_COLD_OPEN_MAESTRO:-maestro}"
 MAESTRO_TIMEOUT="${SHELL_COLD_OPEN_MAESTRO_TIMEOUT:-1800}" # named per-run budget (a wedged device reds, never hangs the weekly step)
 BURN_IN=1
+SMOKE_ONLY=0
 export ADB_SERVER_SOCKET="$SOCKET"
 export ANDROID_SERIAL="$SERIAL"
 
-usage() { echo "usage: $0 [--burn-in N]   (N >= 1; default 1 — repeats the full C1/C2/C3 pass)" >&2; exit 2; }
+usage() { echo "usage: $0 [--smoke-only] [--burn-in N]   (default: C1/C2/C3; --smoke-only: C1)" >&2; exit 2; }
 while [ $# -gt 0 ]; do
 	case "$1" in
+		--smoke-only) SMOKE_ONLY=1; shift ;;
 		--burn-in) [ $# -ge 2 ] || usage; [[ "$2" =~ ^[0-9]+$ ]] && [ "$2" -ge 1 ] || usage; BURN_IN="$2"; shift 2 ;;
 		-h | --help) usage ;;
 		*) usage ;;
@@ -155,12 +162,23 @@ project_ownership_ok() {
 	OWNERSHIP_ERROR=""
 }
 
+project_metro_route_ok() {
+	local reverse_list
+	reverse_list="$(adb_dev reverse --list 2>/dev/null || true)"
+	printf '%s\n' "$reverse_list" | awk -v local="tcp:$DEVICE_METRO_PORT" -v remote="tcp:$HOST_METRO_PORT" \
+		'$2 == local && $3 == remote { found = 1 } END { exit !found }'
+}
+
 require_project_ownership() {
 	local label="$1"
 	project_ownership_ok || {
 		echo "$label RED: project AVD ownership lost: $OWNERSHIP_ERROR; refusing device operation" >&2
 		return 1
 	}
+	if [ "$SMOKE_ONLY" -eq 1 ] && ! project_metro_route_ok; then
+		echo "$label RED: project Metro route lost; expected device tcp:$DEVICE_METRO_PORT -> host tcp:$HOST_METRO_PORT" >&2
+		return 1
+	fi
 }
 
 adb_owned() {
@@ -168,6 +186,65 @@ adb_owned() {
 	shift
 	require_project_ownership "$label" || return 1
 	adb_dev "$@"
+}
+
+configure_debug_server_host() { # <arm-label>
+	local label="$1" current updated encoded verified pref_count map_count open_map_count tmp_prefs
+	need_tool base64 "$label" || return 1
+	if ! current="$(adb_owned "$label" shell "run-as $PKG sh -c 'if [ -f $DEV_PREFS ]; then cat $DEV_PREFS; else echo __FD_PREFS_MISSING__; fi'" 2>/dev/null)"; then
+		echo "$label RED: could not read the app-scoped debug preferences" >&2
+		return 1
+	fi
+	if [ "$current" = "__FD_PREFS_MISSING__" ]; then
+		updated="<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><string name=\"debug_http_host\">$METRO_HOST</string></map>"
+	else
+		map_count="$(printf '%s' "$current" | grep -o '</map>' | wc -l | tr -d ' ')"
+		open_map_count="$(printf '%s' "$current" | grep -oE '<map([[:space:]]|>)' | wc -l | tr -d ' ')"
+		pref_count="$(printf '%s' "$current" | grep -o 'name="debug_http_host"' | wc -l | tr -d ' ')"
+		if [ "$open_map_count" -ne 1 ] || [ "$map_count" -ne 1 ] || [ "$pref_count" -gt 1 ]; then
+			echo "$label RED: app debug preferences have an ambiguous XML shape; refusing to replace $DEV_PREFS" >&2
+			return 1
+		fi
+	fi
+	if [ "${pref_count:-0}" -eq 1 ]; then
+		printf '%s' "$current" | grep -qE '<string name="debug_http_host">[^<]*</string>' || {
+			echo "$label RED: app debug preferences contain an unsupported debug_http_host entry" >&2
+			return 1
+		}
+		updated="$(printf '%s' "$current" | sed "s#<string name=\"debug_http_host\">[^<]*</string>#<string name=\"debug_http_host\">$METRO_HOST</string>#")"
+	elif [ "$current" != "__FD_PREFS_MISSING__" ]; then
+		updated="$(printf '%s' "$current" | sed "s#</map>#<string name=\"debug_http_host\">$METRO_HOST</string></map>#")"
+	fi
+	encoded="$(printf '%s' "$updated" | base64 | tr -d '\n')"
+	tmp_prefs="${DEV_PREFS}.tmp.$$"
+	adb_owned "$label" shell run-as "$PKG" mkdir -p shared_prefs >/dev/null 2>&1 || {
+		echo "$label RED: could not create the app-scoped debug preferences directory" >&2
+		return 1
+	}
+	adb_owned "$label" shell "run-as $PKG sh -c 'echo $encoded | base64 -d > $tmp_prefs'" >/dev/null 2>&1 || {
+		echo "$label RED: could not route the fresh app instance to Metro at $METRO_HOST" >&2
+		return 1
+	}
+	adb_owned "$label" shell run-as "$PKG" chmod 600 "$tmp_prefs" >/dev/null 2>&1 || {
+		echo "$label RED: could not secure the temporary app-scoped debug preferences" >&2
+		return 1
+	}
+	verified="$(adb_owned "$label" shell run-as "$PKG" cat "$tmp_prefs" 2>/dev/null || true)"
+	[ "$(printf '%s' "$verified" | grep -o 'name="debug_http_host"' | wc -l | tr -d ' ')" -eq 1 ] \
+		&& printf '%s' "$verified" | grep -qF "<string name=\"debug_http_host\">$METRO_HOST</string>" || {
+		echo "$label RED: app-scoped Metro host verification failed for $METRO_HOST" >&2
+		return 1
+	}
+	adb_owned "$label" shell run-as "$PKG" mv "$tmp_prefs" "$DEV_PREFS" >/dev/null 2>&1 || {
+		echo "$label RED: could not atomically commit the app-scoped Metro host" >&2
+		return 1
+	}
+	verified="$(adb_owned "$label" shell run-as "$PKG" cat "$DEV_PREFS" 2>/dev/null || true)"
+	printf '%s' "$verified" | grep -qF "<string name=\"debug_http_host\">$METRO_HOST</string>" || {
+		echo "$label RED: committed app-scoped Metro host verification failed" >&2
+		return 1
+	}
+	echo "$label: app debug server pinned to $METRO_HOST (fresh-AVD safe)"
 }
 
 need_tool() { # <tool> <arm-label> — named host-tool precondition (arm-internal).
@@ -185,6 +262,10 @@ preconditions_ok() {
 	# P1: the exact project AVD must be attached and ready before any mutation.
 	if command -v adb >/dev/null 2>&1; then
 		project_ownership_ok || { echo "PRECONDITION-MISSING: $OWNERSHIP_ERROR; refusing device mutation" >&2; missing=1; }
+		if [ "$SMOKE_ONLY" -eq 1 ] && ! project_metro_route_ok; then
+			echo "PRECONDITION-MISSING: expected device tcp:$DEVICE_METRO_PORT -> host tcp:$HOST_METRO_PORT is absent; refusing device mutation" >&2
+			missing=1
+		fi
 	else
 		echo "PRECONDITION-MISSING: assigned AVD unavailable — adb client not installed" >&2
 		missing=1
@@ -220,6 +301,9 @@ install_and_boot() { # <arm-label>
 	if [ ! -f "$APK" ]; then echo "$label RED: dev build artifact absent ($APK)" >&2; return 1; fi
 	if ! adb_owned "$label" install -r "$APK" >/dev/null 2>&1; then
 		echo "$label RED: adb install of $APK failed (transport fault — named)" >&2; return 1
+	fi
+	if [ "$SMOKE_ONLY" -eq 1 ]; then
+		configure_debug_server_host "$label" || return 1
 	fi
 	activity="$(adb_owned "$label" shell "cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1" | tr -d '\r' || true)"
 	if [ -z "$activity" ]; then echo "$label RED: launcher activity for $PKG unresolvable (named)" >&2; return 1; fi
@@ -443,7 +527,7 @@ appId: com.forgetfuldrinker
 - assertVisible: "Catalog"
 - assertVisible: "Palate"
 - tapOn: "Log a pour"
-- assertVisible: "Log a pour and pick it back up any time."
+- assertVisible: "What kind of spirit?"
 - tapOn: "Back"
 - assertVisible: "Your catalog fills as you log pours."
 - tapOn: "Palate"
@@ -530,6 +614,13 @@ c3_deep_link() {
 
 # --- Main: preconditions FIRST (fail closed + NAMED), then the burn-in loop. ----
 TOTAL_ATTEMPTED=0; TOTAL_FAILED=0; GREEN_ITERATIONS=0; iter=1
+SELECTED_ARMS=(c1_shell_flow c2_airplane_walk c3_deep_link)
+RUN_MODE="full"
+if [ "$SMOKE_ONLY" -eq 1 ]; then
+	SELECTED_ARMS=(c1_shell_flow)
+	RUN_MODE="smoke-only"
+fi
+echo "L3 shell cold-start arms: selected-arms=${#SELECTED_ARMS[@]} mode=$RUN_MODE"
 # Up-front precondition gate: a missing P1/P2 is the devcontainer red — fail fast,
 # printing each named precondition exactly once (no arm body ever runs vacuously).
 if ! preconditions_ok; then
@@ -538,7 +629,7 @@ if ! preconditions_ok; then
 fi
 while [ "$iter" -le "$BURN_IN" ]; do
 	ARMS_ATTEMPTED=0; ARMS_FAILED=0
-	for arm in c1_shell_flow c2_airplane_walk c3_deep_link; do
+	for arm in "${SELECTED_ARMS[@]}"; do
 		ARMS_ATTEMPTED=$((ARMS_ATTEMPTED + 1))
 		if ! preconditions_ok; then # per-arm re-check: a dropped device mid-burn-in reds this arm, not a vacuous pass
 			ARMS_FAILED=$((ARMS_FAILED + 1)); continue

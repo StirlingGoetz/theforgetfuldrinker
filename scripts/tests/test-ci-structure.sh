@@ -96,6 +96,14 @@ grep_forbid ".github/workflows/ci.yml" 'check-maestro-tripwire\.sh' "ci tripwire
 grep_req ".github/workflows/ci.yml" "check-skeleton-shape" "ci tripwire RETIRED (haystack: Hygiene gates intact)"
 grep_req_re ".github/workflows/ci.yml" 'node-version(-file)?:' "ci node pin"
 
+# Local smoke uses the assigned host AVD, while scheduled/manual CI continues
+# to invoke its self-owned emulator lifecycle directly. Keep the workflow out
+# of the local selector so these ownership policies cannot collapse together.
+grep_req_re ".github/workflows/mobile-e2e.yml" '^[[:space:]]*run:[[:space:]]+bash scripts/e2e/run-android-smoke\.sh([[:space:]]|$)' "mobile-e2e CI-owned smoke runner"
+grep_forbid ".github/workflows/mobile-e2e.yml" 'scripts/dev/test-e2e\.sh([[:space:]]|$)' "mobile-e2e local-wrapper isolation"
+grep_req "scripts/dev/test-e2e.sh" 'RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh")' "explicit android-smoke CI runner"
+grep_req "scripts/dev/test-e2e.sh" 'RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only)' "local host-safe smoke runner"
+
 # --- GHAS gate-off (AC4) --------------------------------------------------------
 GHAS_COMMENT="GHAS-gated on GitHub Free private repos — deferred-with-trigger, activate on repo going public; compensated by OSV-Scanner/pnpm audit/Semgrep CE meanwhile"
 grep_req ".github/workflows/dependency-review.yml" "$GHAS_COMMENT" "ghas dependency-review comment"

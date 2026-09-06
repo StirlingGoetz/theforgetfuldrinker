@@ -54,6 +54,7 @@ kf_passthrough_counters() { # <logfile> — keep run counts vacuity-visible on g
     }
   ' "$1"
 	  grep -aE '(^|: )[[:space:]]*(>>> |Tasks:|Cached:|Time:|(ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo|duration)|[0-9]+ (tests|suites|pass|fail|todo|duration)|Tests:|Test Suites:)' "$1" | _kf_cap 20 || true
+	  grep -aE '(selected-arms=[1-9][0-9]*|attempted=[1-9][0-9]* failed=[0-9]+|arms-attempted=[1-9][0-9]* arms-failed=[0-9]+|COLD_START_TO_INTERACTIVE_MS=[0-9]+)' "$1" | _kf_cap 20 || true
 }
 
 kf_validate_positive_execution() { # <logfile> — authoritative runner + Turbo non-vacuity
