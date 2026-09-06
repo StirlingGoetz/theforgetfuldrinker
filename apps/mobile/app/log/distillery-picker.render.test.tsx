@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
@@ -369,7 +369,20 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			// the backdrop — the correct F-H semantics); the drill-in header exit
 			// remains a sighted-tap target above the bottom-anchored sheet, so the
 			// composed journey exercises that tap without SR-visibility filtering.
+			// Story 3.8 (FR-10): the form is dirty — the exit gates the frozen
+			// discard confirmation; Discard completes the exit over the sheet.
+			const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 			fireEvent.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
+			expect(alertSpy).toHaveBeenCalledTimes(1);
+			const discardButtons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
+				text: string;
+				onPress?: () => void;
+			}>;
+			const discardAction = discardButtons.find(
+				(button) => button.text === copy.logDiscardDiscardAction,
+			);
+			expect(discardAction).toBeTruthy();
+			discardAction?.onPress?.();
 			expect(__control.calls).toContainEqual({ method: "back", args: [] });
 			expect(screen.queryByTestId("loading-spinner")).toBeNull();
 			expect(calls).toEqual([]);

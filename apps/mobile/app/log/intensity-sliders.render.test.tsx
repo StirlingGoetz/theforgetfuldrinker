@@ -165,11 +165,13 @@ describe("Story 3.6 capture intensity sliders", () => {
 			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
 			render(<LogNew />);
 			await act(async () => {});
-			expect(queryRows).toHaveBeenCalledTimes(2);
+			// Story 3.8: the mount seam reads are the two censuses plus exactly ONE
+			// draft read (AD-14: one read); slider adjustment adds no reads.
+			expect(queryRows).toHaveBeenCalledTimes(3);
 			const timer = jest.spyOn(globalThis, "setTimeout");
 			for (let axis = 0; axis < 3; axis++) tap(axis, 46);
 			expect(values()).toEqual([0.23, 0.23, 0.23]);
-			expect(queryRows).toHaveBeenCalledTimes(2);
+			expect(queryRows).toHaveBeenCalledTimes(3);
 			expect(fetchSpy).not.toHaveBeenCalled();
 			expect(xhrSpy).not.toHaveBeenCalled();
 			expect(socketSpy).not.toHaveBeenCalled();

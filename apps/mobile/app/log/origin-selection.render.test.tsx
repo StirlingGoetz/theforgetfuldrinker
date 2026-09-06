@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, TextInput } from "react-native";
+import { AccessibilityInfo, Alert, StyleSheet, TextInput } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import {
@@ -384,7 +384,20 @@ describe("Story 3.4 /log/new adaptive Origin selection ATDD", () => {
 			expect(screen.queryByLabelText("Ireland")).toBeNull();
 			expect(rekeyCalls(announce)).toHaveLength(1);
 			expect(screen.queryByTestId("loading-spinner")).toBeNull();
+			// Story 3.8 (FR-10): the form is dirty — the exit gates the frozen
+			// discard confirmation; Discard completes the composed exit journey.
+			const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 			await user.press(screen.getByTestId("drill-in-header-exit"));
+			expect(alertSpy).toHaveBeenCalledTimes(1);
+			const discardButtons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
+				text: string;
+				onPress?: () => void;
+			}>;
+			const discardAction = discardButtons.find(
+				(button) => button.text === copy.logDiscardDiscardAction,
+			);
+			expect(discardAction).toBeTruthy();
+			discardAction?.onPress?.();
 			expect(__control.calls).toContainEqual({ method: "back", args: [] });
 			expect(calls).toEqual([]);
 		} finally {
