@@ -14,7 +14,7 @@
     "hono": "4.13.3",
     "ip-address": "10.5.0",
     "msgpackr": "2.0.5",
-    "qs": "6.15.3",
+    "qs": "6.16.0",
     "standardwebhooks": "1.0.0",
     "zod": "4.4.3"
   },
@@ -25,9 +25,9 @@
   "forgetfuldrinkerPolicy": {
     "reviewedRoot": "t3@0.0.36",
     "rootIntegrity": "sha512-q4Pm/6RoD2JmbXCVipS+sypKJ5Iu7jZCShamaInK75/l+sXSZQHa+rN5egZWKGgBz8QQgBMcaNRQvqOAcddjkQ==",
-    "lockSha256": "9dda23723419f86830120fae55c01a4ec566e12493feb6a9bc38d8b8a93da3fe",
+    "lockSha256": "e1fea47f8bf428132e36ca28602e67717bf5beca4beab4b7ebc463f5f5aff3b6",
     "reviewedClosureCount": 225,
-    "reviewedClosureSha256": "72cbe5dc6369e62c83fb4399dc9cf5b875a7b22fa55c20a885ff16876a16b4be",
+    "reviewedClosureSha256": "cd51f8f81a48609846adad92591b36a7d9e17291dd163c1ac9f1ee2adfa72e2a",
     "authorizedNativePackages": {
       "msgpackr-extract": {
         "version": "3.0.4",
