@@ -24,7 +24,7 @@ Launcher identity and native session metadata are authoritative. Environment var
 
 Preflight enumerates the selected executor's available models and reasoning efforts, resolves every alias required by the routing table, and writes `executor`, detection evidence, `routing_policy_version: 2026-09-06`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs to `loop-state.yaml`. Freeze that manifest for the story. Re-resolve aliases only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
 
-The OpenCode aliases and their September 6, 2026 concrete targets are role-equivalent to the Codex models below; this is workload routing, not a claim of benchmark parity. The Codex mapping follows the [official OpenAI model catalog](https://developers.openai.com/api/docs/models): Sol for flagship professional engineering, Terra for balanced narrow work, Luna for cost-sensitive synthesis, and Astra as the exceptional highest-capability circuit breaker.
+The OpenCode aliases and their September 6, 2026 concrete targets are role-equivalent to the Codex models below; this is workload routing, not a claim of benchmark parity. Story 3.8 (2026-09-06) produced two degenerate GLM-4.7-Flash `narrow-high` review packets (disproven findings, confabulated severities and next-actions) against clean `narrow-medium` trace runs, so `narrow-high` routes to `syn:large:text` and GLM-4.7-Flash remains only on `narrow-medium`. The Codex mapping follows the [official OpenAI model catalog](https://developers.openai.com/api/docs/models): Sol for flagship professional engineering, Terra for balanced narrow work, Luna for cost-sensitive synthesis, and Astra as the exceptional highest-capability circuit breaker.
 
 | Route | OpenCode / Synthetic.new | Codex / OpenAI | Intended work |
 |---|---|---|---|
@@ -33,7 +33,7 @@ The OpenCode aliases and their September 6, 2026 concrete targets are role-equiv
 | `primary-high` | `syn:large:text` → GLM-5.3-Flash, `high` | `gpt-5.6-sol`, `high` | Story design, ATDD, implementation, code review, remediation, behavioral/risk judgment |
 | `primary-max` | `syn:large:text` → GLM-5.3-Flash, `max` | `gpt-5.6-sol`, `max` | Epic strategy and first difficult-root-cause escalation |
 | `narrow-medium` | `syn:small:text` → GLM-4.7-Flash, `medium` | `gpt-5.6-terra`, `medium` | Traceability and narrow revalidation |
-| `narrow-high` | `syn:small:text` → GLM-4.7-Flash, `high` | `gpt-5.6-terra`, `high` | Test-quality and bounded risk review |
+| `narrow-high` | `syn:large:text` → GLM-5.3-Flash, `high` | `gpt-5.6-terra`, `high` | Test-quality and bounded risk review |
 | `synthesis-medium` | GPT-OSS-120B, `medium` | `gpt-5.6-luna`, `medium` | Structured findings consolidation |
 | `emergency-high` | Kimi K3, `high` | `gpt-6-astra`, `high` | Second same-root-cause failure only |
 | `emergency-max` | Kimi K3, `max` | `gpt-6-astra`, `max` | Final bounded escalation before fail-closed termination |
