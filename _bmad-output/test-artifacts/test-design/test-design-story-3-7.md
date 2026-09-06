@@ -4,7 +4,7 @@ runKey: story-3-7
 workflowStatus: completed
 status: executed-green
 sourceHead: 3a76075e7ba9da9219aab69d19833cb8679011c9
-candidateHead: a3661230366a10936b7b8273d92c78d53916a71b
+candidateHead: f1250ad96f55e42aef011528fbdf99f970e0bc64
 sourceTestHead: a3661230366a10936b7b8273d92c78d53916a71b
 storySpec: _bmad-output/implementation-artifacts/3-7-derived-entry-naming.md
 storySpecSha256: c0bc2b23f4fce88f7b7a7e06d9399a162187f69ffcc95d71fc09957c7266233c

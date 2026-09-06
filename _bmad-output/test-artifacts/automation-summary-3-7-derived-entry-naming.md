@@ -4,7 +4,7 @@ story: 3-7-derived-entry-naming
 step: 10
 status: remediation-wave-7-complete
 sourceHead: a3661230366a10936b7b8273d92c78d53916a71b
-candidateHead: a3661230366a10936b7b8273d92c78d53916a71b
+candidateHead: f1250ad96f55e42aef011528fbdf99f970e0bc64
 remediationWave: 7
 remediationSourceHead: fbe13b303d406bf12ecb5a7bbecc06d0a7917b1c
 skill: bmad-dev-story

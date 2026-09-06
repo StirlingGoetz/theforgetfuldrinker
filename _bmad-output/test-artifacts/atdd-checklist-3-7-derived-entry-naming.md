@@ -6,10 +6,10 @@ storyId: '3.7'
 storyKey: '3-7-derived-entry-naming'
 storyFile: '_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md'
 atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md'
-candidateHead: 'a3661230366a10936b7b8273d92c78d53916a71b'
+candidateHead: 'f1250ad96f55e42aef011528fbdf99f970e0bc64'
 sourceTestHead: 'a3661230366a10936b7b8273d92c78d53916a71b'
 storySpecSha256: 'c0bc2b23f4fce88f7b7a7e06d9399a162187f69ffcc95d71fc09957c7266233c'
-testDesignSha256: 'eb45afe3b4c8b8387beddccbbc0c6619dcbeb23e337cbff933f265426a3d2a71'
+testDesignSha256: '55ef58183e33e5360d15641de1a5c15802222ac134f93959bc17e470e9ff5442'
 acceptanceTestCount: 16
 acceptanceInventory: [3.7-U01, 3.7-U02, 3.7-U03, 3.7-U04, 3.7-U05, 3.7-U06, 3.7-U07, 3.7-U08, 3.7-U09, 3.7-U10, 3.7-U11, 3.7-U12, 3.7-I01, 3.7-I02, 3.7-I03, 3.7-I04]
 generatedTestFiles:
