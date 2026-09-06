@@ -143,6 +143,11 @@ When the user requests a durable behavior change, record it here or in the relev
 - `apps/mobile/src/data/flavor-options.ts` validates the bundled lexicon and owns the active selectable projection. Starter order follows public `FLAVOR_STARTER_10`; family order follows `FLAVOR_FAMILIES`, with artifact order inside each family. Retired tags never become choices.
 - `apps/mobile/app/log/new.tsx` owns one local flavor-ID selection across starter/family presentations. Type-dependent resets do not clear flavors; expansion is synchronous and introduces no persistence or network work. The expander keeps visible `(+ more)` copy, uses a localized contextual accessible name, and hands screen-reader context to the first revealed family through the page announcement serializer only after the false-to-true expansion has committed. Preserve the adapter and composed flavor acceptance suites through the existing unit/render wrappers.
 
+## Derived entry naming contract
+
+- `packages/domain` owns pure read-time identity precedence only. `EntryNameInput` requires a display-ready `typeLabel` and caller-owned `fallbackTemplate`; optional identity facts accept omitted, `null`, or explicit `undefined` absence.
+- Localized callers own complete visible fallback wording, including the English `Untitled {type}` template. Domain code substitutes `{type}` but owns no visible-language copy, storage-key formatting, persistence, or I/O.
+
 ## Source dependency mitigation contract
 
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.

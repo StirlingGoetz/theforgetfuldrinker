@@ -1,26 +1,48 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import * as domainEntry from "@forgetfuldrinker/domain";
+import { deriveEntryName, type EntryNameInput } from "@forgetfuldrinker/domain";
+import { strings } from "../strings/en.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 
-type DeriveEntryName = (input: Readonly<{ typeLabel: string }>) => string;
+const SPARSE_ENTRY_ID = "story-3-7-sparse-entry";
 
-test("3.7-I01 [P0] a sparse migrated row derives its visible type-aware fallback on read", () => {
+function withMigratedDatabase(run: (db: DatabaseSync) => void): void {
 	const db = new DatabaseSync(":memory:");
 	try {
 		for (const step of MIGRATION_CHAIN) db.exec(step.sql);
-		db.prepare(`INSERT INTO entries (
-			id, type, flavor_tags, verdict, logged_at, activity_at
-		) VALUES (?, ?, ?, ?, ?, ?)`).run(
-			"story-3-7-sparse-entry",
-			"american_single_malt",
-			"[]",
-			"Liked",
-			"2026-09-06T00:00:00.000Z",
-			"2026-09-06T00:00:00.000Z",
-		);
+		run(db);
+	} finally {
+		db.close();
+	}
+}
 
+function insertSparseEntry(db: DatabaseSync): void {
+	db.prepare(`INSERT INTO entries (
+		id, type, flavor_tags, verdict, logged_at, activity_at
+	) VALUES (?, ?, ?, ?, ?, ?)`).run(
+		SPARSE_ENTRY_ID,
+		"american_single_malt",
+		"[]",
+		"Liked",
+		"2026-09-06T00:00:00.000Z",
+		"2026-09-06T00:00:00.000Z",
+	);
+}
+
+test("3.7-I01 [P0] migrated schema stores no derived display-name column", () => {
+	withMigratedDatabase((db) => {
+		const columns = db
+			.prepare("PRAGMA table_info(entries)")
+			.all()
+			.map((column) => column.name);
+		assert.equal(columns.includes("display_name"), false, "derived display names are not stored");
+	});
+});
+
+test("3.7-I02 [P0] sparse parameter-bound Entry round-trips with SQL NULL identity facts", () => {
+	withMigratedDatabase((db) => {
+		insertSparseEntry(db);
 		const row = db
 			.prepare(`SELECT id, type, flavor_tags, verdict, logged_at, activity_at,
 				distillery, expression, name_override, origin,
@@ -33,25 +55,18 @@ test("3.7-I01 [P0] a sparse migrated row derives its visible type-aware fallback
 				name_override IS NULL AS name_override_is_null,
 				origin IS NULL AS origin_is_null
 			FROM entries WHERE id = ?`)
-			.get("story-3-7-sparse-entry");
+			.get(SPARSE_ENTRY_ID);
 		assert.ok(row, "the sparse parameter-bound row must persist");
 		assert.deepEqual(
-			{
-				id: row.id,
-				type: row.type,
-				flavorTags: row.flavor_tags,
-				verdict: row.verdict,
-				loggedAt: row.logged_at,
-				activityAt: row.activity_at,
-			},
-			{
-				id: "story-3-7-sparse-entry",
-				type: "american_single_malt",
-				flavorTags: "[]",
-				verdict: "Liked",
-				loggedAt: "2026-09-06T00:00:00.000Z",
-				activityAt: "2026-09-06T00:00:00.000Z",
-			},
+			[row.id, row.type, row.flavor_tags, row.verdict, row.logged_at, row.activity_at],
+			[
+				SPARSE_ENTRY_ID,
+				"american_single_malt",
+				"[]",
+				"Liked",
+				"2026-09-06T00:00:00.000Z",
+				"2026-09-06T00:00:00.000Z",
+			],
 		);
 		assert.deepEqual(
 			{
@@ -70,24 +85,22 @@ test("3.7-I01 [P0] a sparse migrated row derives its visible type-aware fallback
 				isNull: [1, 1, 1, 1],
 			},
 		);
+	});
+});
 
-		const columns = db
-			.prepare("PRAGMA table_info(entries)")
-			.all()
-			.map((column) => column.name);
-		assert.equal(columns.includes("display_name"), false, "derived display names are not stored");
-
-		const candidate = (domainEntry as unknown as Record<string, unknown>).deriveEntryName;
-		assert.equal(
-			typeof candidate,
-			"function",
-			"Story 3.7 requires the public deriveEntryName function after the real sparse-row proof",
-		);
-		assert.equal(
-			(candidate as DeriveEntryName)({ typeLabel: "American Single Malt" }),
-			"Untitled American Single Malt",
-		);
-	} finally {
-		db.close();
-	}
+test("3.7-I03 [P0] public helper derives caller-localized fallback from selected row", () => {
+	withMigratedDatabase((db) => {
+		insertSparseEntry(db);
+		const row = db.prepare("SELECT type FROM entries WHERE id = ?").get(SPARSE_ENTRY_ID);
+		assert.ok(row);
+		assert.equal(row.type, "american_single_malt", "storage retains the wire key");
+		const input: EntryNameInput = {
+			typeLabel: "American Single Malt",
+			fallbackTemplate: strings.entryNameFallback,
+			nameOverride: undefined,
+			distillery: undefined,
+			expression: undefined,
+		};
+		assert.equal(deriveEntryName(input), "Untitled American Single Malt");
+	});
 });
