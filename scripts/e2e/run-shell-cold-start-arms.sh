@@ -190,8 +190,8 @@ adb_owned() {
 require_local_maestro_ownership() {
 	local label="$1"
 	[ "$SMOKE_ONLY" -eq 1 ] || return 0
-	python3 "$LOCAL_ADB_PROBE" --host "${PROJECT_ADB_BRIDGE_HOST:-127.0.0.1}" \
-		--port "${PROJECT_ADB_BRIDGE_PORT:-5037}" --serial "$SERIAL" --avd "$EXPECTED_AVD" || {
+	python3 "$LOCAL_ADB_PROBE" --host 127.0.0.1 --port 5037 \
+		--serial "$SERIAL" --avd "$EXPECTED_AVD" || {
 		echo "$label RED: Maestro's local ADB bridge no longer exposes $EXPECTED_AVD at $SERIAL; refusing Maestro mutation" >&2
 		return 1
 	}
@@ -639,6 +639,10 @@ if [ "$SMOKE_ONLY" -eq 1 ]; then
 	RUN_MODE="smoke-only"
 fi
 echo "L3 shell cold-start arms: selected-arms=${#SELECTED_ARMS[@]} mode=$RUN_MODE"
+if [ "$SMOKE_ONLY" -eq 1 ] && [ "$PKG" != "com.forgetfuldrinker" ]; then
+	echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2
+	exit 1
+fi
 # Up-front precondition gate: a missing P1/P2 is the devcontainer red — fail fast,
 # printing each named precondition exactly once (no arm body ever runs vacuously).
 if ! preconditions_ok; then

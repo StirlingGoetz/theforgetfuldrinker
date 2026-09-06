@@ -5,6 +5,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="project 015 Android isolation"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+REAL_PYTHON="$(command -v python3)"
+export REAL_PYTHON
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -193,7 +195,7 @@ FAKEADBSERVER
 start_local_probe() {
   local avd="$1" count="${2:-1}" attempt=0
   rm -f "$tmp/probe.port" "$tmp/probe.err"
-  python3 "$tmp/fake-adb-server.py" "$avd" "$count" "$tmp/probe.port" 2>"$tmp/probe.err" &
+  "$REAL_PYTHON" "$tmp/fake-adb-server.py" "$avd" "$count" "$tmp/probe.port" 2>"$tmp/probe.err" &
   PROBE_PID=$!
   while [ ! -s "$tmp/probe.port" ] && [ "$attempt" -lt 100 ]; do
     /bin/sleep 0.01
@@ -206,6 +208,35 @@ start_local_probe() {
 finish_local_probe() {
   wait "$PROBE_PID"
 }
+
+# Exercise the real parser against controlled raw-ADB servers. Production call
+# sites remain pinned to Maestro's fixed 127.0.0.1:5037 endpoint.
+start_local_probe Pixel_9_Pro_XL_015 || FAILURES+=("could not start the correct raw-ADB parser fixture")
+"$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --host 127.0.0.1 --port "$PROBE_PORT" \
+  || FAILURES+=("raw-ADB ownership helper rejected the correct AVD fixture")
+finish_local_probe || FAILURES+=("correct raw-ADB parser fixture did not complete")
+
+start_local_probe Pixel_9_Pro_XL_010 || FAILURES+=("could not start the foreign raw-ADB parser fixture")
+helper_out="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --host 127.0.0.1 --port "$PROBE_PORT" 2>&1)" && \
+  FAILURES+=("raw-ADB ownership helper accepted a foreign AVD fixture")
+finish_local_probe || FAILURES+=("foreign raw-ADB parser fixture did not complete")
+printf '%s' "$helper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
+  || FAILURES+=("raw-ADB ownership helper did not name the foreign fixture: $helper_out")
+
+cat >"$tmp/python3" <<'FAKEPYTHON'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FAKE_PYTHON_LOG:-/dev/null}"
+if [[ "$*" == *"check-local-project-adb.py"* ]]; then
+  [[ "$*" == *"--host 127.0.0.1 --port 5037"* ]] || exit 97
+  if [ "${FAKE_LOCAL_AVD:-Pixel_9_Pro_XL_015}" != "Pixel_9_Pro_XL_015" ]; then
+    echo "local Maestro ADB ownership check failed: emulator-5554 reports AVD '${FAKE_LOCAL_AVD}'; expected 'Pixel_9_Pro_XL_015'" >&2
+    exit 1
+  fi
+  exit 0
+fi
+exec "$REAL_PYTHON" "$@"
+FAKEPYTHON
+chmod +x "$tmp/python3"
 
 for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   : >"$tmp/adb.log"
@@ -247,19 +278,12 @@ run_shell_execution() {
   shift
   : >"$tmp/adb.log"
   : >"$tmp/identity-count"
+  : >"$tmp/python.log"
   printf '%s' "$state" >"$tmp/app-state"
-  if [ "${1:-}" = "--smoke-only" ]; then
-    start_local_probe Pixel_9_Pro_XL_015 || return 1
-  else
-    PROBE_PORT=5037
-  fi
   output="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
-    FAKE_APP_STATE_FILE="$tmp/app-state" PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" \
+    FAKE_APP_STATE_FILE="$tmp/app-state" FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" \
     SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
     bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" "$@" 2>&1)" || rc=$?
-  if [ "${1:-}" = "--smoke-only" ]; then
-    finish_local_probe || rc=1
-  fi
   printf '%s\n' "$output"
   return "$rc"
 }
@@ -295,15 +319,18 @@ rg -n 'debug_http_host|_preferences\.xml' "$tmp/adb.log" >/dev/null \
 # there for that exact reason.
 : >"$tmp/adb.log"
 : >"$tmp/identity-count"
-start_local_probe Pixel_9_Pro_XL_015 || FAILURES+=("could not start the correct local ADB protocol fixture")
+: >"$tmp/python.log"
 wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=recycle \
-  PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAKE_PYTHON_LOG="$tmp/python.log" FAKE_LOCAL_AVD=Pixel_9_Pro_XL_015 \
+  PROJECT_ADB_BRIDGE_HOST=203.0.113.1 PROJECT_ADB_BRIDGE_PORT=1 PATH="$tmp:$PATH" \
+  bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
   FAILURES+=("local smoke wrapper unexpectedly passed after assigned-serial identity changed")
-finish_local_probe || FAILURES+=("correct local ADB protocol fixture did not complete")
 printf '%s' "$wrapper_out" | grep -qF "changed to 'Pixel_9_Pro_XL_010' before Metro setup" \
   || FAILURES+=("recycled-identity test did not fail on the remote connector's exact AVD check: $wrapper_out")
 grep -qF 'shell getprop ro.boot.qemu.avd_name' "$tmp/adb.log" \
   || FAILURES+=("recycled-identity wrapper test did not reach the remote connector")
+grep -qF -- '--host 127.0.0.1 --port 5037' "$tmp/python.log" \
+  || FAILURES+=("production wrapper redirected its ownership proof away from Maestro's fixed endpoint")
 rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)| reverse tcp:' "$tmp/adb.log" >/dev/null \
   && FAILURES+=("local smoke wrapper mutated a device after the assigned serial changed identity")
 
@@ -311,15 +338,43 @@ rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)|
 # queried, so Maestro can never mutate a foreign emulator that recycled -5554.
 : >"$tmp/adb.log"
 : >"$tmp/identity-count"
-start_local_probe Pixel_9_Pro_XL_010 || FAILURES+=("could not start the foreign local ADB protocol fixture")
+: >"$tmp/python.log"
 wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
-  PROJECT_ADB_BRIDGE_PORT="$PROBE_PORT" PATH="$tmp:$PATH" bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAKE_PYTHON_LOG="$tmp/python.log" FAKE_LOCAL_AVD=Pixel_9_Pro_XL_010 \
+  PROJECT_ADB_BRIDGE_HOST=203.0.113.1 PROJECT_ADB_BRIDGE_PORT=1 PATH="$tmp:$PATH" \
+  bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
   FAILURES+=("local smoke wrapper accepted a foreign AVD through Maestro's bridge")
-finish_local_probe || FAILURES+=("foreign local ADB protocol fixture did not complete")
 printf '%s' "$wrapper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
   || FAILURES+=("divergent local bridge did not report the exact foreign AVD: $wrapper_out")
 [ ! -s "$tmp/adb.log" ] \
   || FAILURES+=("remote connector ran after the local Maestro bridge exposed a foreign AVD")
+grep -qF -- '--host 127.0.0.1 --port 5037' "$tmp/python.log" \
+  || FAILURES+=("foreign-bridge test did not exercise the fixed production endpoint arguments")
+
+# A package override is rejected before even the first device query; local
+# normalization can erase data only for the fixed application under test.
+: >"$tmp/adb.log"
+: >"$tmp/identity-count"
+: >"$tmp/python.log"
+package_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE=good \
+  FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" SHELL_COLD_OPEN_PKG=com.example.foreign \
+  SHELL_COLD_OPEN_APK="$tmp/fake.apk" SHELL_COLD_OPEN_MAESTRO="$tmp/maestro" \
+  bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only 2>&1)" && \
+  FAILURES+=("local smoke runner accepted a foreign package override")
+printf '%s' "$package_out" | grep -qF 'local smoke package must be com.forgetfuldrinker' \
+  || FAILURES+=("foreign package override did not produce the named rejection: $package_out")
+[ ! -s "$tmp/adb.log" ] || FAILURES+=("foreign package override reached a device operation")
+[ ! -s "$tmp/python.log" ] || FAILURES+=("foreign package override reached the Maestro ownership probe")
+: >"$tmp/adb.log"
+: >"$tmp/python.log"
+wrapper_package_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 \
+  FAKE_ADB_MODE=good FAKE_PYTHON_LOG="$tmp/python.log" PATH="$tmp:$PATH" \
+  SHELL_COLD_OPEN_PKG=com.example.foreign bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
+  FAILURES+=("local smoke wrapper accepted a foreign package override")
+printf '%s' "$wrapper_package_out" | grep -qF 'local smoke package must be com.forgetfuldrinker' \
+  || FAILURES+=("wrapper did not name the foreign package rejection: $wrapper_package_out")
+[ ! -s "$tmp/adb.log" ] || FAILURES+=("wrapper foreign package override reached a device operation")
+[ ! -s "$tmp/python.log" ] || FAILURES+=("wrapper foreign package override reached the Maestro ownership probe")
 
 smoke_case="$(sed -n '/^[[:space:]]*smoke)/,/;;/p' "$REPO_ROOT/scripts/dev/test-e2e.sh")"
 printf '%s' "$smoke_case" | grep -qF 'connect-project-android.sh' \
@@ -352,6 +407,8 @@ grep -qF 'project_metro_route_ok' "$shell_runner" \
   || FAILURES+=("local shell runner does not revalidate the Project 015 Metro reverse")
 grep -qF 'require_local_maestro_ownership "$label" || return 1' "$shell_runner" \
   || FAILURES+=("local shell runner does not revalidate Maestro's exact AVD before invocation")
+rg -n 'PROJECT_ADB_BRIDGE_(HOST|PORT)' "$REPO_ROOT/scripts/dev/test-e2e.sh" "$shell_runner" >/dev/null \
+  && FAILURES+=("production smoke can redirect its ownership proof away from Maestro's fixed endpoint")
 grep -qF 'shell pm clear "$PKG"' "$shell_runner" \
   || FAILURES+=("local shell runner does not normalize reusable app state")
 grep -qF 'for arm in "${SELECTED_ARMS[@]}"' "$shell_runner" \

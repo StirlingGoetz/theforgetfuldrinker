@@ -22,8 +22,12 @@ esac
 
 run_selected() {
   if [ "$SUITE" = "smoke" ]; then
+    if [ "${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}" != "com.forgetfuldrinker" ]; then
+      echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2
+      return 1
+    fi
     if ! command -v python3 >/dev/null 2>&1 || ! python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" \
-      --host "${PROJECT_ADB_BRIDGE_HOST:-127.0.0.1}" --port "${PROJECT_ADB_BRIDGE_PORT:-5037}"; then
+      --host 127.0.0.1 --port 5037; then
       echo "PRECONDITION-MISSING: local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554" >&2
       return 1
     fi
