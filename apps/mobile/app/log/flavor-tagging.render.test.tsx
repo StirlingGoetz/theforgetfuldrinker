@@ -177,7 +177,13 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			jest.replaceProperty(Platform, "OS", platform);
 			const announce = jest
 				.spyOn(AccessibilityInfo, "announceForAccessibility")
-				.mockImplementation(() => {});
+				.mockImplementation((message) => {
+					if (message === copy.logFlavorsExpandedAnnouncement) {
+						expect(
+							within(section()).getByRole("header", { name: FLAVOR_FAMILIES[0] }),
+						).toBeTruthy();
+					}
+				});
 			announce.mockClear();
 			const user = userEvent.setup();
 			const rendered = render(<LogNew />);
