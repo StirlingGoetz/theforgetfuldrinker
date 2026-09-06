@@ -1,7 +1,23 @@
-// Story 3.8 RED SCAFFOLD — intentionally WRONG, not an implementation.
-// Exists only so the ATDD freeze's payload assertions run and fail on values
-// (an import failure is never acceptable RED). Story 3.8 Task 2 MUST replace
-// this file with the real omit-when-unset projection before merge.
+// Story 3.8 (AC1/AC2) — the draft payload projection: serialize/parse/dirty over
+// the capture state the log flow holds. Pinned contract (story Dev Notes):
+//   payload = { type, origin, flavors, intensity: { sweetDry?, lightFull?,
+//   smoothPunchy? }, distillery, expression } — every key OMITTED when unset,
+//   fixed key order (type, origin, flavors, intensity, distillery, expression;
+//   axes sweetDry, lightFull, smoothPunchy), `intensity` present only when at
+//   least one axis is answered, so an all-unset form serializes to exactly {}.
+// Parse is TOLERANT (missing keys, explicit nulls, unknown/retired ids and
+// malformed payloads resolve to unset/verbatim analogues — never a crash, never
+// a silent migration; AD-7), and the content predicate agrees with the read
+// seam's resumable-payload rule (draft-read.ts: an object payload with at least
+// one key is resumable) by construction: hasDraftUserContent(state) is true
+// exactly when serializeDraftPayload(state) emits at least one key.
+// Restore-time presentational expansion is derived here (an expanded-family
+// type id and any non-starter flavor tag require their group expanded to be
+// visible/selected); picker/filter/Other-mode sheet state is never draft data.
+// L1 pure module: zero RN/Expo/Node-API imports (mobile Node wrapper consumes
+// it); the starter-id oracle comes from the bundled validated lexicon.
+
+import { flavorOptions } from "./flavor-options.ts";
 
 export interface DraftCaptureState {
 	type: string | null;
@@ -12,39 +28,123 @@ export interface DraftCaptureState {
 	expression: string;
 }
 
+/** The pinned axis order (story contract; the oracle in the freeze mirrors it). */
+const INTENSITY_AXES = ["sweetDry", "lightFull", "smoothPunchy"] as const;
+
+/**
+ * The Spirit Type wire ids whose chips render only in the expanded type group
+ * (the screen's expanded family: american_single_malt, japanese, canadian,
+ * world_whisky). A restored selection of one of these ids is only visible when
+ * the type group restores expanded.
+ */
+const EXPANDED_FAMILY_TYPE_IDS: ReadonlySet<string> = new Set([
+	"american_single_malt",
+	"japanese",
+	"canadian",
+	"world_whisky",
+]);
+
+/** Blank strings are unset for every scalar text field (the projector's rule). */
+function isPresentText(value: unknown): value is string {
+	return typeof value === "string" && value !== "";
+}
+
+function isAnswered(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
 export function serializeDraftPayload(state: DraftCaptureState): string {
-	return JSON.stringify({
-		type: state.type,
-		origin: state.origin,
-		flavors: state.flavors,
-		intensity: state.intensity,
-		distillery: state.distillery,
-		expression: state.expression,
-	});
+	const payload: Record<string, unknown> = {};
+	if (isPresentText(state.type)) payload.type = state.type;
+	if (isPresentText(state.origin)) payload.origin = state.origin;
+	if (state.flavors.length > 0) payload.flavors = [...state.flavors];
+	const intensity: Record<string, number> = {};
+	for (const axis of INTENSITY_AXES) {
+		const value = state.intensity[axis];
+		if (isAnswered(value)) intensity[axis] = value;
+	}
+	if (Object.keys(intensity).length > 0) payload.intensity = intensity;
+	if (isPresentText(state.distillery)) payload.distillery = state.distillery;
+	if (isPresentText(state.expression)) payload.expression = state.expression;
+	return JSON.stringify(payload);
+}
+
+function parseIntensity(value: unknown, normalizeAxes: boolean): DraftCaptureState["intensity"] {
+	if (value === null || typeof value !== "object" || Array.isArray(value)) {
+		// Absent/null intensity: an already-parsed record (the read seam hands
+		// the draftEntry object) normalizes to explicit null axes; a raw-text
+		// tolerant scan keeps the unset analogue verbatim ({}).
+		return normalizeAxes ? { sweetDry: null, lightFull: null, smoothPunchy: null } : {};
+	}
+	const record = value as Record<string, unknown>;
+	const intensity: DraftCaptureState["intensity"] = {};
+	for (const axis of INTENSITY_AXES) {
+		const raw = record[axis];
+		intensity[axis] = isAnswered(raw) ? raw : null;
+	}
+	return intensity;
 }
 
 export function parseDraftPayload(payload: unknown): DraftCaptureState {
-	const record = (typeof payload === "string" ? JSON.parse(payload) : payload) as Record<
-		string,
-		unknown
-	>;
+	let record: unknown = payload;
+	// An already-parsed record (the read seam's draftEntry) normalizes the axes;
+	// a raw string is the tolerant scan (unset stays verbatim).
+	let normalizeAxes = true;
+	if (typeof payload === "string") {
+		normalizeAxes = false;
+		try {
+			record = JSON.parse(payload);
+		} catch {
+			record = null;
+		}
+	}
+	if (record === null || typeof record !== "object" || Array.isArray(record)) {
+		return { type: null, origin: null, flavors: [], intensity: {}, distillery: "", expression: "" };
+	}
+	const obj = record as Record<string, unknown>;
 	return {
-		type: (record.type as string | null) ?? null,
-		origin: (record.origin as string | null) ?? null,
-		flavors: record.flavors as string[],
-		intensity: (record.intensity ?? {}) as DraftCaptureState["intensity"],
-		distillery: (record.distillery as string) ?? "",
-		expression: (record.expression as string) ?? "",
+		type: isPresentText(obj.type) ? obj.type : null,
+		origin: isPresentText(obj.origin) ? obj.origin : null,
+		flavors: Array.isArray(obj.flavors)
+			? obj.flavors.filter((tag): tag is string => typeof tag === "string")
+			: [],
+		intensity: parseIntensity(obj.intensity, normalizeAxes),
+		distillery: typeof obj.distillery === "string" ? obj.distillery : "",
+		expression: typeof obj.expression === "string" ? obj.expression : "",
 	};
 }
 
+/**
+ * The dirty/content predicate: true exactly when the state carries user
+ * content — by construction, exactly when the serialized payload has at least
+ * one key, which is exactly the read seam's resumable-payload rule. Never
+ * derived from presentational state (expansion, sheet, filter are not content).
+ */
 export function hasDraftUserContent(state: DraftCaptureState): boolean {
-	return JSON.stringify(state.intensity) === JSON.stringify({});
+	if (isPresentText(state.type)) return true;
+	if (isPresentText(state.origin)) return true;
+	if (state.flavors.length > 0) return true;
+	for (const axis of INTENSITY_AXES) {
+		if (isAnswered(state.intensity[axis])) return true;
+	}
+	if (isPresentText(state.distillery)) return true;
+	if (isPresentText(state.expression)) return true;
+	return false;
 }
 
-export function deriveRestoredExpansion(_state: DraftCaptureState): {
+/**
+ * Restore-time presentational expansion, derived from the restored selections:
+ * an expanded-family type id requires the type group expanded; any non-starter
+ * flavor tag requires the flavor families expanded (starter-only selections
+ * render in the collapsed starter row).
+ */
+export function deriveRestoredExpansion(state: DraftCaptureState): {
 	typesExpanded: boolean;
 	flavorsExpanded: boolean;
 } {
-	return { typesExpanded: false, flavorsExpanded: false };
+	const typesExpanded = state.type !== null && EXPANDED_FAMILY_TYPE_IDS.has(state.type);
+	const starterIds = new Set(flavorOptions.starters.map((tag) => tag.id));
+	const flavorsExpanded =
+		state.flavors.length > 0 && state.flavors.some((tag) => !starterIds.has(tag));
+	return { typesExpanded, flavorsExpanded };
 }

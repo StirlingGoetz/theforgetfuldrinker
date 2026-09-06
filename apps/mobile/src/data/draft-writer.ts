@@ -24,6 +24,13 @@ export interface DraftWriteScheduler {
 	schedule(payloadJson: string): void;
 	/** Boundary flush: write any pending payload immediately (no-op when idle). */
 	flush(): void;
+	/**
+	 * Discard support (3.8): cancel any pending payload WITHOUT delivering it
+	 * (the pending write must never land after the discard's delete) and stop
+	 * the window. Suppression of later schedule/flush calls is the runtime
+	 * seam's job (connection.ts) — this only cancels the scheduler state.
+	 */
+	discard(): void;
 }
 
 export function createDraftWriteScheduler({
@@ -69,6 +76,13 @@ export function createDraftWriteScheduler({
 			}
 			deliverNow();
 		},
+		discard(): void {
+			if (timerId !== null) {
+				clearTimer(timerId);
+				timerId = null;
+			}
+			pendingPayload = null;
+		},
 	};
 }
 
@@ -90,5 +104,18 @@ export function buildDraftUpsertStatement(
 			'ON CONFLICT("id") DO UPDATE SET ' +
 			'"draft_entry" = excluded."draft_entry", "updated_at" = excluded."updated_at"',
 		params: [DRAFT_SINGLETON_ID, payloadJson, updatedAtIso] as const,
+	};
+}
+
+/**
+ * The canonical delete emission for the draft singleton (3.8 discard; AD-4):
+ * the singleton id=1 is inserted by construction, never passed in, and the
+ * statement carries no payload. Every discard goes through this builder beside
+ * the upsert builder so the write path stays in one place.
+ */
+export function buildDraftDeleteStatement(): { sql: string; params: readonly [1] } {
+	return {
+		sql: 'DELETE FROM "draft" WHERE "id" = ?',
+		params: [DRAFT_SINGLETON_ID] as const,
 	};
 }

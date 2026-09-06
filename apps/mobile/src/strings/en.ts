@@ -75,6 +75,15 @@ export const strings = {
 	logTypeDependentResetAnnouncement:
 		"Spirit Type changed. Origin, distillery, and bottling choices were reset.",
 
+	// Story 3.8 (FR-10) — the frozen discard confirmation: the ✕ exit's
+	// accessibility label and the OS-native dialog title + [Keep] [Discard]
+	// actions. VERBATIM, founder-level change control (Keep = safe action,
+	// Discard = destructive).
+	logDiscardEntryActionLabel: "Discard entry",
+	logDiscardConfirmTitle: "Discard this entry?",
+	logDiscardKeepAction: "Keep",
+	logDiscardDiscardAction: "Discard",
+
 	// Story 3.4 (FR-24): the frozen Origin re-key SR announcement — VERBATIM,
 	// founder-level change control. Fired once per type re-key/deselect transition
 	// that clears a selected Origin; additive to the reset enumeration above.

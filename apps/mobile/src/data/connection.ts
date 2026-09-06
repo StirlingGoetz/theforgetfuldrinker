@@ -36,6 +36,7 @@
 import { ERR_STORE_READ_FAILED } from "@forgetfuldrinker/domain";
 import type { SQLiteDatabase } from "expo-sqlite";
 import {
+	buildDraftDeleteStatement,
 	buildDraftUpsertStatement,
 	type ClearTimer,
 	createDraftWriteScheduler,
@@ -153,6 +154,16 @@ export interface DraftRuntime {
 	scheduleWrite(payloadJson: string): void;
 	/** Boundary flush: write any pending payload immediately (no-op when idle). */
 	flushWrite(): void;
+	/**
+	 * The 3.8 discard seam: cancel any pending (not yet delivered) payload,
+	 * enqueue the singleton delete AFTER everything already delivered (FIFO —
+	 * upsert-then-delete ⇒ cleared; a cancelled pending write never lands at
+	 * all), then suppress further scheduling and boundary flushes so a pending
+	 * or in-flight write can never resurrect a cleared row (AD-4). Same
+	 * failure channel parity as every draft write: the delete's rejection is
+	 * observed + counted, never user-visible.
+	 */
+	discardDraft(): void;
 	/** Register (or clear, via null) the consumer's write-failure observer. */
 	setWriteErrorObserver(observer: ((error: unknown) => void) | null): void;
 	/** Total observed write rejections (silence is detectable, never vacuous). */
@@ -258,27 +269,46 @@ export function createDraftRuntime({
 }): DraftRuntime {
 	let observer: ((error: unknown) => void) | null = null;
 	let writeErrors = 0;
+	let discarded = false;
+	const reportWriteFailure = (error: unknown): void => {
+		writeErrors += 1;
+		try {
+			observer?.(error);
+		} catch {
+			// An observer's own fault never escapes the failure channel; the
+			// rejection above is already observed + counted.
+		}
+	};
+	const runStatement = (statement: { sql: string; params: readonly unknown[] }): void => {
+		writeQueue
+			.enqueue(() => database.runAsync(statement.sql, [...statement.params] as never))
+			.catch(reportWriteFailure);
+	};
 	const scheduler = createDraftWriteScheduler({
 		write: (payloadJson) => {
-			const { sql, params } = buildDraftUpsertStatement(payloadJson, new Date());
-			writeQueue
-				.enqueue(() => database.runAsync(sql, [...params] as never))
-				.catch((error: unknown) => {
-					writeErrors += 1;
-					try {
-						observer?.(error);
-					} catch {
-						// An observer's own fault never escapes the failure channel; the
-						// rejection above is already observed + counted.
-					}
-				});
+			runStatement(buildDraftUpsertStatement(payloadJson, new Date()));
 		},
 		setTimer,
 		clearTimer,
 	});
 	return {
-		scheduleWrite: scheduler.schedule,
-		flushWrite: scheduler.flush,
+		scheduleWrite(payloadJson) {
+			if (discarded) return;
+			scheduler.schedule(payloadJson);
+		},
+		flushWrite() {
+			if (discarded) return;
+			scheduler.flush();
+		},
+		discardDraft() {
+			if (discarded) return;
+			discarded = true;
+			// Deliver-or-cancel: the pending (undelivered) payload is CANCELLED so
+			// it can never land after the delete; anything already delivered is
+			// ahead of the delete in the FIFO, so upsert-then-delete still clears.
+			scheduler.discard();
+			runStatement(buildDraftDeleteStatement());
+		},
 		setWriteErrorObserver(next) {
 			observer = next;
 		},

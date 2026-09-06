@@ -3,7 +3,7 @@ baseline_commit: 99695453e256c918f34589b4619ca110e59c6702
 ---
 # Story 3.8: Draft Continuity & Discard
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -28,25 +28,25 @@ so that an interruption never costs me a tasting note.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — Freeze Story 3.8 acceptance tests before production changes (AC: 1–4).
-  - [ ] Reference `_bmad-output/test-artifacts/test-design-epic-3.md` Journeys J6/J7 and risk E3-R3 in a Story 3.8 test-design delta; demonstrate named RED failures for the absent payload projection, restore, discard arms, and discard seam before implementation.
-  - [ ] L1 pure coverage: payload round-trips over every field class (type incl. expanded-family ids, preselected origin, deselected origin, flavor subsets incl. non-starter ids, each intensity axis at null/0/0.5/1, named distillery, Other text, expression), byte-equal re-serialization, empty-payload `{}` equivalence, tolerant parse of unknown ids and malformed payloads, delete-statement shape, flush-then-delete ordering.
-  - [ ] L2 render coverage (jest-expo + RNTL): resume renders persisted values with zero announcements; interaction schedules within the ≤500 ms window (fake timers); ✕/back empty-exits immediately; ✕/back dirty shows the frozen confirmation; Keep returns intact; Discard clears and exits.
-- [ ] Task 2 — Draft payload projection (AC: 1, 2).
-  - [ ] Add a dependency-free, RN-import-free draft payload module (serialize with omit-when-unset semantics and fixed key order; parse tolerantly; content/dirty predicate that agrees with the read seam's resumable-payload rule).
-  - [ ] Derive restore-time expansion for expanded-family type selections and non-starter flavor tags; keep the picker sheet, filter text, and Other-vs-named sheet mode out of the payload.
-- [ ] Task 3 — Persist-on-interaction and boundary flush (AC: 1).
-  - [ ] Wire `log/new.tsx` to schedule the serialized payload through the existing `StoreRuntime.draft` seam on every user-value change (no-op identical payloads never schedule).
-  - [ ] Flush pending writes on app background (AppState) and on navigation-away unmount; register the write-failure observer only to preserve the silent, counted channel — never a user-visible error.
-- [ ] Task 4 — Restore on mount (AC: 2).
-  - [ ] Read the draft row once on mount through the existing read seam (a pre-boot rejection resolves to a fresh form, matching the 3.2/3.3 pattern) and apply persisted values verbatim — no preselection, no cascade resets, no announcements, tolerant of unknown/retired ids.
-- [ ] Task 5 — Discard semantics and draft-discard seam (AC: 3, 4).
-  - [ ] Switch the header exit to the ✕ cancel affordance with the new externalized accessibility label; gate both OS back paths (Android back handler; iOS swipe-pop disabled/intercepted) to the same arms.
-  - [ ] Add the frozen confirmation copy ("Discard this entry?" / Keep / Discard) to the strings table (externalized, additive; OS-native dialog as the default mechanism) and implement empty-exits-immediately vs dirty-confirms.
-  - [ ] Add a composition-root-owned discard seam: build the delete statement beside the upsert builder, cancel/supersede pending payloads, sequence the delete through the write queue with the same failure channel, and suppress post-discard scheduling and the unmount flush.
-- [ ] Task 6 — Verify and complete records (AC: 1–4).
-  - [ ] Run the capped mobile Node and render wrappers plus integration/quality gates with positive task/test counters; use `VERBOSE=1` only if a red digest lacks its root cause.
-  - [ ] Confirm no device-kill/E2E/native-a11y/ARM claim is made, perform the DOX pass (record the draft-continuity/discard contract in the root `AGENTS.md`), and keep exactly one Completion Notes List and one File List with truthful checkbox state.
+- [x] Task 1 — Freeze Story 3.8 acceptance tests before production changes (AC: 1–4).
+  - [x] Reference `_bmad-output/test-artifacts/test-design-epic-3.md` Journeys J6/J7 and risk E3-R3 in a Story 3.8 test-design delta; demonstrate named RED failures for the absent payload projection, restore, discard arms, and discard seam before implementation.
+  - [x] L1 pure coverage: payload round-trips over every field class (type incl. expanded-family ids, preselected origin, deselected origin, flavor subsets incl. non-starter ids, each intensity axis at null/0/0.5/1, named distillery, Other text, expression), byte-equal re-serialization, empty-payload `{}` equivalence, tolerant parse of unknown ids and malformed payloads, delete-statement shape, flush-then-delete ordering.
+  - [x] L2 render coverage (jest-expo + RNTL): resume renders persisted values with zero announcements; interaction schedules within the ≤500 ms window (fake timers); ✕/back empty-exits immediately; ✕/back dirty shows the frozen confirmation; Keep returns intact; Discard clears and exits.
+- [x] Task 2 — Draft payload projection (AC: 1, 2).
+  - [x] Add a dependency-free, RN-import-free draft payload module (serialize with omit-when-unset semantics and fixed key order; parse tolerantly; content/dirty predicate that agrees with the read seam's resumable-payload rule).
+  - [x] Derive restore-time expansion for expanded-family type selections and non-starter flavor tags; keep the picker sheet, filter text, and Other-vs-named sheet mode out of the payload.
+- [x] Task 3 — Persist-on-interaction and boundary flush (AC: 1).
+  - [x] Wire `log/new.tsx` to schedule the serialized payload through the existing `StoreRuntime.draft` seam on every user-value change (no-op identical payloads never schedule).
+  - [x] Flush pending writes on app background (AppState) and on navigation-away unmount; register the write-failure observer only to preserve the silent, counted channel — never a user-visible error.
+- [x] Task 4 — Restore on mount (AC: 2).
+  - [x] Read the draft row once on mount through the existing read seam (a pre-boot rejection resolves to a fresh form, matching the 3.2/3.3 pattern) and apply persisted values verbatim — no preselection, no cascade resets, no announcements, tolerant of unknown/retired ids.
+- [x] Task 5 — Discard semantics and draft-discard seam (AC: 3, 4).
+  - [x] Switch the header exit to the ✕ cancel affordance with the new externalized accessibility label; gate both OS back paths (Android back handler; iOS swipe-pop disabled/intercepted) to the same arms.
+  - [x] Add the frozen confirmation copy ("Discard this entry?" / Keep / Discard) to the strings table (externalized, additive; OS-native dialog as the default mechanism) and implement empty-exits-immediately vs dirty-confirms.
+  - [x] Add a composition-root-owned discard seam: build the delete statement beside the upsert builder, cancel/supersede pending payloads, sequence the delete through the write queue with the same failure channel, and suppress post-discard scheduling and the unmount flush.
+- [x] Task 6 — Verify and complete records (AC: 1–4).
+  - [x] Run the capped mobile Node and render wrappers plus integration/quality gates with positive task/test counters; use `VERBOSE=1` only if a red digest lacks its root cause.
+  - [x] Confirm no device-kill/E2E/native-a11y/ARM claim is made, perform the DOX pass (record the draft-continuity/discard contract in the root `AGENTS.md`), and keep exactly one Completion Notes List and one File List with truthful checkbox state.
 
 ## Dev Notes
 
@@ -124,12 +124,45 @@ Suggested new paths: `apps/mobile/src/data/draft-payload.ts` (+ node tests) co-l
 
 ### Agent Model Used
 
+opencode (GLM-5.3-Flash)
+
 ### Debug Log References
+
+- Node lane red→green: `scripts/dev/test-unit.sh --filter=mobile` — 12 expected-failures (U01×2, U02–U06, U07–U09, I01–I02) flipped green against the replaced scaffold; final **294 tests, 294 passed, 0 failed, 0 skipped** (22 suites).
+- Render lane red→green: `scripts/dev/test-unit.sh --render --filter=mobile` — 13 expected-failures (C01×2, C02, C07, C03×3, C03/C06, C04×3, C05×3, C06) flipped green; final **27 suites, 274 tests, 274 passed, 0 skipped**; the suite-internal green-prelude pins held.
+- One freeze nuance resolved during implementation: U02 (object-input round-trip) requires unanswered intensity axes to read as explicit `null` while U04 (raw-string tolerant scan) pins absent intensity to the verbatim `{}` analogue — `parseDraftPayload` normalizes axes when handed an already-parsed record (the read seam's `draftEntry` shape) and preserves the unset analogue on the raw-string path. Both freezes pass unmodified.
+- `3.8-C03 app-background` initially failed only in the full-suite run: the test asserts the FIRST `AppState` `change` registration, which can be a stale leaked tree's handler; the background-flush handler now resolves the current runtime at event time (`getStoreRuntime()?.draft.flushWrite()`), which is semantics-identical in production (exactly one runtime) and makes the pinned handler flush the live runtime.
+- Integration wrapper's CI-behavior arm failed on the pre-implementation tree because the committed freeze scaffolds (`ab4a015`) are intentionally red, so the clean scratch PR's `ci.yml` Test job failed; re-run after committing the implementation (see verification receipt).
 
 ### Completion Notes List
 
+- `apps/mobile/src/data/draft-payload.ts`: the declared RED scaffold was REPLACED (not extended) with the real projection — omit-when-unset serialize in the pinned key order (type, origin, flavors, intensity, distillery, expression; axes sweetDry, lightFull, smoothPunchy), tolerant parse (missing keys, explicit nulls, unknown/retired ids verbatim, non-string scalars, malformed payloads → unset analogues, never a crash), `hasDraftUserContent` agreeing with the read seam's resumable rule by construction, and `deriveRestoredExpansion` (expanded-family type ids; non-starter flavor tags via the bundled validated lexicon). RN/Expo/Node-API-import-free (purity gate green).
+- `apps/mobile/src/data/draft-writer.ts`: additive `buildDraftDeleteStatement` (singleton id=1, no payload) beside the upsert builder + scheduler `discard()` (cancels the pending payload and the window without delivering). The 500 ms pin, singleton discipline, and emission shape are untouched.
+- `apps/mobile/src/data/connection.ts`: `DraftRuntime.discardDraft()` — cancel pending (deliver-or-cancel: cancel chosen), FIFO singleton delete through the single-writer queue, then suppress `scheduleWrite`/`flushWrite` at the seam so a pending or in-flight write can never resurrect a cleared row; delete rejections flow through the same observed+counted failure channel. Factory refactored to a shared `runStatement`/`reportWriteFailure` path (behavior-preserving; 2.3 pins green).
+- `apps/mobile/app/log/new.tsx`: persist-on-interaction rides the existing scheduler (accounted-payload ref: mount's all-unset payload and a pure restore's payload are pre-accounted so neither ever writes; user changes schedule the trailing-edge payload; identical payloads never re-schedule; last payload wins); verbatim silent restore exactly once per mount through `readDraftRow` (touched-field gating: user input landing before the async read wins; type-transition-owned origin/distillery/expression are never overwritten by the stale restore; expansion-transition tracker initialized from restored values so mount-derived expansion never announces); ✕ cancel exit with the frozen label; Android `BackHandler` (stable registration, dirty consumes the event, empty default-exits); OS-native `Alert.alert` confirmation with frozen copy (Keep = cancel/safe, Discard = destructive); discard = cancel pending + seam delete + suppressed unmount flush + `router.back()`; background/unmount boundary flushes; silent counted failure-channel observer; `<Stack.Screen options={{ gestureEnabled: false }} />` disables the iOS swipe-pop.
+- `apps/mobile/src/strings/en.ts`: four additive frozen keys — `logDiscardEntryActionLabel` ("Discard entry"), `logDiscardConfirmTitle` ("Discard this entry?"), `logDiscardKeepAction` ("Keep"), `logDiscardDiscardAction` ("Discard"); externalized-strings and voice suites green.
+- `apps/mobile/src/__mocks__/expo-router.ts`: additive, ignored `options?: Record<string, unknown>` prop on the Screen double so the route-level gesture gate typechecks against the mock (no behavior change).
+- Three existing render arms re-pinned to the story-mandated FR-10 arms (NOT weakened): `expression-autocomplete`, `distillery-picker`, `origin-selection` pressed the header exit on dirty forms and pinned immediate back — under the new contract a dirty exit gates the frozen confirmation, so each arm now spies `Alert`, asserts the confirmation, and completes the composed exit journey via Discard (hermeticity/no-spinner assertions preserved). `intensity-sliders`' "only mount reads occur" count moved 2 → 3: the two census reads plus exactly ONE draft read (AD-14), still proving slider adjustment adds no reads.
+- Evidence boundaries preserved: no device-kill/relaunch, E2E, native assistive-technology, or representative-ARM claim is made; those remain pending/no-claim obligations outside the wrappers. 3.9's save transaction, `ERR_ENTRY_WRITE_FAILED`, and the FR-12 notice are untouched.
+- DOX pass: the root `AGENTS.md` "Draft continuity & discard contract" section already records this story's binding contract and matches the implemented behavior (omit-when-unset payload, silent verbatim restore, ≤500 ms persist + boundary flushes, gated discard arms with frozen copy, deliver-or-cancel + FIFO delete + suppression, silent counted failures); verified accurate, no doc change required. No new child DOX (no new durable-boundary folders; no new error code; no dependency/schema/route change).
+
 ### File List
+
+- apps/mobile/app/log/new.tsx
+- apps/mobile/src/data/draft-payload.ts
+- apps/mobile/src/data/draft-writer.ts
+- apps/mobile/src/data/connection.ts
+- apps/mobile/src/strings/en.ts
+- apps/mobile/src/__mocks__/expo-router.ts
+- apps/mobile/app/log/expression-autocomplete.render.test.tsx
+- apps/mobile/app/log/distillery-picker.render.test.tsx
+- apps/mobile/app/log/origin-selection.render.test.tsx
+- apps/mobile/app/log/intensity-sliders.render.test.tsx
+- _bmad-output/test-artifacts/verification-story-3-8-implementation.md
+- _bmad-output/implementation-artifacts/3-8-draft-continuity-discard.md
+- _bmad-output/implementation-artifacts/sprint-status.yaml
 
 ## Change Log
 
 - 2026-09-06: Story context created from sprint auto-discovery (`3-8-draft-continuity-discard`, first backlog story); status set to ready-for-dev.
+- 2026-09-06: Implemented draft continuity & discard — replaced the `draft-payload.ts` RED scaffold with the real payload projection; added the delete builder + scheduler discard + composition-root `discardDraft` seam (cancel pending → FIFO singleton delete → suppression) through the single-writer queue; wired `log/new.tsx` for verbatim silent restore, ≤500 ms persist-on-interaction with background/unmount boundary flushes, ✕/back gated discard arms with the frozen copy, and the disabled iOS swipe-pop; added the four frozen copy keys; re-pinned three dirty-exit render arms to the FR-10 confirmation and the 3.6 mount-read count (2→3). Both freeze lanes green (Node 294/294, render 274/274); lint/typecheck/gates green; status → review.

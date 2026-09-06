@@ -1,10 +1,29 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { BipolarSlider, ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
-import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, Stack } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	Alert,
+	AppState,
+	BackHandler,
+	Platform,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 
+import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
+import {
+	type DraftCaptureState,
+	deriveRestoredExpansion,
+	hasDraftUserContent,
+	parseDraftPayload,
+	serializeDraftPayload,
+} from "../../src/data/draft-payload.ts";
+import { readDraftRow } from "../../src/data/draft-read.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { readOwnExpressions } from "../../src/data/entry-expression-read.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
@@ -12,7 +31,7 @@ import {
 	getOriginOptionsForType,
 	getPreselectedOriginForType,
 } from "../../src/data/origin-options.ts";
-import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../src/log/announcement-serializer.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import {
@@ -174,6 +193,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionActive(false);
 	};
 	const handleExpressionChange = (next: string) => {
+		markTouched("expression");
 		setExpressionText(next);
 		setExpressionActive(true);
 	};
@@ -196,9 +216,180 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		suggestionsVisiblePrev.current = suggestionsVisible;
 	}, [suggestionsVisible, announcer]);
 
+	// ─── Story 3.8: draft continuity & discard (FR-9/FR-10, AD-4) ───
+	// The projected payload covers user-entered values only (omit-when-unset,
+	// fixed key order); dirtiness is the payload content predicate — never
+	// presentational state (sheet, filter, expansion are not draft data).
+	const distilleryValue = otherActive ? otherText : (selectedDistillery ?? "");
+	const draftState: DraftCaptureState = {
+		type: selectedType,
+		origin: selectedOrigin[0] ?? null,
+		flavors: selectedFlavors,
+		intensity,
+		distillery: distilleryValue,
+		expression: expressionText,
+	};
+	const draftPayload = serializeDraftPayload(draftState);
+	const isDirty = hasDraftUserContent(draftState);
+	// Fields the user has acted on since mount; the restore applies verbatim
+	// only where the user has not (input landing before the async read wins).
+	const touchedFieldsRef = useRef<Set<string>>(new Set());
+	const markTouched = (...fields: string[]) => {
+		for (const field of fields) touchedFieldsRef.current.add(field);
+	};
+	const isDirtyRef = useRef(isDirty);
+	isDirtyRef.current = isDirty;
+	// The last payload the schedule path accounted for. The all-unset payload is
+	// pre-accounted so mounting never writes; a pure restore pre-accounts its
+	// payload (byte-identical to the stored row — never re-written).
+	const accountedPayloadRef = useRef("{}");
+	const draftRuntimeRef = useRef<DraftRuntime | null>(null);
+	const discardRequestedRef = useRef(false);
+	const backHandlerActiveRef = useRef(true);
+
+	// One runtime capture per mount (pre-boot renders resolve to a fresh form);
+	// the write-failure observer registration preserves the silent, counted
+	// channel — never a user-visible error (NFR-9).
+	useEffect(() => {
+		const draft = getStoreRuntime()?.draft ?? null;
+		draftRuntimeRef.current = draft;
+		draft?.setWriteErrorObserver(() => undefined);
+		return () => {
+			draft?.setWriteErrorObserver(null);
+		};
+	}, []);
+
+	// Persist-on-interaction: every user-value change schedules the serialized
+	// payload through the existing ≤500 ms trailing-edge scheduler; identical
+	// payloads never re-schedule and the last payload wins (2.3 pins).
+	useEffect(() => {
+		if (draftPayload === accountedPayloadRef.current) return;
+		accountedPayloadRef.current = draftPayload;
+		draftRuntimeRef.current?.scheduleWrite(draftPayload);
+	}, [draftPayload]);
+
+	// Restore on mount, exactly once, through the read seam: verbatim and silent
+	// (no preselection, no cascade resets, no announcements). Fields the user
+	// already acted on are skipped — user input wins over the stale restore.
+	useEffect(() => {
+		let cancelled = false;
+		void readDraftRow(createStoreQuery()).then(
+			(row) => {
+				if (cancelled || row === null) return;
+				const parsed = parseDraftPayload(row.draftEntry);
+				const touched = touchedFieldsRef.current;
+				const expansion = deriveRestoredExpansion(parsed);
+				// With no user input in the race window the merged form is
+				// byte-identical to the stored row: pre-account its payload so the
+				// schedule effect never re-writes it. Otherwise the merged state is
+				// new user content and persists through the normal schedule path.
+				if (touched.size === 0) accountedPayloadRef.current = serializeDraftPayload(parsed);
+				if (!touched.has("type")) {
+					setSelectedType(parsed.type);
+					setDistilleryFilterKey(parsed.type);
+					setTypesExpanded(expansion.typesExpanded);
+				}
+				// Origin/distillery/expression are type-dependent outcomes: a user
+				// type transition owns them (preselection seed / cascade reset), so
+				// the stale restore never overwrites that outcome.
+				if (!touched.has("type") && !touched.has("origin")) {
+					setSelectedOrigin(parsed.origin === null ? [] : [parsed.origin]);
+				}
+				if (!touched.has("flavors")) {
+					setSelectedFlavors([...parsed.flavors]);
+					// Initialize the expansion transition tracker from the restored
+					// value so the mount-derived false→true expansion stays silent;
+					// live user expansions still announce.
+					flavorsExpandedPrev.current = expansion.flavorsExpanded;
+					setFlavorsExpanded(expansion.flavorsExpanded);
+				}
+				if (!touched.has("intensity")) {
+					setIntensity({
+						sweetDry: parsed.intensity.sweetDry ?? null,
+						lightFull: parsed.intensity.lightFull ?? null,
+						smoothPunchy: parsed.intensity.smoothPunchy ?? null,
+					});
+				}
+				if (!touched.has("type") && !touched.has("distillery")) {
+					setSelectedDistillery(parsed.distillery === "" ? null : parsed.distillery);
+				}
+				if (!touched.has("type") && !touched.has("expression")) {
+					setExpressionText(parsed.expression);
+				}
+			},
+			() => {
+				// A pre-boot rejection resolves to a fresh form (3.2/3.3 pattern).
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	// Boundary flush on app background.
+	useEffect(() => {
+		const subscription = AppState.addEventListener("change", (nextAppState) => {
+			if (nextAppState === "background") getStoreRuntime()?.draft.flushWrite();
+		});
+		return () => {
+			subscription.remove();
+		};
+	}, []);
+
+	// Boundary flush on navigation-away unmount — navigation alone NEVER clears
+	// the row; after an explicit Discard the seam is suppressed (and this gate
+	// keeps the flush suppressed too).
+	useEffect(() => {
+		return () => {
+			if (!discardRequestedRef.current) draftRuntimeRef.current?.flushWrite();
+		};
+	}, []);
+
+	const discardAndExit = useCallback(() => {
+		discardRequestedRef.current = true;
+		draftRuntimeRef.current?.discardDraft();
+		router.back();
+	}, []);
+
+	const showDiscardConfirmation = useCallback(() => {
+		Alert.alert(strings.logDiscardConfirmTitle, undefined, [
+			{ text: strings.logDiscardKeepAction, style: "cancel" },
+			{ text: strings.logDiscardDiscardAction, style: "destructive", onPress: discardAndExit },
+		]);
+	}, [discardAndExit]);
+
+	// Both OS back paths gate the same arms: empty exits immediately (default
+	// back), dirty consumes the event and shows the frozen confirmation.
+	useEffect(() => {
+		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+			if (!backHandlerActiveRef.current) return false;
+			if (!isDirtyRef.current) return false;
+			showDiscardConfirmation();
+			return true;
+		});
+		return () => {
+			backHandlerActiveRef.current = false;
+			subscription.remove();
+		};
+	}, [showDiscardConfirmation]);
+
+	const requestExit = () => {
+		if (isDirty) {
+			showDiscardConfirmation();
+			return;
+		}
+		router.back();
+	};
+
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
 		const resetDependencies = selectedType !== null && selectedType !== nextType;
+		// Draft touched-fields: the type transition owns its dependent outcomes —
+		// a re-key/deselect cascade resets Origin/distillery/expression, and a
+		// preselection seed owns Origin — so the stale restore never overwrites
+		// them; a first selection destroyed nothing and leaves them restorable.
+		markTouched("type");
+		if (resetDependencies) markTouched("origin", "distillery", "expression");
 		// Remediation wave 1 (A11Y-3.3-01): the expression input is enabled
 		// BEFORE any type exists, so the null→first-type arm can destroy a typed
 		// expression — a content-destroying reset must announce regardless of the
@@ -214,6 +405,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		const clearedSelectedOrigin = selectedType !== nextType && selectedOrigin.length > 0;
 		const preselectedOrigin = nextType === null ? null : getPreselectedOriginForType(nextType);
 		setSelectedType(nextType);
+		if (preselectedOrigin !== null) markTouched("origin");
 		setSelectedOrigin(preselectedOrigin === null ? [] : [originId(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
 		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
@@ -246,7 +438,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		}
 	};
 
-	const distilleryFieldText = otherActive ? otherText : (selectedDistillery ?? "");
+	const distilleryFieldText = distilleryValue;
 	// Remediation wave 1 (A11Y-3.2-01/CR-3.2-03): the field's SR label conveys the
 	// CURRENT selection through the 3.1 chip-group read-mode <base>: <value> concat
 	// convention — never hidden behind an unchanging label.
@@ -265,6 +457,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setPickerOpen((open) => !open);
 	};
 	const handleDistillerySelect = (name: string) => {
+		markTouched("distillery");
 		setSelectedDistillery(name);
 		setOtherActive(false);
 		setOtherText("");
@@ -274,11 +467,15 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 	return (
 		<View testID="log-flow-scaffold" className="flex-1 bg-bg-base" style={styles.root}>
+			{/* Story 3.8 (FR-10): the iOS interactive swipe-pop must not bypass the
+			discard confirmation — the screen disables the pop gesture; the ✕ and the
+			Android hardware back are the gated exits. */}
+			<Stack.Screen options={{ gestureEnabled: false }} />
 			<DrillInHeader
 				exit={{
-					kind: "back",
-					accessibilityLabel: strings.backActionLabel,
-					onPress: () => router.back(),
+					kind: "cancel",
+					accessibilityLabel: strings.logDiscardEntryActionLabel,
+					onPress: requestExit,
 				}}
 				title={strings.logActionLabel}
 			/>
@@ -331,7 +528,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						mode="adaptive-single-select"
 						options={originOptions}
 						selectedValues={selectedOrigin}
-						onSelectionChange={setSelectedOrigin}
+						onSelectionChange={(nextValues) => {
+							markTouched("origin");
+							setSelectedOrigin(nextValues);
+						}}
 						disabled={selectedType === null}
 						accessibilityLabel={strings.logOriginLabel}
 						testID="log-flow-origin-chips"
@@ -349,7 +549,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 										mode="multi-select"
 										options={options}
 										selectedValues={selectedFlavors}
-										onSelectionChange={setSelectedFlavors}
+										onSelectionChange={(nextValues) => {
+											markTouched("flavors");
+											setSelectedFlavors(nextValues);
+										}}
 										accessibilityLabel={family}
 									/>
 								</View>
@@ -359,7 +562,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 								mode="multi-select"
 								options={flavorOptions.starters}
 								selectedValues={selectedFlavors}
-								onSelectionChange={setSelectedFlavors}
+								onSelectionChange={(nextValues) => {
+									markTouched("flavors");
+									setSelectedFlavors(nextValues);
+								}}
 								accessibilityLabel={strings.logFlavorsLabel}
 							/>
 						)}
@@ -428,9 +634,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 														.replace("{right}", right)
 												: strings.logIntensityCloser.replace("{pole}", value < 0.5 ? left : right)
 							}
-							onValueChange={(value) =>
-								setIntensity((previous) => ({ ...previous, [axis]: value }))
-							}
+							onValueChange={(value) => {
+								markTouched("intensity");
+								setIntensity((previous) => ({ ...previous, [axis]: value }));
+							}}
 							testID={`log-flow-slider-${id}`}
 						/>
 					))}
@@ -447,8 +654,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					selectedName={otherActive ? null : selectedDistillery}
 					otherActive={otherActive}
 					otherText={otherText}
-					onOtherActivate={() => setOtherActive(true)}
-					onOtherChange={setOtherText}
+					onOtherActivate={() => {
+						markTouched("distillery");
+						setOtherActive(true);
+					}}
+					onOtherChange={(text) => {
+						markTouched("distillery");
+						setOtherText(text);
+					}}
 				/>
 			) : null}
 

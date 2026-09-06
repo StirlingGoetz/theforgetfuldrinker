@@ -211,9 +211,18 @@ export function useFocusEffect(effect: () => undefined | (() => void)): void {
 }
 
 /** Minimal Screen double: provides the name context; renders given children,
- *  else the test-registered factory, else nothing. */
+ *  else the test-registered factory, else nothing. Native-only `options` are
+ *  accepted and ignored (Story 3.8 route-level gesture gate passes them through
+ *  expo-router's file-convention Screen; the double has no navigator to style). */
 function makeScreen() {
-	return function Screen({ name, children }: { name?: string; children?: ReactNode }) {
+	return function Screen({
+		name,
+		children,
+	}: {
+		name?: string;
+		children?: ReactNode;
+		options?: Record<string, unknown>;
+	}) {
 		// The context read is UNCONDITIONAL (hook order is stable per component
 		// render — the React rules lint police this); the `name` prop only
 		// decides which value wins.
