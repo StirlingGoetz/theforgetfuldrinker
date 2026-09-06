@@ -23,3 +23,5 @@ export type { QuietErrorAction, QuietErrorProps } from "./components/quiet-error
 export { QuietError } from "./components/quiet-error.tsx";
 export type { SectionLabelProps } from "./components/section-label.tsx";
 export { SectionLabel } from "./components/section-label.tsx";
+export type { BipolarSliderMode, BipolarSliderProps } from "./components/bipolar-slider.tsx";
+export { BipolarSlider } from "./components/bipolar-slider.tsx";
