@@ -35,7 +35,7 @@ L1 is the plain-Node pure-domain contract. L3 is a real in-memory SQLite databas
 
 ## Acceptance-to-test mapping
 
-P0/P1 denote business priority, not execution timing. Parameterized rows produce separately named fixtures so failures identify the violated branch; coverage is intentionally not duplicated across levels.
+P0/P1 denote business priority, not execution timing. Ordinary loop/table cases run under their enclosing U-test names; assertion values and context identify the violated row or branch. Coverage is intentionally not duplicated across levels.
 
 | Test ID | AC / priority | Level and seam | Decisive assertion |
 |---|---|---|---|
