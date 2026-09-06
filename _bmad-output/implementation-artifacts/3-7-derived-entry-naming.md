@@ -115,6 +115,7 @@ Codex implementation child; exactly one skill, `bmad-dev-story`.
 ### Debug Log References
 
 - 2026-09-06: Preserved committed ATDD RED receipt at `fc88947224c7c18beeb78bac66c0046de09c98dd`: domain 21 discovered / 8 intended failures; mobile 278 discovered / 1 intended failure; all failures named the absent public function/export.
+- 2026-09-06: Remediation wave 1 RED proved caller-copy ownership (`U07`: expected non-English sentinel, received domain-authored English) and exact-optional incompatibility (targeted typecheck rejected explicit `undefined` and the absent fallback-template field). GREEN produced domain 22/22 and mobile 280/280 before terminal validation.
 
 ### Implementation Plan
 
@@ -123,20 +124,26 @@ Codex implementation child; exactly one skill, `bmad-dev-story`.
 
 ### Completion Notes List
 
-- Implemented `deriveEntryName` as a synchronous, immutable pure-domain helper with exact override → trimmed identity → `Untitled {typeLabel}` precedence and no storage-key formatting.
+- Implemented `deriveEntryName` as a synchronous, immutable pure-domain helper with exact override → trimmed identity → caller-supplied fallback-template precedence and no storage-key formatting or domain-owned visible English.
 - Published only the helper runtime value and erased readonly `EntryNameInput` type through `@forgetfuldrinker/domain`; no dependency, framework, I/O, schema, migration, writer, repository, route, copy, or UI change was introduced.
 - Confirmed the real migrated-SQLite sparse fixture preserves all four nullable facts as SQL NULL, stores no `display_name`, and derives `Untitled American Single Malt` from the separately supplied visible label.
 - Verification: domain wrapper 21/21; mobile Node wrapper 278/278; full unit wrapper 352/352; terminal lint/typecheck/build 19/19; integration wrapper 56/56 (12 gates + 44 regression scripts), including clean candidate CI/Mobile Preview and all three exact-job planted controls. The integration receipt binds committed implementation snapshot `2c7c9d5`; the final record-only transition changes no source, test, schema, migration, dependency, or behavior.
 - Evidence boundaries remain explicit: no UI/render/E2E, native accessibility, writer, catalog/search, or representative-ARM claim is made.
 - DOX pass: root `AGENTS.md` remains the closest owner and is intentionally unchanged because this bounded additive helper instantiates existing public-domain, test, workflow, and naming contracts without changing durable structure, ownership, or operating rules.
+- Remediation wave 1 resolved F-37-001/F-37-002 by accepting explicit `undefined` on the public optional facts and replacing domain-owned English with a required caller-supplied `{type}` fallback template; the mobile English catalog is the single `Untitled {type}` owner and a non-English reordered sentinel proves localization remains caller-controlled.
+- Remediation wave 1 resolved F-37-003/TQ-37-001/TQ-37-002 by reconciling the complete File List, consolidating naming inputs behind the typed `namingInput` builder, and splitting migrated schema, sparse SQL NULL storage, and public derivation into focused tests.
+- Remediation validation: domain 22/22; mobile Node 280/280; targeted exact-optional typecheck 2/2 tasks; terminal lint/typecheck/build 19/19 tasks; integration 56/56 (12 gates + 44 regression scripts), including `check-externalized-strings.sh`. No schema, migration, SQL, persistence, dependency, repository, writer, or UI input changed, so the migration-data PASS remains reusable under its frozen condition.
 
 ### File List
 
+- `AGENTS.md`
 - `_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md`
+- `_bmad-output/test-artifacts/automation-summary-3-7-derived-entry-naming.md`
 - `_bmad-output/test-artifacts/test-design/test-design-story-3-7.md`
 - `apps/mobile/src/data/entry-name.atdd.test.ts`
+- `apps/mobile/src/strings/en.ts`
 - `packages/domain/src/entry-name.test.ts`
 - `packages/domain/src/entry-name.ts`
 - `packages/domain/src/index.test.ts`
@@ -145,3 +152,4 @@ Codex implementation child; exactly one skill, `bmad-dev-story`.
 ## Change Log
 
 - 2026-09-06: Added the pure public derived-entry naming contract and frozen L1/L3 acceptance evidence; all story tasks and verification gates passed, and lifecycle advanced to review.
+- 2026-09-06: Remediation wave 1 externalized the fallback template, repaired exact-optional public typing and direct coverage, focused shared fixtures/tests, and reconciled the evidence manifest; status remains review.

@@ -1,8 +1,9 @@
 export type EntryNameInput = Readonly<{
 	typeLabel: string;
-	nameOverride?: string | null;
-	distillery?: string | null;
-	expression?: string | null;
+	fallbackTemplate: string;
+	nameOverride?: string | null | undefined;
+	distillery?: string | null | undefined;
+	expression?: string | null | undefined;
 }>;
 
 function presentFact(value: string | null | undefined): string | undefined {
@@ -17,5 +18,7 @@ export function deriveEntryName(input: EntryNameInput): string {
 	const identity = [presentFact(input.distillery), presentFact(input.expression)].filter(
 		(value): value is string => value !== undefined,
 	);
-	return identity.length > 0 ? identity.join(" ") : `Untitled ${input.typeLabel}`;
+	return identity.length > 0
+		? identity.join(" ")
+		: input.fallbackTemplate.replace("{type}", input.typeLabel);
 }

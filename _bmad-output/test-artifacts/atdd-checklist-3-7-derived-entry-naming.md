@@ -34,8 +34,8 @@ inputDocuments:
 |---|---|---|---|
 | 3.7-U01–U04 | P0 | L1 domain | AC1/AC3 precedence, trimming, partial/absent identities, exact type-aware fallback, and authored `Unknown`; dynamically resolve the absent public function so the tests execute and fail behaviorally. |
 | 3.7-U05–U06 | P1 | L1 domain | AC3/AC5 deterministic cross-product, repeated-call equality, and frozen-input immutability. |
-| 3.7-U07–U08 | P0 | L1 public contract | AC2/AC5/AC6 exact fallbacks for all ten visible labels and exact public runtime export inventory; no wire-key formatting is introduced. |
-| 3.7-I01 | P0 | L3 migrated SQLite | AC1–AC6 sparse row inserts through the real migration chain, identity/origin stay SQL NULL, no display-name column exists, and the selected row passes a separately supplied visible label to the missing public helper. |
+| 3.7-U07–U09 | P0 | L1 public contract | AC2/AC5/AC6 caller-owned localized fallback templates for all ten visible labels, direct explicit-`undefined` public typing, and exact runtime export inventory; no wire-key formatting is introduced. |
+| 3.7-I01–I03 | P0 | L3 migrated SQLite | Focused tests separately prove no display-name column, sparse SQL NULL round-trip, and derivation through the public helper with the English caller-owned template. |
 
 No scenario is duplicated at L2, browser, API, Pact, or device level. All feature scenarios are armed to fail on the absent `deriveEntryName` public contract while baseline schema/purity guards remain green.
 
@@ -43,9 +43,9 @@ No scenario is duplicated at L2, browser, API, Pact, or device level. All featur
 
 | File | IDs | Red contract |
 |---|---|---|
-| `packages/domain/src/entry-name.test.ts` | U01–U07 | Seven active behavior tests resolve the public namespace dynamically, then require `deriveEntryName` before executing independent tables, cross-products, immutable-input, and visible-label assertions. |
+| `packages/domain/src/entry-name.test.ts` | U01–U07, U09 | Eight active behavior tests import the public contract directly and execute a typed input builder, cross-products, immutable-input, visible-label/localization, and explicit-`undefined` assertions without cast bypasses. |
 | `packages/domain/src/index.test.ts` | U08 | The existing exact runtime-export guard expects only the deliberate `deriveEntryName` addition and requires it to be a function. |
-| `apps/mobile/src/data/entry-name.atdd.test.ts` | I01 | One active test first proves a parameter-bound sparse row against real migrated SQLite, four SQL NULL identity/origin columns, and no `display_name`; it then requires the missing public helper and asserts the separately supplied visible-label fallback. |
+| `apps/mobile/src/data/entry-name.atdd.test.ts` | I01–I03 | Three focused tests independently prove migrated schema absence, parameter-bound sparse SQL NULL storage, and public derivation with `strings.entryNameFallback`. |
 
 Execution mode resolved to sequential. The skill's generic skipped API/E2E worker shapes were not generated because the dispatch contract explicitly requires active Node acceptance tests and prohibits invented browser/API/device/Pact scope. No fixture infrastructure or dependency was added.
 
@@ -64,7 +64,11 @@ Execution mode resolved to sequential. The skill's generic skipped API/E2E worke
 
 ## Validation and limitations
 
-- All six acceptance criteria and risks R37-1–R37-5 map to nine named active tests at the planned L1/L3 seams; U05 additionally executes a deterministic 216-case corpus after implementation.
+- Remediation wave 1 RED: domain 22 discovered / 1 intended caller-copy failure; targeted domain/mobile typecheck rejected the absent `fallbackTemplate`, missing English catalog key, and explicit `undefined` under `exactOptionalPropertyTypes`. Initial GREEN: domain 22/22 and mobile 280/280, with targeted typecheck 2/2 tasks.
+- The final contract requires caller-owned `fallbackTemplate`, accepts explicit `undefined` for every optional fact, and contains no visible English in production domain code. `U07` includes a non-English reordered sentinel; `I03` binds the English template to the mobile string catalog.
+
+- All six acceptance criteria and risks R37-1–R37-5 map to twelve named active tests at the planned L1/L3 seams; U05 additionally executes a deterministic 216-case corpus after implementation.
+- Remediation GREEN: domain 22/22, mobile 280/280, targeted typecheck 2/2 tasks, terminal lint/typecheck/build 19/19 tasks, and integration 56/56 checks (12 gates + 44 regression scripts), including the externalized-copy gate.
 - Both wrapper runs discovered positive test counts and failed only Story 3.7 cases. No test is skipped, focused, conditional, time-based, randomized, networked, or dependent on execution order.
 - Domain and mobile TypeScript checks pass after generation. Biome formatted the three changed test files without remaining diagnostics.
 - No browser session or random temporary artifact was created. No production file, schema, migration, dependency, fixture framework, or external service was changed.
