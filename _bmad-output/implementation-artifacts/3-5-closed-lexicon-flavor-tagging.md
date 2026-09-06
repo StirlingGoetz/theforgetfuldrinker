@@ -106,7 +106,8 @@ Codex create-story child; one skill, `bmad-create-story`.
 - Integration local gates and four harness arms pass after ignored BMAD materialization was provisioned in this worktree. The live scratch CI ran ATDD baseline HEAD and failed exactly its four expected feature tests; Mobile Preview passed. Scratch PR/branch cleanup is verified. This is not final implementation CI evidence; root owns exact-snapshot terminal validation.
 - DOX pass updated nearest root AGENTS.md with the durable adapter and selection contract; no child index changed. Device accessibility and representative ARM qualification are unmeasured/pending, with no compliance claim.
 - Review wave 1 resolved C07 event fidelity and the expander's contextual accessible name; its immediate expansion announcement was superseded by `A11Y-3.5-02-R1`.
-- Review wave 2 resolves `A11Y-3.5-02-R1`: the exact handoff is emitted once from the committed false-to-true expansion transition, and C06 proves `Sweet` is rendered at invocation on both platform arms. Focused render (9/9), mobile typecheck, and scoped lint pass. Full integration and root `lint typecheck build` remain PENDING on the final candidate; no final green or native accessibility claim is made.
+- Review wave 2 resolves `A11Y-3.5-02-R1`: the exact handoff is emitted once from the committed false-to-true expansion transition, and C06 proves `Sweet` is rendered at invocation on both platform arms. Focused render (9/9), mobile typecheck, and scoped lint passed; its then-pending full gates are closed by the finalization receipt below. No native accessibility claim is made.
+- Finalization bound all four clean independent digests and the complete local battery to candidate `678e2e43e541e7a74086c1601dc883ffbffa3f1a`: quality 19/19 tasks, unit 331/331, render 24/24 suites and 184/184 tests, and integration 56/56 inventory entries PASS. E2E smoke is N/A for this hermetic composed UI/data change. Mandatory-check enumeration remains unavailable on both GitHub APIs (HTTP 403), so release judging is blocked without a ruling; native accessibility and representative ARM qualification remain pending/no-claim.
 
 ### File List
 
@@ -121,9 +122,12 @@ Codex create-story child; one skill, `bmad-create-story`.
 - `_bmad-output/test-artifacts/implementation-story-3-5.md` — implementation evidence receipt.
 - `_bmad-output/test-artifacts/remediation-story-3-5-wave-1.md` — review remediation evidence receipt.
 - `_bmad-output/test-artifacts/remediation-story-3-5-wave-2.md` — committed expansion handoff remediation receipt.
+- `_bmad-output/implementation-artifacts/verification-story-3-5.md` — exact-candidate terminal validation and limitation record.
+- `_bmad-output/implementation-artifacts/merge-packet-story-3-5.md` — review, acceptance, validation, and release-evidence packet.
 
 ## Change Log
 
 - 2026-09-05: Implemented closed-lexicon flavor capture and completed scoped acceptance/regression coverage; ready for independent review with pending remote verification explicitly recorded.
 - 2026-09-05: Addressed review remediation wave 1 (three MEDIUM findings) while retaining review status and unchanged action items.
 - 2026-09-06: Closed `A11Y-3.5-02-R1` in remediation wave 2; retained review status and left final-candidate gates pending.
+- 2026-09-06: Completed exact-candidate local finalization and recorded mandatory-check enumeration as externally blocked without a release ruling.
