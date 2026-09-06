@@ -129,6 +129,9 @@ for (const mode of ["capture", "edit"] as const) {
 		[0.95, "increment", 1],
 		[0.05, "decrement", 0],
 		[0.5, "increment", 0.6],
+		[0.5, "decrement", 0.4],
+		[0, "decrement", 0],
+		[1, "increment", 1],
 	] as const) {
 		test(`3.6-C15/C16 [P1] ${mode}/${value} ${actionName} emits ${expected}`, () => {
 			const { onValueChange } = subject(mode, value);
@@ -161,6 +164,31 @@ test("3.6-C12 [P0] edit away and back returns the exact original value", () => {
 	tap(46);
 	expect(onValueChange).toHaveBeenLastCalledWith(0.23);
 });
+
+for (const mode of ["capture", "edit"] as const) {
+	test(`3.6-C05/C11 [P0] ${mode} controlled marker follows each dragged position`, () => {
+		const { onValueChange, rerender } = subject(mode, 0.23);
+		layout();
+		expect(screen.getByTestId("axis-marker")).toHaveStyle({ left: "23%" });
+		fireEvent(track(), "responderGrant", touch(46));
+		for (const [x, expected, left] of [
+			[150, 0.75, "75%"],
+			[0, 0, "0%"],
+			[100, 0.5, "50%"],
+		] as const) {
+			fireEvent(track(), "responderMove", touch(x));
+			expect(onValueChange).toHaveBeenLastCalledWith(expected);
+			const calls = onValueChange.mock.calls.length;
+			rerender(
+				<BipolarSlider {...base} mode={mode} value={expected} onValueChange={onValueChange} />,
+			);
+			expect(screen.getByTestId("axis-marker")).toHaveStyle({ left });
+			expect(control()).toHaveAccessibilityValue({ text: wording(expected) });
+			expect(onValueChange).toHaveBeenCalledTimes(calls);
+		}
+		fireEvent(track(), "responderRelease", touch(100));
+	});
+}
 
 for (const mode of ["capture", "edit"] as const) {
 	test(`3.6-C05/C06/C07 [P1] ${mode} drag uses measured narrow and remeasured local geometry`, () => {
