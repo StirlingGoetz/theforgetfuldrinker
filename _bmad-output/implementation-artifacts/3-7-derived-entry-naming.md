@@ -3,7 +3,7 @@ baseline_commit: fdd16b372e1bca3ce9844fdcb3c6ae1cf34e318b
 ---
 # Story 3.7: Derived Entry Naming
 
-Status: in-progress
+Status: review
 
 ## Story
 
@@ -41,9 +41,9 @@ so that my catalog is never littered with blanks or "Unknown".
 - [x] Task 3 — Prove sparse persistence compatibility without changing persistence (AC: 4, 6).
   - [x] Insert a minimal fixture through a real migrated SQLite database, select the stored row, assert nullable identity/origin columns are NULL, and derive the visible fallback from the selected type's display label.
   - [x] Retain the existing `display_name` absence assertion and byte-preserve generated migrations/schema. Do not add a production writer, repository projection, stored derived-name field, trigger, or schema default.
-- [ ] Task 4 — Verify and complete records (AC: 1–6).
-  - [ ] Run the capped domain and mobile unit wrappers plus integration/quality gates with positive task/test counters; use `VERBOSE=1` only if a red digest lacks its root cause.
-  - [ ] Confirm no UI/render/E2E claim is made, perform the DOX pass, and keep exactly one Completion Notes List and one File List with truthful checkbox state.
+- [x] Task 4 — Verify and complete records (AC: 1–6).
+  - [x] Run the capped domain and mobile unit wrappers plus integration/quality gates with positive task/test counters; use `VERBOSE=1` only if a red digest lacks its root cause.
+  - [x] Confirm no UI/render/E2E claim is made, perform the DOX pass, and keep exactly one Completion Notes List and one File List with truthful checkbox state.
 
 ## Dev Notes
 
@@ -110,7 +110,7 @@ Suggested new paths: `packages/domain/src/entry-name.ts`, `packages/domain/src/e
 
 ### Agent Model Used
 
-Codex create-story child; one skill, `bmad-create-story`; read-only source and code/history analysis delegated under the skill.
+Codex implementation child; exactly one skill, `bmad-dev-story`.
 
 ### Debug Log References
 
@@ -126,7 +126,7 @@ Codex create-story child; one skill, `bmad-create-story`; read-only source and c
 - Implemented `deriveEntryName` as a synchronous, immutable pure-domain helper with exact override → trimmed identity → `Untitled {typeLabel}` precedence and no storage-key formatting.
 - Published only the helper runtime value and erased readonly `EntryNameInput` type through `@forgetfuldrinker/domain`; no dependency, framework, I/O, schema, migration, writer, repository, route, copy, or UI change was introduced.
 - Confirmed the real migrated-SQLite sparse fixture preserves all four nullable facts as SQL NULL, stores no `display_name`, and derives `Untitled American Single Malt` from the separately supplied visible label.
-- Verification to date: domain wrapper 21/21; mobile Node wrapper 278/278; full unit wrapper 352/352; terminal lint/typecheck/build 19/19. The integration wrapper's local gates passed through its CI-behavior arm; its first remote clean probe correctly exercised committed RED HEAD `fc889472...` and failed on the absent function, so final integration evidence awaits a committed implementation snapshot.
+- Verification: domain wrapper 21/21; mobile Node wrapper 278/278; full unit wrapper 352/352; terminal lint/typecheck/build 19/19; integration wrapper 56/56 (12 gates + 44 regression scripts), including clean candidate CI/Mobile Preview and all three exact-job planted controls. The integration receipt binds committed implementation snapshot `2c7c9d5`; the final record-only transition changes no source, test, schema, migration, dependency, or behavior.
 - Evidence boundaries remain explicit: no UI/render/E2E, native accessibility, writer, catalog/search, or representative-ARM claim is made.
 - DOX pass: root `AGENTS.md` remains the closest owner and is intentionally unchanged because this bounded additive helper instantiates existing public-domain, test, workflow, and naming contracts without changing durable structure, ownership, or operating rules.
 
@@ -144,4 +144,4 @@ Codex create-story child; one skill, `bmad-create-story`; read-only source and c
 
 ## Change Log
 
-- 2026-09-06: Added the pure public derived-entry naming contract and frozen L1/L3 acceptance evidence; lifecycle advanced to implementation pending the committed-snapshot integration rerun.
+- 2026-09-06: Added the pure public derived-entry naming contract and frozen L1/L3 acceptance evidence; all story tasks and verification gates passed, and lifecycle advanced to review.
