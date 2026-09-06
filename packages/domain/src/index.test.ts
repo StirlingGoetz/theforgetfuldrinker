@@ -25,13 +25,24 @@ const LOCKED_CODE_KEYS = [
 	"ERR_TAXONOMY_LOAD_FAILED",
 ] as const;
 
-test("public entry export surface is exact: placeholder const + verdicts + eight locked codes (seven 2.2 + the D-25-3 extension) + one classifier", () => {
+test("3.7-U08 [P0] public entry export surface adds only the derived-name function", () => {
 	const keys = Object.keys(domainEntry).sort();
-	const expected = ["PACKAGE_NAME", "VERDICTS", "classifyOsOutcome", ...LOCKED_CODE_KEYS].sort();
+	const expected = [
+		"PACKAGE_NAME",
+		"VERDICTS",
+		"classifyOsOutcome",
+		"deriveEntryName",
+		...LOCKED_CODE_KEYS,
+	].sort();
 	assert.deepEqual(
 		keys,
 		expected,
 		`domain public entry exports change additively-by-design (got ${JSON.stringify(keys)}) — any new runtime export extends this set deliberately`,
+	);
+	assert.equal(
+		typeof (domainEntry as unknown as Record<string, unknown>).deriveEntryName,
+		"function",
+		"deriveEntryName is a runtime public function; its input type remains erased",
 	);
 	assert.equal(typeof domainEntry.classifyOsOutcome, "function", "classifier seam is a function");
 	assert.deepEqual(
@@ -56,6 +67,6 @@ test("public entry export surface is exact: placeholder const + verdicts + eight
 		checked += 1;
 	}
 	console.log(
-		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier = ${keys.length} runtime exports`,
+		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier + 1 naming function = ${keys.length} runtime exports`,
 	);
 });
