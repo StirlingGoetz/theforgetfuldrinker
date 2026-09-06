@@ -161,9 +161,20 @@ export interface DraftRuntime {
 	 * all), then suppress further scheduling and boundary flushes so a pending
 	 * or in-flight write can never resurrect a cleared row (AD-4). Same
 	 * failure channel parity as every draft write: the delete's rejection is
-	 * observed + counted, never user-visible.
+	 * observed + counted, never user-visible. The suppression is scoped to the
+	 * discarding session: it holds until the next draft session begins
+	 * (beginDraftSession), so persistence works for every session after a
+	 * Discard within one boot.
 	 */
 	discardDraft(): void;
+	/**
+	 * Mark the start of a draft session (the screen calls it once per mount):
+	 * re-arms scheduling and boundary flushes after a previous session's
+	 * Discard. The discard seam's own guarantees (deliver-or-cancel + FIFO
+	 * delete-after-delivered) are unaffected — a new session's writes can
+	 * never resurrect the cleared row ahead of its own delete.
+	 */
+	beginDraftSession(): void;
 	/** Register (or clear, via null) the consumer's write-failure observer. */
 	setWriteErrorObserver(observer: ((error: unknown) => void) | null): void;
 	/** Total observed write rejections (silence is detectable, never vacuous). */
@@ -308,6 +319,12 @@ export function createDraftRuntime({
 			// ahead of the delete in the FIFO, so upsert-then-delete still clears.
 			scheduler.discard();
 			runStatement(buildDraftDeleteStatement());
+		},
+		beginDraftSession() {
+			// Session-scoped suppression (CR-3.8-01 remediation): the flag holds
+			// only until the next draft session begins — persistence works for
+			// every session after a Discard within one boot.
+			discarded = false;
 		},
 		setWriteErrorObserver(next) {
 			observer = next;

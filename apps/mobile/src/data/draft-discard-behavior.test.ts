@@ -7,11 +7,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 import { createDraftRuntime } from "./connection.ts";
-import {
-	buildDraftDeleteStatement,
-	buildDraftUpsertStatement,
-} from "./draft-writer.ts";
 import { readDraftRow } from "./draft-read.ts";
+import { buildDraftDeleteStatement, buildDraftUpsertStatement } from "./draft-writer.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { createWriteQueue } from "./writer.ts";
 
@@ -82,7 +79,9 @@ describe("Story 3.8 discard behavior (automation expansion: U07 shape, U08/U09 o
 		const deleteIndex = h.statements.findIndex(isDelete);
 		const upsertIndex = h.statements.findIndex(isUpsert);
 		assert.ok(deleteIndex > upsertIndex, "delete must be enqueued after the delivered upsert");
-		assert.equal(h.statements[deleteIndex].params[0], 1);
+		const deleteStatement = h.statements[deleteIndex];
+		if (!deleteStatement) throw new Error("harness: the recorded delete statement is missing");
+		assert.equal(deleteStatement.params[0], 1);
 	});
 
 	test("3.8-U08 [P0] a pending (undelivered) payload is cancelled by discard and never lands", async () => {
@@ -112,11 +111,7 @@ describe("Story 3.8 discard behavior (automation expansion: U07 shape, U08/U09 o
 		assert.equal(h.pendingTimer(), null, "post-discard scheduling must be rejected at the seam");
 		h.runtime.flushWrite();
 		await h.drain();
-		assert.equal(
-			h.statements.filter(isUpsert).length,
-			0,
-			"post-discard flush must be suppressed",
-		);
+		assert.equal(h.statements.filter(isUpsert).length, 0, "post-discard flush must be suppressed");
 		assert.equal(h.statements.length, 1, "nothing may be emitted after the delete");
 
 		// The unmount flush alone never clears (pin repeated behaviorally here).
@@ -124,6 +119,44 @@ describe("Story 3.8 discard behavior (automation expansion: U07 shape, U08/U09 o
 		h2.runtime.flushWrite();
 		await h2.drain();
 		assert.equal(h2.statements.length, 0);
+	});
+
+	test("3.8-R5 [P0] the discard suppression is session-scoped: beginDraftSession re-arms the seam, and a byte-identical payload schedules again", async () => {
+		const h = harness();
+		h.runtime.scheduleWrite('{"type":"scotch"}');
+		h.runtime.flushWrite();
+		await h.drain();
+		assert.equal(h.statements.filter(isUpsert).length, 1, "prelude: the payload delivered");
+
+		h.runtime.discardDraft();
+		await h.drain();
+		assert.equal(h.statements.filter(isDelete).length, 1);
+
+		// Still inside the discarding session: schedule and flush stay suppressed.
+		h.runtime.scheduleWrite('{"type":"bourbon"}');
+		h.runtime.flushWrite();
+		await h.drain();
+		assert.equal(
+			h.statements.filter(isUpsert).length,
+			1,
+			"the discarding session stays suppressed",
+		);
+		assert.equal(h.pendingTimer(), null, "the discarding session never re-arms the window");
+
+		// The next draft session re-arms (CR-3.8-01): even a payload byte-equal to
+		// a pre-discard delivery must schedule — the delete emptied the row, so
+		// the scheduler's delivered-payload no-op tracking reset with it.
+		h.runtime.beginDraftSession();
+		h.runtime.scheduleWrite('{"type":"scotch"}');
+		assert.ok(h.pendingTimer(), "the re-armed session schedules again");
+		h.runtime.flushWrite();
+		await h.drain();
+		assert.equal(h.statements.filter(isUpsert).length, 2, "the new session's write lands");
+		assert.equal(
+			h.statements.filter(isDelete).length,
+			1,
+			"the re-arm never re-runs or undoes the delete",
+		);
 	});
 
 	test("3.8-I02 [P0] on real migrated SQLite, discard through the real queue clears the row and post-discard writes cannot resurrect it", async () => {

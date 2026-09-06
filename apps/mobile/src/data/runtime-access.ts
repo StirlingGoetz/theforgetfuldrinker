@@ -9,8 +9,8 @@ import type { StoreRuntime } from "./connection.ts";
 
 let current: StoreRuntime | null = null;
 
-/** Record the booted runtime (the root layout calls it on each boot success). */
-export function setStoreRuntime(runtime: StoreRuntime): void {
+/** Record the booted runtime (the root layout calls it on each boot success), or null to clear it. */
+export function setStoreRuntime(runtime: StoreRuntime | null): void {
 	current = runtime;
 }
 

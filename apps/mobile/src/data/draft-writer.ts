@@ -27,8 +27,11 @@ export interface DraftWriteScheduler {
 	/**
 	 * Discard support (3.8): cancel any pending payload WITHOUT delivering it
 	 * (the pending write must never land after the discard's delete) and stop
-	 * the window. Suppression of later schedule/flush calls is the runtime
-	 * seam's job (connection.ts) — this only cancels the scheduler state.
+	 * the window. The "already delivered" tracking is cleared too: the delete
+	 * empties the singleton row, so NO payload is persisted anymore — a later
+	 * draft session's first payload must schedule even when it byte-equals a
+	 * pre-discard payload. Suppression of later schedule/flush calls is the
+	 * runtime seam's job (connection.ts).
 	 */
 	discard(): void;
 }
@@ -82,6 +85,9 @@ export function createDraftWriteScheduler({
 				timerId = null;
 			}
 			pendingPayload = null;
+			// The delete empties the row: nothing is "already persisted" anymore, so
+			// the delivered-payload no-op tracking must reset with it.
+			deliveredPayload = null;
 		},
 	};
 }
