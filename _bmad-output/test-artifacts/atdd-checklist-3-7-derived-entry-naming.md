@@ -6,12 +6,12 @@ storyId: '3.7'
 storyKey: '3-7-derived-entry-naming'
 storyFile: '_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md'
 atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md'
-candidateHead: 'aa32860edc84727595059dd4c147ddfc667b2359'
-sourceTestHead: '71ee39d9372f855ca3f70cf8c4872d187b2ce092'
-storySpecSha256: '24a7c6dd2db11d5f6a79e7edcac9838c9b3b3166a9a7714775771509ee707e31'
-testDesignSha256: '63d82f027f78b8ecd9345512dc7979a96335f56b3bc9a4eebab217932e96ce09'
-acceptanceTestCount: 14
-acceptanceInventory: [3.7-U01, 3.7-U02, 3.7-U03, 3.7-U04, 3.7-U05, 3.7-U06, 3.7-U07, 3.7-U08, 3.7-U09, 3.7-U10, 3.7-I01, 3.7-I02, 3.7-I03, 3.7-I04]
+candidateHead: 'a3661230366a10936b7b8273d92c78d53916a71b'
+sourceTestHead: 'a3661230366a10936b7b8273d92c78d53916a71b'
+storySpecSha256: 'c0bc2b23f4fce88f7b7a7e06d9399a162187f69ffcc95d71fc09957c7266233c'
+testDesignSha256: 'eb45afe3b4c8b8387beddccbbc0c6619dcbeb23e337cbff933f265426a3d2a71'
+acceptanceTestCount: 16
+acceptanceInventory: [3.7-U01, 3.7-U02, 3.7-U03, 3.7-U04, 3.7-U05, 3.7-U06, 3.7-U07, 3.7-U08, 3.7-U09, 3.7-U10, 3.7-U11, 3.7-U12, 3.7-I01, 3.7-I02, 3.7-I03, 3.7-I04]
 generatedTestFiles:
   - 'packages/domain/src/entry-name.test.ts'
   - 'packages/domain/src/index.test.ts'
@@ -42,6 +42,7 @@ inputDocuments:
 | 3.7-U05–U06 | P1 | L1 domain | AC3/AC5 deterministic cross-product, repeated-call equality, and frozen-input immutability. |
 | 3.7-U07–U09 | P0 | L1 public contract | AC2/AC5/AC6 caller-owned localized fallback templates for all ten visible labels, direct explicit-`undefined` public typing, and exact runtime export inventory; no wire-key formatting is introduced. |
 | 3.7-U10 | P0 | L1 public contract | AC2/AC3/AC5 literal-safe insertion preserves `$&`, ``$` ``, and `$'` in caller-supplied labels without replacement-string interpretation. |
+| 3.7-U11–U12 | P0 | L1 public contract | AC1–AC3/AC5 token-bearing compile-time typing, all-token literal replacement, malformed dynamic-template rejection, and nonblank type-label enforcement. |
 | 3.7-I01–I03 | P0 | L3 migrated SQLite | Focused tests separately prove no display-name column, sparse SQL NULL round-trip, and exact sparse-row fallback derivation through the public helper with the English caller-owned template. |
 | 3.7-I04 | P0 | L1 database-free public/caller seam | A direct public-helper call proves reordered non-English caller interpolation without any database open, migration, query, or write. |
 
@@ -51,7 +52,7 @@ No scenario is duplicated at L2, browser, API, Pact, or device level. Before imp
 
 | File | IDs | Current seam and historical RED contract |
 |---|---|---|
-| `packages/domain/src/entry-name.test.ts` | U01–U07, U09–U10 | Nine active behavior tests import the public contract directly and execute a typed input builder, cross-products, immutable-input, visible-label/localization, literal-safe interpolation, and explicit-`undefined` assertions without cast bypasses. |
+| `packages/domain/src/entry-name.test.ts` | U01–U07, U09–U12 | Eleven active behavior tests import the public contract directly and execute a typed input builder, cross-products, immutable-input, visible-label/localization, literal/repeated interpolation, malformed-input guards, and explicit-`undefined` assertions. |
 | `packages/domain/src/index.test.ts` | U08 | The existing exact runtime-export guard expects only the deliberate `deriveEntryName` addition and requires it to be a function. |
 | `apps/mobile/src/data/entry-name.atdd.test.ts` | I01–I03 | Three L3 tests independently prove migrated schema absence, parameter-bound sparse SQL NULL storage, and public derivation with `strings.entryNameFallback`. |
 | `apps/mobile/src/data/entry-name.atdd.test.ts` | I04 | One database-free L1 public/caller seam proves reordered non-English caller interpolation. |
@@ -68,21 +69,21 @@ Execution mode resolved to sequential. The skill's generic skipped API/E2E worke
 
 1. The readonly input contract and synchronous pure implementation are present in `packages/domain/src/entry-name.ts`.
 2. The function and input type are re-exported from `packages/domain/src/index.ts`; no other runtime export changed.
-3. U01–U10 and I01–I04 are GREEN with positive domain `23/23` and mobile `281/281` receipts at source/test snapshot `71ee39d9372f855ca3f70cf8c4872d187b2ce092`; targeted typecheck is `2/2`, quality is `19/19`, and integration is `56/56`.
-4. Schema, migrations, writer/repository/UI/search code, dependencies, and browser/API/Pact/device surfaces remain unchanged. The next action is impact-targeted record revalidation; implementation is not pending.
+3. U01–U12 and I01–I04 are GREEN with positive domain `25/25` and mobile `281/281` receipts at source/test snapshot `a3661230366a10936b7b8273d92c78d53916a71b`; targeted typecheck is `2/2`, quality is `19/19`, externalized copy is 49 files/62 keyed references, and integration is `56/56`.
+4. Schema, migrations, writer/repository/UI/search code, dependencies, and browser/API/Pact/device surfaces remain unchanged. Wave 7 updates the public type/runtime contract, tests, root DOX naming contract, and the existing externalized English copy property's literal typing; implementation is complete and status remains review.
 
 ## Validation and limitations
 
-- Remediation wave 1 RED isolated one intended caller-copy failure; targeted domain/mobile typecheck rejected the absent `fallbackTemplate`, missing English catalog key, and explicit `undefined` under `exactOptionalPropertyTypes`. Its interim green receipt is superseded by the exact wave-2 totals below.
-- The final contract requires caller-owned `fallbackTemplate`, accepts explicit `undefined` for every optional fact, and contains no visible English in production domain code. `U07` includes a non-English reordered sentinel; `I03` binds the English template to the mobile string catalog.
+- Remediation wave 1 RED isolated one intended caller-copy failure; targeted domain/mobile typecheck rejected the absent `fallbackTemplate`, missing English catalog key, and explicit `undefined` under `exactOptionalPropertyTypes`. Its interim green receipt and the later wave-2 totals are superseded by the current wave-7 receipt below.
+- The final contract requires a caller-owned token-bearing `fallbackTemplate`, accepts explicit `undefined` for every optional fact, and contains no visible English in production domain code. `U07` includes a non-English reordered sentinel; U11–U12 cover repeated and malformed templates; `I03` binds the English template to the mobile string catalog and forwards selected SQL NULLs.
 
-- All six acceptance criteria and risks R37-1–R37-5 map to exactly fourteen named active tests at their actual seams: L1 U01–U10/I04 and L3 I01–I03. AC4 is witnessed by I01, I02, I03, and G01. U05 additionally executes a deterministic 216-case corpus.
-- The earlier remediation receipt is superseded for readiness by the wave-2 exact-snapshot receipt below; targeted typecheck remained 2/2 tasks, terminal lint/typecheck/build remained 19/19 tasks, and integration remained 56/56 checks (12 gates + 44 regression scripts), including the externalized-copy gate.
-- Remediation wave 2 GREEN at committed source/test snapshot `71ee39d9372f855ca3f70cf8c4872d187b2ce092`: domain 23/23 and mobile 281/281. Candidate record HEAD `aa32860edc84727595059dd4c147ddfc667b2359` adds evidence only and binds canonical story SHA-256 `24a7c6dd2db11d5f6a79e7edcac9838c9b3b3166a9a7714775771509ee707e31`; no source or test change follows that snapshot.
+- All six acceptance criteria and risks R37-1–R37-5 map to exactly sixteen named active tests at their actual seams: L1 U01–U12/I04 and L3 I01–I03. AC4 is witnessed by I01, I02, I03, and G01. U05 additionally executes a deterministic 216-case corpus.
+- Earlier remediation receipts are superseded for readiness by the wave-7 exact-snapshot receipt below; targeted typecheck is 2/2 tasks, terminal lint/typecheck/build is 19/19 tasks, and integration is 56/56 checks (12 gates + 44 regression scripts), including the externalized-copy gate.
+- Remediation wave 7 GREEN at committed source/test snapshot `a3661230366a10936b7b8273d92c78d53916a71b`: domain 25/25 and mobile 281/281. Candidate metadata names the latest commit available before record finalization; the final record-only commit necessarily follows it and changes no source or tests.
 - Both wrapper runs discovered positive test counts and failed only Story 3.7 cases. No test is skipped, focused, conditional, time-based, randomized, networked, or dependent on execution order.
 - Domain and mobile TypeScript checks pass after generation. Biome formatted the three changed test files without remaining diagnostics.
-- No browser session or random temporary artifact was created. No production file, schema, migration, dependency, fixture framework, or external service was changed.
+- No browser session or random temporary artifact was created. Production domain code and the literal typing of the existing mobile fallback-copy property changed; no schema, migration, dependency, fixture framework, or external service changed.
 - The generic skill checklist's skipped API/E2E scaffold clauses are N/A and superseded by the explicit dispatch requirement for active failing Node acceptance tests. This evidence makes no UI, native accessibility, device, API, Pact, writer, catalog, search, or representative-ARM claim.
-- DOX pass: root `AGENTS.md` is the nearest owner for all changed paths and remains unchanged because these tests and this story-scoped evidence instantiate existing test/workflow contracts without changing durable structure, ownership, behavior, or operating rules.
+- DOX pass: root `AGENTS.md` is the nearest owner and was updated to record token-bearing fallback templates, repeated-token behavior, and defensive runtime rejection. The existing `entryNameFallback` copy remains externalized in `apps/mobile/src/strings/en.ts` and now retains its literal type for the public contract.
 
-The pre-implementation RED evidence above remains historical proof of test sensitivity. The current bounded verdict is GREEN at the exact source/test snapshot and receipts recorded above; implementation and the post-implementation automation pass are complete. Next disposition: impact-targeted record revalidation.
+The pre-implementation RED evidence above remains historical proof of test sensitivity. The current bounded verdict is GREEN at the exact wave-7 source/test snapshot and receipts recorded above. Next disposition: final impact-targeted revalidation.
