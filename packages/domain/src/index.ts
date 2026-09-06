@@ -8,7 +8,7 @@
 // flagged for Stirling at step 10 close; a fallback-B ruling reverts it — errors.ts header).
 // AD-2/AD-6/AD-9: this package imports nothing outside itself (enforced by scripts/gates/check-purity.sh).
 export const PACKAGE_NAME = "domain";
-export type { EntryNameInput } from "./entry-name.ts";
+export type { EntryNameFallbackTemplate, EntryNameInput } from "./entry-name.ts";
 export { deriveEntryName } from "./entry-name.ts";
 export type { ErrorCode, QuietErrorDecision } from "./errors.ts";
 export {

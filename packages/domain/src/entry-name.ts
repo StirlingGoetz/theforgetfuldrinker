@@ -1,6 +1,8 @@
+export type EntryNameFallbackTemplate = `${string}{type}${string}`;
+
 export type EntryNameInput = Readonly<{
 	typeLabel: string;
-	fallbackTemplate: string;
+	fallbackTemplate: EntryNameFallbackTemplate;
 	nameOverride?: string | null | undefined;
 	distillery?: string | null | undefined;
 	expression?: string | null | undefined;
@@ -12,6 +14,13 @@ function presentFact(value: string | null | undefined): string | undefined {
 }
 
 export function deriveEntryName(input: EntryNameInput): string {
+	if (input.typeLabel.trim().length === 0) {
+		throw new TypeError("Entry name typeLabel must be non-empty");
+	}
+	if (input.fallbackTemplate.trim().length === 0 || !input.fallbackTemplate.includes("{type}")) {
+		throw new TypeError('Entry name fallbackTemplate must contain "{type}"');
+	}
+
 	const nameOverride = presentFact(input.nameOverride);
 	if (nameOverride) return nameOverride;
 
@@ -20,5 +29,5 @@ export function deriveEntryName(input: EntryNameInput): string {
 	);
 	return identity.length > 0
 		? identity.join(" ")
-		: input.fallbackTemplate.replace("{type}", () => input.typeLabel);
+		: input.fallbackTemplate.split("{type}").join(input.typeLabel);
 }
