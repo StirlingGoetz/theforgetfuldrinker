@@ -85,7 +85,7 @@ A wiped stock emulator also clears React Native's app-scoped debug-server prefer
 
 **Commands:**
 - `scripts/dev/test-integration.sh` -- PASS: complete 56-script inventory, including device ownership and deterministic runner execution.
-- `scripts/dev/test-e2e.sh smoke` -- PASS after fixed-endpoint and fresh-state validation: one C1 arm, seven assertions, zero failures on `Pixel_9_Pro_XL_015`; latest x86_64 diagnostic cold start 2,683 ms.
+- `scripts/dev/test-e2e.sh smoke` -- PASS after fixed-endpoint and fresh-state validation: one C1 arm, seven assertions, zero failures on `Pixel_9_Pro_XL_015`; final exact-candidate x86_64 diagnostic cold start 2,656 ms.
 - `scripts/dev/test-unit.sh --force` -- PASS: 344/344 tests.
 - `pnpm exec turbo run lint typecheck build --force` -- PASS: 19/19 tasks.
 
