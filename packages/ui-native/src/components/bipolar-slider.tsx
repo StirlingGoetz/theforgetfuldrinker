@@ -16,6 +16,19 @@ export interface BipolarSliderProps {
 // Unit conversion: normalized position to React Native percentage, not a spacing dimension.
 const PERCENT_SCALE = 100;
 const clamp = (position: number) => Math.max(0, Math.min(1, position));
+// Add integer tenths to the original decimal value, rounding to Number only once.
+// This avoids cumulative binary drift without rounding supplied pointer positions.
+function offsetTenths(origin: number, steps: number) {
+	if (steps === 0) return origin;
+	const [coefficient = "", exponent = "0"] = origin.toString().split("e");
+	const [whole, fraction = ""] = coefficient.split(".");
+	const decimals = fraction.length - Number(exponent);
+	const scale = Math.max(1, decimals);
+	const original = BigInt(`${whole}${fraction}`) * 10n ** BigInt(scale - decimals);
+	const offset = BigInt(steps) * 10n ** BigInt(scale - 1);
+	return Number(`${original + offset}e-${scale}`);
+}
+type Adjustment = { origin: number; steps: number; emitted: number; mode: BipolarSliderMode };
 type Touch = { pageX: number; pageY: number; horizontal: boolean; canceled: boolean };
 
 /** Controlled normalized position; only an explicit gesture/action can answer. */
@@ -30,6 +43,7 @@ export function BipolarSlider({
 	testID,
 }: BipolarSliderProps) {
 	const width = useRef(0);
+	const adjustment = useRef<Adjustment | null>(null);
 	const touch = useRef<Touch | null>(null);
 	const [pressed, setPressed] = useState(false);
 	const interactive = mode !== "read";
@@ -45,7 +59,10 @@ export function BipolarSlider({
 		Number.isFinite(event.nativeEvent?.pageX) &&
 		Number.isFinite(event.nativeEvent?.pageY);
 	const emit = (event: GestureResponderEvent) => {
-		if (valid(event)) onValueChange?.(clamp(event.nativeEvent.locationX / width.current));
+		if (valid(event)) {
+			adjustment.current = null;
+			onValueChange?.(clamp(event.nativeEvent.locationX / width.current));
+		}
 	};
 	const move = (event: GestureResponderEvent) => {
 		const start = touch.current;
@@ -100,8 +117,22 @@ export function BipolarSlider({
 							accessibilityActions: [{ name: "increment" }, { name: "decrement" }],
 							onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
 								const action = event.nativeEvent.actionName;
-								if (action === "increment" || action === "decrement")
-									onValueChange?.(clamp((value ?? 0.5) + (action === "increment" ? 0.1 : -0.1)));
+								if (action !== "increment" && action !== "decrement") return;
+								const previous = adjustment.current;
+								const origin =
+									previous?.emitted === value && previous.mode === mode
+										? previous.origin
+										: (value ?? 0.5);
+								const steps =
+									(previous?.emitted === value && previous.mode === mode ? previous.steps : 0) +
+									(action === "increment" ? 1 : -1);
+								const next = clamp(offsetTenths(origin, steps));
+								// At a bound, discard overshoot so the next reversal immediately moves.
+								adjustment.current =
+									next === 0 || next === 1
+										? { origin: next, steps: 0, emitted: next, mode }
+										: { origin, steps, emitted: next, mode };
+								onValueChange?.(next);
 							},
 						}
 					: {})}

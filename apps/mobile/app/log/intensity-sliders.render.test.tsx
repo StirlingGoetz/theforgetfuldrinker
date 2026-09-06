@@ -1,5 +1,5 @@
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
-import { afterEach, expect, jest, test } from "@jest/globals";
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, ScrollView, View } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -34,150 +34,179 @@ afterEach(() => {
 	__control.reset();
 });
 
-test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole scroll without a Spirit Type", () => {
-	render(<LogNew />);
-	expect(screen.queryByText("How intense?")).not.toBeNull();
-	const scroll = screen.getByTestId("log-flow-scroll");
-	expect(screen.UNSAFE_getAllByType(ScrollView)).toHaveLength(1);
-	const sections = within(scroll)
-		.UNSAFE_getAllByType(View)
-		.map((node) => node.props.testID);
-	expect(sections.indexOf("log-flow-intensity")).toBeGreaterThan(
-		sections.indexOf("log-flow-flavors"),
-	);
-	expect(controls().map((node) => [node.props.leftLabel, node.props.rightLabel])).toEqual([
-		["Sweet", "Dry"],
-		["Light", "Full"],
-		["Smooth", "Punchy"],
-	]);
-	expect(values()).toEqual([null, null, null]);
-	for (const id of ids) expect(screen.queryByTestId(`log-flow-slider-${id}-marker`)).toBeNull();
-	for (const control of screen.getAllByRole("adjustable")) {
-		expect(control).toBeEnabled();
-		expect(control).toHaveAccessibilityValue({ text: "Not answered" });
-	}
-});
-
-for (const axis of [0, 1, 2]) {
-	test(`3.6-C10 [P0] axis ${axis} alone becomes an answered midpoint then zero`, () => {
+describe("Story 3.6 capture intensity sliders", () => {
+	test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole scroll without a Spirit Type", () => {
 		render(<LogNew />);
 		expect(screen.queryByText("How intense?")).not.toBeNull();
-		tap(axis, 100);
-		const expected: (number | null)[] = [null, null, null];
-		expected[axis] = 0.5;
-		expect(values()).toEqual(expected);
-		tap(axis, 0);
-		expected[axis] = 0;
-		expect(values()).toEqual(expected);
-		expect(screen.getByTestId(`log-flow-slider-${ids[axis]}-marker`)).toBeTruthy();
-	});
-}
-
-test("3.6-C17 [P1] every caller maps null, midpoint, endpoints and sides to plain language", () => {
-	render(<LogNew />);
-	expect(screen.queryByText("How intense?")).not.toBeNull();
-	for (const node of controls()) {
-		const { leftLabel: left, rightLabel: right, getValueText } = node.props;
-		expect([null, 0, 0.25, 0.5, 0.75, 1].map(getValueText)).toEqual([
-			"Not answered",
-			left,
-			`closer to ${left}`,
-			`midway between ${left} and ${right}`,
-			`closer to ${right}`,
-			right,
+		const scroll = screen.getByTestId("log-flow-scroll");
+		expect(screen.UNSAFE_getAllByType(ScrollView)).toHaveLength(1);
+		const sections = within(scroll)
+			.UNSAFE_getAllByType(View)
+			.map((node) => node.props.testID);
+		expect(sections.indexOf("log-flow-intensity")).toBeGreaterThan(
+			sections.indexOf("log-flow-flavors"),
+		);
+		expect(controls().map((node) => [node.props.leftLabel, node.props.rightLabel])).toEqual([
+			["Sweet", "Dry"],
+			["Light", "Full"],
+			["Smooth", "Punchy"],
 		]);
+		expect(values()).toEqual([null, null, null]);
+		for (const id of ids) expect(screen.queryByTestId(`log-flow-slider-${id}-marker`)).toBeNull();
+		for (const control of screen.getAllByRole("adjustable")) {
+			expect(control).toBeEnabled();
+			expect(control).toHaveAccessibilityValue({ text: "Not answered" });
+		}
+	});
+
+	for (const axis of [0, 1, 2]) {
+		test(`3.6-C10 [P0] axis ${axis} alone becomes an answered midpoint then zero`, () => {
+			render(<LogNew />);
+			expect(screen.queryByText("How intense?")).not.toBeNull();
+			tap(axis, 100);
+			const expected: (number | null)[] = [null, null, null];
+			expected[axis] = 0.5;
+			expect(values()).toEqual(expected);
+			tap(axis, 0);
+			expected[axis] = 0;
+			expect(values()).toEqual(expected);
+			expect(screen.getByTestId(`log-flow-slider-${ids[axis]}-marker`)).toBeTruthy();
+		});
 	}
-});
 
-test("3.6-C20/C21 [P0] mixed axes survive Spirit Type switch and deselect", async () => {
-	const user = userEvent.setup();
-	render(<LogNew />);
-	expect(screen.queryByText("How intense?")).not.toBeNull();
-	tap(0, 100);
-	tap(2, 0);
-	await user.press(screen.getByRole("button", { name: "Scotch" }));
-	await user.press(screen.getByRole("button", { name: "Bourbon" }));
-	expect(values()).toEqual([0.5, null, 0]);
-	await user.press(screen.getByRole("button", { name: "Bourbon" }));
-	expect(values()).toEqual([0.5, null, 0]);
-	tap(1, 200);
-	expect(values()).toEqual([0.5, 1, 0]);
-});
-
-test("3.6-C23/C25 [P1] flavor expansion and toggling preserve mixed axes and stay local", async () => {
-	const user = userEvent.setup();
-	render(<LogNew />);
-	expect(screen.queryByText("How intense?")).not.toBeNull();
-	const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
-		throw new Error("Unexpected network call");
-	});
-	tap(0, 100);
-	tap(2, 0);
-	await user.press(screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }));
-	await user.press(screen.getByRole("button", { name: "Honey" }));
-	expect(values()).toEqual([0.5, null, 0]);
-	expect(fetchSpy).not.toHaveBeenCalled();
-	expect(__control.calls).toEqual([]);
-});
-
-test("3.6-C20/C22/C24 [P0/P1] populated dependent resets and identity preserve mixed intensity", async () => {
-	const user = userEvent.setup();
-	render(<LogNew />);
-	tap(0, 100);
-	tap(2, 0);
-	await user.press(screen.getByRole("button", { name: "Scotch" }));
-	await user.press(screen.getByRole("button", { name: "Islay" }));
-	await user.press(screen.getByTestId("log-flow-distillery-field"));
-	await user.press(screen.getByLabelText("Ardbeg"));
-	fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Fixture Cask");
-	expect(values()).toEqual([0.5, null, 0]);
-	expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
-	expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Fixture Cask");
-	await user.press(screen.getByRole("button", { name: "Bourbon" }));
-	expect(values()).toEqual([0.5, null, 0]);
-	expect(screen.queryByRole("button", { name: "Islay" })).toBeNull();
-	expect(screen.getByTestId("log-flow-distillery-field")).not.toHaveTextContent("Ardbeg");
-	expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("");
-	await user.press(screen.getByRole("button", { name: "Bourbon" }));
-	expect(values()).toEqual([0.5, null, 0]);
-});
-
-test("3.6-C19/C25 [P1] only mount reads occur; adjustment has no announcement, persistence or network work", async () => {
-	const queryRows = jest.fn<() => Promise<readonly unknown[]>>().mockResolvedValue([]);
-	jest.spyOn(runtime, "createStoreQuery").mockReturnValue({ queryRows });
-	const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
-		throw new Error("network");
-	});
-	const xhrDescriptor = Object.getOwnPropertyDescriptor(globalThis, "XMLHttpRequest");
-	const socketDescriptor = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
-	const xhrSpy = jest.fn(() => {
-		throw new Error("network");
-	});
-	const socketSpy = jest.fn(() => {
-		throw new Error("network");
-	});
-	Object.defineProperty(globalThis, "XMLHttpRequest", { configurable: true, value: xhrSpy });
-	Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: socketSpy });
-	try {
-		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+	test("3.6-C17 [P1] every caller maps null, midpoint, endpoints and sides to plain language", () => {
 		render(<LogNew />);
-		await act(async () => {});
-		expect(queryRows).toHaveBeenCalledTimes(2);
-		const timer = jest.spyOn(globalThis, "setTimeout");
-		for (let axis = 0; axis < 3; axis++) tap(axis, 46);
-		expect(values()).toEqual([0.23, 0.23, 0.23]);
-		expect(queryRows).toHaveBeenCalledTimes(2);
+		expect(screen.queryByText("How intense?")).not.toBeNull();
+		for (const node of controls()) {
+			const { leftLabel: left, rightLabel: right, getValueText } = node.props;
+			expect([null, 0, 0.25, 0.5, 0.75, 1].map(getValueText)).toEqual([
+				"Not answered",
+				left,
+				`closer to ${left}`,
+				`midway between ${left} and ${right}`,
+				`closer to ${right}`,
+				right,
+			]);
+		}
+	});
+
+	test("3.6-C20/C21 [P0] mixed axes survive Spirit Type switch and deselect", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		expect(screen.queryByText("How intense?")).not.toBeNull();
+		tap(0, 100);
+		tap(2, 0);
+		await user.press(screen.getByRole("button", { name: "Scotch" }));
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(values()).toEqual([0.5, null, 0]);
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(values()).toEqual([0.5, null, 0]);
+		tap(1, 200);
+		expect(values()).toEqual([0.5, 1, 0]);
+	});
+
+	test("3.6-C23/C25 [P1] flavor expansion and toggling preserve mixed axes and stay local", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		expect(screen.queryByText("How intense?")).not.toBeNull();
+		const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
+			throw new Error("Unexpected network call");
+		});
+		tap(0, 100);
+		tap(2, 0);
+		await user.press(
+			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
+		);
+		await user.press(screen.getByRole("button", { name: "Honey" }));
+		expect(values()).toEqual([0.5, null, 0]);
 		expect(fetchSpy).not.toHaveBeenCalled();
-		expect(xhrSpy).not.toHaveBeenCalled();
-		expect(socketSpy).not.toHaveBeenCalled();
-		expect(timer).not.toHaveBeenCalled();
-		expect(announce).not.toHaveBeenCalled();
 		expect(__control.calls).toEqual([]);
-		expect(screen.queryByTestId("loading-spinner")).toBeNull();
-	} finally {
-		if (xhrDescriptor) Object.defineProperty(globalThis, "XMLHttpRequest", xhrDescriptor);
-		else Reflect.deleteProperty(globalThis, "XMLHttpRequest");
-		if (socketDescriptor) Object.defineProperty(globalThis, "WebSocket", socketDescriptor);
-		else Reflect.deleteProperty(globalThis, "WebSocket");
+	});
+
+	test("3.6-C20/C22/C24 [P0/P1] populated dependent resets and identity preserve mixed intensity", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		tap(0, 100);
+		tap(2, 0);
+		await user.press(screen.getByRole("button", { name: "Scotch" }));
+		await user.press(screen.getByRole("button", { name: "Islay" }));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(screen.getByLabelText("Ardbeg"));
+		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Fixture Cask");
+		expect(values()).toEqual([0.5, null, 0]);
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Fixture Cask");
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(values()).toEqual([0.5, null, 0]);
+		expect(screen.queryByRole("button", { name: "Islay" })).toBeNull();
+		expect(screen.getByTestId("log-flow-distillery-field")).not.toHaveTextContent("Ardbeg");
+		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("");
+		await user.press(screen.getByRole("button", { name: "Bourbon" }));
+		expect(values()).toEqual([0.5, null, 0]);
+	});
+
+	test("3.6-C19/C25 [P1] only mount reads occur; adjustment has no announcement, persistence or network work", async () => {
+		const queryRows = jest.fn<() => Promise<readonly unknown[]>>().mockResolvedValue([]);
+		jest.spyOn(runtime, "createStoreQuery").mockReturnValue({ queryRows });
+		const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
+			throw new Error("network");
+		});
+		const xhrDescriptor = Object.getOwnPropertyDescriptor(globalThis, "XMLHttpRequest");
+		const socketDescriptor = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
+		const xhrSpy = jest.fn(() => {
+			throw new Error("network");
+		});
+		const socketSpy = jest.fn(() => {
+			throw new Error("network");
+		});
+		Object.defineProperty(globalThis, "XMLHttpRequest", { configurable: true, value: xhrSpy });
+		Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: socketSpy });
+		try {
+			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+			render(<LogNew />);
+			await act(async () => {});
+			expect(queryRows).toHaveBeenCalledTimes(2);
+			const timer = jest.spyOn(globalThis, "setTimeout");
+			for (let axis = 0; axis < 3; axis++) tap(axis, 46);
+			expect(values()).toEqual([0.23, 0.23, 0.23]);
+			expect(queryRows).toHaveBeenCalledTimes(2);
+			expect(fetchSpy).not.toHaveBeenCalled();
+			expect(xhrSpy).not.toHaveBeenCalled();
+			expect(socketSpy).not.toHaveBeenCalled();
+			expect(timer).not.toHaveBeenCalled();
+			expect(announce).not.toHaveBeenCalled();
+			expect(__control.calls).toEqual([]);
+			expect(screen.queryByTestId("loading-spinner")).toBeNull();
+		} finally {
+			if (xhrDescriptor) Object.defineProperty(globalThis, "XMLHttpRequest", xhrDescriptor);
+			else Reflect.deleteProperty(globalThis, "XMLHttpRequest");
+			if (socketDescriptor) Object.defineProperty(globalThis, "WebSocket", socketDescriptor);
+			else Reflect.deleteProperty(globalThis, "WebSocket");
+		}
+	});
+
+	for (const [axis, left, right] of [
+		[0, "Sweet", "Dry"],
+		[1, "Light", "Full"],
+		[2, "Smooth", "Punchy"],
+	] as const) {
+		test(`3.6-C15/C17 [P1] axis ${axis} sequential actions retain exact poles and midpoint wording`, () => {
+			render(<LogNew />);
+			tap(axis, 200);
+			const control = () => screen.getByRole("adjustable", { name: `${left} to ${right}` });
+			expect(control()).toHaveAccessibilityValue({ text: right });
+			for (const [actionName, expected, text] of [
+				["decrement", 0.5, `midway between ${left} and ${right}`],
+				["decrement", 0, left],
+				["increment", 0.5, `midway between ${left} and ${right}`],
+				["increment", 1, right],
+			] as const) {
+				for (let step = 0; step < 5; step++)
+					fireEvent(control(), "accessibilityAction", { nativeEvent: { actionName } });
+				expect(values()[axis]).toBe(expected);
+				expect(control()).toHaveAccessibilityValue({ text });
+				expect(values().filter((_, index) => index !== axis)).toEqual([null, null]);
+			}
+		});
 	}
 });

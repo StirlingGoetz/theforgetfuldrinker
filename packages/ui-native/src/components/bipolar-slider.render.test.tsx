@@ -73,7 +73,7 @@ describe("Story 3.6 shared six-cell mode matrix", () => {
 			});
 		}
 	}
-	for (const value of [null, 0.23]) {
+	for (const value of [null, 0, 0.23]) {
 		test(`3.6-C13 [P1] read/${value}: static meaningful text and no adjustment handlers`, () => {
 			subject("read", value);
 			expect(screen.queryByText("Sweet")).not.toBeNull();
@@ -97,7 +97,8 @@ describe("Story 3.6 shared six-cell mode matrix", () => {
 				expect(node.props.accessibilityActions).toBeUndefined();
 			}
 			if (value === null) expect(screen.queryByTestId("axis-marker")).toBeNull();
-			else expect(screen.getByTestId("axis-marker")).toBeTruthy();
+			else
+				expect(screen.getByTestId("axis-marker")).toHaveStyle({ left: value === 0 ? "0%" : "23%" });
 			expect(screen.queryByText(/\d/)).toBeNull();
 		});
 	}
@@ -274,3 +275,66 @@ for (const [platform, minimum] of [
 		}
 	});
 }
+
+describe("Story 3.6 sequential controlled accessible adjustment", () => {
+	for (const mode of ["capture", "edit"] as const) {
+		for (const original of [0.2, 0.3, 0.12345678901234566]) {
+			test(`3.6-C12/C15 [P0] ${mode} recovers exact ${original} after accessible reversal`, () => {
+				const { onValueChange, rerender } = subject(mode, original);
+				layout();
+				expect(onValueChange).not.toHaveBeenCalled();
+				expect(screen.getByTestId("axis-marker")).toHaveStyle({ left: `${original * 100}%` });
+				const step = (actionName: string) => {
+					fireEvent(control(), "accessibilityAction", { nativeEvent: { actionName } });
+					const next = onValueChange.mock.calls.at(-1)?.[0];
+					if (next === undefined) throw new Error("Expected an accessible adjustment");
+					rerender(
+						<BipolarSlider {...base} mode={mode} value={next} onValueChange={onValueChange} />,
+					);
+					return next;
+				};
+				step("increment");
+				expect(step("decrement")).toBe(original);
+				step("decrement");
+				expect(step("increment")).toBe(original);
+				// A precise pointer answer replaces any prior accessible origin unchanged.
+				const pointer = 0.23456789012345677;
+				tap(pointer * 200);
+				expect(onValueChange).toHaveBeenLastCalledWith(pointer);
+				rerender(
+					<BipolarSlider {...base} mode={mode} value={pointer} onValueChange={onValueChange} />,
+				);
+				step("increment");
+				expect(step("decrement")).toBe(pointer);
+				// An independently supplied controlled value also starts a new sequence.
+				rerender(<BipolarSlider {...base} mode={mode} value={0.3} onValueChange={onValueChange} />);
+				expect(step("increment")).toBe(0.4);
+				expect(step("decrement")).toBe(0.3);
+			});
+		}
+		test(`3.6-C15/C16 [P1] ${mode} repeated actions reach exact midpoint and both endpoints`, () => {
+			const { onValueChange, rerender } = subject(mode, 1);
+			const step = (actionName: string) => {
+				fireEvent(control(), "accessibilityAction", { nativeEvent: { actionName } });
+				const next = onValueChange.mock.calls.at(-1)?.[0];
+				if (next === undefined) throw new Error("Expected an accessible adjustment");
+				rerender(
+					<BipolarSlider {...base} mode={mode} value={next} onValueChange={onValueChange} />,
+				);
+				return next;
+			};
+			for (const [action, expected, text] of [
+				["decrement", 0.5, "midway between Sweet and Dry"],
+				["decrement", 0, "Sweet"],
+				["increment", 0.5, "midway between Sweet and Dry"],
+				["increment", 1, "Dry"],
+			] as const) {
+				for (let count = 0; count < 4; count++) step(action);
+				expect(step(action)).toBe(expected);
+				expect(control()).toHaveAccessibilityValue({ text });
+			}
+			expect(step("increment")).toBe(1);
+			expect(step("decrement")).toBe(0.9);
+		});
+	}
+});

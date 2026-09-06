@@ -108,6 +108,8 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 
 ### Completion Notes List
 
+- Review remediation R1/R2: stable accessible tenths now recover exact original controlled values without pointer quantization; sequential shared capture/edit and all-axis midpoint/endpoint wording tests pass. Composed tests are grouped; TQ-02 exact read marker positions added. SHARED-02 callback typing remains a nonblocking advisory. Local revalidation: 259 render tests/26 suites, 277 mobile Node tests, 19 quality tasks, 12 source gates; all forced tasks executed. Independent wave revalidation remains pending; complete integration remains blocked as below. Receipt: `_bmad-output/test-artifacts/verification-story-3-6-remediation-wave1.md`.
+
 - Implemented controlled capture/read/edit slider, hollow null versus solid recorded marker, stationary taps and horizontal drags with measured/clamped positions, accessible plain-language adjustments, scalable wrapping poles and platform target floors. Read has no interaction handlers. Capture consumes the production projection and keeps all three nullable values independent of existing resets.
 - All new and existing Node tests pass (344/344); all rendered suites pass (26 suites, 239 tests); lint/typecheck/build pass (19/19 tasks). Expanded tests cover geometry, malformed widths/coordinates, scroll-yield/termination, target floors, populated resets, identity continuity and local-only interactions. Real migrated SQLite queries prove actual NULL versus numeric midpoint/zero and rotated mixed columns.
 - Required integration ran against implementation commit `216ea0e89000a15482b9350addefc25aabdedf49`: 12/12 source gates pass, then fail-closed at assigned emulator identity (`unknown` instead of `Pixel_9_Pro_XL_015`). Later integration arms were not executed. Orchestrator authorized review transition with this named external limitation; the complete integration battery is not green.
@@ -115,6 +117,8 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 - DOX pass updated root AGENTS.md with delivered shared-component/capture ownership. No child boundaries/index changes. Epic strategy, story test-design and historical ATDD handoff intentionally unchanged because their requirements and original evidence remain accurate; current execution receipts are separate. Sprint retrospective action_items are byte-preserved.
 
 ### File List
+
+- `_bmad-output/test-artifacts/verification-story-3-6-remediation-wave1.md`
 
 - `AGENTS.md`
 - `_bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md`
@@ -134,5 +138,7 @@ Codex create-story child; one skill, `bmad-create-story`; read-only code researc
 - `packages/ui-native/src/index.test.ts`
 
 ## Change Log
+
+- 2026-09-06: Remediated consolidated R1/R2 and TQ-02; preserved exact accessible recovery, grouped composed tests and recorded bounded verification. Independent wave revalidation pending; external integration limitation unchanged.
 
 - 2026-09-06: Implemented Story 3.6, completed automated behavior coverage and quality checks, and advanced to review with the explicitly failed-closed external emulator prerequisite recorded above.
