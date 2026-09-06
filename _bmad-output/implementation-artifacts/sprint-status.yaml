@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-06T20:18Z
+last_updated: 2026-09-06T21:15Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -162,6 +162,25 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # 359/359; integration 56/56 with terminal PASS. E2E n/a — no UI/device/system boundary. Native
 # assistive-technology and representative ARM qualification remain pending/no-claim; merge does
 # not authorize publication. Epic 3 remains in-progress because Stories 3.8–3.9 remain backlog.
+# GATE NOTE: Story 3.8 (Epic 3) merged to main 2026-09-06 — PR #533 rebase-merged under
+# release-judge ACCEPT ruling 1 of 3 after one remediation wave (1/10), with exact accepted
+# PR head 78f6d276bba8204574e01ddd0fa7222381cb2d99 and merged-main SHA
+# 64c33d7df04052a6885f322cfb53af1387fe19ec; rebase semantics keep the trees byte-identical.
+# Exact-head PR CI: Install, Quality, Hygiene, Dependencies, Semgrep, and Mobile Preview
+# success; CodeQL and Dependency Review validly skipped under their inactive GHAS gates
+# (GraphQL checks rollup denied by PAT — exact-SHA Actions REST observer used per the
+# standing merge-observation rule). Review disposition: CR-3.8-01 HIGH (post-discard
+# singleton suppression permanently killed draft persistence for later sessions within one
+# boot) closed in ONE wave with red-proving (fix failed per proving check with behavior
+# reverted), plus TQ-1 MEDIUM and TQ-2 LOW closed; CR-3.8-02 LOW latent race hardened
+# opportunistically as advisory; full post-wave revalidation clean (code, test-quality,
+# migration-data, trace PASS). Post-merge main receipts: quality 19/19 tasks; unit 378/378;
+# render 29 suites/280 tests (first post-merge render pass hit three 5,000 ms timeouts on
+# byte-identical trees — recorded once as environmental flake — and the immediate clean
+# re-run passed 280/280); integration 56/56 with terminal PASS. E2E n/a — device/E2E lanes
+# excluded from wrappers as pending/no-claim per the draft-continuity contract (J6 device
+# arm, native AT, representative ARM remain pending/no-claim; merge does not authorize
+# publication). Epic 3 remains in-progress because Story 3.9 remains backlog.
 
 development_status:
   epic-1: done
@@ -187,7 +206,7 @@ development_status:
   3-5-closed-lexicon-flavor-tagging: done
   3-6-unset-by-default-intensity-sliders: done
   3-7-derived-entry-naming: done
-  3-8-draft-continuity-discard: review
+  3-8-draft-continuity-discard: done
   3-9-verdict-as-save-write-failure-handling: backlog
   epic-3-retrospective: optional
   epic-4: backlog
