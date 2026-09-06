@@ -9,7 +9,7 @@ atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry
 candidateHead: 'aa32860edc84727595059dd4c147ddfc667b2359'
 sourceTestHead: '71ee39d9372f855ca3f70cf8c4872d187b2ce092'
 storySpecSha256: '24a7c6dd2db11d5f6a79e7edcac9838c9b3b3166a9a7714775771509ee707e31'
-testDesignSha256: '38217bc0fedd1a021ec55d3868f7ad17c898e80fbcb7ac9f54f2648db88a4770'
+testDesignSha256: '63d82f027f78b8ecd9345512dc7979a96335f56b3bc9a4eebab217932e96ce09'
 acceptanceTestCount: 14
 acceptanceInventory: [3.7-U01, 3.7-U02, 3.7-U03, 3.7-U04, 3.7-U05, 3.7-U06, 3.7-U07, 3.7-U08, 3.7-U09, 3.7-U10, 3.7-I01, 3.7-I02, 3.7-I03, 3.7-I04]
 generatedTestFiles:
