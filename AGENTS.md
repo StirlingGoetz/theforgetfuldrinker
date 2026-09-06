@@ -145,8 +145,8 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Derived entry naming contract
 
-- `packages/domain` owns pure read-time identity precedence only. `EntryNameInput` requires a display-ready `typeLabel` and caller-owned `fallbackTemplate`; optional identity facts accept omitted, `null`, or explicit `undefined` absence.
-- Localized callers own complete visible fallback wording, including the English `Untitled {type}` template. Domain code substitutes `{type}` but owns no visible-language copy, storage-key formatting, persistence, or I/O.
+- `packages/domain` owns pure read-time identity precedence only. `EntryNameInput` requires a nonblank display-ready `typeLabel` and a caller-owned `fallbackTemplate` containing `{type}`; optional identity facts accept omitted, `null`, or explicit `undefined` absence.
+- Localized callers own complete visible fallback wording, including the English `Untitled {type}` template. Domain code replaces every `{type}` token literally and owns no visible-language copy, storage-key formatting, persistence, or I/O; defensive runtime checks reject malformed dynamically sourced inputs.
 
 ## Source dependency mitigation contract
 

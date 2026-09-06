@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { deriveEntryName, type EntryNameInput } from "./index.ts";
+import { deriveEntryName, type EntryNameFallbackTemplate, type EntryNameInput } from "./index.ts";
 
 const SYNTHETIC_FALLBACK_TEMPLATE = "⟦{type}⟧";
 const VISIBLE_TYPE_LABELS = [
@@ -17,6 +17,19 @@ const VISIBLE_TYPE_LABELS = [
 	"World Whisky",
 ] as const;
 const ABSENT_FACTS = [undefined, null, "", " \t\n "] as const;
+
+const REPEATED_PUBLIC_TEMPLATE = "{type} / {type}" satisfies EntryNameFallbackTemplate;
+
+// @ts-expect-error public templates must contain the {type} token
+const TOKEN_FREE_PUBLIC_TEMPLATE: EntryNameFallbackTemplate = "Untitled spirit";
+// @ts-expect-error empty public templates cannot satisfy the token-bearing contract
+const EMPTY_PUBLIC_TEMPLATE: EntryNameFallbackTemplate = "";
+// @ts-expect-error whitespace-only public templates cannot satisfy the token-bearing contract
+const WHITESPACE_PUBLIC_TEMPLATE: EntryNameFallbackTemplate = "   ";
+
+void TOKEN_FREE_PUBLIC_TEMPLATE;
+void EMPTY_PUBLIC_TEMPLATE;
+void WHITESPACE_PUBLIC_TEMPLATE;
 
 function namingInput(overrides: Partial<EntryNameInput> = {}): EntryNameInput {
 	return { typeLabel: "Scotch", fallbackTemplate: SYNTHETIC_FALLBACK_TEMPLATE, ...overrides };
@@ -163,6 +176,32 @@ describe("Story 3.7 derived entry naming through the public domain contract", ()
 				expected,
 			);
 		}
+	});
+
+	test("3.7-U11 [P0] public fallback templates replace every type token", () => {
+		assert.equal(
+			deriveEntryName(
+				namingInput({ typeLabel: "Cask $& Reserve", fallbackTemplate: REPEATED_PUBLIC_TEMPLATE }),
+			),
+			"Cask $& Reserve / Cask $& Reserve",
+		);
+	});
+
+	test("3.7-U12 [P0] runtime rejects malformed dynamic templates and empty type labels", () => {
+		for (const fallbackTemplate of ["", "   ", "Untitled spirit"] as const) {
+			assert.throws(
+				() =>
+					deriveEntryName({
+						typeLabel: "Scotch",
+						fallbackTemplate: fallbackTemplate as EntryNameFallbackTemplate,
+					}),
+				{ name: "TypeError", message: /fallbackTemplate.*\{type\}/ },
+			);
+		}
+		assert.throws(() => deriveEntryName(namingInput({ typeLabel: " \t " })), {
+			name: "TypeError",
+			message: /typeLabel.*non-empty/,
+		});
 	});
 
 	test("3.7-U09 [P0] public optional facts accept explicit undefined without casts", () => {
