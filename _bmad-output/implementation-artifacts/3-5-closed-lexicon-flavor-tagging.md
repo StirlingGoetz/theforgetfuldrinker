@@ -3,7 +3,7 @@ baseline_commit: cfab5f69625c445f614db14721b4151cb464cd01
 ---
 # Story 3.5: Closed-Lexicon Flavor Tagging
 
-Status: review
+Status: done
 
 ## Story
 
@@ -108,6 +108,8 @@ Codex create-story child; one skill, `bmad-create-story`.
 - Review wave 1 resolved C07 event fidelity and the expander's contextual accessible name; its immediate expansion announcement was superseded by `A11Y-3.5-02-R1`.
 - Review wave 2 resolves `A11Y-3.5-02-R1`: the exact handoff is emitted once from the committed false-to-true expansion transition, and C06 proves `Sweet` is rendered at invocation on both platform arms. Focused render (9/9), mobile typecheck, and scoped lint passed; its then-pending full gates are closed by the finalization receipt below. No native accessibility claim is made.
 - Finalization bound all four clean independent digests and the complete local battery to candidate `678e2e43e541e7a74086c1601dc883ffbffa3f1a`: quality 19/19 tasks, unit 331/331, render 24/24 suites and 184/184 tests, and integration 56/56 inventory entries PASS. E2E smoke is N/A for this hermetic composed UI/data change. Mandatory-check enumeration remains unavailable on both GitHub APIs (HTTP 403), so release judging is blocked without a ruling; native accessibility and representative ARM qualification remain pending/no-claim.
+- The supported exact-SHA Actions observer subsequently resolved the terminal CI inventory on documentation-only PR head `3ff239d9b55f4c095bf650233300f0ce29907cac`: all six enabled jobs succeeded and both inactive GHAS-gated jobs skipped. Release judge ruling 1 accepted the unchanged head with zero findings.
+- PR #414 was rebase-merged as `cd274882ded0270c24200199f826ab7350947380`; the merged tree is byte-identical to the accepted PR tree. The one-time post-merge battery passed on local `main`: quality 19/19, unit 331/331, render 24 suites/184 tests, and integration 56/56 with terminal PASS. E2E remains N/A at the accepted no-device boundary. Story 3.5 is done; Epic 3 remains in-progress for Stories 3.6–3.9.
 
 ### File List
 
@@ -131,3 +133,4 @@ Codex create-story child; one skill, `bmad-create-story`.
 - 2026-09-05: Addressed review remediation wave 1 (three MEDIUM findings) while retaining review status and unchanged action items.
 - 2026-09-06: Closed `A11Y-3.5-02-R1` in remediation wave 2; retained review status and left final-candidate gates pending.
 - 2026-09-06: Completed exact-candidate local finalization and recorded mandatory-check enumeration as externally blocked without a release ruling.
+- 2026-09-06: Accepted at ruling 1, rebase-merged through PR #414, passed the full post-merge battery, and transitioned from review to done without changing the pending native/ARM no-claim boundary.

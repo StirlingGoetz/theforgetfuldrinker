@@ -39,6 +39,15 @@ Bounded logs are retained outside Git in `/workspace/.worktrees/loop-control/3-5
 
 ## Integrity
 
-- Story status remains `review`; Epic 3 remains `in-progress`.
+- Story status is `done`; Epic 3 remains `in-progress` because Stories 3.6–3.9 remain backlog.
 - `sprint-status.yaml` action items were preserved verbatim; file blob at validation close was `4fb20f3304a828074c10952428e20e82b1a450d7`.
 - DOX closeout: root `AGENTS.md` now records the durable supported-observer rule owned at repository scope. No child boundary or Child DOX Index entry changed. Source and test bytes remain unchanged; prior functional receipts stay bound to `678e2e43e541e7a74086c1601dc883ffbffa3f1a`.
+
+## Terminal merge and post-merge receipt
+
+- Release judge ruling 1: `ACCEPT` on exact PR head `3ff239d9b55f4c095bf650233300f0ce29907cac`, base `931909ff1fc2b9ea75febc1ce14426b8ca1fa20e`, with zero findings after two remediation waves.
+- Exact-head PR CI: `Install`, `Quality`, `Hygiene gates`, `Dependencies`, `Semgrep`, and `Preview build proof` concluded `success`; `CodeQL analysis` and `Dependency review` concluded `skipped` under their tracked inactive GHAS conditions.
+- PR #414 was rebase-merged with the expected-SHA server guard. Merged-main SHA: `cd274882ded0270c24200199f826ab7350947380`; merged tree `4c0c3f6b376eb8e3789fcbd08af0e87b46f28be4` equals the accepted PR tree.
+- One-time full post-merge gate on local merged `main`: quality 19/19 tasks, unit 331/331, render 24/24 suites and 184/184 tests, integration 56/56 inventory entries plus terminal `INTEGRATION: PASS`. No tail skips occurred. E2E remained N/A because the accepted story introduces no device/system boundary.
+- The `action_items` block is byte-preserved at SHA-256 `2739ca035d0ba66e2f33eec8a7aea2983d6f71961f44d1f5a21772d18098c13a`; all non-3.5 lifecycle states are unchanged.
+- Native VoiceOver/TalkBack remains `UNMEASURED_NO_CLAIM`; representative ARM cold-start qualification remains pending/no-claim. Merge is not publish authorization.

@@ -28,6 +28,13 @@ Date: 2026-09-06
 
 ## State preservation
 
-- Story remains `review`; Epic 3 remains `in-progress`.
+- Story is `done`; Epic 3 remains `in-progress` because Stories 3.6–3.9 remain backlog.
 - Retrospective `action_items` remain verbatim.
-- Main and unrelated worktrees are untouched. The PR targets `main`. The founder explicitly authorized merge of PR 414 after the required fresh independent review and release judgment; this finalize agent neither judges nor merges.
+- Unrelated worktrees remain untouched. The founder explicitly authorized merge of PR #414 after the required fresh independent review and release judgment.
+
+## Terminal outcome
+
+- Release judge ruling 1: `ACCEPT`, zero findings, exact head `3ff239d9b55f4c095bf650233300f0ce29907cac`, exact base `931909ff1fc2b9ea75febc1ce14426b8ca1fa20e`, remediation waves 2.
+- Exact-head PR evidence: all six enabled jobs succeeded (`Install`, `Quality`, `Hygiene gates`, `Dependencies`, `Semgrep`, `Preview build proof`); both tracked GHAS-gated jobs validly skipped (`CodeQL analysis`, `Dependency review`).
+- PR #414 was rebase-merged using the expected-SHA server guard as `cd274882ded0270c24200199f826ab7350947380`. Local `main` fast-forwarded to that SHA, whose tree exactly matches the accepted PR tree.
+- Full post-merge gate passed once: quality 19/19, unit 331/331, render 24 suites/184 tests, integration 56/56 plus terminal PASS. E2E remained N/A at the accepted no-device boundary. ARM/native evidence remains pending/no-claim; publication remains unauthorized.
