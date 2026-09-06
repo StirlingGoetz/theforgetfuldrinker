@@ -135,7 +135,7 @@ A reference story flow is:
 8. Findings aggregation.
 9. Consolidated remediation.
 10. Impact-based revalidation.
-11. Rebase, then final broad blocker scan and validation on that exact candidate.
+11. Synchronize, reuse review receipts only when every dependency hash is unchanged, otherwise rerun the affected or full blocker scan, then validate that exact candidate.
 12. Independent release ruling and merge execution.
 
 The review wave is logically parallel: every reviewer sees the same source version and cannot consume another reviewer's remediation. Resource-constrained local-model environments may execute the reviewers sequentially; the frozen snapshot and aggregation barrier preserve the same semantics without requiring simultaneous GPU capacity.
@@ -251,7 +251,7 @@ Each agent should receive one bounded context capsule:
 
 Do not send the full workflow manual, remediation history, unrelated planning documents, or raw logs. If the relevant code exceeds the model window, shard by invariant or component and use fresh sibling agents. Do not combine skills to compensate for a small context window.
 
-This model also permits capability tiering: inexpensive models can execute narrow planning, automation, review, and verification tasks, while a stronger model—when available—handles only findings aggregation or the final release ruling from compact evidence.
+This model also permits executor-specific capability tiering: strong engineering models own high-leverage design, coding, remediation, and release judgment; balanced models own narrow review and trace work; a low-cost model consolidates structured findings; and the highest-capability model remains a bounded failure circuit breaker.
 
 ## Trade-offs and safeguards
 
