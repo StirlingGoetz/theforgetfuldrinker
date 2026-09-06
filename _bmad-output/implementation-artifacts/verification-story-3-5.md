@@ -33,12 +33,12 @@ Bounded logs are retained outside Git in `/workspace/.worktrees/loop-control/3-5
 
 - Native VoiceOver/TalkBack behavior remains `UNMEASURED_NO_CLAIM`.
 - Representative ARM cold-start qualification remains pending; no release-compliance claim is made.
-- Mandatory-check enumeration is unavailable after the required retry against `StirlingGoetz/theforgetfuldrinker`: branch protection API returned HTTP 403, `Resource not accessible by personal access token` (`administration=read` required); repository rulesets API returned HTTP 403, `Upgrade to GitHub Pro or make this repository public to enable this feature.` Therefore release judging is blocked without a ruling; checks are not waived or guessed.
-- Final PR checks are observed after the evidence-only commit is pushed. Their exact final-SHA terminal receipt is stored in the loop-control closeout result; no post-observation repository edit is permitted because it would change that SHA.
+- Fresh authenticated supported metadata resolves the earlier observer mismatch: the repository is private and admin-visible; `main` reports `protected: false`, `protection.enabled: false`, required checks/contexts `[]`, and enforcement `off`. The specialized protection endpoint still returns HTTP 403 for token scope and is not treated as an empty result. The rulesets endpoint precisely reports that the feature requires GitHub Pro or a public repository. Protected or ambiguous branch metadata would remain blocking.
+- Candidate workflow blobs match the functional candidate. Tracked PR triggers require CI (`Install`, `Quality`, `Hygiene gates`, `Dependencies`, `Semgrep`) and Mobile Preview (`Preview build proof`). CodeQL and Dependency Review contain the explicit `vars.GHAS_ENABLED == 'true'` gate; private repository metadata with `security_and_analysis: null`, the tracked Free-tier capability contract, and the terminal skipped jobs establish that the gate is inactive. Scheduled Security, Mobile E2E, and Release are schedule/dispatch-only.
+- Final PR checks are observed after this documentation-only commit is pushed. If `gh pr checks` GraphQL is denied, the supported Actions REST run/job endpoints are polled for the exact pushed SHA and `pull_request` event within the same 20-minute bound. All enabled expected jobs must appear and succeed. Legacy commit statuses are attempted; the current token receives HTTP 403, which is recorded as a limitation rather than interpreted as a result. The exact terminal receipt is stored in ignored loop-control evidence; no post-observation repository edit is permitted because it would change that SHA.
 
 ## Integrity
 
 - Story status remains `review`; Epic 3 remains `in-progress`.
 - `sprint-status.yaml` action items were preserved verbatim; file blob at validation close was `4fb20f3304a828074c10952428e20e82b1a450d7`.
-- DOX closeout: root `AGENTS.md` already owns the durable flavor contract. These evidence-only records add no new durable behavior, structure, workflow, ownership, or child boundary, so no DOX document update is required.
-
+- DOX closeout: root `AGENTS.md` now records the durable supported-observer rule owned at repository scope. No child boundary or Child DOX Index entry changed. Source and test bytes remain unchanged; prior functional receipts stay bound to `678e2e43e541e7a74086c1601dc883ffbffa3f1a`.

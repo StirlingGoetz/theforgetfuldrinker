@@ -20,14 +20,14 @@ Date: 2026-09-06
 
 ## Release and merge evidence posture
 
-- Expected mandatory checks cannot be enumerated. Correct-repository retries returned HTTP 403 from both protection and rules APIs: insufficient token administration access and private free-tier ruleset unavailability, respectively.
-- This blocks release judging without a ruling. Missing, pending, or failed checks are not waived; no force action is authorized.
-- Final pushed-SHA check names and conclusions are collected with the required bounded `gh pr checks --watch` observation and retained in loop-control evidence. No repository bytes change after that observation.
+- Fresh authenticated repository/base-branch metadata reports a private admin-visible repository and `main` explicitly unprotected: `protected: false`, `protection.enabled: false`, required contexts/checks empty, enforcement `off`. The specialized protection endpoint remains HTTP 403 for token scope; that denial is not interpreted as empty. The rulesets endpoint precisely reports the private-tier feature unsupported.
+- The expected PR inventory is derived independently from the tracked workflows and CI contract at the exact pushed candidate: five enabled CI jobs and one Mobile Preview job must succeed; CodeQL and Dependency Review may be skipped only because their tracked `vars.GHAS_ENABLED == 'true'` conditions are inactive under the explicitly evidenced private/GHAS-unavailable capability. Scheduled Security, Mobile E2E, and Release have no PR trigger.
+- If `gh pr checks` GraphQL remains denied, the supported Actions REST runs/jobs observer supplies the same exact-SHA, `pull_request`-event, 20-minute bounded terminal evidence. Missing, pending, failed, cancelled, timed-out, or unknown enabled jobs remain blocking. The legacy commit-status endpoint is also attempted and any access limitation recorded; no result is guessed or waived.
+- Final pushed-SHA run/job names and conclusions are retained in ignored loop-control evidence. No repository bytes change after that terminal observation.
 - Representative ARM cold-start qualification and native VoiceOver/TalkBack behavior remain pending/no-claim. Neither is misrepresented as measured.
 
 ## State preservation
 
 - Story remains `review`; Epic 3 remains `in-progress`.
 - Retrospective `action_items` remain verbatim.
-- Main and unrelated worktrees are untouched. The PR targets `main`; merge is not authorized.
-
+- Main and unrelated worktrees are untouched. The PR targets `main`. The founder explicitly authorized merge of PR 414 after the required fresh independent review and release judgment; this finalize agent neither judges nor merges.
