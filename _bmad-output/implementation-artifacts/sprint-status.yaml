@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-06T09:44Z
+last_updated: 2026-09-06T13:45Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -151,6 +151,17 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # 24 suites/184 tests, integration 56/56 with terminal PASS. E2E n/a — no device/system boundary.
 # Native assistive-technology and representative ARM qualification remain pending/no-claim;
 # merge does not authorize publication. Epic 3 remains in-progress because Stories 3.6–3.9 backlog.
+# GATE NOTE: Story 3.7 (Epic 3) merged to main 2026-09-06 — PR #502 rebase-merged under
+# release-judge ACCEPT ruling 2 of 3 after seven remediation waves (7/10), with exact accepted
+# PR head de356cf6801a42057f4be078a8ec36c1d9261ef7 and merged-main SHA
+# 26af5dd3924cec1a10c305e75a3693232ed83d36; their trees are byte-identical. Exact-head PR CI:
+# Install, Quality, Hygiene, Dependencies, Semgrep, and Mobile Preview success; CodeQL and
+# Dependency Review validly skipped under their inactive GHAS gates. Ruling 1 and corrected
+# packet finding PKT-37-001 remain preserved; retained TQ-W7-001 is a nonblocking LOW advisory.
+# Post-merge main receipts: BMAD verify with unchanged tracked bytes; quality 19/19 tasks; unit
+# 359/359; integration 56/56 with terminal PASS. E2E n/a — no UI/device/system boundary. Native
+# assistive-technology and representative ARM qualification remain pending/no-claim; merge does
+# not authorize publication. Epic 3 remains in-progress because Stories 3.8–3.9 remain backlog.
 
 development_status:
   epic-1: done
@@ -175,7 +186,7 @@ development_status:
   3-4-adaptive-origin-selection: done
   3-5-closed-lexicon-flavor-tagging: done
   3-6-unset-by-default-intensity-sliders: done
-  3-7-derived-entry-naming: review
+  3-7-derived-entry-naming: done
   3-8-draft-continuity-discard: backlog
   3-9-verdict-as-save-write-failure-handling: backlog
   epic-3-retrospective: optional

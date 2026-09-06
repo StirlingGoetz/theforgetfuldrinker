@@ -3,7 +3,7 @@ baseline_commit: fdd16b372e1bca3ce9844fdcb3c6ae1cf34e318b
 ---
 # Story 3.7: Derived Entry Naming
 
-Status: review
+Status: done
 
 ## Story
 
@@ -137,11 +137,14 @@ Codex implementation child; exactly one skill, `bmad-dev-story`.
 - Wave-2 verification: domain 23/23; mobile Node 281/281; affected typecheck 2/2 tasks; terminal lint/typecheck/build 19/19 tasks; explicit externalized-copy gate PASS; integration 56/56 (12 gates + 44 regression scripts). Story status remains review; migration-data evidence remains reusable because schema, migration, SQL, and persistence behavior did not change.
 - Remediation wave 7 resolved FINAL-TRACE-37-001 (including F-FINAL-37-001/SHARED-37-001), TQ-FINAL-37-001, MIG-37-001, and F-FINAL-37-002. The public template-literal type rejects token-free literal templates at compile time; runtime guards reject malformed dynamic templates and blank type labels; every repeated `{type}` token is replaced literally. The four mobile cases now share one descriptive Story 3.7 suite, and I03 passes selected SQL NULL values directly to the helper.
 - Wave-7 verification at committed source/test snapshot `a3661230366a10936b7b8273d92c78d53916a71b`: domain 25/25; mobile Node 281/281; affected typecheck 2/2 tasks; terminal lint/typecheck/build 19/19 tasks; explicit externalized-copy gate PASS (49 files, 62 keyed references); integration 56/56 (12 gates + 44 regression scripts). Story status remains review; schema, migration, writer, and persistence bytes remain unchanged.
+- Release ruling 2 accepted exact candidate `de356cf6801a42057f4be078a8ec36c1d9261ef7` with retained nonblocking LOW advisory `TQ-W7-001`; ruling 1 and its corrected packet finding remain preserved. PR #502 rebase-merged as `26af5dd3924cec1a10c305e75a3693232ed83d36`, whose tree is byte-identical to the accepted candidate.
+- Post-merge validation on clean merged-main bytes passed: BMAD verify with unchanged tracked bytes; quality/lint/typecheck/build 19/19 tasks; unit 359/359; integration 56/56 (12 gates + 44 regression scripts). E2E remains N/A at the accepted no-device boundary. Story advanced to done; Epic 3 remains in-progress because Stories 3.8–3.9 remain backlog.
 
 ### File List
 
 - `AGENTS.md`
 - `_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md`
+- `_bmad-output/implementation-artifacts/merge-packet-story-3-7.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md`
 - `_bmad-output/test-artifacts/automation-summary-3-7-derived-entry-naming.md`
@@ -159,3 +162,4 @@ Codex implementation child; exactly one skill, `bmad-dev-story`.
 - 2026-09-06: Remediation wave 1 externalized the fallback template, repaired exact-optional public typing and direct coverage, focused shared fixtures/tests, and reconciled the evidence manifest; status remains review.
 - 2026-09-06: Remediation wave 2 made fallback interpolation literal-safe, replaced domain English with symbolic test copy, proved reordered non-English insertion, and rebound automation evidence to the committed source/test snapshot; status remains review.
 - 2026-09-06: Remediation wave 7 constrained and defensively validated fallback templates, handled repeated tokens, grouped mobile acceptance tests, passed actual sparse-row NULLs into derivation, and reconciled final-scan evidence; status remains review.
+- 2026-09-06: Release ruling 2 accepted the exact candidate with one retained nonblocking advisory; PR #502 merged as `26af5dd3924cec1a10c305e75a3693232ed83d36`, the full post-merge gate passed, and lifecycle advanced to done while Epic 3 remained in-progress.
