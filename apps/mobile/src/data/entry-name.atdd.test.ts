@@ -104,3 +104,11 @@ test("3.7-I03 [P0] public helper derives caller-localized fallback from selected
 		assert.equal(deriveEntryName(input), "Untitled American Single Malt");
 	});
 });
+
+test("3.7-I04 [P0] public helper honors reordered non-English caller interpolation", () => {
+	const input: EntryNameInput = {
+		typeLabel: "Whisky escocés",
+		fallbackTemplate: "{type} — sin título",
+	};
+	assert.equal(deriveEntryName(input), "Whisky escocés — sin título");
+});

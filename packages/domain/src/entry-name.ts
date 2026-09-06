@@ -20,5 +20,5 @@ export function deriveEntryName(input: EntryNameInput): string {
 	);
 	return identity.length > 0
 		? identity.join(" ")
-		: input.fallbackTemplate.replace("{type}", input.typeLabel);
+		: input.fallbackTemplate.replace("{type}", () => input.typeLabel);
 }
