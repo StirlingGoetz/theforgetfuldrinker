@@ -22,3 +22,7 @@ Only tool manifest, tool lock, workspace override, digest expectation, regressio
 Existing `.devcontainer/AGENTS.md`, `docs/agent-instructions/security.md` and manifest policy authorize only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native rebuilds after frozen scriptless installation. Those tuples, integrities and allowlists remain identical. The isolated image build uses this existing authorization; no new lifecycle authorization is created. Live containers and state volumes remain untouched.
 
 Local preparation evidence: `/home/stirling/coding/016/runtime/step4e-015-candidate/`. Publication, merge and live rebuild require the later landing gate. Runtime remediation is not claimed until the owner rebuilds and verifies installed tools.
+
+## Isolated image result
+
+The full Dockerfile build succeeded as `project015-qs:6.16.0-candidate`, immutable image `sha256:73f4095b0eec4c4471f18447dd99cbe737cd6cca1ce9aab0370cac3447f4c305`. Networkless, read-only probes passed the exact lock verifier, qs 6.16.0, T3 0.0.36, Codex CLI 0.153.4, root ownership and non-writable tooling closure, msgpackr round-trip and node-pty spawn. Credential/T3/Codex directories were empty, and image history passed the gitleaks secret scan. No runtime credential volume was mounted. The initial login-shell probe omitted T3 from PATH; the successful probe used the explicit lifecycle tool path, without changing product code. The live devcontainer has not been rebuilt.
