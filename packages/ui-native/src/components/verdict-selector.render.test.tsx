@@ -1,0 +1,125 @@
+import {
+	VerdictSelector,
+	type VerdictSelectorOption,
+	type VerdictSelectorProps,
+} from "@forgetfuldrinker/ui-native";
+import { describe, expect, jest, test } from "@jest/globals";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Platform, StyleSheet } from "react-native";
+
+// Story 3.9 ATDD freeze — the shared VerdictSelector four-mode matrix (C05).
+// The component is copy-free: every word, icon and accessible name below is
+// caller-supplied, and the test asserts the component renders exactly those
+// (the externalized-strings gate owns the no-literals rule for the package).
+// The component at baseline is a deliberately wrong RED scaffold — replaced,
+// not extended, by Task 2.
+
+const ICONS = ["👎", "😐", "👍", "⭐"] as const;
+const WORDS = ["Disliked", "Fine", "Liked", "Loved"] as const;
+const LOCKED_LABEL = (word: string) => `Save entry as ${word}`;
+
+const options: VerdictSelectorOption[] = WORDS.map((word, index) => ({
+	value: word,
+	word,
+	icon: ICONS[index] ?? word,
+	accessibilityLabel: LOCKED_LABEL(word),
+}));
+
+function mount(overrides: Partial<VerdictSelectorProps> = {}) {
+	const onSelect = jest.fn<(value: string) => void>();
+	render(
+		<VerdictSelector
+			mode="capture"
+			options={options}
+			value={null}
+			onSelect={onSelect}
+			{...overrides}
+		/>,
+	);
+	return onSelect;
+}
+
+function button(word: string) {
+	return screen.getByLabelText(LOCKED_LABEL(word));
+}
+
+function flattenMinSize(node: { props: { style?: unknown } }): {
+	minWidth?: number;
+	minHeight?: number;
+} {
+	const style = node.props.style;
+	const resolved =
+		typeof style === "function"
+			? (style as (state: { pressed: boolean }) => unknown)({ pressed: false })
+			: style;
+	const flat = StyleSheet.flatten(resolved as never) ?? {};
+	return {
+		minWidth: flat.minWidth as number | undefined,
+		minHeight: flat.minHeight as number | undefined,
+	};
+}
+
+const tapFloor = Platform.OS === "android" ? 48 : 44;
+
+function assertSelected(word: string, selected: boolean): void {
+	const state = button(word).props.accessibilityState as { selected?: boolean } | undefined;
+	expect(state?.selected ?? false).toBe(selected);
+}
+
+describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
+	test("3.9-C05 [P0] capture mode: every option is a pinned save gesture firing immediately with word+icon and caller SR labels — RED: wrong at baseline", () => {
+		const onSelect = mount({ mode: "capture" });
+		for (const [index, word] of WORDS.entries()) {
+			const node = button(word);
+			expect(within(node).getByText(WORDS[index] ?? word)).toBeTruthy();
+			expect(within(node).getByText(ICONS[index] ?? "")).toBeTruthy();
+			expect(node.props.accessibilityLabel).toBe(LOCKED_LABEL(word));
+			fireEvent.press(node);
+			expect(onSelect).toHaveBeenCalledWith(word);
+		}
+		expect(onSelect).toHaveBeenCalledTimes(WORDS.length);
+	});
+
+	test("3.9-C05 [P0] capture mode states and tap floors: value marks selected; every target meets the platform minimum — RED: wrong at baseline", () => {
+		mount({ mode: "capture", value: "Liked" });
+		assertSelected("Liked", true);
+		assertSelected("Disliked", false);
+		for (const word of WORDS) {
+			const { minWidth, minHeight } = flattenMinSize(button(word));
+			expect(minWidth ?? 0).toBeGreaterThanOrEqual(tapFloor);
+			expect(minHeight ?? 0).toBeGreaterThanOrEqual(tapFloor);
+		}
+	});
+
+	test("3.9-C05 [P0] filter mode: chip-style single-select with the All default (null ⇒ nothing selected) — RED: wrong at baseline", () => {
+		const onSelect = mount({ mode: "filter", value: null });
+		for (const word of WORDS) assertSelected(word, false);
+		fireEvent.press(button("Liked"));
+		expect(onSelect).toHaveBeenCalledWith("Liked");
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+
+	test("3.9-C05 [P0] filter mode: a recorded value selects exactly one chip (single-select) — RED: wrong at baseline", () => {
+		mount({ mode: "filter", value: "Fine" });
+		assertSelected("Fine", true);
+		assertSelected("Liked", false);
+		assertSelected("Loved", false);
+	});
+
+	test("3.9-C05 [P0] display mode: read-only word/icon for the recorded value — pressing never fires — RED: wrong at baseline", () => {
+		const onSelect = mount({ mode: "display", value: "Loved" });
+		const node = button("Loved");
+		expect(within(node).getByText("Loved")).toBeTruthy();
+		expect(within(node).getByText("⭐")).toBeTruthy();
+		fireEvent.press(node);
+		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	test("3.9-C05 [P0] edit mode: pre-selected at the recorded value; a single tap changes it immediately — RED: wrong at baseline", () => {
+		const onSelect = mount({ mode: "edit", value: "Fine" });
+		assertSelected("Fine", true);
+		fireEvent.press(button("Loved"));
+		expect(onSelect).toHaveBeenCalledWith("Loved");
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+});
