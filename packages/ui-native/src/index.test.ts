@@ -39,7 +39,8 @@ test("public entry exports the exact runtime surface across single- and multi-na
 		[...CONTRACT_RUNTIME_EXPORTS].sort(),
 		`public entry runtime exports drifted (got ${JSON.stringify(exportMatches)})`,
 	);
-	let checked = 0;
+	// ADV-4 (TQ-3): the old unconditional counter assert was vacuous — the
+	// existsSync assert above is the live per-component check.
 	for (const name of CONTRACT_COMPONENTS) {
 		const componentFile = path.join(
 			here,
@@ -47,11 +48,9 @@ test("public entry exports the exact runtime surface across single- and multi-na
 			`${name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}.tsx`,
 		);
 		assert.ok(existsSync(componentFile), `component file ${componentFile} must exist`);
-		checked += 1;
 	}
-	assert.equal(checked, CONTRACT_COMPONENTS.length);
 	console.log(
-		`[ui-native] runtime exports exact: ${exportMatches.length}; component files: ${checked}`,
+		`[ui-native] runtime exports exact: ${exportMatches.length}; component files: ${CONTRACT_COMPONENTS.length}`,
 	);
 });
 
