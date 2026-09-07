@@ -387,6 +387,18 @@ action_items:
     status: open
 # Epic-3 retro (2026-09-07): full record epic-3-retro-2026-09-07.md in this directory.
 # E2 audit at the retro: E2-A2 done; E2-A1/E2-A3/E2-A4 unchanged — E2-A1 rides forward as E3-A1.
+# GATE NOTE: E3-A3 (native AT pass) PARTIALLY executed 2026-09-07 on the warm host session —
+#   full record _bmad-output/test-artifacts/verification-epic3-at-pass.md (matrix rows M1-M13
+#   with per-row receipts). CAPTURED: M1 dependent-reset announcement (byte-exact in TalkBack's
+#   own SpeechController log), M2 sheet-open announcement SPOKEN (success line, earcons), M3
+#   sheet content (rum-keyed live filtering, screenshot), M4 F-H dismissal via OS back
+#   (focus-return = named partial), M5 verdict SR labels verbatim x4, M6 chip-selection speech
+#   ("rye"). CANDIDATE GAPS (never a pass from absence, never a defect without re-probe): M7
+#   3.4 clearing announcement absent from the log on the exercised transition (F-EP3A3-01); M8
+#   selected-state exposure contradicts L2 as read via uiautomator (F-EP3A3-02, adjudicate vs
+#   RNTL). PENDING: M9-M12 rows, VoiceOver (no iOS target, named). TalkBack LEFT ENABLED
+#   (restore recipe in the receipt — device-pass arms require the no-AT default). E3-A3 stays
+#   OPEN; item status unchanged.
 # GATE NOTE: E3-A2 executed 2026-09-07 — full record
 #   _bmad-output/test-artifacts/verification-epic3-device-pass.md. Maestro loopback bridge
 #   restored + ownership proven (both contract values); B01 capture budget MEASURED
