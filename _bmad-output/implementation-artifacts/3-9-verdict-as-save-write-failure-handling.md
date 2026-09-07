@@ -3,7 +3,7 @@ baseline_commit: 74c3e76206f52838a7aafd8c7dd9fcf0aad61409
 ---
 # Story 3.9: Verdict-as-Save & Write-Failure Handling
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -30,21 +30,21 @@ so that logging a pour ends the moment I've judged it.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds before production changes (AC: 1–6; interleave contract).
-  - [ ] Save-transaction, draft-clear atomicity, reduced-motion, and failure-retry tests exist and FAIL first (J8/J9 oracles; risks E3-R4/E3-R6; L1/L2 per the 3.8 freeze pattern, L3 on the real migrated SQLite harness).
-- [ ] Task 2 — VerdictSelector component (AC: 3).
-  - [ ] Add `verdict-selector.tsx` to `packages/ui-native` with all four modes, copy-free props (values, icons, labels, SR wording from callers), default/selected/pressed states, platform tap targets, and its render suite.
-- [ ] Task 3 — Capture save transaction (AC: 1, 2).
-  - [ ] Add the entry INSERT projection (identity columns only; `name_override`/`notes`/`price_paid` NULL; sliders NULL when unanswered; `flavor_tags` closed-lexicon ids; local UUID via the already-present `expo-crypto`; `logged_at` + `activity_at` ISO 8601 UTC set once) and the atomic transaction (INSERT entry + DELETE draft singleton id=1) behind a node-testable data-layer seam.
-  - [ ] Sequence it through `StoreRuntime.writeQueue` after deliver-or-cancel of any pending draft payload; suppress further scheduling and the unmount flush for the saving session; preserve `beginDraftSession` re-arm semantics.
-- [ ] Task 4 — Verdict bar wiring (AC: 1, 4).
-  - [ ] Pin the verdict bar as chrome (hairline, flush) below the scroll; haptic tick on tap (RN core `Vibration` — zero-dependency choice, see guardrails); ✓ Saved morph on the tapped button (amber commitment moment); instant swap under prefers-reduced-motion; navigate to the catalog after the morph so the new entry (newest `activity_at`) is at top.
-- [ ] Task 5 — Failure arm (AC: 5).
-  - [ ] Render the inline Quiet Error on the verdict bar with the frozen `errorEntryWriteLog` copy byte-exact; hold the composed capture state; make the verdict tap (and the recovery action) retry the held write; keep both 3.8 discard arms available; prove no other error path exists on this page.
-- [ ] Task 6 — Strings and gates (AC: 1, 3, 5).
-  - [ ] Additive string keys: four "Save entry as {Verdict}" SR labels, the ✓ Saved morph copy, the recovery action label; frozen-copy pins byte-exact; externalized-strings gate green.
-- [ ] Task 7 — Verify and complete records (AC: 1–6).
-  - [ ] Run the capped mobile Node and render wrappers plus integration/quality gates with positive task/test counters; attempt the machine-timed < 60 s capture measurement through the standing harness and record the result or the explicit could-not-measure; perform the DOX pass; keep exactly one Completion Notes List and one File List with truthful checkbox state.
+- [x] Task 1 — TEA ATDD red scaffolds before production changes (AC: 1–6; interleave contract).
+  - [x] Save-transaction, draft-clear atomicity, reduced-motion, and failure-retry tests exist and FAIL first (J8/J9 oracles; risks E3-R4/E3-R6; L1/L2 per the 3.8 freeze pattern, L3 on the real migrated SQLite harness).
+- [x] Task 2 — VerdictSelector component (AC: 3).
+  - [x] Add `verdict-selector.tsx` to `packages/ui-native` with all four modes, copy-free props (values, icons, labels, SR wording from callers), default/selected/pressed states, platform tap targets, and its render suite.
+- [x] Task 3 — Capture save transaction (AC: 1, 2).
+  - [x] Add the entry INSERT projection (identity columns only; `name_override`/`notes`/`price_paid` NULL; sliders NULL when unanswered; `flavor_tags` closed-lexicon ids; local UUID via the already-present `expo-crypto`; `logged_at` + `activity_at` ISO 8601 UTC set once) and the atomic transaction (INSERT entry + DELETE draft singleton id=1) behind a node-testable data-layer seam.
+  - [x] Sequence it through `StoreRuntime.writeQueue` after deliver-or-cancel of any pending draft payload; suppress further scheduling and the unmount flush for the saving session; preserve `beginDraftSession` re-arm semantics.
+- [x] Task 4 — Verdict bar wiring (AC: 1, 4).
+  - [x] Pin the verdict bar as chrome (hairline, flush) below the scroll; haptic tick on tap (RN core `Vibration` — zero-dependency choice, see guardrails); ✓ Saved morph on the tapped button (amber commitment moment); instant swap under prefers-reduced-motion; navigate to the catalog after the morph so the new entry (newest `activity_at`) is at top.
+- [x] Task 5 — Failure arm (AC: 5).
+  - [x] Render the inline Quiet Error on the verdict bar with the frozen `errorEntryWriteLog` copy byte-exact; hold the composed capture state; make the verdict tap (and the recovery action) retry the held write; keep both 3.8 discard arms available; prove no other error path exists on this page.
+- [x] Task 6 — Strings and gates (AC: 1, 3, 5).
+  - [x] Additive string keys: four "Save entry as {Verdict}" SR labels, the ✓ Saved morph copy, the recovery action label; frozen-copy pins byte-exact; externalized-strings gate green.
+- [x] Task 7 — Verify and complete records (AC: 1–6).
+  - [x] Run the capped mobile Node and render wrappers plus integration/quality gates with positive task/test counters; attempt the machine-timed < 60 s capture measurement through the standing harness and record the result or the explicit could-not-measure (recorded: could-not-measure — named prerequisite missing); perform the DOX pass; keep exactly one Completion Notes List and one File List with truthful checkbox state.
 
 ## Dev Notes
 
@@ -124,12 +124,44 @@ Suggested new paths: `packages/ui-native/src/components/verdict-selector.tsx` (+
 
 ### Agent Model Used
 
+opencode child agent (bmad-dev-story), GLM-5.3-Flash — 2026-09-07.
+
 ### Debug Log References
+
+- ATDD freeze (RED, TEA): `/workspace/.worktrees/loop-control/3-9-verdict-as-save-write-failure-handling-20260907/atdd-node-full.log` (312 tests, 300 passed, 12 expected-failed) and `atdd-render-full.log` (31 suites / 290 tests, 280 passed, 10 expected-failed).
+- Implementation runs: `dev-node-impl.log` / `dev-node-impl2.log` (staged flips), final green runs in the receipt; `dev-integration.log` … `dev-integration7.log` (gates + scripts/tests + CI-behavior arm, terminal PASS); `dev-render-impl.log` (31/31 suites, 290/290 tests).
+- CI probe runs: main baseline SUCCESS (run 34079135441), TEA-scaffold-only typecheck FAILURE (run 34079062442), story-head scratch runs 34077884740 / 34078067461 / 34078758876 (failures analyzed and fixed), terminal green probe 34079963744 + Mobile Preview 34079963812.
 
 ### Completion Notes List
 
+- **Red → green (all 22 witnesses flipped, none weakened).** The 12 node expected-failures (3.9-U01×2, U02×2, U03×2, U04, U05, I01–I04) and 10 render expected-failures (3.9-C01–C05 per the checklist) now pass inside the SAME suites: node lane `scripts/dev/test-unit.sh --filter=mobile` → 312/312 (25 suites); render lane `scripts/dev/test-unit.sh --render --filter=mobile` → 31/31 suites, 290/290 tests. Pre-existing suites stayed green in the same runs.
+- **Save seam (AC1/AC2, AD-4).** `entry-write.ts` replaced (not extended): identity-only INSERT projection (UUID id, NULL name_override/notes/price_paid, sliders NULL when unanswered, closed-lexicon flavor JSON, ISO 8601 UTC `logged_at`=`activity_at` set once) + `createEntrySaveRuntime` — deliver-or-cancel + save-session suppression via the new additive `DraftRuntime.suppressForSave()`, then ONE FIFO transaction (BEGIN → INSERT → `buildDraftDeleteStatement` singleton DELETE → COMMIT) on the single-writer queue; any failure ROLLBACKs both statements, re-arms the session (the failed save never clears the draft), reports through the draft-parity failure channel, and holds the input for retry (`retryEntry`; a successful save holds nothing — U05).
+- **Component (AC3, UX-DR2/AD-8).** `verdict-selector.tsx` replaced (not extended): copy-free capture/filter/display/edit matrix — capture = immediate pinned save gesture + caller-owned ✓ Saved morph with reduced-motion instant swap (`savedValue`/`savedLabel`/`savedAnimated`), filter = chip single-select with the caller's All default (null ⇒ none), display = read-only word/icon, edit = pre-selected single-tap change; default/selected/pressed states; 44pt/48dp tap floors via `platformConstants`; the externalized-strings and token-only-styling gates pass over the shared tree.
+- **Verdict bar (AC1/AC4/AC5).** `new.tsx`: pinned chrome bar (hairline, flush) below the scroll; haptic tick via RN core `Vibration` (zero-dependency choice recorded per guardrails — no `expo-haptics`); tap → save → ✓ Saved morph on the TAPPED button → `router.navigate("/(tabs)/catalog")` (arrival-at-top via AD-12; both arms covered — navigate is reachable from push and first-ever-open). Failure arm: inline `QuietError` with the frozen `errorEntryWriteLog` cell byte-exact, additive `logEntryWriteRetryAction` "Try again" re-attempting the held write, both 3.8 discard arms intact, no Alert anywhere on the page (C01/C03 absence proofs pass).
+- **Reduced motion (AC4).** Resolved via `AccessibilityInfo.isReduceMotionEnabled()` + `reduceMotionChanged` subscription (RN 0.86 verified surface); a rejecting platform query never raises (falls back to the animated arm). Only the morph animates; reduced-motion = instant swap (C04).
+- **Haptics/UUID choices.** RN core `Vibration.vibrate(10)` (zero new dependency, no constitution surface); entry UUIDs via `expo-crypto randomUUID` through a new `key.ts mintEntryUuidAsync()` seam (the sanctioned expo-crypto resolution site — §A ledger unchanged), awaited inside the FIFO transaction job.
+- **Strings (AC1/AC5).** Additive keys only: `logVerdictSave{Disliked,Fine,Liked,Loved}`, `logVerdictSavedMorph` ("✓ Saved"), `logEntryWriteRetryAction` ("Try again"); the frozen `errorEntryWriteLog` cell byte-exact; voice/content suites auto-covered the new keys.
+- **TEA-scaffold harness repairs (pins unchanged, evidence in Debug Log).** The RED scaffolds shipped four never-executed defects that surfaced as my implementation flipped the witnesses: (1) U01 called `buildEntryInsertStatement` without importing it (ReferenceError + baseline typecheck errors) — import added; (2) U01's slider loop asserted `params[index]` from `[7,8,9].entries()` destructure while naming `axis` — now `params[axis]`; (3) I03 compared `readDraftRow().draftEntry` against the raw JSON string while the 3.8-pinned seam returns the parsed payload — deepEqual against the parsed shape; (4) the selector render test's tap-floor helper violated `exactOptionalPropertyTypes` — return type widened. No pinned assertion weakened.
+- **CI-inherited defect fixed (evidence: scratch-probe bisection).** The TEA scaffold commit (247cdbd, never CI-proven) also carried the ui-native export-contract drift (Quality job red; fixed by extending `index.test.ts` contract additively) and — proven by probes (main+marker SUCCESS run 34079135441 vs story-head failures) — the 2.2-era `{ virtual: true }` mock registration in `secure-store-options.render.test.tsx`: with both SDK packages real manifest dependencies since 2.3, the virtual keying diverged between registration and require time in CI workers, letting the real expo-crypto module's auto-generated native mock return all-zero entropy. Explicit non-virtual registration (factory doubles and every pin byte-identical) + one Biome format pass → full `ci.yml` SUCCESS (probe 34079963744) and Mobile Preview SUCCESS (34079963812).
+- **Capture budget (AC6, E3-R8): COULD-NOT-MEASURE.** `scripts/dev/test-e2e.sh smoke` was attempted through the standing harness and failed at its precondition: "local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554" (connection refused to the Windows-host ADB surface from this execution environment). Named missing prerequisite: the owned emulator/ADB bridge. Never a pass; native AT and representative-ARM qualification remain pending/no-claim.
+- **Validation summary.** Wrappers only, positive totals: node 312/312; render 31 suites / 290 tests; `scripts/gates/check-externalized-strings.sh` PASS (also token-only-styling, import-boundaries, network-ban, purity, no-secrets, consistency, circular-deps, skeleton-shape, taxonomy-version, cold-start-budget, workspace-protocol — all PASS); lint 0 errors (49 pre-existing test-idiom warnings, unchanged from baseline) + typecheck clean on apps/mobile and packages/ui-native; `scripts/dev/test-integration.sh` → **INTEGRATION: PASS** (all 12 gates + all 56 scripts/tests arms incl. the CI-behavior arm: clean scratch PR ci.yml + Mobile Preview proven, planted arms failed their exact intended jobs; scratch state cleaned on exit). Full receipt: `_bmad-output/test-artifacts/verification-story-3-9-implementation.md`.
+
 ### File List
+
+- apps/mobile/app/log/new.tsx
+- apps/mobile/src/strings/en.ts
+- apps/mobile/src/data/connection.ts
+- apps/mobile/src/data/entry-write.ts
+- apps/mobile/src/data/key.ts
+- apps/mobile/src/data/entry-write.atdd.test.ts
+- apps/mobile/src/data/entry-save-sqlite.atdd.test.ts
+- apps/mobile/src/data/secure-store-options.render.test.tsx
+- packages/ui-native/src/components/verdict-selector.tsx
+- packages/ui-native/src/components/verdict-selector.render.test.tsx
+- packages/ui-native/src/index.test.ts
+- AGENTS.md
 
 ## Change Log
 
 - 2026-09-07: Story context created from sprint auto-discovery (`3-9-verdict-as-save-write-failure-handling`, the first backlog story; Epic 3 already in-progress — no activation transition); status set to ready-for-dev.
+- 2026-09-07: Implemented story 3.9 (dev-story): replaced both declared RED scaffolds with the real identity-only save projection + atomic FIFO transaction and the copy-free four-mode VerdictSelector; wired the pinned verdict bar (haptic → transaction → ✓ Saved morph → catalog) and the inline ERR_ENTRY_WRITE_FAILED Quiet Error with held-write retry; added the additive strings and the additive `DraftRuntime.suppressForSave()` seam; repaired four never-executed TEA-scaffold harness defects and the CI-inherited secure-store virtual-mock drift with probe-proven evidence; all 22 ATDD witnesses flipped green (node 312/312, render 290/290), integration PASS; capture budget recorded could-not-measure (missing emulator prerequisite); status ready-for-dev → review.
