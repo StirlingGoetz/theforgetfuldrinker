@@ -119,6 +119,18 @@ export const strings = {
 	// — never per keystroke/narrowing (parity with the 3.2 sheet-open arm).
 	logExpressionSuggestionsAnnouncement: "Bottling suggestions shown.",
 
+	// Story 3.9 (FR-8/UX-DR2) — verdict-as-save: the four caller-owned SR labels
+	// for the shared selector's capture mode (the shared component itself stays
+	// copy-free), the ✓ Saved morph copy (the single amber commitment moment),
+	// and the ERR_ENTRY_WRITE_FAILED recovery action label. ADDITIVE ONLY: the
+	// frozen errorEntryWriteLog cell above stays byte-identical (NFR-10).
+	logVerdictSaveDisliked: "Save entry as Disliked",
+	logVerdictSaveFine: "Save entry as Fine",
+	logVerdictSaveLiked: "Save entry as Liked",
+	logVerdictSaveLoved: "Save entry as Loved",
+	logVerdictSavedMorph: "✓ Saved",
+	logEntryWriteRetryAction: "Try again",
+
 	// ERR_ENTRY_WRITE_FAILED — 4.1 Log Flow (inline) / 4.4 Edit (full-page with edits kept).
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",

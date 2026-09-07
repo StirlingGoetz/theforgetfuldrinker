@@ -44,8 +44,8 @@ function button(word: string) {
 }
 
 function flattenMinSize(node: { props: { style?: unknown } }): {
-	minWidth?: number;
-	minHeight?: number;
+	minWidth?: number | undefined;
+	minHeight?: number | undefined;
 } {
 	const style = node.props.style;
 	const resolved =
@@ -53,9 +53,10 @@ function flattenMinSize(node: { props: { style?: unknown } }): {
 			? (style as (state: { pressed: boolean }) => unknown)({ pressed: false })
 			: style;
 	const flat = StyleSheet.flatten(resolved as never) ?? {};
+	const sizeProps = flat as Record<string, number | undefined>;
 	return {
-		minWidth: flat.minWidth as number | undefined,
-		minHeight: flat.minHeight as number | undefined,
+		minWidth: sizeProps.minWidth,
+		minHeight: sizeProps.minHeight,
 	};
 }
 
