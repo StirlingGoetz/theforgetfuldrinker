@@ -323,7 +323,10 @@ export function createDraftRuntime({
 			scheduler.flush();
 		},
 		discardDraft() {
-			if (discarded) return;
+			// The explicit Discard ALWAYS delivers its singleton delete, even when
+			// a save attempt armed the session suppression first (the save's own
+			// DELETE belongs to a transaction that this Discard cancels/supersedes
+			// — the delete is idempotent, so a repeat discard stays harmless).
 			discarded = true;
 			// Deliver-or-cancel: the pending (undelivered) payload is CANCELLED so
 			// it can never land after the delete; anything already delivered is

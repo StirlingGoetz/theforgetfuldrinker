@@ -2,22 +2,26 @@ import { VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Vibration } from "react-native";
+import { AccessibilityInfo, Alert, Animated, Vibration } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { createDraftRuntime, type StoreRuntime } from "../../src/data/connection.ts";
+import * as keyModule from "../../src/data/key.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../src/data/writer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
 // Story 3.9 ATDD freeze — the pinned verdict bar on the REAL composed /log/new
-// route (C01–C04). Independent oracles: the locked verdict vocabulary comes
+// route (C01–C10, U04). Independent oracles: the locked verdict vocabulary comes
 // from @forgetfuldrinker/domain, the SR-label template and the ✓ Saved morph
 // wording are story-pinned, and the failure notice is the seeded frozen
 // errorEntryWriteLog cell byte-exact. RED means a behavioral failure of the
 // absent capability (element not found); device/E2E/native-AT/ARM evidence
-// stays outside this lane (pending/no-claim).
+// stays outside this lane (pending/no-claim). Remediation wave 1 arms: the
+// morph's Animated.spring seam oracle (C01/C04), the spoken outcome arms
+// (C07/C10), the Discard-gated save pipeline (C08), and the unset-type save
+// decision (C09).
 
 jest.setTimeout(15000);
 
@@ -27,6 +31,39 @@ const ICONS = ["👎", "😐", "👍", "⭐"] as const;
 const FROZEN_WRITE_FAILURE = "Couldn't save — free up space and tap again.";
 const RECOVERY_ACTION = "Try again";
 const SLIDER_IDS = ["sweet-dry", "light-full", "smooth-punchy"] as const;
+
+// Remediation OB-4/OB-5 seam oracle: the morph lives at Animated.spring — the
+// spy proves the reduced-motion pin at the animation boundary and either holds
+// the morph open (settle deferred to the test) or completes it instantly
+// (autoSettle) so post-morph navigation assertions stay deterministic.
+function spySpring(autoSettle: boolean) {
+	let finish: ((result: { finished: boolean }) => void) | null = null;
+	const spy = jest.spyOn(Animated, "spring");
+	spy.mockImplementation(((value: unknown, config: unknown) => {
+		void value;
+		void config;
+		return {
+			start: (callback?: (result: { finished: boolean }) => void) => {
+				finish = callback ?? null;
+				if (autoSettle) callback?.({ finished: true });
+			},
+		};
+	}) as unknown as typeof Animated.spring);
+	return {
+		spy,
+		settle: () => {
+			finish?.({ finished: true });
+			finish = null;
+		},
+	};
+}
+
+// The reduce-motion surface is PINNED per arm: the environment default resolves
+// true and suite-shared native spies leak across arms (house precedent
+// 3.2-COMP-005b), so every save arm states its own arm's value deterministically.
+function pinReduceMotion(enabled: boolean) {
+	return jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(enabled);
+}
 
 // Story 3.6 stationary-tap driver: measure the track, commit on release.
 function tapIntensity(axis: number, locationX: number) {
@@ -119,13 +156,15 @@ afterEach(() => {
 });
 
 describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
-	test("3.9-C01 [P0] verdict tap is the whole save: haptic tick → write → ✓ Saved morph on the tapped button → catalog — RED: the verdict bar is absent at baseline", async () => {
+	test("3.9-C01 [P0] verdict tap is the whole save: haptic tick → write → ✓ Saved morph on the tapped button → catalog, navigation gated on the morph settle — RED: the verdict bar is absent at baseline", async () => {
 		const harness = seedRuntime();
 		const hapticAt: number[] = [];
 		const vibrate = jest.spyOn(Vibration, "vibrate").mockImplementation(() => {
 			hapticAt.push(harness.statements.length);
 		});
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		const spring = spySpring(false);
+		pinReduceMotion(false);
 		render(<LogNew />);
 		await act(async () => {});
 		expect(screen.getByLabelText(copy.logTypeScotch)).toBeTruthy();
@@ -137,6 +176,12 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(insertIndex).toBeGreaterThanOrEqual(0);
 		expect(hapticAt[0]).toBeLessThanOrEqual(insertIndex);
 		expect(within(liked).queryByText(/✓\s*Saved/)).toBeTruthy();
+		// OB-5: the morph spring is constructed exactly once; OB-4: navigation is
+		// DEFERRED — nothing has navigated while the morph is still settling.
+		expect(spring.spy).toHaveBeenCalledTimes(1);
+		expect(navCalls()).toHaveLength(0);
+		act(() => spring.settle());
+		await act(async () => {});
 		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
 		expect(nav).toHaveLength(1);
 		expect(String(nav[0]?.args[0])).toContain("catalog");
@@ -159,6 +204,8 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 
 	test("3.9-C03 [P0] write failure renders the inline Quiet Error with the frozen copy, holds the form, retries via tap and Try again, keeps the discard arms and the draft — RED: absent at baseline", async () => {
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		const spring = spySpring(true);
+		pinReduceMotion(false);
 		const harness = seedRuntime({
 			draftRow: { draft_entry: '{"type":"scotch","distillery":"Ardbeg"}' },
 			failEntryInsert: true,
@@ -181,13 +228,15 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		fireEvent.press(screen.getByText(RECOVERY_ACTION));
 		await act(async () => {});
 		expect(harness.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql))).toBe(true);
+		expect(spring.spy).toHaveBeenCalledTimes(1);
 		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
 		expect(nav.length).toBeGreaterThanOrEqual(1);
 		expect(String(nav.at(-1)?.args[0])).toContain("catalog");
 	});
 
-	test("3.9-C04 [P0] under prefers-reduced-motion the ✓ Saved morph degrades to an instant swap — RED: absent at baseline", async () => {
-		jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+	test("3.9-C04 [P0] under prefers-reduced-motion the ✓ Saved morph degrades to an instant swap: no spring at the animation seam, navigation immediate — RED: absent at baseline", async () => {
+		pinReduceMotion(true);
+		const spring = spySpring(false);
 		seedRuntime();
 		render(<LogNew />);
 		await act(async () => {});
@@ -195,6 +244,13 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		fireEvent.press(loved);
 		await act(async () => {});
 		expect(within(loved).queryByText(/✓\s*Saved/)).toBeTruthy();
+		// OB-5: the reduced-motion pin holds at the animation boundary — the
+		// spring is never constructed, so no morph animation can run.
+		expect(spring.spy).not.toHaveBeenCalled();
+		// OB-4 reduced-motion arm: the instant swap needs no settle wait.
+		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
+		expect(nav).toHaveLength(1);
+		expect(String(nav[0]?.args[0])).toContain("catalog");
 	});
 
 	// Story 3.9 automation pass (loop step 7) — C06 regression composition: the
@@ -236,11 +292,144 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(screen.getByTestId("log-flow-distillery-field")).toBeTruthy();
 	});
 
+	// Remediation OB-3: the saved state is mirrored for screen readers (the
+	// accessible name becomes the caller's ✓ Saved copy and the committed
+	// control stops claiming to be actionable) and the save gesture is
+	// confirmed by ONE serialized announcement — outcome-distinct from the
+	// failure arm's frozen error copy (native AT exposure stays pending/no-claim).
+	test("3.9-C07 [P0] the saved state is mirrored for screen readers: saved accessible name + disabled state, one save-confirmation announcement, and no error copy on success", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		// Re-spying the suite-shared native singleton re-adopts earlier arms'
+		// recorded calls (house precedent 3.2-COMP-005b).
+		announce.mockClear();
+		const spring = spySpring(true);
+		pinReduceMotion(false);
+		const harness = seedRuntime();
+		render(<LogNew />);
+		await act(async () => {});
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		// The save confirmation rides the house serializer (OB-3); the failure
+		// copy is never spoken on the success path (OB-2 outcome-distinctness).
+		expect(announce).toHaveBeenCalledWith(copy.logVerdictSavedMorph);
+		expect(announce).not.toHaveBeenCalledWith(copy.errorEntryWriteLog);
+		// The saved button exposes the caller's saved copy as its accessible
+		// name and a disabled committed state (chip-group precedent).
+		const saved = screen.getByLabelText(copy.logVerdictSavedMorph);
+		expect(saved.props.accessibilityLabel).toBe(copy.logVerdictSavedMorph);
+		expect(saved.props.accessibilityState).toEqual({ selected: false, disabled: true });
+		const other = screen.getByLabelText(srLabel("Loved"));
+		expect(other.props.accessibilityState).toEqual({ selected: false, disabled: false });
+		// The committed control never re-saves.
+		fireEvent.press(saved);
+		await act(async () => {});
+		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
+		expect(spring.spy).toHaveBeenCalledTimes(1);
+		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
+		expect(nav).toHaveLength(1);
+		expect(String(nav[0]?.args[0])).toContain("catalog");
+	});
+
+	// Remediation OB-2: the write failure is SPOKEN, not only visible — one
+	// serialized announcement carries the frozen errorEntryWriteLog copy
+	// (native spoken-output rendering stays pending/no-claim).
+	test("3.9-C10 [P0] the write failure is announced through the house serializer carrying the frozen errorEntryWriteLog copy", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		announce.mockClear();
+		pinReduceMotion(false);
+		seedRuntime({ failEntryInsert: true });
+		render(<LogNew />);
+		await act(async () => {});
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
+		expect(announce).toHaveBeenCalledWith(copy.errorEntryWriteLog);
+		expect(announce).toHaveBeenCalledTimes(1);
+	});
+
+	// Remediation OB-6: an explicit user Discard during the in-flight save
+	// window is never overridden — the save pipeline cancels pre-enqueue, no
+	// entry INSERT lands after the discard's DELETE, and nothing navigates
+	// post-discard.
+	test("3.9-C08 [P0] an explicit Discard during the save's mint window wins: no commit-against-Discard, no post-discard navigate", async () => {
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		let releaseMint: ((id: string) => void) | null = null;
+		const mintGate = new Promise<string>((resolve) => {
+			releaseMint = resolve;
+		});
+		const mintSpy = jest.spyOn(keyModule, "mintEntryUuidAsync").mockImplementation(() => mintGate);
+		pinReduceMotion(false);
+		const harness = seedRuntime();
+		render(<LogNew />);
+		await act(async () => {});
+		// Make the form dirty so ✕ gates the discard confirmation.
+		fireEvent.press(
+			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" }),
+		);
+		// Verdict tap: the save enters its async mint window and holds there.
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		expect(mintSpy).toHaveBeenCalledTimes(1);
+		expect(harness.statements).toEqual([]);
+		// ✕ → Discard while the save is still in flight.
+		fireEvent.press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		expect(alertSpy).toHaveBeenCalledTimes(1);
+		const actions = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
+			text: string;
+			onPress?: () => void;
+		}>;
+		actions.find((action) => action.text === copy.logDiscardDiscardAction)?.onPress?.();
+		await act(async () => {});
+		expect(harness.statements.some((s) => /^DELETE FROM "draft"/.test(s.sql))).toBe(true);
+		// Now release the mint: the save pipeline must consult the Discard and
+		// cancel pre-enqueue — no INSERT ever lands after the discard DELETE.
+		await act(async () => {
+			releaseMint?.("6f1a2b3c-0000-4000-8000-000000000001");
+		});
+		await act(async () => {});
+		// The in-flight save must never commit against an explicit Discard.
+		expect(harness.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql))).toBe(false);
+		expect(navCalls().filter((c) => c.method !== "back")).toHaveLength(0);
+		expect(screen.queryByText(/✓\s*Saved/)).toBeNull();
+	});
+
+	// Remediation OB-8: the unset-type save decision — a verdict-only tap with
+	// no type selected persists the sanctioned nonblank "other" type id (the
+	// 4.1 read-time naming precondition never inherits a blank stored value);
+	// a selected type persists verbatim.
+	test("3.9-C09 [P0] the unset-type save decision: verdict-only taps persist the nonblank 'other' type id; a selected type persists verbatim", async () => {
+		const spring = spySpring(true);
+		pinReduceMotion(false);
+		const verdictOnly = seedRuntime();
+		const firstRender = render(<LogNew />);
+		await act(async () => {});
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const insertA = verdictOnly.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
+		expect(insertA?.params[1]).toBe("other");
+		firstRender.unmount();
+		const typed = seedRuntime();
+		render(<LogNew />);
+		await act(async () => {});
+		fireEvent.press(screen.getByLabelText(copy.logTypeScotch));
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const insertB = typed.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
+		expect(insertB?.params[1]).toBe("scotch");
+		expect(spring.spy).toHaveBeenCalledTimes(2);
+	});
+
 	// Story 3.9 automation pass (loop step 7) — U04 page-level cardinality: the
 	// busy/post-save guards mean double taps and post-save taps never duplicate
 	// the one-transaction write.
 	test("3.9-U04 [P0] a double tap and post-save taps never duplicate the save: one entry INSERT, one navigation", async () => {
 		const harness = seedRuntime();
+		const spring = spySpring(true);
+		pinReduceMotion(false);
 		render(<LogNew />);
 		await act(async () => {});
 		const liked = screen.getByLabelText(srLabel("Liked"));
@@ -250,6 +439,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		fireEvent.press(liked);
 		await act(async () => {});
 		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
+		expect(spring.spy).toHaveBeenCalledTimes(1);
 		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
 		expect(nav).toHaveLength(1);
 		expect(String(nav[0]?.args[0])).toContain("catalog");

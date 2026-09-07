@@ -15,7 +15,11 @@ import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-nat
 // interactive target meets the platform tap minimum (44pt/48dp, UX-DR3). The
 // capture morph (✓ Saved on the tapped button) is caller copy too, and degrades
 // to an instant swap when the caller resolves prefers-reduced-motion (UX-DR4) —
-// the morph is the only animation this component knows.
+// the morph is the only animation this component knows. The saved state is
+// mirrored in the accessible name (the caller's saved copy) and in a disabled
+// accessibility state (chip-group precedent — a control that stopped acting
+// stops claiming to be actionable), and onSavedMorphSettled gates the caller's
+// post-morph step on the spring completion (immediately on the instant swap).
 
 export const VERDICT_SELECTOR_MODES = ["capture", "filter", "display", "edit"] as const;
 
@@ -46,6 +50,12 @@ export interface VerdictSelectorProps {
 	savedLabel?: string | null;
 	/** Animate the morph (false = instant swap — the prefers-reduced-motion arm). */
 	savedAnimated?: boolean;
+	/**
+	 * The caller's post-morph step (e.g. navigation), gated on the morph
+	 * settle: fired from the spring completion callback, or immediately when
+	 * the instant-swap arm runs (savedAnimated=false). Fires once per save.
+	 */
+	onSavedMorphSettled?: () => void;
 }
 
 const tapTargetMin = Platform.select({
@@ -68,22 +78,32 @@ function VerdictOptionButton({
 	savedLabel,
 	savedAnimated,
 	onSelect,
+	onSavedMorphSettled,
 }: OptionRuntimeProps & {
 	saved: boolean;
 	savedLabel: string | null;
 	savedAnimated: boolean;
 	onSelect?: ((value: string) => void) | undefined;
+	onSavedMorphSettled?: (() => void) | undefined;
 }) {
 	const pop = useRef(new Animated.Value(1)).current;
 	const wasSaved = useRef(false);
 	useEffect(() => {
-		if (saved && !wasSaved.current && savedAnimated) {
-			// The amber commitment moment (UX-DR5) — the only animation here.
-			pop.setValue(0.88);
-			Animated.spring(pop, { toValue: 1, speed: 40, bounciness: 8, useNativeDriver: true }).start();
+		if (saved && !wasSaved.current) {
+			if (savedAnimated) {
+				// The amber commitment moment (UX-DR5) — the only animation here.
+				// The caller's post-morph step gates on the spring completion.
+				pop.setValue(0.88);
+				Animated.spring(pop, { toValue: 1, speed: 40, bounciness: 8, useNativeDriver: true }).start(
+					() => onSavedMorphSettled?.(),
+				);
+			} else {
+				// Instant swap (prefers-reduced-motion): the post-morph step runs now.
+				onSavedMorphSettled?.();
+			}
 		}
 		wasSaved.current = saved;
-	}, [saved, savedAnimated, pop]);
+	}, [saved, savedAnimated, pop, onSavedMorphSettled]);
 	const showSaved = saved && savedLabel !== null;
 	return (
 		<Animated.View
@@ -97,8 +117,12 @@ function VerdictOptionButton({
 		>
 			<Pressable
 				accessibilityRole="button"
-				accessibilityLabel={option.accessibilityLabel}
-				accessibilityState={{ selected }}
+				// The saved state is mirrored in the accessible name (the caller's
+				// ✓ Saved copy) and in the state (disabled — a control that stopped
+				// acting stops claiming to be actionable; chip-group precedent).
+				accessibilityLabel={saved && savedLabel !== null ? savedLabel : option.accessibilityLabel}
+				accessibilityState={{ selected, disabled: showSaved }}
+				disabled={showSaved}
 				onPress={showSaved ? undefined : () => onSelect?.(option.value)}
 				style={({ pressed }) => [
 					styles.target,
@@ -143,6 +167,7 @@ export function VerdictSelector({
 	savedValue = null,
 	savedLabel = null,
 	savedAnimated = false,
+	onSavedMorphSettled,
 }: VerdictSelectorProps) {
 	const chip = mode === "filter";
 	const interactive = mode !== "display";
@@ -164,6 +189,7 @@ export function VerdictSelector({
 						savedLabel={savedActive ? savedLabel : null}
 						savedAnimated={savedAnimated}
 						onSelect={onSelect}
+						onSavedMorphSettled={onSavedMorphSettled}
 					/>
 				) : (
 					<VerdictOptionDisplay

@@ -497,7 +497,11 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// morph on the tapped button → catalog. Never blocked by validation; the
 	// save is never gated on backup health or network (AD-4).
 	const composeSaveInput = (verdict: Verdict): EntrySaveInput => ({
-		type: selectedType ?? "",
+		// Unset-type decision (remediation OB-8): a verdict-only tap with no type
+		// records the sanctioned nonblank "other" type id — never a blank value
+		// the 4.1 read-time naming contract would reject (its nonblank typeLabel
+		// precondition); a selected type persists verbatim.
+		type: selectedType ?? "other",
 		origin: selectedOrigin[0] ?? null,
 		distillery: distilleryValue === "" ? null : distilleryValue,
 		expression: expressionText === "" ? null : expressionText,
@@ -510,14 +514,29 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		verdict,
 	});
 
-	const completeSave = (verdict: Verdict) => {
-		saveBusyRef.current = false;
-		setSaveFailed(false);
-		setSavedVerdict(verdict);
+	// Pinned sequence (AGENTS.md 3.9): morph(4) → navigate(5). Navigation gates
+	// on the tapped button's morph settle (the spring completion callback);
+	// under prefers-reduced-motion the swap is instant, so the settle callback
+	// fires immediately — same gate, no wait. An explicit Discard always wins
+	// (remediation OB-6): the completion path never fires post-discard, and no
+	// morph settle navigates after it either.
+	const handleMorphSettled = () => {
+		if (discardRequestedRef.current) return;
 		// Land on the catalog surface: the new entry carries the newest
 		// activity_at, so 4.1's ordering places it at top (arrival-at-top only;
 		// AD-12/AD-13 — parents re-read on return).
 		router.navigate("/(tabs)/catalog");
+	};
+
+	const completeSave = (verdict: Verdict) => {
+		saveBusyRef.current = false;
+		if (discardRequestedRef.current) return;
+		setSaveFailed(false);
+		setSavedVerdict(verdict);
+		// One save-confirmation announcement through the house serializer
+		// (remediation OB-3) — outcome-distinct from the failure arm's frozen
+		// error copy, so every reachable outcome of the save gesture is spoken.
+		announcer.announce(strings.logVerdictSavedMorph);
 	};
 
 	const attemptSave = async (verdict: Verdict) => {
@@ -526,14 +545,20 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		saveBusyRef.current = true;
 		Vibration.vibrate(SAVE_TICK_MS);
 		try {
-			await save.saveEntry(composeSaveInput(verdict));
+			await save.saveEntry(composeSaveInput(verdict), {
+				isCancelled: () => discardRequestedRef.current,
+			});
 		} catch {
 			// ERR_ENTRY_WRITE_FAILED is this page's ONLY error (NFR-9): the inline
 			// Quiet Error arm below. The entry stays held in memory; the draft is
 			// intact (the transaction rolled back); the verdict tap and the
 			// recovery action retry the held write.
 			saveBusyRef.current = false;
+			if (discardRequestedRef.current) return;
 			setSaveFailed(true);
+			// The failure is SPOKEN, not only visible (remediation OB-2): one
+			// serialized announcement carrying the frozen errorEntryWriteLog copy.
+			announcer.announce(strings.errorEntryWriteLog);
 			return;
 		}
 		completeSave(verdict);
@@ -546,10 +571,12 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (held === null) return;
 		saveBusyRef.current = true;
 		try {
-			await save.retryEntry();
+			await save.retryEntry({ isCancelled: () => discardRequestedRef.current });
 		} catch {
 			saveBusyRef.current = false;
+			if (discardRequestedRef.current) return;
 			setSaveFailed(true);
+			announcer.announce(strings.errorEntryWriteLog);
 			return;
 		}
 		completeSave(held.verdict);
@@ -843,6 +870,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					savedValue={savedVerdict}
 					savedLabel={strings.logVerdictSavedMorph}
 					savedAnimated={!reduceMotion}
+					onSavedMorphSettled={handleMorphSettled}
 					testID="log-flow-verdict-selector"
 				/>
 			</View>

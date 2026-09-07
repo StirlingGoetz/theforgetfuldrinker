@@ -160,8 +160,8 @@ export async function mintCandidateKey(): Promise<string> {
 /**
  * Story 3.9 (AD-14 write ownership): the local entry UUID from the SAME SDK
  * crypto seam (`randomUUID` on the expo-crypto module). Persists NOTHING. The
- * seam stays async like its sibling key-channel seams — the save runtime
- * resolves the id inside its FIFO transaction job.
+ * seam stays async like its sibling key-channel seams — the save runtime mints
+ * ONE fresh id per save attempt BEFORE enqueueing its FIFO transaction job.
  */
 export async function mintEntryUuidAsync(): Promise<string> {
 	const crypto = await sdkCrypto();

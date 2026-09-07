@@ -75,11 +75,31 @@ interface RecordedStatement {
 	params: unknown[];
 }
 
-function harness(options: { failEntryInsert?: boolean } = {}) {
+function harness(
+	options: {
+		failEntryInsert?: boolean;
+		failCommit?: boolean;
+		failBegin?: boolean;
+		minter?: () => string | Promise<string>;
+	} = {},
+) {
 	const statements: RecordedStatement[] = [];
 	let failEntryInsert = options.failEntryInsert ?? false;
+	let failCommit = options.failCommit ?? false;
+	let failBegin = options.failBegin ?? false;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
+			if (failBegin && sql === "BEGIN") {
+				// Record the attempt (visibility), then surface the phase failure.
+				statements.push({ sql, params: [...params] });
+				throw new Error("Story 3.9 harness: begin failure");
+			}
+			if (failCommit && sql === "COMMIT") {
+				// Record the attempt (visibility), then surface the phase failure —
+				// the dangling-transaction wedge OB-1 closes.
+				statements.push({ sql, params: [...params] });
+				throw new Error("Story 3.9 harness: commit failure");
+			}
 			if (failEntryInsert && sql.startsWith('INSERT INTO "entries"')) {
 				throw new Error("Story 3.9 harness: entry write failure");
 			}
@@ -106,7 +126,8 @@ function harness(options: { failEntryInsert?: boolean } = {}) {
 		database,
 		writeQueue,
 		draft,
-		uuid: () => `00000000-0000-4000-8000-${String(uuidSeq++).padStart(12, "0")}`,
+		uuid:
+			options.minter ?? (() => `00000000-0000-4000-8000-${String(uuidSeq++).padStart(12, "0")}`),
 		now: () => clock,
 	});
 	const drain = async () => {
@@ -123,6 +144,12 @@ function harness(options: { failEntryInsert?: boolean } = {}) {
 		},
 		allowEntryInsert: () => {
 			failEntryInsert = false;
+		},
+		allowCommit: () => {
+			failCommit = false;
+		},
+		allowBegin: () => {
+			failBegin = false;
 		},
 		beginIndex: () => statements.findIndex((s) => s.sql === "BEGIN"),
 		commitIndex: () => statements.findIndex((s) => s.sql === "COMMIT"),
@@ -371,5 +398,157 @@ describe("Story 3.9 entry save seam (U01–U05)", () => {
 			"Story 3.9 RED: a successful save holds nothing — a later retry must not re-write (or duplicate) the entry with fresh timestamps",
 		);
 		assert.equal(h.save.heldEntry(), null, "nothing stays held after a successful save");
+	});
+
+	// Remediation OB-1: a COMMIT-phase failure used to leave a dangling open
+	// transaction on the shared connection (every later save failed BEGIN and
+	// re-armed edits were silently lost for the boot). The guarded window now
+	// covers COMMIT and best-effort rolls the open transaction back.
+	test("3.9-U02 [P0] a COMMIT-phase failure rolls the open transaction back, counts exactly one error, holds the input, and a later save succeeds (connection unwedged)", async () => {
+		const h = harness({ failCommit: true });
+		await assert.rejects(
+			h.save.saveEntry(populatedInput()),
+			/commit failure/,
+			"the original COMMIT-phase error surfaces (ERR_ENTRY_WRITE_FAILED arm)",
+		);
+		await h.drain();
+		const commitIdx = h.commitIndex();
+		assert.ok(commitIdx >= 0, "the COMMIT attempt is on the record");
+		const rollbackIdx = h.statements.findIndex((s) => s.sql === "ROLLBACK");
+		assert.ok(
+			rollbackIdx > commitIdx,
+			"the open transaction is rolled back after the failed COMMIT — no dangling transaction may survive",
+		);
+		assert.equal(h.save.saveErrorCount(), 1, "observed + counted exactly once");
+		assert.deepEqual(
+			h.save.heldEntry(),
+			populatedInput(),
+			"the input is held across the failure for the retry",
+		);
+		h.allowCommit();
+		await h.save.saveEntry(minimalInput());
+		await h.drain();
+		const allBegins = h.statements
+			.map((s, index) => (s.sql === "BEGIN" ? index : -1))
+			.filter((index) => index >= 0);
+		const recoveryWindow = h.statements.slice(allBegins.at(-1) ?? 0);
+		assert.equal(recoveryWindow[0]?.sql, "BEGIN");
+		assert.equal(
+			recoveryWindow.at(-1)?.sql,
+			"COMMIT",
+			"after driver recovery a later save completes — the connection is not wedged",
+		);
+	});
+
+	// Remediation OB-1: a BEGIN failure surfaces with NO self-opened transaction
+	// to clean — no ROLLBACK may chase a transaction this job never opened.
+	test("3.9-U02 [P0] a BEGIN failure surfaces the original error with no rollback attempt, and a later save succeeds", async () => {
+		const h = harness({ failBegin: true });
+		await assert.rejects(h.save.saveEntry(populatedInput()), /begin failure/);
+		await h.drain();
+		assert.ok(
+			!h.statements.some((s) => s.sql === "ROLLBACK"),
+			"a BEGIN failure has no self-opened transaction to roll back",
+		);
+		assert.ok(
+			!h.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql)),
+			"no statement runs after a failed BEGIN",
+		);
+		assert.equal(h.save.saveErrorCount(), 1, "the failure is observed and counted once");
+		h.allowBegin();
+		await h.save.saveEntry(minimalInput());
+		await h.drain();
+		assert.equal(
+			h.statements.at(-1)?.sql,
+			"COMMIT",
+			"the next save runs its full transaction window",
+		);
+	});
+
+	// Remediation OB-6 (seam half): the save pipeline consults the caller's
+	// Discard probe — pre-enqueue cancellation and an already-enqueued
+	// transaction that starts after the Discard skips entirely. Nothing is
+	// committed against an explicit Discard and no error is reported.
+	test("3.9-U03 [P0] a Discard during the mint window cancels the save pre-enqueue: nothing enqueued, no error counted, nothing held", async () => {
+		let discarded = false;
+		let releaseMint: (id: string) => void = () => {};
+		const h = harness({
+			minter: () =>
+				new Promise<string>((resolve) => {
+					releaseMint = () => resolve("00000000-0000-4000-8000-000000000099");
+				}),
+		});
+		const pending = h.save.saveEntry(populatedInput(), { isCancelled: () => discarded });
+		await new Promise((resolve) => setImmediate(resolve));
+		// The explicit Discard lands while the mint is still resolving.
+		discarded = true;
+		releaseMint("00000000-0000-4000-8000-000000000099");
+		await pending;
+		await h.drain();
+		assert.ok(
+			!h.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql)),
+			"the cancelled save never enqueues its transaction",
+		);
+		assert.equal(h.save.saveErrorCount(), 0, "a cancelled save reports no error");
+		assert.equal(h.save.heldEntry(), null, "a cancelled save holds nothing");
+	});
+
+	test("3.9-U03 [P0] a transaction enqueued before the Discard skips at job start: no BEGIN/INSERT/DELETE/COMMIT against the Discard", async () => {
+		const h = harness();
+		let probes = 0;
+		const probe = () => {
+			probes += 1;
+			return probes > 1; // pre-enqueue consult: not discarded; job-start consult: discarded
+		};
+		await h.save.saveEntry(populatedInput(), { isCancelled: probe });
+		await h.drain();
+		assert.equal(
+			h.statements.length,
+			0,
+			"the enqueued transaction must skip entirely — no commit-against-Discard",
+		);
+		assert.equal(h.save.saveErrorCount(), 0);
+		assert.equal(h.save.heldEntry(), null);
+	});
+
+	// Remediation OB-7: BOTH minter shapes accepted by uuid: () => string |
+	// Promise<string> carry identical transaction semantics — the async SDK
+	// crypto seam (the production shape, key.ts mintEntryUuidAsync) mints per
+	// attempt and a retry re-mints.
+	test("3.9-U02 [P0] the async minter shape carries the same BEGIN→INSERT→DELETE→COMMIT window and a retry re-mints", async () => {
+		let mints = 0;
+		const h = harness({
+			failEntryInsert: true,
+			minter: async () => {
+				mints += 1;
+				return `00000000-0000-4000-8000-${String(mints).padStart(12, "0")}`;
+			},
+		});
+		await assert.rejects(h.save.saveEntry(populatedInput()), /entry write failure/);
+		await h.drain();
+		assert.equal(mints, 1, "the failed attempt minted once");
+		assert.ok(
+			h.statements.some((s) => s.sql === "ROLLBACK"),
+			"the failed attempt rolled back",
+		);
+		h.allowEntryInsert();
+		await h.save.retryEntry();
+		await h.drain();
+		assert.equal(mints, 2, "the retry re-mints a fresh id");
+		const begins = h.statements
+			.map((s, index) => (s.sql === "BEGIN" ? index : -1))
+			.filter((index) => index >= 0);
+		assert.equal(begins.length, 2, "the retry contributes exactly one more transaction");
+		const retryWindow = h.statements.slice(begins[1] ?? 0);
+		assert.equal(retryWindow.length, 4, "the retry contributes exactly the one transaction");
+		assert.equal(retryWindow[0]?.sql, "BEGIN");
+		assert.match(retryWindow[1]?.sql ?? "", /^INSERT INTO "entries"/);
+		assert.match(retryWindow[2]?.sql ?? "", /^DELETE FROM "draft"/);
+		assert.equal(retryWindow[3]?.sql, "COMMIT", "the async-minter window matches the sync shape");
+		assert.equal(
+			retryWindow[1]?.params[0],
+			"00000000-0000-4000-8000-000000000002",
+			"the retry INSERT carries the re-minted id",
+		);
 	});
 });

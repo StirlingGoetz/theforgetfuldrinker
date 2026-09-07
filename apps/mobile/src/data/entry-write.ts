@@ -4,11 +4,16 @@
 // DELETE (reusing buildDraftDeleteStatement byte-exactly — AD-4), after a
 // deliver-or-cancel of the pending debounced draft payload and with save-session
 // suppression (DraftRuntime.suppressForSave; beginDraftSession re-arms at the
-// next mount — the CR-3.8-01 discipline). A failure inside the transaction
-// ROLLBACKs both statements: no entry row, the draft intact, the rejection
-// surfaces to the caller (the page's only error, ERR_ENTRY_WRITE_FAILED) and
-// through the composition-root failure channel (draft-parity: observed +
-// counted). The input is held across a failure so the verdict tap and the
+// next mount — the CR-3.8-01 discipline). ANY failure inside the transaction
+// window (BEGIN, INSERT, DELETE or COMMIT phase) leaves the shared connection
+// clean and non-transactional: the open transaction is rolled back best-effort
+// (a failed rollback never masks the original error) — no entry row, the draft
+// intact, the rejection surfaces to the caller (the page's only error,
+// ERR_ENTRY_WRITE_FAILED) and through the composition-root failure channel
+// (draft-parity: observed + counted). An explicit user Discard during the save
+// window always wins: the save pipeline consults the page's cancellation probe
+// and nothing is enqueued or committed against the Discard. The input is held
+// across a failure so the verdict tap and the
 // recovery action retry it; a successful save holds nothing (timestamps are set
 // once). Identity columns only: the display name is derived at read time (3.7)
 // and is NEVER an input or a stored column here; notes/price are not collected
@@ -100,9 +105,9 @@ function defaultEntryUuid(): string {
 /** The save seam contract (U01–U05; I01–I04). */
 export interface EntrySaveRuntime {
 	/** Sequence one capture save: deliver-or-cancel pending draft payload → atomic transaction. */
-	saveEntry(input: EntrySaveInput): Promise<void>;
+	saveEntry(input: EntrySaveInput, options?: EntrySaveAttemptOptions): Promise<void>;
 	/** Re-attempt the held (failed) write; a no-op when nothing is held. */
-	retryEntry(): Promise<void>;
+	retryEntry(options?: EntrySaveAttemptOptions): Promise<void>;
 	/** The held failed input, or null (nothing held / already saved). */
 	heldEntry(): EntrySaveInput | null;
 	/** Composition-root failure channel, parity with the draft writes. */
@@ -110,15 +115,32 @@ export interface EntrySaveRuntime {
 	saveErrorCount(): number;
 }
 
+/** Per-attempt save controls (the Discard gate — no commit against an explicit Discard). */
+export interface EntrySaveAttemptOptions {
+	/**
+	 * Consulted after the id mint (pre-enqueue) and again when the transaction
+	 * job starts: while the page has requested an explicit Discard, the save is
+	 * CANCELLED — nothing is enqueued or committed against the Discard, no
+	 * error is reported, and nothing is held (the screen is leaving; the draft
+	 * row belongs to the discard's own DELETE).
+	 */
+	isCancelled?: () => boolean;
+}
+
 /**
- * Build the save runtime over the booted store seams. The transaction job runs
+ * Build the save runtime over the booted store seams. The entry id is minted
+ * per attempt BEFORE the transaction is enqueued (the SDK crypto seam is async
+ * — key.ts mintEntryUuidAsync): one fresh id per attempt, so a retry re-mints
+ * and a committed entry is never rewritten. The transaction job then runs
  * BEGIN → entry INSERT → draft DELETE → COMMIT as ONE FIFO job on the
  * single-writer queue (it holds the write slot — inner statements go straight
- * to the driver, never re-enqueue); the entry id resolves inside the job (the
- * SDK crypto seam is async — key.ts mintEntryUuidAsync), so a retry re-mints
- * only on a FAILED attempt's replacement and a committed entry is never
- * rewritten. Any failure ROLLBACKs the transaction and rejects to the caller
- * with the original error.
+ * to the driver, never re-enqueue). EVERY failure in that window (BEGIN,
+ * INSERT, DELETE or COMMIT phase) is cleaned up before the rejection reaches
+ * the caller: the still-open transaction is rolled back best-effort (a failed
+ * rollback never masks the original error), so the shared connection stays
+ * clean and non-transactional and a later save never wedges behind a stale
+ * transaction; a BEGIN failure surfaces with no self-opened transaction to
+ * clean.
  */
 export function createEntrySaveRuntime({
 	database,
@@ -144,36 +166,56 @@ export function createEntrySaveRuntime({
 			// An observer's own fault never escapes the failure channel.
 		}
 	};
-	const enqueueAtomicSave = async (input: EntrySaveInput): Promise<void> => {
+	const enqueueAtomicSave = async (
+		input: EntrySaveInput,
+		isCancelled?: (() => boolean) | undefined,
+	): Promise<void> => {
 		const id = await uuid();
+		// An explicit Discard during the mint window cancels the save
+		// pre-enqueue: the discard's own DELETE lands with nothing after it.
+		if (isCancelled?.()) return;
 		const insert = buildEntryInsertStatement(input, now(), () => id);
 		const removeDraft = buildDraftDeleteStatement();
 		await writeQueue.enqueue(async () => {
+			// An already-enqueued transaction that starts after an explicit
+			// Discard skips entirely: no commit-against-Discard.
+			if (isCancelled?.()) return;
 			const exec = (sql: string, params: readonly unknown[]): Promise<unknown> =>
 				database.runAsync(sql, [...params] as never);
-			await exec("BEGIN", []);
+			// The guarded window covers BEGIN → INSERT → DELETE → COMMIT; `open`
+			// tracks whether THIS job opened a transaction so a BEGIN failure
+			// surfaces with nothing to clean while every later phase failure
+			// still rolls the transaction back.
+			let open = false;
 			try {
+				await exec("BEGIN", []);
+				open = true;
 				await exec(insert.sql, insert.params);
 				await exec(removeDraft.sql, removeDraft.params);
+				await exec("COMMIT", []);
+				open = false;
 			} catch (error) {
-				// Roll back BOTH statements: no entry row, the draft intact.
-				try {
-					await exec("ROLLBACK", []);
-				} catch {
-					// A failed rollback never masks the original rejection.
+				if (open) {
+					try {
+						await exec("ROLLBACK", []);
+					} catch {
+						// A failed rollback never masks the original rejection.
+					}
 				}
 				throw error;
 			}
-			await exec("COMMIT", []);
 		});
 	};
-	const attempt = async (input: EntrySaveInput): Promise<void> => {
+	const attempt = async (
+		input: EntrySaveInput,
+		options?: EntrySaveAttemptOptions,
+	): Promise<void> => {
 		// Deliver-or-cancel precedes the transaction (FIFO: anything already
 		// queued lands ahead of it; the cancelled pending payload never lands at
 		// all) and the saving session's scheduling/flush stay suppressed.
 		draft.suppressForSave();
 		try {
-			await enqueueAtomicSave(input);
+			await enqueueAtomicSave(input, options?.isCancelled);
 		} catch (error) {
 			// The session continues after a failed save: the draft row was never
 			// cleared, so re-arm persistence for the held form's edits.
@@ -185,13 +227,13 @@ export function createEntrySaveRuntime({
 		held = null;
 	};
 	return {
-		async saveEntry(input) {
-			await attempt(input);
+		async saveEntry(input, options) {
+			await attempt(input, options);
 		},
-		async retryEntry() {
+		async retryEntry(options) {
 			const target = held;
 			if (target === null) return;
-			await attempt(target);
+			await attempt(target, options);
 		},
 		heldEntry() {
 			return held;
