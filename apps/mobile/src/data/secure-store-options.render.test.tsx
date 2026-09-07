@@ -24,17 +24,21 @@ import { describe, expect, jest, test } from "@jest/globals";
 const mockSetItemAsync = jest.fn<(key: string, value: string, options?: object) => Promise<void>>();
 const mockGetItemAsync = jest.fn<(key: string, options?: object) => Promise<string | null>>();
 
-// { virtual: true }: the packages are DEV-side acquisitions (Task 2 — at red
-// phase they are absent from the manifest and node_modules by construction).
-// Virtual mocks keep the suite RED on exactly the missing ./key.ts module under
-// test, never on an acquirable-dep resolution noise (2.2 red-convention parity).
+// Explicit (non-virtual) mocks: the SDK packages have been REAL manifest
+// dependencies since 2.3 landed them, so resolution always succeeds and the
+// explicit registration keys on the resolved module path — the deterministic
+// form. (The original { virtual: true } flags were 2.2 red-convention relics
+// from when the packages were absent at red phase; with them resolvable, the
+// virtual keying diverged between registration and require time in CI workers
+// — Story 3.9 probe evidence — letting the real expo-crypto module's
+// auto-generated native mock return all-zero entropy. Pins unchanged: the
+// factory doubles are byte-identical.)
 jest.mock(
 	"expo-secure-store",
 	() => ({
 		setItemAsync: (...args: unknown[]) => mockSetItemAsync(...(args as [string, string, object?])),
 		getItemAsync: (...args: unknown[]) => mockGetItemAsync(...(args as [string, object?])),
 	}),
-	{ virtual: true },
 );
 
 // Deterministic SDK-entropy double (§C generation via the SDK crypto module;
@@ -46,7 +50,6 @@ jest.mock(
 		getRandomBytesAsync: async (count: number) =>
 			new Uint8Array(count).map((_, i) => (i * 7) % 256),
 	}),
-	{ virtual: true },
 );
 
 import { mintCandidateKey, persistStoreKey, readStoredKey } from "./key.ts";
