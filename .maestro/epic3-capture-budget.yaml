@@ -1,0 +1,80 @@
+# Story 3.9 B01 / Epic-3 risk E3-R8 (NFR-11) — the machine-timed capture-budget
+# flow, authored for the consolidated Epic 3 device pass
+# (scripts/e2e/run-epic3-device-arms.sh arm B01).
+#
+# Pre-state (the arm's own normalization, D-24-1): the arm installs the dev build,
+# clears ONLY this app's data, and pins the app-scoped Metro host BEFORE any
+# launch — so this flow's launchApp is the TRUE first-ever cold open whose pinned
+# launch-table destination is /log/new, with the first_open_done marker committing
+# during this very flow. That IS the FR-8 capture path under budget (SM-1's first-
+# session shape): open → type → verdict tap IS the save (3.9), one gesture, no
+# Save button.
+#
+# THE BUDGET BRACKET (NFR-11 < 60 s) — starts at the APPLICATION, not the tooling
+# (the D-26-1 measurement shape): t0 is stamped by the flow itself the moment the
+# capture form's question is VISIBLE (the user can act); t1 the moment the
+# post-save catalog landing is visible. Cold boot + Metro bundle delivery are
+# DEVELOPMENT-ONLY costs a production install never pays (production JS ships in
+# the binary; the < 2 s cold-start budget owns that surface separately) — charging
+# them to the capture budget is a category error, never a conservative reading
+# (observed 2026-09-07: 95.6 s host wall, of which ~80 s was first-bundle
+# delivery). The gate is the in-flow thrown named error; console.log emits the
+# machine counter into the captured run output.
+#
+# EVERY asserted string is single-sourced from apps/mobile/src/strings/en.ts or
+# the locked taxonomy artifacts (M4 rule — no invented copy):
+#   "What kind of spirit?"  = logTypeLabel (3.1)
+#   "Scotch"                = logTypeScotch (3.1)
+#   "Liked"                 = the locked verdict vocabulary word (the visible
+#                             word of the capture verdict button; the caller-owned
+#                             accessible name is logVerdictSaveLiked)
+#   "✓ Saved"               = logVerdictSavedMorph (3.9) — DELIBERATELY NOT
+#                             asserted here: the morph is a ~600 ms transient,
+#                             and Maestro's tap step waits for hierarchy settle
+#                             (observed ~5 s post-tap) before the next step
+#                             polls, so the morph is over before any assert can
+#                             begin — a structural harness limitation, never an
+#                             app defect. The morph contract is pinned at the
+#                             Animated.spring seam by the 3.9 L2 render suite;
+#                             on-device morph frame timing stays the named
+#                             pending/no-claim obligation (OB-4 lineage).
+#   "Catalog"               = tabCatalogLabel (2.4 — visible only on a (tabs)
+#                             page, so its appearance PROVES the post-save
+#                             navigation left the chrome-less drill-in; that
+#                             navigation is GATED on the write's success arm)
+#   "Your catalog fills as you log pours."
+#                           = catalogPlaceholderBody (2.4) — the catalog
+#                             landing; NOTE (2026-09-07, E3-A2): the catalog is
+#                             still the 2.4 placeholder page on main (Epic 4.1
+#                             owns the entry listing), so NO entry-row assert
+#                             is possible yet; the save's persistence truth is
+#                             owned by the 3.9 L3 real-SQLite suites, and this
+#                             flow's success proof is the SUCCESS-ARM
+#                             NAVIGATION + the frozen failure copy being
+#                             ABSENT (a failed write renders the Quiet Error
+#                             INSTEAD of navigating — 3.9 contract).
+#   assertNotVisible errorEntryWriteLog — the failed-save arm did NOT fire.
+# The catalog placeholder page's light "catalog" heading band is pre-existing
+# 2.4 scaffold styling (replaced by 4.1) — recorded, not a finding of this arm.
+appId: com.forgetfuldrinker
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "What kind of spirit?"
+    timeout: 120000
+- evalScript:
+    script: "output.capture_t0 = Date.now()"
+- tapOn: "Scotch"
+- tapOn: "Liked"
+- extendedWaitUntil:
+    visible: "Catalog"
+    timeout: 30000
+- assertVisible: "Your catalog fills as you log pours."
+- assertNotVisible: "Couldn't save — free up space and tap again."
+- evalScript:
+    script: "output.capture_t1 = Date.now()"
+- evalScript:
+    script: |
+      var ms = output.capture_t1 - output.capture_t0;
+      console.log('CAPTURE_END_TO_END_MS=' + ms);
+      if (ms >= 60000) { throw new Error('CAPTURE_BUDGET_EXCEEDED: ' + ms + 'ms >= 60000ms (NFR-11); the bracket starts at the capture form first paint and ends at the post-save catalog landing — application-side, tooling excluded by construction'); }

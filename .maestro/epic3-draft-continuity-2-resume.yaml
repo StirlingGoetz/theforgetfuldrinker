@@ -1,0 +1,45 @@
+# Story 3.8 Journey J6 — device kill/relaunch draft continuity, PART 2 of 2
+# (byte-for-byte resume), authored for the consolidated Epic 3 device pass
+# (run-epic3-device-arms.sh arm J6). Runs AFTER the runner's force-stop of an app
+# holding a persisted draft (part 1 + the runner's debounce settle + OS kill).
+#
+# Contract (3.8): a persisted draft resumes byte-for-byte and SILENTLY — the
+# launch routing sends a draft-resume device to /log/new (never catalog), the
+# selections are restored exactly once on mount, and untouched sliders stay
+# unset (hollow — never a neutral midpoint). The asserts below pin the route,
+# both restored selections, and the first axis's endpoint labels (the sliders
+# rendered untouched).
+#
+# EVERY asserted string is single-sourced (M4):
+#   "What kind of spirit?"  = logTypeLabel (3.1) — the draft-resume route proof
+#   "Scotch"                = logTypeScotch (3.1)
+#   "Smoke"                 = FLAVOR_STARTER_10[0] (3.5)
+#   "Sweet" / "Dry"         = logIntensitySweet / logIntensityDry (3.6 axis-1
+#                             endpoints — the slider section rendered untouched)
+# The RUNNER additionally greps the post-resume uiautomator dump for
+# selected="true" (chip accessibilityState) and requires >= 2 matches — the
+# machine-produced selected-state counter (restored chips are SELECTED, not
+# merely present).
+appId: com.forgetfuldrinker
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "What kind of spirit?"
+    timeout: 120000
+- assertVisible: "Scotch"
+- assertVisible: "Smoke"
+# The slider section sits below the fold on the tall capture form; assertVisible
+# only inspects the CURRENT hierarchy (it never scrolls — only taps do), so the
+# endpoint is scrolled into view first. scrollUntilVisible finding the endpoint IS
+# the machine proof the slider section rendered untouched after the resume.
+- scrollUntilVisible:
+    element: "Sweet"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Dry"
+# Scroll back so the runner's post-flow uiautomator dump sees the restored chips
+# (the selected="true" accessibilityState counter needs them in the tree).
+- scrollUntilVisible:
+    element: "What kind of spirit?"
+    direction: UP
+    timeout: 15000

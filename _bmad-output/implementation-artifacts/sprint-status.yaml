@@ -385,8 +385,17 @@ action_items:
     action: "Obtained full three-arm recipe green re-run under calm fleet conditions (2.6 Driver condition (4), 2.4 lineage)"
     owner: "Amelia"
     status: open
-  # Epic-3 retro (2026-09-07): full record epic-3-retro-2026-09-07.md in this directory.
-  # E2 audit at the retro: E2-A2 done; E2-A1/E2-A3/E2-A4 unchanged — E2-A1 rides forward as E3-A1.
+# Epic-3 retro (2026-09-07): full record epic-3-retro-2026-09-07.md in this directory.
+# E2 audit at the retro: E2-A2 done; E2-A1/E2-A3/E2-A4 unchanged — E2-A1 rides forward as E3-A1.
+# GATE NOTE: E3-A2 executed 2026-09-07 — full record
+#   _bmad-output/test-artifacts/verification-epic3-device-pass.md. Maestro loopback bridge
+#   restored + ownership proven (both contract values); B01 capture budget MEASURED
+#   (CAPTURE_END_TO_END_MS=11095 < 60000, app-side bracket; COLD_START_TO_INTERACTIVE_MS=4421
+#   x86_64 diagnostic — ARM rule untouched, publish stays fail-closed on E2-A1/E3-A1); J6
+#   device-kill/relaunch draft resume PROVEN (selected count 6 >= 2, attempts=2 recorded);
+#   the 2.4-era C1 smoke flow repaired to the 3.8 frozen exit contract and the smoke lane GREEN
+#   (7/7). Native AT (E3-A3), representative ARM (E3-A1), and on-device morph timing (OB-4
+#   lineage) remain pending/no-claim.
   - epic: 3
     action: "(Carries E2-A1) ARM cold-start qualification: representative ARM result < 2,000 ms replaces BOTH diagnostic rows in one change; publish gate stays fail-closed until then"
     owner: "Stirling (host), Amelia (harness)"
@@ -394,7 +403,7 @@ action_items:
   - epic: 3
     action: "Restore the Maestro ADB bridge precondition (Pixel_9_Pro_XL_015 at emulator-5554), then run the consolidated device pass in one session: E3-R8 capture budget (< 60 s), J6 device-kill/relaunch draft arm, B01 device-budget arm — CRITICAL PATH before 4.1 kickoff"
     owner: "Stirling (host), Amelia"
-    status: open
+    status: done
   - epic: 3
     action: "Consolidated native assistive-technology pass (debug APK) over the full Epic 3 announcement inventory; discharges 3.2's F-H remainder"
     owner: "Stirling (host), Murat (inventory)"

@@ -15,6 +15,9 @@ case "$SUITE" in
     PREPARE=(bash "$REPO_ROOT/scripts/dev/connect-project-android.sh")
     RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only)
     ;;
+  epic3)
+    RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-epic3-device-arms.sh")
+    ;;
   android-smoke)            RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh") ;;
   arms|store-native-arms)   RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-store-native-arms.sh") ;;
   *) echo "unknown E2E suite '$SUITE' (expected: smoke|android-smoke|arms)" >&2; exit 2 ;;
