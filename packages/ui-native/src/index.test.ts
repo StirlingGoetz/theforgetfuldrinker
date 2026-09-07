@@ -19,8 +19,13 @@ const CONTRACT_COMPONENTS = [
 	"SectionLabel",
 	"QuietError",
 	"ChipGroup",
+	"VerdictSelector",
 ];
-const CONTRACT_RUNTIME_EXPORTS = [...CONTRACT_COMPONENTS, "CHIP_GROUP_MODES"];
+const CONTRACT_RUNTIME_EXPORTS = [
+	...CONTRACT_COMPONENTS,
+	"CHIP_GROUP_MODES",
+	"VERDICT_SELECTOR_MODES",
+];
 
 test("public entry exports the exact runtime surface across single- and multi-name declarations", () => {
 	const exportMatches = [
