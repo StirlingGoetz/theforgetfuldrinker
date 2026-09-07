@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-07T04:20Z
+last_updated: 2026-09-07T08:40Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -181,6 +181,26 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # excluded from wrappers as pending/no-claim per the draft-continuity contract (J6 device
 # arm, native AT, representative ARM remain pending/no-claim; merge does not authorize
 # publication). Epic 3 remains in-progress because Story 3.9 remains backlog.
+# GATE NOTE: Story 3.9 (Epic 3) merged to main 2026-09-07 — PR #565 rebase-merged under
+# release-judge ACCEPT ruling 1 of 3 (verdict class CONCERNS-with-named-preconditions) after one
+# remediation wave (1/10), with exact ruled candidate head 577947d3b44c7829c283f4fe5bb4712436fab573
+# and merged-main SHA 881a87482f4d9c4a792769856f995d062f45013b; rebase semantics keep the trees
+# byte-identical. Exact-head PR CI (exact-SHA Actions REST observer; GraphQL rollup denied by
+# PAT): Install, Quality, Hygiene, Dependencies, Semgrep, and Mobile Preview success; CodeQL and
+# Dependency Review validly skipped under their inactive GHAS gates. Branch protection empty set
+# proven per the 2026-09-06 rule (protected:false, protection.enabled:false, required-status off,
+# protection 403 feature-nonexistent, rulesets 404 tier-unsupported). Review disposition: 8
+# obligation classes (OB-1/OB-2 HIGH; OB-3/OB-4/OB-5 MEDIUM; OB-6/OB-7/OB-8 blocking LOW) closed
+# in ONE wave with a proving-check red exposing and fixing the real discardDraft/suppressForSave
+# seam defect; all 8 obligations verified closed by 6 fresh step-11 owners; traceability verdict
+# PASS 17/17 both passes; advisories recorded (RQ-1, TRC-R1, RD-11-01, RD-11-02, A11Y-RV1,
+# ADV-3 deferred to 4.2/4.3). Post-merge main receipts: quality 19/19 tasks; unit 395/395 (mobile
+# node 317/317); render 31 suites/297 tests; integration 57 PASS records (12 gates + 45 arms)
+# terminal INTEGRATION: PASS. E2E smoke PRECONDITION-MISSING (named prerequisite: Maestro ADB
+# bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554) — B01 device budget pending/no-claim;
+# native assistive-technology and representative ARM qualification remain pending/no-claim; merge
+# does not authorize publication. Epic 3 is done — all stories 3.1-3.9 done (retrospective
+# optional).
 
 development_status:
   epic-1: done
@@ -198,7 +218,7 @@ development_status:
   2-5-bundled-data-artifacts: done
   2-6-performance-budgets-e2e-harness: done
   epic-2-retrospective: done
-  epic-3: in-progress
+  epic-3: done
   3-1-log-flow-shell-type-cascade-entries-table: done
   3-2-distillery-picker-from-bundled-data: done
   3-3-expression-capture-with-own-catalog-autocomplete: done
@@ -207,7 +227,7 @@ development_status:
   3-6-unset-by-default-intensity-sliders: done
   3-7-derived-entry-naming: done
   3-8-draft-continuity-discard: done
-  3-9-verdict-as-save-write-failure-handling: review
+  3-9-verdict-as-save-write-failure-handling: done
   epic-3-retrospective: optional
   epic-4: backlog
   4-1-activity-ordered-catalog-listing: backlog
