@@ -110,7 +110,7 @@ async function secureStore(): Promise<SecureStoreModule> {
 	return require("expo-secure-store") as unknown as SecureStoreModule;
 }
 
-function sdkCrypto(): CryptoModule {
+async function sdkCrypto(): Promise<CryptoModule> {
 	return require("expo-crypto") as unknown as CryptoModule;
 }
 
@@ -153,17 +153,19 @@ export async function readStoredKey(): Promise<StoredKey> {
  * fresh-DB probe passes (persist-after-probe, F-7-1).
  */
 export async function mintCandidateKey(): Promise<string> {
-	const entropy = await sdkCrypto().getRandomBytesAsync(32);
+	const entropy = await sdkCrypto().then((c) => c.getRandomBytesAsync(32));
 	return canonicalKeyHexFromEntropy(entropy);
 }
 
 /**
  * Story 3.9 (AD-14 write ownership): the local entry UUID from the SAME SDK
- * crypto seam — `randomUUID` is synchronous on the expo-crypto module, so the
- * save projection can mint ids inline. Persists NOTHING.
+ * crypto seam (`randomUUID` on the expo-crypto module). Persists NOTHING. The
+ * seam stays async like its sibling key-channel seams — the save runtime
+ * resolves the id inside its FIFO transaction job.
  */
-export function mintEntryUuid(): string {
-	return sdkCrypto().randomUUID();
+export async function mintEntryUuidAsync(): Promise<string> {
+	const crypto = await sdkCrypto();
+	return crypto.randomUUID();
 }
 
 /**

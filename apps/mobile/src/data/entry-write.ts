@@ -114,8 +114,11 @@ export interface EntrySaveRuntime {
  * Build the save runtime over the booted store seams. The transaction job runs
  * BEGIN → entry INSERT → draft DELETE → COMMIT as ONE FIFO job on the
  * single-writer queue (it holds the write slot — inner statements go straight
- * to the driver, never re-enqueue); any failure ROLLBACKs the transaction and
- * rejects to the caller with the original error.
+ * to the driver, never re-enqueue); the entry id resolves inside the job (the
+ * SDK crypto seam is async — key.ts mintEntryUuidAsync), so a retry re-mints
+ * only on a FAILED attempt's replacement and a committed entry is never
+ * rewritten. Any failure ROLLBACKs the transaction and rejects to the caller
+ * with the original error.
  */
 export function createEntrySaveRuntime({
 	database,
@@ -127,7 +130,7 @@ export function createEntrySaveRuntime({
 	database: DraftWriteDriver;
 	writeQueue: WriteQueue;
 	draft: DraftRuntime;
-	uuid: () => string;
+	uuid: () => string | Promise<string>;
 	now?: () => Date;
 }): EntrySaveRuntime {
 	let observer: ((error: unknown) => void) | null = null;
@@ -142,7 +145,8 @@ export function createEntrySaveRuntime({
 		}
 	};
 	const enqueueAtomicSave = async (input: EntrySaveInput): Promise<void> => {
-		const insert = buildEntryInsertStatement(input, now(), uuid);
+		const id = await uuid();
+		const insert = buildEntryInsertStatement(input, now(), () => id);
 		const removeDraft = buildDraftDeleteStatement();
 		await writeQueue.enqueue(async () => {
 			const exec = (sql: string, params: readonly unknown[]): Promise<unknown> =>
