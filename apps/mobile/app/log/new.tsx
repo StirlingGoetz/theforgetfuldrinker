@@ -42,7 +42,7 @@ import {
 	type EntrySaveRuntime,
 } from "../../src/data/entry-write.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
-import { mintEntryUuid } from "../../src/data/key.ts";
+import { mintEntryUuidAsync } from "../../src/data/key.ts";
 import {
 	getOriginOptionsForType,
 	getPreselectedOriginForType,
@@ -401,7 +401,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			database: runtime.database,
 			writeQueue: runtime.writeQueue,
 			draft: runtime.draft,
-			uuid: mintEntryUuid,
+			uuid: mintEntryUuidAsync,
 		});
 		save.setSaveErrorObserver(() => undefined);
 		saveRuntimeRef.current = save;
