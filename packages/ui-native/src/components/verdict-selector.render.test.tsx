@@ -1,10 +1,11 @@
+import { colors } from "@forgetfuldrinker/design-tokens";
 import {
 	VerdictSelector,
 	type VerdictSelectorOption,
 	type VerdictSelectorProps,
 } from "@forgetfuldrinker/ui-native";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 // Story 3.9 ATDD freeze — the shared VerdictSelector four-mode matrix (C05).
@@ -122,5 +123,49 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 		fireEvent.press(button("Loved"));
 		expect(onSelect).toHaveBeenCalledWith("Loved");
 		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+
+	// Story 3.9 automation pass (loop step 7) — the pressed arm of the planned
+	// default/selected/pressed matrix (ChipGroup 3.1 precedent): the shared
+	// pressable target resolves the pressed background for capture buttons and
+	// filter chips alike, driven through the real responder on the host view.
+	test("3.9-C05 [P0] pressed state: capture buttons and filter chips resolve the pressed background through the shared target", async () => {
+		const touch = {
+			nativeEvent: {
+				locationX: 0,
+				locationY: 0,
+				pageX: 0,
+				pageY: 0,
+				identifier: "1",
+				target: "verdict-target",
+				timestamp: 1,
+				touches: [],
+				changedTouches: [],
+			},
+			currentTarget: { measure: () => {} },
+			persist: () => {},
+		};
+		const assertPressed = async (word: string) => {
+			const flatten = () =>
+				(StyleSheet.flatten(button(word).props.style as never) ?? {}) as Record<string, unknown>;
+			fireEvent(button(word), "responderGrant", touch);
+			expect(flatten().backgroundColor).toBe(colors.bgRaised);
+			fireEvent(button(word), "responderRelease", touch);
+			// Pressability defers press-out past its 130 ms minimum press duration.
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			});
+			expect(flatten().backgroundColor).toBeUndefined();
+		};
+		const capture = render(
+			<VerdictSelector mode="capture" options={options} value={null} onSelect={() => {}} />,
+		);
+		await assertPressed("Liked");
+		capture.unmount();
+		const filter = render(
+			<VerdictSelector mode="filter" options={options} value={null} onSelect={() => {}} />,
+		);
+		await assertPressed("Liked");
+		filter.unmount();
 	});
 });
