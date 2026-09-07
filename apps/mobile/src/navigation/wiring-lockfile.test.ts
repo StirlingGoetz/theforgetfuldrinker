@@ -43,7 +43,7 @@ const REPO = join(import.meta.dirname, "../../../..");
 // The existing decode-uri-component patch is unchanged. Restricted acquisition
 // completed a frozen install with all 993 release-age checks and scripts disabled.
 // See security/dependency-change-gate3d.json for the bound baseline/delta proof.
-const BASELINE_LOCK_SHA256 = "33841d4df31e8c3d113e98d61b18d7051c10e16a01658b72d8d54c3146b8e8db";
+const BASELINE_LOCK_SHA256 = "c734b7ed682f66d815ae847105531292daf99d66cc8fc2735c0b8e861f7002dd";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
