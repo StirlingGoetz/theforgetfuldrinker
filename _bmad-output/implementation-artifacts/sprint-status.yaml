@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-06T09:44Z
+# last_updated: 2026-09-07T13:49Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-07T08:40Z
+last_updated: 2026-09-07T13:49Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -201,6 +201,13 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # native assistive-technology and representative ARM qualification remain pending/no-claim; merge
 # does not authorize publication. Epic 3 is done — all stories 3.1-3.9 done (retrospective
 # optional).
+# GATE NOTE: Epic 3 retrospective completed 2026-09-07 — full record epic-3-retro-2026-09-07.md
+# in this directory. epic-3-retrospective flipped optional → done; 7 action items appended
+# (E3-A7 executed inline: 3.8/3.9 story-file lifecycle statuses corrected to done); E2-A2 ruled
+# done (CI green at every merge since Story 3.5; C-5 standing-red never rode again after 2.5);
+# E2-A1/E2-A3/E2-A4 unchanged (E2-A1 rides forward as E3-A1). Epic update required: NO.
+# Critical path before 4.1: E3-A2 bridge+device pass, E3-A6 SR-announcement matrix,
+# E3-A5 scaffold-executability.
 
 development_status:
   epic-1: done
@@ -228,7 +235,7 @@ development_status:
   3-7-derived-entry-naming: done
   3-8-draft-continuity-discard: done
   3-9-verdict-as-save-write-failure-handling: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
   epic-4: backlog
   4-1-activity-ordered-catalog-listing: backlog
   4-2-live-local-search: backlog
@@ -369,7 +376,7 @@ action_items:
   - epic: 2
     action: "Platform-recovery handshake: when GitHub Actions recovers, re-verify main CI and the PR-gates job with the named pending development-evidence result; retire the C-5 standing-red record. The publish-authorized release gate remains independently blocked until E2-A1 lands"
     owner: "Alex (dev), Stirling (owner)"
-    status: open
+    status: done
   - epic: 2
     action: "(Clock, Epic-1 #6 continuation) image-size allowlist halves REMOVE 2026-09-12; LICENSE choice at go-public"
     owner: "Amelia (decision: Stirling)"
@@ -378,3 +385,33 @@ action_items:
     action: "Obtained full three-arm recipe green re-run under calm fleet conditions (2.6 Driver condition (4), 2.4 lineage)"
     owner: "Amelia"
     status: open
+  # Epic-3 retro (2026-09-07): full record epic-3-retro-2026-09-07.md in this directory.
+  # E2 audit at the retro: E2-A2 done; E2-A1/E2-A3/E2-A4 unchanged — E2-A1 rides forward as E3-A1.
+  - epic: 3
+    action: "(Carries E2-A1) ARM cold-start qualification: representative ARM result < 2,000 ms replaces BOTH diagnostic rows in one change; publish gate stays fail-closed until then"
+    owner: "Stirling (host), Amelia (harness)"
+    status: open
+  - epic: 3
+    action: "Restore the Maestro ADB bridge precondition (Pixel_9_Pro_XL_015 at emulator-5554), then run the consolidated device pass in one session: E3-R8 capture budget (< 60 s), J6 device-kill/relaunch draft arm, B01 device-budget arm — CRITICAL PATH before 4.1 kickoff"
+    owner: "Stirling (host), Amelia"
+    status: open
+  - epic: 3
+    action: "Consolidated native assistive-technology pass (debug APK) over the full Epic 3 announcement inventory; discharges 3.2's F-H remainder"
+    owner: "Stirling (host), Murat (inventory)"
+    status: open
+  - epic: 3
+    action: "xmldom advisory (GHSA-6gmq-8vp8-gcm6): founder disposition at the seven-day hold expiry; image-size clock continues under E2-A3 to 2026-09-12"
+    owner: "Stirling (decision), Alex"
+    status: open
+  - epic: 3
+    action: "Codify scaffold-executability: a committed ATDD RED scaffold counts as a freeze receipt only after at least one execution (wrapper or probe)"
+    owner: "Murat"
+    status: open
+  - epic: 3
+    action: "Epic 4 ATDD test-design enumerates the full SR-announcement matrix per story up front (closes the recurring a11y-timing wave theme)"
+    owner: "Murat, with Sally"
+    status: open
+  - epic: 3
+    action: "Fix Story 3.8/3.9 file lifecycle statuses left at in-progress/review post-merge; team agreement ratified: story-file Status is stamped done at merge close and verified against sprint-status at retrospective time"
+    owner: "Amelia"
+    status: done

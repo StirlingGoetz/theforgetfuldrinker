@@ -3,7 +3,7 @@ baseline_commit: 99695453e256c918f34589b4619ca110e59c6702
 ---
 # Story 3.8: Draft Continuity & Discard
 
-Status: in-progress
+Status: done
 
 ## Story
 
