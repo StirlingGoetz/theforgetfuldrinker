@@ -25,3 +25,9 @@ export type { QuietErrorAction, QuietErrorProps } from "./components/quiet-error
 export { QuietError } from "./components/quiet-error.tsx";
 export type { SectionLabelProps } from "./components/section-label.tsx";
 export { SectionLabel } from "./components/section-label.tsx";
+export type {
+	VerdictSelectorMode,
+	VerdictSelectorOption,
+	VerdictSelectorProps,
+} from "./components/verdict-selector.tsx";
+export { VERDICT_SELECTOR_MODES, VerdictSelector } from "./components/verdict-selector.tsx";
