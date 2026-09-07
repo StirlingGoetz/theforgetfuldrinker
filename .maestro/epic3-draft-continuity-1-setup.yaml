@@ -1,0 +1,28 @@
+# Story 3.8 Journey J6 (test-design-epic-3.md §J6; risk E3-R3) — device
+# kill/relaunch draft continuity, PART 1 of 2 (draft creation), authored for the
+# consolidated Epic 3 device pass (run-epic3-device-arms.sh arm J6).
+#
+# Pre-state (owned by arm B01, which runs first): the device is provisioned —
+# first_open_done committed (D-24-1), exactly one saved entry, NO draft — so this
+# flow's launch lands on the catalog tab and ＋ opens a FRESH capture form.
+# The flow sets two fields (type chip + starter flavor chip); the trailing-edge
+# draft scheduler (≤ 500 ms) persists the payload; the RUNNER then sleeps past
+# the debounce window and force-stops the app (the OS kill) before running
+# PART 2 (epic3-draft-continuity-2-resume.yaml).
+#
+# EVERY asserted string is single-sourced (M4):
+#   "Catalog"               = tabCatalogLabel (2.4)
+#   "Log a pour"            = logActionLabel (2.4 — the ＋ action)
+#   "What kind of spirit?"  = logTypeLabel (3.1)
+#   "Scotch"                = logTypeScotch (3.1)
+#   "Smoke"                 = FLAVOR_STARTER_10[0] (closed lexicon, 3.5)
+appId: com.forgetfuldrinker
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Catalog"
+    timeout: 120000
+- tapOn: "Log a pour"
+- assertVisible: "What kind of spirit?"
+- tapOn: "Scotch"
+- tapOn: "Smoke"

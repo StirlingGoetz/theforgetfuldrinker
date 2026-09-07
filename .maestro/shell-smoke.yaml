@@ -39,7 +39,11 @@ appId: com.forgetfuldrinker
 - assertVisible: "Your catalog fills as you log pours."
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
-- tapOn: "Back"
+# Story 3.8 (E3-A2 device pass, 2026-09-07): the log/new exit is the ✕ drill-in
+# exit whose accessible label is logDiscardEntryActionLabel ("Discard entry") —
+# the frozen FR-10 exit contract replaced 2.4's "Back" channel. On this flow's
+# EMPTY pre-state form the ✕ exits immediately (no confirmation dialog).
+- tapOn: "Discard entry"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
