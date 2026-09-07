@@ -13,6 +13,10 @@ import { createWriteQueue } from "../../src/data/writer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Story 3.8 remediation wave 1 (review packet at frozen HEAD c1fbe5cc) — the
 // relaunch journeys the frozen C-suite does not own: CR-3.8-01 (post-discard
 // suppression must be session-scoped so persistence works for every draft

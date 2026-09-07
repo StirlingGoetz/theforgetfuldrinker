@@ -8,6 +8,10 @@ import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Story 3.3 ATDD — page-local expression field with own-catalog autocomplete
 // (3.3-COMP-001..007 + 3.3-INT-001; test-design-story-3-3 Contract Pin-Down B).
 // RED at the Story 3.3 baseline: /log/new ends at the shipped 3.2 distillery field —

@@ -7,6 +7,10 @@ import * as runtime from "../../src/data/runtime-access.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 const ids = ["sweet-dry", "light-full", "smooth-punchy"];
 const controls = () => screen.UNSAFE_getAllByType(BipolarSlider);
 const values = () => controls().map((node) => node.props.value);
