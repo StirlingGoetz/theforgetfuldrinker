@@ -387,18 +387,19 @@ action_items:
     status: open
 # Epic-3 retro (2026-09-07): full record epic-3-retro-2026-09-07.md in this directory.
 # E2 audit at the retro: E2-A2 done; E2-A1/E2-A3/E2-A4 unchanged — E2-A1 rides forward as E3-A1.
-# GATE NOTE: E3-A3 (native AT pass) PARTIALLY executed 2026-09-07 on the warm host session —
-#   full record _bmad-output/test-artifacts/verification-epic3-at-pass.md (matrix rows M1-M13
-#   with per-row receipts). CAPTURED: M1 dependent-reset announcement (byte-exact in TalkBack's
-#   own SpeechController log), M2 sheet-open announcement SPOKEN (success line, earcons), M3
-#   sheet content (rum-keyed live filtering, screenshot), M4 F-H dismissal via OS back
-#   (focus-return = named partial), M5 verdict SR labels verbatim x4, M6 chip-selection speech
-#   ("rye"). CANDIDATE GAPS (never a pass from absence, never a defect without re-probe): M7
-#   3.4 clearing announcement absent from the log on the exercised transition (F-EP3A3-01); M8
-#   selected-state exposure contradicts L2 as read via uiautomator (F-EP3A3-02, adjudicate vs
-#   RNTL). PENDING: M9-M12 rows, VoiceOver (no iOS target, named). TalkBack LEFT ENABLED
-#   (restore recipe in the receipt — device-pass arms require the no-AT default). E3-A3 stays
-#   OPEN; item status unchanged.
+# GATE NOTE: E3-A3 (native AT pass) SECOND PASS closed the session 2026-09-07 — receipt
+#   updated in place (verification-epic3-at-pass.md). FINAL MATRIX: 9/13 rows CAPTURED with
+#   machine receipts (M1 byte-exact reset announcement; M2 sheet-open SPOKEN; M3 sheet live
+#   filtering; M4 F-H dismissal; M5 verdict SR labels x4; M6 chip-select speech; M10 suggestions
+#   row + synthesis; M11 slider plain-language wording + unanswered state; M12 verdict-tap save
+#   on-device -> catalog + save-moment synthesis). M8 RESOLVED as a measurement artifact
+#   (selected="true" correctly exposed — F-EP3A3-02 closed). F-EP3A3-01 ELEVATED: the M7/M9
+#   announcements (origin-clearing re-key, flavor expander) absent from the AT log AND the live
+#   event stream across four controlled triggers while the L2 seam passes — Murat adjudication
+#   + one stable-state re-probe owed (never a defect ruling, never a pass from absence). M13
+#   VoiceOver pending (no iOS target, named). 3.8 bonus receipts: discard confirmation
+#   byte-exact + Discard path completed on-device. TalkBack left enabled (restore recipe in the
+#   receipt). E3-A3 disposition (open/done) is the Murat/Stirling ruling on this record.
 # GATE NOTE: E3-A2 executed 2026-09-07 — full record
 #   _bmad-output/test-artifacts/verification-epic3-device-pass.md. Maestro loopback bridge
 #   restored + ownership proven (both contract values); B01 capture budget MEASURED
