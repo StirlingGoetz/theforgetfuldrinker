@@ -235,10 +235,10 @@ describe("Story 3.9 atomic save on real migrated SQLite (I01–I04)", () => {
 		await h.drain();
 		const restored = await readDraftRow({ queryRows: h.queryRows });
 		assert.ok(restored, "session B persistence works after the save (re-arm)");
-		assert.equal(
+		assert.deepEqual(
 			restored?.draftEntry,
-			'{"type":"bourbon","distillery":"Buffalo Trace"}',
-			"session B's payload restores verbatim",
+			{ type: "bourbon", distillery: "Buffalo Trace" },
+			"session B's payload restores verbatim (the read seam's pinned parsed-payload shape)",
 		);
 		// Session C: discard. Session D: interact → persistence still works.
 		h.draft.discardDraft();

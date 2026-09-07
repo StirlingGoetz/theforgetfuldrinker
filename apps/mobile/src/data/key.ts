@@ -92,6 +92,7 @@ interface SecureStoreModule {
 
 interface CryptoModule {
 	getRandomBytesAsync(length: number): Promise<Uint8Array>;
+	randomUUID(options?: object): string;
 }
 
 // Deferred native resolution (§A import-time discipline): NO static
@@ -109,7 +110,7 @@ async function secureStore(): Promise<SecureStoreModule> {
 	return require("expo-secure-store") as unknown as SecureStoreModule;
 }
 
-async function sdkCrypto(): Promise<CryptoModule> {
+function sdkCrypto(): CryptoModule {
 	return require("expo-crypto") as unknown as CryptoModule;
 }
 
@@ -152,8 +153,17 @@ export async function readStoredKey(): Promise<StoredKey> {
  * fresh-DB probe passes (persist-after-probe, F-7-1).
  */
 export async function mintCandidateKey(): Promise<string> {
-	const entropy = await sdkCrypto().then((c) => c.getRandomBytesAsync(32));
+	const entropy = await sdkCrypto().getRandomBytesAsync(32);
 	return canonicalKeyHexFromEntropy(entropy);
+}
+
+/**
+ * Story 3.9 (AD-14 write ownership): the local entry UUID from the SAME SDK
+ * crypto seam — `randomUUID` is synchronous on the expo-crypto module, so the
+ * save projection can mint ids inline. Persists NOTHING.
+ */
+export function mintEntryUuid(): string {
+	return sdkCrypto().randomUUID();
 }
 
 /**

@@ -1,8 +1,17 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
-import { BipolarSlider, ChipGroup, DrillInHeader, SectionLabel } from "@forgetfuldrinker/ui-native";
+import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
+import {
+	BipolarSlider,
+	ChipGroup,
+	DrillInHeader,
+	QuietError,
+	SectionLabel,
+	VerdictSelector,
+} from "@forgetfuldrinker/ui-native";
 import { router, Stack } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	AccessibilityInfo,
 	Alert,
 	AppState,
 	BackHandler,
@@ -11,6 +20,7 @@ import {
 	ScrollView,
 	StyleSheet,
 	Text,
+	Vibration,
 	View,
 } from "react-native";
 
@@ -26,7 +36,13 @@ import {
 import { readDraftRow } from "../../src/data/draft-read.ts";
 import { readOwnDistilleryNames } from "../../src/data/entry-distillery-read.ts";
 import { readOwnExpressions } from "../../src/data/entry-expression-read.ts";
+import {
+	createEntrySaveRuntime,
+	type EntrySaveInput,
+	type EntrySaveRuntime,
+} from "../../src/data/entry-write.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
+import { mintEntryUuid } from "../../src/data/key.ts";
 import {
 	getOriginOptionsForType,
 	getPreselectedOriginForType,
@@ -65,6 +81,34 @@ function originId(label: string): string {
 		.replaceAll(/(^-|-$)/g, "");
 }
 
+// ─── Story 3.9: verdict-as-save (FR-8/NFR-8/UX-DR2) ───
+// The shared selector is copy-free: the locked words come from the domain
+// vocabulary, the icons are the locked NFR-8 set, and the SR labels are the
+// additive string keys — the screen owns every user-facing word.
+const VERDICT_ICONS: Record<Verdict, string> = {
+	Disliked: "👎",
+	Fine: "😐",
+	Liked: "👍",
+	Loved: "⭐",
+};
+
+const VERDICT_SAVE_LABELS: Record<Verdict, string> = {
+	Disliked: strings.logVerdictSaveDisliked,
+	Fine: strings.logVerdictSaveFine,
+	Liked: strings.logVerdictSaveLiked,
+	Loved: strings.logVerdictSaveLoved,
+};
+
+const VERDICT_SELECTOR_OPTIONS = VERDICTS.map((verdict) => ({
+	value: verdict,
+	word: verdict,
+	icon: VERDICT_ICONS[verdict],
+	accessibilityLabel: VERDICT_SAVE_LABELS[verdict],
+}));
+
+/** The haptic tick on the save gesture (RN core Vibration — zero new dependency). */
+const SAVE_TICK_MS = 10;
+
 interface LogFlowDependencyState {
 	distilleryFilterKey: string | null;
 }
@@ -99,6 +143,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [ownExpressions, setOwnExpressions] = useState<readonly string[]>([]);
 	const [expressionText, setExpressionText] = useState("");
 	const [expressionActive, setExpressionActive] = useState(false);
+	// Story 3.9: verdict-as-save state — the saved morph lives on the tapped
+	// button, the failure arm is the page's ONLY error surface, and
+	// prefers-reduced-motion degrades the morph to an instant swap (UX-DR4).
+	const [savedVerdict, setSavedVerdict] = useState<Verdict | null>(null);
+	const [saveFailed, setSaveFailed] = useState(false);
+	const [reduceMotion, setReduceMotion] = useState(false);
+	const saveRuntimeRef = useRef<EntrySaveRuntime | null>(null);
+	const saveBusyRef = useRef(false);
+	const savedVerdictRef = useRef<Verdict | null>(null);
+	savedVerdictRef.current = savedVerdict;
 	const dependencyObserver = useRef(onDependencyStateChange);
 	// Advisory remediation ADV-3.4-02 (A11Y-3.4-01): EVERY announcement from this
 	// screen routes through ONE page-local serializer (re-key copy, reset
@@ -336,6 +390,52 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		};
 	}, []);
 
+	// Story 3.8: draft continuity & discard — the save seam composes on the SAME
+	// runtime pieces (AD-14: one long-lived connection, one single-writer queue).
+	// The screen builds its save runtime beside the draft runtime; the
+	// composition-root failure channel stays silent, observed, counted.
+	useEffect(() => {
+		const runtime = getStoreRuntime();
+		if (!runtime) return;
+		const save = createEntrySaveRuntime({
+			database: runtime.database,
+			writeQueue: runtime.writeQueue,
+			draft: runtime.draft,
+			uuid: mintEntryUuid,
+		});
+		save.setSaveErrorObserver(() => undefined);
+		saveRuntimeRef.current = save;
+		return () => {
+			save.setSaveErrorObserver(null);
+			saveRuntimeRef.current = null;
+		};
+	}, []);
+
+	// Reduced motion (UX-DR4/NFR-12): resolve prefers-reduced-motion through the
+	// RN accessibility API and track changes; a rejecting platform query (pre-boot
+	// environments) never raises — the morph falls back to the animated arm.
+	useEffect(() => {
+		let cancelled = false;
+		void AccessibilityInfo.isReduceMotionEnabled().then(
+			(enabled) => {
+				if (!cancelled) setReduceMotion(enabled);
+			},
+			() => {
+				if (!cancelled) setReduceMotion(false);
+			},
+		);
+		const subscription = AccessibilityInfo.addEventListener(
+			"reduceMotionChanged",
+			(enabled: boolean) => {
+				setReduceMotion(enabled);
+			},
+		);
+		return () => {
+			cancelled = true;
+			subscription.remove();
+		};
+	}, []);
+
 	// Boundary flush on app background.
 	useEffect(() => {
 		const subscription = AppState.addEventListener("change", (nextAppState) => {
@@ -389,6 +489,74 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			return;
 		}
 		router.back();
+	};
+
+	// ─── Story 3.9: verdict tap IS the save (FR-8; AD-4) ───
+	// One gesture: haptic tick → atomic local write (entry INSERT + draft
+	// DELETE in ONE transaction through the single-writer queue) → ✓ Saved
+	// morph on the tapped button → catalog. Never blocked by validation; the
+	// save is never gated on backup health or network (AD-4).
+	const composeSaveInput = (verdict: Verdict): EntrySaveInput => ({
+		type: selectedType ?? "",
+		origin: selectedOrigin[0] ?? null,
+		distillery: distilleryValue === "" ? null : distilleryValue,
+		expression: expressionText === "" ? null : expressionText,
+		flavorTags: [...selectedFlavors],
+		sliders: {
+			sweetDry: intensityFields.sliderSweetDry,
+			lightFull: intensityFields.sliderLightFull,
+			smoothPunchy: intensityFields.sliderSmoothPunchy,
+		},
+		verdict,
+	});
+
+	const completeSave = (verdict: Verdict) => {
+		saveBusyRef.current = false;
+		setSaveFailed(false);
+		setSavedVerdict(verdict);
+		// Land on the catalog surface: the new entry carries the newest
+		// activity_at, so 4.1's ordering places it at top (arrival-at-top only;
+		// AD-12/AD-13 — parents re-read on return).
+		router.navigate("/(tabs)/catalog");
+	};
+
+	const attemptSave = async (verdict: Verdict) => {
+		const save = saveRuntimeRef.current;
+		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
+		saveBusyRef.current = true;
+		Vibration.vibrate(SAVE_TICK_MS);
+		try {
+			await save.saveEntry(composeSaveInput(verdict));
+		} catch {
+			// ERR_ENTRY_WRITE_FAILED is this page's ONLY error (NFR-9): the inline
+			// Quiet Error arm below. The entry stays held in memory; the draft is
+			// intact (the transaction rolled back); the verdict tap and the
+			// recovery action retry the held write.
+			saveBusyRef.current = false;
+			setSaveFailed(true);
+			return;
+		}
+		completeSave(verdict);
+	};
+
+	const retryHeldSave = async () => {
+		const save = saveRuntimeRef.current;
+		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
+		const held = save.heldEntry();
+		if (held === null) return;
+		saveBusyRef.current = true;
+		try {
+			await save.retryEntry();
+		} catch {
+			saveBusyRef.current = false;
+			setSaveFailed(true);
+			return;
+		}
+		completeSave(held.verdict);
+	};
+
+	const handleVerdictSelect = (value: string) => {
+		void attemptSave(value as Verdict);
 	};
 
 	const updateType = (nextValues: string[]) => {
@@ -654,6 +822,31 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				</View>
 			</ScrollView>
 
+			{/* Story 3.9: the pinned verdict bar — chrome flush below the scroll
+			(hairline separator). No Save button, no confirmation, no summary: the
+			tapped verdict IS the whole save (FR-8). The inline Quiet Error is the
+			page's ONLY error arm (FR-12); the 3.8 discard arms stay available. */}
+			<View testID="log-flow-verdict-bar" style={styles.verdictBar}>
+				{saveFailed ? (
+					<QuietError
+						variant="inline"
+						message={strings.errorEntryWriteLog}
+						action={{ label: strings.logEntryWriteRetryAction, onPress: retryHeldSave }}
+						testID="log-flow-write-failure"
+					/>
+				) : null}
+				<VerdictSelector
+					mode="capture"
+					options={VERDICT_SELECTOR_OPTIONS}
+					value={null}
+					onSelect={handleVerdictSelect}
+					savedValue={savedVerdict}
+					savedLabel={strings.logVerdictSavedMorph}
+					savedAnimated={!reduceMotion}
+					testID="log-flow-verdict-selector"
+				/>
+			</View>
+
 			{pickerOpen ? (
 				<DistilleryPicker
 					bundledNames={selectedType ? getDistilleriesForType(selectedType) : []}
@@ -729,5 +922,12 @@ const styles = StyleSheet.create({
 	},
 	disabledSection: {
 		opacity: 0.5,
+	},
+	verdictBar: {
+		borderTopWidth: 1,
+		borderTopColor: colors.borderHairline,
+		backgroundColor: colors.bgBase,
+		paddingVertical: spacing["space-2xs"],
+		gap: spacing["space-2xs"],
 	},
 });

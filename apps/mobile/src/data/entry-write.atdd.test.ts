@@ -13,7 +13,11 @@ import { describe, test } from "node:test";
 import { VERDICTS } from "@forgetfuldrinker/domain";
 import { createDraftRuntime } from "./connection.ts";
 import { buildDraftDeleteStatement } from "./draft-writer.ts";
-import { createEntrySaveRuntime, type EntrySaveInput } from "./entry-write.ts";
+import {
+	buildEntryInsertStatement,
+	createEntrySaveRuntime,
+	type EntrySaveInput,
+} from "./entry-write.ts";
 import { flavorOptions } from "./flavor-options.ts";
 import { createWriteQueue } from "./writer.ts";
 
@@ -138,7 +142,7 @@ describe("Story 3.9 entry save seam (U01–U05)", () => {
 		);
 		const match = statement.sql.match(/INSERT INTO "entries" \(([^)]+)\) VALUES/);
 		assert.ok(match, "the statement must be a plain INSERT INTO entries with a column list");
-		const columns = match[1].split(",").map((column) => column.trim().replaceAll('"', ""));
+		const columns = (match[1] ?? "").split(",").map((column) => column.trim().replaceAll('"', ""));
 		assert.deepEqual(
 			columns,
 			[...INSERT_COLUMN_ORACLE],
@@ -190,9 +194,9 @@ describe("Story 3.9 entry save seam (U01–U05)", () => {
 			"[]",
 			"no flavors serializes to the empty JSON array (3.1 CHECK shape)",
 		);
-		for (const [index, axis] of [7, 8, 9].entries()) {
+		for (const [, axis] of [7, 8, 9].entries()) {
 			assert.equal(
-				params[index],
+				params[axis],
 				null,
 				`unanswered slider ${axis} stays NULL (3.6 semantics — never 0)`,
 			);

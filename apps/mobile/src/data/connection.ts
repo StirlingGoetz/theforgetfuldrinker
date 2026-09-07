@@ -175,6 +175,17 @@ export interface DraftRuntime {
 	 * never resurrect the cleared row ahead of its own delete.
 	 */
 	beginDraftSession(): void;
+	/**
+	 * Story 3.9 save support (AD-4; additive beside discardDraft): deliver-or-cancel
+	 * any pending debounced payload — CANCELLED, not delivered, because the save
+	 * transaction's own singleton DELETE clears the row (a cancelled pending write
+	 * can never resurrect it) — and reset the delivered-payload tracking with it,
+	 * then suppress further scheduling and boundary flushes for the saving session
+	 * (same session-scoped semantics as discardDraft: beginDraftSession re-arms at
+	 * the next mount). The draft DELETE itself belongs to the save transaction,
+	 * NEVER this call.
+	 */
+	suppressForSave(): void;
 	/** Register (or clear, via null) the consumer's write-failure observer. */
 	setWriteErrorObserver(observer: ((error: unknown) => void) | null): void;
 	/** Total observed write rejections (silence is detectable, never vacuous). */
@@ -325,6 +336,13 @@ export function createDraftRuntime({
 			// only until the next draft session begins — persistence works for
 			// every session after a Discard within one boot.
 			discarded = false;
+		},
+		suppressForSave() {
+			// Story 3.9: deliver-or-cancel + save-session suppression — the
+			// transaction's own DELETE clears the row; nothing may deliver after it.
+			if (discarded) return;
+			discarded = true;
+			scheduler.discard();
 		},
 		setWriteErrorObserver(next) {
 			observer = next;

@@ -1,13 +1,21 @@
-import { Pressable, Text, View } from "react-native";
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { useEffect, useRef } from "react";
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-// Story 3.9 RED SCAFFOLD — intentionally WRONG, not an implementation.
-// Exists only so the ATDD freeze's four-mode matrix assertions run and fail on
-// VALUES (an import failure is never acceptable RED; 3.8 draft-payload
-// precedent). Story 3.9 Task 2 MUST REPLACE this file with the real
-// copy-free capture/filter/display/edit component (locked gesture semantics,
-// default/selected/pressed states, platform tap floors) before merge.
-// The component is copy-free like every packages/ui-native component: words,
-// icons and all accessible wording arrive from callers.
+// Story 3.9 (UX-DR2/AD-8) — the project-owned verdict selector: the complete
+// capture/filter/display/edit mode matrix ships at first use. The component is
+// COPY-FREE like every packages/ui-native component (the externalized-strings
+// gate scans this tree): the locked verdict words, icons and all accessible
+// wording arrive from the caller per option. Modes: capture = the pinned save
+// gesture (every tap fires immediately — verdict tap IS the save, FR-8);
+// filter = chip-style single-select where null is the caller's "All" default;
+// display = read-only word/icon rendering, never pressable; edit = pre-selected
+// at the recorded value, a single tap changes it, independent of any page Save.
+// States cover default/selected/pressed; words are never icon-only; every
+// interactive target meets the platform tap minimum (44pt/48dp, UX-DR3). The
+// capture morph (✓ Saved on the tapped button) is caller copy too, and degrades
+// to an instant swap when the caller resolves prefers-reduced-motion (UX-DR4) —
+// the morph is the only animation this component knows.
 
 export const VERDICT_SELECTOR_MODES = ["capture", "filter", "display", "edit"] as const;
 
@@ -32,27 +40,204 @@ export interface VerdictSelectorProps {
 	onSelect?: (value: string) => void;
 	accessibilityLabel?: string;
 	testID?: string;
+	/** Capture morph: the tapped value whose button shows the saved state. */
+	savedValue?: string | null;
+	/** The morph copy — caller-owned; absent keeps the plain word/icon rendering. */
+	savedLabel?: string | null;
+	/** Animate the morph (false = instant swap — the prefers-reduced-motion arm). */
+	savedAnimated?: boolean;
 }
 
-// RED (deliberately wrong): every mode renders the same plain word list —
-// icons are dropped, no selected/pressed accessibility states, no platform
-// tap floor, display mode is not read-only, edit mode is not pre-selected,
-// and only the last option fires the (wrong, deferred) selection.
-export function VerdictSelector({
-	options,
+const tapTargetMin = Platform.select({
+	ios: platformConstants.tapTarget.minPt,
+	default: platformConstants.tapTarget.minDp,
+});
+
+interface OptionRuntimeProps {
+	option: VerdictSelectorOption;
+	chip: boolean;
+	selected: boolean;
+}
+
+/** One interactive option: button/chip target with the platform tap floor. */
+function VerdictOptionButton({
+	option,
+	chip,
+	selected,
+	saved,
+	savedLabel,
+	savedAnimated,
 	onSelect,
-	testID = "verdict-selector",
-}: VerdictSelectorProps) {
+}: OptionRuntimeProps & {
+	saved: boolean;
+	savedLabel: string | null;
+	savedAnimated: boolean;
+	onSelect?: ((value: string) => void) | undefined;
+}) {
+	const pop = useRef(new Animated.Value(1)).current;
+	const wasSaved = useRef(false);
+	useEffect(() => {
+		if (saved && !wasSaved.current && savedAnimated) {
+			// The amber commitment moment (UX-DR5) — the only animation here.
+			pop.setValue(0.88);
+			Animated.spring(pop, { toValue: 1, speed: 40, bounciness: 8, useNativeDriver: true }).start();
+		}
+		wasSaved.current = saved;
+	}, [saved, savedAnimated, pop]);
+	const showSaved = saved && savedLabel !== null;
 	return (
-		<View testID={testID}>
-			{options.map((option, index) => (
-				<Pressable
-					key={option.value}
-					onPress={index === options.length - 1 ? () => onSelect?.(option.value) : undefined}
-				>
-					<Text>{option.word}</Text>
-				</Pressable>
-			))}
+		<Animated.View
+			style={[
+				styles.frame,
+				chip ? styles.chipFrame : styles.buttonFrame,
+				selected && styles.selectedFrame,
+				showSaved && styles.savedFrame,
+				{ transform: [{ scale: pop }] },
+			]}
+		>
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel={option.accessibilityLabel}
+				accessibilityState={{ selected }}
+				onPress={showSaved ? undefined : () => onSelect?.(option.value)}
+				style={({ pressed }) => [
+					styles.target,
+					pressed && styles.pressedTarget,
+					{ minWidth: tapTargetMin, minHeight: tapTargetMin },
+				]}
+			>
+				{showSaved ? (
+					<Text style={styles.savedLabel}>{savedLabel}</Text>
+				) : (
+					<>
+						<Text style={[styles.icon, selected && styles.selectedGlyph]}>{option.icon}</Text>
+						<Text style={[styles.word, selected && styles.selectedGlyph]}>{option.word}</Text>
+					</>
+				)}
+			</Pressable>
+		</Animated.View>
+	);
+}
+
+/** One read-only option (display mode): never pressable, word + icon only. */
+function VerdictOptionDisplay({ option, chip, selected }: OptionRuntimeProps) {
+	return (
+		<View
+			accessibilityLabel={option.accessibilityLabel}
+			accessibilityState={{ selected }}
+			style={[styles.frame, chip ? styles.chipFrame : styles.displayFrame]}
+		>
+			<Text style={[styles.icon, selected && styles.selectedGlyph]}>{option.icon}</Text>
+			<Text style={[styles.word, selected && styles.selectedGlyph]}>{option.word}</Text>
 		</View>
 	);
 }
+
+export function VerdictSelector({
+	mode,
+	options,
+	value = null,
+	onSelect,
+	accessibilityLabel,
+	testID = "verdict-selector",
+	savedValue = null,
+	savedLabel = null,
+	savedAnimated = false,
+}: VerdictSelectorProps) {
+	const chip = mode === "filter";
+	const interactive = mode !== "display";
+	const savedActive = mode === "capture";
+	return (
+		<View
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
+			style={[styles.row, chip ? styles.rowChips : styles.rowButtons]}
+		>
+			{options.map((option) =>
+				interactive ? (
+					<VerdictOptionButton
+						key={option.value}
+						option={option}
+						chip={chip}
+						selected={value === option.value}
+						saved={savedActive && savedValue === option.value}
+						savedLabel={savedActive ? savedLabel : null}
+						savedAnimated={savedAnimated}
+						onSelect={onSelect}
+					/>
+				) : (
+					<VerdictOptionDisplay
+						key={option.value}
+						option={option}
+						chip={chip}
+						selected={value === option.value}
+					/>
+				),
+			)}
+		</View>
+	);
+}
+
+const styles = StyleSheet.create({
+	row: {
+		flexDirection: "row",
+		alignItems: "center",
+	},
+	rowButtons: {
+		justifyContent: "space-evenly",
+	},
+	rowChips: {
+		flexWrap: "wrap",
+		gap: spacing["space-sm"],
+	},
+	frame: {
+		borderRadius: spacing["space-xs"],
+		overflow: "hidden",
+	},
+	buttonFrame: {
+		flex: 1,
+		backgroundColor: colors.bgBase,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.borderHairline,
+	},
+	chipFrame: {
+		backgroundColor: colors.bgBase,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.trackDim,
+	},
+	displayFrame: {
+		backgroundColor: colors.bgBase,
+	},
+	selectedFrame: {
+		borderColor: colors.accent,
+		backgroundColor: colors.bgSurface,
+	},
+	savedFrame: {
+		borderColor: colors.accent,
+		backgroundColor: colors.accent,
+	},
+	target: {
+		alignItems: "center",
+		justifyContent: "center",
+		paddingVertical: spacing["space-2xs"],
+		paddingHorizontal: spacing["space-sm"],
+	},
+	pressedTarget: {
+		backgroundColor: colors.bgRaised,
+	},
+	icon: {
+		fontSize: typeScale["text-lg"],
+		color: colors.textPrimary,
+	},
+	word: {
+		fontSize: typeScale["text-sm"],
+		color: colors.textPrimary,
+	},
+	selectedGlyph: {
+		color: colors.accent,
+	},
+	savedLabel: {
+		fontSize: typeScale["text-md"],
+		color: colors.onAccent,
+	},
+});
