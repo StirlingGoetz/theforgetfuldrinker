@@ -1,4 +1,5 @@
 import { VERDICTS } from "@forgetfuldrinker/domain";
+import { BipolarSlider } from "@forgetfuldrinker/ui-native";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Vibration } from "react-native";
@@ -25,6 +26,31 @@ const srLabel = (verdict: string) => `Save entry as ${verdict}`;
 const ICONS = ["👎", "😐", "👍", "⭐"] as const;
 const FROZEN_WRITE_FAILURE = "Couldn't save — free up space and tap again.";
 const RECOVERY_ACTION = "Try again";
+const SLIDER_IDS = ["sweet-dry", "light-full", "smooth-punchy"] as const;
+
+// Story 3.6 stationary-tap driver: measure the track, commit on release.
+function tapIntensity(axis: number, locationX: number) {
+	const track = screen.getByTestId(`log-flow-slider-${SLIDER_IDS[axis]}-track`);
+	fireEvent(track, "layout", { nativeEvent: { layout: { x: 30, y: 0, width: 200, height: 48 } } });
+	const event = {
+		nativeEvent: {
+			locationX,
+			locationY: 20,
+			pageX: locationX + 30,
+			pageY: 20,
+			identifier: "1",
+			target: "track",
+			timestamp: 1,
+			touches: [],
+			changedTouches: [],
+		},
+	};
+	fireEvent(track, "responderGrant", event);
+	fireEvent(track, "responderRelease", event);
+}
+
+const navCalls = () =>
+	__control.calls.filter((c) => ["push", "navigate", "replace", "back"].includes(c.method));
 
 interface StatementRecord {
 	sql: string;
@@ -169,5 +195,63 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		fireEvent.press(loved);
 		await act(async () => {});
 		expect(within(loved).queryByText(/✓\s*Saved/)).toBeTruthy();
+	});
+
+	// Story 3.9 automation pass (loop step 7) — C06 regression composition: the
+	// 3.1–3.8 frozen suites never drive the save/failure arms (they predate the
+	// verdict bar), so the held-state and exit-arm composition is pinned here.
+	test("3.9-C06 [P0] the failure arm composes with capture state: held flavors and intensity survive and the ✕ discard arm still gates", async () => {
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		seedRuntime({ failEntryInsert: true });
+		render(<LogNew />);
+		await act(async () => {});
+		const chip = () =>
+			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" });
+		fireEvent.press(chip());
+		tapIntensity(1, 100);
+		await act(async () => {});
+		expect(chip()).toHaveAccessibilityState({ selected: true });
+		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
+		expect(chip()).toHaveAccessibilityState({ selected: true });
+		expect(screen.UNSAFE_getAllByType(BipolarSlider).map((node) => node.props.value)).toEqual([
+			null,
+			0.5,
+			null,
+		]);
+		expect(screen.getByTestId("log-flow-slider-light-full-marker")).toBeTruthy();
+		fireEvent.press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		await act(async () => {});
+		expect(alertSpy).toHaveBeenCalledTimes(1);
+		const alertArgs = alertSpy.mock.calls[0];
+		expect(alertArgs?.[0]).toBe(copy.logDiscardConfirmTitle);
+		const actions = (alertArgs?.[2] ?? []) as Array<{ text: string }>;
+		expect(actions.map((action) => action.text)).toEqual([
+			copy.logDiscardKeepAction,
+			copy.logDiscardDiscardAction,
+		]);
+		expect(navCalls()).toHaveLength(0);
+		expect(screen.getByLabelText(srLabel("Liked"))).toBeTruthy();
+		expect(screen.getByTestId("log-flow-distillery-field")).toBeTruthy();
+	});
+
+	// Story 3.9 automation pass (loop step 7) — U04 page-level cardinality: the
+	// busy/post-save guards mean double taps and post-save taps never duplicate
+	// the one-transaction write.
+	test("3.9-U04 [P0] a double tap and post-save taps never duplicate the save: one entry INSERT, one navigation", async () => {
+		const harness = seedRuntime();
+		render(<LogNew />);
+		await act(async () => {});
+		const liked = screen.getByLabelText(srLabel("Liked"));
+		fireEvent.press(liked);
+		fireEvent.press(liked);
+		await act(async () => {});
+		fireEvent.press(liked);
+		await act(async () => {});
+		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
+		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
+		expect(nav).toHaveLength(1);
+		expect(String(nav[0]?.args[0])).toContain("catalog");
 	});
 });
