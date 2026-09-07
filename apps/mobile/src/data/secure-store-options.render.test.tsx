@@ -33,24 +33,17 @@ const mockGetItemAsync = jest.fn<(key: string, options?: object) => Promise<stri
 // — Story 3.9 probe evidence — letting the real expo-crypto module's
 // auto-generated native mock return all-zero entropy. Pins unchanged: the
 // factory doubles are byte-identical.)
-jest.mock(
-	"expo-secure-store",
-	() => ({
-		setItemAsync: (...args: unknown[]) => mockSetItemAsync(...(args as [string, string, object?])),
-		getItemAsync: (...args: unknown[]) => mockGetItemAsync(...(args as [string, object?])),
-	}),
-);
+jest.mock("expo-secure-store", () => ({
+	setItemAsync: (...args: unknown[]) => mockSetItemAsync(...(args as [string, string, object?])),
+	getItemAsync: (...args: unknown[]) => mockGetItemAsync(...(args as [string, object?])),
+}));
 
 // Deterministic SDK-entropy double (§C generation via the SDK crypto module;
 // §B: the 64-hex form observed here is generated from seeded bytes, never stored
 // as a realistic literal anywhere in the repository).
-jest.mock(
-	"expo-crypto",
-	() => ({
-		getRandomBytesAsync: async (count: number) =>
-			new Uint8Array(count).map((_, i) => (i * 7) % 256),
-	}),
-);
+jest.mock("expo-crypto", () => ({
+	getRandomBytesAsync: async (count: number) => new Uint8Array(count).map((_, i) => (i * 7) % 256),
+}));
 
 import { mintCandidateKey, persistStoreKey, readStoredKey } from "./key.ts";
 
