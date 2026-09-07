@@ -23,6 +23,10 @@ import corpus from "../../src/assets/data/flavor-lexicon.json";
 import { strings as copy } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Independent oracle: never import the production flavor adapter into this suite.
 const active = FlavorLexiconSchema.parse(corpus).tags.filter((tag) => !tag.retired);
 const starters = FLAVOR_STARTER_10.map((label) => {

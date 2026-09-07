@@ -11,6 +11,10 @@ import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Story 3.4 ATDD — adaptive Origin selection on /log/new (3.4-COMP-001..007 +
 // 3.4-INT-001; test-design-story-3-4 Contract Pin-Downs B/C). The 3.1 shell
 // already keys the Origin row to the selected type; this story raises it to

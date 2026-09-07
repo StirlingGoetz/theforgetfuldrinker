@@ -13,6 +13,10 @@ import { createWriteQueue } from "../../src/data/writer.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Story 3.8 ATDD freeze — draft continuity & discard (C01–C07) on the REAL
 // composed /log/new route. Independent oracles come from the story-pinned
 // payload contract and the frozen founder copy; a seeded StoreRuntime drives

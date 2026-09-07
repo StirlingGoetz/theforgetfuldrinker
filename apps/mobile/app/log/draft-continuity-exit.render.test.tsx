@@ -8,6 +8,10 @@ import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../src/data/writer.ts";
 import LogNew from "./new.tsx";
 
+// Heavy composed suites mount the full /log/new screen; the 5,000 ms default
+// timed out under post-merge load on byte-identical trees (story 3.8 close).
+jest.setTimeout(15000);
+
 // Story 3.8 automation-expansion pass — gaps the frozen C-suite does not own:
 // the iOS swipe-pop disable and the pre-boot draft-read rejection arm. The
 // frozen harness is not exported, so this file carries a minimal harness.
