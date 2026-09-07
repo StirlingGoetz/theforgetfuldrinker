@@ -3,7 +3,7 @@ baseline_commit: 74c3e76206f52838a7aafd8c7dd9fcf0aad61409
 ---
 # Story 3.9: Verdict-as-Save & Write-Failure Handling
 
-Status: review
+Status: done
 
 ## Story
 
