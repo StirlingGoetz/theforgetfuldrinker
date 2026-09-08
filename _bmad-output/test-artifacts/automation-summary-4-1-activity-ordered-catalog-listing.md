@@ -1,48 +1,43 @@
 ---
 stepsCompleted:
-  - step-01-preflight-and-context
-  - step-02-identify-targets
-  - step-03-generate-tests
-  - step-03c-aggregate
-  - step-04-validate-and-summarize
-lastStep: step-04-validate-and-summarize
+  - remediation-wave-1
+lastStep: remediation-wave-1-validation
 lastSaved: '2026-09-08'
 storyId: '4.1'
-sourceHead: 5f84ca9d84c5db9a38701be4afe4b099d1eba7b4
+sourceHead: 25c4d3b9ee8cdef454a449df49a80ff82463a6fc
 inputDocuments:
   - _bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md
   - _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
   - _bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md
-  - _bmad/tea/config.yaml
+  - /workspace/.worktrees/loop-control/4-1-activity-ordered-catalog-listing-20260908/review-packet.md
 ---
 
-# Automation Summary — Story 4.1
+# Automation Summary — Story 4.1 Remediation Wave 1
 
-## Coverage decision
+## Exact candidate
 
-- Mode: BMad-integrated; stack: Expo/React Native mobile; framework: Node plus Jest/RNTL with Maestro device handoff.
-- The 14-case ATDD inventory covers all five acceptance criteria. No API, service contract, or additional Maestro journey applies to this local-only populated-list scope.
-- One genuine component-test gap remained: `4.1-C01` did not directly observe separator/wrapping configuration, `4.1-C02` did not directly observe the platform target floor or decorative descendants, and `4.1-C03` did not resolve a late read after blur or prove registry cleanup.
-- Those existing named cases were strengthened in place. No scenario was duplicated and no production code, fixture, helper, dependency, or device flow was added.
+- Implementation candidate: `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`.
+- All positive claims below bind to that exact committed tree. The following record-only commit does not alter runtime, test, harness, or gate bytes.
 
-## Files updated
+## Obligation coverage
 
-- `apps/mobile/app/(tabs)/catalog.render.test.tsx` — direct assertions for separator presence, unrestricted name wrapping, exact platform tap-target floor, decorative descendant accessibility, late-result suppression, and stale registry removal.
-- `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md` — this audit and validation record.
+- Native performance: added the owned debug-device 512-row `StoreRuntime` seed, real Maestro scroll, full frame-series log export, exact target/serial receipt, strict independent gate, planted legal/boundary/invalid/pending selftest, CI gate, and E2E wrapper route.
+- Runtime continuity: `4.1-C04` now uses one real runtime-backed query seam/database across A unmount and B mount, resolves A late, proves B-only registry ownership, and rereads B on refocus.
+- Projection safety: known Origin slugs resolve through the validated catalog while null/blank values disappear and unknown values remain verbatim; capture still stores the shared stable slug. Type label lookup is own-property-safe for `constructor` and `toString`.
+- SQLite: `4.1-I01` independently covers `activity_at`, `logged_at`, and `id` ties; `4.1-I03` writes through the production save runtime and reads through the production Catalog query against one migrated database, asserting stored values and SQL types.
+- Device journeys: shell smoke and generated airplane flow now assert `Your Record`; capture asserts the saved `Untitled Scotch` row. No tracked current flow asserts the retired Catalog placeholder.
 
-## Validation
+## Validation at exact candidate
 
-- `scripts/dev/test-unit.sh --render --filter=mobile` — 31/31 suites and 303/303 tests passed; 1/1 task successful; zero failures.
-- `scripts/dev/test-integration.sh` — all gates through `test-adb-connectivity.sh` passed, then the wrapper halted at the unrelated missing generated `.opencode/commands` BMAD materialization in `test-bmad-toolchain.sh`; the unexecuted tail is not claimed green.
-- `pnpm exec biome check 'apps/mobile/app/(tabs)/catalog.render.test.tsx'` — completed with no errors; six pre-existing non-null-assertion warnings remain in the file.
-- Native 512-row frame capture and assistive-technology evidence remain `PRECONDITION-MISSING`/pending because the assigned ADB target is unavailable. Component automation makes no native scrolling, spoken-output, 60 fps, or representative-ARM claim.
+- `scripts/dev/test-unit.sh --filter=mobile` — 326/326 passed; one Turbo task successful. Exact-SHA confirmation reused the cache produced from the identical committed tree.
+- `scripts/dev/test-unit.sh --render --filter=mobile` — 31/31 suites and 303/303 tests passed; one Turbo task successful. Exact-SHA confirmation reused the cache produced from the identical committed tree.
+- `scripts/dev/test-integration.sh` — 13/13 code gates passed, including the Catalog performance integrity/selftest gate; `test-adb-connectivity.sh` passed. The wrapper then halted fail-closed at `test-bmad-toolchain.sh` because generated `.opencode/commands` materialization is absent. The unexecuted tail is not claimed.
+- `pnpm --filter mobile typecheck` — passed.
+- Targeted Biome check — zero errors; the existing test-file non-null-assertion warning class remains non-blocking.
+- `scripts/dev/test-e2e.sh smoke`, `shell-arms`, and `catalog-performance` — `PRECONDITION-MISSING`: the local Maestro bridge timed out and did not expose `Pixel_9_Pro_XL_015` at `emulator-5554`.
+- `scripts/dev/test-e2e.sh epic3` — named prerequisite failure: Metro was not reachable through host port 8015.
 
-## Quality and deviations
+## Native evidence disposition
 
-- Assertions are deterministic, local, and event-driven; no hard waits, conditional flow, focus/skip marker, external I/O, secret, or PII was introduced.
-- Playwright Utils deviations: None. Playwright is not applicable to this native/local test change.
-- Pact.js Utils: not applicable; Story 4.1 has no consumer-provider boundary.
-
-## Next workflow
-
-Run the frozen-snapshot independent review against implementation HEAD `5f84ca9d84c5db9a38701be4afe4b099d1eba7b4` plus this focused automation commit. Preserve the native/ADB result as `PRECONDITION-MISSING`.
+- `_bmad-output/test-artifacts/catalog-performance-story-4-1.json` remains a zero-frame `PRECONDITION-MISSING` receipt bound to the exact candidate.
+- No native 60 fps, spoken-output, or representative-ARM claim is made. The owned harness and gate are implemented; capture remains pending until the assigned target and Metro prerequisites hold.

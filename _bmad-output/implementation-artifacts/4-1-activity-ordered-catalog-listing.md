@@ -150,6 +150,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `scripts/dev/test-integration.sh` — all code-quality gates green; terminal device arm halted fail-closed because `emulator-5554` reported AVD `unknown` instead of `Pixel_9_Pro_XL_015`.
 - `scripts/dev/test-e2e.sh smoke` — `PRECONDITION-MISSING`: the local Maestro ADB bridge did not expose `Pixel_9_Pro_XL_015` at `emulator-5554`; no device mutation occurred.
 - `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md` — the initial post-implementation automation pass strengthened direct component assertions without changing the native/ADB evidence state.
+- Remediation wave 1 exact candidate `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`: mobile Node 326/326 and render 31 suites / 303 tests green; 13/13 integration code gates plus adb connectivity green before the pre-existing missing `.opencode/commands` materialization halted the wrapper. Native smoke/shell/performance remained `PRECONDITION-MISSING` on the unavailable assigned bridge; Epic-3 capture named unavailable Metro port 8015.
 
 ### Implementation Plan
 
@@ -167,6 +168,8 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Native 512-row frame capture and assistive-technology evidence remain `PRECONDITION-MISSING`/pending because the assigned Maestro target was unavailable. No native 60 fps or spoken-output claim is made; representative ARM cold-start qualification remains independently pending.
 - DOX pass updated the root Catalog listing contract; no child index changed because no durable child boundary was introduced.
 - Initial post-implementation automation strengthened `4.1-C01`–`C03` for separator/wrapping configuration, exact platform target floors, decorative descendants, resolved-late read suppression, and stale registry cleanup; the render lane remains green.
+- Remediation wave 1 closed all seven consolidated obligations: owned native seed/scroll/frame-export/gate path; real same-runtime cross-mount evidence; exact-candidate receipts; validated Origin slug-to-label projection; current device assertions; own-property-safe type lookup; and complete SQLite tie plus production writer-reader coverage.
+- Native measurement remains honestly pending: the zero-frame receipt names the unavailable assigned target/bridge, and no native 60 fps, spoken-output, or representative-ARM claim is made.
 
 ### File List
 
@@ -184,6 +187,20 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `apps/mobile/src/data/catalog-read.ts`
 - `apps/mobile/src/strings/en.ts`
 - `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md`
+- `.github/workflows/ci.yml`
+- `.maestro/catalog-performance.yaml`
+- `.maestro/epic3-capture-budget.yaml`
+- `.maestro/shell-smoke.yaml`
+- `apps/mobile/src/data/catalog-performance-device.ts`
+- `apps/mobile/src/data/origin-options.atdd.test.ts`
+- `apps/mobile/src/data/origin-options.ts`
+- `apps/mobile/app/log/new.tsx`
+- `scripts/dev/test-e2e.sh`
+- `scripts/e2e/run-catalog-performance-arm.sh`
+- `scripts/e2e/run-shell-cold-start-arms.sh`
+- `scripts/gates/check-catalog-performance.sh`
+- `scripts/gates/lib/check-catalog-performance.mjs`
+- `scripts/tests/test-check-catalog-performance.sh`
 
 ## Change Log
 
@@ -191,3 +208,4 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - 2026-09-08: Added and executed the 14-case Story 4.1 ATDD RED freeze; production implementation remains pending.
 - 2026-09-08: Implemented the activity-ordered virtualized Catalog, completed lower-layer acceptance coverage, and recorded the unavailable native frame target as `PRECONDITION-MISSING`; story moved to review.
 - 2026-09-08: Completed the initial post-implementation automation pass by tightening direct component evidence; native/ADB evidence remains `PRECONDITION-MISSING`.
+- 2026-09-08: Remediation wave 1 closed all seven HIGH/MEDIUM review obligations at exact implementation candidate `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`; native performance remains `PRECONDITION-MISSING` with no compliance claim.
