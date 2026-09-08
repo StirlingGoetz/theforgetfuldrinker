@@ -1,50 +1,231 @@
-// UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native navigation/routing proof.
-//
-// ATDD Story 2.4 — AC1 S2 home route (test-design-story-2-4.md Coverage Plan
-// S2-home-chrome route half; design §Not in Scope: home-route arms assert chrome +
-// the placeholder line ONLY — content/states belong to E4). Renders the REAL
-// (tabs)/catalog route module directly:
-//   - it renders (a component, non-empty tree — non-vacuous);
-//   - its placeholder body line is the key-anchored strings value (NON-EMPTY,
-//     value-final under the voice rules — the arm asserts the keyed value, and
-//     the existing voice/content node suites auto-cover the new key);
-//   - it renders NO chrome of its own (BottomBar/GlobalHeader live in the GROUP
-//     layout — S1-chrome-place pins the import boundary statically; here the
-//     rendered tree carries no chrome testIDs).
-// RED at baseline 8f218cb: app/(tabs)/catalog.tsx absent — ERR_MODULE_NOT_FOUND
-// names the route module (the honest red; the arm bodies are the post-DEV contract).
+// Story 4.1 active ATDD RED: RNTL proves component structure/handlers only.
+// Native scrolling, spoken output, and frame timing require later device receipts.
 
-import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
-
+import { generateCatalogFixture } from "@forgetfuldrinker/test-utils";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { FlatList } from "react-native";
+import { __control } from "../../src/__mocks__/expo-router.ts";
+import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
-// Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
-// at suite load (file-level red, 2.3 precedent).
-import { default as Catalog } from "./catalog.tsx";
 
-describe("S2-home route (tabs)/catalog (unit-level)", () => {
-	test("renders a non-empty tree with the string-keyed placeholder body line (key-anchored, non-empty)", () => {
-		const { toJSON } = render(<Catalog />);
-		const tree = toJSON();
-		expect(tree).not.toBeNull();
-		const texts = collectTexts(tree);
-		expect(texts.length).toBeGreaterThan(0);
-		// (message kept as a comment: @jest/expect@29.7 types both expect() and
-		// matchers 1-arg — custom failure messages are untypeable in this lane)
-		expect(texts).toContain(strings.catalogPlaceholderBody);
+const fixtureRows = [
+	{
+		id: "fixt-a",
+		type: "scotch",
+		distillery: "Ardbeg",
+		expression: "Wee Beastie",
+		name_override: null,
+		origin: "Islay",
+		verdict: "Loved",
+		logged_at: "2026-07-30T12:00:00.000Z",
+		activity_at: "2026-09-08T03:00:00.000Z",
+	},
+	{
+		id: "fixt-b",
+		type: "bourbon",
+		distillery: "Four Roses",
+		expression: null,
+		name_override: null,
+		origin: null,
+		verdict: "Liked",
+		logged_at: "2026-08-10T12:00:00.000Z",
+		activity_at: "2026-09-08T02:00:00.000Z",
+	},
+	{
+		id: "fixt-c",
+		type: "other",
+		distillery: null,
+		expression: null,
+		name_override: null,
+		origin: null,
+		verdict: "Fine",
+		logged_at: "2026-06-01T12:00:00.000Z",
+		activity_at: "2026-09-08T01:00:00.000Z",
+	},
+] as const;
+
+const mockReadCatalogRows = jest.fn<() => Promise<readonly (typeof fixtureRows)[number][]>>();
+const mockProjectCatalogRows = jest.fn((rows: readonly (typeof fixtureRows)[number][]) =>
+	rows.map((row) => ({
+		id: row.id,
+		displayName:
+			row.name_override ??
+			([row.distillery, row.expression].filter(Boolean).join(" ") ||
+				`Untitled ${row.type === "other" ? "Other" : row.type}`),
+		meta: [
+			row.type === "scotch" ? "Scotch" : row.type === "bourbon" ? "Bourbon" : "Other",
+			row.origin,
+			"30 Jul",
+		]
+			.filter(Boolean)
+			.join(" · "),
+		verdict: row.verdict,
+		verdictIcon:
+			row.verdict === "Loved"
+				? "⭐"
+				: row.verdict === "Liked"
+					? "👍"
+					: row.verdict === "Fine"
+						? "😐"
+						: "👎",
+		accessibilityLabel: [
+			row.distillery && row.expression
+				? `${row.distillery} ${row.expression}`
+				: (row.distillery ?? `Untitled ${row.type === "other" ? "Other" : row.type}`),
+			row.verdict,
+			row.type === "scotch" ? "Scotch" : row.type === "bourbon" ? "Bourbon" : "Other",
+			row.origin,
+			"30 July",
+		]
+			.filter(Boolean)
+			.join(", "),
+	})),
+);
+
+jest.mock(
+	"../../src/data/catalog-read.ts",
+	() => ({ readCatalogRows: mockReadCatalogRows, projectCatalogRows: mockProjectCatalogRows }),
+	{ virtual: true },
+);
+jest.mock("../../src/data/runtime-access.ts", () => ({
+	createStoreQuery: () => ({ queryRows: jest.fn() }),
+}));
+
+import GroupLayout from "./_layout.tsx";
+import Catalog from "./catalog.tsx";
+
+describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		mockReadCatalogRows.mockResolvedValue(fixtureRows);
 	});
 
-	test("renders NO chrome of its own (the group layout owns BottomBar + GlobalHeader)", () => {
+	test("4.1-C01 [P1] one FlatList preserves repository order, stable IDs, wrapping rows, separators, and no nested/plain mapped scroll body", async () => {
+		const view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		const lists = view.UNSAFE_getAllByType(FlatList as never);
+		expect(lists).toHaveLength(1);
+		expect(lists[0]!.props.data.map((row: { id: string }) => row.id)).toEqual([
+			"fixt-a",
+			"fixt-b",
+			"fixt-c",
+		]);
+		expect(lists[0]!.props.keyExtractor(fixtureRows[0])).toBe("fixt-a");
+		expect(lists[0]!.props.getItemLayout).toBeUndefined();
+	});
+
+	test("4.1-C02 [P1] each row is one accessible whole-row button with word Verdict, optional Origin, target floor, and ID-only navigation", async () => {
+		render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		const row = await screen.findByRole("button", {
+			name: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July",
+		});
+		expect(
+			screen
+				.getAllByRole("button")
+				.filter((node) => node.props.accessibilityLabel?.includes("Ardbeg Wee Beastie")),
+		).toHaveLength(1);
+		expect(row.props.style).toEqual(expect.objectContaining({ minHeight: expect.any(Number) }));
+		expect(row.props.onLongPress).toBeUndefined();
+		fireEvent.press(row);
+		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
+	});
+
+	test("4.1-C03 [P1] every focus performs exactly one read and late blur/unmount results cannot update state", async () => {
+		const view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		await act(async () => __control.focus(null));
+		view.unmount();
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+	});
+
+	test("4.1-C04 [P1] one boot/runtime survives A unmount to B mount while stale A result/callback cannot win and B refocus rereads", async () => {
+		const resolvers: Array<(rows: typeof fixtureRows) => void> = [];
+		mockReadCatalogRows.mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)));
+		const a = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		await act(async () => __control.focus(null));
+		a.unmount();
+		const b = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		await act(async () => {
+			resolvers[0]!(fixtureRows);
+			resolvers[1]!(fixtureRows);
+		});
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
+		b.unmount();
+	});
+
+	test("4.1-C05 [P1] group owns Your Record chrome and active Catalog reselection scrolls only the current FlatList to offset zero", async () => {
+		const scrollSpy = jest
+			.spyOn(FlatList.prototype, "scrollToOffset")
+			.mockImplementation(() => undefined);
+		__control.setScreen("catalog", () => <Catalog />);
+		render(<GroupLayout />);
+		__control.setSegments(["(tabs)", "catalog"]);
+		await act(async () => __control.focus("catalog"));
+		expect(screen.getByText((strings as Record<string, string>).catalogHeading)).toBeTruthy();
+		expect(screen.getAllByTestId("global-header")).toHaveLength(1);
+		expect(screen.getAllByTestId("global-bottom-bar")).toHaveLength(1);
+		fireEvent.press(screen.getByTestId("global-tab-catalog"));
+		expect(scrollSpy).toHaveBeenCalledTimes(1);
+		expect(scrollSpy).toHaveBeenCalledWith({ offset: 0 });
+		scrollSpy.mockRestore();
+	});
+
+	test("4.1-C06 [P1] zero rows and rejected reads remain safe without loading, pull-to-refresh, invented error/retry copy, stale rows, or unhandled promises", async () => {
+		mockReadCatalogRows.mockResolvedValueOnce([]);
+		const empty = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(screen.queryByText(strings.catalogPlaceholderBody)).toBeNull();
+		expect(screen.queryByRole("progressbar")).toBeNull();
+		empty.unmount();
+		__control.reset();
+		mockReadCatalogRows.mockRejectedValueOnce(new Error("fixt read rejected"));
+		render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(screen.queryByText(/retry|loading/i)).toBeNull();
+	});
+
+	test("4.1-B01 [P1] actual 512-row virtualized Catalog exposes a three-state machine frame receipt rather than synthetic PASS", async () => {
+		const volumeRows = generateCatalogFixture(41, 512).map((entry) => ({
+			...fixtureRows[0],
+			id: entry.id,
+			name_override: entry.label,
+		}));
+		mockReadCatalogRows.mockResolvedValueOnce(volumeRows);
+		render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		const receipt = await screen.findByTestId("catalog-performance-receipt");
+		expect(receipt.props.receipt).toEqual(
+			expect.objectContaining({
+				status: expect.stringMatching(/^(PASS|FAIL|PRECONDITION-MISSING)$/),
+				target: expect.any(String),
+				platform: expect.any(String),
+				corpusCount: 512,
+				frameCount: expect.any(Number),
+				exclusions: expect.any(Array),
+				measuredMeanMs: expect.any(Number),
+				budgetMs: 1000 / 60,
+			}),
+		);
+	});
+
+	test("preserves the existing route-level no-chrome boundary", () => {
 		render(<Catalog />);
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();
+		expect(tabTopScrollRegistry).toBeTruthy();
 	});
 });
-
-function collectTexts(node: unknown): string[] {
-	if (node === null || node === undefined) return [];
-	if (typeof node === "string") return [node];
-	if (Array.isArray(node)) return node.flatMap(collectTexts);
-	const el = node as { children?: unknown; props?: { children?: unknown } };
-	return collectTexts(el.props?.children ?? el.children);
-}

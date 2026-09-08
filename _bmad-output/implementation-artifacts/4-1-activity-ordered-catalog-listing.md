@@ -85,6 +85,13 @@ so that my latest pour is always at the top and scrolling never stutters.
 | `packages/test-utils/src/frame-timing.ts` + `perf-scaffold.ts` | Frame buffer plus closed `FPS_FRAME_BUDGET_MS`/judge; invalid/empty/exact-boundary evidence fails. | Import from public entry; never re-derive, copy, or weaken thresholds/exclusion rules. |
 | `apps/mobile/src/data/entry-write.ts` | Capture sets `logged_at === activity_at` once and saves `other` when type unset. | Unchanged; this is the producer contract 4.1 proves end-to-end. |
 
+### ATDD Artifacts
+
+- Checklist and executed RED receipt: `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md`
+- Node/SQLite/static scaffolds: `apps/mobile/src/data/catalog-read.atdd.test.ts`
+- Component/instrumentation scaffolds: `apps/mobile/app/(tabs)/catalog.render.test.tsx`
+- Frozen pre-scaffold HEAD: `af96a69fd7ab8a5903b2b81ef73ba877f07fa71e`
+
 Suggested new paths: `apps/mobile/src/data/catalog-read.ts` + focused Node tests; if pure display projection needs its own file, place it under `apps/mobile/src/catalog/` (never under `app/`, where Expo Router treats files as routes). Keep the composite row private/page-local.
 
 ### Previous Story Intelligence
@@ -131,19 +138,29 @@ Suggested new paths: `apps/mobile/src/data/catalog-read.ts` + focused Node tests
 
 Codex child agent (`bmad-create-story`), frozen route `primary-high = gpt-5.6-sol high` — 2026-09-08.
 
+Codex child agent (`bmad-testarch-atdd`), frozen route `primary-high = gpt-5.6-sol high` — 2026-09-08.
+
 ### Debug Log References
+
+- `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md` — 14/14 named active REDs, wrapper counts, and expected failure reasons.
 
 ### Completion Notes List
 
 - Ultimate context engine analysis completed - comprehensive developer guide created.
 - Auto-discovery selected the first backlog story and activated Epic 4; no production code was implemented.
 - Checklist validation incorporated current code seams, prior-story/retro learning, UX/architecture sources, test-layer boundaries, and the Story 2.6 performance handoff.
+- ATDD froze and executed all 14 planned Story 4.1 cases: 7 Node/SQLite/static and 7 component/instrumentation cases, each red for missing Catalog behavior with positive discovered counts.
+- No production implementation was added; native assistive-technology and actual device frame evidence remain pending/no-claim.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md`
+- `apps/mobile/src/data/catalog-read.atdd.test.ts`
+- `apps/mobile/app/(tabs)/catalog.render.test.tsx`
 
 ## Change Log
 
 - 2026-09-08: Story context created from sprint auto-discovery; Epic 4 activated and Story 4.1 marked ready-for-dev.
+- 2026-09-08: Added and executed the 14-case Story 4.1 ATDD RED freeze; production implementation remains pending.
