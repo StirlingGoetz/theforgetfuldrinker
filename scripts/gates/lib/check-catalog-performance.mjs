@@ -1,9 +1,53 @@
 #!/usr/bin/env node
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const BUDGET_MS = 1000 / 60;
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
+const PROVENANCE_PATHS = [
+	".maestro/catalog-performance.yaml",
+	"apps/mobile/app/(tabs)/catalog.tsx",
+	"apps/mobile/src/data/catalog-performance-device.ts",
+	"apps/mobile/src/data/catalog-read.ts",
+	"packages/test-utils/src/catalog-fixture.ts",
+	"packages/test-utils/src/frame-timing.ts",
+	"packages/test-utils/src/index.ts",
+	"packages/test-utils/src/perf-scaffold.ts",
+	"scripts/dev/test-e2e.sh",
+	"scripts/e2e/run-catalog-performance-arm.sh",
+	"scripts/gates/check-catalog-performance.sh",
+	"scripts/gates/lib/check-catalog-performance.mjs",
+	"scripts/tests/test-check-catalog-performance.sh",
+];
+
+function git(root, args) {
+	return spawnSync("git", ["-C", root, ...args], { encoding: null, maxBuffer: 8 * 1024 * 1024 });
+}
+
+function validateProvenance(receipt, root) {
+	const sourceHead = receipt?.sourceHead ?? "";
+	const resolved = git(root, ["rev-parse", "--verify", `${sourceHead}^{commit}`]);
+	if (resolved.status !== 0) return ["sourceHead is not reachable as a commit"];
+	if (git(root, ["merge-base", "--is-ancestor", sourceHead, "HEAD"]).status !== 0) {
+		return ["sourceHead is not reachable from current HEAD"];
+	}
+	const changed = [];
+	for (const path of PROVENANCE_PATHS) {
+		const historical = git(root, ["show", `${sourceHead}:${path}`]);
+		const currentPath = `${root}/${path}`;
+		if (
+			historical.status !== 0 ||
+			!existsSync(currentPath) ||
+			!historical.stdout.equals(readFileSync(currentPath))
+		) {
+			changed.push(path);
+		}
+	}
+	return changed.length > 0
+		? [`relevant-path bytes differ from sourceHead: ${changed.join(", ")}`]
+		: [];
+}
 
 function validate(receipt, requireNative = false) {
 	const errors = [];
@@ -117,9 +161,20 @@ if (!selftest()) {
 	console.error("catalog-performance: FAIL — strict judge selftest did not bite");
 	process.exit(1);
 }
-const requireNative = args[0] === "--require-native";
-const root = resolve(args[requireNative ? 1 : 0] ?? process.cwd());
-const path = `${root}/${RECEIPT_REL}`;
+let requireNative = false;
+let receiptOverride = null;
+let rootArg = null;
+for (let index = 0; index < args.length; index += 1) {
+	const arg = args[index];
+	if (arg === "--require-native") requireNative = true;
+	else if (arg === "--receipt") receiptOverride = args[++index] ?? null;
+	else if (arg?.startsWith("--")) {
+		console.error(`catalog-performance: unknown option ${arg}`);
+		process.exit(2);
+	} else rootArg = arg;
+}
+const root = resolve(rootArg ?? process.cwd());
+const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(receiptOverride);
 if (!existsSync(path)) {
 	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
 	process.exit(1);
@@ -131,17 +186,17 @@ try {
 	console.error(`catalog-performance: invalid JSON — ${String(error)}`);
 	process.exit(1);
 }
-const errors = validate(receipt, requireNative);
+const errors = [...validate(receipt, requireNative), ...validateProvenance(receipt, root)];
 if (errors.length > 0) {
 	for (const error of errors) console.error(`catalog-performance: FAIL — ${error}`);
 	process.exit(1);
 }
 if (receipt.status === "PRECONDITION-MISSING") {
 	console.log(
-		`catalog-performance: PASS integrity / PRECONDITION-MISSING native evidence — ${receipt.observedPrerequisite}; receipts checked=1`,
+		`catalog-performance: PASS integrity / PRECONDITION-MISSING native evidence — ${receipt.observedPrerequisite}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length}`,
 	);
 } else {
 	console.log(
-		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1`,
+		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length}`,
 	);
 }

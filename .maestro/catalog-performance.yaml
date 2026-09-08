@@ -3,11 +3,12 @@
 # logs the full frame series after each real native momentum scroll.
 appId: com.forgetfuldrinker
 ---
-- openLink: "forgetfuldrinker://catalog?catalogPerformanceSeed=512"
+- openLink: "forgetfuldrinker://catalog?catalogPerformanceSeed=512&catalogPerformanceAuthorization=story-4.1-native-runner-v1"
 - extendedWaitUntil:
-    visible: "Your Record"
+    id: "catalog-performance-ready"
     timeout: 120000
-- assertVisible: "Your Record"
+- assertVisible:
+    id: "catalog-performance-ready"
 - swipe:
     direction: UP
     duration: 3000

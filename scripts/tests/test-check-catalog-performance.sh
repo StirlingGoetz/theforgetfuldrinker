@@ -3,10 +3,35 @@ set -uo pipefail
 REPO_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 failures=()
 gate="$REPO_ROOT/scripts/gates/check-catalog-performance.sh"
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
 run="$(bash "$gate" "$REPO_ROOT" 2>&1)" || failures+=("committed receipt failed integrity: $run")
 printf '%s' "$run" | grep -qE 'receipts checked=1' || failures+=("committed receipt has no positive counter")
 selftest="$(bash "$gate" --selftest 2>&1)" || failures+=("strict judge selftest failed: $selftest")
 printf '%s' "$selftest" | grep -qF 'checked=4' || failures+=("selftest has no positive counter")
+receipt="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.json"
+source_head="$(node -e 'const r=require(process.argv[1]); process.stdout.write(r.sourceHead)' "$receipt")"
+wrong="$tmpdir/wrong.json"
+stale="$tmpdir/stale.json"
+node - "$receipt" "$wrong" "ffffffffffffffffffffffffffffffffffffffff" <<'EOF'
+const fs = require("node:fs");
+const [source, target, sourceHead] = process.argv.slice(2);
+const receipt = JSON.parse(fs.readFileSync(source, "utf8"));
+receipt.sourceHead = sourceHead;
+fs.writeFileSync(target, `${JSON.stringify(receipt)}\n`);
+EOF
+wrong_out="$(bash "$gate" --receipt "$wrong" "$REPO_ROOT" 2>&1)" && failures+=("unreachable sourceHead planted case passed")
+printf '%s' "$wrong_out" | grep -qF 'sourceHead is not reachable' || failures+=("unreachable sourceHead case lacked named diagnostic: $wrong_out")
+stale_head="$(git -C "$REPO_ROOT" rev-parse "$source_head^")"
+node - "$receipt" "$stale" "$stale_head" <<'EOF'
+const fs = require("node:fs");
+const [source, target, sourceHead] = process.argv.slice(2);
+const receipt = JSON.parse(fs.readFileSync(source, "utf8"));
+receipt.sourceHead = sourceHead;
+fs.writeFileSync(target, `${JSON.stringify(receipt)}\n`);
+EOF
+stale_out="$(bash "$gate" --receipt "$stale" "$REPO_ROOT" 2>&1)" && failures+=("reachable stale relevant-path sourceHead planted case passed")
+printf '%s' "$stale_out" | grep -qF 'relevant-path bytes differ' || failures+=("stale relevant-path case lacked named diagnostic: $stale_out")
 for path in .maestro/catalog-performance.yaml scripts/e2e/run-catalog-performance-arm.sh apps/mobile/src/data/catalog-performance-device.ts; do
 	[ -f "$REPO_ROOT/$path" ] || failures+=("native harness path missing: $path")
 done
@@ -16,4 +41,4 @@ for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=4 native-paths=3 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=4 provenance-arms=3 native-paths=3 obsolete-assertions=0"

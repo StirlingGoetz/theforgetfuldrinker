@@ -402,13 +402,18 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 		assert.equal(pending.status, "PRECONDITION-MISSING");
 	});
 
-	test("4.1-P02 [P1] the device harness seeder writes exactly 512 deterministic rows through one runtime queue transaction", async () => {
-		const { seedCatalogPerformanceCorpus } = await import("./catalog-performance-device.ts");
+	test("4.1-P02 [P1] the authorized device harness seeder writes exactly 512 deterministic rows through one runtime queue transaction", async () => {
+		const { CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION, seedCatalogPerformanceCorpus } = await import(
+			"./catalog-performance-device.ts"
+		);
 		const db = new DatabaseSync(":memory:");
 		for (const step of MIGRATION_CHAIN) db.exec(step.sql);
 		let queued = 0;
 		const runtime = {
 			database: {
+				async getFirstAsync(sql: string, params: readonly unknown[]) {
+					return db.prepare(sql).get(...(params as never[]));
+				},
 				async runAsync(sql: string, params: readonly unknown[]) {
 					if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) db.exec(sql);
 					else db.prepare(sql).run(...(params as never[]));
@@ -422,13 +427,71 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			},
 		};
 		try {
-			const count = await seedCatalogPerformanceCorpus(runtime as never);
+			const count = await seedCatalogPerformanceCorpus(
+				runtime as never,
+				CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
+			);
 			assert.equal(count, 512);
 			assert.equal(queued, 1);
 			const census = db
 				.prepare("SELECT count(*) AS count, count(DISTINCT id) AS ids FROM entries")
 				.get() as { count: number; ids: number };
 			assert.deepEqual({ ...census }, { count: 512, ids: 512 });
+		} finally {
+			db.close();
+		}
+	});
+
+	test("4.1-P03 [P0] the seeder fails closed without runner authorization and refuses to replace a nonempty database", async () => {
+		const { CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION, seedCatalogPerformanceCorpus } = await import(
+			"./catalog-performance-device.ts"
+		);
+		const db = new DatabaseSync(":memory:");
+		for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+		let queued = 0;
+		const runtime = {
+			database: {
+				async getFirstAsync(sql: string, params: readonly unknown[]) {
+					return db.prepare(sql).get(...(params as never[]));
+				},
+				async runAsync(sql: string, params: readonly unknown[]) {
+					if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) db.exec(sql);
+					else db.prepare(sql).run(...(params as never[]));
+				},
+			},
+			writeQueue: {
+				async enqueue<T>(job: () => Promise<T>) {
+					queued += 1;
+					return job();
+				},
+			},
+		};
+		try {
+			await assert.rejects(
+				seedCatalogPerformanceCorpus(runtime as never, "ordinary-deep-link"),
+				/runner authorization/i,
+			);
+			assert.equal(queued, 0);
+			db.prepare(
+				"INSERT INTO entries (id, type, flavor_tags, verdict, logged_at, activity_at) VALUES (?, ?, ?, ?, ?, ?)",
+			).run(
+				"preserve-me",
+				"scotch",
+				"[]",
+				"Loved",
+				"2026-09-08T00:00:00.000Z",
+				"2026-09-08T00:00:00.000Z",
+			);
+			await assert.rejects(
+				seedCatalogPerformanceCorpus(runtime as never, CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION),
+				/empty entries table/i,
+			);
+			assert.equal(queued, 1);
+			const preserved = db.prepare("SELECT id, verdict FROM entries").all();
+			assert.deepEqual(
+				preserved.map((row) => ({ ...row })),
+				[{ id: "preserve-me", verdict: "Loved" }],
+			);
 		} finally {
 			db.close();
 		}

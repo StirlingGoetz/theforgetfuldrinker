@@ -106,12 +106,22 @@ jest.mock("../../src/data/catalog-read.ts", () => ({
 	),
 }));
 
+jest.mock("../../src/data/catalog-performance-device.ts", () => ({
+	CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION: "story-4.1-native-runner-v1",
+	seedCatalogPerformanceCorpus: jest.fn(),
+}));
+
+import {
+	CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
+	seedCatalogPerformanceCorpus,
+} from "../../src/data/catalog-performance-device.ts";
 import { projectCatalogRows, readCatalogRows } from "../../src/data/catalog-read.ts";
 import GroupLayout from "./_layout.tsx";
 import Catalog from "./catalog.tsx";
 
 const mockReadCatalogRows = jest.mocked(readCatalogRows);
 const mockProjectCatalogRows = jest.mocked(projectCatalogRows);
+const mockSeedCatalogPerformanceCorpus = jest.mocked(seedCatalogPerformanceCorpus);
 
 describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 	beforeEach(() => {
@@ -119,6 +129,7 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		__control.reset();
 		runtimeAccess.setStoreRuntime(null);
 		mockReadCatalogRows.mockResolvedValue(fixtureRows);
+		mockSeedCatalogPerformanceCorpus.mockResolvedValue(512);
 		mockProjectCatalogRows.mockImplementation(async (rows) =>
 			projectFixtureRows(rows as readonly (typeof fixtureRows)[number][]),
 		);
@@ -289,6 +300,40 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 				measuredMeanMs: expect.any(Number),
 				budgetMs: 1000 / 60,
 			}),
+		);
+	});
+
+	test("4.1-B02 [P0] native readiness waits for the authorized delayed seed and its 512-row reread; the generic heading cannot release scroll", async () => {
+		let resolveSeed!: (count: number) => void;
+		const volumeRows = generateCatalogFixture(41, 512).map((entry) => ({
+			...fixtureRows[0],
+			id: entry.id,
+			name_override: entry.label,
+		}));
+		mockSeedCatalogPerformanceCorpus.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveSeed = resolve)),
+		);
+		mockReadCatalogRows.mockResolvedValueOnce([]).mockResolvedValueOnce(volumeRows);
+		runtimeAccess.setStoreRuntime({ database: {}, writeQueue: {} } as never);
+		__control.setParams({
+			catalogPerformanceSeed: "512",
+			catalogPerformanceAuthorization: CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
+		});
+		__control.setScreen("catalog", () => <Catalog />);
+		__control.setSegments(["(tabs)", "catalog"]);
+		render(<GroupLayout />);
+		await act(async () => __control.focus("catalog"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(screen.getByText(strings.catalogHeading)).toBeTruthy();
+		expect(screen.queryByTestId("catalog-performance-ready")).toBeNull();
+
+		await act(async () => resolveSeed(512));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		const ready = await screen.findByTestId("catalog-performance-ready");
+		expect(ready.props.corpusCount).toBe(512);
+		expect(mockSeedCatalogPerformanceCorpus).toHaveBeenCalledWith(
+			expect.any(Object),
+			CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
 		);
 	});
 
