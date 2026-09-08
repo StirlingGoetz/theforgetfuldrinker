@@ -49,6 +49,25 @@ function validateProvenance(receipt, root) {
 		: [];
 }
 
+function provenanceControlsPass(receipt, root) {
+	const unreachable = validateProvenance({ ...receipt, sourceHead: "f".repeat(40) }, root).some(
+		(error) => error.includes("sourceHead is not reachable"),
+	);
+	const ancestors = git(root, ["rev-list", `${receipt.sourceHead}^`]);
+	const stale =
+		ancestors.status === 0 &&
+		ancestors.stdout
+			.toString("utf8")
+			.trim()
+			.split("\n")
+			.some((sourceHead) =>
+				validateProvenance({ ...receipt, sourceHead }, root).some((error) =>
+					error.includes("relevant-path bytes differ"),
+				),
+			);
+	return unreachable && stale;
+}
+
 function validate(receipt, requireNative = false) {
 	const errors = [];
 	if (receipt?.story !== "4.1") errors.push("story must equal 4.1");
@@ -187,16 +206,21 @@ try {
 	process.exit(1);
 }
 const errors = [...validate(receipt, requireNative), ...validateProvenance(receipt, root)];
+if (!provenanceControlsPass(receipt, root)) {
+	errors.push(
+		"provenance planted controls did not reject unreachable and reachable-stale receipts",
+	);
+}
 if (errors.length > 0) {
 	for (const error of errors) console.error(`catalog-performance: FAIL — ${error}`);
 	process.exit(1);
 }
 if (receipt.status === "PRECONDITION-MISSING") {
 	console.log(
-		`catalog-performance: PASS integrity / PRECONDITION-MISSING native evidence — ${receipt.observedPrerequisite}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length}`,
+		`catalog-performance: PASS integrity / PRECONDITION-MISSING native evidence — ${receipt.observedPrerequisite}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length} controls=3`,
 	);
 } else {
 	console.log(
-		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length}`,
+		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length} controls=3`,
 	);
 }
