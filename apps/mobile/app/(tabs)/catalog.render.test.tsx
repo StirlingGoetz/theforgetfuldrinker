@@ -1,10 +1,11 @@
 // Story 4.1 active ATDD RED: RNTL proves component structure/handlers only.
 // Native scrolling, spoken output, and frame timing require later device receipts.
 
+import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { generateCatalogFixture } from "@forgetfuldrinker/test-utils";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { FlatList } from "react-native";
+import { FlatList, Platform } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -131,6 +132,8 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		]);
 		expect(lists[0]!.props.keyExtractor(fixtureRows[0])).toBe("fixt-a");
 		expect(lists[0]!.props.getItemLayout).toBeUndefined();
+		expect(lists[0]!.props.ItemSeparatorComponent).toEqual(expect.any(Function));
+		expect(screen.getByText("Ardbeg Wee Beastie").props.numberOfLines).toBeUndefined();
 	});
 
 	test("4.1-C02 [P1] each row is one accessible whole-row button with word Verdict, optional Origin, target floor, and ID-only navigation", async () => {
@@ -144,17 +147,34 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 				.getAllByRole("button")
 				.filter((node) => node.props.accessibilityLabel?.includes("Ardbeg Wee Beastie")),
 		).toHaveLength(1);
-		expect(row.props.style).toEqual(expect.objectContaining({ minHeight: expect.any(Number) }));
+		expect(row.props.style).toEqual(
+			expect.objectContaining({
+				minHeight:
+					Platform.OS === "ios"
+						? platformConstants.tapTarget.minPt
+						: platformConstants.tapTarget.minDp,
+			}),
+		);
 		expect(row.props.onLongPress).toBeUndefined();
+		expect(screen.getByText("Ardbeg Wee Beastie").props.accessible).toBe(false);
+		expect(screen.getByText("Scotch · Islay · 30 Jul").props.accessible).toBe(false);
+		expect(screen.getByText("⭐").props.accessible).toBe(false);
 		fireEvent.press(row);
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
 	});
 
 	test("4.1-C03 [P1] every focus performs exactly one read and late blur/unmount results cannot update state", async () => {
+		let resolveLate!: (rows: typeof fixtureRows) => void;
+		mockReadCatalogRows.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveLate = resolve)),
+		);
 		const view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
 		await act(async () => __control.focus(null));
+		await act(async () => resolveLate(fixtureRows));
+		expect(screen.queryByText("Ardbeg Wee Beastie")).toBeNull();
+		expect(tabTopScrollRegistry.topScrollFor("catalog")).toBeNull();
 		view.unmount();
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 	});

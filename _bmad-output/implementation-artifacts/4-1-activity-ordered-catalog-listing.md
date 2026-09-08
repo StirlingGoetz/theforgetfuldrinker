@@ -149,6 +149,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `scripts/dev/test-unit.sh --render --filter=mobile` — 31/31 suites and 303/303 tests green after implementation.
 - `scripts/dev/test-integration.sh` — all code-quality gates green; terminal device arm halted fail-closed because `emulator-5554` reported AVD `unknown` instead of `Pixel_9_Pro_XL_015`.
 - `scripts/dev/test-e2e.sh smoke` — `PRECONDITION-MISSING`: the local Maestro ADB bridge did not expose `Pixel_9_Pro_XL_015` at `emulator-5554`; no device mutation occurred.
+- `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md` — the initial post-implementation automation pass strengthened direct component assertions without changing the native/ADB evidence state.
 
 ### Implementation Plan
 
@@ -165,6 +166,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Bound the deterministic 512-entry fixture and public frame hook/judge into a fail-closed receipt; planted threshold/invalid-evidence controls run in the CI unit lane.
 - Native 512-row frame capture and assistive-technology evidence remain `PRECONDITION-MISSING`/pending because the assigned Maestro target was unavailable. No native 60 fps or spoken-output claim is made; representative ARM cold-start qualification remains independently pending.
 - DOX pass updated the root Catalog listing contract; no child index changed because no durable child boundary was introduced.
+- Initial post-implementation automation strengthened `4.1-C01`–`C03` for separator/wrapping configuration, exact platform target floors, decorative descendants, resolved-late read suppression, and stale registry cleanup; the render lane remains green.
 
 ### File List
 
@@ -181,9 +183,11 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `apps/mobile/src/__mocks__/expo-router.ts`
 - `apps/mobile/src/data/catalog-read.ts`
 - `apps/mobile/src/strings/en.ts`
+- `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md`
 
 ## Change Log
 
 - 2026-09-08: Story context created from sprint auto-discovery; Epic 4 activated and Story 4.1 marked ready-for-dev.
 - 2026-09-08: Added and executed the 14-case Story 4.1 ATDD RED freeze; production implementation remains pending.
 - 2026-09-08: Implemented the activity-ordered virtualized Catalog, completed lower-layer acceptance coverage, and recorded the unavailable native frame target as `PRECONDITION-MISSING`; story moved to review.
+- 2026-09-08: Completed the initial post-implementation automation pass by tightening direct component evidence; native/ADB evidence remains `PRECONDITION-MISSING`.
