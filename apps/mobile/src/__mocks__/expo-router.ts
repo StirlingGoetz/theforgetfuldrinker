@@ -181,17 +181,18 @@ export function useIsFocused(): boolean {
 const ScreenNameContext = createContext<string | null>(null);
 
 /**
- * The focus-hook double. Effect (re)runs on every render: the previously
- * registered effect for this screen name cleans up, the new callback is
- * registered, and it runs when its screen is the focused one. Focus changes
- * (via __control.focus) bump the store version ⇒ re-render ⇒ the §F contract
- * (register on focus, cleanup on blur) plays out deterministically.
+ * The focus-hook double. Effect (re)runs when focus or the memoized callback
+ * changes, matching expo-router without re-firing merely because the focused
+ * screen committed local state. Focus changes (via __control.focus) bump the
+ * store version so register-on-focus and cleanup-on-blur remain deterministic.
  */
 export function useFocusEffect(effect: () => undefined | (() => void)): void {
 	const name = useContext(ScreenNameContext) ?? "root";
 	const effectRef = useRef(effect);
 	effectRef.current = effect;
 	useSyncExternalStore(subscribe, () => state.version);
+	const focused = state.focused === name;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: callback identity is an observable input even though invocation is routed through the current-value ref.
 	useEffect(() => {
 		const prev = state.effects.get(name);
 		if (prev) {
@@ -203,11 +204,11 @@ export function useFocusEffect(effect: () => undefined | (() => void)): void {
 		}
 		const rec: FocusRecord = { cb: effectRef.current, cleanup: null };
 		state.effects.set(name, rec);
-		if (state.focused === name) {
+		if (focused) {
 			const c = rec.cb();
 			rec.cleanup = typeof c === "function" ? c : null;
 		}
-	});
+	}, [effect, focused, name]);
 }
 
 /** Minimal Screen double: provides the name context; renders given children,

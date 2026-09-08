@@ -3,7 +3,7 @@ baseline_commit: f1e105993dadb5556453bdb746eea033b4e3810c
 ---
 # Story 4.1: Activity-Ordered Catalog Listing
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -30,26 +30,26 @@ so that my latest pour is always at the top and scrolling never stutters.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD freeze before production changes (AC: 1–5; E3-A5/E3-A6).
-  - [ ] Create the Epic 4 test design with the full per-story screen-reader matrix before the first 4.1 RED. For 4.1, pin single-row exposure, Verdict word, optional-Origin phrasing, no duplicate child focus, whole-row button semantics, and entry-ID-only navigation.
-  - [ ] Add RED witnesses for exact SQL ordering/ties, projection/date/name cases, focus re-read, virtualized row rendering/navigation/a11y, one-query/no-per-row-I/O, and the ≥500-row performance gate. Execute the scaffold at least once through the appropriate wrapper/probe and record positive discovered-test counts plus the named REDs; committed-but-never-run is not a freeze receipt.
-- [ ] Task 2 — Add the typed batched Catalog repository seam (AC: 1, 5).
-  - [ ] Add a co-located read module under `apps/mobile/src/data/` that projects only row-needed columns from `entries` and executes exactly one parameterless `SELECT ... ORDER BY activity_at DESC, logged_at DESC, id ASC`; screens never issue raw SQL or query Drizzle directly.
-  - [ ] Define/validate the row boundary explicitly (`id`, `type`, optional identity facts/Origin, `verdict`, `logged_at`, `activity_at`). Keep the read seam read-only and deterministic; do not add schema, migration, write, pagination, search, or filter behavior.
-- [ ] Task 3 — Build the display-ready row projection (AC: 2, 3).
-  - [ ] Reuse `deriveEntryName` from `@forgetfuldrinker/domain`; supply the externalized fallback template and a Catalog display label for every current Spirit Type id. Keep capture's `Other (+)` affordance out of read mode; preserve unknown/retired ids verbatim.
-  - [ ] Format stored UTC timestamps at render/projection time with deterministic EN Catalog forms: visible abbreviated month (`30 Jul`), accessible full month (`30 July`). Join optional meta/a11y facts without empty punctuation. Reuse the locked Verdict vocabulary/icons; do not create synonyms or persist presentation fields.
-- [ ] Task 4 — Replace the Catalog placeholder's populated body (AC: 3, 4, 5).
-  - [ ] Replace the route's `ScrollView` with one `FlatList`, a typed ref, stable `keyExtractor`, a page-local lightweight composite row, token-based full-width spacing, and flush hairline separators. Names wrap; never truncate solely to force a fixed row height.
-  - [ ] Load once per screen focus with a stale-result guard. Keep the existing focused registration/unregistration, but route active-tab top-scroll to `scrollToOffset({ offset: 0 })`. Preserve the group-owned chrome and Settings/Log/Palate behavior; make the group heading `Your Record` on Catalog through externalized copy.
-  - [ ] Route row press to the existing detail doorway using only `id`; preserve the current detail placeholder until Stories 4.5–4.6 replace it.
-- [ ] Task 5 — Wire the existing volume/performance handoff (AC: 5).
-  - [ ] Consume `generateCatalogFixture`/`censusCatalogFixture` and `installFrameTimingHook`/`judgeFps` from `@forgetfuldrinker/test-utils`; adapt fixture records deterministically to valid entry rows without changing or copying those helpers.
-  - [ ] Measure the real virtualized list at ≥500 rows in the existing harness, store machine-readable evidence, and add the CI regression arm. Tune `FlatList` batching/window props only from recorded measurements. Use `getItemLayout` only if rows are demonstrably fixed height; the project-wide wrap-never-truncate rule otherwise forbids a false fixed-height assumption.
-- [ ] Task 6 — Verify and complete records (AC: 1–5).
-  - [ ] L1: query recording double + pure row projection/date/name/type/verdict edge matrix. L2: real Catalog route with mocked batched seam, focus refresh, list/ref scroll, row anatomy, single a11y exposure, ID-only navigation, no long-press/swipe/plain-map/nested-scroll behavior. L3: real migrated SQLite ordering across all tie levels and one-query census. L4/device: measured ≥500 row frame series through the Story 2.6 judge, plus a planted over-budget/invalid-evidence regression that makes the gate fail.
-  - [ ] Run only `scripts/dev/test-unit.sh --filter=mobile`, `scripts/dev/test-unit.sh --render --filter=mobile`, the targeted `@forgetfuldrinker/test-utils` lane through `scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils` when touched, and `scripts/dev/test-integration.sh`; require positive test/task counters. Escalate once with `VERBOSE=1` on the same wrapper when the capped failure digest lacks root cause.
-  - [ ] Run the DOX pass and preserve one truthful Completion Notes List and File List. Native performance or assistive-technology gaps remain named pending/no-claim evidence; representative ARM cold-start qualification remains the independent publication gate.
+- [x] Task 1 — TEA ATDD freeze before production changes (AC: 1–5; E3-A5/E3-A6).
+  - [x] Create the Epic 4 test design with the full per-story screen-reader matrix before the first 4.1 RED. For 4.1, pin single-row exposure, Verdict word, optional-Origin phrasing, no duplicate child focus, whole-row button semantics, and entry-ID-only navigation.
+  - [x] Add RED witnesses for exact SQL ordering/ties, projection/date/name cases, focus re-read, virtualized row rendering/navigation/a11y, one-query/no-per-row-I/O, and the ≥500-row performance gate. Execute the scaffold at least once through the appropriate wrapper/probe and record positive discovered-test counts plus the named REDs; committed-but-never-run is not a freeze receipt.
+- [x] Task 2 — Add the typed batched Catalog repository seam (AC: 1, 5).
+  - [x] Add a co-located read module under `apps/mobile/src/data/` that projects only row-needed columns from `entries` and executes exactly one parameterless `SELECT ... ORDER BY activity_at DESC, logged_at DESC, id ASC`; screens never issue raw SQL or query Drizzle directly.
+  - [x] Define/validate the row boundary explicitly (`id`, `type`, optional identity facts/Origin, `verdict`, `logged_at`, `activity_at`). Keep the read seam read-only and deterministic; do not add schema, migration, write, pagination, search, or filter behavior.
+- [x] Task 3 — Build the display-ready row projection (AC: 2, 3).
+  - [x] Reuse `deriveEntryName` from `@forgetfuldrinker/domain`; supply the externalized fallback template and a Catalog display label for every current Spirit Type id. Keep capture's `Other (+)` affordance out of read mode; preserve unknown/retired ids verbatim.
+  - [x] Format stored UTC timestamps at render/projection time with deterministic EN Catalog forms: visible abbreviated month (`30 Jul`), accessible full month (`30 July`). Join optional meta/a11y facts without empty punctuation. Reuse the locked Verdict vocabulary/icons; do not create synonyms or persist presentation fields.
+- [x] Task 4 — Replace the Catalog placeholder's populated body (AC: 3, 4, 5).
+  - [x] Replace the route's `ScrollView` with one `FlatList`, a typed ref, stable `keyExtractor`, a page-local lightweight composite row, token-based full-width spacing, and flush hairline separators. Names wrap; never truncate solely to force a fixed row height.
+  - [x] Load once per screen focus with a stale-result guard. Keep the existing focused registration/unregistration, but route active-tab top-scroll to `scrollToOffset({ offset: 0 })`. Preserve the group-owned chrome and Settings/Log/Palate behavior; make the group heading `Your Record` on Catalog through externalized copy.
+  - [x] Route row press to the existing detail doorway using only `id`; preserve the current detail placeholder until Stories 4.5–4.6 replace it.
+- [x] Task 5 — Wire the existing volume/performance handoff (AC: 5).
+  - [x] Consume `generateCatalogFixture`/`censusCatalogFixture` and `installFrameTimingHook`/`judgeFps` from `@forgetfuldrinker/test-utils`; adapt fixture records deterministically to valid entry rows without changing or copying those helpers.
+  - [x] Measure the real virtualized list at ≥500 rows in the existing harness, store machine-readable evidence, and add the CI regression arm. Tune `FlatList` batching/window props only from recorded measurements. Use `getItemLayout` only if rows are demonstrably fixed height; the project-wide wrap-never-truncate rule otherwise forbids a false fixed-height assumption.
+- [x] Task 6 — Verify and complete records (AC: 1–5).
+  - [x] L1: query recording double + pure row projection/date/name/type/verdict edge matrix. L2: real Catalog route with mocked batched seam, focus refresh, list/ref scroll, row anatomy, single a11y exposure, ID-only navigation, no long-press/swipe/plain-map/nested-scroll behavior. L3: real migrated SQLite ordering across all tie levels and one-query census. L4/device: measured ≥500 row frame series through the Story 2.6 judge, plus a planted over-budget/invalid-evidence regression that makes the gate fail.
+  - [x] Run only `scripts/dev/test-unit.sh --filter=mobile`, `scripts/dev/test-unit.sh --render --filter=mobile`, the targeted `@forgetfuldrinker/test-utils` lane through `scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils` when touched, and `scripts/dev/test-integration.sh`; require positive test/task counters. Escalate once with `VERBOSE=1` on the same wrapper when the capped failure digest lacks root cause.
+  - [x] Run the DOX pass and preserve one truthful Completion Notes List and File List. Native performance or assistive-technology gaps remain named pending/no-claim evidence; representative ARM cold-start qualification remains the independent publication gate.
 
 ## Dev Notes
 
@@ -140,9 +140,19 @@ Codex child agent (`bmad-create-story`), frozen route `primary-high = gpt-5.6-so
 
 Codex child agent (`bmad-testarch-atdd`), frozen route `primary-high = gpt-5.6-sol high` — 2026-09-08.
 
+Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol high` — 2026-09-08.
+
 ### Debug Log References
 
 - `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md` — 14/14 named active REDs, wrapper counts, and expected failure reasons.
+- `scripts/dev/test-unit.sh --filter=mobile` — 324/324 green after implementation.
+- `scripts/dev/test-unit.sh --render --filter=mobile` — 31/31 suites and 303/303 tests green after implementation.
+- `scripts/dev/test-integration.sh` — all code-quality gates green; terminal device arm halted fail-closed because `emulator-5554` reported AVD `unknown` instead of `Pixel_9_Pro_XL_015`.
+- `scripts/dev/test-e2e.sh smoke` — `PRECONDITION-MISSING`: the local Maestro ADB bridge did not expose `Pixel_9_Pro_XL_015` at `emulator-5554`; no device mutation occurred.
+
+### Implementation Plan
+
+- Land the validated one-query data seam and display projection first, then compose the page-local virtualized row/focus lifecycle, and finally bind the existing fixture/frame judge into a three-state evidence receipt.
 
 ### Completion Notes List
 
@@ -150,7 +160,11 @@ Codex child agent (`bmad-testarch-atdd`), frozen route `primary-high = gpt-5.6-s
 - Auto-discovery selected the first backlog story and activated Epic 4; no production code was implemented.
 - Checklist validation incorporated current code seams, prior-story/retro learning, UX/architecture sources, test-layer boundaries, and the Story 2.6 performance handoff.
 - ATDD froze and executed all 14 planned Story 4.1 cases: 7 Node/SQLite/static and 7 component/instrumentation cases, each red for missing Catalog behavior with positive discovered counts.
-- No production implementation was added; native assistive-technology and actual device frame evidence remain pending/no-claim.
+- Implemented one validated activity-ordered Catalog query, UTC/name/type/Verdict projection, and a virtualized single-doorway row without schema, dependency, search, filter, or final-state scope drift.
+- Catalog now re-reads once per focus, suppresses stale results, composes active-tab offset scrolling with the existing registry, and uses the group-owned externalized `Your Record` heading.
+- Bound the deterministic 512-entry fixture and public frame hook/judge into a fail-closed receipt; planted threshold/invalid-evidence controls run in the CI unit lane.
+- Native 512-row frame capture and assistive-technology evidence remain `PRECONDITION-MISSING`/pending because the assigned Maestro target was unavailable. No native 60 fps or spoken-output claim is made; representative ARM cold-start qualification remains independently pending.
+- DOX pass updated the root Catalog listing contract; no child index changed because no durable child boundary was introduced.
 
 ### File List
 
@@ -159,8 +173,17 @@ Codex child agent (`bmad-testarch-atdd`), frozen route `primary-high = gpt-5.6-s
 - `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md`
 - `apps/mobile/src/data/catalog-read.atdd.test.ts`
 - `apps/mobile/app/(tabs)/catalog.render.test.tsx`
+- `AGENTS.md`
+- `_bmad-output/test-artifacts/catalog-performance-story-4-1.json`
+- `apps/mobile/app/(tabs)/_layout.render.test.tsx`
+- `apps/mobile/app/(tabs)/_layout.tsx`
+- `apps/mobile/app/(tabs)/catalog.tsx`
+- `apps/mobile/src/__mocks__/expo-router.ts`
+- `apps/mobile/src/data/catalog-read.ts`
+- `apps/mobile/src/strings/en.ts`
 
 ## Change Log
 
 - 2026-09-08: Story context created from sprint auto-discovery; Epic 4 activated and Story 4.1 marked ready-for-dev.
 - 2026-09-08: Added and executed the 14-case Story 4.1 ATDD RED freeze; production implementation remains pending.
+- 2026-09-08: Implemented the activity-ordered virtualized Catalog, completed lower-layer acceptance coverage, and recorded the unavailable native frame target as `PRECONDITION-MISSING`; story moved to review.

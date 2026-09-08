@@ -6,6 +6,7 @@ import {
 	censusCatalogFixture,
 	FPS_FRAME_BUDGET_MS,
 	generateCatalogFixture,
+	installFrameTimingHook,
 	judgeFps,
 } from "@forgetfuldrinker/test-utils";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
@@ -267,12 +268,48 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 		assert.equal(judgeFps([]).pass, false);
 		assert.equal(judgeFps([Number.NaN]).pass, false);
 		assert.equal(judgeFps([-1]).pass, false);
+		assert.equal(
+			typeof mod!.createCatalogPerformanceReceipt,
+			"function",
+			"4.1-P01 RED: createCatalogPerformanceReceipt is absent",
+		);
+		const frames = installFrameTimingHook();
+		for (const timestamp of [0, 16, 32, 48]) frames.record(timestamp);
+		const measured = mod!.createCatalogPerformanceReceipt!({
+			target: "FIXT-native-target",
+			platform: "android",
+			corpusCount: adapted.length,
+			frameDurationsMs: frames.durations(),
+		} as never) as Record<string, unknown>;
+		assert.equal(measured.status, "PASS");
+		assert.equal(measured.frameCount, 3);
+		assert.deepEqual(measured.exclusions, []);
+		const planted = mod!.createCatalogPerformanceReceipt!({
+			target: "FIXT-native-target",
+			platform: "android",
+			corpusCount: adapted.length,
+			frameDurationsMs: [FPS_FRAME_BUDGET_MS],
+		} as never) as Record<string, unknown>;
+		assert.equal(planted.status, "FAIL");
+		const pending = mod!.createCatalogPerformanceReceipt!({
+			target: "",
+			platform: "android",
+			corpusCount: adapted.length,
+			frameDurationsMs: [],
+		} as never) as Record<string, unknown>;
+		assert.equal(pending.status, "PRECONDITION-MISSING");
 	});
 
 	test("4.1-G01 [P1] Catalog source preserves chrome/copy/token/local-only boundaries while replacing the placeholder", () => {
-		const route = readFileSync(new URL("../../app/(tabs)/catalog.tsx", import.meta.url), "utf8");
-		const layout = readFileSync(new URL("../../app/(tabs)/_layout.tsx", import.meta.url), "utf8");
-		const copy = readFileSync(new URL("../strings/en.ts", import.meta.url), "utf8");
+		const route = readFileSync(
+			new URL("../../app/(tabs)/catalog.tsx", import.meta.url).pathname,
+			"utf8",
+		);
+		const layout = readFileSync(
+			new URL("../../app/(tabs)/_layout.tsx", import.meta.url).pathname,
+			"utf8",
+		);
+		const copy = readFileSync(new URL("../strings/en.ts", import.meta.url).pathname, "utf8");
 		assert.match(route, /FlatList/);
 		assert.doesNotMatch(
 			route,

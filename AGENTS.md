@@ -163,6 +163,12 @@ When the user requests a durable behavior change, record it here or in the relev
 - `BipolarSlider` is a public controlled capture/read/edit primitive. Callers own endpoint and accessible wording; read mode has no interaction handlers. Track width is measured, native local coordinates produce clamped positions, stationary taps commit on release, and vertical movement yields without answering. Native scrolling/spoken output remain separate evidence boundaries.
 - Capture owns independent `IntensityState` values and consumes `projectIntensity` for explicit nullable entries fields. Type/origin/identity/flavor interactions do not reset these values; no draft/save work is introduced. English intensity templates remain string-table values.
 
+## Catalog listing contract
+
+- `apps/mobile/src/data/catalog-read.ts` owns the single parameterless Catalog batch read and validates its row boundary. SQL order is `activity_at DESC`, then `logged_at DESC`, then `id ASC`; presentation never exposes `activity_at` and never performs per-row store access.
+- `apps/mobile/app/(tabs)/catalog.tsx` owns display projection and the page-local virtualized row. It supplies display-ready Spirit Type labels and localized fallback wording to `deriveEntryName`, formats the original `logged_at` date in UTC, preserves unknown nonblank types verbatim, exposes one ID-only row doorway, and re-reads once per focus with stale-result suppression.
+- Catalog performance receipts use the public Story 2.6 fixture/frame/judge contracts. Missing native target or frame prerequisites remain `PRECONDITION-MISSING`; component output and synthetic series never establish native 60 fps, assistive-technology, or representative-ARM evidence.
+
 ## Draft continuity & discard contract
 
 - Story 3.8 pins the draft payload projection: user-entered values only with omit-when-unset semantics and fixed key order; an all-unset form serializes to the empty payload `{}`; parsing is tolerant (missing keys, explicit nulls, unknown/retired ids, malformed payloads never crash and resolve to unset/verbatim analogues); the dirty/content predicate agrees with the read seam's resumable-payload rule and is never derived from presentational state.

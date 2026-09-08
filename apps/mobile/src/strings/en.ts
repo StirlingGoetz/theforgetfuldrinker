@@ -31,6 +31,8 @@ export const strings = {
 	// Story 2.4 (shell chrome — the app heading of the (tabs) group header and the
 	// drill-in back exit SR label; DEV-final names, voice-ruled).
 	appHeading: "The Forgetful Drinker",
+	catalogHeading: "Your Record",
+	catalogTypeOther: "Other",
 	backActionLabel: "Back",
 
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under

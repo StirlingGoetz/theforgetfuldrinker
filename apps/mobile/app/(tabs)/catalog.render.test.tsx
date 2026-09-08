@@ -45,21 +45,18 @@ const fixtureRows = [
 	},
 ] as const;
 
-const mockReadCatalogRows = jest.fn<() => Promise<readonly (typeof fixtureRows)[number][]>>();
-const mockProjectCatalogRows = jest.fn((rows: readonly (typeof fixtureRows)[number][]) =>
-	rows.map((row) => ({
+function displayType(type: string): string {
+	return type === "scotch" ? "Scotch" : type === "bourbon" ? "Bourbon" : "Other";
+}
+
+function projectFixtureRows(rows: readonly (typeof fixtureRows)[number][]) {
+	return rows.map((row) => ({
 		id: row.id,
 		displayName:
 			row.name_override ??
 			([row.distillery, row.expression].filter(Boolean).join(" ") ||
-				`Untitled ${row.type === "other" ? "Other" : row.type}`),
-		meta: [
-			row.type === "scotch" ? "Scotch" : row.type === "bourbon" ? "Bourbon" : "Other",
-			row.origin,
-			"30 Jul",
-		]
-			.filter(Boolean)
-			.join(" · "),
+				`Untitled ${displayType(row.type)}`),
+		meta: [displayType(row.type), row.origin, "30 Jul"].filter(Boolean).join(" · "),
 		verdict: row.verdict,
 		verdictIcon:
 			row.verdict === "Loved"
@@ -72,34 +69,53 @@ const mockProjectCatalogRows = jest.fn((rows: readonly (typeof fixtureRows)[numb
 		accessibilityLabel: [
 			row.distillery && row.expression
 				? `${row.distillery} ${row.expression}`
-				: (row.distillery ?? `Untitled ${row.type === "other" ? "Other" : row.type}`),
+				: (row.distillery ?? `Untitled ${displayType(row.type)}`),
 			row.verdict,
-			row.type === "scotch" ? "Scotch" : row.type === "bourbon" ? "Bourbon" : "Other",
+			displayType(row.type),
 			row.origin,
 			"30 July",
 		]
 			.filter(Boolean)
 			.join(", "),
-	})),
-);
+	}));
+}
 
-jest.mock(
-	"../../src/data/catalog-read.ts",
-	() => ({ readCatalogRows: mockReadCatalogRows, projectCatalogRows: mockProjectCatalogRows }),
-	{ virtual: true },
-);
+jest.mock("../../src/data/catalog-read.ts", () => ({
+	__esModule: true,
+	readCatalogRows: jest.fn(),
+	projectCatalogRows: jest.fn(),
+	createCatalogPerformanceReceipt: jest.fn(
+		(input: { target: string; platform: string; corpusCount: number }) => ({
+			status: "PRECONDITION-MISSING",
+			target: input.target || "PRECONDITION-MISSING: target identity unavailable",
+			platform: input.platform,
+			corpusCount: input.corpusCount,
+			frameCount: 0,
+			exclusions: [],
+			measuredMeanMs: Number.NaN,
+			budgetMs: 1000 / 60,
+		}),
+	),
+}));
 jest.mock("../../src/data/runtime-access.ts", () => ({
 	createStoreQuery: () => ({ queryRows: jest.fn() }),
 }));
 
+import { projectCatalogRows, readCatalogRows } from "../../src/data/catalog-read.ts";
 import GroupLayout from "./_layout.tsx";
 import Catalog from "./catalog.tsx";
+
+const mockReadCatalogRows = jest.mocked(readCatalogRows);
+const mockProjectCatalogRows = jest.mocked(projectCatalogRows);
 
 describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		__control.reset();
 		mockReadCatalogRows.mockResolvedValue(fixtureRows);
+		mockProjectCatalogRows.mockImplementation(async (rows) =>
+			projectFixtureRows(rows as readonly (typeof fixtureRows)[number][]),
+		);
 	});
 
 	test("4.1-C01 [P1] one FlatList preserves repository order, stable IDs, wrapping rows, separators, and no nested/plain mapped scroll body", async () => {
@@ -173,7 +189,7 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		render(<GroupLayout />);
 		__control.setSegments(["(tabs)", "catalog"]);
 		await act(async () => __control.focus("catalog"));
-		expect(screen.getByText((strings as Record<string, string>).catalogHeading)).toBeTruthy();
+		expect(screen.getByText(strings.catalogHeading)).toBeTruthy();
 		expect(screen.getAllByTestId("global-header")).toHaveLength(1);
 		expect(screen.getAllByTestId("global-bottom-bar")).toHaveLength(1);
 		fireEvent.press(screen.getByTestId("global-tab-catalog"));
