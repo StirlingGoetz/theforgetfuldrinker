@@ -17,7 +17,7 @@ inputDocuments:
 ## Exact candidate
 
 - Implementation candidate: `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`.
-- All positive claims below bind to that exact committed tree. The following record-only commit does not alter runtime, test, harness, or gate bytes.
+- All positive claims below bind to that exact committed tree. Subsequent record-only commits do not alter runtime, test, harness, or gate bytes.
 
 ## Obligation coverage
 

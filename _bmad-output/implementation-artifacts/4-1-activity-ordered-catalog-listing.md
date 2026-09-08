@@ -170,12 +170,17 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Initial post-implementation automation strengthened `4.1-C01`–`C03` for separator/wrapping configuration, exact platform target floors, decorative descendants, resolved-late read suppression, and stale registry cleanup; the render lane remains green.
 - Remediation wave 1 closed all seven consolidated obligations: owned native seed/scroll/frame-export/gate path; real same-runtime cross-mount evidence; exact-candidate receipts; validated Origin slug-to-label projection; current device assertions; own-property-safe type lookup; and complete SQLite tie plus production writer-reader coverage.
 - Native measurement remains honestly pending: the zero-frame receipt names the unavailable assigned target/bridge, and no native 60 fps, spoken-output, or representative-ARM claim is made.
+- Step 10 closeout reconciled the story File List against every path changed since `baseline_commit`; four existing Story 4.1 strategy/design artifacts were restored to the record with no implementation-byte change.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md`
+- `_bmad-output/test-artifacts/test-design-epic-4.md`
+- `_bmad-output/test-artifacts/test-design-progress-epic-4.md`
+- `_bmad-output/test-artifacts/test-design-progress-story-4-1-activity-ordered-catalog-listing.md`
+- `_bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md`
 - `apps/mobile/src/data/catalog-read.atdd.test.ts`
 - `apps/mobile/app/(tabs)/catalog.render.test.tsx`
 - `AGENTS.md`
@@ -209,3 +214,4 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - 2026-09-08: Implemented the activity-ordered virtualized Catalog, completed lower-layer acceptance coverage, and recorded the unavailable native frame target as `PRECONDITION-MISSING`; story moved to review.
 - 2026-09-08: Completed the initial post-implementation automation pass by tightening direct component evidence; native/ADB evidence remains `PRECONDITION-MISSING`.
 - 2026-09-08: Remediation wave 1 closed all seven HIGH/MEDIUM review obligations at exact implementation candidate `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`; native performance remains `PRECONDITION-MISSING` with no compliance claim.
+- 2026-09-08: Step 10 record audit reconciled the File List to the baseline diff; implementation and native evidence dispositions are unchanged.
