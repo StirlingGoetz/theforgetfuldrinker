@@ -47,9 +47,11 @@
 #      (Maestro 2.8.0 NATIVE — verified at design TD-7; Android-only; iOS/web pass-through
 #      no-op) → the arm force-stops the app → launchApp COLD start at zero connectivity →
 #      interactive on the catalog tab (the P4-provisioned landing) → walk the FOUR
-#      UI-reachable routes with the §C placeholder-line functional assert at each (the
-#      design-pinned chain TD-5/§H restored in full: ＋ → log/new → BACK → ⚙ → settings
-#      → back, every step reachable from the provisioned pre-state — the step-7 EC-1
+#      UI-reachable routes with current body/heading checkpoints: log/new, Catalog's
+#      Your Record immediately after Discard entry and before Palate, Palate, Settings,
+#      then a distinct Your Record after Settings → Back (the design-pinned chain
+#      TD-5/§H restored in full: ＋ → log/new → Discard entry → Palate → Catalog →
+#      ⚙ → settings → Back, every step reachable from the provisioned pre-state — the step-7 EC-1
 #      repair: the shipped flow asserted the catalog labels on a first-ever landing and
 #      tapped a Settings door that only the (tabs) header carries, infeasible from
 #      every device state) → setAirplaneMode disabled. Counters: routes_walked (>= 4),
@@ -491,10 +493,12 @@ c1_shell_flow() {
 # The flow is a SELF-CONTAINED Maestro artifact generated here (the C2 arm owns it):
 # airplane on → the arm force-stops the app → launchApp COLD start at zero
 # connectivity → interactive on the catalog tab → walk the FOUR UI-reachable routes
-# (catalog, palate, log/new, settings) with the §C placeholder-line functional assert
-# at each — the design-pinned chain TD-5/§H in full (＋ → log/new → Discard entry →
-# ⚙ → settings → back). The current accessible discard control returns the empty
-# form to the tabs before the flow taps the tabs-owned Settings door. Counters
+# (catalog, palate, log/new, settings) with current body/heading checks, including
+# exactly one Catalog Your Record checkpoint after Discard entry and before Palate,
+# then a distinct Your Record checkpoint after Settings → Back. The design-pinned
+# chain TD-5/§H runs in full (＋ → log/new → Discard entry → Palate → Catalog →
+# ⚙ → settings → Back); the discard returns the empty form to the tabs before the
+# flow taps the tabs-owned Settings door. Counters
 # MACHINE-PRODUCED (EC-2 repair): routes_walked = the
 # generated ARTIFACT's assert count (file-counted, gate >= 4), actual = the run's exit
 # code (rc 0 = EVERY step, incl. every assert, succeeded) + the captured run output —
@@ -547,6 +551,7 @@ appId: com.forgetfuldrinker
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
 - tapOn: "Discard entry"
+# CHECKPOINT: catalog-after-discard
 - assertVisible: "Your Record"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."
@@ -554,6 +559,7 @@ appId: com.forgetfuldrinker
 - tapOn: "Settings"
 - assertVisible: "Your settings live here."
 - tapOn: "Back"
+# CHECKPOINT: catalog-after-settings-back
 - assertVisible: "Your Record"
 - setAirplaneMode: disabled
 EOF
