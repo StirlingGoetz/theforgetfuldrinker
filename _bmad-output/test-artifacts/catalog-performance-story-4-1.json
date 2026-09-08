@@ -1,6 +1,6 @@
 {
   "story": "4.1",
-  "sourceHead": "25c4d3b9ee8cdef454a449df49a80ff82463a6fc",
+  "sourceHead": "eb28ecf12487a03cd0a452f7d57321ff52ada2dc",
   "status": "PRECONDITION-MISSING",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
@@ -11,7 +11,7 @@
   "frameDurationsMs": [],
   "measuredMeanMs": null,
   "budgetMs": 16.666666666666668,
-  "observedPrerequisite": "assigned serial reported AVD unknown and the local Maestro ADB bridge did not expose Pixel_9_Pro_XL_015 at emulator-5554",
+  "observedPrerequisite": "Metro is not reachable through host loopback port 8015, so the owned native seed/scroll arm cannot run",
   "command": "scripts/dev/test-e2e.sh catalog-performance",
   "claim": "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim."
 }
