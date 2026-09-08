@@ -1,0 +1,149 @@
+---
+baseline_commit: f1e105993dadb5556453bdb746eea033b4e3810c
+---
+# Story 4.1: Activity-Ordered Catalog Listing
+
+Status: ready-for-dev
+
+## Story
+
+As Cole,
+I want my catalog ordered by what I touched most recently, rendered fast no matter how large it grows,
+so that my latest pour is always at the top and scrolling never stutters.
+
+## Dependencies and Scope
+
+- Complete sprint-status auto-discovery selected `4-1-activity-ordered-catalog-listing`, the first backlog story reading top-to-bottom. This is Epic 4's first story, so `epic-4` transitions `backlog` → `in-progress` while this story transitions `backlog` → `ready-for-dev`.
+- Consumes completed Epic 3 behavior: the migrated `entries` table; Story 3.9 capture writes with nonblank `type`, immutable `logged_at`, and initial `activity_at`; Story 3.7's public `deriveEntryName`; the single long-lived store/query seam; the existing Catalog route, global home chrome, and active-tab scroll registry; the locked Verdict vocabulary; and Story 2.6's deterministic 512-entry fixture plus closed 60 fps judge.
+- Epic 3 prerequisite E3-A2 is complete (`verification-epic3-device-pass.md`). E3-A5 and E3-A6 are kickoff obligations for this story's TEA step: execute the first RED scaffold before treating it as a freeze receipt, and create the complete Epic 4 screen-reader announcement/exposure matrix before that first RED.
+- Owns only the populated Catalog state: one batched activity-ordered read, display-ready row projection, the page-local composite row, row-to-detail ID handoff, virtualized rendering, active-tab scroll-to-top composition, and the measured 500+ entry 60 fps gate.
+- Not owned: live search (4.2), Verdict filter (4.3), query/scroll round-trip continuity and final empty/no-results/read-error states (4.4), Entry Detail body (4.5–4.6), edit behavior that later bumps `activity_at` (4.7–4.8), new schema/migrations, new dependencies, pull-to-refresh, sort controls, swipe/long-press actions, cards, badges, recommendations, or any network work.
+- Until 4.4 replaces non-populated states, preserve a safe non-crashing interim outcome for zero rows/read rejection without claiming FR-17 complete. Do not add a spinner, loading copy, pull-to-refresh, or new Quiet Error wording in 4.1.
+
+## Acceptance Criteria
+
+1. **Exact activity ordering (FR-13; AD-12).** Given persisted entries, when the Catalog read runs, then it issues one read-only batched query and returns rows ordered `activity_at DESC`, then `logged_at DESC`, then `id ASC`. Creation therefore lands at the top now; a later real edit save will bump the entry without changing the displayed date. `activity_at` is never rendered. Equal activity timestamps, equal activity+logged timestamps, and restored rows are deterministic under the full three-key order.
+2. **Complete, honest row projection (FR-13; Story 3.7).** Each populated row shows the display name from `deriveEntryName` using a nonblank display-ready Spirit Type label and caller-owned `strings.entryNameFallback`; it never stores or re-implements the derived name. The meta line is the present-value join of Spirit Type, optional Origin, and the original `logged_at` date (`30 Jul` form), with no `undefined`, blank segment, or doubled separator when Origin is absent. The row shows the locked Verdict icon. Stored wire ids never leak as visible type labels; the sanctioned `other` id renders `Other` (not the capture-only `Other (+)` affordance), and retired/unknown nonblank type values render verbatim rather than crash or silently migrate.
+3. **One accessible detail doorway (FR-13; NFR-12; AD-13).** The whole row is one ≥44pt/48dp tappable unit that passes only the entry ID to `/entry/[id]`; no entry data is forwarded. It has one screen-reader exposure in row context: display name, Verdict as a word from the locked vocabulary, Spirit Type, optional Origin, and the original logged date in spoken long-month form (for example, `Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July`). The icon is never the only accessible Verdict signal. Descendant text does not become duplicate focus targets. No row long-press, swipe, inline action, or external link exists.
+4. **Focus refresh and chrome composition (FR-13; FR-18).** The existing `(tabs)` group remains the sole owner of `GlobalHeader` and `BottomBar`; Catalog uses the externalized heading `Your Record`. The Catalog route re-reads once per focus through the single long-lived store query seam so Story 3.9's post-save navigation shows the new row and future edits can reorder on return. Late results after blur/unmount cannot overwrite current state. Active-Catalog reselection uses the existing registry to call the virtualized list's top-scroll API; no nested `ScrollView` and no second chrome instance is introduced.
+5. **Virtualized 500+ entry performance (FR-13; NFR-11; AD-14).** The populated body is a React Native `FlatList` (or an already-installed equivalent; no dependency addition), never an array `.map` inside a `ScrollView`. Stable entry IDs are keys; reads are batched with no per-row database/file access; row rendering stays light and page-local. The Story 2.6 fixture is consumed without weakening its deterministic/census contract, adapted into ≥500 valid Catalog rows, and the frame series is judged by the existing public `judgeFps`/`FPS_FRAME_BUDGET_MS` contract: the full series is used unless an exclusion is explicit, finite, nonnegative, and recorded; mean `< 1000/60 ms` passes and equality/over-budget/empty or invalid evidence fails closed. The measured gate runs in the project harness and CI fails on a planted regression. Device evidence names target, corpus count, frame count, exclusions, measured mean, and budget; absent prerequisites are `PRECONDITION-MISSING`, never green.
+
+## Tasks / Subtasks
+
+- [ ] Task 1 — TEA ATDD freeze before production changes (AC: 1–5; E3-A5/E3-A6).
+  - [ ] Create the Epic 4 test design with the full per-story screen-reader matrix before the first 4.1 RED. For 4.1, pin single-row exposure, Verdict word, optional-Origin phrasing, no duplicate child focus, whole-row button semantics, and entry-ID-only navigation.
+  - [ ] Add RED witnesses for exact SQL ordering/ties, projection/date/name cases, focus re-read, virtualized row rendering/navigation/a11y, one-query/no-per-row-I/O, and the ≥500-row performance gate. Execute the scaffold at least once through the appropriate wrapper/probe and record positive discovered-test counts plus the named REDs; committed-but-never-run is not a freeze receipt.
+- [ ] Task 2 — Add the typed batched Catalog repository seam (AC: 1, 5).
+  - [ ] Add a co-located read module under `apps/mobile/src/data/` that projects only row-needed columns from `entries` and executes exactly one parameterless `SELECT ... ORDER BY activity_at DESC, logged_at DESC, id ASC`; screens never issue raw SQL or query Drizzle directly.
+  - [ ] Define/validate the row boundary explicitly (`id`, `type`, optional identity facts/Origin, `verdict`, `logged_at`, `activity_at`). Keep the read seam read-only and deterministic; do not add schema, migration, write, pagination, search, or filter behavior.
+- [ ] Task 3 — Build the display-ready row projection (AC: 2, 3).
+  - [ ] Reuse `deriveEntryName` from `@forgetfuldrinker/domain`; supply the externalized fallback template and a Catalog display label for every current Spirit Type id. Keep capture's `Other (+)` affordance out of read mode; preserve unknown/retired ids verbatim.
+  - [ ] Format stored UTC timestamps at render/projection time with deterministic EN Catalog forms: visible abbreviated month (`30 Jul`), accessible full month (`30 July`). Join optional meta/a11y facts without empty punctuation. Reuse the locked Verdict vocabulary/icons; do not create synonyms or persist presentation fields.
+- [ ] Task 4 — Replace the Catalog placeholder's populated body (AC: 3, 4, 5).
+  - [ ] Replace the route's `ScrollView` with one `FlatList`, a typed ref, stable `keyExtractor`, a page-local lightweight composite row, token-based full-width spacing, and flush hairline separators. Names wrap; never truncate solely to force a fixed row height.
+  - [ ] Load once per screen focus with a stale-result guard. Keep the existing focused registration/unregistration, but route active-tab top-scroll to `scrollToOffset({ offset: 0 })`. Preserve the group-owned chrome and Settings/Log/Palate behavior; make the group heading `Your Record` on Catalog through externalized copy.
+  - [ ] Route row press to the existing detail doorway using only `id`; preserve the current detail placeholder until Stories 4.5–4.6 replace it.
+- [ ] Task 5 — Wire the existing volume/performance handoff (AC: 5).
+  - [ ] Consume `generateCatalogFixture`/`censusCatalogFixture` and `installFrameTimingHook`/`judgeFps` from `@forgetfuldrinker/test-utils`; adapt fixture records deterministically to valid entry rows without changing or copying those helpers.
+  - [ ] Measure the real virtualized list at ≥500 rows in the existing harness, store machine-readable evidence, and add the CI regression arm. Tune `FlatList` batching/window props only from recorded measurements. Use `getItemLayout` only if rows are demonstrably fixed height; the project-wide wrap-never-truncate rule otherwise forbids a false fixed-height assumption.
+- [ ] Task 6 — Verify and complete records (AC: 1–5).
+  - [ ] L1: query recording double + pure row projection/date/name/type/verdict edge matrix. L2: real Catalog route with mocked batched seam, focus refresh, list/ref scroll, row anatomy, single a11y exposure, ID-only navigation, no long-press/swipe/plain-map/nested-scroll behavior. L3: real migrated SQLite ordering across all tie levels and one-query census. L4/device: measured ≥500 row frame series through the Story 2.6 judge, plus a planted over-budget/invalid-evidence regression that makes the gate fail.
+  - [ ] Run only `scripts/dev/test-unit.sh --filter=mobile`, `scripts/dev/test-unit.sh --render --filter=mobile`, the targeted `@forgetfuldrinker/test-utils` lane through `scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils` when touched, and `scripts/dev/test-integration.sh`; require positive test/task counters. Escalate once with `VERBOSE=1` on the same wrapper when the capped failure digest lacks root cause.
+  - [ ] Run the DOX pass and preserve one truthful Completion Notes List and File List. Native performance or assistive-technology gaps remain named pending/no-claim evidence; representative ARM cold-start qualification remains the independent publication gate.
+
+## Dev Notes
+
+### Decisions and Guardrails
+
+- **Read contract.** Prefer a narrow `readCatalogRows(query)` seam beside `entry-read.ts`; one call returns the whole v1 Record in authoritative SQL order. The screen owns display projection and rendering, while the data seam owns neither copy nor React Native. Do not sort only in JavaScript: the repository order must be proven independently, and the UI must preserve it unchanged.
+- **Focus is the freshness boundary.** Story 3.9 navigates to the already-mounted Catalog tab after commit. A mount-only read can leave the placeholder/stale list visible, so the populated Catalog read must be focus-triggered. This also composes with AD-13's future edit-return re-read contract without implementing edit now.
+- **Naming contract.** Call `deriveEntryName({ typeLabel, fallbackTemplate: strings.entryNameFallback, nameOverride, distillery, expression })`. Never call it with the stored type id when a display label exists; never add a blank-type fallback (Story 3.9 guarantees `other` for verdict-only capture). `name_override` remains read input, not a separate stored display-name column.
+- **Date contract.** `activity_at` decides order only. `logged_at` supplies both visible and spoken date variants and never changes after edit. Pin UTC explicitly so device timezone cannot move the calendar day. Catalog form omits the year per the canonical 2.1 page spec; Entry Detail's later `Logged 30 Jul 2026` format is a different surface.
+- **Sparse row contract.** Origin is optional. Build visible and spoken sequences from present values; do not render placeholders, empty furniture, doubled separators, `null`, or `undefined`. Type and logged date are always present under the current schema/write/restore contracts.
+- **Composite row stays page-local.** UX-DR9 explicitly defers promotion until second use. It may be a private memoized component within the Catalog implementation, but it does not enter `packages/ui-native` and must contain no per-row store access, async effect, image, or heavy computation.
+- **Virtualization without false optimization.** React Native 0.86.2 is already pinned, so use its built-in `FlatList`; do not add FlashList. Official RN guidance supports stable keys, light/memoized rows, measured batch/window tuning, and `getItemLayout` only for known fixed-size items. Since display names wrap and never truncate, do not claim fixed height unless the rendered contract proves it.
+- **Header ownership.** `apps/mobile/app/(tabs)/_layout.tsx` owns home chrome and currently always passes `strings.appHeading`. Add Catalog-specific externalized `Your Record` selection there; the Catalog route must continue importing neither `GlobalHeader` nor `BottomBar`. Preserve the static chrome-placement and sole-Settings-door tests.
+- **Interim states are not FR-17.** Story 4.4 owns final empty, no-results, read-error, retry, query continuity, and scroll restoration. 4.1 still must catch read rejection and avoid stale async writes/unhandled promises, but it must not invent future copy or claim those states complete.
+- **Evidence honesty.** A Jest tree proving `FlatList` exists is not 60 fps evidence. A synthetic frame series only proves the judge. The performance claim requires machine-produced timing from the actual ≥500-row virtualized screen; missing device/harness prerequisites remain named red/pending.
+- **No scope drift.** No search field/filter row, query state, final empty/error UX, pull-to-refresh, pagination, new sort choice, row actions, network layer, telemetry, or dependency upgrade. All visible and accessible copy stays in `apps/mobile/src/strings/en.ts`; shared packages remain copy-free.
+
+### Existing Files and Change Seams
+
+| Path | Current state | Change / preserve |
+|---|---|---|
+| `apps/mobile/app/(tabs)/catalog.tsx` | Story 2.4 placeholder inside a `ScrollView`; focus registers `scrollTo({ y: 0 })`. | Replace the populated body with one `FlatList`; focus-read once; keep registry lifecycle and route-level no-chrome invariant. |
+| `apps/mobile/app/(tabs)/catalog.render.test.tsx` | Proves placeholder and no route-owned chrome only. | Re-pin deliberately to populated 4.1 behavior; retain the no-chrome assertion rather than weakening/removing it. |
+| `apps/mobile/app/(tabs)/_layout.tsx` | Sole home `GlobalHeader`/`BottomBar` owner; fixed `appHeading`; Settings dedupe and tab routing proven. | Add Catalog's externalized `Your Record` heading selection only; preserve all navigation/chrome mechanics. |
+| `apps/mobile/src/navigation/scroll-registry.ts` | Stable focus-owned callback registry for active-tab top-scroll. | Reuse unchanged unless typing alone requires an additive ref shape; stale callbacks must remain impossible. |
+| `apps/mobile/src/data/runtime-access.ts` | `createStoreQuery()` wraps the one booted long-lived connection in the injectable `RowQuery` shape. | Reuse; no second connection and no query from each row. |
+| `apps/mobile/src/data/schema.ts` | `entries` has every required read column and timestamp contract. | Consume unchanged; no migration/index is required for v1 volume unless measured evidence proves otherwise. |
+| `apps/mobile/src/data/entry-read.ts` | ID-only single-row SELECT seam for the existing detail doorway. | Preserve; add a sibling Catalog list seam rather than overloading the detail contract. |
+| `packages/domain/src/entry-name.ts` | Pure public identity precedence with caller-owned display label/fallback. | Reuse unchanged for every Catalog row. |
+| `packages/domain/src/verdict.ts` | Locked runtime vocabulary `Disliked · Fine · Liked · Loved`. | Reuse unchanged; page maps the locked icons and spoken word. |
+| `apps/mobile/src/strings/en.ts` | Typed externalized copy, including `entryNameFallback`; Catalog still has placeholder copy only. | Add Catalog title/type-display/a11y cells as needed; do not mutate frozen unrelated copy. |
+| `packages/test-utils/src/catalog-fixture.ts` | Deterministic seeded generator, default 512, non-vacuous census; forward-consumer pin for E4. | Consume unchanged and adapt into valid entry rows in the 4.1 harness. |
+| `packages/test-utils/src/frame-timing.ts` + `perf-scaffold.ts` | Frame buffer plus closed `FPS_FRAME_BUDGET_MS`/judge; invalid/empty/exact-boundary evidence fails. | Import from public entry; never re-derive, copy, or weaken thresholds/exclusion rules. |
+| `apps/mobile/src/data/entry-write.ts` | Capture sets `logged_at === activity_at` once and saves `other` when type unset. | Unchanged; this is the producer contract 4.1 proves end-to-end. |
+
+Suggested new paths: `apps/mobile/src/data/catalog-read.ts` + focused Node tests; if pure display projection needs its own file, place it under `apps/mobile/src/catalog/` (never under `app/`, where Expo Router treats files as routes). Keep the composite row private/page-local.
+
+### Previous Story Intelligence
+
+- Story 3.9's successful save navigates to `/(tabs)/catalog` only after the Saved morph settles; the Catalog tab may already be mounted. Focus re-read, not mount-only state, is required for the new row to appear.
+- Every 3.9 entry has a nonblank stored type: verdict-only saves normalize to the sanctioned `other` id. 4.1 must not introduce a blank-type special case; it must translate `other` to a display-ready label before calling `deriveEntryName`.
+- Capture stores raw type/origin/value ids and never stores display names. 4.1 is the first full list consumer and must preserve the read-time naming boundary.
+- Epic 3's dominant review defect class was accessibility timing/exposure. E3-A6 therefore requires the complete Epic 4 screen-reader matrix before 4.1's first RED, and E3-A5 requires executing the scaffold before it counts as frozen.
+- The 2026-09-07 consolidated device pass restored the owned Maestro bridge and proved capture/J6/smoke on `Pixel_9_Pro_XL_015` at `emulator-5554`; reuse the owned-device contract for performance evidence without claiming representative-ARM publication qualification.
+- Recent commits after 3.9 are evidence/dependency maintenance, not alternative Catalog patterns. Implement from current source and the authoritative 4.1 contracts, not stale snippets.
+
+### Testing Requirements
+
+- **L1 data/projection:** recording query proves one SELECT, exact projected columns, zero params, exact three-key order, no write token; projection covers all ten active type ids, `other`, an unknown retired id, name precedence/fallback, absent Origin, every Verdict/icon, UTC boundary dates, malformed row rejection, and stable input-order preservation.
+- **L2 render:** mock the batched seam with ≥3 deliberately unsorted-looking rows already returned in authoritative order; prove `FlatList`, stable IDs, full-width hairline rows, visible anatomy, one accessible label/role per row, icon+word parity, ID-only route handoff, focus re-read, stale-result suppression, and `scrollToOffset(0)` on active-tab callback. Preserve the existing no-route-owned-chrome arm.
+- **L3 real SQLite:** migrate a test database, insert rows covering distinct activity times, tied activity with distinct logged times, and full ties resolved by ascending ID; assert selected SQL values/types and order. Verify exactly one batched query and no per-row reads. Capture insertion should appear first without reading or displaying `activity_at`.
+- **L4 performance/device:** deterministic seed and ≥500 corpus census; actual Catalog render/scroll frame timings; existing full-series judge and strict threshold; recorded target/corpus/frame/exclusion/mean/budget fields; planted over-budget, empty, NaN/negative, and threshold-equality evidence must fail. Component simulation is not native scroll proof.
+- **Regression:** existing shell route/chrome/tab-top-scroll, Story 3.7 naming, Story 3.9 post-save landing, externalized strings, import boundaries, token styling, offline/network ban, and data/store suites remain green. Do not weaken Story 2.4 placeholder-era assertions silently; re-pin them with an explicit 4.1 reason.
+
+### Architecture and Technical Context
+
+- AD-12 is authoritative for order and timestamp meaning; AD-13 supplies the tab/detail/focus contracts; AD-14 requires virtualization, one long-lived connection, batched reads, and no per-row I/O.
+- The system is a local-first layered monolith: UI → data/domain. Screens call the repository/read seam and the public domain entry point; they do not query Drizzle, persist presentation fields, or import deep package paths.
+- Pinned runtime stack for this story: Expo SDK 57.0.12, React Native 0.86.2, Expo Router 57.0.12, expo-sqlite 57.0.1, Drizzle ORM 0.45.2, React 19.2.3. No upgrade or new dependency is needed.
+- Official React Native `FlatList` guidance: it is a `PureComponent`; use stable `keyExtractor`/data identity, light memoized rows, and measured configuration. `getItemLayout` is valid only when item dimensions are known, and batch/window choices trade responsiveness against blank areas.
+
+### References
+
+- [Source: `_bmad-output/planning-artifacts/epics.md` — Epic 4 goal/dependencies, lines 279–285; Story 4.1, lines 878–904]
+- [Source: `_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md` — FR-13, lines 252–265; FR-18, lines 304–321; NFR-11/12/14, lines 680–688]
+- [Source: `_bmad-output/planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md` — AD-12, lines 131–135; AD-13, lines 137–141; AD-14, lines 143–147; consistency conventions, lines 149–160; capability map, lines 260–269]
+- [Source: `design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.1-home-catalog/2.1-home-catalog.md` — layout/row spec, lines 41–70 and 229–250; states, lines 330–354; technical notes, lines 369–377]
+- [Source: `design-artifacts/D-Design-System/00-design-system.md` — token scales, color rules, space-zero list-row pattern, and composite-row extraction status]
+- [Source: `_bmad-output/planning-artifacts/ux-designs/ux-wds-bridge/DESIGN.md` + `EXPERIENCE.md` — Catalog visual/component and interaction/a11y summary]
+- [Source: `_bmad-output/implementation-artifacts/3-9-verdict-as-save-write-failure-handling.md` — save producer, navigation, nonblank type, and evidence boundaries]
+- [Source: `_bmad-output/implementation-artifacts/epic-3-retro-2026-09-07.md` — Epic 4 preview and E3-A5/E3-A6 kickoff obligations]
+- [Source: `packages/test-utils/src/catalog-fixture.ts` + `frame-timing.ts` + `perf-scaffold.ts` — E4 forward-consumer fixture/timing/judge contracts]
+- [Source: `apps/mobile/app/(tabs)/catalog.tsx`, `(tabs)/_layout.tsx`, `src/data/runtime-access.ts`, `src/data/schema.ts`, `src/data/entry-read.ts`, `src/strings/en.ts`, `packages/domain/src/entry-name.ts`, `packages/domain/src/verdict.ts` — current implementation seams]
+- [Source: React Native 0.86-compatible official docs — `https://reactnative.dev/docs/flatlist` and `https://reactnative.dev/docs/optimizing-flatlist-configuration`]
+
+## Dev Agent Record
+
+### Agent Model Used
+
+Codex child agent (`bmad-create-story`), frozen route `primary-high = gpt-5.6-sol high` — 2026-09-08.
+
+### Debug Log References
+
+### Completion Notes List
+
+- Ultimate context engine analysis completed - comprehensive developer guide created.
+- Auto-discovery selected the first backlog story and activated Epic 4; no production code was implemented.
+- Checklist validation incorporated current code seams, prior-story/retro learning, UX/architecture sources, test-layer boundaries, and the Story 2.6 performance handoff.
+
+### File List
+
+- `_bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+
+## Change Log
+
+- 2026-09-08: Story context created from sprint auto-discovery; Epic 4 activated and Story 4.1 marked ready-for-dev.
