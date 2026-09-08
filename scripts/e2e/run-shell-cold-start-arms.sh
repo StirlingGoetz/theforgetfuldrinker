@@ -492,10 +492,10 @@ c1_shell_flow() {
 # airplane on → the arm force-stops the app → launchApp COLD start at zero
 # connectivity → interactive on the catalog tab → walk the FOUR UI-reachable routes
 # (catalog, palate, log/new, settings) with the §C placeholder-line functional assert
-# at each — the design-pinned chain TD-5/§H restored in full (＋ → log/new → BACK →
-# ⚙ → settings → back; the step-7 EC-1 repair: the shipped flow dropped the Back and
-# tapped a Settings door that only the (tabs) header carries, infeasible from every
-# device state). Counters MACHINE-PRODUCED (EC-2 repair): routes_walked = the
+# at each — the design-pinned chain TD-5/§H in full (＋ → log/new → Discard entry →
+# ⚙ → settings → back). The current accessible discard control returns the empty
+# form to the tabs before the flow taps the tabs-owned Settings door. Counters
+# MACHINE-PRODUCED (EC-2 repair): routes_walked = the
 # generated ARTIFACT's assert count (file-counted, gate >= 4), actual = the run's exit
 # code (rc 0 = EVERY step, incl. every assert, succeeded) + the captured run output —
 # a body that walked zero walk steps is RED naming the emptiness (loop §3 #2), and a
@@ -546,7 +546,7 @@ appId: com.forgetfuldrinker
 - assertVisible: "Palate"
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
-- tapOn: "Back"
+- tapOn: "Discard entry"
 - assertVisible: "Your Record"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."

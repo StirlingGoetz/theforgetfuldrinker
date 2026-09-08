@@ -152,6 +152,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md` — the initial post-implementation automation pass strengthened direct component assertions without changing the native/ADB evidence state.
 - Remediation wave 1 exact candidate `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`: mobile Node 326/326 and render 31 suites / 303 tests green; 13/13 integration code gates plus adb connectivity green before the pre-existing missing `.opencode/commands` materialization halted the wrapper. Native smoke/shell/performance remained `PRECONDITION-MISSING` on the unavailable assigned bridge; Epic-3 capture named unavailable Metro port 8015.
 - Remediation wave 2 exact candidate `eb28ecf12487a03cd0a452f7d57321ff52ada2dc`: mobile Node 327/327 and render 31 suites / 304 tests green; 13/13 integration code gates plus adb connectivity green before the pre-existing missing `.opencode/commands` materialization halted the wrapper. The unexecuted integration tail is not claimed green; native Catalog performance remains `PRECONDITION-MISSING` because Metro port 8015 is unavailable.
+- Remediation wave 3: the C2 generator contract evaluated RED as `0:2:0`, then GREEN as `1:2:2`; shell syntax and `test-project-android-isolation.sh` passed through the token-capped harness. The integration wrapper again passed 13/13 code gates plus adb connectivity before the pre-existing missing `.opencode/commands` materialization halted it. `scripts/dev/test-e2e.sh shell-arms` retained `PRECONDITION-MISSING` because Metro was unavailable through host port 8015; no native result is claimed.
 
 ### Implementation Plan
 
@@ -173,7 +174,9 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Native measurement remains honestly pending: the zero-frame receipt names the unavailable assigned target/bridge, and no native 60 fps, spoken-output, or representative-ARM claim is made.
 - Step 10 closeout reconciled the story File List against every path changed since `baseline_commit`; four existing Story 4.1 strategy/design artifacts were restored to the record with no implementation-byte change.
 - Remediation wave 2 made native readiness deterministic after the authorized 512-row seed and reread, made seeding empty-store-only without delete behavior, bound receipts to reachable byte-equivalent evidence paths with planted stale/record-only controls, and corrected device-flow evidence wording so static assertions are not presented as native executions.
-- DOX pass updated the root Catalog performance contract; no child index or child DOX changed because the existing ownership boundary is unchanged.
+- Remediation wave 3 corrected the generated C2 airplane walk to use the current `Discard entry` control and added a deterministic source-level tripwire requiring its two downstream `Your Record` assertions.
+- Wave 2's DOX pass updated the root Catalog performance contract; no child index or child DOX changed because the existing ownership boundary is unchanged.
+- Wave 3's DOX pass left the root and child documents unchanged because the repair enforces the already-recorded discard and device-flow contracts without changing ownership, structure, or operating rules.
 
 ### File List
 
@@ -206,6 +209,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `scripts/dev/test-e2e.sh`
 - `scripts/e2e/run-catalog-performance-arm.sh`
 - `scripts/e2e/run-shell-cold-start-arms.sh`
+- `scripts/tests/test-project-android-isolation.sh`
 - `scripts/gates/check-catalog-performance.sh`
 - `scripts/gates/lib/check-catalog-performance.mjs`
 - `scripts/tests/test-check-catalog-performance.sh`
@@ -219,3 +223,4 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - 2026-09-08: Remediation wave 1 closed all seven HIGH/MEDIUM review obligations at exact implementation candidate `25c4d3b9ee8cdef454a449df49a80ff82463a6fc`; native performance remains `PRECONDITION-MISSING` with no compliance claim.
 - 2026-09-08: Step 10 record audit reconciled the File List to the baseline diff; implementation and native evidence dispositions are unchanged.
 - 2026-09-08: Remediation wave 2 closed CR-4.1-04, CR-4.1-05/TRC-4.1-01, MD-4.1-04, and A11Y-4.1-03 at exact implementation candidate `eb28ecf12487a03cd0a452f7d57321ff52ada2dc`; INT-4.1-01 remains an advisory and native performance remains `PRECONDITION-MISSING` with no compliance claim.
+- 2026-09-08: Remediation wave 3 corrected the incomplete A11Y-4.1-03 C2 route by targeting `Discard entry` and pinning both downstream `Your Record` assertions; native shell execution remains `PRECONDITION-MISSING` on unavailable Metro port 8015.

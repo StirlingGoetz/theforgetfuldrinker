@@ -423,6 +423,23 @@ grep -qF 'assertVisible: "What kind of spirit?"' "$REPO_ROOT/.maestro/shell-smok
   || FAILURES+=("C1 shell flow does not assert the implemented log screen after navigation")
 grep -qF 'assertVisible: "What kind of spirit?"' "$shell_runner" \
   || FAILURES+=("C2 shell flow does not assert the implemented log screen after navigation")
+c2_discard_record_contract="$(awk '
+  $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+  in_flow && $0 == "EOF" { exit }
+  in_flow {
+    if ($0 == "- tapOn: \"Discard entry\"") {
+      discard_taps++
+      discarded = 1
+    }
+    if ($0 == "- assertVisible: \"Your Record\"") {
+      record_asserts++
+      if (discarded) downstream_record_asserts++
+    }
+  }
+  END { printf "%d:%d:%d", discard_taps, record_asserts, downstream_record_asserts }
+' "$shell_runner")"
+[ "$c2_discard_record_contract" = "1:2:2" ] \
+  || FAILURES+=("C2 generated flow must tap current Discard entry and reach both downstream Your Record assertions (got $c2_discard_record_contract, expected 1:2:2)")
 rg -n 'Log a pour and pick it back up any time\.' \
   "$REPO_ROOT/.maestro/shell-smoke.yaml" "$shell_runner" >/dev/null \
   && FAILURES+=("shell runner still uses the retired log placeholder in an executable check")
