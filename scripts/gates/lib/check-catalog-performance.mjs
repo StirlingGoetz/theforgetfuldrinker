@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const BUDGET_MS = 1000 / 60;
+const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
+
+function validate(receipt, requireNative = false) {
+	const errors = [];
+	if (receipt?.story !== "4.1") errors.push("story must equal 4.1");
+	if (!/^[0-9a-f]{40}$/.test(receipt?.sourceHead ?? ""))
+		errors.push("sourceHead must be an exact 40-character commit hash");
+	if (receipt?.platform !== "android") errors.push("platform must equal android");
+	if (receipt?.target !== "Pixel_9_Pro_XL_015" || receipt?.serial !== "emulator-5554") {
+		errors.push("target/serial must prove Pixel_9_Pro_XL_015 at emulator-5554");
+	}
+	if (receipt?.budgetMs !== BUDGET_MS) errors.push(`budgetMs must equal ${BUDGET_MS}`);
+	if (!Array.isArray(receipt?.exclusions)) errors.push("exclusions must be an array");
+	if (!Array.isArray(receipt?.frameDurationsMs)) errors.push("frameDurationsMs must be an array");
+	if (receipt?.status === "PRECONDITION-MISSING") {
+		if (requireNative) errors.push("PRECONDITION-MISSING cannot satisfy the native gate");
+		if (receipt.frameCount !== 0 || receipt.frameDurationsMs?.length !== 0)
+			errors.push("pending receipt must carry zero frames");
+		if (receipt.measuredMeanMs !== null) errors.push("pending receipt measuredMeanMs must be null");
+		if (
+			typeof receipt.observedPrerequisite !== "string" ||
+			receipt.observedPrerequisite.trim().length === 0
+		) {
+			errors.push("pending receipt must name observedPrerequisite");
+		}
+		return errors;
+	}
+	if (receipt?.status !== "PASS" && receipt?.status !== "FAIL")
+		errors.push("status must be PASS, FAIL, or PRECONDITION-MISSING");
+	if (!Number.isInteger(receipt?.corpusCount) || receipt.corpusCount < 500)
+		errors.push("corpusCount must be at least 500");
+	const frames = Array.isArray(receipt?.frameDurationsMs) ? receipt.frameDurationsMs : [];
+	if (frames.length === 0) errors.push("native receipt frame series is empty");
+	if (receipt?.frameCount !== frames.length)
+		errors.push("frameCount does not match frameDurationsMs");
+	if (!frames.every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
+		errors.push("frameDurationsMs contains non-finite or negative evidence");
+	}
+	const exclusions = Array.isArray(receipt?.exclusions) ? receipt.exclusions : [];
+	if (
+		!exclusions.every((value) => Number.isInteger(value) && value >= 0 && value < frames.length)
+	) {
+		errors.push("exclusions must contain only valid nonnegative frame indices");
+	}
+	if (new Set(exclusions).size !== exclusions.length) errors.push("exclusions must be unique");
+	const excluded = new Set(exclusions);
+	const judged = frames.filter((_, index) => !excluded.has(index));
+	if (judged.length === 0) errors.push("exclusions removed the entire frame series");
+	const mean = judged.reduce((sum, value) => sum + value, 0) / judged.length;
+	if (!Number.isFinite(receipt?.measuredMeanMs) || Math.abs(receipt.measuredMeanMs - mean) > 1e-9) {
+		errors.push(`measuredMeanMs does not match full recorded evidence (${String(mean)})`);
+	}
+	const expected = Number.isFinite(mean) && mean < BUDGET_MS ? "PASS" : "FAIL";
+	if (receipt?.status !== expected)
+		errors.push(`status ${String(receipt?.status)} does not match strict judge ${expected}`);
+	if (expected === "FAIL")
+		errors.push(`VIOLATION: measured ${String(mean)} ms >= budget ${String(BUDGET_MS)} ms`);
+	return errors;
+}
+
+function selftest() {
+	const base = {
+		story: "4.1",
+		sourceHead: "0".repeat(40),
+		target: "Pixel_9_Pro_XL_015",
+		serial: "emulator-5554",
+		platform: "android",
+		corpusCount: 512,
+		frameCount: 2,
+		exclusions: [],
+		frameDurationsMs: [16, 16],
+		measuredMeanMs: 16,
+		budgetMs: BUDGET_MS,
+		status: "PASS",
+	};
+	if (validate(base, true).length !== 0) return false;
+	const boundary = {
+		...base,
+		status: "FAIL",
+		frameCount: 1,
+		frameDurationsMs: [BUDGET_MS],
+		measuredMeanMs: BUDGET_MS,
+	};
+	if (!validate(boundary, true).some((error) => error.includes("VIOLATION"))) return false;
+	const invalid = { ...base, frameCount: 1, frameDurationsMs: [-1], measuredMeanMs: -1 };
+	if (!validate(invalid, true).some((error) => error.includes("non-finite or negative")))
+		return false;
+	const pending = {
+		...base,
+		status: "PRECONDITION-MISSING",
+		corpusCount: 0,
+		frameCount: 0,
+		frameDurationsMs: [],
+		measuredMeanMs: null,
+		observedPrerequisite: "FIXT missing device",
+	};
+	return validate(pending, false).length === 0 && validate(pending, true).length > 0;
+}
+
+const args = process.argv.slice(2);
+if (args[0] === "--selftest") {
+	if (!selftest()) {
+		console.error("catalog-performance selftest: FAIL");
+		process.exit(1);
+	}
+	console.log(
+		"catalog-performance selftest: PASS — legal, boundary, invalid, and pending halves checked=4",
+	);
+	process.exit(0);
+}
+if (!selftest()) {
+	console.error("catalog-performance: FAIL — strict judge selftest did not bite");
+	process.exit(1);
+}
+const requireNative = args[0] === "--require-native";
+const root = resolve(args[requireNative ? 1 : 0] ?? process.cwd());
+const path = `${root}/${RECEIPT_REL}`;
+if (!existsSync(path)) {
+	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
+	process.exit(1);
+}
+let receipt;
+try {
+	receipt = JSON.parse(readFileSync(path, "utf8"));
+} catch (error) {
+	console.error(`catalog-performance: invalid JSON — ${String(error)}`);
+	process.exit(1);
+}
+const errors = validate(receipt, requireNative);
+if (errors.length > 0) {
+	for (const error of errors) console.error(`catalog-performance: FAIL — ${error}`);
+	process.exit(1);
+}
+if (receipt.status === "PRECONDITION-MISSING") {
+	console.log(
+		`catalog-performance: PASS integrity / PRECONDITION-MISSING native evidence — ${receipt.observedPrerequisite}; receipts checked=1`,
+	);
+} else {
+	console.log(
+		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1`,
+	);
+}

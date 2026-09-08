@@ -511,7 +511,7 @@ c2_airplane_walk() {
 		airplane_off
 		return 1
 	fi
-	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its §C placeholder
+	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its current body/heading
 	# line). A private artifact OUTSIDE the repo (never pollutes .maestro/ or git
 	# status); the temp dir is RETAINED (the capture is evidence; /tmp self-cleans).
 	local tmpdir tmp
@@ -547,14 +547,14 @@ appId: com.forgetfuldrinker
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
 - tapOn: "Back"
-- assertVisible: "Your catalog fills as you log pours."
+- assertVisible: "Your Record"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
 - tapOn: "Settings"
 - assertVisible: "Your settings live here."
 - tapOn: "Back"
-- assertVisible: "Your catalog fills as you log pours."
+- assertVisible: "Your Record"
 - setAirplaneMode: disabled
 EOF
 	local cap routes_walked rc=0

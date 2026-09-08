@@ -168,6 +168,7 @@ When the user requests a durable behavior change, record it here or in the relev
 - `apps/mobile/src/data/catalog-read.ts` owns the single parameterless Catalog batch read and validates its row boundary. SQL order is `activity_at DESC`, then `logged_at DESC`, then `id ASC`; presentation never exposes `activity_at` and never performs per-row store access.
 - `apps/mobile/app/(tabs)/catalog.tsx` owns display projection and the page-local virtualized row. It supplies display-ready Spirit Type labels and localized fallback wording to `deriveEntryName`, formats the original `logged_at` date in UTC, preserves unknown nonblank types verbatim, exposes one ID-only row doorway, and re-reads once per focus with stale-result suppression.
 - Catalog performance receipts use the public Story 2.6 fixture/frame/judge contracts. Missing native target or frame prerequisites remain `PRECONDITION-MISSING`; component output and synthetic series never establish native 60 fps, assistive-technology, or representative-ARM evidence.
+- The Story 4.1 native performance path is `scripts/dev/test-e2e.sh catalog-performance`: its owned debug-device seed uses the booted `StoreRuntime`, its Maestro scroll exports the full frame series, and `check-catalog-performance.sh` independently enforces the strict judge and exact receipt provenance. Only `Pixel_9_Pro_XL_015` at `emulator-5554` is accepted; absent prerequisites retain a zero-frame `PRECONDITION-MISSING` receipt and no native claim.
 
 ## Draft continuity & discard contract
 

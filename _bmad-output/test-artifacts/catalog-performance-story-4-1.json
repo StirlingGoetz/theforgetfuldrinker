@@ -1,15 +1,17 @@
 {
   "story": "4.1",
+  "sourceHead": "aaead46ece4e749205fb48e0d5d90b5b3adf2540",
   "status": "PRECONDITION-MISSING",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
   "platform": "android",
-  "corpusCount": 512,
+  "corpusCount": 0,
   "frameCount": 0,
   "exclusions": [],
+  "frameDurationsMs": [],
   "measuredMeanMs": null,
   "budgetMs": 16.666666666666668,
   "observedPrerequisite": "assigned serial reported AVD unknown and the local Maestro ADB bridge did not expose Pixel_9_Pro_XL_015 at emulator-5554",
-  "command": "scripts/dev/test-e2e.sh smoke",
+  "command": "scripts/dev/test-e2e.sh catalog-performance",
   "claim": "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim."
 }

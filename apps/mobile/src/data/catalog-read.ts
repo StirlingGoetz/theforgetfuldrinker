@@ -11,6 +11,7 @@ import {
 } from "@forgetfuldrinker/test-utils";
 
 import type { RowQuery } from "./draft-read.ts";
+import { getOriginDisplayLabel } from "./origin-options.ts";
 
 export interface CatalogRawRow {
 	id: string;
@@ -45,6 +46,7 @@ export interface CatalogPerformanceReceipt {
 	corpusCount: number;
 	frameCount: number;
 	exclusions: readonly number[];
+	frameDurationsMs: readonly number[];
 	measuredMeanMs: number;
 	budgetMs: number;
 }
@@ -131,8 +133,11 @@ export async function projectCatalogRows(
 ): Promise<readonly CatalogDisplayRow[]> {
 	return rows.map((input) => {
 		const row = parseCatalogRow(input);
-		const typeLabel = options.typeLabels[row.type] ?? row.type;
+		const typeLabel = Object.hasOwn(options.typeLabels, row.type)
+			? (options.typeLabels[row.type] ?? row.type)
+			: row.type;
 		if (typeLabel.trim().length === 0) throw new TypeError("Catalog type label is invalid");
+		const originLabel = getOriginDisplayLabel(row.type, row.origin);
 		const displayName = deriveEntryName({
 			typeLabel,
 			fallbackTemplate: options.fallbackTemplate,
@@ -145,16 +150,10 @@ export async function projectCatalogRows(
 		return {
 			id: row.id,
 			displayName,
-			meta: [typeLabel, row.origin?.trim() || null, visibleDate].filter(Boolean).join(" · "),
+			meta: [typeLabel, originLabel, visibleDate].filter(Boolean).join(" · "),
 			verdict: row.verdict,
 			verdictIcon: VERDICT_ICONS[row.verdict],
-			accessibilityLabel: [
-				displayName,
-				row.verdict,
-				typeLabel,
-				row.origin?.trim() || null,
-				spokenDate,
-			]
+			accessibilityLabel: [displayName, row.verdict, typeLabel, originLabel, spokenDate]
 				.filter(Boolean)
 				.join(", "),
 		};
@@ -202,6 +201,7 @@ export function createCatalogPerformanceReceipt(input: {
 		corpusCount: input.corpusCount,
 		frameCount: input.frameDurationsMs.length,
 		exclusions: [],
+		frameDurationsMs: [...input.frameDurationsMs],
 		measuredMeanMs: verdict.measuredMs,
 		budgetMs: FPS_FRAME_BUDGET_MS,
 	};

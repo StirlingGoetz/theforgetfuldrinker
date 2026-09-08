@@ -9,7 +9,11 @@ import {
 	installFrameTimingHook,
 	judgeFps,
 } from "@forgetfuldrinker/test-utils";
+import { createDraftRuntime } from "./connection.ts";
+import { createEntrySaveRuntime } from "./entry-write.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
+import { createStoreQuery, setStoreRuntime } from "./runtime-access.ts";
+import { createWriteQueue } from "./writer.ts";
 
 type CatalogModule = Record<string, (...args: never[]) => unknown>;
 
@@ -122,6 +126,18 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			activeProjected.map((row) => row.displayName),
 			activeTypes.map(({ expected }) => expected),
 		);
+		const prototypeNames = (await mod!.projectCatalogRows!(
+			[
+				rawRow({ id: "constructor", type: "constructor", distillery: null, expression: null }),
+				rawRow({ id: "toString", type: "toString", distillery: null, expression: null }),
+			] as never,
+			projectionOptions as never,
+		)) as Array<Record<string, unknown>>;
+		assert.deepEqual(
+			prototypeNames.map((row) => row.displayName),
+			["Untitled constructor", "Untitled toString"],
+			"Object.prototype members are unknown wire values, never inherited labels",
+		);
 	});
 
 	test("4.1-U03 [P1] projection joins present facts, locks Verdict/icon words, formats UTC dates, rejects malformed rows, and hides activity_at", async () => {
@@ -152,6 +168,21 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			withoutOrigin[0]!.accessibilityLabel,
 			"Ardbeg Wee Beastie, Loved, Scotch, 30 July",
 		);
+		const originProjection = (await mod!.projectCatalogRows!(
+			[
+				rawRow({ id: "known-origin", origin: "islay" }),
+				rawRow({ id: "unknown-origin", origin: "retired-region" }),
+				rawRow({ id: "blank-origin", origin: "  " }),
+			] as never,
+			projectionOptions as never,
+		)) as Array<Record<string, unknown>>;
+		assert.equal(originProjection[0]!.meta, "Scotch · Islay · 30 Jul");
+		assert.equal(
+			originProjection[0]!.accessibilityLabel,
+			"Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July",
+		);
+		assert.equal(originProjection[1]!.meta, "Scotch · retired-region · 30 Jul");
+		assert.equal(originProjection[2]!.meta, "Scotch · 30 Jul");
 		assert.doesNotMatch(JSON.stringify(withOrigin), /activity_at|undefined|null/);
 		const verdictRows = ["Disliked", "Fine", "Liked", "Loved"].map((verdict) =>
 			rawRow({ id: `verdict-${verdict}`, verdict }),
@@ -190,20 +221,20 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			for (const row of [
 				["older", "scotch", "[]", "Fine", "2026-08-01T00:00:00.000Z", "2026-08-01T00:00:00.000Z"],
 				[
-					"activity-first",
+					"activity-newer-logged",
 					"scotch",
 					"[]",
 					"Liked",
-					"2026-07-01T00:00:00.000Z",
+					"2026-08-03T00:00:00.000Z",
 					"2026-09-01T00:00:00.000Z",
 				],
 				[
-					"logged-first",
+					"activity-older-logged",
 					"scotch",
 					"[]",
 					"Loved",
 					"2026-08-02T00:00:00.000Z",
-					"2026-08-02T00:00:00.000Z",
+					"2026-09-01T00:00:00.000Z",
 				],
 				[
 					"tie-b",
@@ -222,11 +253,81 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			} as never)) as Array<Record<string, unknown>>;
 			assert.deepEqual(
 				rows.map((row) => row.id),
-				["activity-first", "logged-first", "older", "tie-a", "tie-b"],
+				["activity-newer-logged", "activity-older-logged", "older", "tie-a", "tie-b"],
 			);
 			assert.equal(rows[1]!.logged_at, "2026-08-02T00:00:00.000Z");
 			assert.equal(typeof rows[0]!.activity_at, "string");
 		} finally {
+			db.close();
+		}
+	});
+
+	test("4.1-I03 [P0] production writer and Catalog reader share one migrated database and preserve stored SQL facts", async () => {
+		const mod = await loadCatalogModule();
+		assert.notEqual(mod, null);
+		const db = new DatabaseSync(":memory:");
+		for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+		const writeQueue = createWriteQueue();
+		const database = {
+			async runAsync(sql: string, params: readonly unknown[]) {
+				if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) db.exec(sql);
+				else db.prepare(sql).run(...(params as never[]));
+			},
+			async getAllAsync(sql: string, params: readonly unknown[]) {
+				return db.prepare(sql).all(...(params as never[]));
+			},
+		};
+		const draft = createDraftRuntime({
+			database,
+			writeQueue,
+			setTimer: () => 1,
+			clearTimer: () => undefined,
+		});
+		const save = createEntrySaveRuntime({
+			database,
+			writeQueue,
+			draft,
+			uuid: () => "writer-entry",
+			now: () => new Date("2026-09-08T06:00:00.000Z"),
+		});
+		setStoreRuntime({ database, writeQueue, draft, meta: {} } as never);
+		try {
+			await save.saveEntry({
+				type: "scotch",
+				origin: "islay",
+				distillery: "Ardbeg",
+				expression: null,
+				flavorTags: [],
+				sliders: { sweetDry: null, lightFull: null, smoothPunchy: null },
+				verdict: "Liked",
+			});
+			const rows = (await mod!.readCatalogRows!(createStoreQuery() as never)) as Array<
+				Record<string, unknown>
+			>;
+			assert.deepEqual(
+				rows.map((row) => row.id),
+				["writer-entry"],
+			);
+			const evidence = db
+				.prepare(
+					"SELECT id, type, origin, verdict, logged_at, activity_at, typeof(logged_at) AS logged_type, typeof(activity_at) AS activity_type FROM entries WHERE id = ?",
+				)
+				.get("writer-entry") as Record<string, unknown>;
+			assert.deepEqual(
+				{ ...evidence },
+				{
+					id: "writer-entry",
+					type: "scotch",
+					origin: "islay",
+					verdict: "Liked",
+					logged_at: "2026-09-08T06:00:00.000Z",
+					activity_at: "2026-09-08T06:00:00.000Z",
+					logged_type: "text",
+					activity_type: "text",
+				},
+			);
+		} finally {
+			setStoreRuntime(null);
 			db.close();
 		}
 	});
@@ -284,6 +385,7 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 		assert.equal(measured.status, "PASS");
 		assert.equal(measured.frameCount, 3);
 		assert.deepEqual(measured.exclusions, []);
+		assert.deepEqual(measured.frameDurationsMs, [16, 16, 16]);
 		const planted = mod!.createCatalogPerformanceReceipt!({
 			target: "FIXT-native-target",
 			platform: "android",
@@ -298,6 +400,38 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 			frameDurationsMs: [],
 		} as never) as Record<string, unknown>;
 		assert.equal(pending.status, "PRECONDITION-MISSING");
+	});
+
+	test("4.1-P02 [P1] the device harness seeder writes exactly 512 deterministic rows through one runtime queue transaction", async () => {
+		const { seedCatalogPerformanceCorpus } = await import("./catalog-performance-device.ts");
+		const db = new DatabaseSync(":memory:");
+		for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+		let queued = 0;
+		const runtime = {
+			database: {
+				async runAsync(sql: string, params: readonly unknown[]) {
+					if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) db.exec(sql);
+					else db.prepare(sql).run(...(params as never[]));
+				},
+			},
+			writeQueue: {
+				async enqueue<T>(job: () => Promise<T>) {
+					queued += 1;
+					return job();
+				},
+			},
+		};
+		try {
+			const count = await seedCatalogPerformanceCorpus(runtime as never);
+			assert.equal(count, 512);
+			assert.equal(queued, 1);
+			const census = db
+				.prepare("SELECT count(*) AS count, count(DISTINCT id) AS ids FROM entries")
+				.get() as { count: number; ids: number };
+			assert.deepEqual({ ...census }, { count: 512, ids: 512 });
+		} finally {
+			db.close();
+		}
 	});
 
 	test("4.1-G01 [P1] Catalog source preserves chrome/copy/token/local-only boundaries while replacing the placeholder", () => {

@@ -1,9 +1,9 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { installFrameTimingHook } from "@forgetfuldrinker/test-utils";
-import { router, useFocusEffect } from "expo-router";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-
+import { seedCatalogPerformanceCorpus } from "../../src/data/catalog-performance-device.ts";
 import {
 	type CatalogDisplayRow,
 	type CatalogPerformanceReceipt,
@@ -11,7 +11,7 @@ import {
 	projectCatalogRows,
 	readCatalogRows,
 } from "../../src/data/catalog-read.ts";
-import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 
@@ -59,15 +59,44 @@ function Separator() {
 }
 
 export default function CatalogScreen() {
+	const { catalogPerformanceSeed } = useLocalSearchParams<{ catalogPerformanceSeed?: string }>();
 	const query = useMemo(() => createStoreQuery(), []);
 	const listRef = useRef<FlatList<CatalogDisplayRow>>(null);
 	const frameBuffer = useMemo(() => installFrameTimingHook(), []);
 	const frameRequest = useRef<number | null>(null);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
 	const [measuredReceipt, setMeasuredReceipt] = useState<CatalogPerformanceReceipt | null>(null);
+	const [seedGeneration, setSeedGeneration] = useState(0);
+
+	useEffect(() => {
+		if (!__DEV__ || catalogPerformanceSeed !== "512") return;
+		let cancelled = false;
+		let attempts = 0;
+		const seedWhenBooted = () => {
+			const runtime = getStoreRuntime();
+			if (runtime === null) {
+				attempts += 1;
+				if (!cancelled && attempts < 200) setTimeout(seedWhenBooted, 50);
+				return;
+			}
+			void seedCatalogPerformanceCorpus(runtime).then(
+				() => {
+					if (!cancelled) setSeedGeneration((generation) => generation + 1);
+				},
+				() => undefined,
+			);
+		};
+		seedWhenBooted();
+		return () => {
+			cancelled = true;
+		};
+	}, [catalogPerformanceSeed]);
 
 	useFocusEffect(
 		useCallback(() => {
+			// The debug-device seeder increments this generation to re-read on the
+			// already-focused route after its one queued transaction commits.
+			void seedGeneration;
 			let current = true;
 			tabTopScrollRegistry.registerTabTopScroll("catalog", () => {
 				listRef.current?.scrollToOffset({ offset: 0 });
@@ -99,7 +128,7 @@ export default function CatalogScreen() {
 				frameRequest.current = null;
 				tabTopScrollRegistry.unregisterTabTopScroll("catalog");
 			};
-		}, [query]),
+		}, [query, seedGeneration]),
 	);
 
 	const target = (Platform.constants as { Model?: string }).Model ?? "";
@@ -132,14 +161,16 @@ export default function CatalogScreen() {
 				onMomentumScrollEnd={() => {
 					if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
 					frameRequest.current = null;
-					setMeasuredReceipt(
-						createCatalogPerformanceReceipt({
-							target,
-							platform: Platform.OS,
-							corpusCount: rows.length,
-							frameDurationsMs: frameBuffer.durations(),
-						}),
-					);
+					const receipt = createCatalogPerformanceReceipt({
+						target,
+						platform: Platform.OS,
+						corpusCount: rows.length,
+						frameDurationsMs: frameBuffer.durations(),
+					});
+					setMeasuredReceipt(receipt);
+					if (__DEV__ && rows.length >= 500) {
+						console.info(`CATALOG_PERFORMANCE_RECEIPT=${JSON.stringify(receipt)}`);
+					}
 				}}
 			/>
 			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />

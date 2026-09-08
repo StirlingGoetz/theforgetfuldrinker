@@ -42,7 +42,16 @@ describe("Story 3.1 bundled Origin adapter", () => {
 		assert.equal(typeof getOptions, "function", "adapter exports getOriginOptionsForType(type)");
 		const resolve = getOptions as (type: string) => readonly string[];
 		const parseArtifact = adapter.parseOriginOptionsArtifact as (value: unknown) => unknown;
+		const toWireId = adapter.originIdFromLabel as (label: string) => string;
+		const displayLabel = adapter.getOriginDisplayLabel as (
+			type: string,
+			storedOrigin: string | null,
+		) => string | null;
 		assert.equal(typeof parseArtifact, "function", "adapter exposes its strict runtime boundary");
+		assert.equal(toWireId("Islay"), "islay", "capture keeps the stable slug as its storage id");
+		assert.equal(displayLabel("scotch", "islay"), "Islay");
+		assert.equal(displayLabel("scotch", "retired-region"), "retired-region");
+		assert.equal(displayLabel("scotch", null), null);
 		assert.deepEqual(
 			resolve(TYPE_SCOTCH),
 			corpora.scotch,

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { FlatList, Platform } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 
@@ -82,8 +83,14 @@ function projectFixtureRows(rows: readonly (typeof fixtureRows)[number][]) {
 }
 
 jest.mock("../../src/data/catalog-read.ts", () => ({
-	__esModule: true,
-	readCatalogRows: jest.fn(),
+	...jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+		"../../src/data/catalog-read.ts",
+	),
+	readCatalogRows: jest.fn(
+		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).readCatalogRows,
+	),
 	projectCatalogRows: jest.fn(),
 	createCatalogPerformanceReceipt: jest.fn(
 		(input: { target: string; platform: string; corpusCount: number }) => ({
@@ -98,9 +105,6 @@ jest.mock("../../src/data/catalog-read.ts", () => ({
 		}),
 	),
 }));
-jest.mock("../../src/data/runtime-access.ts", () => ({
-	createStoreQuery: () => ({ queryRows: jest.fn() }),
-}));
 
 import { projectCatalogRows, readCatalogRows } from "../../src/data/catalog-read.ts";
 import GroupLayout from "./_layout.tsx";
@@ -113,6 +117,7 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
 		mockReadCatalogRows.mockResolvedValue(fixtureRows);
 		mockProjectCatalogRows.mockImplementation(async (rows) =>
 			projectFixtureRows(rows as readonly (typeof fixtureRows)[number][]),
@@ -181,24 +186,53 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 
 	test("4.1-C04 [P1] one boot/runtime survives A unmount to B mount while stale A result/callback cannot win and B refocus rereads", async () => {
 		const resolvers: Array<(rows: typeof fixtureRows) => void> = [];
-		mockReadCatalogRows.mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)));
+		const database = {
+			getAllAsync: jest.fn(
+				() => new Promise<readonly unknown[]>((resolve) => resolvers.push(resolve as never)),
+			),
+		};
+		const runtime = { database, meta: {}, writeQueue: {}, draft: {} };
+		runtimeAccess.setStoreRuntime(runtime as never);
+		const actualRead = jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).readCatalogRows;
+		mockReadCatalogRows.mockImplementation(actualRead);
+		const scrollSpy = jest
+			.spyOn(FlatList.prototype, "scrollToOffset")
+			.mockImplementation(() => undefined);
 		const a = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		expect(database.getAllAsync).toHaveBeenCalledTimes(1);
+		const callbackA = tabTopScrollRegistry.topScrollFor("catalog");
+		expect(callbackA).not.toBeNull();
 		await act(async () => __control.focus(null));
 		a.unmount();
+		expect(tabTopScrollRegistry.topScrollFor("catalog")).toBeNull();
 		const b = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		expect(database.getAllAsync).toHaveBeenCalledTimes(2);
+		const callbackB = tabTopScrollRegistry.topScrollFor("catalog");
+		expect(callbackB).not.toBeNull();
+		expect(callbackB).not.toBe(callbackA);
 		await act(async () => {
 			resolvers[0]!(fixtureRows);
-			resolvers[1]!(fixtureRows);
 		});
+		expect(screen.queryByText("Ardbeg Wee Beastie")).toBeNull();
+		callbackA?.();
+		callbackB?.();
+		expect(scrollSpy).toHaveBeenCalledTimes(1);
+		await act(async () => resolvers[1]!(fixtureRows));
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 		await act(async () => __control.focus(null));
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
+		expect(database.getAllAsync).toHaveBeenCalledTimes(3);
+		await act(async () => resolvers[2]!(fixtureRows));
 		b.unmount();
+		scrollSpy.mockRestore();
+		runtimeAccess.setStoreRuntime(null);
 	});
 
 	test("4.1-C05 [P1] group owns Your Record chrome and active Catalog reselection scrolls only the current FlatList to offset zero", async () => {

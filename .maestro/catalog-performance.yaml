@@ -1,0 +1,16 @@
+# Story 4.1 native Catalog performance arm. The debug-only query parameter seeds
+# the deterministic Story 2.6 corpus through the booted StoreRuntime; the Catalog
+# logs the full frame series after each real native momentum scroll.
+appId: com.forgetfuldrinker
+---
+- openLink: "forgetfuldrinker://catalog?catalogPerformanceSeed=512"
+- extendedWaitUntil:
+    visible: "Your Record"
+    timeout: 120000
+- assertVisible: "Your Record"
+- swipe:
+    direction: UP
+    duration: 3000
+- swipe:
+    direction: UP
+    duration: 3000
