@@ -53,10 +53,10 @@ function validateScrollFlowShape(flow, direction = "UP") {
 	const swipes = flow.match(/^- swipe:\r?$/gm) ?? [];
 	if (swipes.length !== 1) errors.push("Maestro measurement flow must contain exactly one swipe");
 	const boundedSwipe = new RegExp(
-		`- swipe:\\r?\\n {4}direction: ${direction}\\r?\\n {4}duration: 300(?:\\r?\\n|$)`,
+		`- swipe:\\r?\\n {4}direction: ${direction}\\r?\\n {4}duration: 100(?:\\r?\\n|$)`,
 	);
 	if (!boundedSwipe.test(flow)) {
-		errors.push(`Maestro measurement swipe must be the bounded 300 ms ${direction} gesture`);
+		errors.push(`Maestro measurement swipe must be the bounded 100 ms ${direction} fling`);
 	}
 	if (/^- openLink:/m.test(flow))
 		errors.push("Maestro measurement flow cannot include readiness work");
