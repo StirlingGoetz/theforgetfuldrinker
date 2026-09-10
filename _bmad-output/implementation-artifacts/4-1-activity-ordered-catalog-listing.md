@@ -155,6 +155,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Remediation wave 3: the C2 generator contract evaluated RED as `0:2:0`, then GREEN as `1:2:2`; shell syntax and `test-project-android-isolation.sh` passed through the token-capped harness. The integration wrapper again passed 13/13 code gates plus adb connectivity before the pre-existing missing `.opencode/commands` materialization halted it. `scripts/dev/test-e2e.sh shell-arms` retained `PRECONDITION-MISSING` because Metro was unavailable through host port 8015; no native result is claimed.
 - Remediation wave 4: the ordered C2 checkpoint contract evaluated RED as `1:0:0:2:2`, then GREEN as `1:1:1:0:0`; its duplicate-first/delete-second mutant retained the retired aggregate contract `1:2:2` but was rejected by the new state machine. Shell syntax plus the targeted isolation, consistency, CI-structure, cold-start-budget, and Catalog-performance guards passed through the token-capped harness. The integration wrapper passed 13/13 code gates plus adb connectivity before the pre-existing missing `.opencode/commands` materialization halted it; native evidence remains `PRECONDITION-MISSING`.
 - Remediation wave 5: the C2 source contract passed as `1:1:1:1:1:1:1:1:0:0`, binding the ordered Discard return → Palate body → Catalog re-entry → Settings body → Back return chain. Three deletion mutants and two adjacent-step misordering mutants were rejected by the targeted capped isolation guard. The integration wrapper passed 13/13 code gates plus adb connectivity before the pre-existing missing `.opencode/commands` materialization halted it; native C2 was not executed and no native route or accessibility claim is made.
+- Remediation wave 6: source security 30/30, supply-chain ratchet, unit 405/405, render 31 suites / 304 tests, and quality 19/19 passed after pinning the first fixed js-yaml 3.x/4.x and csv-parse releases. `pnpm audit` reports no actionable advisory. The integration wrapper passed its first 18 named arms, then correctly halted because its clean scratch branch is based on vulnerable `main` and therefore cannot pass the newly published dependency audit until this remediation lands; no planted arm or full-integration green is claimed.
 
 ### Implementation Plan
 
@@ -182,6 +183,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Wave 2's DOX pass updated the root Catalog performance contract; no child index or child DOX changed because the existing ownership boundary is unchanged.
 - Wave 3's DOX pass left the root and child documents unchanged because the repair enforces the already-recorded discard and device-flow contracts without changing ownership, structure, or operating rules.
 - Wave 4's DOX pass left the root and child documents unchanged because the state-machine guard and header correction enforce existing discard/evidence contracts without changing ownership, structure, or operating rules.
+- Wave 6 closed GHSA-2883-xcg3-v3hh and GHSA-8cw4-87c7-c6xx with exact transitive overrides, frozen-lock evidence, attack-path regressions, and ordinary BMAD resolution checks. The DOX pass updated the root dependency contract, the security child ownership index, and CI operations documentation.
 
 ### File List
 
@@ -218,6 +220,15 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `scripts/gates/check-catalog-performance.sh`
 - `scripts/gates/lib/check-catalog-performance.mjs`
 - `scripts/tests/test-check-catalog-performance.sh`
+- `apps/mobile/src/navigation/wiring-lockfile.test.ts`
+- `docs/ci-cd.md`
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
+- `scripts/tests/source-security-regression.test.cjs`
+- `scripts/tests/test-supply-chain-ratchet.sh`
+- `security/AGENTS.md`
+- `security/dependency-change-story4-1-wave6.json`
+- `security/project015.openvex.json`
 
 ## Change Log
 
@@ -231,3 +242,4 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - 2026-09-08: Remediation wave 3 corrected the incomplete A11Y-4.1-03 C2 route by targeting `Discard entry` and pinning both downstream `Your Record` assertions; native shell execution remains `PRECONDITION-MISSING` on unavailable Metro port 8015.
 - 2026-09-08: Remediation wave 4 closed TQ-4.1-01 and DOC-4.1-01 with ordered C2 checkpoint validation, a duplicate-checkpoint mutation control, and current runner contract wording; native evidence remains `PRECONDITION-MISSING` with no compliance claim.
 - 2026-09-08: Remediation wave 5 closed TQ-4.1-02 / ET-4.1-C2-01 with the complete ordered C2 static route contract and deletion/misordering mutation controls; the executable C2 flow is unchanged and no native result is claimed.
+- 2026-09-10: Remediation wave 6 closed the new js-yaml and csv-parse advisories with fixed-release overrides, bound lock/security evidence, and exploit plus compatibility regressions; targeted/unit/render validation is green, while the clean-main scratch integration arm remains expected-red until the mitigation lands.

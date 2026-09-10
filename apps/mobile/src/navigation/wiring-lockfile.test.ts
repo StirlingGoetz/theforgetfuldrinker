@@ -43,7 +43,12 @@ const REPO = join(import.meta.dirname, "../../../..");
 // The existing decode-uri-component patch is unchanged. Restricted acquisition
 // completed a frozen install with all 993 release-age checks and scripts disabled.
 // See security/dependency-change-gate3d.json for the bound baseline/delta proof.
-const BASELINE_LOCK_SHA256 = "c734b7ed682f66d815ae847105531292daf99d66cc8fc2735c0b8e861f7002dd";
+// Rebaselined for Story 4.1 remediation wave 6 after proving the prior lock equals
+// c734b7ed… and the complete graph delta changes only js-yaml 3.15.1 -> 3.15.2,
+// js-yaml 4.3.1 -> 4.3.2, and csv-parse 6.2.1 -> 7.0.2. Importers are unchanged;
+// the fixed releases satisfy the seven-day hold, frozen install and attack-path
+// regressions pass. See security/dependency-change-story4-1-wave6.json.
+const BASELINE_LOCK_SHA256 = "a47922a908ccf10e7295a544e1eee755e18a315db0ca17c81140c5d34305b656";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

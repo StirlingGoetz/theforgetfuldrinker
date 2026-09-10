@@ -1,0 +1,26 @@
+{
+  "baseCommit": "4e1f2dc943b9d3acbd7aced83516893471c3a9d8",
+  "baseLockSha256": "c734b7ed682f66d815ae847105531292daf99d66cc8fc2735c0b8e861f7002dd",
+  "candidateLockSha256": "a47922a908ccf10e7295a544e1eee755e18a315db0ca17c81140c5d34305b656",
+  "candidatePolicySha256": "f457d76e8e8438d5fa26115ec499d00d15700e1dd2465623cd8266ed672cad0f",
+  "importersUnchanged": true,
+  "packageCount": 993,
+  "advisoriesClosed": [
+    "GHSA-2883-xcg3-v3hh",
+    "GHSA-8cw4-87c7-c6xx"
+  ],
+  "removed": [
+    "csv-parse@6.2.1",
+    "js-yaml@3.15.1",
+    "js-yaml@4.3.1"
+  ],
+  "added": [
+    "csv-parse@7.0.2",
+    "js-yaml@3.15.2",
+    "js-yaml@4.3.2"
+  ],
+  "minimumReleaseAgeMinutes": 10080,
+  "fixedReleasesOlderThanHoldAtAcquisition": true,
+  "frozenInstall": "passed with pnpm 11.15.0",
+  "verification": "scripts/tests/test-source-security.sh exercises both advisory attack paths and ordinary BMAD YAML/CSV resolution; scripts/dev/test-integration.sh supplies the full source-security and supply-chain gate."
+}

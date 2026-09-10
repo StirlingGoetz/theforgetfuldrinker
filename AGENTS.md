@@ -151,6 +151,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Source dependency mitigation contract
 
+- The root pnpm graph pins both retained js-yaml majors to their first GHSA-2883-xcg3-v3hh fixes (3.15.2 and 4.3.2) and forces BMAD's csv-parse transitive to the first GHSA-8cw4-87c7-c6xx fix (7.0.2). Preserve the empty-merge budget, duplicate `__proto__` column, and ordinary BMAD CSV/YAML regressions with changes to these overrides.
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.
 - The root pnpm graph binds the image-size 1.2.1 mitigation through `patchedDependencies`, preserving the decode-uri-component patch. Keep malformed-input and normal-image/XML regressions with changes to these dependencies.
 - Existing dated image-size OSV/pnpm ignore entries are not renewed by the patch; their September 12 removal/revalidation obligation remains. The source OpenVEX document requires explicit Project 016 consumption and may not be applied to unpatched main/runtime state.
