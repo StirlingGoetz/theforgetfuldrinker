@@ -7,11 +7,9 @@ const BUDGET_MS = 1000 / 60;
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
 const FLOW_REL = ".maestro/catalog-performance.yaml";
 const SCROLL_FLOW_REL = ".maestro/catalog-performance-scroll.yaml";
-const SCROLL_REVERSE_FLOW_REL = ".maestro/catalog-performance-scroll-reverse.yaml";
 const PROVENANCE_PATHS = [
 	".maestro/catalog-performance.yaml",
 	".maestro/catalog-performance-scroll.yaml",
-	".maestro/catalog-performance-scroll-reverse.yaml",
 	"apps/mobile/app/(tabs)/catalog.tsx",
 	"apps/mobile/src/data/catalog-performance-device.ts",
 	"apps/mobile/src/data/catalog-read.ts",
@@ -303,7 +301,6 @@ const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(recei
 const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
 const scrollFlowPath =
 	scrollFlowOverride === null ? `${root}/${SCROLL_FLOW_REL}` : resolve(scrollFlowOverride);
-const reverseScrollFlowPath = `${root}/${SCROLL_REVERSE_FLOW_REL}`;
 if (!existsSync(path)) {
 	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
 	process.exit(1);
@@ -316,11 +313,6 @@ try {
 	process.exit(1);
 }
 const errors = [...validate(receipt, requireNative), ...validateProvenance(receipt, root)];
-if (!existsSync(reverseScrollFlowPath)) {
-	errors.push(`Maestro reverse scroll flow missing at ${reverseScrollFlowPath}`);
-} else {
-	errors.push(...validateScrollFlowShape(readFileSync(reverseScrollFlowPath, "utf8"), "DOWN"));
-}
 if (!existsSync(flowPath)) {
 	errors.push(`Maestro flow missing at ${flowPath}`);
 } else {

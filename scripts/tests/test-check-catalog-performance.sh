@@ -42,7 +42,7 @@ invalid_scroll_out="$(bash "$gate" --scroll-flow "$invalid_scroll_flow" "$REPO_R
 printf '%s' "$invalid_scroll_out" | grep -qF 'bounded 300 ms upward gesture' || failures+=("unbounded scroll-duration case lacked named diagnostic: $invalid_scroll_out")
 parser_selftest="$(node "$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs" --selftest 2>&1)" || failures+=("Android framestats parser selftest failed: $parser_selftest")
 printf '%s' "$parser_selftest" | grep -qF 'truncated-rejected=1' || failures+=("Android framestats parser did not prove truncation rejection: $parser_selftest")
-for path in .maestro/catalog-performance.yaml .maestro/catalog-performance-scroll.yaml .maestro/catalog-performance-scroll-reverse.yaml scripts/e2e/run-catalog-performance-arm.sh scripts/e2e/lib/parse-android-framestats.mjs apps/mobile/src/data/catalog-performance-device.ts; do
+for path in .maestro/catalog-performance.yaml .maestro/catalog-performance-scroll.yaml scripts/e2e/run-catalog-performance-arm.sh scripts/e2e/lib/parse-android-framestats.mjs apps/mobile/src/data/catalog-performance-device.ts; do
 	[ -f "$REPO_ROOT/$path" ] || failures+=("native harness path missing: $path")
 done
 grep -qF 'check-catalog-performance.sh' "$REPO_ROOT/.github/workflows/ci.yml" || failures+=("CI does not name the Catalog performance gate")
@@ -50,5 +50,6 @@ grep -qF 'run-catalog-performance-arm.sh' "$REPO_ROOT/scripts/dev/test-e2e.sh" |
 for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts/e2e/run-shell-cold-start-arms.sh; do
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
+grep -qF 'shell am force-stop "$PKG"' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not reset list position before each trial")
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=4 provenance-arms=3 native-paths=6 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 restart-arms=1 obsolete-assertions=0"
