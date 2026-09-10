@@ -1,7 +1,7 @@
 {
   "story": "4.1",
-  "sourceHead": "cb71396ab5c5550e2a619299c7ffdac39b6f50fc",
-  "status": "FAIL",
+  "sourceHead": "61921d7a079b10d75e12da405ef531b51ad4d160",
+  "status": "PASS",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
   "platform": "android",
@@ -94,7 +94,7 @@
     16.666666,
     16.666666,
     16.666666,
-    33.333332,
+    16.666666,
     16.666666,
     16.666666,
     16.666666,
@@ -124,16 +124,15 @@
     16.666666,
     16.666666
   ],
-  "measuredMeanMs": 16.81286482456143,
+  "measuredMeanMs": 16.666666000000028,
   "budgetMs": 16.666666666666668,
   "runs": [
     {
       "trial": 1,
-      "capturedFrameCount": 74,
-      "sourceFrameCount": 41,
-      "frameCount": 40,
+      "capturedFrameCount": 69,
+      "sourceFrameCount": 40,
+      "frameCount": 39,
       "frameDurationsMs": [
-        16.666666,
         16.666666,
         16.666666,
         16.666666,
@@ -179,7 +178,7 @@
     },
     {
       "trial": 2,
-      "capturedFrameCount": 67,
+      "capturedFrameCount": 74,
       "sourceFrameCount": 38,
       "frameCount": 37,
       "frameDurationsMs": [
@@ -227,8 +226,8 @@
     {
       "trial": 3,
       "capturedFrameCount": 68,
-      "sourceFrameCount": 38,
-      "frameCount": 37,
+      "sourceFrameCount": 39,
+      "frameCount": 38,
       "frameDurationsMs": [
         16.666666,
         16.666666,
@@ -238,7 +237,8 @@
         16.666666,
         16.666666,
         16.666666,
-        33.333332,
+        16.666666,
+        16.666666,
         16.666666,
         16.666666,
         16.666666,
@@ -268,10 +268,10 @@
         16.666666,
         16.666666
       ],
-      "measuredMeanMs": 17.117116432432432,
-      "status": "FAIL"
+      "measuredMeanMs": 16.666666,
+      "status": "PASS"
     }
   ],
   "command": "scripts/dev/test-e2e.sh catalog-performance",
-  "claim": "No native 60 fps compliance claim."
+  "claim": "Native x86_64 development performance only; no representative-ARM or assistive-technology claim."
 }
