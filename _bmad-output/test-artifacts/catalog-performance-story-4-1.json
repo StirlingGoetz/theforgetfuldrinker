@@ -1,6 +1,6 @@
 {
   "story": "4.1",
-  "sourceHead": "84b9c155690bacdbed8ed3aa1a019649aeb0a66d",
+  "sourceHead": "7a900607ef0445cc4a3f4db32dc3bb96b15ea495",
   "status": "PRECONDITION-MISSING",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
@@ -11,7 +11,7 @@
   "frameDurationsMs": [],
   "measuredMeanMs": null,
   "budgetMs": 16.666666666666668,
-  "observedPrerequisite": "native framestats invalid on trial 1; capture=/tmp/catalog-performance-framestats-1.6mBzbY.txt boundaries=/tmp/catalog-performance-boundaries-1.T9VkQf.txt",
+  "observedPrerequisite": "native framestats invalid on trial 2; capture=/tmp/catalog-performance-framestats-2.ocu17q.txt boundaries=/tmp/catalog-performance-boundaries-2.MkJiF9.txt",
   "command": "scripts/dev/test-e2e.sh catalog-performance",
   "claim": "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim."
 }

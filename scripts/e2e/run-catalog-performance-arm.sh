@@ -77,6 +77,8 @@ for trial in 1 2 3; do
 		sleep 1
 	done
 	[ "$ended" -eq 1 ] || { write_pending "native Catalog scroll end missing on trial $trial"; exit 1; }
+	# Let Android finish the trailing frame row before exporting its census.
+	sleep 1
 	framestats="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-framestats-${trial}.XXXXXX.txt")"
 	boundaries="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-boundaries-${trial}.XXXXXX.txt")"
 	adb_owned shell dumpsys gfxinfo "$PKG" framestats >"$framestats" || { write_pending "native framestats export failed on trial $trial"; exit 1; }

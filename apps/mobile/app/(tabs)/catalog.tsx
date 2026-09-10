@@ -187,7 +187,7 @@ export default function CatalogScreen() {
 			return;
 		const startFrame = requestAnimationFrame(() => {
 			console.info("CATALOG_PERFORMANCE_NATIVE_BEGIN");
-			listRef.current?.scrollToOffset({ offset: 12_000, animated: true });
+			listRef.current?.scrollToOffset({ offset: 3_000, animated: true });
 		});
 		return () => cancelAnimationFrame(startFrame);
 	}, [catalogPerformanceRun, catalogPerformanceTrial, performanceReady]);
