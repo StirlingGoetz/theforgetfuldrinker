@@ -60,10 +60,12 @@ function Separator() {
 }
 
 export default function CatalogScreen() {
-	const { catalogPerformanceAuthorization, catalogPerformanceSeed } = useLocalSearchParams<{
-		catalogPerformanceAuthorization?: string;
-		catalogPerformanceSeed?: string;
-	}>();
+	const { catalogPerformanceAuthorization, catalogPerformanceSeed, catalogPerformanceTrial } =
+		useLocalSearchParams<{
+			catalogPerformanceAuthorization?: string;
+			catalogPerformanceSeed?: string;
+			catalogPerformanceTrial?: string;
+		}>();
 	const query = useMemo(() => createStoreQuery(), []);
 	const listRef = useRef<FlatList<CatalogDisplayRow>>(null);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
@@ -152,10 +154,19 @@ export default function CatalogScreen() {
 		seededCorpusCount === 512 &&
 		rows.length === seededCorpusCount;
 	useEffect(() => {
-		if (__DEV__ && performanceReady) {
-			console.info("CATALOG_PERFORMANCE_NATIVE_READY");
-		}
-	}, [performanceReady]);
+		if (!__DEV__ || !performanceReady || !/^[123]$/.test(catalogPerformanceTrial ?? "")) return;
+		listRef.current?.scrollToOffset({ offset: 0, animated: false });
+		let secondFrame: number | null = null;
+		const firstFrame = requestAnimationFrame(() => {
+			secondFrame = requestAnimationFrame(() => {
+				console.info(`CATALOG_PERFORMANCE_NATIVE_READY_${catalogPerformanceTrial}`);
+			});
+		});
+		return () => {
+			cancelAnimationFrame(firstFrame);
+			if (secondFrame !== null) cancelAnimationFrame(secondFrame);
+		};
+	}, [catalogPerformanceTrial, performanceReady]);
 	const logNativeBoundary = (boundary: "BEGIN" | "END") => {
 		if (__DEV__ && performanceReady) {
 			console.info(`CATALOG_PERFORMANCE_NATIVE_${boundary}`);

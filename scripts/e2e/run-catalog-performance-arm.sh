@@ -54,15 +54,18 @@ encoded="$(printf '%s' "$prefs" | base64 | tr -d '\n')"
 adb_owned shell "run-as $PKG sh -c 'mkdir -p shared_prefs; printf %s $encoded | base64 -d > shared_prefs/${PKG}_preferences.xml'" >/dev/null || { write_pending "app-scoped Metro host pin failed"; exit 1; }
 runs='[]'
 for trial in 1 2 3; do
-	adb_owned shell am force-stop "$PKG" >/dev/null || { write_pending "owned app restart failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native readiness log reset failed on trial $trial"; exit 1; }
-	adb_owned shell am start -W -a android.intent.action.VIEW -d "$PERFORMANCE_URL" "$PKG" >/dev/null || { write_pending "owned app launch failed on trial $trial"; exit 1; }
+	trial_url="${PERFORMANCE_URL}\\&catalogPerformanceTrial=$trial"
+	adb_owned shell am start -W -a android.intent.action.VIEW -d "$trial_url" "$PKG" >/dev/null || { write_pending "owned Catalog reset failed on trial $trial"; exit 1; }
 	ready=0
 	for _ in $(seq 1 120); do
-		if adb_owned logcat -d 2>/dev/null | grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY'; then ready=1; break; fi
+		if adb_owned logcat -d 2>/dev/null | grep -qF "CATALOG_PERFORMANCE_NATIVE_READY_$trial"; then ready=1; break; fi
 		sleep 1
 	done
 	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
+	# The position reset is setup, outside the judged buffer; allow its one-row
+	# virtualization batches to settle before clearing native evidence.
+	sleep 3
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	scroll_capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-scroll-${trial}.XXXXXX.log")"

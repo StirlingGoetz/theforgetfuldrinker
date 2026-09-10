@@ -1,6 +1,6 @@
 {
   "story": "4.1",
-  "sourceHead": "a1912a03b02c43b964010f43d4bd3680ad4c5a5e",
+  "sourceHead": "59648809a1ece3f8092ff0dab5b663e3320cfcbf",
   "status": "PRECONDITION-MISSING",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
@@ -11,7 +11,7 @@
   "frameDurationsMs": [],
   "measuredMeanMs": null,
   "budgetMs": 16.666666666666668,
-  "observedPrerequisite": "native seed/readiness Maestro flow failed on trial 2; capture=/tmp/catalog-performance-ready-2.EL62Vp.log",
+  "observedPrerequisite": "native Catalog readiness marker missing on trial 2",
   "command": "scripts/dev/test-e2e.sh catalog-performance",
   "claim": "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim."
 }

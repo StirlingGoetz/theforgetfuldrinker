@@ -50,7 +50,7 @@ grep -qF 'run-catalog-performance-arm.sh' "$REPO_ROOT/scripts/dev/test-e2e.sh" |
 for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts/e2e/run-shell-cold-start-arms.sh; do
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
-grep -qF 'shell am force-stop "$PKG"' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not reset list position before each trial")
-grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY' "$REPO_ROOT/apps/mobile/app/(tabs)/catalog.tsx" || failures+=("native harness readiness marker is missing from the Catalog")
+grep -qF 'catalogPerformanceTrial=$trial' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not request a distinct position reset before each trial")
+grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY_${catalogPerformanceTrial}' "$REPO_ROOT/apps/mobile/app/(tabs)/catalog.tsx" || failures+=("native harness position-ready marker is missing from the Catalog")
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 restart-arms=2 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 reset-arms=2 obsolete-assertions=0"
