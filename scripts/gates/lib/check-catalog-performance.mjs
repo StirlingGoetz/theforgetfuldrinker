@@ -52,8 +52,8 @@ function validateScrollFlowShape(flow) {
 	const errors = [];
 	const swipes = flow.match(/^- swipe:\r?$/gm) ?? [];
 	if (swipes.length !== 1) errors.push("Maestro measurement flow must contain exactly one swipe");
-	if (!/- swipe:\r?\n {4}direction: UP\r?\n {4}duration: 800(?:\r?\n|$)/.test(flow)) {
-		errors.push("Maestro measurement swipe must be the bounded 800 ms upward gesture");
+	if (!/- swipe:\r?\n {4}direction: UP\r?\n {4}duration: 300(?:\r?\n|$)/.test(flow)) {
+		errors.push("Maestro measurement swipe must be the bounded 300 ms upward gesture");
 	}
 	if (/^- openLink:/m.test(flow))
 		errors.push("Maestro measurement flow cannot include readiness work");
@@ -167,6 +167,12 @@ function validate(receipt, requireNative = false) {
 		if (!Number.isInteger(run?.sourceFrameCount) || run.sourceFrameCount !== values.length + 1) {
 			errors.push(`run ${index + 1} does not prove a complete timestamp series`);
 		}
+		if (
+			!Number.isInteger(run?.capturedFrameCount) ||
+			run.capturedFrameCount < run.sourceFrameCount
+		) {
+			errors.push(`run ${index + 1} captured frame census is invalid`);
+		}
 		if (run?.frameCount !== values.length || values.length === 0) {
 			errors.push(`run ${index + 1} frame census is invalid`);
 		}
@@ -198,6 +204,7 @@ function validate(receipt, requireNative = false) {
 function selftest() {
 	const runs = [1, 2, 3].map((trial) => ({
 		trial,
+		capturedFrameCount: 3,
 		sourceFrameCount: 3,
 		frameCount: 2,
 		frameDurationsMs: [16, 16],
@@ -229,6 +236,7 @@ function selftest() {
 		runs: [
 			{
 				trial: 1,
+				capturedFrameCount: 3,
 				sourceFrameCount: 3,
 				frameCount: 2,
 				frameDurationsMs: [BUDGET_MS, BUDGET_MS],

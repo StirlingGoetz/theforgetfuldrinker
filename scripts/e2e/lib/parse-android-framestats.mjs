@@ -1,7 +1,24 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 
-export function parseAndroidFramestats(text) {
+export function parseNativeBoundaries(text) {
+	const matches = [
+		...text.matchAll(/^\s*(\d+\.\d+)\s+.*CATALOG_PERFORMANCE_NATIVE_(BEGIN|END)\s*$/gm),
+	];
+	const begins = matches.filter((match) => match[2] === "BEGIN");
+	const ends = matches.filter((match) => match[2] === "END");
+	if (begins.length !== 1 || ends.length !== 1) {
+		throw new Error(`native boundary census is invalid: begin=${begins.length} end=${ends.length}`);
+	}
+	const startNs = Number(begins[0][1]) * 1_000_000_000;
+	const endNs = Number(ends[0][1]) * 1_000_000_000;
+	if (!Number.isFinite(startNs) || !Number.isFinite(endNs) || endNs <= startNs) {
+		throw new Error("native momentum boundaries are invalid or reversed");
+	}
+	return { startNs, endNs };
+}
+
+export function parseAndroidFramestats(text, boundaries) {
 	const lines = text.split(/\r?\n/);
 	const renderedLine = lines.find((line) => /^Total frames rendered: \d+$/.test(line));
 	const rendered = Number(renderedLine?.split(":", 2)[1]?.trim());
@@ -30,14 +47,24 @@ export function parseAndroidFramestats(text) {
 			`Android framestats is incomplete: rendered=${rendered} profileRows=${rows.length}`,
 		);
 	}
-	const frameDurationsMs = rows.slice(1).map((timestamp, index) => {
-		const duration = (timestamp - rows[index]) / 1_000_000;
+	const measuredRows = boundaries
+		? rows.filter((timestamp) => timestamp >= boundaries.startNs && timestamp <= boundaries.endNs)
+		: rows;
+	if (measuredRows.length < 2) {
+		throw new Error("Android framestats contains fewer than two frames inside native momentum");
+	}
+	const frameDurationsMs = measuredRows.slice(1).map((timestamp, index) => {
+		const duration = (timestamp - measuredRows[index]) / 1_000_000;
 		if (!Number.isFinite(duration) || duration < 0) {
 			throw new Error("Android framestats contains a non-physical frame interval");
 		}
 		return duration;
 	});
-	return { sourceFrameCount: rows.length, frameDurationsMs };
+	return {
+		capturedFrameCount: rows.length,
+		sourceFrameCount: measuredRows.length,
+		frameDurationsMs,
+	};
 }
 
 function fixture(rendered = 3, rows = [1_000_000_000, 1_016_666_666, 1_033_333_332]) {
@@ -47,6 +74,10 @@ function fixture(rendered = 3, rows = [1_000_000_000, 1_016_666_666, 1_033_333_3
 if (process.argv[1]?.endsWith("parse-android-framestats.mjs")) {
 	if (process.argv[2] === "--selftest") {
 		const valid = parseAndroidFramestats(fixture());
+		const boundaries = parseNativeBoundaries(
+			"  1.000 I ReactNativeJS: CATALOG_PERFORMANCE_NATIVE_BEGIN\n  1.034 I ReactNativeJS: CATALOG_PERFORMANCE_NATIVE_END\n",
+		);
+		const bounded = parseAndroidFramestats(fixture(), boundaries);
 		let truncatedRejected = false;
 		try {
 			parseAndroidFramestats(fixture(4));
@@ -57,17 +88,23 @@ if (process.argv[1]?.endsWith("parse-android-framestats.mjs")) {
 			valid.sourceFrameCount !== 3 ||
 			valid.frameDurationsMs.length !== 2 ||
 			valid.frameDurationsMs.some((value) => value !== 16.666666) ||
+			bounded.sourceFrameCount !== 3 ||
 			!truncatedRejected
 		) {
 			console.error("catalog-performance framestats selftest: FAIL");
 			process.exit(1);
 		}
-		console.log("catalog-performance framestats selftest: PASS — complete=1 truncated-rejected=1");
+		console.log(
+			"catalog-performance framestats selftest: PASS — complete=1 bounded=1 truncated-rejected=1",
+		);
 		process.exit(0);
 	}
 	const input = process.argv[2] ? readFileSync(process.argv[2], "utf8") : readFileSync(0, "utf8");
+	const boundaries = process.argv[3]
+		? parseNativeBoundaries(readFileSync(process.argv[3], "utf8"))
+		: undefined;
 	try {
-		process.stdout.write(`${JSON.stringify(parseAndroidFramestats(input))}\n`);
+		process.stdout.write(`${JSON.stringify(parseAndroidFramestats(input, boundaries))}\n`);
 	} catch (error) {
 		console.error(`catalog-performance framestats: FAIL — ${String(error)}`);
 		process.exit(1);

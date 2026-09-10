@@ -62,6 +62,7 @@ fi
 runs='[]'
 for trial in 1 2 3; do
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
+	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	scroll_capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-scroll-${trial}.XXXXXX.log")"
 	if ! timeout "${CATALOG_PERF_MAESTRO_TIMEOUT:-1800}" "$MAESTRO" --device "$SERIAL" test "$SCROLL_FLOW" >"$scroll_capture" 2>&1; then
 		write_pending "native Catalog swipe failed on trial $trial; capture=$scroll_capture"
@@ -69,8 +70,10 @@ for trial in 1 2 3; do
 		exit 1
 	fi
 	framestats="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-framestats-${trial}.XXXXXX.txt")"
+	boundaries="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-boundaries-${trial}.XXXXXX.txt")"
 	adb_owned shell dumpsys gfxinfo "$PKG" framestats >"$framestats" || { write_pending "native framestats export failed on trial $trial"; exit 1; }
-	parsed="$(node "$FRAMESTATS_PARSER" "$framestats")" || { write_pending "native framestats invalid on trial $trial; capture=$framestats"; exit 1; }
+	adb_owned logcat -d -v monotonic >"$boundaries" || { write_pending "native boundary log export failed on trial $trial"; exit 1; }
+	parsed="$(node "$FRAMESTATS_PARSER" "$framestats" "$boundaries")" || { write_pending "native framestats invalid on trial $trial; capture=$framestats boundaries=$boundaries"; exit 1; }
 	runs="$(node -e 'const runs=JSON.parse(process.argv[1]); const run=JSON.parse(process.argv[2]); runs.push(run); process.stdout.write(JSON.stringify(runs))' "$runs" "$parsed")"
 done
 
@@ -80,7 +83,7 @@ const [path, sourceHead, encodedRuns] = process.argv.slice(2);
 const budgetMs = 1000 / 60;
 const runs = JSON.parse(encodedRuns).map((run, index) => {
   const mean = run.frameDurationsMs.reduce((sum, value) => sum + value, 0) / run.frameDurationsMs.length;
-  return { trial: index + 1, sourceFrameCount: run.sourceFrameCount, frameCount: run.frameDurationsMs.length, frameDurationsMs: run.frameDurationsMs, measuredMeanMs: mean, status: Number.isFinite(mean) && mean < budgetMs ? "PASS" : "FAIL" };
+  return { trial: index + 1, capturedFrameCount: run.capturedFrameCount, sourceFrameCount: run.sourceFrameCount, frameCount: run.frameDurationsMs.length, frameDurationsMs: run.frameDurationsMs, measuredMeanMs: mean, status: Number.isFinite(mean) && mean < budgetMs ? "PASS" : "FAIL" };
 });
 const frameDurationsMs = runs.flatMap((run) => run.frameDurationsMs);
 const measuredMeanMs = frameDurationsMs.reduce((sum, value) => sum + value, 0) / frameDurationsMs.length;

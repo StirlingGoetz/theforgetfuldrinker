@@ -151,6 +151,11 @@ export default function CatalogScreen() {
 		catalogPerformanceSeed === "512" &&
 		seededCorpusCount === 512 &&
 		rows.length === seededCorpusCount;
+	const logNativeBoundary = (boundary: "BEGIN" | "END") => {
+		if (__DEV__ && performanceReady) {
+			console.info(`CATALOG_PERFORMANCE_NATIVE_${boundary}`);
+		}
+	};
 	return (
 		<View
 			testID={performanceReady ? "catalog-performance-ready" : undefined}
@@ -168,6 +173,8 @@ export default function CatalogScreen() {
 				updateCellsBatchingPeriod={50}
 				windowSize={3}
 				removeClippedSubviews
+				onMomentumScrollBegin={() => logNativeBoundary("BEGIN")}
+				onMomentumScrollEnd={() => logNativeBoundary("END")}
 			/>
 			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />
 		</View>

@@ -4,4 +4,4 @@ appId: com.forgetfuldrinker
 ---
 - swipe:
     direction: UP
-    duration: 800
+    duration: 300

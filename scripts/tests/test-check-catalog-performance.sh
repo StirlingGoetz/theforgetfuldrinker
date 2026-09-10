@@ -37,9 +37,9 @@ printf '%s' "$stale_out" | grep -qF 'relevant-path bytes differ' || failures+=("
 sed '/^[[:space:]]*visible:$/d' "$REPO_ROOT/.maestro/catalog-performance.yaml" > "$invalid_flow"
 invalid_flow_out="$(bash "$gate" --flow "$invalid_flow" "$REPO_ROOT" 2>&1)" && failures+=("invalid direct-id extendedWaitUntil planted case passed")
 printf '%s' "$invalid_flow_out" | grep -qF 'must nest catalog-performance-ready under visible.id' || failures+=("invalid extendedWaitUntil case lacked named diagnostic: $invalid_flow_out")
-sed 's/duration: 800/duration: 3000/' "$REPO_ROOT/.maestro/catalog-performance-scroll.yaml" > "$invalid_scroll_flow"
+sed 's/duration: 300/duration: 3000/' "$REPO_ROOT/.maestro/catalog-performance-scroll.yaml" > "$invalid_scroll_flow"
 invalid_scroll_out="$(bash "$gate" --scroll-flow "$invalid_scroll_flow" "$REPO_ROOT" 2>&1)" && failures+=("unbounded scroll-duration planted case passed")
-printf '%s' "$invalid_scroll_out" | grep -qF 'bounded 800 ms upward gesture' || failures+=("unbounded scroll-duration case lacked named diagnostic: $invalid_scroll_out")
+printf '%s' "$invalid_scroll_out" | grep -qF 'bounded 300 ms upward gesture' || failures+=("unbounded scroll-duration case lacked named diagnostic: $invalid_scroll_out")
 parser_selftest="$(node "$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs" --selftest 2>&1)" || failures+=("Android framestats parser selftest failed: $parser_selftest")
 printf '%s' "$parser_selftest" | grep -qF 'truncated-rejected=1' || failures+=("Android framestats parser did not prove truncation rejection: $parser_selftest")
 for path in .maestro/catalog-performance.yaml .maestro/catalog-performance-scroll.yaml scripts/e2e/run-catalog-performance-arm.sh scripts/e2e/lib/parse-android-framestats.mjs apps/mobile/src/data/catalog-performance-device.ts; do
