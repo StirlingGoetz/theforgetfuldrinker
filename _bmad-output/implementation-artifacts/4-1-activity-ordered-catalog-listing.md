@@ -188,6 +188,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Wave 6 closed GHSA-2883-xcg3-v3hh and GHSA-8cw4-87c7-c6xx with exact transitive overrides, frozen-lock evidence, attack-path regressions, and ordinary BMAD resolution checks. The DOX pass updated the root dependency contract, the security child ownership index, and CI operations documentation.
 - Wave 7 closed the OpenVEX revision-integrity finding by advancing document metadata, preserving inherited statement timing, and pinning both in the existing source-security regression. The security child DOX now makes that revision rule durable.
 - Wave 8 closed the native receipt blocker with the Maestro selector shape documented by the current command schema, added a planted direct-`id` mutation guard to the CI gate, and produced an honest 512-row x86_64 native PASS receipt. The root and child DOX remain unchanged because this repair enforces the existing Catalog performance contract without changing ownership, workflow, or evidence semantics; representative-ARM and assistive-technology claims remain pending.
+- Remediation wave 9 invalidated wave 8's unstable 6–13-callback sample, replaced it with three independently judged Android whole-series trials, and preserved every failed/precondition result in `_bmad-output/test-artifacts/catalog-performance-stability-story-4-1.md`. Product tuning serialized row refills, prepared a bounded look-ahead window, and removed clipped-view churn; the canonical 499-task build remained green. Final device runs still fail strictly (11/10/11 intervals at `21.212120363636355` / `21.666665799999997` / `21.21262463636364 ms`; aggregate 32 at `21.354339156250006 ms`), so no stable 60 fps claim or merge authorization is recorded. The DOX pass updated the root Catalog evidence workflow; no child boundary/index changed.
 
 ### File List
 
@@ -211,6 +212,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md`
 - `.github/workflows/ci.yml`
 - `.maestro/catalog-performance.yaml`
+- `.maestro/catalog-performance-scroll.yaml`
 - `.maestro/epic3-capture-budget.yaml`
 - `.maestro/shell-smoke.yaml`
 - `apps/mobile/src/data/catalog-performance-device.ts`
@@ -219,11 +221,13 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `apps/mobile/app/log/new.tsx`
 - `scripts/dev/test-e2e.sh`
 - `scripts/e2e/run-catalog-performance-arm.sh`
+- `scripts/e2e/lib/parse-android-framestats.mjs`
 - `scripts/e2e/run-shell-cold-start-arms.sh`
 - `scripts/tests/test-project-android-isolation.sh`
 - `scripts/gates/check-catalog-performance.sh`
 - `scripts/gates/lib/check-catalog-performance.mjs`
 - `scripts/tests/test-check-catalog-performance.sh`
+- `_bmad-output/test-artifacts/catalog-performance-stability-story-4-1.md`
 - `apps/mobile/src/navigation/wiring-lockfile.test.ts`
 - `docs/ci-cd.md`
 - `pnpm-lock.yaml`
@@ -249,3 +253,4 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - 2026-09-10: Remediation wave 6 closed the new js-yaml and csv-parse advisories with fixed-release overrides, bound lock/security evidence, and exploit plus compatibility regressions; targeted/unit/render validation is green, while the clean-main scratch integration arm remains expected-red until the mitigation lands.
 - 2026-09-10: Remediation wave 7 advanced the changed OpenVEX document to revision 2 with a new issue timestamp, preserved the original inherited statement timestamps, and added an exact regression guard; source security is 30/30 green.
 - 2026-09-10: Remediation wave 8 corrected the Maestro `extendedWaitUntil` selector schema, added a mutation-sensitive flow-shape guard, and recorded a 512-row native x86_64 PASS at 16.306784615422096 ms mean frame time; no representative-ARM or assistive-technology claim is added.
+- 2026-09-10: Remediation wave 9 invalidated the unstable JavaScript sample, added native whole-series/census evidence and product virtualization tuning, and failed closed after the final three Android trials remained over budget at a 21.354339156250006 ms aggregate mean; no merge or native 60 fps claim is authorized.
