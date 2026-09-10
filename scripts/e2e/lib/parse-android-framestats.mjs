@@ -30,26 +30,44 @@ export function parseAndroidFramestats(text, boundaries) {
 	}
 	const header = lines[headerIndex].split(",");
 	const intendedVsyncIndex = header.indexOf("IntendedVsync");
-	if (intendedVsyncIndex < 0) throw new Error("Android framestats lacks IntendedVsync");
+	const frameCompletedIndex = header.indexOf("FrameCompleted");
+	if (intendedVsyncIndex < 0 || frameCompletedIndex < 0)
+		throw new Error("Android framestats lacks IntendedVsync or FrameCompleted");
 	const rows = [];
 	for (const line of lines.slice(headerIndex + 1)) {
 		if (line === "---PROFILEDATA---") break;
 		if (!/^\d+,/.test(line)) continue;
 		const columns = line.split(",");
 		const timestamp = Number(columns[intendedVsyncIndex]);
+		const frameCompleted = Number(columns[frameCompletedIndex]);
 		if (!Number.isFinite(timestamp) || timestamp <= 0) {
 			throw new Error("Android framestats contains an invalid IntendedVsync timestamp");
 		}
-		rows.push(timestamp);
+		rows.push({
+			timestamp,
+			complete: Number.isFinite(frameCompleted) && frameCompleted >= timestamp,
+		});
 	}
-	if (rows.length !== rendered) {
+	const completeRows = rows.filter((row) => row.complete);
+	const incompleteRows = rows.filter((row) => !row.complete);
+	if (completeRows.length !== rendered || incompleteRows.length > 1) {
 		throw new Error(
-			`Android framestats is incomplete: rendered=${rendered} profileRows=${rows.length}`,
+			`Android framestats is incomplete: rendered=${rendered} completedRows=${completeRows.length} inProgressRows=${incompleteRows.length}`,
 		);
 	}
+	if (
+		boundaries &&
+		incompleteRows.some(
+			(row) => row.timestamp >= boundaries.startNs && row.timestamp <= boundaries.endNs,
+		)
+	) {
+		throw new Error("Android framestats contains an unfinished frame inside native momentum");
+	}
 	const measuredRows = boundaries
-		? rows.filter((timestamp) => timestamp >= boundaries.startNs && timestamp <= boundaries.endNs)
-		: rows;
+		? completeRows
+				.map((row) => row.timestamp)
+				.filter((timestamp) => timestamp >= boundaries.startNs && timestamp <= boundaries.endNs)
+		: completeRows.map((row) => row.timestamp);
 	if (measuredRows.length < 2) {
 		throw new Error("Android framestats contains fewer than two frames inside native momentum");
 	}
@@ -61,14 +79,14 @@ export function parseAndroidFramestats(text, boundaries) {
 		return duration;
 	});
 	return {
-		capturedFrameCount: rows.length,
+		capturedFrameCount: completeRows.length,
 		sourceFrameCount: measuredRows.length,
 		frameDurationsMs,
 	};
 }
 
 function fixture(rendered = 3, rows = [1_000_000_000, 1_016_666_666, 1_033_333_332]) {
-	return `Total frames rendered: ${rendered}\n---PROFILEDATA---\nFlags,FrameTimelineVsyncId,IntendedVsync,Vsync,\n${rows.map((value, index) => `0,${index + 1},${value},${value},`).join("\n")}\n---PROFILEDATA---\n`;
+	return `Total frames rendered: ${rendered}\n---PROFILEDATA---\nFlags,FrameTimelineVsyncId,IntendedVsync,Vsync,FrameCompleted,\n${rows.map((value, index) => `0,${index + 1},${value},${value},${value + 1_000_000},`).join("\n")}\n---PROFILEDATA---\n`;
 }
 
 if (process.argv[1]?.endsWith("parse-android-framestats.mjs")) {
@@ -84,18 +102,37 @@ if (process.argv[1]?.endsWith("parse-android-framestats.mjs")) {
 		} catch (error) {
 			truncatedRejected = String(error).includes("incomplete");
 		}
+		const withTrailingCurrent = fixture().replace(
+			/\n---PROFILEDATA---\n$/,
+			"\n0,4,1050000000,1050000000,0,\n---PROFILEDATA---\n",
+		);
+		const trailingAccepted = parseAndroidFramestats(withTrailingCurrent).capturedFrameCount === 3;
+		let measuredCurrentRejected = false;
+		try {
+			parseAndroidFramestats(
+				fixture().replace(
+					/\n---PROFILEDATA---\n$/,
+					"\n0,4,1020000000,1020000000,0,\n---PROFILEDATA---\n",
+				),
+				boundaries,
+			);
+		} catch (error) {
+			measuredCurrentRejected = String(error).includes("unfinished frame inside native momentum");
+		}
 		if (
 			valid.sourceFrameCount !== 3 ||
 			valid.frameDurationsMs.length !== 2 ||
 			valid.frameDurationsMs.some((value) => value !== 16.666666) ||
 			bounded.sourceFrameCount !== 3 ||
-			!truncatedRejected
+			!truncatedRejected ||
+			!trailingAccepted ||
+			!measuredCurrentRejected
 		) {
 			console.error("catalog-performance framestats selftest: FAIL");
 			process.exit(1);
 		}
 		console.log(
-			"catalog-performance framestats selftest: PASS — complete=1 bounded=1 truncated-rejected=1",
+			"catalog-performance framestats selftest: PASS — complete=1 bounded=1 truncated-rejected=1 trailing-current=1 measured-current-rejected=1",
 		);
 		process.exit(0);
 	}
