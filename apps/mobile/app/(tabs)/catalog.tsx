@@ -169,7 +169,7 @@ export default function CatalogScreen() {
 				renderItem={({ item }) => <CatalogRow row={item} />}
 				ItemSeparatorComponent={Separator}
 				initialNumToRender={16}
-				maxToRenderPerBatch={2}
+				maxToRenderPerBatch={1}
 				updateCellsBatchingPeriod={50}
 				windowSize={5}
 				removeClippedSubviews
