@@ -47,13 +47,15 @@ if [ -n "$missing" ]; then
 fi
 
 adb_owned install -r "$APK" >/dev/null || { write_pending "debug APK install failed"; exit 1; }
-adb_owned shell pm clear "$PKG" >/dev/null || { write_pending "owned app-data clear failed"; exit 1; }
-adb_owned reverse tcp:8081 tcp:8015 >/dev/null || { write_pending "Metro reverse tcp:8081 to tcp:8015 failed"; exit 1; }
 prefs='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="debug_http_host">localhost:8081</string></map>'
 encoded="$(printf '%s' "$prefs" | base64 | tr -d '\n')"
-adb_owned shell "run-as $PKG sh -c 'mkdir -p shared_prefs; printf %s $encoded | base64 -d > shared_prefs/${PKG}_preferences.xml'" >/dev/null || { write_pending "app-scoped Metro host pin failed"; exit 1; }
 runs='[]'
 for trial in 1 2 3; do
+	# Every trial owns a new empty app store and therefore the same authorized
+	# 512-row corpus at offset zero.
+	adb_owned shell pm clear "$PKG" >/dev/null || { write_pending "owned app-data clear failed on trial $trial"; exit 1; }
+	adb_owned reverse tcp:8081 tcp:8015 >/dev/null || { write_pending "Metro reverse failed on trial $trial"; exit 1; }
+	adb_owned shell "run-as $PKG sh -c 'mkdir -p shared_prefs; printf %s $encoded | base64 -d > shared_prefs/${PKG}_preferences.xml'" >/dev/null || { write_pending "app-scoped Metro host pin failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native readiness log reset failed on trial $trial"; exit 1; }
 	trial_url="${PERFORMANCE_URL}\\&catalogPerformanceTrial=$trial"
 	adb_owned shell am start -W -a android.intent.action.VIEW -d "$trial_url" "$PKG" >/dev/null || { write_pending "owned Catalog reset failed on trial $trial"; exit 1; }
@@ -63,8 +65,7 @@ for trial in 1 2 3; do
 		sleep 1
 	done
 	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
-	# The position reset is setup, outside the judged buffer; allow its one-row
-	# virtualization batches to settle before clearing native evidence.
+	# Seeding and initial virtualization are setup, outside the judged buffer.
 	sleep 3
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
