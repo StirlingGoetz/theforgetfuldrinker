@@ -94,11 +94,16 @@ if(process.env.PROJECT016_UNPATCHED_IMAGE_SIZE){
 test('OpenVEX applies only to its exact patch and dependency lock',()=>{
   const vex=JSON.parse(fs.readFileSync(path.join(root,'security/project015.openvex.json'),'utf8'));
   const evidence=vex['x-project015-evidence'];
+  const inheritedStatementTimestamp='2026-09-05T05:24:45.099597+00:00';
   const digest=(file)=>createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  assert.equal(vex.version,2);
+  assert.equal(vex.timestamp,'2026-09-10T05:42:43Z');
+  assert.ok(Date.parse(vex.timestamp)>Date.parse(inheritedStatementTimestamp));
   assert.equal(digest(evidence.patchPath),evidence.patchSha256);
   assert.equal(digest(evidence.lockPath),evidence.lockSha256);
   assert.deepEqual(vex.statements.map(s=>s.vulnerability.name).sort(),['GHSA-5p2g-fcmc-qvqq','GHSA-w3rx-r6r6-pgpr']);
   for(const statement of vex.statements){
+    assert.equal(statement.timestamp,inheritedStatementTimestamp);
     assert.equal(statement.status,'not_affected');
     assert.equal(statement.justification,'inline_mitigations_already_exist');
     assert.deepEqual(statement.products,[{'@id':'pkg:npm/image-size@1.2.1'}]);

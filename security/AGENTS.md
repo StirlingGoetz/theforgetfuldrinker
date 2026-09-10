@@ -12,6 +12,7 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 ## Local Contracts
 
 - A source disposition applies only to an immutable commit containing the declared patch and lock hashes. Never apply it to an unpatched installation or another project's findings.
+- Every OpenVEX document content change advances its document version and issue timestamp. When unchanged statements previously inherited the document timestamp, pin that prior timestamp on each statement before advancing the document metadata.
 - `dependency-change-gate3d.json` binds the intentional lockfile ratchet update to its prior baseline and reviewed graph delta.
 - `dependency-change-story4-1-wave6.json` binds the Story 4.1 CI remediation to the prior lock and the three exact fixed transitive releases.
 - Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
