@@ -13,6 +13,7 @@ receipt="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.js
 source_head="$(node -e 'const r=require(process.argv[1]); process.stdout.write(r.sourceHead)' "$receipt")"
 wrong="$tmpdir/wrong.json"
 stale="$tmpdir/stale.json"
+invalid_flow="$tmpdir/invalid-catalog-performance.yaml"
 node - "$receipt" "$wrong" "ffffffffffffffffffffffffffffffffffffffff" <<'EOF'
 const fs = require("node:fs");
 const [source, target, sourceHead] = process.argv.slice(2);
@@ -32,6 +33,9 @@ fs.writeFileSync(target, `${JSON.stringify(receipt)}\n`);
 EOF
 stale_out="$(bash "$gate" --receipt "$stale" "$REPO_ROOT" 2>&1)" && failures+=("reachable stale relevant-path sourceHead planted case passed")
 printf '%s' "$stale_out" | grep -qF 'relevant-path bytes differ' || failures+=("stale relevant-path case lacked named diagnostic: $stale_out")
+sed '/^[[:space:]]*visible:$/d' "$REPO_ROOT/.maestro/catalog-performance.yaml" > "$invalid_flow"
+invalid_flow_out="$(bash "$gate" --flow "$invalid_flow" "$REPO_ROOT" 2>&1)" && failures+=("invalid direct-id extendedWaitUntil planted case passed")
+printf '%s' "$invalid_flow_out" | grep -qF 'must nest catalog-performance-ready under visible.id' || failures+=("invalid extendedWaitUntil case lacked named diagnostic: $invalid_flow_out")
 for path in .maestro/catalog-performance.yaml scripts/e2e/run-catalog-performance-arm.sh apps/mobile/src/data/catalog-performance-device.ts; do
 	[ -f "$REPO_ROOT/$path" ] || failures+=("native harness path missing: $path")
 done
@@ -41,4 +45,4 @@ for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=4 provenance-arms=3 native-paths=3 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=4 flow-shape-arms=2 provenance-arms=3 native-paths=3 obsolete-assertions=0"

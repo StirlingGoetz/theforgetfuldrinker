@@ -5,7 +5,8 @@ appId: com.forgetfuldrinker
 ---
 - openLink: "forgetfuldrinker://catalog?catalogPerformanceSeed=512&catalogPerformanceAuthorization=story-4.1-native-runner-v1"
 - extendedWaitUntil:
-    id: "catalog-performance-ready"
+    visible:
+      id: "catalog-performance-ready"
     timeout: 120000
 - assertVisible:
     id: "catalog-performance-ready"

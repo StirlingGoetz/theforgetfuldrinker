@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 const BUDGET_MS = 1000 / 60;
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
+const FLOW_REL = ".maestro/catalog-performance.yaml";
 const PROVENANCE_PATHS = [
 	".maestro/catalog-performance.yaml",
 	"apps/mobile/app/(tabs)/catalog.tsx",
@@ -23,6 +24,27 @@ const PROVENANCE_PATHS = [
 
 function git(root, args) {
 	return spawnSync("git", ["-C", root, ...args], { encoding: null, maxBuffer: 8 * 1024 * 1024 });
+}
+
+function validateFlowShape(flow) {
+	const errors = [];
+	const nestedReadySelector =
+		/- extendedWaitUntil:\r?\n {4}visible:\r?\n {6}id: ["']catalog-performance-ready["']\r?\n {4}timeout: 120000(?:\r?\n|$)/;
+	if (!nestedReadySelector.test(flow)) {
+		errors.push(
+			"Maestro extendedWaitUntil must nest catalog-performance-ready under visible.id",
+		);
+	}
+	if (/- extendedWaitUntil:\r?\n {4}id:/.test(flow)) {
+		errors.push("Maestro extendedWaitUntil cannot use id as a direct property");
+	}
+	return errors;
+}
+
+function flowShapeControlsPass() {
+	const legal = `- extendedWaitUntil:\n    visible:\n      id: "catalog-performance-ready"\n    timeout: 120000\n`;
+	const invalid = `- extendedWaitUntil:\n    id: "catalog-performance-ready"\n    timeout: 120000\n`;
+	return validateFlowShape(legal).length === 0 && validateFlowShape(invalid).length > 0;
 }
 
 function validateProvenance(receipt, root) {
@@ -167,26 +189,28 @@ function selftest() {
 
 const args = process.argv.slice(2);
 if (args[0] === "--selftest") {
-	if (!selftest()) {
+	if (!selftest() || !flowShapeControlsPass()) {
 		console.error("catalog-performance selftest: FAIL");
 		process.exit(1);
 	}
 	console.log(
-		"catalog-performance selftest: PASS — legal, boundary, invalid, and pending halves checked=4",
+		"catalog-performance selftest: PASS — legal, boundary, invalid, and pending halves checked=4; Maestro flow-shape controls=2",
 	);
 	process.exit(0);
 }
-if (!selftest()) {
+if (!selftest() || !flowShapeControlsPass()) {
 	console.error("catalog-performance: FAIL — strict judge selftest did not bite");
 	process.exit(1);
 }
 let requireNative = false;
 let receiptOverride = null;
+let flowOverride = null;
 let rootArg = null;
 for (let index = 0; index < args.length; index += 1) {
 	const arg = args[index];
 	if (arg === "--require-native") requireNative = true;
 	else if (arg === "--receipt") receiptOverride = args[++index] ?? null;
+	else if (arg === "--flow") flowOverride = args[++index] ?? null;
 	else if (arg?.startsWith("--")) {
 		console.error(`catalog-performance: unknown option ${arg}`);
 		process.exit(2);
@@ -194,6 +218,7 @@ for (let index = 0; index < args.length; index += 1) {
 }
 const root = resolve(rootArg ?? process.cwd());
 const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(receiptOverride);
+const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
 if (!existsSync(path)) {
 	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
 	process.exit(1);
@@ -206,6 +231,11 @@ try {
 	process.exit(1);
 }
 const errors = [...validate(receipt, requireNative), ...validateProvenance(receipt, root)];
+if (!existsSync(flowPath)) {
+	errors.push(`Maestro flow missing at ${flowPath}`);
+} else {
+	errors.push(...validateFlowShape(readFileSync(flowPath, "utf8")));
+}
 if (!provenanceControlsPass(receipt, root)) {
 	errors.push(
 		"provenance planted controls did not reject unreachable and reachable-stale receipts",
