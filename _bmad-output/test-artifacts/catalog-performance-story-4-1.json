@@ -1,18 +1,14 @@
 {
   "story": "4.1",
-  "sourceHead": "d4b99c1eb3d110305ced5ae0857d54c303180bc7",
+  "sourceHead": "cb71396ab5c5550e2a619299c7ffdac39b6f50fc",
   "status": "FAIL",
   "target": "Pixel_9_Pro_XL_015",
   "serial": "emulator-5554",
   "platform": "android",
   "corpusCount": 512,
-  "frameCount": 115,
+  "frameCount": 114,
   "exclusions": [],
   "frameDurationsMs": [
-    16.666666,
-    16.666666,
-    16.666666,
-    16.666666,
     16.666666,
     16.666666,
     16.666666,
@@ -123,18 +119,20 @@
     16.666666,
     16.666666,
     16.666666,
+    16.666666,
+    16.666666,
+    16.666666,
     16.666666
   ],
-  "measuredMeanMs": 16.81159353043481,
+  "measuredMeanMs": 16.81286482456143,
   "budgetMs": 16.666666666666668,
   "runs": [
     {
       "trial": 1,
-      "capturedFrameCount": 73,
-      "sourceFrameCount": 42,
-      "frameCount": 41,
+      "capturedFrameCount": 74,
+      "sourceFrameCount": 41,
+      "frameCount": 40,
       "frameDurationsMs": [
-        16.666666,
         16.666666,
         16.666666,
         16.666666,
@@ -176,12 +174,12 @@
         16.666666,
         16.666666
       ],
-      "measuredMeanMs": 16.666665999999996,
+      "measuredMeanMs": 16.666666,
       "status": "PASS"
     },
     {
       "trial": 2,
-      "capturedFrameCount": 69,
+      "capturedFrameCount": 67,
       "sourceFrameCount": 38,
       "frameCount": 37,
       "frameDurationsMs": [
@@ -228,7 +226,7 @@
     },
     {
       "trial": 3,
-      "capturedFrameCount": 76,
+      "capturedFrameCount": 68,
       "sourceFrameCount": 38,
       "frameCount": 37,
       "frameDurationsMs": [
@@ -240,10 +238,10 @@
         16.666666,
         16.666666,
         16.666666,
-        16.666666,
-        16.666666,
-        16.666666,
         33.333332,
+        16.666666,
+        16.666666,
+        16.666666,
         16.666666,
         16.666666,
         16.666666,

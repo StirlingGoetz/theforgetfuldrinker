@@ -156,7 +156,7 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 			windowSize: lists[0]!.props.windowSize,
 		}).toEqual({
 			initialNumToRender: 16,
-			maxToRenderPerBatch: 4,
+			maxToRenderPerBatch: 2,
 			updateCellsBatchingPeriod: 50,
 			windowSize: 5,
 		});
