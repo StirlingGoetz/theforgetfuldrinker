@@ -171,7 +171,7 @@ export default function CatalogScreen() {
 				initialNumToRender={16}
 				maxToRenderPerBatch={4}
 				updateCellsBatchingPeriod={50}
-				windowSize={3}
+				windowSize={5}
 				removeClippedSubviews
 				onMomentumScrollBegin={() => logNativeBoundary("BEGIN")}
 				onMomentumScrollEnd={() => logNativeBoundary("END")}
