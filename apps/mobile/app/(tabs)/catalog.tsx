@@ -178,6 +178,10 @@ export default function CatalogScreen() {
 				keyExtractor={(row) => row.id}
 				renderItem={({ item }) => <CatalogRow row={item} />}
 				ItemSeparatorComponent={Separator}
+				initialNumToRender={12}
+				maxToRenderPerBatch={6}
+				updateCellsBatchingPeriod={16}
+				windowSize={5}
 				onMomentumScrollBegin={() => {
 					frameBuffer.reset();
 					if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);

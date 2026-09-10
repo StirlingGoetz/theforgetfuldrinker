@@ -6,8 +6,10 @@ import { resolve } from "node:path";
 const BUDGET_MS = 1000 / 60;
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
 const FLOW_REL = ".maestro/catalog-performance.yaml";
+const SCROLL_FLOW_REL = ".maestro/catalog-performance-scroll.yaml";
 const PROVENANCE_PATHS = [
 	".maestro/catalog-performance.yaml",
+	".maestro/catalog-performance-scroll.yaml",
 	"apps/mobile/app/(tabs)/catalog.tsx",
 	"apps/mobile/src/data/catalog-performance-device.ts",
 	"apps/mobile/src/data/catalog-read.ts",
@@ -17,6 +19,7 @@ const PROVENANCE_PATHS = [
 	"packages/test-utils/src/perf-scaffold.ts",
 	"scripts/dev/test-e2e.sh",
 	"scripts/e2e/run-catalog-performance-arm.sh",
+	"scripts/e2e/lib/parse-android-framestats.mjs",
 	"scripts/gates/check-catalog-performance.sh",
 	"scripts/gates/lib/check-catalog-performance.mjs",
 	"scripts/tests/test-check-catalog-performance.sh",
@@ -31,9 +34,7 @@ function validateFlowShape(flow) {
 	const nestedReadySelector =
 		/- extendedWaitUntil:\r?\n {4}visible:\r?\n {6}id: ["']catalog-performance-ready["']\r?\n {4}timeout: 120000(?:\r?\n|$)/;
 	if (!nestedReadySelector.test(flow)) {
-		errors.push(
-			"Maestro extendedWaitUntil must nest catalog-performance-ready under visible.id",
-		);
+		errors.push("Maestro extendedWaitUntil must nest catalog-performance-ready under visible.id");
 	}
 	if (/- extendedWaitUntil:\r?\n {4}id:/.test(flow)) {
 		errors.push("Maestro extendedWaitUntil cannot use id as a direct property");
@@ -45,6 +46,18 @@ function flowShapeControlsPass() {
 	const legal = `- extendedWaitUntil:\n    visible:\n      id: "catalog-performance-ready"\n    timeout: 120000\n`;
 	const invalid = `- extendedWaitUntil:\n    id: "catalog-performance-ready"\n    timeout: 120000\n`;
 	return validateFlowShape(legal).length === 0 && validateFlowShape(invalid).length > 0;
+}
+
+function validateScrollFlowShape(flow) {
+	const errors = [];
+	const swipes = flow.match(/^- swipe:\r?$/gm) ?? [];
+	if (swipes.length !== 1) errors.push("Maestro measurement flow must contain exactly one swipe");
+	if (!/- swipe:\r?\n {4}direction: UP\r?\n {4}duration: 800(?:\r?\n|$)/.test(flow)) {
+		errors.push("Maestro measurement swipe must be the bounded 800 ms upward gesture");
+	}
+	if (/^- openLink:/m.test(flow))
+		errors.push("Maestro measurement flow cannot include readiness work");
+	return errors;
 }
 
 function validateProvenance(receipt, root) {
@@ -140,15 +153,55 @@ function validate(receipt, requireNative = false) {
 	if (!Number.isFinite(receipt?.measuredMeanMs) || Math.abs(receipt.measuredMeanMs - mean) > 1e-9) {
 		errors.push(`measuredMeanMs does not match full recorded evidence (${String(mean)})`);
 	}
-	const expected = Number.isFinite(mean) && mean < BUDGET_MS ? "PASS" : "FAIL";
+	if (!Array.isArray(receipt?.runs) || receipt.runs.length !== 3) {
+		errors.push("native receipt must contain exactly three bounded runs");
+	}
+	const runFrames = [];
+	let allRunsPass = Array.isArray(receipt?.runs) && receipt.runs.length === 3;
+	for (const [index, run] of (receipt?.runs ?? []).entries()) {
+		const values = Array.isArray(run?.frameDurationsMs) ? run.frameDurationsMs : [];
+		const runMean = values.reduce((sum, value) => sum + value, 0) / values.length;
+		if (run?.trial !== index + 1) errors.push(`run ${index + 1} trial number is invalid`);
+		if (!Number.isInteger(run?.sourceFrameCount) || run.sourceFrameCount !== values.length + 1) {
+			errors.push(`run ${index + 1} does not prove a complete timestamp series`);
+		}
+		if (run?.frameCount !== values.length || values.length === 0) {
+			errors.push(`run ${index + 1} frame census is invalid`);
+		}
+		if (!values.every((value) => Number.isFinite(value) && value >= 0)) {
+			errors.push(`run ${index + 1} contains non-physical frame evidence`);
+		}
+		if (!Number.isFinite(run?.measuredMeanMs) || Math.abs(run.measuredMeanMs - runMean) > 1e-9) {
+			errors.push(`run ${index + 1} measured mean does not match its whole series`);
+		}
+		const runStatus = Number.isFinite(runMean) && runMean < BUDGET_MS ? "PASS" : "FAIL";
+		if (run?.status !== runStatus)
+			errors.push(`run ${index + 1} status does not match strict judge`);
+		if (runStatus !== "PASS") allRunsPass = false;
+		runFrames.push(...values);
+	}
+	if (JSON.stringify(runFrames) !== JSON.stringify(frames)) {
+		errors.push("top-level frame series does not equal the three whole run series");
+	}
+	const expected = Number.isFinite(mean) && mean < BUDGET_MS && allRunsPass ? "PASS" : "FAIL";
 	if (receipt?.status !== expected)
 		errors.push(`status ${String(receipt?.status)} does not match strict judge ${expected}`);
 	if (expected === "FAIL")
-		errors.push(`VIOLATION: measured ${String(mean)} ms >= budget ${String(BUDGET_MS)} ms`);
+		errors.push(
+			`VIOLATION: one or more whole native runs failed the strict ${String(BUDGET_MS)} ms budget (aggregate ${String(mean)} ms)`,
+		);
 	return errors;
 }
 
 function selftest() {
+	const runs = [1, 2, 3].map((trial) => ({
+		trial,
+		sourceFrameCount: 3,
+		frameCount: 2,
+		frameDurationsMs: [16, 16],
+		measuredMeanMs: 16,
+		status: "PASS",
+	}));
 	const base = {
 		story: "4.1",
 		sourceHead: "0".repeat(40),
@@ -156,20 +209,32 @@ function selftest() {
 		serial: "emulator-5554",
 		platform: "android",
 		corpusCount: 512,
-		frameCount: 2,
+		frameCount: 6,
 		exclusions: [],
-		frameDurationsMs: [16, 16],
+		frameDurationsMs: runs.flatMap((run) => run.frameDurationsMs),
 		measuredMeanMs: 16,
 		budgetMs: BUDGET_MS,
 		status: "PASS",
+		runs,
 	};
 	if (validate(base, true).length !== 0) return false;
 	const boundary = {
 		...base,
 		status: "FAIL",
-		frameCount: 1,
-		frameDurationsMs: [BUDGET_MS],
-		measuredMeanMs: BUDGET_MS,
+		frameCount: 6,
+		frameDurationsMs: [BUDGET_MS, BUDGET_MS, 16, 16, 16, 16],
+		measuredMeanMs: (BUDGET_MS * 2 + 16 * 4) / 6,
+		runs: [
+			{
+				trial: 1,
+				sourceFrameCount: 3,
+				frameCount: 2,
+				frameDurationsMs: [BUDGET_MS, BUDGET_MS],
+				measuredMeanMs: BUDGET_MS,
+				status: "FAIL",
+			},
+			...runs.slice(1),
+		],
 	};
 	if (!validate(boundary, true).some((error) => error.includes("VIOLATION"))) return false;
 	const invalid = { ...base, frameCount: 1, frameDurationsMs: [-1], measuredMeanMs: -1 };
@@ -205,12 +270,14 @@ if (!selftest() || !flowShapeControlsPass()) {
 let requireNative = false;
 let receiptOverride = null;
 let flowOverride = null;
+let scrollFlowOverride = null;
 let rootArg = null;
 for (let index = 0; index < args.length; index += 1) {
 	const arg = args[index];
 	if (arg === "--require-native") requireNative = true;
 	else if (arg === "--receipt") receiptOverride = args[++index] ?? null;
 	else if (arg === "--flow") flowOverride = args[++index] ?? null;
+	else if (arg === "--scroll-flow") scrollFlowOverride = args[++index] ?? null;
 	else if (arg?.startsWith("--")) {
 		console.error(`catalog-performance: unknown option ${arg}`);
 		process.exit(2);
@@ -219,6 +286,8 @@ for (let index = 0; index < args.length; index += 1) {
 const root = resolve(rootArg ?? process.cwd());
 const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(receiptOverride);
 const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
+const scrollFlowPath =
+	scrollFlowOverride === null ? `${root}/${SCROLL_FLOW_REL}` : resolve(scrollFlowOverride);
 if (!existsSync(path)) {
 	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
 	process.exit(1);
@@ -235,6 +304,11 @@ if (!existsSync(flowPath)) {
 	errors.push(`Maestro flow missing at ${flowPath}`);
 } else {
 	errors.push(...validateFlowShape(readFileSync(flowPath, "utf8")));
+}
+if (!existsSync(scrollFlowPath)) {
+	errors.push(`Maestro scroll flow missing at ${scrollFlowPath}`);
+} else {
+	errors.push(...validateScrollFlowShape(readFileSync(scrollFlowPath, "utf8")));
 }
 if (!provenanceControlsPass(receipt, root)) {
 	errors.push(

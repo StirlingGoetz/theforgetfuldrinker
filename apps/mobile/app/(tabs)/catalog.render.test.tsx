@@ -149,6 +149,17 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		expect(lists[0]!.props.keyExtractor(fixtureRows[0])).toBe("fixt-a");
 		expect(lists[0]!.props.getItemLayout).toBeUndefined();
 		expect(lists[0]!.props.ItemSeparatorComponent).toEqual(expect.any(Function));
+		expect({
+			initialNumToRender: lists[0]!.props.initialNumToRender,
+			maxToRenderPerBatch: lists[0]!.props.maxToRenderPerBatch,
+			updateCellsBatchingPeriod: lists[0]!.props.updateCellsBatchingPeriod,
+			windowSize: lists[0]!.props.windowSize,
+		}).toEqual({
+			initialNumToRender: 12,
+			maxToRenderPerBatch: 6,
+			updateCellsBatchingPeriod: 16,
+			windowSize: 5,
+		});
 		expect(screen.getByText("Ardbeg Wee Beastie").props.numberOfLines).toBeUndefined();
 	});
 

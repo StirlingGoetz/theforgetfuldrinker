@@ -1,30 +1,23 @@
 {
-  "status": "PASS",
+  "status": "FAIL",
   "target": "Pixel_9_Pro_XL_015",
   "platform": "android",
   "corpusCount": 512,
-  "frameCount": 13,
+  "frameCount": 6,
   "exclusions": [],
   "frameDurationsMs": [
-    13.141099999658763,
-    17.996600000187755,
-    14.40859999973327,
-    16.547900000587106,
-    18.01809999998659,
-    16.15139999985695,
-    29.287299999967217,
-    4.424200000241399,
-    15.626600000075996,
-    16.194499999284744,
-    17.499100000597537,
-    16.807699999772012,
-    15.885100000537932
+    37.65009999927133,
+    28.33600000012666,
+    34.35969999991357,
+    32.46460000053048,
+    33.32149999961257,
+    33.11349999997765
   ],
-  "measuredMeanMs": 16.306784615422096,
+  "measuredMeanMs": 33.20756666657204,
   "budgetMs": 16.666666666666668,
   "story": "4.1",
-  "sourceHead": "f81eb21d77b7346fa75a6e618ea8fda8d9eeaf57",
+  "sourceHead": "8ab81d8bd07fc94eeb6c3408a7e978b7356445f6",
   "serial": "emulator-5554",
   "command": "scripts/dev/test-e2e.sh catalog-performance",
-  "claim": "Native x86_64 development performance only; no representative-ARM or assistive-technology claim."
+  "claim": "No native 60 fps compliance claim."
 }

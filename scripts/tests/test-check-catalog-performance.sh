@@ -14,6 +14,7 @@ source_head="$(node -e 'const r=require(process.argv[1]); process.stdout.write(r
 wrong="$tmpdir/wrong.json"
 stale="$tmpdir/stale.json"
 invalid_flow="$tmpdir/invalid-catalog-performance.yaml"
+invalid_scroll_flow="$tmpdir/invalid-catalog-performance-scroll.yaml"
 node - "$receipt" "$wrong" "ffffffffffffffffffffffffffffffffffffffff" <<'EOF'
 const fs = require("node:fs");
 const [source, target, sourceHead] = process.argv.slice(2);
@@ -36,7 +37,12 @@ printf '%s' "$stale_out" | grep -qF 'relevant-path bytes differ' || failures+=("
 sed '/^[[:space:]]*visible:$/d' "$REPO_ROOT/.maestro/catalog-performance.yaml" > "$invalid_flow"
 invalid_flow_out="$(bash "$gate" --flow "$invalid_flow" "$REPO_ROOT" 2>&1)" && failures+=("invalid direct-id extendedWaitUntil planted case passed")
 printf '%s' "$invalid_flow_out" | grep -qF 'must nest catalog-performance-ready under visible.id' || failures+=("invalid extendedWaitUntil case lacked named diagnostic: $invalid_flow_out")
-for path in .maestro/catalog-performance.yaml scripts/e2e/run-catalog-performance-arm.sh apps/mobile/src/data/catalog-performance-device.ts; do
+sed 's/duration: 800/duration: 3000/' "$REPO_ROOT/.maestro/catalog-performance-scroll.yaml" > "$invalid_scroll_flow"
+invalid_scroll_out="$(bash "$gate" --scroll-flow "$invalid_scroll_flow" "$REPO_ROOT" 2>&1)" && failures+=("unbounded scroll-duration planted case passed")
+printf '%s' "$invalid_scroll_out" | grep -qF 'bounded 800 ms upward gesture' || failures+=("unbounded scroll-duration case lacked named diagnostic: $invalid_scroll_out")
+parser_selftest="$(node "$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs" --selftest 2>&1)" || failures+=("Android framestats parser selftest failed: $parser_selftest")
+printf '%s' "$parser_selftest" | grep -qF 'truncated-rejected=1' || failures+=("Android framestats parser did not prove truncation rejection: $parser_selftest")
+for path in .maestro/catalog-performance.yaml .maestro/catalog-performance-scroll.yaml scripts/e2e/run-catalog-performance-arm.sh scripts/e2e/lib/parse-android-framestats.mjs apps/mobile/src/data/catalog-performance-device.ts; do
 	[ -f "$REPO_ROOT/$path" ] || failures+=("native harness path missing: $path")
 done
 grep -qF 'check-catalog-performance.sh' "$REPO_ROOT/.github/workflows/ci.yml" || failures+=("CI does not name the Catalog performance gate")
@@ -45,4 +51,4 @@ for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=4 flow-shape-arms=2 provenance-arms=3 native-paths=3 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 obsolete-assertions=0"
