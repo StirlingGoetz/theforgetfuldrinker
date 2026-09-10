@@ -1,5 +1,4 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
-import { installFrameTimingHook } from "@forgetfuldrinker/test-utils";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -9,7 +8,6 @@ import {
 } from "../../src/data/catalog-performance-device.ts";
 import {
 	type CatalogDisplayRow,
-	type CatalogPerformanceReceipt,
 	createCatalogPerformanceReceipt,
 	projectCatalogRows,
 	readCatalogRows,
@@ -68,10 +66,7 @@ export default function CatalogScreen() {
 	}>();
 	const query = useMemo(() => createStoreQuery(), []);
 	const listRef = useRef<FlatList<CatalogDisplayRow>>(null);
-	const frameBuffer = useMemo(() => installFrameTimingHook(), []);
-	const frameRequest = useRef<number | null>(null);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
-	const [measuredReceipt, setMeasuredReceipt] = useState<CatalogPerformanceReceipt | null>(null);
 	const [seedGeneration, setSeedGeneration] = useState(0);
 	const [seededCorpusCount, setSeededCorpusCount] = useState<number | null>(null);
 
@@ -127,21 +122,17 @@ export default function CatalogScreen() {
 				)
 				.then((projectedRows) => {
 					if (current) {
-						setMeasuredReceipt(null);
 						setRows(projectedRows);
 					}
 				})
 				.catch(() => {
 					if (current) {
-						setMeasuredReceipt(null);
 						setRows([]);
 					}
 				});
 
 			return () => {
 				current = false;
-				if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
-				frameRequest.current = null;
 				tabTopScrollRegistry.unregisterTabTopScroll("catalog");
 			};
 		}, [query, seedGeneration]),
@@ -154,18 +145,12 @@ export default function CatalogScreen() {
 		corpusCount: rows.length,
 		frameDurationsMs: [],
 	});
-	const performanceReceipt =
-		measuredReceipt?.corpusCount === rows.length ? measuredReceipt : pendingReceipt;
+	const performanceReceipt = pendingReceipt;
 	const performanceReady =
 		catalogPerformanceAuthorization === CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION &&
 		catalogPerformanceSeed === "512" &&
 		seededCorpusCount === 512 &&
 		rows.length === seededCorpusCount;
-	const sampleFrame = (timestamp: number) => {
-		frameBuffer.record(timestamp);
-		frameRequest.current = requestAnimationFrame(sampleFrame);
-	};
-
 	return (
 		<View
 			testID={performanceReady ? "catalog-performance-ready" : undefined}
@@ -178,29 +163,11 @@ export default function CatalogScreen() {
 				keyExtractor={(row) => row.id}
 				renderItem={({ item }) => <CatalogRow row={item} />}
 				ItemSeparatorComponent={Separator}
-				initialNumToRender={12}
-				maxToRenderPerBatch={6}
-				updateCellsBatchingPeriod={16}
-				windowSize={5}
-				onMomentumScrollBegin={() => {
-					frameBuffer.reset();
-					if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
-					frameRequest.current = requestAnimationFrame(sampleFrame);
-				}}
-				onMomentumScrollEnd={() => {
-					if (frameRequest.current !== null) cancelAnimationFrame(frameRequest.current);
-					frameRequest.current = null;
-					const receipt = createCatalogPerformanceReceipt({
-						target,
-						platform: Platform.OS,
-						corpusCount: rows.length,
-						frameDurationsMs: frameBuffer.durations(),
-					});
-					setMeasuredReceipt(receipt);
-					if (__DEV__ && rows.length >= 500) {
-						console.info(`CATALOG_PERFORMANCE_RECEIPT=${JSON.stringify(receipt)}`);
-					}
-				}}
+				initialNumToRender={16}
+				maxToRenderPerBatch={4}
+				updateCellsBatchingPeriod={50}
+				windowSize={3}
+				removeClippedSubviews
 			/>
 			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />
 		</View>

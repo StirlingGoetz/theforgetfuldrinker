@@ -57,6 +57,8 @@ function validateScrollFlowShape(flow) {
 	}
 	if (/^- openLink:/m.test(flow))
 		errors.push("Maestro measurement flow cannot include readiness work");
+	if (/^- assertVisible:/m.test(flow))
+		errors.push("Maestro measurement flow cannot include pre-swipe assertions");
 	return errors;
 }
 

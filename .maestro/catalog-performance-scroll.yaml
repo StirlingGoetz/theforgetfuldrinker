@@ -2,8 +2,6 @@
 # each invocation so every observed interval belongs to this gesture.
 appId: com.forgetfuldrinker
 ---
-- assertVisible:
-    id: "catalog-performance-ready"
 - swipe:
     direction: UP
     duration: 800

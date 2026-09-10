@@ -16,4 +16,6 @@ The original screen instrumentation started a JavaScript `requestAnimationFrame`
 
 ## Remediation evidence
 
-Pending canonical rebuild and repeated corrected-harness execution.
+- Candidate `7af4cd59126872ecee84b27ae21e03a5f6db3c80`, first corrected-harness execution: **FAIL**. Run 1: 70 intervals, mean `25.476189457142873 ms`; run 2: 71 intervals, mean `24.882628112676073 ms`; run 3: 60 intervals, mean `28.611109966666678 ms`; aggregate: 201 intervals, mean `26.20232067661698 ms`. Each full series included one `399.999984 ms` pre-swipe setup gap, exposing that the isolated measurement flow still performed a selector assertion after Android's buffer reset. The remaining `33.333332 ms` intervals also retained real frame misses.
+- Follow-up removes every pre-swipe command from the measurement flow, removes the obsolete JavaScript momentum sampler, and reduces off-screen `FlatList` work without assuming fixed row height.
+- Stable native repetitions: pending canonical rebuild.
