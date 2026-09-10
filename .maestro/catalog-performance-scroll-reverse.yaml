@@ -1,0 +1,6 @@
+# Reverse bounded swipe keeps repeated trials away from either list boundary.
+appId: com.forgetfuldrinker
+---
+- swipe:
+    direction: DOWN
+    duration: 300

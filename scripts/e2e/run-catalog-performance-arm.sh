@@ -11,6 +11,7 @@ APK="${CATALOG_PERF_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/de
 MAESTRO="${CATALOG_PERF_MAESTRO:-maestro}"
 FLOW="$REPO_ROOT/.maestro/catalog-performance.yaml"
 SCROLL_FLOW="$REPO_ROOT/.maestro/catalog-performance-scroll.yaml"
+SCROLL_REVERSE_FLOW="$REPO_ROOT/.maestro/catalog-performance-scroll-reverse.yaml"
 FRAMESTATS_PARSER="$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs"
 ARTIFACT="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.json"
 SOURCE_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
@@ -33,6 +34,7 @@ command -v "$MAESTRO" >/dev/null 2>&1 || missing="${missing:+$missing; }Maestro 
 [ -f "$APK" ] || missing="${missing:+$missing; }debug APK absent at $APK"
 [ -f "$FLOW" ] || missing="${missing:+$missing; }flow absent at .maestro/catalog-performance.yaml"
 [ -f "$SCROLL_FLOW" ] || missing="${missing:+$missing; }scroll flow absent at .maestro/catalog-performance-scroll.yaml"
+[ -f "$SCROLL_REVERSE_FLOW" ] || missing="${missing:+$missing; }reverse scroll flow absent at .maestro/catalog-performance-scroll-reverse.yaml"
 [ -f "$FRAMESTATS_PARSER" ] || missing="${missing:+$missing; }Android framestats parser absent"
 actual_avd="$(adb_owned shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r' || true)"
 [ "$actual_avd" = "$EXPECTED_AVD" ] || missing="${missing:+$missing; }assigned serial reports AVD '${actual_avd:-unknown}', expected '$EXPECTED_AVD'"
@@ -61,10 +63,12 @@ fi
 
 runs='[]'
 for trial in 1 2 3; do
+	trial_flow="$SCROLL_FLOW"
+	[ "$trial" -eq 2 ] && trial_flow="$SCROLL_REVERSE_FLOW"
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	scroll_capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-scroll-${trial}.XXXXXX.log")"
-	if ! timeout "${CATALOG_PERF_MAESTRO_TIMEOUT:-1800}" "$MAESTRO" --device "$SERIAL" test "$SCROLL_FLOW" >"$scroll_capture" 2>&1; then
+	if ! timeout "${CATALOG_PERF_MAESTRO_TIMEOUT:-1800}" "$MAESTRO" --device "$SERIAL" test "$trial_flow" >"$scroll_capture" 2>&1; then
 		write_pending "native Catalog swipe failed on trial $trial; capture=$scroll_capture"
 		tail -20 "$scroll_capture" >&2
 		exit 1

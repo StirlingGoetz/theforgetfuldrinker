@@ -7,9 +7,11 @@ const BUDGET_MS = 1000 / 60;
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
 const FLOW_REL = ".maestro/catalog-performance.yaml";
 const SCROLL_FLOW_REL = ".maestro/catalog-performance-scroll.yaml";
+const SCROLL_REVERSE_FLOW_REL = ".maestro/catalog-performance-scroll-reverse.yaml";
 const PROVENANCE_PATHS = [
 	".maestro/catalog-performance.yaml",
 	".maestro/catalog-performance-scroll.yaml",
+	".maestro/catalog-performance-scroll-reverse.yaml",
 	"apps/mobile/app/(tabs)/catalog.tsx",
 	"apps/mobile/src/data/catalog-performance-device.ts",
 	"apps/mobile/src/data/catalog-read.ts",
@@ -48,12 +50,15 @@ function flowShapeControlsPass() {
 	return validateFlowShape(legal).length === 0 && validateFlowShape(invalid).length > 0;
 }
 
-function validateScrollFlowShape(flow) {
+function validateScrollFlowShape(flow, direction = "UP") {
 	const errors = [];
 	const swipes = flow.match(/^- swipe:\r?$/gm) ?? [];
 	if (swipes.length !== 1) errors.push("Maestro measurement flow must contain exactly one swipe");
-	if (!/- swipe:\r?\n {4}direction: UP\r?\n {4}duration: 300(?:\r?\n|$)/.test(flow)) {
-		errors.push("Maestro measurement swipe must be the bounded 300 ms upward gesture");
+	const boundedSwipe = new RegExp(
+		`- swipe:\\r?\\n {4}direction: ${direction}\\r?\\n {4}duration: 300(?:\\r?\\n|$)`,
+	);
+	if (!boundedSwipe.test(flow)) {
+		errors.push(`Maestro measurement swipe must be the bounded 300 ms ${direction} gesture`);
 	}
 	if (/^- openLink:/m.test(flow))
 		errors.push("Maestro measurement flow cannot include readiness work");
@@ -298,6 +303,7 @@ const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(recei
 const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
 const scrollFlowPath =
 	scrollFlowOverride === null ? `${root}/${SCROLL_FLOW_REL}` : resolve(scrollFlowOverride);
+const reverseScrollFlowPath = `${root}/${SCROLL_REVERSE_FLOW_REL}`;
 if (!existsSync(path)) {
 	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
 	process.exit(1);
@@ -310,6 +316,11 @@ try {
 	process.exit(1);
 }
 const errors = [...validate(receipt, requireNative), ...validateProvenance(receipt, root)];
+if (!existsSync(reverseScrollFlowPath)) {
+	errors.push(`Maestro reverse scroll flow missing at ${reverseScrollFlowPath}`);
+} else {
+	errors.push(...validateScrollFlowShape(readFileSync(reverseScrollFlowPath, "utf8"), "DOWN"));
+}
 if (!existsSync(flowPath)) {
 	errors.push(`Maestro flow missing at ${flowPath}`);
 } else {
