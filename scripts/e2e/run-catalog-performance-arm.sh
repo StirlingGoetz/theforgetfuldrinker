@@ -66,7 +66,7 @@ for trial in 1 2 3; do
 	done
 	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
 	# Seeding and initial virtualization are setup, outside the judged buffer.
-	sleep 3
+	sleep 6
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	run_url="${trial_url}\\&catalogPerformanceRun=$trial"
