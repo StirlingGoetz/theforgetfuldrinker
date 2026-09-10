@@ -69,12 +69,14 @@ for trial in 1 2 3; do
 	sleep 3
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
-	scroll_capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-scroll-${trial}.XXXXXX.log")"
-	if ! timeout "${CATALOG_PERF_MAESTRO_TIMEOUT:-1800}" "$MAESTRO" --device "$SERIAL" test "$SCROLL_FLOW" >"$scroll_capture" 2>&1; then
-		write_pending "native Catalog swipe failed on trial $trial; capture=$scroll_capture"
-		tail -20 "$scroll_capture" >&2
-		exit 1
-	fi
+	run_url="${trial_url}\\&catalogPerformanceRun=$trial"
+	adb_owned shell am start -W -a android.intent.action.VIEW -d "$run_url" "$PKG" >/dev/null || { write_pending "native Catalog scroll trigger failed on trial $trial"; exit 1; }
+	ended=0
+	for _ in $(seq 1 120); do
+		if adb_owned logcat -d 2>/dev/null | grep -qF 'CATALOG_PERFORMANCE_NATIVE_END'; then ended=1; break; fi
+		sleep 1
+	done
+	[ "$ended" -eq 1 ] || { write_pending "native Catalog scroll end missing on trial $trial"; exit 1; }
 	framestats="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-framestats-${trial}.XXXXXX.txt")"
 	boundaries="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-boundaries-${trial}.XXXXXX.txt")"
 	adb_owned shell dumpsys gfxinfo "$PKG" framestats >"$framestats" || { write_pending "native framestats export failed on trial $trial"; exit 1; }

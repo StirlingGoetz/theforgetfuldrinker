@@ -53,5 +53,6 @@ done
 grep -qF 'catalogPerformanceTrial=$trial' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not request a distinct position reset before each trial")
 grep -qF 'pm clear "$PKG"' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not isolate trials with a new owned app store")
 grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY_${catalogPerformanceTrial}' "$REPO_ROOT/apps/mobile/app/(tabs)/catalog.tsx" || failures+=("native harness position-ready marker is missing from the Catalog")
+grep -qF 'catalogPerformanceRun=$trial' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not trigger the trial-bounded app scroll")
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 reset-arms=3 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 reset-arms=4 obsolete-assertions=0"

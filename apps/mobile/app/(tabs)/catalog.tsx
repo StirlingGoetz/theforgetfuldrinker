@@ -60,12 +60,17 @@ function Separator() {
 }
 
 export default function CatalogScreen() {
-	const { catalogPerformanceAuthorization, catalogPerformanceSeed, catalogPerformanceTrial } =
-		useLocalSearchParams<{
-			catalogPerformanceAuthorization?: string;
-			catalogPerformanceSeed?: string;
-			catalogPerformanceTrial?: string;
-		}>();
+	const {
+		catalogPerformanceAuthorization,
+		catalogPerformanceRun,
+		catalogPerformanceSeed,
+		catalogPerformanceTrial,
+	} = useLocalSearchParams<{
+		catalogPerformanceAuthorization?: string;
+		catalogPerformanceRun?: string;
+		catalogPerformanceSeed?: string;
+		catalogPerformanceTrial?: string;
+	}>();
 	const query = useMemo(() => createStoreQuery(), []);
 	const listRef = useRef<FlatList<CatalogDisplayRow>>(null);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
@@ -172,6 +177,20 @@ export default function CatalogScreen() {
 			console.info(`CATALOG_PERFORMANCE_NATIVE_${boundary}`);
 		}
 	};
+	useEffect(() => {
+		if (
+			!__DEV__ ||
+			!performanceReady ||
+			catalogPerformanceRun !== catalogPerformanceTrial ||
+			!/^[123]$/.test(catalogPerformanceRun ?? "")
+		)
+			return;
+		const startFrame = requestAnimationFrame(() => {
+			console.info("CATALOG_PERFORMANCE_NATIVE_BEGIN");
+			listRef.current?.scrollToOffset({ offset: 12_000, animated: true });
+		});
+		return () => cancelAnimationFrame(startFrame);
+	}, [catalogPerformanceRun, catalogPerformanceTrial, performanceReady]);
 	return (
 		<View
 			testID={performanceReady ? "catalog-performance-ready" : undefined}
@@ -189,7 +208,9 @@ export default function CatalogScreen() {
 				updateCellsBatchingPeriod={50}
 				windowSize={9}
 				removeClippedSubviews
-				onMomentumScrollBegin={() => logNativeBoundary("BEGIN")}
+				onMomentumScrollBegin={() => {
+					if (catalogPerformanceRun === undefined) logNativeBoundary("BEGIN");
+				}}
 				onMomentumScrollEnd={() => logNativeBoundary("END")}
 			/>
 			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />
