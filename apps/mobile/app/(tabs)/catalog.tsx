@@ -151,6 +151,11 @@ export default function CatalogScreen() {
 		catalogPerformanceSeed === "512" &&
 		seededCorpusCount === 512 &&
 		rows.length === seededCorpusCount;
+	useEffect(() => {
+		if (__DEV__ && performanceReady) {
+			console.info("CATALOG_PERFORMANCE_NATIVE_READY");
+		}
+	}, [performanceReady]);
 	const logNativeBoundary = (boundary: "BEGIN" | "END") => {
 		if (__DEV__ && performanceReady) {
 			console.info(`CATALOG_PERFORMANCE_NATIVE_${boundary}`);

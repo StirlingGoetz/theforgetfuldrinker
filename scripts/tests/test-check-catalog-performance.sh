@@ -51,5 +51,6 @@ for path in .maestro/shell-smoke.yaml .maestro/epic3-capture-budget.yaml scripts
 	grep -qF 'Your catalog fills as you log pours.' "$REPO_ROOT/$path" && failures+=("obsolete Catalog placeholder remains in $path")
 done
 grep -qF 'shell am force-stop "$PKG"' "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh" || failures+=("native harness does not reset list position before each trial")
+grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY' "$REPO_ROOT/apps/mobile/app/(tabs)/catalog.tsx" || failures+=("native harness readiness marker is missing from the Catalog")
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
-echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 restart-arms=1 obsolete-assertions=0"
+echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 restart-arms=2 obsolete-assertions=0"

@@ -14,6 +14,7 @@ SCROLL_FLOW="$REPO_ROOT/.maestro/catalog-performance-scroll.yaml"
 FRAMESTATS_PARSER="$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs"
 ARTIFACT="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.json"
 SOURCE_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+PERFORMANCE_URL='forgetfuldrinker://catalog?catalogPerformanceSeed=512\&catalogPerformanceAuthorization=story-4.1-native-runner-v1'
 export ADB_SERVER_SOCKET="$SOCKET" ANDROID_SERIAL="$SERIAL"
 adb_owned() { ADB_SERVER_SOCKET="$SOCKET" timeout 60 adb -s "$SERIAL" "$@"; }
 
@@ -54,12 +55,14 @@ adb_owned shell "run-as $PKG sh -c 'mkdir -p shared_prefs; printf %s $encoded | 
 runs='[]'
 for trial in 1 2 3; do
 	adb_owned shell am force-stop "$PKG" >/dev/null || { write_pending "owned app restart failed on trial $trial"; exit 1; }
-	capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-ready-${trial}.XXXXXX.log")"
-	if ! timeout "${CATALOG_PERF_MAESTRO_TIMEOUT:-1800}" "$MAESTRO" --device "$SERIAL" test "$FLOW" >"$capture" 2>&1; then
-		write_pending "native seed/readiness Maestro flow failed on trial $trial; capture=$capture"
-		tail -20 "$capture" >&2
-		exit 1
-	fi
+	adb_owned logcat -c >/dev/null || { write_pending "native readiness log reset failed on trial $trial"; exit 1; }
+	adb_owned shell am start -W -a android.intent.action.VIEW -d "$PERFORMANCE_URL" "$PKG" >/dev/null || { write_pending "owned app launch failed on trial $trial"; exit 1; }
+	ready=0
+	for _ in $(seq 1 120); do
+		if adb_owned logcat -d 2>/dev/null | grep -qF 'CATALOG_PERFORMANCE_NATIVE_READY'; then ready=1; break; fi
+		sleep 1
+	done
+	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	scroll_capture="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-scroll-${trial}.XXXXXX.log")"
