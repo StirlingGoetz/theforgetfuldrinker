@@ -184,10 +184,10 @@ export default function CatalogScreen() {
 				keyExtractor={(row) => row.id}
 				renderItem={({ item }) => <CatalogRow row={item} />}
 				ItemSeparatorComponent={Separator}
-				initialNumToRender={16}
+				initialNumToRender={64}
 				maxToRenderPerBatch={1}
 				updateCellsBatchingPeriod={50}
-				windowSize={5}
+				windowSize={9}
 				removeClippedSubviews
 				onMomentumScrollBegin={() => logNativeBoundary("BEGIN")}
 				onMomentumScrollEnd={() => logNativeBoundary("END")}

@@ -155,10 +155,10 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 			updateCellsBatchingPeriod: lists[0]!.props.updateCellsBatchingPeriod,
 			windowSize: lists[0]!.props.windowSize,
 		}).toEqual({
-			initialNumToRender: 16,
+			initialNumToRender: 64,
 			maxToRenderPerBatch: 1,
 			updateCellsBatchingPeriod: 50,
-			windowSize: 5,
+			windowSize: 9,
 		});
 		expect(lists[0]!.props.removeClippedSubviews).toBe(true);
 		expect(screen.getByText("Ardbeg Wee Beastie").props.numberOfLines).toBeUndefined();
