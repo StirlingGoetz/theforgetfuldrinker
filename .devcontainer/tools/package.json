@@ -2,7 +2,7 @@
   "name": "@forgetfuldrinker/devcontainer-tools",
   "private": true,
   "dependencies": {
-    "t3": "0.0.36"
+    "t3": "0.0.40"
   },
   "overrides": {
     "@anthropic-ai/claude-agent-sdk": "0.3.241",
@@ -23,11 +23,21 @@
     "node-pty"
   ],
   "forgetfuldrinkerPolicy": {
-    "reviewedRoot": "t3@0.0.36",
-    "rootIntegrity": "sha512-q4Pm/6RoD2JmbXCVipS+sypKJ5Iu7jZCShamaInK75/l+sXSZQHa+rN5egZWKGgBz8QQgBMcaNRQvqOAcddjkQ==",
-    "lockSha256": "cdd3852cf7742d2f552cae29580144e3b761955bf4df027b7c10b63eeb7eb8f4",
-    "reviewedClosureCount": 225,
-    "reviewedClosureSha256": "283afd9e4ebf6548ced8b34e6bd2ac94fae29d0af6f209a8a65f8326b193e662",
+    "reviewedRoot": "t3@0.0.40",
+    "rootIntegrity": "sha512-lvyH1fexahy7lVXNNWP9FUE/IRlYFKEt5DksoscftVY0VBDQ3LBVrKbyYd5iiHWXr1Qun3Fcbf+kXsIP+75wjg==",
+    "lockSha256": "1e404b8a97b89680e212c1025e643693aad8dcbac3ac025650d12e5b4b4aa8d4",
+    "reviewedClosureCount": 175,
+    "reviewedClosureSha256": "2144ae7ca44f89d31f3d0362d2d5b3c5dedfc43a1e3b400e86461b00b287e809",
+    "provenanceReference": "https://registry.npmjs.org/-/npm/v1/attestations/t3@0.0.40",
+    "sourceCommit": "ea2983afbbcd5ad6ee2e7db80c2a9270ff4964a9",
+    "normalEligibilityAt": "2026-09-15T00:09:13.944Z",
+    "releaseAgeException": {
+      "authority": "Owner-approved exact t3@0.0.40 upgrade in the current Codex task on 2026-09-10",
+      "scope": "Only t3@0.0.40 at the reviewed integrity and lock closure; no unrelated package or lifecycle-script exception.",
+      "expiresAt": "2026-09-15T00:09:13.944Z",
+      "baselineUnchanged": true,
+      "persistentMinimumReleaseAgeExcludeAdded": false
+    },
     "authorizedNativePackages": {
       "msgpackr-extract": {
         "version": "3.0.4",
@@ -38,7 +48,7 @@
         "integrity": "sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg=="
       }
     },
-    "overrideRationale": "Hold T3's broad compatible transitive ranges to the reviewed exact versions already past the 168-hour release hold.",
+    "overrideRationale": "Hold T3's broad compatible transitive ranges to reviewed exact versions; all overrides are normally eligible, including patched hono 4.13.5.",
     "lifecycleRationale": "Trust only the exact msgpackr-extract and node-pty native setup paths after their separate independent approval; every other lifecycle script remains blocked."
   }
 }
