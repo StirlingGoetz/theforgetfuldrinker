@@ -30,11 +30,11 @@
     "reviewedClosureSha256": "2144ae7ca44f89d31f3d0362d2d5b3c5dedfc43a1e3b400e86461b00b287e809",
     "provenanceReference": "https://registry.npmjs.org/-/npm/v1/attestations/t3@0.0.40",
     "sourceCommit": "ea2983afbbcd5ad6ee2e7db80c2a9270ff4964a9",
-    "normalEligibilityAt": "2026-09-15T07:09:13.000Z",
+    "normalEligibilityAt": "2026-09-15T00:09:13.944Z",
     "releaseAgeException": {
       "authority": "Owner-approved exact t3@0.0.40 upgrade in the current Codex task on 2026-09-10",
       "scope": "Only t3@0.0.40 at the reviewed integrity and lock closure; no unrelated package or lifecycle-script exception.",
-      "expiresAt": "2026-09-15T07:09:13.000Z",
+      "expiresAt": "2026-09-15T00:09:13.944Z",
       "baselineUnchanged": true,
       "persistentMinimumReleaseAgeExcludeAdded": false
     },

@@ -6,7 +6,7 @@
 
 ## Exact T3 toolchain
 
-T3 `0.0.40` uses an owner-approved exact release-age exception that expires at normal eligibility on `2026-09-15T07:09:13Z`. The tracked policy retains the seven-day baseline with no exclusion. The isolated manifest records the reviewed root integrity, 175-tuple closure digest, frozen-lock digest, npm SLSA provenance, exact normally eligible overrides, and the only two approved native build packages. Installation remains frozen and scriptless before explicitly rebuilding only `msgpackr-extract@3.0.4` and `node-pty@1.1.0`.
+T3 `0.0.40` uses an owner-approved exact release-age exception that expires at normal eligibility on `2026-09-15T00:09:13.944Z`. The tracked policy retains the seven-day baseline with no exclusion. The isolated manifest records the reviewed root integrity, 175-tuple closure digest, frozen-lock digest, npm SLSA provenance, exact normally eligible overrides, and the only two approved native build packages. Installation remains frozen and scriptless before explicitly rebuilding only `msgpackr-extract@3.0.4` and `node-pty@1.1.0`.
 
 ## Rollback
 

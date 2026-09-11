@@ -17,7 +17,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 
 - `/usr/local/bin/backup-now` must remain a root-owned image-baked wrapper that delegates to the executable `/workspace/.git/codex-backup/backup-now` endpoint. It must not contain, request, or expose Restic credentials.
 - T3 is exactly `0.0.40`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
-- T3 0.0.40 has an owner-approved exact exception that expires at normal eligibility on 2026-09-15T07:09:13Z. Never persist `minimumReleaseAgeExclude`. Its reviewed closure has 175 tuples; the only native lifecycle packages remain `msgpackr-extract@3.0.4` and `node-pty@1.1.0`.
+- T3 0.0.40 has an owner-approved exact exception that expires at normal eligibility on 2026-09-15T00:09:13.944Z. Never persist `minimumReleaseAgeExclude`. Its reviewed closure has 175 tuples, including the patched `qs@6.16.0` and `hono@4.13.5` overrides; the current application-graph remediation remains recorded in `docs/security-remediation/security-batch-2026-09-10.md`.
 - Only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` may execute reviewed native lifecycle paths.
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.

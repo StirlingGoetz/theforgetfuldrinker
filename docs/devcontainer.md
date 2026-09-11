@@ -214,7 +214,7 @@ while True:
 
 ## 8. T3 Code remote environment
 
-T3 Code `0.0.40` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its owner-approved release-age exception expires at normal eligibility on `2026-09-15T07:09:13Z`. The image installs the reviewed 175-package frozen lock with scripts disabled, then executes only the approved `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native paths. The payload is root-owned and non-writable under `/opt/devcontainer-tools`.
+T3 Code `0.0.40` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its owner-approved release-age exception expires at normal eligibility on `2026-09-15T00:09:13.944Z`. The image installs the reviewed 175-package frozen lock with scripts disabled, then executes only the approved `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native paths. The payload is root-owned and non-writable under `/opt/devcontainer-tools`.
 
 `post-start.sh` starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
