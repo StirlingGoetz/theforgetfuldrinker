@@ -152,6 +152,8 @@ When the user requests a durable behavior change, record it here or in the relev
 ## Source dependency mitigation contract
 
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.
+- Root `js-yaml` 3.x and 4.x consumers resolve to patched 3.15.2 and 4.3.2 releases, and BMAD's `csv-parse` 6.x request resolves to patched 7.0.2. Retain the exact overrides and the source-security regression suite until every upstream requester has moved beyond the vulnerable ranges.
+- Root `js-yaml` 3.x and 4.x consumers resolve to patched 3.15.2 and 4.3.2 releases, and BMAD's `csv-parse` 6.x request resolves to patched 7.0.2. Retain the exact overrides and the source-security regression suite until every upstream requester has moved beyond the vulnerable ranges.
 - The root pnpm graph binds the image-size 1.2.1 mitigation through `patchedDependencies`, preserving the decode-uri-component patch. Keep malformed-input and normal-image/XML regressions with changes to these dependencies.
 - Existing dated image-size OSV/pnpm ignore entries are not renewed by the patch; their September 12 removal/revalidation obligation remains. The source OpenVEX document requires explicit Project 016 consumption and may not be applied to unpatched main/runtime state.
 
