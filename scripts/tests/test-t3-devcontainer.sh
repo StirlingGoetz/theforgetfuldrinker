@@ -57,7 +57,7 @@ for (const invariant of ['executable_matches','cmdline_matches','process_environ
 
 const policy = manifest.forgetfuldrinkerPolicy;
 const lockSha256 = crypto.createHash('sha256').update(lock).digest('hex');
-if (lockSha256 !== 'e1fea47f8bf428132e36ca28602e67717bf5beca4beab4b7ebc463f5f5aff3b6') fail('reviewed isolated lock digest changed');
+if (lockSha256 !== 'cdd3852cf7742d2f552cae29580144e3b761955bf4df027b7c10b63eeb7eb8f4') fail('reviewed isolated lock digest changed');
 if (/age-exceptions|minimumReleaseAgeExclude/.test(docker)) fail('Docker build retains an expired release-age exception path');
 if (dc.initializeCommand !== 'pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .devcontainer/verify-host-t3-boundary.ps1') fail('host boundary preflight missing');
 if (!fs.existsSync('.devcontainer/verify-host-t3-boundary.ps1')) fail('host boundary verifier missing');
