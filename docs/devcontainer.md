@@ -214,7 +214,7 @@ while True:
 
 ## 8. T3 Code remote environment
 
-T3 Code `0.0.36` is an exact, isolated devcontainer tool under `.devcontainer/tools`; it and its pinned closure have passed the seven-day release hold. The image installs the reviewed 225-package frozen lock with scripts disabled, then executes only the approved `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native paths. The payload is root-owned and non-writable under `/opt/devcontainer-tools`.
+T3 Code `0.0.40` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its owner-approved release-age exception expires at normal eligibility on `2026-09-15T07:09:13Z`. The image installs the reviewed 175-package frozen lock with scripts disabled, then executes only the approved `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native paths. The payload is root-owned and non-writable under `/opt/devcontainer-tools`.
 
 `post-start.sh` starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
@@ -234,5 +234,5 @@ After every manual rebuild:
 
 1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, Kilo, OpenCode, credential, pnpm, and VS Code volumes.
 2. Confirm post-create and post-start complete successfully.
-3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.0.36`.
+3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.0.40`.
 4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.

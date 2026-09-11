@@ -30,15 +30,15 @@ const isolatedPolicy = fs.readFileSync('.devcontainer/tools/pnpm-workspace.yaml'
 const rootPolicy = fs.readFileSync('pnpm-workspace.yaml', 'utf8');
 const lock = fs.readFileSync('.devcontainer/tools/pnpm-lock.yaml', 'utf8');
 
-if (dc.build?.args?.T3_VERSION !== '0.0.36') fail('T3 build arg mismatch');
+if (dc.build?.args?.T3_VERSION !== '0.0.40') fail('T3 build arg mismatch');
 if (dc.build?.context !== '..' || dc.build?.dockerfile !== 'Dockerfile') fail('Dev Containers build path contract drifted');
 const configDir = '.devcontainer';
 if (path.posix.normalize(path.posix.join(configDir, dc.build.context)) !== '.') fail('Dev Containers context must resolve to the repository root');
 if (path.posix.normalize(path.posix.join(configDir, dc.build.dockerfile)) !== '.devcontainer/Dockerfile') fail('Dev Containers Dockerfile must resolve exactly once beneath .devcontainer');
 if (dockerIgnore !== '**\n!.devcontainer/\n!.devcontainer/**\n.devcontainer/tools/node_modules/') fail('Docker build context allowlist drifted');
-if (!/^ARG T3_VERSION=0\.0\.36$/m.test(docker)) fail('Dockerfile T3 pin mismatch');
-if (!/EXPECTED_T3_VERSION="0\.0\.36"/.test(post)) fail('post-create T3 pin mismatch');
-if (manifest.private !== true || manifest.dependencies?.t3 !== '0.0.36') fail('isolated manifest pin mismatch');
+if (!/^ARG T3_VERSION=0\.0\.40$/m.test(docker)) fail('Dockerfile T3 pin mismatch');
+if (!/EXPECTED_T3_VERSION="0\.0\.40"/.test(post)) fail('post-create T3 pin mismatch');
+if (manifest.private !== true || manifest.dependencies?.t3 !== '0.0.40') fail('isolated manifest pin mismatch');
 if (Object.keys(manifest.dependencies).length !== 1) fail('isolated manifest has an unexpected direct dependency');
 if (!dc.mounts?.includes('source=forgetfuldrinker-t3-state,target=/home/node/.t3,type=volume')) fail('T3 state mount mismatch');
 if (!dc.runArgs?.includes('0.0.0.0:3775:3773/tcp')) fail('T3 host publication mismatch');
@@ -57,24 +57,24 @@ for (const invariant of ['executable_matches','cmdline_matches','process_environ
 
 const policy = manifest.forgetfuldrinkerPolicy;
 const lockSha256 = crypto.createHash('sha256').update(lock).digest('hex');
-if (lockSha256 !== 'e1fea47f8bf428132e36ca28602e67717bf5beca4beab4b7ebc463f5f5aff3b6') fail('reviewed isolated lock digest changed');
-if (/age-exceptions|minimumReleaseAgeExclude/.test(docker)) fail('Docker build retains an expired release-age exception path');
+if (lockSha256 !== '1e404b8a97b89680e212c1025e643693aad8dcbac3ac025650d12e5b4b4aa8d4') fail('reviewed isolated lock digest changed');
+if (!docker.includes("minimumReleaseAgeExclude:\\n  - t3@%s")) fail('exact temporary T3 release-age exception path missing');
 if (dc.initializeCommand !== 'pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .devcontainer/verify-host-t3-boundary.ps1') fail('host boundary preflight missing');
 if (!fs.existsSync('.devcontainer/verify-host-t3-boundary.ps1')) fail('host boundary verifier missing');
 
 const packagesBlock = lock.split('\npackages:\n')[1]?.split('\nsnapshots:\n')[0] ?? '';
 const packageKeys = [...packagesBlock.matchAll(/^  (?:'([^'\r\n]+)'|([^\s':][^:\r\n]*)):\s*$/gm)].map((m) => m[1] ?? m[2]);
 const actual = [...new Set(packageKeys)].sort();
-if (actual.length !== 225) fail(`isolated lock expected 225 packages, found ${actual.length}`);
+if (actual.length !== 175) fail(`isolated lock expected 175 packages, found ${actual.length}`);
 const closureSha256 = crypto.createHash('sha256').update(`${actual.join('\n')}\n`).digest('hex');
 if (closureSha256 !== policy.reviewedClosureSha256) fail('isolated closure digest changed');
-if (!lock.includes('t3@0.0.36')) fail('T3 tuple absent from isolated lock');
-if (!lock.includes('sha512-q4Pm/6RoD2JmbXCVipS+sypKJ5Iu7jZCShamaInK75/l+sXSZQHa+rN5egZWKGgBz8QQgBMcaNRQvqOAcddjkQ==')) fail('T3 integrity absent from isolated lock');
+if (!lock.includes('t3@0.0.40')) fail('T3 tuple absent from isolated lock');
+if (!lock.includes('sha512-lvyH1fexahy7lVXNNWP9FUE/IRlYFKEt5DksoscftVY0VBDQ3LBVrKbyYd5iiHWXr1Qun3Fcbf+kXsIP+75wjg==')) fail('T3 integrity absent from isolated lock');
 NODE
 
 node .devcontainer/verify-devcontainer-tool-pin.js \
   .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml \
-  .devcontainer/tools/pnpm-workspace.yaml t3@0.0.36 >/dev/null
+  .devcontainer/tools/pnpm-workspace.yaml t3@0.0.40 >/dev/null
 bash scripts/tests/test-t3-manager.sh
 verify_tmp="$(mktemp -d)"
 cp .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml .devcontainer/tools/pnpm-workspace.yaml "${verify_tmp}/"
@@ -85,14 +85,14 @@ const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
 manifest.dependencies.unreviewed = '1.0.0';
 fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 NODE
-if node .devcontainer/verify-devcontainer-tool-pin.js "${verify_tmp}/package.json" "${verify_tmp}/pnpm-lock.yaml" "${verify_tmp}/pnpm-workspace.yaml" t3@0.0.36 >/dev/null 2>&1; then
+if node .devcontainer/verify-devcontainer-tool-pin.js "${verify_tmp}/package.json" "${verify_tmp}/pnpm-lock.yaml" "${verify_tmp}/pnpm-workspace.yaml" t3@0.0.40 >/dev/null 2>&1; then
   fail 'verifier accepted an extra direct dependency'
 fi
 cp .devcontainer/tools/package.json "${verify_tmp}/package.json"
-printf '\nminimumReleaseAgeExclude:\n  - t3@0.0.36\n' >>"${verify_tmp}/pnpm-workspace.yaml"
-if node .devcontainer/verify-devcontainer-tool-pin.js "${verify_tmp}/package.json" "${verify_tmp}/pnpm-lock.yaml" "${verify_tmp}/pnpm-workspace.yaml" t3@0.0.36 >/dev/null 2>&1; then
+printf '\nminimumReleaseAgeExclude:\n  - t3@0.0.40\n' >>"${verify_tmp}/pnpm-workspace.yaml"
+if node .devcontainer/verify-devcontainer-tool-pin.js "${verify_tmp}/package.json" "${verify_tmp}/pnpm-lock.yaml" "${verify_tmp}/pnpm-workspace.yaml" t3@0.0.40 >/dev/null 2>&1; then
   fail 'verifier accepted a persistent release-age exclusion'
 fi
 rm -rf -- "${verify_tmp}"
 
-printf '%s\n' 'PASS [T3 devcontainer]: exact eligible closure, native allowlist, port/state, and process-safety contracts'
+printf '%s\n' 'PASS [T3 devcontainer]: exact reviewed closure, expiring exception, native allowlist, port/state, and process-safety contracts'

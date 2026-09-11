@@ -47,6 +47,12 @@ for (const field of ["devDependencies", "peerDependencies", "optionalDependencie
 
 const policy = manifest.forgetfuldrinkerPolicy;
 if (!policy || policy.reviewedRoot !== spec) fail("reviewed root policy mismatch");
+if (!/^https:\/\//.test(policy.provenanceReference ?? "")) fail("reviewed provenance reference is missing");
+if (policy.sourceCommit !== "ea2983afbbcd5ad6ee2e7db80c2a9270ff4964a9") fail("reviewed source commit mismatch");
+const exception = policy.releaseAgeException;
+if (!exception || exception.expiresAt !== policy.normalEligibilityAt) fail("exact release-age exception expiry mismatch");
+if (exception.baselineUnchanged !== true || exception.persistentMinimumReleaseAgeExcludeAdded !== false) fail("release-age baseline contract mismatch");
+if (!String(exception.scope ?? "").includes(spec)) fail("release-age exception scope mismatch");
 
 let lock;
 let workspace;
@@ -99,4 +105,4 @@ for (const nativeName of nativeNames) {
   }
 }
 
-console.log(`PASS: ${spec}, approved lock, 225-tuple closure, and exact native allowlist`);
+console.log(`PASS: ${spec}, approved lock, ${closure.length}-tuple closure, expiring exception, and exact native allowlist`);

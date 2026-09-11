@@ -28,7 +28,7 @@ ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62
 ARG CODEX_VERSION=0.153.4
 ARG KILO_CLI_VERSION=7.4.15
 ARG OPENCODE_VERSION=1.18.25
-ARG T3_VERSION=0.0.36
+ARG T3_VERSION=0.0.40
 ARG OPENCODE_AMD64_SHA256=58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78
 ARG OPENCODE_ARM64_SHA256=35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5
 ARG GH_VERSION=2.96.0
@@ -222,15 +222,22 @@ RUN architecture="$(dpkg --print-architecture)" \
     && test "$(opencode --version)" = "${OPENCODE_VERSION}"
 
 # T3 is isolated from the application graph. The verifier consumes the reviewed
-# lock digest, closure, integrity, and native-build allowlist before any install.
+# lock digest, closure, integrity, expiring exception, and native-build allowlist
+# before any install. The exact exclusion exists only during this RUN layer and
+# the tracked policy is restored before the image is finalized.
 COPY .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml .devcontainer/tools/pnpm-workspace.yaml /opt/devcontainer-tools/
 COPY .devcontainer/verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
 RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
       /opt/devcontainer-tools/package.json /opt/devcontainer-tools/pnpm-lock.yaml \
       /opt/devcontainer-tools/pnpm-workspace.yaml "t3@${T3_VERSION}" \
+    && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
+    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n' "${T3_VERSION}" \
+      >> /opt/devcontainer-tools/pnpm-workspace.yaml \
     && pnpm --dir /opt/devcontainer-tools install --frozen-lockfile --ignore-scripts \
     && pnpm --dir /opt/devcontainer-tools rebuild msgpackr-extract node-pty \
     && test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v${T3_VERSION}" \
+    && cp /tmp/t3-pnpm-workspace.yaml /opt/devcontainer-tools/pnpm-workspace.yaml \
+    && rm /tmp/t3-pnpm-workspace.yaml \
     && chown -R root:root /opt/devcontainer-tools \
     && chmod -R a-w /opt/devcontainer-tools \
     && test -z "$(find /opt/devcontainer-tools -xdev ! -type l -perm /0222 -print -quit)"
