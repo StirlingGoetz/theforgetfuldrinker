@@ -164,6 +164,20 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		expect(screen.getByText("Ardbeg Wee Beastie").props.numberOfLines).toBeUndefined();
 	});
 
+	test("4.1-C08 [P1] changing only the device trial token preserves every FlatList prop and does no projection work", async () => {
+		const view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Wee Beastie");
+		const before = { ...view.UNSAFE_getByType(FlatList as never).props };
+		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
+		__control.setParams({ catalogPerformanceTrial: "1", catalogPerformanceRun: "1" });
+		view.rerender(<Catalog />);
+		const after = view.UNSAFE_getByType(FlatList as never).props;
+		expect(Object.keys(after)).toEqual(Object.keys(before));
+		for (const key of Object.keys(before)) expect(after[key]).toBe(before[key]);
+		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls);
+	});
+
 	test("4.1-C02 [P1] each row is one accessible whole-row button with word Verdict, optional Origin, target floor, and ID-only navigation", async () => {
 		render(<Catalog />);
 		await act(async () => __control.focus("root"));

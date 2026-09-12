@@ -59,6 +59,9 @@ function Separator() {
 	return <View accessible={false} style={styles.separator} />;
 }
 
+const catalogRowKey = (row: CatalogDisplayRow) => row.id;
+const renderCatalogRow = ({ item }: { item: CatalogDisplayRow }) => <CatalogRow row={item} />;
+
 export default function CatalogScreen() {
 	const {
 		catalogPerformanceAuthorization,
@@ -172,11 +175,18 @@ export default function CatalogScreen() {
 			if (secondFrame !== null) cancelAnimationFrame(secondFrame);
 		};
 	}, [catalogPerformanceTrial, performanceReady]);
-	const logNativeBoundary = (boundary: "BEGIN" | "END") => {
-		if (__DEV__ && performanceReady) {
-			console.info(`CATALOG_PERFORMANCE_NATIVE_${boundary}`);
+	// Query-only instrumentation updates must not invalidate FlatList's shallow
+	// prop comparison and reconcile the prepared cells as a native scroll starts.
+	const performanceRunRef = useRef(catalogPerformanceRun);
+	performanceRunRef.current = catalogPerformanceRun;
+	const onMomentumScrollBegin = useCallback(() => {
+		if (__DEV__ && performanceReady && performanceRunRef.current === undefined) {
+			console.info("CATALOG_PERFORMANCE_NATIVE_BEGIN");
 		}
-	};
+	}, [performanceReady]);
+	const onMomentumScrollEnd = useCallback(() => {
+		if (__DEV__ && performanceReady) console.info("CATALOG_PERFORMANCE_NATIVE_END");
+	}, [performanceReady]);
 	useEffect(() => {
 		if (
 			!__DEV__ ||
@@ -200,18 +210,16 @@ export default function CatalogScreen() {
 			<FlatList
 				ref={listRef}
 				data={rows}
-				keyExtractor={(row) => row.id}
-				renderItem={({ item }) => <CatalogRow row={item} />}
+				keyExtractor={catalogRowKey}
+				renderItem={renderCatalogRow}
 				ItemSeparatorComponent={Separator}
 				initialNumToRender={64}
 				maxToRenderPerBatch={1}
 				updateCellsBatchingPeriod={50}
 				windowSize={9}
 				removeClippedSubviews={false}
-				onMomentumScrollBegin={() => {
-					if (catalogPerformanceRun === undefined) logNativeBoundary("BEGIN");
-				}}
-				onMomentumScrollEnd={() => logNativeBoundary("END")}
+				onMomentumScrollBegin={onMomentumScrollBegin}
+				onMomentumScrollEnd={onMomentumScrollEnd}
 			/>
 			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />
 		</View>
