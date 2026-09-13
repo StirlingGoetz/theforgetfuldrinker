@@ -1,4 +1,24 @@
 #!/usr/bin/env bash
-# Merge commits don't fire pre-commit — gate them here (branch-borne PII/secrets).
+# Merge commits don't fire pre-commit. Gate branch-borne PII/secrets and require
+# exact-candidate devcontainer qualification for sensitive changes.
 set -euo pipefail
-exec "$(git rev-parse --show-toplevel)/.githooks/secret-pii-gate.sh"
+ROOT="$(git rev-parse --show-toplevel)"
+"$ROOT/.githooks/secret-pii-gate.sh"
+
+BASE="$(git rev-parse HEAD)"
+INDEX_TREE="$(git write-tree)"
+if "$ROOT/scripts/dev/devcontainer-qualification.sh" detect "$BASE" "$INDEX_TREE" >/dev/null 2>&1; then
+  COMMON_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir)"
+  RECEIPT="$COMMON_GIT_DIR/devcontainer-qualification/${INDEX_TREE}.receipt"
+  if [ ! -f "$RECEIPT" ]; then
+    echo "pre-merge-commit: sensitive merge tree $INDEX_TREE lacks qualification evidence" >&2
+    exit 1
+  fi
+  MERGE_CANDIDATE="$(awk -F '\t' '$1 == "candidate_commit" {print $2; exit}' "$RECEIPT")"
+  if [ -z "$MERGE_CANDIDATE" ] || [ "$(git rev-parse "${MERGE_CANDIDATE}^{tree}" 2>/dev/null || true)" != "$INDEX_TREE" ]; then
+    echo "pre-merge-commit: receipt candidate does not match the exact merge tree" >&2
+    exit 1
+  fi
+  "$ROOT/scripts/gates/check-devcontainer-qualification.sh" \
+    "$ROOT" "$BASE" "$MERGE_CANDIDATE"
+fi

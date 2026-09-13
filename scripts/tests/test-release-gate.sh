@@ -12,7 +12,9 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 FAILURES=()
-F=".github/workflows/release.yml"
+source "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || FAILURES+=("workflow definition locations are ambiguous")
+F="$WORKFLOW_DIR/release.yml"
 DOCS="docs/ci-cd.md"
 
 [ -f "$REPO_ROOT/$F" ] || FAILURES+=("release.yml missing")

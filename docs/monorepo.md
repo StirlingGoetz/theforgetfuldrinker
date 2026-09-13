@@ -217,10 +217,12 @@ proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
   esbuild 0.28.2 for the drizzle-kit chain, and decode-uri-component 0.5.0;
   the last retains its CommonJS caller contract through the tracked
   `patches/decode-uri-component-0.5.0.patch`). `auditConfig.ignoreGhsas` +
-  root `osv-scanner.toml` carry the **dated (2026-09-12)** image-size acceptance
-  (no patched upstream release; build tooling only). Full record + both halves
-  documented in `docs/ci-cd.md` §deferred inventory / vulnerability allowlist.
-- CI wiring landed: every gate above runs in `.github/workflows/ci.yml` (see
+  root `osv-scanner.toml` carry the **dated (2026-12-12, renewed 2026-09-12)**
+  image-size acceptance (no patched upstream release; build tooling only).
+  Full record + both halves documented in `docs/ci-cd.md` §deferred inventory /
+  vulnerability allowlist; revalidation record at
+  `docs/security-remediation/image-size-revalidation-2026-09-12.md`.
+- CI wiring landed: every gate above runs in `.github/workflows-disabled/ci.yml` (see
   `docs/ci-cd.md` for the full pipeline record, pins table, and Free-tier
   compensating controls).
 

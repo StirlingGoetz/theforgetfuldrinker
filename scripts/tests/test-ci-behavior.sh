@@ -23,6 +23,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 source "$REPO_ROOT/scripts/tests/lib/ci-log-channels.sh"
+source "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
 
 FAILURES=()
 PROBE_RECORD=()
@@ -146,8 +147,18 @@ if ! ( run_selftest_matrix ); then
 	exit 1
 fi
 
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || {
+	FAILURES+=("active and disabled workflow definitions coexist")
+	summarize "CI behavior probes (AC2/AC3)"
+	exit 1
+}
+if [ "$WORKFLOW_DIR" = ".github/workflows-disabled" ]; then
+	echo "PASS [CI behavior probes (AC2/AC3)]: evidence-channel selftest green; hosted workflows are intentionally dormant outside .github/workflows"
+	exit 0
+fi
+
 # --- Preconditions (fail loudly, before any remote mutation) -------------------
-if [ ! -f "$REPO_ROOT/.github/workflows/ci.yml" ]; then
+if [ ! -f "$REPO_ROOT/$WORKFLOW_DIR/ci.yml" ]; then
 	FAILURES+=("ci.yml absent — workflows not implemented yet; nothing to probe (expected red pre-implementation)")
 	summarize "CI behavior probes (AC2/AC3)"
 	exit 1

@@ -19,8 +19,11 @@ git config user.name "StirlingGoetz"
 git config core.autocrlf false
 cp "$REPO_ROOT/.gitleaks.toml" .
 cp -r "$REPO_ROOT/.githooks" .
+mkdir -p scripts/dev scripts/gates
+cp "$REPO_ROOT/scripts/dev/devcontainer-qualification.sh" scripts/dev/
+cp "$REPO_ROOT/scripts/gates/check-devcontainer-qualification.sh" scripts/gates/
 git config core.hooksPath .githooks
-git add .gitleaks.toml .githooks
+git add .gitleaks.toml .githooks scripts
 git commit -q --no-verify -m "baseline"
 MAIN_HEAD="$(git rev-parse HEAD)"
 
@@ -59,4 +62,22 @@ git commit -q -m "clean side"
 git checkout -q main
 git merge --no-ff --no-edit -q clean-side || fail "clean merge incorrectly blocked"
 
-echo "PASS [$TEST_NAME]: PII merge and cherry-pick blocked with HEAD unchanged; clean merge succeeds"
+# --- Devcontainer path: exact merge tree without evidence must be blocked ---
+SAFE_HEAD="$(git rev-parse HEAD)"
+git checkout -q -b unqualified-devcontainer
+mkdir -p .devcontainer
+printf '{"name":"unqualified fixture"}\n' >.devcontainer/devcontainer.json
+git add .devcontainer/devcontainer.json
+git commit -q --no-verify -m "plant unqualified devcontainer change"
+git checkout -q main
+set +e
+DEVCONTAINER_OUT="$(git merge --no-ff --no-edit unqualified-devcontainer 2>&1)"
+DEVCONTAINER_EXIT=$?
+set -e
+[ "$DEVCONTAINER_EXIT" -ne 0 ] || fail "unqualified devcontainer merge SUCCEEDED"
+printf '%s\n' "$DEVCONTAINER_OUT" | grep -q 'lacks qualification evidence' \
+  || fail "unqualified devcontainer merge failed without the named evidence reason"
+[ "$(git rev-parse HEAD)" = "$SAFE_HEAD" ] || fail "HEAD moved by blocked devcontainer merge"
+git merge --abort 2>/dev/null || git reset -q --hard "$SAFE_HEAD"
+
+echo "PASS [$TEST_NAME]: PII merge/cherry-pick and unqualified devcontainer merge blocked; clean merge succeeds"
