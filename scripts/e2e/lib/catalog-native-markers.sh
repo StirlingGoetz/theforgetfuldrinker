@@ -14,12 +14,15 @@ catalog_wait_for_native_marker() {
 	deadline=$((SECONDS + budget))
 	while (( SECONDS < deadline )); do
 		remaining=$((deadline - SECONDS))
+		# SECONDS may tick between the loop guard and this calculation. Never
+		# pass zero to timeout: zero disables its time limit.
+		(( remaining > 0 )) || break
 		# Each command receives only the remaining wall-clock budget, so a lost
 		# bridge cannot turn 120 polls into 120 separate 60-second timeouts.
 		if ADB_OWNED_TIMEOUT_SECONDS="$remaining" catalog_native_marker_seen "$marker"; then
 			return 0
 		fi
-		sleep 1
+		if (( SECONDS < deadline )); then sleep 1; fi
 	done
 	return 1
 }

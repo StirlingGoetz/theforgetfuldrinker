@@ -37,7 +37,7 @@ Primary guidance: [React Native performance](https://reactnative.dev/docs/perfor
 ## Verification and scope
 
 - Native marker regression: eight controls pass, including a bounded stalled producer.
-- Mobile typecheck passes. Component suite: 305 tests across 31 suites passed on the cache candidate; the cache and its assertion were subsequently removed.
+- Mobile typecheck passes. Component suite: 305 tests across 31 suites passed both on the cache candidate and after removing the cache and its assertion.
 - General mobile Node suite: 323/327 pass. Four existing workflow-wiring tests still require `.github/workflows/*.yml`, which the current owner-approved Actions pause moved to `.github/workflows-disabled/`. No workflow was re-enabled or unrelated test expectation weakened.
 - Native performance remains FAIL. No native assistive-technology, representative ARM, production build, full integration, or release claim.
 - DOX: root documents the retained marker/budget contract. Child scopes and indexes are unchanged; no new security or devcontainer operating contract was introduced.
