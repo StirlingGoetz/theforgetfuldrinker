@@ -29,7 +29,7 @@ guard = load("guard", "docker-rebuild-guard.py")
 installer = load("installer", "install-docker-rebuild-guard.py")
 CID = "a" * 64
 ARGS = ["rm", "-f", CID]
-OWNED = f"{CID} 015\n"
+OWNED = f"{CID} 015 - false false\n"
 ABSENT = f"Error: No such object: {CID}\n"
 CONFLICT = f"Error response from daemon: removal of container {CID} is already in progress\n"
 
@@ -95,13 +95,32 @@ class RemovalTests(unittest.TestCase):
                 self.assertEqual(scenario.calls, [])
 
     def test_foreign_missing_or_unproven_identity_delegates(self):
-        for identity in (result(stdout=f"{CID} 010\n"), result(stdout=f"{CID} 014\n"),
-                         result(stdout=f"{CID} <no value>\n"), result(stdout="other 015\n"),
+        for identity in (result(stdout=f"{CID} 016 - true false\n"),
+                         result(stdout=f"{CID} 10 - false false\n"),
+                         result(stdout=f"{CID} - - false false\n"),
+                         result(stdout="other 015 - false false\n"),
                          result(1, stderr=ABSENT), result(1, stderr="permission denied")):
             with self.subTest(identity=identity):
                 scenario = Scenario([identity])
                 self.assertIsNone(scenario.execute()[0])
                 self.assertEqual(len(scenario.calls), 1)
+
+    def test_all_three_project_labels_are_protected(self):
+        for workspace in sorted(guard.PROTECTED_WORKSPACES):
+            with self.subTest(workspace=workspace):
+                scenario = Scenario([result(stdout=f"{CID} {workspace} - false false\n"),
+                                     result(stdout=CID + "\n")])
+                self.assertEqual(scenario.execute()[0], 0)
+
+    def test_future_opted_in_project_is_protected(self):
+        scenario = Scenario([result(stdout=f"{CID} 016 true false false\n"),
+                             result(stdout=CID + "\n")])
+        self.assertEqual(scenario.execute()[0], 0)
+
+    def test_standard_future_devcontainer_is_protected(self):
+        scenario = Scenario([result(stdout=f"{CID} - - true true\n"),
+                             result(stdout=CID + "\n")])
+        self.assertEqual(scenario.execute()[0], 0)
 
     def test_daemon_and_permission_errors_are_not_removal_success(self):
         for message in ("Cannot connect to the Docker daemon", "permission denied",
@@ -131,7 +150,7 @@ class RemovalTests(unittest.TestCase):
 
     def test_identity_change_fails_closed(self):
         scenario = Scenario([result(stdout=OWNED), result(1, stderr=CONFLICT),
-                             result(stdout=f"{CID} 014\n")])
+                             result(stdout=f"{CID} 016 - true false\n")])
         self.assertEqual(scenario.execute()[0], 1)
 
     def test_container_rm_spelling(self):
@@ -159,6 +178,18 @@ class InstallationTests(unittest.TestCase):
                 launcher.resolve().write_text("stale")
                 with self.assertRaisesRegex(RuntimeError, "stale"):
                     installer.install(home, check=True)
+
+    def test_install_migrates_the_project015_launcher(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            legacy = home / ".local/lib/project015/docker-rebuild-guard.py"
+            launcher = home / ".local/bin/docker"
+            legacy.parent.mkdir(parents=True)
+            launcher.parent.mkdir(parents=True)
+            legacy.write_text("legacy")
+            launcher.symlink_to(legacy)
+            self.assertEqual(installer.install(home).readlink(),
+                             home / ".local/lib/devcontainer-rebuild-guard/docker")
 
     def test_foreign_launcher_is_never_replaced(self):
         for symlink in (False, True):

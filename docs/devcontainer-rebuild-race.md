@@ -40,16 +40,27 @@ python3 scripts/host/install-docker-rebuild-guard.py --check
 ```
 
 The installer copies a standalone Python-standard-library guard into
-`~/.local/lib/project015/docker-rebuild-guard.py` and links `~/.local/bin/docker`
-to it. The existing WSL login PATH must select that directory before `/usr/bin`.
+`~/.local/lib/devcontainer-rebuild-guard/docker` and links `~/.local/bin/docker`
+to it. It automatically protects containers with VS Code's standard
+`devcontainer.local_folder` and `devcontainer.config_file` identity labels.
+The explicit `devcontainer.rebuild-removal-guard=true` label supports other
+launchers; the `010`, `014`, and `015` workspace labels remain recognized so
+containers created before migration are covered.
+All three repositories retain an identical source and regression contract. The
+existing WSL login PATH must select that directory before `/usr/bin`.
 Keep the VS Code host `dev.containers.dockerPath` setting at its default `docker`.
 VS Code's shutdown monitor and reopen resolver both use this host PATH. The
 installed copy survives container recreation, worktree removal, and extension
 updates. Re-run installation after changing the guard; `--check` detects drift.
 
+Future VS Code devcontainers need no guard update or repository configuration.
+Other launchers opt in by adding `"--label",
+"devcontainer.rebuild-removal-guard=true"` to `runArgs`.
+
 Only `docker rm -f <full-64-character-ID>` (or `docker container rm -f <ID>`)
-is eligible. Docker must first prove the exact ID has the
-`devcontainer.workspace=015` label. All other calls pass through to
+is eligible. Docker must first prove the exact ID has both standard identity
+labels, the opt-in label, or one of the three legacy workspace labels. All
+other calls pass through to
 `/usr/bin/docker`. If another caller already owns removal, the guard waits until
 inspection confirms that exact ID is absent, then returns success. It does not
 issue repeated removal commands or depend on catching a future destroy event.
@@ -90,7 +101,8 @@ and the standard post-create checks still pass.
 
 ## Verification record — 2026-09-13
 
-- 17/17 focused tests passed, including the synchronized real Docker removal
+- 21/21 focused tests passed, including automatic standard-label coverage and
+  the synchronized real Docker removal
   probe using the existing Project 015 image. The image declares no volumes;
   the test created and removed only its disposable container.
 - The installed host copy passed `--check`; Docker client/server version queries

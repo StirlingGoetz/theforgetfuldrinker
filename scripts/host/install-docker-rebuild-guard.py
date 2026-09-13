@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Install the Project 015 WSL host guard without modifying Docker or VS Code."""
+"""Install the labeled-devcontainer WSL guard without modifying Docker or VS Code."""
 
 import argparse
 import os
@@ -12,18 +12,19 @@ SOURCE = Path(__file__).with_name("docker-rebuild-guard.py")
 
 
 def install(home, *, check=False, source=SOURCE):
-    target = home / ".local/lib/project015/docker-rebuild-guard.py"
+    target = home / ".local/lib/devcontainer-rebuild-guard/docker"
+    legacy = home / ".local/lib/project015/docker-rebuild-guard.py"
     launcher = home / ".local/bin/docker"
     if launcher.is_symlink():
-        if launcher.readlink() != target:
+        if launcher.readlink() not in (target, legacy):
             raise RuntimeError(f"Refusing foreign Docker launcher: {launcher}")
     elif launcher.exists():
         raise RuntimeError(f"Refusing existing Docker launcher: {launcher}")
     if check:
-        if not launcher.is_symlink() or not target.is_file():
-            raise RuntimeError("Project 015 Docker guard is not installed")
+        if not launcher.is_symlink() or launcher.readlink() != target or not target.is_file():
+            raise RuntimeError("Devcontainer Docker guard is not installed")
         if target.read_bytes() != source.read_bytes() or not os.access(target, os.X_OK):
-            raise RuntimeError("Installed Project 015 Docker guard is stale or not executable")
+            raise RuntimeError("Installed devcontainer Docker guard is stale or not executable")
         if shutil.which("docker") != str(launcher):
             raise RuntimeError(f"Host PATH must resolve docker to {launcher}")
         return launcher
@@ -31,8 +32,6 @@ def install(home, *, check=False, source=SOURCE):
     launcher.parent.mkdir(parents=True, exist_ok=True)
     if target.is_symlink():
         raise RuntimeError(f"Refusing symlink at host copy: {target}")
-    # Replace the complete executable atomically; running rebuilds retain their
-    # old open copy and future commands see only the complete new version.
     descriptor, temporary = tempfile.mkstemp(prefix=".guard-", dir=target.parent)
     try:
         with os.fdopen(descriptor, "wb") as output:
@@ -42,8 +41,12 @@ def install(home, *, check=False, source=SOURCE):
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
-    if not launcher.is_symlink():
-        launcher.symlink_to(target)
+    if not launcher.is_symlink() or launcher.readlink() != target:
+        temporary_launcher = launcher.with_name(".docker-rebuild-guard-link")
+        if temporary_launcher.exists() or temporary_launcher.is_symlink():
+            temporary_launcher.unlink()
+        temporary_launcher.symlink_to(target)
+        os.replace(temporary_launcher, launcher)
     return launcher
 
 
@@ -57,7 +60,7 @@ def main():
         parser.error("The real Docker CLI must be executable at /usr/bin/docker")
     try:
         launcher = install(Path.home(), check=args.check)
-        print(f"Project 015 Docker guard {'verified' if args.check else 'installed'}: {launcher}")
+        print(f"Devcontainer Docker guard {'verified' if args.check else 'installed'}: {launcher}")
     except (OSError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 1

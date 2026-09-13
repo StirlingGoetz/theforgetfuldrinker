@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Project 015: wait for Docker's existing removal instead of racing VS Code."""
+"""Wait for Docker's existing removal instead of racing VS Code."""
 
 import os
 import re
@@ -10,16 +10,21 @@ import time
 DOCKER = "/usr/bin/docker"
 TIMEOUT = 120.0
 POLL_INTERVAL = 0.25
-IDENTITY = '{{.Id}} {{index .Config.Labels "devcontainer.workspace"}}'
+IDENTITY = ('{{.Id}} '
+            '{{if index .Config.Labels "devcontainer.workspace"}}'
+            '{{index .Config.Labels "devcontainer.workspace"}}{{else}}-{{end}} '
+            '{{if index .Config.Labels "devcontainer.rebuild-removal-guard"}}'
+            '{{index .Config.Labels "devcontainer.rebuild-removal-guard"}}{{else}}-{{end}} '
+            '{{if index .Config.Labels "devcontainer.local_folder"}}true{{else}}false{{end}} '
+            '{{if index .Config.Labels "devcontainer.config_file"}}true{{else}}false{{end}}')
+PROTECTED_WORKSPACES = frozenset({"010", "014", "015"})
 
 
 def missing(result, container_id):
-    """Only Docker's exact not-found response establishes completed removal."""
     return result.returncode != 0 and not result.stdout.strip() and bool(
         re.fullmatch(
             r"(?:Error: No such (?:object|container): |"
-            r"Error response from daemon: No such container: )"
-            + re.escape(container_id),
+            r"Error response from daemon: No such container: )" + re.escape(container_id),
             result.stderr.strip(),
         )
     )
@@ -34,7 +39,6 @@ def emit(result):
 def guarded_remove(args, *, docker=DOCKER, timeout=TIMEOUT,
                    interval=POLL_INTERVAL, run=subprocess.run,
                    monotonic=time.monotonic, sleep=time.sleep):
-    """Return None for transparent delegation, otherwise the guarded exit code."""
     command = args[1:] if args[:1] == ["container"] else args
     if len(command) != 3 or command[:2] != ["rm", "-f"]:
         return None
@@ -53,19 +57,19 @@ def guarded_remove(args, *, docker=DOCKER, timeout=TIMEOUT,
     inspect = ["container", "inspect", "--format", IDENTITY, container_id]
     try:
         identity = call(inspect)
-        if identity.returncode or identity.stdout.strip() != f"{container_id} 015":
+        parts = identity.stdout.strip().split()
+        if (identity.returncode or parts[:1] != [container_id] or len(parts) != 5
+                or (parts[1] not in PROTECTED_WORKSPACES and parts[2] != "true"
+                    and parts[3:] != ["true", "true"])):
             return None
+        expected_identity = identity.stdout.strip()
         result = call(args)
         if result.returncode == 0:
             return emit(result)
-        conflict = (
-            f"Error response from daemon: removal of container {container_id} "
-            "is already in progress"
-        )
+        conflict = (f"Error response from daemon: removal of container {container_id} "
+                    "is already in progress")
         if result.stderr.strip() != conflict and not missing(result, container_id):
             return emit(result)
-        # Another caller owns deletion. Inspect state instead of subscribing to
-        # future events: the destroy event may already have happened.
         while True:
             state = call(inspect)
             if missing(state, container_id):
@@ -73,8 +77,8 @@ def guarded_remove(args, *, docker=DOCKER, timeout=TIMEOUT,
                 return 0
             if state.returncode:
                 return emit(state)
-            if state.stdout.strip() != f"{container_id} 015":
-                print("Project 015 removal guard: container identity changed; "
+            if state.stdout.strip() != expected_identity:
+                print("Devcontainer removal guard: container identity changed; "
                       "removal was not confirmed.", file=sys.stderr)
                 return 1
             remaining = deadline - monotonic()
@@ -82,10 +86,9 @@ def guarded_remove(args, *, docker=DOCKER, timeout=TIMEOUT,
                 raise subprocess.TimeoutExpired(docker, timeout)
             sleep(min(interval, remaining))
     except subprocess.TimeoutExpired:
-        print(f"Project 015 removal guard: timed out after {timeout:g}s waiting "
+        print(f"Devcontainer removal guard: timed out after {timeout:g}s waiting "
               f"for {container_id}. Removal was not confirmed. Inspect Docker "
-              "daemon health before retrying; volumes were not removed.",
-              file=sys.stderr)
+              "daemon health before retrying; volumes were not removed.", file=sys.stderr)
         return 124
 
 
