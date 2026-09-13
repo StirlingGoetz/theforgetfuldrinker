@@ -1,4 +1,6 @@
 {
+  "candidateCommit": "bd3b672f84bd6a175aa5001c381c4bfc9d458dc4",
+  "scope": "Historical Story 4.1 graph receipt; verify candidate bytes at candidateCommit, not at current main or a later merged candidate.",
   "baseCommit": "4e1f2dc943b9d3acbd7aced83516893471c3a9d8",
   "baseLockSha256": "c734b7ed682f66d815ae847105531292daf99d66cc8fc2735c0b8e861f7002dd",
   "candidateLockSha256": "a47922a908ccf10e7295a544e1eee755e18a315db0ca17c81140c5d34305b656",

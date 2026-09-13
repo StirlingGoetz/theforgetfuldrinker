@@ -96,8 +96,8 @@ test('OpenVEX applies only to its exact patch and dependency lock',()=>{
   const evidence=vex['x-project015-evidence'];
   const inheritedStatementTimestamp='2026-09-05T05:24:45.099597+00:00';
   const digest=(file)=>createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
-  assert.equal(vex.version,2);
-  assert.equal(vex.timestamp,'2026-09-10T05:42:43Z');
+  assert.equal(vex.version,3);
+  assert.equal(vex.timestamp,'2026-09-13T01:52:25Z');
   assert.ok(Date.parse(vex.timestamp)>Date.parse(inheritedStatementTimestamp));
   assert.equal(digest(evidence.patchPath),evidence.patchSha256);
   assert.equal(digest(evidence.lockPath),evidence.lockSha256);
@@ -125,7 +125,7 @@ test('the lock installs both fixed js-yaml lines and enforces empty-merge budget
 
 test('csv-parse fixes duplicate __proto__ columns without breaking BMAD CSV reads',()=>{
   const policy=fs.readFileSync(path.join(root,'pnpm-workspace.yaml'),'utf8');
-  assert.match(policy,/"csv-parse@<7\.0\.2": 7\.0\.2/);
+  assert.match(policy,/"csv-parse@>=6\.0\.0 <7\.0\.2": 7\.0\.2/);
   const direct=require(path.join(csvParse,'dist/cjs/sync.cjs'));
   const {parse}=requireFromBmad('csv-parse/sync');
   assert.equal(parse,direct.parse);
@@ -137,9 +137,14 @@ test('csv-parse fixes duplicate __proto__ columns without breaking BMAD CSV read
   ]);
 });
 
-test('the dependency-change receipt binds the fixed graph and policy bytes',()=>{
+test('the historical dependency-change receipt binds its exact candidate graph and policy bytes',()=>{
   const evidence=JSON.parse(fs.readFileSync(path.join(root,'security/dependency-change-story4-1-wave6.json'),'utf8'));
-  const digest=(file)=>createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  assert.match(evidence.candidateCommit,/^[0-9a-f]{40}$/);
+  const digest=(file)=>{
+    const result=spawnSync('git',['show',`${evidence.candidateCommit}:${file}`],{cwd:root});
+    assert.equal(result.status,0,`historical evidence bytes unavailable: ${file}`);
+    return createHash('sha256').update(result.stdout).digest('hex');
+  };
   assert.equal(digest('pnpm-lock.yaml'),evidence.candidateLockSha256);
   assert.equal(digest('pnpm-workspace.yaml'),evidence.candidatePolicySha256);
   assert.deepEqual(evidence.advisoriesClosed,['GHSA-2883-xcg3-v3hh','GHSA-8cw4-87c7-c6xx']);

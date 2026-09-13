@@ -257,11 +257,11 @@ if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ]; then
 fi
 
 # --- image-size allowlist expiry (EC-15): the OSV half auto-expires ------------
-grep_req "osv-scanner.toml" 'ignoreUntil = 2026-09-12' "allowlist OSV expiry"
+grep_req "osv-scanner.toml" 'ignoreUntil = 2026-12-12' "allowlist OSV expiry"
 grep_req "osv-scanner.toml" 'GHSA-5p2g-fcmc-qvqq' "allowlist OSV scope"
 grep_req "osv-scanner.toml" 'GHSA-w3rx-r6r6-pgpr' "allowlist OSV scope"
 grep_req "pnpm-workspace.yaml" 'auditConfig:' "allowlist audit half present"
-grep_req "pnpm-workspace.yaml" 'REMOVE 2026-09-12' "allowlist audit half removal marker"
+grep_req "pnpm-workspace.yaml" 'REMOVE 2026-12-12' "allowlist audit half removal marker"
 
 # --- docs/ci-cd.md required sections (AC1/AC4/AC5) -------------------------------
 grep_req "docs/ci-cd.md" "pins" "docs pins table"

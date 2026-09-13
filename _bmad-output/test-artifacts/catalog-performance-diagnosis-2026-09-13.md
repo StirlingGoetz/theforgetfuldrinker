@@ -37,7 +37,10 @@ Primary guidance: [React Native performance](https://reactnative.dev/docs/perfor
 ## Verification and scope
 
 - Native marker regression: eight controls pass, including a bounded stalled producer.
+- Source-security regression: 30/30 pass on the preserved current-main graph. Secret/PII sweep passes.
 - Mobile typecheck passes. Component suite: 305 tests across 31 suites passed both on the cache candidate and after removing the cache and its assertion.
 - General mobile Node suite: 323/327 pass. Four existing workflow-wiring tests still require `.github/workflows/*.yml`, which the current owner-approved Actions pause moved to `.github/workflows-disabled/`. No workflow was re-enabled or unrelated test expectation weakened.
 - Native performance remains FAIL. No native assistive-technology, representative ARM, production build, full integration, or release claim.
-- DOX: root documents the retained marker/budget contract. Child scopes and indexes are unchanged; no new security or devcontainer operating contract was introduced.
+- Final native rerun after removing the cache: three complete trials, aggregate 23.563217483 ms, FAIL. The retained observer completed all readiness/scroll boundaries; source is recorded in `catalog-performance-story-4-1.json`.
+- Main integration preserves the already-approved December 12 scanner expiry, its September 12 revalidation record, the current dependency graph, and the Actions pause. The old Story 4.1 dependency receipt now names its historical candidate explicitly; it is not rebound to the newer graph. The current lock binding advances OpenVEX metadata without changing vulnerability dispositions.
+- DOX: root documents the retained marker/budget contract and correct current expiry. Security ownership clarifies historical-vs-current evidence. Child scopes/indexes and devcontainer contracts are unchanged.

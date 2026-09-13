@@ -179,13 +179,13 @@ done
 # (b4) image-size halves consistent (exact line form), dated, unexpired.
 grep -q 'GHSA-5p2g-fcmc-qvqq' "$WS" || fail "audit half missing GHSA-5p2g-fcmc-qvqq"
 grep -q 'GHSA-w3rx-r6r6-pgpr' "$WS" || fail "audit half missing GHSA-w3rx-r6r6-pgpr"
-grep -qF 'REMOVE 2026-09-12' "$WS" || fail "auditConfig half lacks REMOVE 2026-09-12 marker"
-grep -qF 'ignoreUntil = 2026-09-12' osv-scanner.toml \
-  || fail "osv-scanner.toml half drifted from exact 'ignoreUntil = 2026-09-12'"
+grep -qF 'REMOVE 2026-12-12' "$WS" || fail "auditConfig half lacks REMOVE 2026-12-12 marker"
+grep -qF 'ignoreUntil = 2026-12-12' osv-scanner.toml \
+  || fail "osv-scanner.toml half drifted from exact 'ignoreUntil = 2026-12-12'"
 # Expiry-instant granularity: OSV ignoreUntil is calendar-day granular; the test
-# checks the same day boundary — halves flip together on 2026-09-12 (skew recorded
-# in the story report info-note 4).
-[ "$(date -u +%Y-%m-%d)" '<' "2026-09-12" ] || fail "image-size allowlist EXPIRED at/after 2026-09-12 without re-validation"
+# checks the same day boundary — halves flip together on 2026-12-12 (skew recorded
+# in the story report info-note 4; renewed 2026-09-12).
+[ "$(date -u +%Y-%m-%d)" '<' "2026-12-12" ] || fail "image-size allowlist EXPIRED at/after 2026-12-12 without re-validation"
 
 # --- Hermetic arms: the amended block-state discrimination ----------------------
 # The SAME gate_a code the live scan used, run against fixtures, proves both
