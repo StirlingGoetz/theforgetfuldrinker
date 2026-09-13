@@ -1,3 +1,8 @@
+# Retired agent local state must never be tracked
+/.kilo/
+/.kilocode/
+/.kilo-tmp/
+
 # theforgetfuldrinker — .gitignore
 # Layers: Node · pnpm · React Native/Expo · OS noise · secret patterns · credential material.
 # Secret/PII enforcement is layered: this file + .githooks/pre-commit (gitleaks + PII rules)
@@ -71,15 +76,6 @@ secrets/
 # BMAD-generated OpenCode command shims; post-create restores them from the
 # tracked installer contract and shared .agents/skills materialization.
 .opencode/commands/
-# .kilo/command & .kilo/agent (shared agent configs) stay trackable; runtime/tooling state does not.
-.kilo/local/
-.kilo/node_modules/
-.kilo/package.json
-.kilo/package-lock.json
-.kilo/agent-manager.json
-.kilo/kilo.jsonc
-# Agent scratch/toolchain dir (reproducible installs — JDK/SDK/Maestro; never a git payload)
-.kilo-tmp/
 # Story worktrees (agent/<task-id>) — persistent volume; never scan or track
 /.worktrees/
 

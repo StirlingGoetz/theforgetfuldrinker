@@ -17,8 +17,6 @@
     "**/.pnpm-store/**": true,
     "**/.turbo/**": true,
     "**/.agents/**": true,
-    "**/.kilo/**": true,
-    "**/.kilo-tmp/**": true,
     "**/_bmad-backup/**": true,
     "**/.worktrees/**": true
   }

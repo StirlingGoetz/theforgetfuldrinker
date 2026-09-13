@@ -70,7 +70,7 @@ for (const m of post.matchAll(/^readonly EXPECTED_([A-Z0-9_]+)="([^"]*)"$/gm)) e
 const runtimeChecked = [
   "NODE_VERSION", "COREPACK_VERSION", "PNPM_VERSION", "PYTHON_VERSION",
   "UV_VERSION", "BMAD_LOOP_VERSION", "GITLEAKS_VERSION", "GH_VERSION",
-  "CODEX_VERSION", "KILO_CLI_VERSION", "OPENCODE_VERSION", "T3_VERSION", "PLATFORM_TOOLS_VERSION",
+  "CODEX_VERSION", "OPENCODE_VERSION", "T3_VERSION", "PLATFORM_TOOLS_VERSION",
 ];
 
 const pins = [];
@@ -114,8 +114,6 @@ shape.push("workspacerecommendations=" + JSON.stringify(workspaceExtensions.reco
 shape.push("workspaceunwanted=" + JSON.stringify(workspaceExtensions.unwantedRecommendations ?? []));
 shape.push("workspaceignorerecommendations=" + (workspaceSettings["extensions.ignoreRecommendations"] === true));
 shape.push("vscodeuserdata=" + /015-vscode-user-data[^"]*\/home\/node\/\.vscode-server\/data\/User/.test(mounts));
-shape.push("kilocfgvol=" + /forgetfuldrinker-kilo-config[^"]*\/home\/node\/\.config\/kilo/.test(mounts));
-shape.push("kilodatavol=" + /forgetfuldrinker-kilo-data[^"]*\/home\/node\/\.local\/share\/kilo/.test(mounts));
 shape.push("opencodecfgvol=" + /forgetfuldrinker-opencode-config[^"]*\/home\/node\/\.config\/opencode/.test(mounts));
 shape.push("opencodedatavol=" + /forgetfuldrinker-opencode-data[^"]*\/home\/node\/\.local\/share\/opencode/.test(mounts));
 shape.push("ghcfg=" + (env.GH_CONFIG_DIR ?? ""));
@@ -167,10 +165,14 @@ NODEEOF
       || FAILURES+=(".vscode/settings.json: VS Code extension recommendations must remain disabled")
     printf '%s' "$shape_lines" | grep -q '^vscodeuserdata=true' \
       || FAILURES+=("devcontainer.json: 015-vscode-user-data -> /home/node/.vscode-server/data/User volume missing (VS Code user/workspace history durability)")
-    printf '%s' "$shape_lines" | grep -q '^kilocfgvol=true' \
-      || FAILURES+=("devcontainer.json: forgetfuldrinker-kilo-config -> /home/node/.config/kilo volume missing (Kilo CLI config durability)")
-    printf '%s' "$shape_lines" | grep -q '^kilodatavol=true' \
-      || FAILURES+=("devcontainer.json: forgetfuldrinker-kilo-data -> /home/node/.local/share/kilo volume missing (Kilo CLI auth/session-history durability — kilo.db/auth.json live under .local/share, not .config)")
+    grep -qE 'KILO_CLI_VERSION|@kilocode/cli' "$DC/Dockerfile" "$DC/devcontainer.json" \
+      && FAILURES+=("Kilo CLI installation residue remains in devcontainer configuration")
+    grep -qE 'forgetfuldrinker-kilo-(config|data)|/home/node/\.config/kilo|/home/node/\.local/share/kilo' "$DC/devcontainer.json" \
+      && FAILURES+=("Kilo CLI state volumes must not be mounted")
+    grep -qF '! command -v kilo >/dev/null 2>&1' "$DC/Dockerfile" \
+      || FAILURES+=("Dockerfile must assert the Kilo CLI is absent")
+    grep -qF '! command -v kilocode >/dev/null 2>&1' "$DC/Dockerfile" \
+      || FAILURES+=("Dockerfile must assert the kilocode launcher is absent")
     printf '%s' "$shape_lines" | grep -q '^opencodecfgvol=true' \
       || FAILURES+=("devcontainer.json: forgetfuldrinker-opencode-config -> /home/node/.config/opencode volume missing (OpenCode CLI config durability)")
     printf '%s' "$shape_lines" | grep -q '^opencodedatavol=true' \

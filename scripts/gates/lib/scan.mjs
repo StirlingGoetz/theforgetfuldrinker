@@ -291,8 +291,6 @@ const SKIP_DIRS = new Set([
 	".git",
 	// story worktrees live under <repo>/.worktrees/ (loop manual §3) — never scan them
 	".worktrees",
-	// Kilo agent tooling local state (own package-lock + node_modules) — not project source
-	".kilo",
 ]);
 const SOURCE_EXTS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 
