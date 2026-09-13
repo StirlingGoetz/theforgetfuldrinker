@@ -87,3 +87,18 @@ the existing qualification classifier remains authoritative for image checks.
 Final VS Code acceptance is the owner's next normal Rebuild Container: no
 removal-in-progress setup dialog, removal completes before the next create,
 and the standard post-create checks still pass.
+
+## Verification record — 2026-09-13
+
+- 17/17 focused tests passed, including the synchronized real Docker removal
+  probe using the existing Project 015 image. The image declares no volumes;
+  the test created and removed only its disposable container.
+- The installed host copy passed `--check`; Docker client/server version queries
+  succeeded through the installed launcher (29.7.2 / 29.7.2).
+- All 14 repository gates passed through `scripts/dev/test-integration.sh` using
+  the available host Node 24 runtime. The integration suite then stopped at
+  `test-adb-connectivity.sh` because the WSL host lacks the Android ADB client.
+  This is not a full integration-suite pass.
+- No live VS Code/container rebuild was performed. The existing manual-rebuild
+  rule remains in force. `.devcontainer/AGENTS.md` was reviewed and left unchanged:
+  image, lifecycle, ports, volumes, and ownership contracts did not change.
