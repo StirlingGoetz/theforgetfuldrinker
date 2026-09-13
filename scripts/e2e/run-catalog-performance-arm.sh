@@ -12,7 +12,8 @@ MAESTRO="${CATALOG_PERF_MAESTRO:-maestro}"
 FLOW="$REPO_ROOT/.maestro/catalog-performance.yaml"
 SCROLL_FLOW="$REPO_ROOT/.maestro/catalog-performance-scroll.yaml"
 FRAMESTATS_PARSER="$REPO_ROOT/scripts/e2e/lib/parse-android-framestats.mjs"
-ARTIFACT="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.json"
+# RQ-4.1 pins the original failed receipt. New attempts must never overwrite it.
+ARTIFACT="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1-current.json"
 SOURCE_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 PERFORMANCE_URL='forgetfuldrinker://catalog?catalogPerformanceSeed=512\&catalogPerformanceAuthorization=story-4.1-native-runner-v1'
 export ADB_SERVER_SOCKET="$SOCKET" ANDROID_SERIAL="$SERIAL"
@@ -92,4 +93,4 @@ const status = runs.every((run) => run.status === "PASS") && measuredMeanMs < bu
 const receipt = { story: "4.1", sourceHead, status, target: "Pixel_9_Pro_XL_015", serial: "emulator-5554", platform: "android", corpusCount: 512, frameCount: frameDurationsMs.length, exclusions: [], frameDurationsMs, measuredMeanMs, budgetMs, runs, command: "scripts/dev/test-e2e.sh catalog-performance", claim: status === "PASS" ? "Native x86_64 development performance only; no representative-ARM or assistive-technology claim." : "No native 60 fps compliance claim." };
 fs.writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`);
 EOF
-bash "$REPO_ROOT/scripts/gates/check-catalog-performance.sh" --require-native "$REPO_ROOT"
+bash "$REPO_ROOT/scripts/gates/check-catalog-performance.sh" --require-native --receipt "$ARTIFACT" "$REPO_ROOT"

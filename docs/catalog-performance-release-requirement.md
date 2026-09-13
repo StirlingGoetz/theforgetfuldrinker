@@ -29,3 +29,5 @@ Development integrity may report **DEFERRED performance** only with the valid ow
 The release workflow definition remains under `.github/workflows-disabled/` during the owner-approved Actions pause. Its qualification checks run before publish-shaped steps when restored. Manual publishing must also run the release gates. Existing representative-ARM cold-start, security, privacy, accessibility, and other release obligations remain independent and unchanged.
 
 Current retained diagnostic: three failed emulator trials, 29 intervals, aggregate 23.563217483 ms; no performance compliance claim.
+
+Retained history stays at `_bmad-output/test-artifacts/catalog-performance-story-4-1.json`. Subsequent native runs write the separate `catalog-performance-story-4-1-current.json` in that directory and validate it explicitly in strict native mode; they never replace the retained record or establish physical-release qualification.
