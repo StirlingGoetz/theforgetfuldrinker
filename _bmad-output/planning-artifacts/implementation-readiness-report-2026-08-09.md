@@ -343,7 +343,7 @@ All four planning artifacts (PRD + addendum, Architecture spine + full rendering
 
 ### Recommended Next Steps
 
-1. **Begin implementation** via the manual BMM×TEA loop (`implementation-loop-manual.md`), starting at Story 1.1 (per-story kickoff prompts are already authored there).
+1. **Begin implementation** through the current TUI-neutral workflow (`implementation-loop.md`) with Codex or OpenCode, starting at Story 1.1.
 2. **Run sprint planning** (`bmad-sprint-planning`) to generate sprint status tracking from `epics.md` before the first story.
 3. **At the next architecture edit**, add `meta` to the spine's snapshot-envelope sketch (nit #4).
 
