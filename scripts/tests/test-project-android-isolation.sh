@@ -54,8 +54,8 @@ case "${1:-}" in
       echo com.forgetfuldrinker/.MainActivity
     elif [[ "$*" == *"settings get global airplane_mode_on"* ]]; then
       echo 1
-    elif [[ "$*" == *"cat /sdcard/window_dump.xml"* ]]; then
-      printf '%s\n' '<hierarchy text="What kind of spirit? not found" />'
+    elif [[ "$*" == *"cat /sdcard/forgetfuldrinker-paint-"* ]]; then
+      printf '%s\n' '<hierarchy><node text="What kind of spirit?"/><node text="not found"/></hierarchy>'
     else
       :
     fi
