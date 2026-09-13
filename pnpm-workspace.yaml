@@ -52,9 +52,12 @@ minimumReleaseAgeExclude:
 # is allowlisted with expiry and re-validated at the Alex S5 gate.
 # auditConfig.ignoreGhsas: pnpm-audit half of the image-size allowlist
 # (osv-scanner.toml carries the OSV half). Expiry semantics (EC-15): the OSV
-# half auto-expires 2026-09-12 (ignoreUntil); THIS half has no expiry field —
-# REMOVE 2026-09-12 (manual removal date, asserted by test-ci-structure.sh) and
-# re-validate at the Alex S5 gate.
+# half auto-expires 2026-12-12 (ignoreUntil); THIS half has no expiry field —
+# REMOVE 2026-12-12 (manual removal date, asserted by test-ci-structure.sh) and
+# re-validate at that expiry. Renewed 2026-09-12 on the 90-day cadence after
+# live OSV/npm revalidation (still no fixed upstream release; record at
+# docs/security-remediation/image-size-revalidation-2026-09-12.md; VEX-scanner
+# migration deferred in docs/ci-cd.md §deferred inventory).
 overrides:
   # GHSA-vcc3-ghjq-m6fr: 0.5.0 is the first published patched release. Its patch changes
   # only the ESM export wrapper to CommonJS for the existing query-string@7.1.3 caller.
@@ -71,7 +74,7 @@ overrides:
 # These legacy scanner ignores retain their existing expiry; they are not OpenVEX evidence.
 auditConfig:
   ignoreGhsas:
-    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-09-12 + S5 re-validation)
+    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-12-12 + re-validation)
     - GHSA-5p2g-fcmc-qvqq
     - GHSA-w3rx-r6r6-pgpr
 patchedDependencies:

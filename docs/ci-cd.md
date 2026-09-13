@@ -98,6 +98,7 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
 | Branch protection / required checks / CODEOWNERS | unavailable on Free private | plan upgrade / public | manual-loop PR evaluation gate, `gh`-gated merge, human-controlled `main`, local pre-commit hooks |
 | Environment required reviewers (release) | unavailable on Free private | plan upgrade / public | `release.yml` typed confirmation + human-controlled `main` |
 | EAS credentials (`EXPO_TOKEN`) | not provisioned | founder provisions EAS + token env injection (per-tool table, docs/devcontainer.md) | mobile-preview/release publish-shaped steps dormant with defer records |
+| Dated image-size scanner ignores (90-day renewal cadence) | renewed 2026-09-12 → 2026-12-12; migration deferred | founder go-ahead on the VEX-consuming scanner migration (Trivy `--vex` / Grype; one-time, no external dependency) | `security/project015.openvex.json` hash-bound custom-remediation record + 90-day dated ignores (`osv-scanner.toml` + `auditConfig.ignoreGhsas`), re-validated at each expiry |
 | GHAS gate-off variable `GHAS_ENABLED` | unset (default-off) | set to `true` ONLY on going public | dormant jobs in the two gated workflows |
 
 ### plan-tier verification (record, 2026-08-12)
@@ -317,11 +318,15 @@ Representative ARM capture procedure:
   first published patched release (0.5.0); the tracked pnpm patch changes only
   its module wrapper so the existing CommonJS caller remains compatible.
   Expiry semantics (EC-15): the OSV half
-  auto-expires 2026-09-12 (`ignoreUntil`); the audit half has no expiry field
-  — manual removal dated 2026-09-12 (`REMOVE 2026-09-12` marker, asserted by
-  `test-ci-structure.sh`) and re-validation at S5 for both.
-  **Re-validated 2026-08-15**: Dependabot's first scan after enablement (2
-  high) is exactly this image-size pair — no third-party finding exists.
-  Still unfixable upstream: 1.2.1 is the latest 1.x release and OSV lists
-  2.0.2 as last-affected, so NO version to bump to exists today; Dependabot
-  cannot auto-PR a nonexistent patch. Acceptance stands unchanged.
+  auto-expires 2026-12-12 (`ignoreUntil`); the audit half has no expiry field
+  — manual removal dated 2026-12-12 (`REMOVE 2026-12-12` marker, asserted by
+  `test-ci-structure.sh`) and re-validation at each expiry for both.
+  **Re-validated 2026-09-12**: live OSV + npm recheck — both advisories still
+  list 2.0.2 as last-affected and npm `latest` remains 2.0.2 (published
+  2025-04-02), so NO version to bump to exists today; Dependabot cannot
+  auto-PR a nonexistent patch. The bound patch/OpenVEX disposition is intact
+  (record: `docs/security-remediation/image-size-revalidation-2026-09-12.md`).
+  Both halves renewed to 2026-12-12 on a 90-day re-validation cadence.
+  Migration to a VEX-consuming scanner (Trivy `--vex` / Grype) that would
+  retire the dated ignores entirely is deferred-with-trigger in the inventory
+  above.
