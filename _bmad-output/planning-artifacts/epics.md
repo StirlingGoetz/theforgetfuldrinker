@@ -901,6 +901,8 @@ so that my latest pour is always at the top and scrolling never stutters.
 **When** the scroll performance test runs in the harness
 **Then** scrolling holds the 60 fps budget and the CI gate fails on regression
 
+**Founder scheduling amendment (2026-09-13):** Story 4.1 may merge/complete after its other checks pass, with performance qualification tracked as open pre-release blocker **RQ-4.1** in `docs/catalog-performance-release-requirement.json`. The performance target and honest failing evidence remain unchanged; development integrity is distinct from qualification, and release remains blocked. This does not resequence subsequent epics or waive their acceptance requirements.
+
 **Out of scope:** search (4.2), verdict filter (4.3), empty/error states (4.4), Entry Detail body (4.5).
 
 ### Story 4.2: Live Local Search

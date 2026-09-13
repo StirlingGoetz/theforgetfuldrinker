@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Commit-bound Dev Containers qualification. Builds only disposable resources;
+# it never runs `devcontainer up` and never addresses the live 015 container.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+COMMAND="${1:-}"
+BASE_REF="${2:-}"
+CANDIDATE_REF="${3:-}"
+
+fail() {
+  echo "devcontainer qualification: RED — $*" >&2
+  exit 1
+}
+
+usage() {
+  echo "usage: $0 detect|qualify|verify <base-commit> <candidate-commit>" >&2
+  exit 2
+}
+
+[ -n "$COMMAND" ] && [ -n "$BASE_REF" ] && [ -n "$CANDIDATE_REF" ] || usage
+
+BASE="$(git -C "$REPO_ROOT" rev-parse --verify "${BASE_REF}^{commit}" 2>/dev/null)" \
+  || fail "base is not a commit: $BASE_REF"
+if [ "$COMMAND" = "detect" ]; then
+  CANDIDATE="$(git -C "$REPO_ROOT" rev-parse --verify "$CANDIDATE_REF" 2>/dev/null)" \
+    || fail "candidate is not a Git object: $CANDIDATE_REF"
+else
+  CANDIDATE="$(git -C "$REPO_ROOT" rev-parse --verify "${CANDIDATE_REF}^{commit}" 2>/dev/null)" \
+    || fail "candidate is not a commit: $CANDIDATE_REF"
+fi
+TREE="$(git -C "$REPO_ROOT" rev-parse "${CANDIDATE}^{tree}")"
+COMMON_GIT_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)"
+RECEIPT_DIR="$COMMON_GIT_DIR/devcontainer-qualification"
+RECEIPT="$RECEIPT_DIR/${TREE}.receipt"
+
+is_sensitive_path() {
+  case "$1" in
+    .devcontainer|.devcontainer/*|Dockerfile|Dockerfile.*|*/Dockerfile|*/Dockerfile.*|.dockerignore|*/.dockerignore|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|scripts/dev/devcontainer-qualification.sh|scripts/gates/check-devcontainer-qualification.sh|scripts/dev/test-integration.sh|scripts/check-all.sh|.githooks/pre-merge-commit|.githooks/prepare-commit-msg)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+sensitive_paths() {
+  local path
+  while IFS= read -r -d '' path; do
+    if is_sensitive_path "$path"; then
+      printf '%s\n' "$path"
+    fi
+  done < <(git -C "$REPO_ROOT" diff --name-only -z --diff-filter=ACDMRT "$BASE" "$CANDIDATE")
+}
+
+SENSITIVE_PATHS="$(sensitive_paths)"
+if [ "$COMMAND" = "detect" ]; then
+  if [ -n "$SENSITIVE_PATHS" ]; then
+    printf 'devcontainer qualification: REQUIRED\n%s\n' "$SENSITIVE_PATHS"
+    exit 0
+  fi
+  echo "devcontainer qualification: not required"
+  exit 1
+fi
+
+if [ -z "$SENSITIVE_PATHS" ]; then
+  echo "devcontainer qualification: PASS — no sensitive paths changed in ${BASE}..${CANDIDATE}"
+  exit 0
+fi
+
+receipt_value() {
+  local key="$1"
+  awk -F '\t' -v key="$key" '$1 == key { print substr($0, index($0, "\t") + 1); exit }' "$RECEIPT"
+}
+
+verify_receipt() {
+  [ -f "$RECEIPT" ] || fail "sensitive changes require evidence for candidate $CANDIDATE (run: scripts/dev/devcontainer-qualification.sh qualify $BASE $CANDIDATE)"
+  [ "$(receipt_value format)" = "1" ] || fail "unsupported receipt format: $RECEIPT"
+  [ "$(receipt_value result)" = "pass" ] || fail "receipt is not green: $RECEIPT"
+  [ "$(receipt_value base_commit)" = "$BASE" ] || fail "receipt base does not match $BASE"
+  [ "$(receipt_value candidate_commit)" = "$CANDIDATE" ] || fail "receipt candidate does not match $CANDIDATE"
+  [ "$(receipt_value candidate_tree)" = "$TREE" ] || fail "receipt tree does not match $TREE"
+  local recorded_checksum actual_checksum
+  recorded_checksum="$(receipt_value receipt_sha256)"
+  actual_checksum="$(sed '/^receipt_sha256[[:space:]]/d' "$RECEIPT" | sha256sum | awk '{print $1}')"
+  [ -n "$recorded_checksum" ] && [ "$recorded_checksum" = "$actual_checksum" ] \
+    || fail "receipt checksum mismatch: $RECEIPT"
+  echo "devcontainer qualification: PASS — exact candidate $CANDIDATE ($TREE) has verified evidence"
+}
+
+if [ "$COMMAND" = "verify" ]; then
+  verify_receipt
+  exit 0
+fi
+[ "$COMMAND" = "qualify" ] || usage
+
+command -v git >/dev/null 2>&1 || fail "git is unavailable"
+command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is unavailable"
+
+TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/devcontainer-qualification.XXXXXX")"
+WORKSPACE="$TMP_ROOT/workspace"
+USER_DATA="$TMP_ROOT/user-data"
+CONFIG_LOG="$TMP_ROOT/read-configuration.log"
+BUILD_LOG="$TMP_ROOT/build.log"
+PROBE_LOG="$TMP_ROOT/probe.log"
+IMAGE="devcontainer-qualification-015:${TREE:0:24}"
+WORKTREE_ADDED=0
+IMAGE_CREATED=0
+
+cleanup() {
+  local rc=$?
+  if [ "$IMAGE_CREATED" -eq 1 ]; then
+    "$DOCKER_BIN" image rm "$IMAGE" >/dev/null 2>&1 || true
+  fi
+  if [ "$WORKTREE_ADDED" -eq 1 ]; then
+    git -C "$REPO_ROOT" worktree remove --force "$WORKSPACE" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$TMP_ROOT"
+  exit "$rc"
+}
+trap cleanup EXIT INT TERM
+
+git -C "$REPO_ROOT" worktree add --quiet --detach "$WORKSPACE" "$CANDIDATE" \
+  || fail "could not create disposable worktree for $CANDIDATE"
+WORKTREE_ADDED=1
+mkdir -p "$USER_DATA"
+
+DOCKER_BIN="${DEVCONTAINER_DOCKER:-docker}"
+command -v "$DOCKER_BIN" >/dev/null 2>&1 || fail "Docker CLI is unavailable: $DOCKER_BIN"
+DOCKER_VERSIONS="$("$DOCKER_BIN" version --format '{{.Client.Version}}\t{{.Server.Version}}' 2>/dev/null)" \
+  || fail "Docker client/server is unavailable"
+
+CLI_MODE=""
+CLI_BIN=""
+if [ -n "${DEVCONTAINER_CLI:-}" ]; then
+  CLI_MODE="native"
+  CLI_BIN="$DEVCONTAINER_CLI"
+elif command -v devcontainer >/dev/null 2>&1 && devcontainer --version >/dev/null 2>&1; then
+  CLI_MODE="native"
+  CLI_BIN="$(command -v devcontainer)"
+elif command -v cmd.exe >/dev/null 2>&1 && cmd.exe /d /c devcontainer.cmd --version >/dev/null 2>&1; then
+  CLI_MODE="windows"
+  CLI_BIN="devcontainer.cmd"
+else
+  fail "a runnable Dev Containers CLI is required"
+fi
+
+run_devcontainer() {
+  if [ "$CLI_MODE" = "native" ]; then
+    "$CLI_BIN" "$@"
+  else
+    cmd.exe /d /c "$CLI_BIN" "$@"
+  fi
+}
+
+if [ "$CLI_MODE" = "windows" ]; then
+  CLI_WORKSPACE="$(wslpath -w "$WORKSPACE")"
+  CLI_USER_DATA="$(wslpath -w "$USER_DATA")"
+else
+  CLI_WORKSPACE="$WORKSPACE"
+  CLI_USER_DATA="$USER_DATA"
+fi
+
+CLI_VERSION="$(run_devcontainer --version 2>/dev/null | tr -d '\r' | head -1)"
+[ -n "$CLI_VERSION" ] || fail "Dev Containers CLI version could not be read"
+
+run_devcontainer read-configuration \
+  --workspace-folder "$CLI_WORKSPACE" \
+  --user-data-folder "$CLI_USER_DATA" \
+  --include-merged-configuration >"$CONFIG_LOG" 2>&1 \
+  || fail "real Dev Containers configuration resolution failed"
+
+run_devcontainer build \
+  --workspace-folder "$CLI_WORKSPACE" \
+  --user-data-folder "$CLI_USER_DATA" \
+  --no-cache \
+  --image-name "$IMAGE" >"$BUILD_LOG" 2>&1 \
+  || fail "cache-free Dev Containers build failed"
+IMAGE_CREATED=1
+
+"$DOCKER_BIN" image inspect "$IMAGE" >/dev/null 2>&1 \
+  || fail "qualified image is absent after a successful build"
+
+"$DOCKER_BIN" run --rm --network none --read-only \
+  --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
+  --user node --entrypoint /bin/bash "$IMAGE" -lc \
+  'set -euo pipefail; test "$(id -u)" -ne 0; command -v node pnpm codex >/dev/null; node --version; pnpm --version; codex --version; test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v0.0.40"' \
+  >"$PROBE_LOG" 2>&1 || fail "networkless non-root login-shell probe failed"
+
+CONFIG_SHA="$(sha256sum "$CONFIG_LOG" | awk '{print $1}')"
+BUILD_SHA="$(sha256sum "$BUILD_LOG" | awk '{print $1}')"
+PROBE_SHA="$(sha256sum "$PROBE_LOG" | awk '{print $1}')"
+DIFF_SHA="$(git -C "$REPO_ROOT" diff --binary "$BASE" "$CANDIDATE" | sha256sum | awk '{print $1}')"
+IMAGE_ID="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$IMAGE")"
+mkdir -p "$RECEIPT_DIR"
+chmod 700 "$RECEIPT_DIR"
+RECEIPT_TMP="$RECEIPT.tmp.$$"
+umask 077
+{
+  printf 'format\t1\n'
+  printf 'result\tpass\n'
+  printf 'base_commit\t%s\n' "$BASE"
+  printf 'candidate_commit\t%s\n' "$CANDIDATE"
+  printf 'candidate_tree\t%s\n' "$TREE"
+  printf 'critical_diff_sha256\t%s\n' "$DIFF_SHA"
+  printf 'devcontainer_cli_version\t%s\n' "$CLI_VERSION"
+  printf 'docker_versions\t%s\n' "$DOCKER_VERSIONS"
+  printf 'image_id\t%s\n' "$IMAGE_ID"
+  printf 'read_configuration_sha256\t%s\n' "$CONFIG_SHA"
+  printf 'build_log_sha256\t%s\n' "$BUILD_SHA"
+  printf 'probe_log_sha256\t%s\n' "$PROBE_SHA"
+  printf 'qualified_at_utc\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} >"$RECEIPT_TMP"
+printf 'receipt_sha256\t%s\n' "$(sha256sum "$RECEIPT_TMP" | awk '{print $1}')" >>"$RECEIPT_TMP"
+mv "$RECEIPT_TMP" "$RECEIPT"
+verify_receipt
+diff --brief <(git -C "$WORKSPACE" status --porcelain=v1) /dev/null >/dev/null \
+  || fail "qualification mutated the disposable candidate worktree"
+echo "devcontainer qualification: evidence stored outside the worktree at $RECEIPT"

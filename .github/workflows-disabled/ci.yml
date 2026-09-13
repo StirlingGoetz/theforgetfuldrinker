@@ -109,6 +109,8 @@ jobs:
       # ARM evidence strictly below 2000 ms.
       - name: Story 2.6 cold-start development evidence (D-26-1)
         run: bash scripts/gates/check-cold-start-budget.sh "$PWD"
+      - name: Story 4.1 Catalog native-performance evidence integrity
+        run: bash scripts/gates/check-catalog-performance.sh "$PWD"
       - name: No-secret sweep (CI mode — corpus + git history + local git config)
         run: CI=true bash scripts/gates/check-no-secrets.sh "$PWD"
 

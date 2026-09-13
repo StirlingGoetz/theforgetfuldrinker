@@ -12,6 +12,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - `t3-server.sh` is the sole T3 start, stop, status, identity, locking, readiness, and stale-process authority.
 - `on-create.sh`, `post-create.sh`, and `post-start.sh` own rebuild initialization and verification.
 - `verify-host-t3-boundary.ps1` fail-closes initialization unless the exact VPN-only firewall policy exists and TCP 3775 is free or belongs to the existing project 015 container.
+- `scripts/dev/devcontainer-qualification.sh` owns sensitive-path classification, disposable real-CLI builds/probes, and exact commit/tree evidence; `scripts/gates/check-devcontainer-qualification.sh` is its landing/test validator.
 
 ## Local Contracts
 
@@ -31,6 +32,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
 - VS Code extension recommendations stay disabled. `kilocode.Kilo-Code`, `ms-playwright.playwright`, and `bradlc.vscode-tailwindcss` must remain absent from devcontainer-installed extensions and listed as unwanted workspace recommendations; only `biomejs.biome` is installed automatically.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.
+- A devcontainer-sensitive base-to-candidate diff must pass the cache-free, disposable qualification flow and retain a matching receipt in the common Git directory before local integration or merge. Receipts never live in the worktree and become invalid when the base, candidate commit, or candidate tree changes.
 - Project 015 exclusively owns host AVD `Pixel_9_Pro_XL_015` at serial `emulator-5554`. Every project ADB or Maestro mutation must verify both values and target that serial explicitly; a missing or mismatched target fails before mutation.
 - The shared Windows ADB server remains `tcp:host.docker.internal:5037`. Project automation must never start, stop, or restart it and must leave all foreign AVDs untouched.
 - Metro remains on container/device TCP 8081. Docker publishes it only as Windows loopback TCP 8015, VS Code auto-forwarding is disabled, and the assigned AVD reverse is `tcp:8081 -> tcp:8015`.
@@ -43,6 +45,8 @@ Update T3 version, Docker ARG/build arg, isolated manifest/lock, post-create exp
 Every `.devcontainer/` change requires an explicit rebuild-safety audit before closeout. Re-check shell/JSON syntax, resolve every referenced path from the lifecycle command's actual working directory, confirm required scripts retain executable permissions, verify lifecycle ordering and user/ownership assumptions, and inspect the localized diff for accidental mode or path changes. Do not infer rebuild safety from a narrow feature test.
 
 ## Verification
+
+For any sensitive diff, run `scripts/dev/devcontainer-qualification.sh qualify <base-commit> <candidate-commit>` from a host with Docker and the Dev Containers CLI. The command uses a detached disposable worktree, real configuration resolution, a cache-free image build, and a networkless non-root login-shell probe; it never runs `devcontainer up` or addresses the live container. Then run the normal integration wrapper, whose qualification gate verifies the exact receipt.
 
 Run `bash -n .devcontainer/backup-now` and verify an isolated image exposes an executable `/usr/local/bin/backup-now` after changing the backup launcher.
 

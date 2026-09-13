@@ -222,7 +222,7 @@ proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
   Full record + both halves documented in `docs/ci-cd.md` §deferred inventory /
   vulnerability allowlist; revalidation record at
   `docs/security-remediation/image-size-revalidation-2026-09-12.md`.
-- CI wiring landed: every gate above runs in `.github/workflows/ci.yml` (see
+- CI wiring landed: every gate above runs in `.github/workflows-disabled/ci.yml` (see
   `docs/ci-cd.md` for the full pipeline record, pins table, and Free-tier
   compensating controls).
 

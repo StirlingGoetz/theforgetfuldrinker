@@ -146,6 +146,8 @@ Dependency rule: arrows point down only; `domain` and `validation` import nothin
 - **Prevents:** architecture choices that cannot meet the felt-speed contract (per-row SQLite opens, unbounded lists, derivation on the UI thread's critical path)
 - **Rule:** cold start < 2 s on mid-range hardware; catalog scrolls at 60 fps with 500+ entries — the list is virtualized (FlashList/FlatList, never a plain map); capture < 60 s; single-field edit < 15 s; palate derivation < 100 ms at v1 volumes (AD-6). One long-lived DB connection; repository reads batch; no per-row file or store access in render paths.
 
+**AD-14 qualification scheduling amendment (founder, 2026-09-13):** Story 4.1's Catalog performance qualification moves to pre-release blocker `RQ-4.1`; see `docs/catalog-performance-release-requirement.json`. The architecture and speed requirement remain unchanged. Other story checks still gate merging; release remains fail-closed pending representative physical-device qualification, with no compliance claim from historical emulator diagnostics.
+
 ## Consistency Conventions
 
 | Concern | Convention |

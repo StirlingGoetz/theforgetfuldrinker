@@ -52,8 +52,8 @@ minimumReleaseAgeExclude:
 # is allowlisted with expiry and re-validated at the Alex S5 gate.
 # auditConfig.ignoreGhsas: pnpm-audit half of the image-size allowlist
 # (osv-scanner.toml carries the OSV half). Expiry semantics (EC-15): the OSV
-# half auto-expires 2026-09-12 (ignoreUntil); THIS half has no expiry field —
-# REMOVE 2026-09-12 (manual removal date, asserted by test-ci-structure.sh) and
+# half auto-expires 2026-12-12 (ignoreUntil); THIS half has no expiry field —
+# REMOVE 2026-12-12 (manual removal date, asserted by test-ci-structure.sh) and
 # re-validate at the Alex S5 gate.
 overrides:
   "brace-expansion@>=4.0.0 <5.0.9": 5.0.9
@@ -62,6 +62,6 @@ overrides:
   "esbuild@>=0.18.0 <0.25.0": 0.28.2
 auditConfig:
   ignoreGhsas:
-    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-09-12 + S5 re-validation)
+    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-12-12 + S5 re-validation)
     - GHSA-5p2g-fcmc-qvqq
     - GHSA-w3rx-r6r6-pgpr

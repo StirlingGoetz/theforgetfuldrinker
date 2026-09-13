@@ -1,0 +1,20 @@
+Running on error: could not connect to TCP port 5554: Connection refused
+ > Flow shell-smoke
+Launch app "com.forgetfuldrinker"... COMPLETED
+Assert that "Catalog" is visible... COMPLETED
+Assert that "Catalog" is visible... COMPLETED
+Assert that "Palate" is visible... COMPLETED
+Assert that "Your Record" is visible... COMPLETED
+Tap on "Log a pour"... COMPLETED
+Assert that "What kind of spirit?" is visible... COMPLETED
+Tap on "Discard entry"... COMPLETED
+Tap on "Palate"... COMPLETED
+Assert that "Your palate takes shape from your logged pours." is visible... COMPLETED
+Tap on "Catalog"... COMPLETED
+Assert that "Your Record" is visible... COMPLETED
+Tap on "Settings"... COMPLETED
+Assert that "Your settings live here." is visible... COMPLETED
+Tap on "Back"... COMPLETED
+09-13 02:41:46.633   707  2293 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 pkg=com.forgetfuldrinker cmp=com.forgetfuldrinker/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10236 (dev.mobile.maestro) (BAL_ALLOW_PERMISSION) result code=0
+09-13 02:41:54.942   707   764 I ActivityTaskManager: Displayed com.forgetfuldrinker/.MainActivity for user 0: +8s337ms
+COLD_START_TO_INTERACTIVE_MS=8337

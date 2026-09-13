@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-07T13:49Z
+# last_updated: 2026-09-13T09:44Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-07T13:49Z
+last_updated: 2026-09-13T09:44Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -236,8 +236,8 @@ development_status:
   3-8-draft-continuity-discard: done
   3-9-verdict-as-save-write-failure-handling: done
   epic-3-retrospective: done
-  epic-4: backlog
-  4-1-activity-ordered-catalog-listing: backlog
+  epic-4: in-progress
+  4-1-activity-ordered-catalog-listing: done
   4-2-live-local-search: backlog
   4-3-verdict-filter: backlog
   4-4-query-state-continuity-catalog-states: backlog
@@ -335,6 +335,13 @@ development_status:
 #             origin/main, tree clean, node_modules volume-persisted). The red carried since
 #             2026-08-15 closes.
 action_items:
+  - epic: 4
+    id: RQ-4.1
+    action: "Qualify Catalog scrolling before release on a representative physical device using an optimized production-style build; retain the strict 500+ entry / three-trial performance target and close only with verified candidate-bound evidence. Founder-authorized deferral permits Story 4.1 completion/merge after its other checks pass; no performance compliance claim."
+    owner: "Release owner, engineering and test architecture"
+    status: open
+    blocking_milestone: release
+    requirement: docs/catalog-performance-release-requirement.json
   - epic: 1
     action: "Fix Story 1.5 story-file record hygiene (triplicated Completion Notes / File List sections) and add a loop section-3 record-shape self-check (single Completion Notes List, single File List, checkbox reality) to story completion"
     owner: "Amelia"

@@ -681,6 +681,8 @@ Every claim on the Settings / Data page must remain **literally true** to ship �
 
 Cold start to interactive < 2 s on mid-range Android · new-entry flow < 60 s end-to-end in real conditions (one-handed, low-light) · catalog scroll 60 fps, no jank, at 500+ entries · palate derivation < 100 ms at v1 volumes · single-field edit correction < 15 s.
 
+**Qualification scheduling decision (founder, 2026-09-13):** Catalog performance qualification for Story 4.1 is an open pre-release requirement, **RQ-4.1** (`docs/catalog-performance-release-requirement.json`). It does not block Story 4.1 merge/completion once the other checks pass, but does block release. The product budget above is unchanged, and no emulator/debug diagnostic is a performance compliance claim.
+
 ### NFR-12: Accessibility floor
 
 Tap targets ≥ Apple HIG 44×44pt / Material 48×48dp · WCAG AA 4.5:1 contrast for all interactive pairs on the dark baseline (muted hint text ≥ 3:1, never sole carrier of meaning) · color never the sole signal (✓ on selected chips, hollow↔solid sliders, dimmed disabled states) · screen-reader pass on log/browse/share flows, including announced dependent-field re-keys (FR-24) and word-form verdict announcements · one scroll container per page · prefers-reduced-motion respected (the save morph degrades to an instant swap) · OS font scaling to 130%.

@@ -29,6 +29,21 @@ Every environment tool is pinned to an exact version, installed from an explicit
 
 Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizzle 0.45.2 pins, etc.) are **not** image tools — they live in the repo lockfile (`docs/monorepo.md` pins table), installed frozen at post-create with lifecycle scripts disabled.
 
+## 1a. Commit-bound qualification before landing
+
+Changes to `.devcontainer/`, Docker build/context files, lifecycle-relevant root package metadata, or the qualification/landing machinery itself require host-side qualification before integration or merge:
+
+```bash
+scripts/dev/devcontainer-qualification.sh qualify <base-commit> <candidate-commit>
+bash scripts/dev/test-integration.sh
+```
+
+The qualifier checks the base-to-candidate path set, creates a detached disposable worktree at the exact candidate commit, resolves configuration with the real Dev Containers CLI, performs a cache-free build under a unique image tag, and probes the image in a networkless, read-only, non-root login shell. It does not run `devcontainer up`, use the fixed `015-dev-container` name, mount named state volumes, restart VS Code, or rebuild the live container.
+
+A successful run writes a mode-0600 receipt below the repository's common Git directory. The receipt records and checksums the exact base commit, candidate commit/tree, CLI and Docker versions, image identity, and configuration/build/probe evidence. It is deliberately outside the worktree and is not committed. Any relevant candidate or base movement requires a new qualification.
+
+`scripts/gates/check-devcontainer-qualification.sh` participates in the normal integration gate set. The pre-merge and cherry-pick hooks call the same validator with Git's actual base and incoming commit, so a sensitive candidate without matching evidence fails closed. Unrelated changes skip the heavyweight build by deterministic path classification. The functional regression test exercises both routing directions and proves that evidence for an earlier candidate does not authorize a later commit.
+
 ## 2. Per-tool secret storage (loop manual §4, amend. §4.4a, 2026-08-11)
 
 No token, key, or credential exists in the image, the repo, or the devcontainer's persistent container layers. This project's agentic write access uses the **per-project named volume** channel; the VS Code Windows-GCM bridge is **not** this project's write path (cross-devcontainer shared host namespace — full rationale in loop manual §4.4a).

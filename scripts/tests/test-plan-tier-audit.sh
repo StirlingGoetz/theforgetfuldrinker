@@ -12,6 +12,8 @@ cd "$REPO_ROOT"
 REPORT="_bmad-output/infra-artifacts/validation-report-story-1-5.md"
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
+source "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || fail "workflow definition locations are ambiguous"
 
 [ -f "$REPORT" ] || fail "validation report absent: $REPORT (AC1 not yet executed)"
 grep -q '^## Plan-tier audit' "$REPORT" || fail "report lacks the '## Plan-tier audit' section"
@@ -20,7 +22,7 @@ grep -q '^## Plan-tier audit' "$REPORT" || fail "report lacks the '## Plan-tier 
 # asserted on the SAME row as the control's first table appearance there (never
 # blob-aggregated across lines, never borrowing from earlier report sections).
 audit_row() { # <control>
-  awk '/^## Plan-tier audit/{f=1} f' "$REPORT" | grep '^| ' | grep -m1 -F "$1"
+  awk -v control="$1" '/^## Plan-tier audit/{f=1} f && /^\| / && index($0, control) { print; exit }' "$REPORT"
 }
 
 # Fixed catalog of controls gated on public repo / paid plan.
@@ -35,7 +37,7 @@ done
 
 # Free-available controls: word-boundary ACTIVE on the table row + evidence token,
 # and no INACTIVE/SUSPENDED anywhere on that row.
-for control in "Dependabot" "GitHub Actions"; do
+for control in "Dependabot"; do
   row=$(audit_row "$control")
   [ -n "$row" ] || fail "plan-tier audit omits Free-available control: $control"
   printf '%s' "$row" | grep -qiwE 'active' || fail "Free-available control row not verified ACTIVE: $control"
@@ -44,18 +46,32 @@ for control in "Dependabot" "GitHub Actions"; do
   printf '%s' "$row" | grep -qiF 'evidence' || fail "Free-available control active-claim lacks evidence: $control"
 done
 
+# GitHub Actions remains Free-available, but the owner may deliberately pause
+# hosted execution by moving the fully testable definitions out of the active
+# directory. Keep the historical audit row and evidence requirement while
+# verifying the current repository state directly.
+row=$(audit_row "GitHub Actions")
+[ -n "$row" ] || fail "plan-tier audit omits Free-available control: GitHub Actions"
+printf '%s' "$row" | grep -qiF 'evidence' || fail "GitHub Actions row lacks evidence"
+if [ "$WORKFLOW_DIR" = ".github/workflows" ]; then
+  printf '%s' "$row" | grep -qiwE 'active' || fail "active GitHub Actions definitions lack an ACTIVE audit row"
+else
+  grep -qF 'GitHub Actions are owner-paused' docs/ci-cd.md \
+    || fail "disabled GitHub Actions definitions lack an explicit owner-pause record"
+fi
+
 # Compensating controls physically present in their files (records alone are not
 # proof — cross-verify the controls themselves).
-grep -qF 'workflow_dispatch' .github/workflows/release.yml \
+grep -qF 'workflow_dispatch' $WORKFLOW_DIR/release.yml \
   || fail "release.yml lacks workflow_dispatch trigger (compensating control broken)"
-grep -qiE 'confirm.{0,8}= ?"RELEASE"' .github/workflows/release.yml \
+grep -qiE 'confirm.{0,8}= ?"RELEASE"' $WORKFLOW_DIR/release.yml \
   || fail "release.yml lacks exact-literal typed confirmation (RELEASE)"
-for wf in .github/workflows/dependency-review.yml .github/workflows/codeql.yml; do
+for wf in $WORKFLOW_DIR/dependency-review.yml $WORKFLOW_DIR/codeql.yml; do
   grep -qF 'GHAS-gated on GitHub Free private repos — deferred-with-trigger' "$wf" \
     || fail "$wf lacks verbatim GHAS-gating comment"
 done
-grep -qE 'pnpm audit' .github/workflows/ci.yml || fail "ci.yml lacks pnpm audit deps job (compensating control)"
-grep -qiE 'semgrep' .github/workflows/ci.yml || fail "ci.yml lacks Semgrep CE job (compensating control)"
+grep -qE 'pnpm audit' $WORKFLOW_DIR/ci.yml || fail "ci.yml lacks pnpm audit deps job (compensating control)"
+grep -qiE 'semgrep' $WORKFLOW_DIR/ci.yml || fail "ci.yml lacks Semgrep CE job (compensating control)"
 
 # API-403 / UI-only items must carry founder-verification steps somewhere in docs.
 if grep -qE '403|UI-only' "$REPORT"; then
