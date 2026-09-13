@@ -3,9 +3,9 @@ baseline_commit: f1e105993dadb5556453bdb746eea033b4e3810c
 ---
 # Story 4.1: Activity-Ordered Catalog Listing
 
-Status: review
+Status: done
 
-Implementation outcome: **merge authorized with performance qualification deferred by the founder on 2026-09-13**, subject to the remaining required checks. The original ten-wave loop terminated fail-closed and its receipts remain unchanged. AC5's performance qualification is now the open pre-release blocker **RQ-4.1** (`docs/catalog-performance-release-requirement.json`); performance remains unverified, not passed. The architectural/functional parts of AC5 remain required for story completion.
+Implementation outcome: **completed under the founder-approved performance qualification deferral of 2026-09-13**. Required non-performance checks and native functional smoke passed; this done stamp lands with PR #640's merge close. The original ten-wave loop terminated fail-closed and its receipts remain unchanged. AC5's performance qualification remains the open pre-release blocker **RQ-4.1** (`docs/catalog-performance-release-requirement.json`); performance is unverified, not passed. The architectural/functional parts of AC5 passed.
 
 ## Story
 
@@ -195,6 +195,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - Remediation wave 9 invalidated wave 8's unstable 6–13-callback sample, replaced it with three independently judged Android whole-series trials, and preserved every failed/precondition result in `_bmad-output/test-artifacts/catalog-performance-stability-story-4-1.md`. Product tuning serialized row refills, prepared a bounded look-ahead window, and removed clipped-view churn; the canonical 499-task build remained green. Final device runs still fail strictly (11/10/11 intervals at `21.212120363636355` / `21.666665799999997` / `21.21262463636364 ms`; aggregate 32 at `21.354339156250006 ms`), so no stable 60 fps claim or merge authorization is recorded. The DOX pass updated the root Catalog evidence workflow; no child boundary/index changed.
 - Final remediation wave 10 committed stable `FlatList` callback identities and regression C08 at `c3d6457d83b9343f47da29e16523ec1b89fc8728`. Post-rebuild mobile Node `327/327`, render `31` suites / `305` tests, lint/typecheck `2/2`, and canonical Android assembly `499` tasks passed after recovering a zero-byte generated native cache. Three independent whole-series native trials failed: `10/14/10` intervals at `25.000553699999998` / `17.856349142857137` / `26.666665599999998 ms`; aggregate `34` at `22.54885532352941 ms`, zero exclusions. AC5 remains open and the tenth-wave limit terminates the loop without merge. Root DOX records callback stability; child docs/indexes remain unchanged because ownership and boundaries did not change.
 - Wave 10's targeted capped Catalog guard is RED for the committed over-budget receipt plus an existing planted-case diagnostic mismatch (`upward fling` expected versus `UP fling` emitted). No integration-green result or further remediation is claimed.
+- Approved course correction, 2026-09-13: the founder moved performance qualification to open pre-release blocker RQ-4.1 and authorized merge after other checks pass. This supersedes only the historical no-merge decision above, not its failed results. PR #640 retains the observer repair, restores paused-workflow test paths, separates immutable failed evidence from fresh diagnostics, and keeps release fail-closed. Current close evidence is `story-4-1-approved-close-2026-09-13.md`; native spoken-output and representative ARM obligations remain unchanged.
 
 ### File List
 
@@ -216,7 +217,7 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `apps/mobile/src/data/catalog-read.ts`
 - `apps/mobile/src/strings/en.ts`
 - `_bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md`
-- `.github/workflows/ci.yml`
+- `.github/workflows-disabled/ci.yml`
 - `.maestro/catalog-performance.yaml`
 - `.maestro/catalog-performance-scroll.yaml`
 - `.maestro/epic3-capture-budget.yaml`
@@ -243,8 +244,26 @@ Codex child agent (`bmad-dev-story`), frozen route `primary-high = gpt-5.6-sol h
 - `security/AGENTS.md`
 - `security/dependency-change-story4-1-wave6.json`
 - `security/project015.openvex.json`
+- `.github/workflows-disabled/release.yml`
+- `docs/catalog-performance-release-requirement.json`
+- `docs/catalog-performance-release-requirement.md`
+- `_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-13.md`
+- `_bmad-output/test-artifacts/story-4-1-approved-close-2026-09-13.md`
+- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md`
+- `_bmad-output/planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md`
+- `_bmad-output/project-context.md`
+- `apps/mobile/src/navigation/wiring-consumers.test.ts`
+- `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts`
+- `scripts/e2e/lib/catalog-native-markers.sh`
+- `scripts/tests/test-catalog-native-markers.sh`
+- `scripts/tests/test-catalog-performance-receipt-isolation.sh`
+- `scripts/tests/test-cold-start-fresh-paint.sh`
+- `_bmad-output/test-artifacts/story-4-1-close-smoke-2026-09-13.txt`
 
 ## Change Log
+
+- 2026-09-13: Founder-approved close through PR #640: performance qualification deferred to open RQ-4.1 without changing the target; independent review clear, Node 405/405, render 305/305, quality 19/19, full integration/security and native functional smoke pass. Fresh-capture repair prevents stale startup evidence. Story/sprint done stamps are committed for merge close; release remains blocked.
 
 - 2026-09-08: Story context created from sprint auto-discovery; Epic 4 activated and Story 4.1 marked ready-for-dev.
 - 2026-09-08: Added and executed the 14-case Story 4.1 ATDD RED freeze; production implementation remains pending.
