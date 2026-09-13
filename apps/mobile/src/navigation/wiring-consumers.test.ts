@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -18,6 +19,16 @@ import { test } from "node:test";
 // RED at baseline 8f218cb (all needles point at the post-implementation state).
 
 const REPO = join(import.meta.dirname, "../../../..");
+const WORKFLOW_DIR = execFileSync(
+	"bash",
+	[
+		"-c",
+		'source "$1/scripts/tests/lib/workflow-location.sh"; workflow_definitions_dir "$1"',
+		"workflow-location",
+		REPO,
+	],
+	{ encoding: "utf8" },
+).trim();
 
 function readRepo(rel: string): { text: string; lines: number } {
 	const text = readFileSync(join(REPO, rel), "utf8");
@@ -44,7 +55,7 @@ test("M5-smoke-runner: run-android-smoke.sh targets the real shell flow (.maestr
 });
 
 test("M5-mobile-e2e: job/step text no longer 'placeholder smoke'", () => {
-	const { text } = readRepo(".github/workflows/mobile-e2e.yml");
+	const { text } = readRepo(`${WORKFLOW_DIR}/mobile-e2e.yml`);
 	assert.ok(
 		!text.includes("placeholder smoke"),
 		"mobile-e2e.yml still carries the 'placeholder smoke' job/step naming — the workflow text must track the real shell flow (step 5 owns the edit)",
@@ -52,7 +63,7 @@ test("M5-mobile-e2e: job/step text no longer 'placeholder smoke'", () => {
 });
 
 test("M5-mobile-e2e: the additive shell-cold-start L3 step is present (2.3 pattern: script named + continue-on-error)", () => {
-	const { text } = readRepo(".github/workflows/mobile-e2e.yml");
+	const { text } = readRepo(`${WORKFLOW_DIR}/mobile-e2e.yml`);
 	assert.ok(
 		text.includes("run-shell-cold-start-arms.sh"),
 		"mobile-e2e.yml: the additive shell-cold-start L3 step (scripts/e2e/run-shell-cold-start-arms.sh) is absent — the 2.3-pattern step is pending (step 5 owns the wiring)",
@@ -64,7 +75,7 @@ test("M5-mobile-e2e: the additive shell-cold-start L3 step is present (2.3 patte
 });
 
 test("M5-mobile-e2e structural (GREEN GUARD): the on: trigger block is workflow_dispatch + schedule ONLY — never PR-gated (E2E-economics DR)", () => {
-	const { text } = readRepo(".github/workflows/mobile-e2e.yml");
+	const { text } = readRepo(`${WORKFLOW_DIR}/mobile-e2e.yml`);
 	assert.ok(text.includes("workflow_dispatch"), "on: block must keep workflow_dispatch (guard)");
 	assert.ok(text.includes("schedule"), "on: block must keep the weekly schedule (guard)");
 	assert.ok(

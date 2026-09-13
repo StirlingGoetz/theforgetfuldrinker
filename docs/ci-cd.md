@@ -102,6 +102,7 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
 | EAS credentials (`EXPO_TOKEN`) | not provisioned | founder provisions EAS + token env injection (per-tool table, docs/devcontainer.md) | mobile-preview/release publish-shaped steps dormant with defer records |
 | Dated image-size scanner ignores (90-day renewal cadence) | renewed 2026-09-12 → 2026-12-12; migration deferred | founder go-ahead on the VEX-consuming scanner migration (Trivy `--vex` / Grype; one-time, no external dependency) | `security/project015.openvex.json` hash-bound custom-remediation record + 90-day dated ignores (`osv-scanner.toml` + `auditConfig.ignoreGhsas`), re-validated at each expiry |
 | GHAS gate-off variable `GHAS_ENABLED` | unset (default-off) | set to `true` ONLY on going public | dormant jobs in the two gated workflows |
+| Catalog performance qualification (`RQ-4.1`) | open pre-release blocker; founder-approved story-merge deferral | before production publish/store release | `check-catalog-performance.sh --release` fails closed; closure evidence and ownership in `docs/catalog-performance-release-requirement.md` |
 
 ### plan-tier verification (record, 2026-08-12)
 
@@ -196,6 +197,9 @@ Carried record (Story 2.3 AC1; the pin's location moves with the contract per th
    x86_64 diagnostic record fails this qualification by design. In v1 publishing
    remains deferred-with-trigger (EAS Submit/Update dormant, prints the defer
    record; pre-store). The ordering is enforced by `scripts/tests/test-release-gate.sh`.
+   Catalog qualification independently runs `check-catalog-performance.sh --release`
+   before publish-shaped steps and remains blocked by open requirement `RQ-4.1`.
+   During the Actions pause, any manual publication must pass both release gates.
 3. Verify provenance offline:
    `cosign verify-blob --bundle provenance.bundle.json --certificate-identity-regexp ... --certificate-oidc-issuer ...` — the certificate binds the signing identity to this repo's GitHub Actions OIDC claims (inspect via `cosign verify-blob --bundle ... --offline` output / Fulcio extension fields).
 

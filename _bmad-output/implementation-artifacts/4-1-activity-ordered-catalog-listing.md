@@ -5,7 +5,7 @@ baseline_commit: f1e105993dadb5556453bdb746eea033b4e3810c
 
 Status: review
 
-Implementation outcome: **terminal fail-closed after remediation wave 10**. AC5 remains unsatisfied: all three final native trials exceeded the strict frame budget. No merge is authorized; see `catalog-performance-stability-story-4-1.md` and its machine receipt.
+Implementation outcome: **merge authorized with performance qualification deferred by the founder on 2026-09-13**, subject to the remaining required checks. The original ten-wave loop terminated fail-closed and its receipts remain unchanged. AC5's performance qualification is now the open pre-release blocker **RQ-4.1** (`docs/catalog-performance-release-requirement.json`); performance remains unverified, not passed. The architectural/functional parts of AC5 remain required for story completion.
 
 ## Story
 
@@ -31,6 +31,8 @@ so that my latest pour is always at the top and scrolling never stutters.
 5. **Virtualized 500+ entry performance (FR-13; NFR-11; AD-14).** The populated body is a React Native `FlatList` (or an already-installed equivalent; no dependency addition), never an array `.map` inside a `ScrollView`. Stable entry IDs are keys; reads are batched with no per-row database/file access; row rendering stays light and page-local. The Story 2.6 fixture is consumed without weakening its deterministic/census contract, adapted into ≥500 valid Catalog rows, and the frame series is judged by the existing public `judgeFps`/`FPS_FRAME_BUDGET_MS` contract: the full series is used unless an exclusion is explicit, finite, nonnegative, and recorded; mean `< 1000/60 ms` passes and equality/over-budget/empty or invalid evidence fails closed. The measured gate runs in the project harness and CI fails on a planted regression. Device evidence names target, corpus count, frame count, exclusions, measured mean, and budget; absent prerequisites are `PRECONDITION-MISSING`, never green.
 
 ## Tasks / Subtasks
+
+**Approved AC5 scheduling amendment (2026-09-13):** Retain the complete requirement and strict budget above. Move only performance qualification from Story 4.1's merge gate to RQ-4.1 before release. Valid pinned failed diagnostics may satisfy development evidence integrity under the explicit decision; malformed evidence still fails, strict native diagnostics still fail over budget, and release remains blocked. No functional, security, accessibility, or other release acceptance is waived.
 
 - [x] Task 1 — TEA ATDD freeze before production changes (AC: 1–5; E3-A5/E3-A6).
   - [x] Create the Epic 4 test design with the full per-story screen-reader matrix before the first 4.1 RED. For 4.1, pin single-row exposure, Verdict word, optional-Origin phrasing, no duplicate child focus, whole-row button semantics, and entry-ID-only navigation.
