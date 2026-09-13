@@ -14,6 +14,7 @@ adb_owned() {
 			;;
 		absent) printf '%s\n' CATALOG_PERFORMANCE_NATIVE_READY_2 ;;
 		partial) printf '%s\n' CATALOG_PERFORMANCE_NATIVE_READY_10 ;;
+		stall) timeout "${ADB_OWNED_TIMEOUT_SECONDS:?missing remaining budget}" sleep 5 ;;
 	esac
 }
 catalog_native_marker_seen CATALOG_PERFORMANCE_NATIVE_READY_1
@@ -23,4 +24,24 @@ for mode in absent partial failure; do
 		exit 1
 	fi
 done
-echo 'PASS [catalog-native-markers]: tests=4 producer-drained=1 absent-rejected=1 partial-rejected=1 producer-failure-rejected=1'
+mode=present
+catalog_wait_for_native_marker CATALOG_PERFORMANCE_NATIVE_READY_1 1
+mode=absent
+started=$SECONDS
+if catalog_wait_for_native_marker CATALOG_PERFORMANCE_NATIVE_READY_1 1; then
+	echo 'FAIL [catalog-native-markers]: absent marker passed the wait' >&2
+	exit 1
+fi
+(( SECONDS - started <= 2 ))
+mode=stall
+started=$SECONDS
+if catalog_wait_for_native_marker CATALOG_PERFORMANCE_NATIVE_READY_1 1; then
+	echo 'FAIL [catalog-native-markers]: stalled producer passed the wait' >&2
+	exit 1
+fi
+(( SECONDS - started <= 2 ))
+if catalog_wait_for_native_marker CATALOG_PERFORMANCE_NATIVE_READY_1 0; then
+	echo 'FAIL [catalog-native-markers]: zero budget was accepted' >&2
+	exit 1
+fi
+echo 'PASS [catalog-native-markers]: tests=8 producer-drained=1 absent-rejected=1 partial-rejected=1 producer-failure-rejected=1 wait-ready=1 wait-bounded=1 stalled-producer-bounded=1 invalid-budget-rejected=1'

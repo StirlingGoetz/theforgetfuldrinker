@@ -16,7 +16,7 @@ ARTIFACT="$REPO_ROOT/_bmad-output/test-artifacts/catalog-performance-story-4-1.j
 SOURCE_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 PERFORMANCE_URL='forgetfuldrinker://catalog?catalogPerformanceSeed=512\&catalogPerformanceAuthorization=story-4.1-native-runner-v1'
 export ADB_SERVER_SOCKET="$SOCKET" ANDROID_SERIAL="$SERIAL"
-adb_owned() { ADB_SERVER_SOCKET="$SOCKET" timeout 60 adb -s "$SERIAL" "$@"; }
+adb_owned() { ADB_SERVER_SOCKET="$SOCKET" timeout "${ADB_OWNED_TIMEOUT_SECONDS:-60}" adb -s "$SERIAL" "$@"; }
 . "$SCRIPT_DIR/lib/catalog-native-markers.sh"
 
 write_pending() {
@@ -60,24 +60,14 @@ for trial in 1 2 3; do
 	adb_owned logcat -c >/dev/null || { write_pending "native readiness log reset failed on trial $trial"; exit 1; }
 	trial_url="${PERFORMANCE_URL}\\&catalogPerformanceTrial=$trial"
 	adb_owned shell am start -W -a android.intent.action.VIEW -d "$trial_url" "$PKG" >/dev/null || { write_pending "owned Catalog reset failed on trial $trial"; exit 1; }
-	ready=0
-	for _ in $(seq 1 120); do
-		if catalog_native_marker_seen "CATALOG_PERFORMANCE_NATIVE_READY_$trial"; then ready=1; break; fi
-		sleep 1
-	done
-	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
+	catalog_wait_for_native_marker "CATALOG_PERFORMANCE_NATIVE_READY_$trial" 120 || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
 	# Seeding and initial virtualization are setup, outside the judged buffer.
 	sleep 6
 	adb_owned shell dumpsys gfxinfo "$PKG" reset >/dev/null || { write_pending "native frame reset failed on trial $trial"; exit 1; }
 	adb_owned logcat -c >/dev/null || { write_pending "native boundary log reset failed on trial $trial"; exit 1; }
 	run_url="${trial_url}\\&catalogPerformanceRun=$trial"
 	adb_owned shell am start -W -a android.intent.action.VIEW -d "$run_url" "$PKG" >/dev/null || { write_pending "native Catalog scroll trigger failed on trial $trial"; exit 1; }
-	ended=0
-	for _ in $(seq 1 120); do
-		if catalog_native_marker_seen CATALOG_PERFORMANCE_NATIVE_END; then ended=1; break; fi
-		sleep 1
-	done
-	[ "$ended" -eq 1 ] || { write_pending "native Catalog scroll end missing on trial $trial"; exit 1; }
+	catalog_wait_for_native_marker CATALOG_PERFORMANCE_NATIVE_END 120 || { write_pending "native Catalog scroll end missing on trial $trial"; exit 1; }
 	# Let Android finish the trailing frame row before exporting its census.
 	sleep 1
 	framestats="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-framestats-${trial}.XXXXXX.txt")"

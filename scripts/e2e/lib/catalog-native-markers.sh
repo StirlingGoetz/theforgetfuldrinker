@@ -7,3 +7,19 @@ catalog_native_marker_seen() {
 	adb_owned logcat -d -v raw -s ReactNativeJS:I '*:S' 2>/dev/null |
 		grep -Fx -- "$1" >/dev/null
 }
+
+catalog_wait_for_native_marker() {
+	local marker="$1" budget="$2" deadline remaining
+	[[ "$budget" =~ ^[1-9][0-9]*$ ]] || return 2
+	deadline=$((SECONDS + budget))
+	while (( SECONDS < deadline )); do
+		remaining=$((deadline - SECONDS))
+		# Each command receives only the remaining wall-clock budget, so a lost
+		# bridge cannot turn 120 polls into 120 separate 60-second timeouts.
+		if ADB_OWNED_TIMEOUT_SECONDS="$remaining" catalog_native_marker_seen "$marker"; then
+			return 0
+		fi
+		sleep 1
+	done
+	return 1
+}

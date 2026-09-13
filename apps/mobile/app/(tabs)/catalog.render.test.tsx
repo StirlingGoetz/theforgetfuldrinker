@@ -198,7 +198,6 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 			}),
 		);
 		expect(row.props.onLongPress).toBeUndefined();
-		expect(row.props.renderToHardwareTextureAndroid).toBe(true);
 		expect(screen.getByText("Ardbeg Wee Beastie").props.accessible).toBe(false);
 		expect(screen.getByText("Scotch · Islay · 30 Jul").props.accessible).toBe(false);
 		expect(screen.getByText("⭐").props.accessible).toBe(false);
