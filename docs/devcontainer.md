@@ -80,6 +80,11 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 ## 4. Rebuild & acceptance procedure (host-side, verbatim)
 
+Install and verify the WSL [Docker removal guard](devcontainer-rebuild-race.md)
+before rebuilding Project 015. It handles overlapping VS Code shutdown/reopen
+removal calls before `initializeCommand` runs; installation is host-side and
+survives container and extension replacement.
+
 The running container cannot rebuild itself (no Docker socket). Rebuild is a host action; acceptance checklist (run after every image-affecting change):
 
 ```text

@@ -95,6 +95,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `security/AGENTS.md` owns exact-source vulnerability dispositions and patch/lock evidence bindings.
 - `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
+- `scripts/host/AGENTS.md` owns the WSL host Docker removal guard, its installation, and concurrent rebuild regression checks; it runs before container lifecycle hooks.
 - Create child AGENTS.md files when a folder gains its own durable rules (e.g., `scripts/`, `packages/*`, `apps/mobile/`); register each here when created.
 
 ## Secrets and PII
