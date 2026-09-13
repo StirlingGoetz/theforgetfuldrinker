@@ -17,6 +17,7 @@ SOURCE_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 PERFORMANCE_URL='forgetfuldrinker://catalog?catalogPerformanceSeed=512\&catalogPerformanceAuthorization=story-4.1-native-runner-v1'
 export ADB_SERVER_SOCKET="$SOCKET" ANDROID_SERIAL="$SERIAL"
 adb_owned() { ADB_SERVER_SOCKET="$SOCKET" timeout 60 adb -s "$SERIAL" "$@"; }
+. "$SCRIPT_DIR/lib/catalog-native-markers.sh"
 
 write_pending() {
 	local reason="$1"
@@ -61,7 +62,7 @@ for trial in 1 2 3; do
 	adb_owned shell am start -W -a android.intent.action.VIEW -d "$trial_url" "$PKG" >/dev/null || { write_pending "owned Catalog reset failed on trial $trial"; exit 1; }
 	ready=0
 	for _ in $(seq 1 120); do
-		if adb_owned logcat -d 2>/dev/null | grep -qF "CATALOG_PERFORMANCE_NATIVE_READY_$trial"; then ready=1; break; fi
+		if catalog_native_marker_seen "CATALOG_PERFORMANCE_NATIVE_READY_$trial"; then ready=1; break; fi
 		sleep 1
 	done
 	[ "$ready" -eq 1 ] || { write_pending "native Catalog readiness marker missing on trial $trial"; exit 1; }
@@ -73,7 +74,7 @@ for trial in 1 2 3; do
 	adb_owned shell am start -W -a android.intent.action.VIEW -d "$run_url" "$PKG" >/dev/null || { write_pending "native Catalog scroll trigger failed on trial $trial"; exit 1; }
 	ended=0
 	for _ in $(seq 1 120); do
-		if adb_owned logcat -d 2>/dev/null | grep -qF 'CATALOG_PERFORMANCE_NATIVE_END'; then ended=1; break; fi
+		if catalog_native_marker_seen CATALOG_PERFORMANCE_NATIVE_END; then ended=1; break; fi
 		sleep 1
 	done
 	[ "$ended" -eq 1 ] || { write_pending "native Catalog scroll end missing on trial $trial"; exit 1; }
@@ -82,7 +83,7 @@ for trial in 1 2 3; do
 	framestats="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-framestats-${trial}.XXXXXX.txt")"
 	boundaries="$(mktemp "${TMPDIR:-/tmp}/catalog-performance-boundaries-${trial}.XXXXXX.txt")"
 	adb_owned shell dumpsys gfxinfo "$PKG" framestats >"$framestats" || { write_pending "native framestats export failed on trial $trial"; exit 1; }
-	adb_owned logcat -d -v monotonic >"$boundaries" || { write_pending "native boundary log export failed on trial $trial"; exit 1; }
+	adb_owned logcat -d -v monotonic -s ReactNativeJS:I '*:S' >"$boundaries" || { write_pending "native boundary log export failed on trial $trial"; exit 1; }
 	parsed="$(node "$FRAMESTATS_PARSER" "$framestats" "$boundaries")" || { write_pending "native framestats invalid on trial $trial; capture=$framestats boundaries=$boundaries"; exit 1; }
 	runs="$(node -e 'const runs=JSON.parse(process.argv[1]); const run=JSON.parse(process.argv[2]); runs.push(run); process.stdout.write(JSON.stringify(runs))' "$runs" "$parsed")"
 done

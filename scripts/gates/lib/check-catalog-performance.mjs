@@ -20,6 +20,7 @@ const PROVENANCE_PATHS = [
 	"scripts/dev/test-e2e.sh",
 	"scripts/e2e/run-catalog-performance-arm.sh",
 	"scripts/e2e/lib/parse-android-framestats.mjs",
+	"scripts/e2e/lib/catalog-native-markers.sh",
 	"scripts/gates/check-catalog-performance.sh",
 	"scripts/gates/lib/check-catalog-performance.mjs",
 	"scripts/tests/test-check-catalog-performance.sh",

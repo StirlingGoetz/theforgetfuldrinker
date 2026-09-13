@@ -35,6 +35,7 @@ const MIN_ROW_HEIGHT =
 const CatalogRow = memo(function CatalogRow({ row }: { row: CatalogDisplayRow }) {
 	return (
 		<Pressable
+			renderToHardwareTextureAndroid
 			accessibilityRole="button"
 			accessibilityLabel={row.accessibilityLabel}
 			style={styles.row}
