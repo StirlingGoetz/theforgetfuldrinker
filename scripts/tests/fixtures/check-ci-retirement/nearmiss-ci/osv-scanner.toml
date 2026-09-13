@@ -5,15 +5,15 @@
 # (build-time image probing in dev/CI builds, never the app runtime); the DoS
 # vector requires hostile image files injected into the build pipeline, which
 # is the attack surface of the build host, accepted with expiry.
-# Expiry: 2026-09-12 — re-scan must produce an actionable state by then
+# Expiry: 2026-12-12 — re-scan must produce an actionable state by then
 # (patched image-size, expo/metro bump, or renewed dated justification).
 # Re-validated at the Alex S5 gate.
 [[IgnoredVulns]]
 id = "GHSA-5p2g-fcmc-qvqq"
-ignoreUntil = 2026-09-12
+ignoreUntil = 2026-12-12
 reason = "image-size 1.2.1: no patched release; build-tooling transitive (metro/expo); expiry + S5 re-validation (docs/ci-cd.md)"
 
 [[IgnoredVulns]]
 id = "GHSA-w3rx-r6r6-pgpr"
-ignoreUntil = 2026-09-12
+ignoreUntil = 2026-12-12
 reason = "image-size 1.2.1: no patched release; build-tooling transitive (metro/expo); expiry + S5 re-validation (docs/ci-cd.md)"

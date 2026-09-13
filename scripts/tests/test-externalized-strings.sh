@@ -15,6 +15,8 @@
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$REPO_ROOT/scripts/tests/lib/expect.sh"
+. "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || { echo "FAIL [externalized strings]: workflow definition locations are ambiguous" >&2; exit 1; }
 GATE="$REPO_ROOT/scripts/gates/check-externalized-strings.sh"
 FIX="$REPO_ROOT/scripts/tests/fixtures"
 
@@ -257,9 +259,9 @@ if [ "$GATE_MISSING" != 1 ]; then
 fi
 
 # --- P1 wiring: ci.yml hygiene loop names the gate explicitly (2.1 lesson) --------
-CI_YML="$REPO_ROOT/.github/workflows/ci.yml"
+CI_YML="$REPO_ROOT/$WORKFLOW_DIR/ci.yml"
 if [ ! -f "$CI_YML" ]; then
-	FAILURES+=("wiring: .github/workflows/ci.yml missing — gate-name wiring cannot be verified")
+	FAILURES+=("wiring: $WORKFLOW_DIR/ci.yml missing — gate-name wiring cannot be verified")
 else
 	# Haystack guards first: the hygiene loop section exists and names gates today.
 	grep -qF "hygiene gates" "$CI_YML" \
@@ -267,7 +269,7 @@ else
 	grep -qF "check-token-only-styling" "$CI_YML" \
 		|| FAILURES+=("wiring: ci.yml hygiene loop names no known gate (haystack guard)")
 	grep -qF "check-externalized-strings" "$CI_YML" \
-		|| FAILURES+=("wiring: .github/workflows/ci.yml hygiene loop must name check-externalized-strings (CI names gates explicitly)")
+		|| FAILURES+=("wiring: $WORKFLOW_DIR/ci.yml hygiene loop must name check-externalized-strings (CI names gates explicitly)")
 fi
 
 summarize "check-externalized-strings gate (Story 2.2 AC3)"

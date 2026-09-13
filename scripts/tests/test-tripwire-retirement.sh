@@ -29,6 +29,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+source "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || { echo "FAIL [tripwire retirement]: workflow definition locations are ambiguous" >&2; exit 1; }
 
 # req_file/req_dir are local helpers in test-ci-structure.sh, not part of expect.sh — define the
 # same shapes here (the shared lib carries only gate_exists/expect_*/summarize).
@@ -218,7 +220,8 @@ grep -qF 'maestro_flow_sourced() {' "$CI_STRUCTURE" \
 # after retirement (DR governance line; mobile-e2e inventory row) — so both pins are ROW-SCOPED with
 # haystack-present guards (§I canon): the named red carries its own wave's exit condition.
 
-row11="$(grep -F -- '| `.github/workflows/ci.yml` |' "$REPO_ROOT/docs/ci-cd.md" 2>/dev/null | head -n 1)"
+docs_ci_row="| \`$WORKFLOW_DIR/ci.yml\` |"
+row11="$(grep -F -- "$docs_ci_row" "$REPO_ROOT/docs/ci-cd.md" 2>/dev/null | head -n 1)"
 if [ -z "$row11" ]; then
 	FAILURES+=("X4b-docs-inventory-row: the ci.yml inventory row is NOT found in docs/ci-cd.md — haystack missing (precondition, named; §H's rewrite target absent entirely)")
 elif printf '%s' "$row11" | grep -qF -- 'tripwire'; then

@@ -34,6 +34,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+source "$REPO_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || { echo "FAIL [cold-start budget gate]: workflow definition locations are ambiguous" >&2; exit 1; }
 
 GATE_SH="$REPO_ROOT/scripts/gates/check-cold-start-budget.sh"
 GATE_MJS="$REPO_ROOT/scripts/gates/lib/check-cold-start-budget.mjs"
@@ -397,11 +399,12 @@ if grep -q . "$REPO_ROOT/$E2E_SCRIPT"; then
 fi
 
 # ── B6 — ci.yml wiring: the budget harness named EXPLICITLY in the gates job (2.1/2.2 lesson).
-grep -q . "$REPO_ROOT/.github/workflows/ci.yml" || FAILURES+=("B6 haystack guard: ci.yml absent or empty")
-if grep -q . "$REPO_ROOT/.github/workflows/ci.yml"; then
-	grep -qF -- "check-skeleton-shape" "$REPO_ROOT/.github/workflows/ci.yml" \
+CI_YML="$REPO_ROOT/$WORKFLOW_DIR/ci.yml"
+grep -q . "$CI_YML" || FAILURES+=("B6 haystack guard: ci.yml absent or empty")
+if grep -q . "$CI_YML"; then
+	grep -qF -- "check-skeleton-shape" "$CI_YML" \
 		|| FAILURES+=("B6 haystack guard: Hygiene gates loop absent from ci.yml — the file is not in its expected shape (precondition, named)")
-	if ! grep -qF -- 'check-cold-start-budget' "$REPO_ROOT/.github/workflows/ci.yml"; then
+	if ! grep -qF -- 'check-cold-start-budget' "$CI_YML"; then
 		FAILURES+=("B6-ci-wiring: NAMED RED — ci.yml's gates job does NOT name 'check-cold-start-budget' explicitly (D-26-1 + the 2.1/2.2 wiring lesson; lands Task 2). The local auto-pick by check-all.sh's glob is verified BY EXECUTION at close (GREEN guard once the harness lands)")
 	fi
 fi

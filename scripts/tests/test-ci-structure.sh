@@ -8,9 +8,12 @@
 # Harness: bash + scripts/tests/lib/expect.sh (FAILURES accumulate; red reports every arm).
 set -uo pipefail
 
-REPO_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+HARNESS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="${1:-$HARNESS_ROOT}"
 cd "$REPO_ROOT"
-source "$REPO_ROOT/scripts/tests/lib/expect.sh"
+source "$HARNESS_ROOT/scripts/tests/lib/expect.sh"
+source "$HARNESS_ROOT/scripts/tests/lib/workflow-location.sh"
+WORKFLOW_DIR="$(workflow_definitions_dir "$REPO_ROOT")" || { echo "FAIL [CI/CD static structure]: workflow definition locations are ambiguous" >&2; exit 1; }
 
 FAILURES=()
 
@@ -41,9 +44,9 @@ grep_forbid() { # <file> <regex> <label>
 WORKFLOWS="ci mobile-preview mobile-e2e scheduled-security release dependency-review codeql"
 
 # --- Inventory (AC1) ----------------------------------------------------------
-req_dir ".github/workflows" "inventory"
+req_dir "$WORKFLOW_DIR" "inventory"
 for wf in $WORKFLOWS; do
-	req_file ".github/workflows/$wf.yml" "inventory"
+	req_file "$WORKFLOW_DIR/$wf.yml" "inventory"
 done
 req_file ".github/dependabot.yml" "inventory"
 # Story 2.4 TD-5 re-point (baseline-green → edit → re-red): the inventory now requires
@@ -57,7 +60,7 @@ req_file "docs/ci-cd.md" "inventory"
 
 # --- Supply-chain posture per workflow (AC1) -----------------------------------
 for wf in $WORKFLOWS; do
-	f=".github/workflows/$wf.yml"
+	f="$WORKFLOW_DIR/$wf.yml"
 	[ -f "$REPO_ROOT/$f" ] || continue
 	# every uses: line is pinned to a full 40-hex commit SHA with a version comment
 	PIN_RE='[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}[[:space:]]*#'
@@ -72,13 +75,13 @@ for wf in $WORKFLOWS; do
 done
 
 # --- ci.yml content (AC1-AC3) ---------------------------------------------------
-grep_req ".github/workflows/ci.yml" "pnpm-lock.yaml drift" "ci lockfile-drift diagnostic"
-grep_req ".github/workflows/ci.yml" "check-no-secrets.sh" "ci no-secret sweep wiring"
-grep_req ".github/workflows/ci.yml" "check-network-ban.sh" "ci network-ban wiring"
-grep_req ".github/workflows/ci.yml" "fetch-depth: 0" "ci full-history checkout for sweep"
-grep_req ".github/workflows/ci.yml" "pnpm audit" "ci audit job"
-grep_req_re ".github/workflows/ci.yml" 'osv-scanner' "ci osv job"
-grep_req_re ".github/workflows/ci.yml" 'semgrep' "ci semgrep job"
+grep_req "$WORKFLOW_DIR/ci.yml" "pnpm-lock.yaml drift" "ci lockfile-drift diagnostic"
+grep_req "$WORKFLOW_DIR/ci.yml" "check-no-secrets.sh" "ci no-secret sweep wiring"
+grep_req "$WORKFLOW_DIR/ci.yml" "check-network-ban.sh" "ci network-ban wiring"
+grep_req "$WORKFLOW_DIR/ci.yml" "fetch-depth: 0" "ci full-history checkout for sweep"
+grep_req "$WORKFLOW_DIR/ci.yml" "pnpm audit" "ci audit job"
+grep_req_re "$WORKFLOW_DIR/ci.yml" 'osv-scanner' "ci osv job"
+grep_req_re "$WORKFLOW_DIR/ci.yml" 'semgrep' "ci semgrep job"
 # Story 2.6 (D-26-2) — ATDD re-anchor M1 (design §H, test-design-story-2-6.md): the 1.4
 # Maestro tripwire is RETIRED by this story. Post-retirement ci.yml must carry NO textual
 # mention of the deleted harness filename ANYWHERE — including comments (grep_forbid strips
@@ -86,30 +89,30 @@ grep_req_re ".github/workflows/ci.yml" 'semgrep' "ci semgrep job"
 # diff must not add one). RED on the PRE-retirement tree at step-4 baseline (the step is
 # still wired); GREEN from Task 6 onward — any red after Task 6 = finding with attribution,
 # never accepted drift (design Coverage Plan M1 exit condition).
-grep_forbid ".github/workflows/ci.yml" 'check-maestro-tripwire\.sh' "ci tripwire RETIRED"
+grep_forbid "$WORKFLOW_DIR/ci.yml" 'check-maestro-tripwire\.sh' "ci tripwire RETIRED"
 # POSITIVE haystack guard (§H): the gates job still carries its other named gates — the
 # tripwire's absence is by design, not an emptied file (absence asserted BY DESIGN).
 # Re-anchored at step 4 from §H's proposed token "check-skeleton-shape.sh": ci.yml's Hygiene
 # gate loop references gates WITHOUT extension (`for g in check-skeleton-shape …`), so the
 # literal ".sh" form occurs nowhere — same pin semantics (Hygiene job intact), recorded in the
 # ATDD checklist deviation register.
-grep_req ".github/workflows/ci.yml" "check-skeleton-shape" "ci tripwire RETIRED (haystack: Hygiene gates intact)"
-grep_req_re ".github/workflows/ci.yml" 'node-version(-file)?:' "ci node pin"
+grep_req "$WORKFLOW_DIR/ci.yml" "check-skeleton-shape" "ci tripwire RETIRED (haystack: Hygiene gates intact)"
+grep_req_re "$WORKFLOW_DIR/ci.yml" 'node-version(-file)?:' "ci node pin"
 
 # Local smoke uses the assigned host AVD, while scheduled/manual CI continues
 # to invoke its self-owned emulator lifecycle directly. Keep the workflow out
 # of the local selector so these ownership policies cannot collapse together.
-grep_req_re ".github/workflows/mobile-e2e.yml" '^[[:space:]]*run:[[:space:]]+bash scripts/e2e/run-android-smoke\.sh([[:space:]]|$)' "mobile-e2e CI-owned smoke runner"
-grep_forbid ".github/workflows/mobile-e2e.yml" 'scripts/dev/test-e2e\.sh([[:space:]]|$)' "mobile-e2e local-wrapper isolation"
+grep_req_re "$WORKFLOW_DIR/mobile-e2e.yml" '^[[:space:]]*run:[[:space:]]+bash scripts/e2e/run-android-smoke\.sh([[:space:]]|$)' "mobile-e2e CI-owned smoke runner"
+grep_forbid "$WORKFLOW_DIR/mobile-e2e.yml" 'scripts/dev/test-e2e\.sh([[:space:]]|$)' "mobile-e2e local-wrapper isolation"
 grep_req "scripts/dev/test-e2e.sh" 'RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh")' "explicit android-smoke CI runner"
 grep_req "scripts/dev/test-e2e.sh" 'RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-shell-cold-start-arms.sh" --smoke-only)' "local host-safe smoke runner"
 
 # --- GHAS gate-off (AC4) --------------------------------------------------------
 GHAS_COMMENT="GHAS-gated on GitHub Free private repos — deferred-with-trigger, activate on repo going public; compensated by OSV-Scanner/pnpm audit/Semgrep CE meanwhile"
-grep_req ".github/workflows/dependency-review.yml" "$GHAS_COMMENT" "ghas dependency-review comment"
-grep_req ".github/workflows/codeql.yml" "$GHAS_COMMENT" "ghas codeql comment"
-grep_req ".github/workflows/dependency-review.yml" "vars.GHAS_ENABLED == 'true'" "ghas dependency-review guard"
-grep_req ".github/workflows/codeql.yml" "vars.GHAS_ENABLED == 'true'" "ghas codeql guard"
+grep_req "$WORKFLOW_DIR/dependency-review.yml" "$GHAS_COMMENT" "ghas dependency-review comment"
+grep_req "$WORKFLOW_DIR/codeql.yml" "$GHAS_COMMENT" "ghas codeql comment"
+grep_req "$WORKFLOW_DIR/dependency-review.yml" "vars.GHAS_ENABLED == 'true'" "ghas dependency-review guard"
+grep_req "$WORKFLOW_DIR/codeql.yml" "vars.GHAS_ENABLED == 'true'" "ghas codeql guard"
 
 # --- Dependabot (AC1) -----------------------------------------------------------
 grep_req ".github/dependabot.yml" 'interval: "weekly"' "dependabot weekly"
@@ -117,7 +120,7 @@ grep_req ".github/dependabot.yml" "groups:" "dependabot grouped"
 grep_req ".github/dependabot.yml" "open-pull-requests-limit:" "dependabot PR limit"
 # no broad auto-merge anywhere
 for wf in $WORKFLOWS; do
-	f=".github/workflows/$wf.yml"
+	f="$WORKFLOW_DIR/$wf.yml"
 	[ -f "$REPO_ROOT/$f" ] || continue
 	grep_forbid "$f" 'gh pr merge' "$wf no-auto-merge"
 	grep_forbid "$f" '--auto' "$wf no-auto-merge"

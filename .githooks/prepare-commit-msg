@@ -5,6 +5,9 @@
 set -euo pipefail
 GIT_DIR_PATH="$(git rev-parse --git-dir)"
 if [ -f "$GIT_DIR_PATH/CHERRY_PICK_HEAD" ]; then
-  exec "$(git rev-parse --show-toplevel)/.githooks/secret-pii-gate.sh"
+  ROOT="$(git rev-parse --show-toplevel)"
+  "$ROOT/.githooks/secret-pii-gate.sh"
+  "$ROOT/scripts/gates/check-devcontainer-qualification.sh" \
+    "$ROOT" "$(git rev-parse HEAD)" "$(git rev-parse CHERRY_PICK_HEAD)"
 fi
 exit 0
