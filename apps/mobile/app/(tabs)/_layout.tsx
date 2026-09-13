@@ -72,7 +72,7 @@ export default function TabsLayout() {
 	return (
 		<View className="flex-1 bg-bg-base">
 			<GlobalHeader
-				title={strings.appHeading}
+				title={activeTab === "catalog" ? strings.catalogHeading : strings.appHeading}
 				action={{
 					icon: "⚙",
 					accessibilityLabel: strings.settingsActionLabel,

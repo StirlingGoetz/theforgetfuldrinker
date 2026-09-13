@@ -63,6 +63,11 @@ jobs:
       - name: Cold-start representative ARM release qualification
         if: steps.gate.outputs.ok == 'true'
         run: bash scripts/gates/check-cold-start-budget.sh --release "$PWD"
+      - name: Catalog development evidence integrity
+        run: bash scripts/gates/check-catalog-performance.sh "$PWD"
+      - name: Catalog pre-release performance qualification (RQ-4.1)
+        if: steps.gate.outputs.ok == 'true'
+        run: bash scripts/gates/check-catalog-performance.sh --release "$PWD"
       - name: Enable Corepack
         run: corepack enable
       - name: Install (frozen)

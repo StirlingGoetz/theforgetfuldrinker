@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const {createHash}=require('node:crypto');
+const {createRequire}=require('node:module');
 const root=path.resolve(__dirname,'../..');
 const store=path.join(root,'node_modules/.pnpm');
 const find=(prefix,relative)=>{
@@ -13,6 +14,11 @@ const find=(prefix,relative)=>{
   return path.join(store,entries[0],'node_modules',relative);
 };
 const image=find('image-size@1.2.1','image-size');
+const yaml3=find('js-yaml@3.15.2','js-yaml');
+const yaml4=find('js-yaml@4.3.2','js-yaml');
+const csvParse=find('csv-parse@7.0.2','csv-parse');
+const bmad=find('bmad-method@6.10.0','bmad-method');
+const requireFromBmad=createRequire(path.join(bmad,'package.json'));
 function child(directory,type,hex,publicApi=false){
   const code=`const p=${JSON.stringify(directory)};try {const data=Buffer.from(${JSON.stringify(hex)},'hex');const m=require(p+${JSON.stringify(publicApi?'/dist/index.js':'/dist/types/'+type.toLowerCase()+'.js')}); const v=${publicApi?'(m.imageSize||m.default||m)(data)':`m[${JSON.stringify(type)}].calculate(data)`};console.log(JSON.stringify({result:v}));}catch(e){console.log(JSON.stringify({error:e.message,name:e.name}));}`;
   const result=spawnSync(process.execPath,['--max-old-space-size=256','-e',code],{timeout:500,encoding:'utf8',env:{PATH:process.env.PATH}});
@@ -88,13 +94,63 @@ if(process.env.PROJECT016_UNPATCHED_IMAGE_SIZE){
 test('OpenVEX applies only to its exact patch and dependency lock',()=>{
   const vex=JSON.parse(fs.readFileSync(path.join(root,'security/project015.openvex.json'),'utf8'));
   const evidence=vex['x-project015-evidence'];
+  const inheritedStatementTimestamp='2026-09-05T05:24:45.099597+00:00';
   const digest=(file)=>createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  assert.equal(vex.version,3);
+  assert.equal(vex.timestamp,'2026-09-13T01:52:25Z');
+  assert.ok(Date.parse(vex.timestamp)>Date.parse(inheritedStatementTimestamp));
   assert.equal(digest(evidence.patchPath),evidence.patchSha256);
   assert.equal(digest(evidence.lockPath),evidence.lockSha256);
   assert.deepEqual(vex.statements.map(s=>s.vulnerability.name).sort(),['GHSA-5p2g-fcmc-qvqq','GHSA-w3rx-r6r6-pgpr']);
   for(const statement of vex.statements){
+    assert.equal(statement.timestamp,inheritedStatementTimestamp);
     assert.equal(statement.status,'not_affected');
     assert.equal(statement.justification,'inline_mitigations_already_exist');
     assert.deepEqual(statement.products,[{'@id':'pkg:npm/image-size@1.2.1'}]);
   }
+});
+
+test('the lock installs both fixed js-yaml lines and enforces empty-merge budgets',()=>{
+  const policy=fs.readFileSync(path.join(root,'pnpm-workspace.yaml'),'utf8');
+  assert.match(policy,/"js-yaml@>=3\.0\.0 <3\.15\.2": 3\.15\.2/);
+  assert.match(policy,/"js-yaml@>=4\.0\.0 <4\.3\.2": 4\.3\.2/);
+  const source='arr: &arr [{}, {}, {}]\ntarget:\n  <<: *arr\n';
+  for(const directory of [yaml3,yaml4]){
+    const yaml=require(directory);
+    assert.throws(()=>yaml.load(source,{maxTotalMergeKeys:2}),/merge keys exceeded maxTotalMergeKeys/);
+    assert.deepEqual(yaml.load('safe:\n  value: retained\n'),{safe:{value:'retained'}});
+  }
+  assert.deepEqual(requireFromBmad('js-yaml').load('tooling: intact\n'),{tooling:'intact'});
+});
+
+test('csv-parse fixes duplicate __proto__ columns without breaking BMAD CSV reads',()=>{
+  const policy=fs.readFileSync(path.join(root,'pnpm-workspace.yaml'),'utf8');
+  assert.match(policy,/"csv-parse@>=6\.0\.0 <7\.0\.2": 7\.0\.2/);
+  const direct=require(path.join(csvParse,'dist/cjs/sync.cjs'));
+  const {parse}=requireFromBmad('csv-parse/sync');
+  assert.equal(parse,direct.parse);
+  const [record]=parse('__proto__,__proto__\na,b\n',{columns:true,group_columns_by_name:true});
+  assert.equal(Object.getPrototypeOf(record),Object.prototype);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(record,'__proto__').value,['a','b']);
+  assert.deepEqual(parse('name,path\nagent,skills/agent.md\n',{columns:true,skip_empty_lines:true}),[
+    {name:'agent',path:'skills/agent.md'},
+  ]);
+});
+
+test('the historical dependency-change receipt binds its exact candidate graph and policy bytes',()=>{
+  const evidence=JSON.parse(fs.readFileSync(path.join(root,'security/dependency-change-story4-1-wave6.json'),'utf8'));
+  assert.match(evidence.candidateCommit,/^[0-9a-f]{40}$/);
+  const digest=(file)=>{
+    const result=spawnSync('git',['show',`${evidence.candidateCommit}:${file}`],{cwd:root});
+    assert.equal(result.status,0,`historical evidence bytes unavailable: ${file}`);
+    return createHash('sha256').update(result.stdout).digest('hex');
+  };
+  assert.equal(digest('pnpm-lock.yaml'),evidence.candidateLockSha256);
+  assert.equal(digest('pnpm-workspace.yaml'),evidence.candidatePolicySha256);
+  assert.deepEqual(evidence.advisoriesClosed,['GHSA-2883-xcg3-v3hh','GHSA-8cw4-87c7-c6xx']);
+  assert.equal(evidence.importersUnchanged,true);
+  const installed=fs.readdirSync(store).join('\n');
+  const lock=fs.readFileSync(path.join(root,'pnpm-lock.yaml'),'utf8');
+  for(const packageId of evidence.added)assert.match(installed,new RegExp(`^${packageId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?:_|\\(|$)`,'m'));
+  for(const packageId of evidence.removed)assert.doesNotMatch(lock,new RegExp(`^  ${packageId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}:`,'m'));
 });

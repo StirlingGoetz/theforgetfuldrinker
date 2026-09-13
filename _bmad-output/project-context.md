@@ -112,6 +112,8 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Mobile unit/component: jest-expo + RNTL. E2E: Maestro. Every implementation-step chain ends with a terminal lint/typecheck/format step.
 - Performance envelope is a requirement: cold start < 2 s (mid-range); catalog scrolls 60 fps with 500+ entries (virtualized list — FlashList/FlatList, never a plain map); capture < 60 s; single-field edit < 15 s; palate derivation < 100 ms at v1 volumes. No per-row file/store access in render paths.
 
+**Story 4.1 scheduling decision (founder, 2026-09-13):** Catalog performance qualification is deferred to open pre-release blocker `RQ-4.1` in `docs/catalog-performance-release-requirement.json`. Other required checks still gate story completion/merge. The speed target, honest failed diagnostic records, and independent release obligations remain unchanged; no performance compliance claim until supported physical-device qualification passes.
+
 ### Copy freeze
 
 - **All 5.1 backup/restore user-facing claims must remain literally true** (NFR-10). Store privacy labels ("no data collected, no data shared, no tracking") must remain literally true — dependencies are added only against an explicit constitution check; CI `dependency-review.yml` gates vulnerability + license.

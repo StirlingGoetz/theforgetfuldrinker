@@ -7,14 +7,34 @@ export function parseOriginOptionsArtifact(value: unknown) {
 
 const originOptionsByType = parseOriginOptionsArtifact(originOptionsArtifact).types;
 
+/** Stable wire id written by capture; labels remain presentation-only. */
+export function originIdFromLabel(label: string): string {
+	return label
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9]+/g, "-")
+		.replaceAll(/(^-|-$)/g, "");
+}
+
 /** Returns the validated, bundled Origin corpus for a Spirit Type in artifact order. */
 export function getOriginOptionsForType(type: string): readonly string[] {
-	const record = originOptionsByType[type as keyof typeof originOptionsByType];
+	const record = Object.hasOwn(originOptionsByType, type)
+		? originOptionsByType[type as keyof typeof originOptionsByType]
+		: undefined;
 	const options: readonly unknown[] = record?.options ?? [];
 	return options.flatMap((option) => {
 		if (typeof option !== "object" || option === null || !("name" in option)) return [];
 		return typeof option.name === "string" ? [option.name] : [];
 	});
+}
+
+/** Resolve a stored Origin id through the validated bundled catalog; preserve retired values. */
+export function getOriginDisplayLabel(type: string, storedOrigin: string | null): string | null {
+	const wireValue = storedOrigin?.trim() ?? "";
+	if (wireValue.length === 0) return null;
+	const label = getOriginOptionsForType(type).find(
+		(option) => originIdFromLabel(option) === wireValue,
+	);
+	return label ?? wireValue;
 }
 
 /**

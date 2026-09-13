@@ -10,6 +10,16 @@ import { test } from "node:test";
 // NAMED RED at baseline: neither name nor harness exists yet — lands step 5 with the gate.
 
 const REPO = join(import.meta.dirname, "../../../.."); // worktree root (this file: apps/mobile/src/navigation/)
+const WORKFLOW_DIR = execFileSync(
+	"bash",
+	[
+		"-c",
+		'source "$1/scripts/tests/lib/workflow-location.sh"; workflow_definitions_dir "$1"',
+		"workflow-location",
+		REPO,
+	],
+	{ encoding: "utf8" },
+).trim();
 const WRAPPER_REL = "scripts/tests/test-check-taxonomy-version.sh";
 const GATE_SH = "scripts/gates/check-taxonomy-version.sh";
 const GATE_MJS = "scripts/gates/check-taxonomy-version.mjs";
@@ -30,7 +40,7 @@ function readDoc(rel: string): { text: string; lines: number } {
 test("W1-ci-wiring: ci.yml Quality job names the harness EXPLICITLY + local auto-pick verified by execution with counters", () => {
 	// (a) The explicit-naming half — NAMED RED at baseline. Needle is a fixed gate name:
 	// unique to this event, and the haystack is ONLY ci.yml (three-guard #b: no self-match).
-	const { text } = readDoc(".github/workflows/ci.yml");
+	const { text } = readDoc(`${WORKFLOW_DIR}/ci.yml`);
 	assert.ok(
 		text.includes("check-taxonomy-version"),
 		"W1 NAMED RED: .github/workflows/ci.yml does NOT name 'check-taxonomy-version' in the Quality job — the D-25-6 CI wiring lands step 5 (named explicitly, per the 2.1/2.2 lesson; never auto-pick-only)",

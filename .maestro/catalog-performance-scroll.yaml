@@ -1,0 +1,7 @@
+# One bounded native swipe. The runner resets and drains Android framestats around
+# each invocation so every observed interval belongs to this gesture.
+appId: com.forgetfuldrinker
+---
+- swipe:
+    direction: UP
+    duration: 100

@@ -47,9 +47,11 @@
 #      (Maestro 2.8.0 NATIVE — verified at design TD-7; Android-only; iOS/web pass-through
 #      no-op) → the arm force-stops the app → launchApp COLD start at zero connectivity →
 #      interactive on the catalog tab (the P4-provisioned landing) → walk the FOUR
-#      UI-reachable routes with the §C placeholder-line functional assert at each (the
-#      design-pinned chain TD-5/§H restored in full: ＋ → log/new → BACK → ⚙ → settings
-#      → back, every step reachable from the provisioned pre-state — the step-7 EC-1
+#      UI-reachable routes with current body/heading checkpoints: log/new, Catalog's
+#      Your Record immediately after Discard entry and before Palate, Palate, Settings,
+#      then a distinct Your Record after Settings → Back (the design-pinned chain
+#      TD-5/§H restored in full: ＋ → log/new → Discard entry → Palate → Catalog →
+#      ⚙ → settings → Back, every step reachable from the provisioned pre-state — the step-7 EC-1
 #      repair: the shipped flow asserted the catalog labels on a first-ever landing and
 #      tapped a Settings door that only the (tabs) header carries, infeasible from
 #      every device state) → setAirplaneMode disabled. Counters: routes_walked (>= 4),
@@ -143,7 +145,15 @@ done
 # bridge transfer complete instead of wedging the arm mid-push. The P1–P4 discipline lines are unchanged.
 ADB_BUDGET="${SHELL_COLD_OPEN_ADB_BUDGET:-30}" # per-call adb budget in seconds; default 30 preserved
 # Contract-socket adb wrapper — never trusts an ambient ADB_SERVER_SOCKET for gating.
-adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb -s "$SERIAL" "$@"; }
+adb_dev() {
+	local call_budget="$ADB_BUDGET" remaining
+	if [ -n "${COLD_START_PAINT_DEADLINE:-}" ]; then
+		remaining=$((COLD_START_PAINT_DEADLINE - SECONDS))
+		[ "$remaining" -gt 0 ] || return 124
+		if [ "$call_budget" -le 0 ] || [ "$call_budget" -gt "$remaining" ]; then call_budget="$remaining"; fi
+	fi
+	ADB_SERVER_SOCKET="$SOCKET" timeout "$call_budget" adb -s "$SERIAL" "$@"
+}
 
 OWNERSHIP_ERROR=""
 project_ownership_ok() {
@@ -305,6 +315,38 @@ scheme_resolves() {
 
 # Install the dev build + cold-boot it (settles the JS runtime so the boot composition
 # has run). Fails NAMED on each transport fault.
+fresh_ui_dump() {
+	local label="$1" remote="/sdcard/forgetfuldrinker-paint-${BASHPID}-${RANDOM}-${RANDOM}.xml" dump
+	# Each attempt names only its own capture. Failed dump/read cannot return an
+	# old hierarchy. The remote EXIT trap cleans this exact path on normal exit.
+	if ! dump="$(adb_owned "$label" shell "trap 'rm -f $remote' EXIT; rm -f $remote && uiautomator dump $remote >/dev/null && cat $remote" 2>/dev/null)"; then
+		return 1
+	fi
+	printf '%s' "$dump" | tr -d '\r'
+}
+
+wait_for_settle_paint() {
+	local label="$1" budget="$2" initial="$3" started="$SECONDS" remaining dump=""
+	[[ "$budget" =~ ^[1-9][0-9]*$ ]] && [[ "$initial" =~ ^[0-9]+$ ]] || return 2
+	local COLD_START_PAINT_DEADLINE=$((SECONDS + budget))
+	if [ "$initial" -gt "$budget" ]; then initial="$budget"; fi
+	sleep "$initial"
+	while [ "$SECONDS" -lt "$COLD_START_PAINT_DEADLINE" ]; do
+		if dump="$(fresh_ui_dump "$label")" &&
+			printf '%s' "$dump" | grep -E '(text|content-desc)="(Catalog|Palate|What kind of spirit\?)"' >/dev/null; then
+			[ "$SECONDS" -lt "$COLD_START_PAINT_DEADLINE" ] || break
+			printf '%s: settle-boot painted a pinned landing string after %ss — the bundle cache is proven hot for the arm flow relaunch\n' "$label" "$((SECONDS - started))"
+			return 0
+		fi
+		remaining=$((COLD_START_PAINT_DEADLINE - SECONDS))
+		[ "$remaining" -gt 0 ] || break
+		if [ "$remaining" -gt 3 ]; then remaining=3; fi
+		sleep "$remaining"
+	done
+	echo "$label RED: the settle boot never painted a pinned landing string within ${budget}s (cold-boot transport stall — JS bundle cache unproven; named, never a silent warm-guess)" >&2
+	return 1
+}
+
 install_and_boot() { # <arm-label>
 	local label="$1" activity cleared
 	if [ ! -f "$APK" ]; then echo "$label RED: dev build artifact absent ($APK)" >&2; return 1; fi
@@ -338,18 +380,7 @@ install_and_boot() { # <arm-label>
 	# the budget REDs naming the cold-boot transport.
 	# (Founder directive, same wave as the flow-level extendedWaitUntil arms: the test
 	# waits longer — here by baking a proven-painted bundle, not by stretching asserts.)
-	sleep 8 # settle window: cold boot + the boot composition (in-flight → replace) must complete
-	local waited=8 budget=120 dump=""
-	while [ "$waited" -lt "$budget" ]; do
-		dump="$(adb_owned "$label" shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_owned "$label" shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
-		if printf '%s' "$dump" | grep -qE "Catalog|Palate|What kind of spirit\?"; then
-			printf '%s: settle-boot painted a pinned landing string after %ss — the bundle cache is proven hot for the arm flow relaunch\n' "$label" "$waited"
-			return 0
-		fi
-		sleep 3; waited=$((waited + 3))
-	done
-	echo "$label RED: the settle boot never painted a pinned landing string within ${budget}s (cold-boot transport stall — JS bundle cache unproven; named, never a silent warm-guess)" >&2
-	return 1
+	wait_for_settle_paint "$label" 120 8
 }
 
 # Enable + verify airplane mode; prefers the Maestro-NATIVE setAirplaneMode command
@@ -491,11 +522,13 @@ c1_shell_flow() {
 # The flow is a SELF-CONTAINED Maestro artifact generated here (the C2 arm owns it):
 # airplane on → the arm force-stops the app → launchApp COLD start at zero
 # connectivity → interactive on the catalog tab → walk the FOUR UI-reachable routes
-# (catalog, palate, log/new, settings) with the §C placeholder-line functional assert
-# at each — the design-pinned chain TD-5/§H restored in full (＋ → log/new → BACK →
-# ⚙ → settings → back; the step-7 EC-1 repair: the shipped flow dropped the Back and
-# tapped a Settings door that only the (tabs) header carries, infeasible from every
-# device state). Counters MACHINE-PRODUCED (EC-2 repair): routes_walked = the
+# (catalog, palate, log/new, settings) with current body/heading checks, including
+# exactly one Catalog Your Record checkpoint after Discard entry and before Palate,
+# then a distinct Your Record checkpoint after Settings → Back. The design-pinned
+# chain TD-5/§H runs in full (＋ → log/new → Discard entry → Palate → Catalog →
+# ⚙ → settings → Back); the discard returns the empty form to the tabs before the
+# flow taps the tabs-owned Settings door. Counters
+# MACHINE-PRODUCED (EC-2 repair): routes_walked = the
 # generated ARTIFACT's assert count (file-counted, gate >= 4), actual = the run's exit
 # code (rc 0 = EVERY step, incl. every assert, succeeded) + the captured run output —
 # a body that walked zero walk steps is RED naming the emptiness (loop §3 #2), and a
@@ -511,7 +544,7 @@ c2_airplane_walk() {
 		airplane_off
 		return 1
 	fi
-	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its §C placeholder
+	# the C2 airplane walk flow (4 UI-reachable routes; each asserts its current body/heading
 	# line). A private artifact OUTSIDE the repo (never pollutes .maestro/ or git
 	# status); the temp dir is RETAINED (the capture is evidence; /tmp self-cleans).
 	local tmpdir tmp
@@ -546,15 +579,17 @@ appId: com.forgetfuldrinker
 - assertVisible: "Palate"
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
-- tapOn: "Back"
-- assertVisible: "Your catalog fills as you log pours."
+- tapOn: "Discard entry"
+# CHECKPOINT: catalog-after-discard
+- assertVisible: "Your Record"
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
 - tapOn: "Settings"
 - assertVisible: "Your settings live here."
 - tapOn: "Back"
-- assertVisible: "Your catalog fills as you log pours."
+# CHECKPOINT: catalog-after-settings-back
+- assertVisible: "Your Record"
 - setAirplaneMode: disabled
 EOF
 	local cap routes_walked rc=0
@@ -619,8 +654,7 @@ c3_deep_link() {
 	local out="" waited=0 budget=30
 	while [ "$waited" -lt "$budget" ]; do
 		sleep 2; waited=$((waited + 2))
-		out="$(adb_owned "$label" shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_owned "$label" shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
-		if printf '%s' "$out" | grep -qiE "cannot be found|not found|can.t be found|can.t find|placeholder"; then
+		if out="$(fresh_ui_dump "$label")" && printf '%s' "$out" | grep -iE "cannot be found|not found|can.t be found|can.t find|placeholder" >/dev/null; then
 			echo "$label GREEN: cold-start on $SCHEME://entry/$fixt_id rendered the doorway not-found placeholder natively after ${waited}s settle (P2; the single-doorway re-read seam resolves to the string-keyed body)"
 			return 0
 		fi
