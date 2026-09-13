@@ -42,20 +42,11 @@
 #                             page, so its appearance PROVES the post-save
 #                             navigation left the chrome-less drill-in; that
 #                             navigation is GATED on the write's success arm)
-#   "Your catalog fills as you log pours."
-#                           = catalogPlaceholderBody (2.4) — the catalog
-#                             landing; NOTE (2026-09-07, E3-A2): the catalog is
-#                             still the 2.4 placeholder page on main (Epic 4.1
-#                             owns the entry listing), so NO entry-row assert
-#                             is possible yet; the save's persistence truth is
-#                             owned by the 3.9 L3 real-SQLite suites, and this
-#                             flow's success proof is the SUCCESS-ARM
-#                             NAVIGATION + the frozen failure copy being
-#                             ABSENT (a failed write renders the Quiet Error
-#                             INSTEAD of navigating — 3.9 contract).
+#   "Untitled Scotch"       = entryNameFallback + logTypeScotch (4.1) — the
+#                             persisted row projected through the current
+#                             populated Catalog, proving the save producer's
+#                             storage ids remain distinct from display copy.
 #   assertNotVisible errorEntryWriteLog — the failed-save arm did NOT fire.
-# The catalog placeholder page's light "catalog" heading band is pre-existing
-# 2.4 scaffold styling (replaced by 4.1) — recorded, not a finding of this arm.
 appId: com.forgetfuldrinker
 ---
 - launchApp
@@ -69,7 +60,7 @@ appId: com.forgetfuldrinker
 - extendedWaitUntil:
     visible: "Catalog"
     timeout: 30000
-- assertVisible: "Your catalog fills as you log pours."
+- assertVisible: "Untitled Scotch"
 - assertNotVisible: "Couldn't save — free up space and tap again."
 - evalScript:
     script: "output.capture_t1 = Date.now()"

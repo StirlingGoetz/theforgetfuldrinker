@@ -36,7 +36,7 @@ appId: com.forgetfuldrinker
     timeout: 120000
 - assertVisible: "Catalog"
 - assertVisible: "Palate"
-- assertVisible: "Your catalog fills as you log pours."
+- assertVisible: "Your Record"
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
 # Story 3.8 (E3-A2 device pass, 2026-09-07): the log/new exit is the ✕ drill-in
@@ -47,7 +47,7 @@ appId: com.forgetfuldrinker
 - tapOn: "Palate"
 - assertVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
-- assertVisible: "Your catalog fills as you log pours."
+- assertVisible: "Your Record"
 - tapOn: "Settings"
 - assertVisible: "Your settings live here."
 - tapOn: "Back"

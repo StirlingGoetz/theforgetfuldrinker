@@ -46,6 +46,7 @@ import { mintEntryUuidAsync } from "../../src/data/key.ts";
 import {
 	getOriginOptionsForType,
 	getPreselectedOriginForType,
+	originIdFromLabel,
 } from "../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../src/log/announcement-serializer.ts";
@@ -73,13 +74,6 @@ const EXPANDED_TYPES = [
 	{ id: "canadian", label: strings.logTypeCanadian },
 	{ id: "world_whisky", label: strings.logTypeWorldWhisky },
 ] as const;
-
-function originId(label: string): string {
-	return label
-		.toLowerCase()
-		.replaceAll(/[^a-z0-9]+/g, "-")
-		.replaceAll(/(^-|-$)/g, "");
-}
 
 // ─── Story 3.9: verdict-as-save (FR-8/NFR-8/UX-DR2) ───
 // The shared selector is copy-free: the locked words come from the domain
@@ -174,7 +168,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		flavorsExpandedPrev.current = flavorsExpanded;
 	}, [flavorsExpanded, announcer]);
 	const originOptions = selectedType
-		? getOriginOptionsForType(selectedType).map((label) => ({ id: originId(label), label }))
+		? getOriginOptionsForType(selectedType).map((label) => ({
+				id: originIdFromLabel(label),
+				label,
+			}))
 		: [];
 	const primaryTypeOptions = PRIMARY_TYPES.map((option) =>
 		option.id === "other" ? { ...option, expanded: typesExpanded } : option,
@@ -611,7 +608,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		const preselectedOrigin = nextType === null ? null : getPreselectedOriginForType(nextType);
 		setSelectedType(nextType);
 		if (preselectedOrigin !== null) markTouched("origin");
-		setSelectedOrigin(preselectedOrigin === null ? [] : [originId(preselectedOrigin)]);
+		setSelectedOrigin(preselectedOrigin === null ? [] : [originIdFromLabel(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
 		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
 		// the serializer captures both into one articulated sequence (ADV-3.4-02).

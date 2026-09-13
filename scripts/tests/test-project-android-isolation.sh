@@ -423,6 +423,166 @@ grep -qF 'assertVisible: "What kind of spirit?"' "$REPO_ROOT/.maestro/shell-smok
   || FAILURES+=("C1 shell flow does not assert the implemented log screen after navigation")
 grep -qF 'assertVisible: "What kind of spirit?"' "$shell_runner" \
   || FAILURES+=("C2 shell flow does not assert the implemented log screen after navigation")
+c2_route_checkpoint_contract() {
+  awk '
+    $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" {
+      in_flow = 1
+      state = "before_discard"
+    }
+    in_flow && $0 == "EOF" { ended = 1; exit }
+    in_flow {
+      if ($0 == "- tapOn: \"Discard entry\"") {
+        discard_taps++
+        if (state != "before_discard") errors++
+        state = "await_discard_checkpoint"
+      } else if ($0 == "# CHECKPOINT: catalog-after-discard") {
+        if (state != "await_discard_checkpoint" || pending != "") errors++
+        pending = "after_discard"
+      } else if ($0 == "# CHECKPOINT: catalog-after-settings-back") {
+        if (state != "await_settings_checkpoint" || pending != "") errors++
+        pending = "after_settings"
+      } else if ($0 == "- assertVisible: \"Your Record\"") {
+        if (pending == "after_discard" && state == "await_discard_checkpoint") {
+          discard_checkpoint_asserts++
+          state = "await_palate"
+        } else if (pending == "after_settings" && state == "await_settings_checkpoint") {
+          settings_checkpoint_asserts++
+          state = "done"
+        } else {
+          unexpected_record_asserts++
+        }
+        pending = ""
+      } else if ($0 == "- tapOn: \"Palate\"") {
+        if (state != "await_palate") errors++
+        palate_taps++
+        state = "await_palate_body"
+      } else if ($0 == "- assertVisible: \"Your palate takes shape from your logged pours.\"") {
+        if (state != "await_palate_body") errors++
+        palate_body_asserts++
+        state = "await_catalog"
+      } else if ($0 == "- tapOn: \"Catalog\"") {
+        if (state != "await_catalog") errors++
+        catalog_taps++
+        state = "await_settings"
+      } else if ($0 == "- tapOn: \"Settings\"") {
+        if (state != "await_settings") errors++
+        settings_taps++
+        state = "await_settings_body"
+      } else if ($0 == "- assertVisible: \"Your settings live here.\"") {
+        if (state != "await_settings_body") errors++
+        settings_body_asserts++
+        state = "in_settings"
+      } else if ($0 == "- tapOn: \"Back\"") {
+        if (state != "in_settings") errors++
+        state = "await_settings_checkpoint"
+      }
+    }
+    END {
+      if (!ended || pending != "" || state != "done") errors++
+      printf "%d:%d:%d:%d:%d:%d:%d:%d:%d:%d", discard_taps,
+        discard_checkpoint_asserts, palate_taps, palate_body_asserts, catalog_taps,
+        settings_taps, settings_body_asserts, settings_checkpoint_asserts,
+        unexpected_record_asserts, errors
+    }
+  ' "$1"
+}
+
+c2_expected_route_contract="1:1:1:1:1:1:1:1:0:0"
+c2_route_checkpoint_contract_result="$(c2_route_checkpoint_contract "$shell_runner")"
+[ "$c2_route_checkpoint_contract_result" = "$c2_expected_route_contract" ] \
+  || FAILURES+=("C2 generated flow must carry the ordered Discard return → Palate body → Catalog re-entry → Settings body → Back return chain (got $c2_route_checkpoint_contract_result, expected $c2_expected_route_contract)")
+
+# Mutation controls: every newly bound route checkpoint is independently required,
+# and swapping either assertion with its adjacent tap must be rejected. These
+# controls exercise the static state machine only; they make no native claim.
+for c2_deletion_case in \
+  'palate-body|- assertVisible: "Your palate takes shape from your logged pours."' \
+  'catalog-reentry|- tapOn: "Catalog"' \
+  'settings-body|- assertVisible: "Your settings live here."'; do
+  c2_deletion_name="${c2_deletion_case%%|*}"
+  c2_deletion_target="${c2_deletion_case#*|}"
+  c2_deletion_mutant="$tmp/c2-delete-$c2_deletion_name-mutant.sh"
+  awk -v target="$c2_deletion_target" '
+    $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+    in_flow && !removed && $0 == target { removed = 1; next }
+    { print }
+    in_flow && $0 == "EOF" { in_flow = 0 }
+  ' "$shell_runner" >"$c2_deletion_mutant"
+  c2_deletion_remaining="$(awk -v target="$c2_deletion_target" '
+    $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+    in_flow && $0 == target { count++ }
+    in_flow && $0 == "EOF" { exit }
+    END { print count + 0 }
+  ' "$c2_deletion_mutant")"
+  [ "$c2_deletion_remaining" -eq 0 ] \
+    || FAILURES+=("C2 $c2_deletion_name deletion mutant did not delete its target")
+  c2_deletion_result="$(c2_route_checkpoint_contract "$c2_deletion_mutant")"
+  [ "$c2_deletion_result" != "$c2_expected_route_contract" ] \
+    || FAILURES+=("C2 route state machine accepted the $c2_deletion_name deletion mutant")
+done
+
+for c2_misorder_case in \
+  'catalog-before-palate-body|- assertVisible: "Your palate takes shape from your logged pours."|- tapOn: "Catalog"' \
+  'settings-body-before-tap|- tapOn: "Settings"|- assertVisible: "Your settings live here."'; do
+  c2_misorder_name="${c2_misorder_case%%|*}"
+  c2_misorder_pair="${c2_misorder_case#*|}"
+  c2_misorder_first="${c2_misorder_pair%%|*}"
+  c2_misorder_second="${c2_misorder_pair#*|}"
+  c2_misorder_mutant="$tmp/c2-swap-$c2_misorder_name-mutant.sh"
+  awk -v first="$c2_misorder_first" -v second="$c2_misorder_second" '
+    $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+    in_flow && !swapped && $0 == first { held = $0; next }
+    in_flow && held != "" && $0 == second { print; print held; held = ""; swapped = 1; next }
+    { print }
+    in_flow && $0 == "EOF" { in_flow = 0 }
+  ' "$shell_runner" >"$c2_misorder_mutant"
+  c2_misorder_shape="$(awk -v first="$c2_misorder_first" -v second="$c2_misorder_second" '
+    $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+    in_flow && $0 == first { first_count++; first_line = NR }
+    in_flow && $0 == second { second_count++; second_line = NR }
+    in_flow && $0 == "EOF" { exit }
+    END { printf "%d:%d:%d", first_count, second_count, second_line < first_line }
+  ' "$c2_misorder_mutant")"
+  [ "$c2_misorder_shape" = "1:1:1" ] \
+    || FAILURES+=("C2 $c2_misorder_name misordering mutant was not constructed exactly once in reversed order (got $c2_misorder_shape)")
+  c2_misorder_result="$(c2_route_checkpoint_contract "$c2_misorder_mutant")"
+  [ "$c2_misorder_result" != "$c2_expected_route_contract" ] \
+    || FAILURES+=("C2 route state machine accepted the $c2_misorder_name misordering mutant")
+done
+
+# Mutation control: duplicate the first Catalog checkpoint and remove the second.
+# The retired aggregate-count tripwire still sees 1:2:2; the ordered state machine
+# must reject it, proving the checkpoint binding bites independently of Maestro.
+c2_duplicate_checkpoint_mutant="$tmp/c2-duplicate-checkpoint-mutant.sh"
+awk '
+  $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+  in_flow && $0 == "# CHECKPOINT: catalog-after-settings-back" { drop_next = 1; next }
+  drop_next && $0 == "- assertVisible: \"Your Record\"" { drop_next = 0; next }
+  { print }
+  in_flow && !duplicated && $0 == "- assertVisible: \"Your Record\"" {
+    print "# CHECKPOINT: catalog-after-discard"
+    print
+    duplicated = 1
+  }
+  in_flow && $0 == "EOF" { in_flow = 0 }
+' "$shell_runner" >"$c2_duplicate_checkpoint_mutant"
+c2_mutant_prior_contract="$(awk '
+  $0 == "# Story 2.4 L3 C2 — airplane-mode COLD start at zero connectivity + the FOUR" { in_flow = 1 }
+  in_flow && $0 == "EOF" { exit }
+  in_flow {
+    if ($0 == "- tapOn: \"Discard entry\"") { discard_taps++; discarded = 1 }
+    if ($0 == "- assertVisible: \"Your Record\"") {
+      record_asserts++
+      if (discarded) downstream_record_asserts++
+    }
+  }
+  END { printf "%d:%d:%d", discard_taps, record_asserts, downstream_record_asserts }
+' "$c2_duplicate_checkpoint_mutant")"
+[ "$c2_mutant_prior_contract" = "1:2:2" ] \
+  || FAILURES+=("C2 duplicate-checkpoint mutant no longer demonstrates the retired aggregate-count blind spot (got $c2_mutant_prior_contract, expected 1:2:2)")
+c2_mutant_checkpoint_contract="$(c2_route_checkpoint_contract "$c2_duplicate_checkpoint_mutant")"
+[ "$c2_mutant_checkpoint_contract" != "$c2_expected_route_contract" ] \
+  || FAILURES+=("C2 checkpoint state machine accepted a mutant that duplicated the discard return and removed the Settings return")
 rg -n 'Log a pour and pick it back up any time\.' \
   "$REPO_ROOT/.maestro/shell-smoke.yaml" "$shell_runner" >/dev/null \
   && FAILURES+=("shell runner still uses the retired log placeholder in an executable check")

@@ -88,7 +88,10 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		for (const el of tabRoleEls) {
 			expect(el.props.testID).toMatch(/^global-tab-(catalog|palate)$/);
 		}
-		expect(screen.queryByText(strings.catalogPlaceholderBody)).toBeTruthy();
+		// Story 4.1 replaces the placeholder with the virtualized populated body;
+		// retain this non-vacuity check against its instrumentation seam.
+		expect(screen.queryByText(strings.catalogHeading)).toBeTruthy();
+		expect(screen.queryByTestId("catalog-performance-receipt")).toBeTruthy();
 	});
 
 	test("S3-settings-door (L2 half): the ⚙ press records router.push('/settings') — the sole settings door", async () => {

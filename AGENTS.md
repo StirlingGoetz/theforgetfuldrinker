@@ -152,6 +152,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Source dependency mitigation contract
 
+- The root pnpm graph pins both retained js-yaml majors to their first GHSA-2883-xcg3-v3hh fixes (3.15.2 and 4.3.2) and forces BMAD's csv-parse transitive to the first GHSA-8cw4-87c7-c6xx fix (7.0.2). Preserve the empty-merge budget, duplicate `__proto__` column, and ordinary BMAD CSV/YAML regressions with changes to these overrides.
 - Root XML parser overrides stay within the existing 0.8 and 0.9 series; the seven-day hold remains enforced.
 - Root `js-yaml` 3.x and 4.x consumers resolve to patched 3.15.2 and 4.3.2 releases, and BMAD's `csv-parse` 6.x request resolves to patched 7.0.2. Retain the exact overrides and the source-security regression suite until every upstream requester has moved beyond the vulnerable ranges.
 - Root `js-yaml` 3.x and 4.x consumers resolve to patched 3.15.2 and 4.3.2 releases, and BMAD's `csv-parse` 6.x request resolves to patched 7.0.2. Retain the exact overrides and the source-security regression suite until every upstream requester has moved beyond the vulnerable ranges.
@@ -165,6 +166,14 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `BipolarSlider` is a public controlled capture/read/edit primitive. Callers own endpoint and accessible wording; read mode has no interaction handlers. Track width is measured, native local coordinates produce clamped positions, stationary taps commit on release, and vertical movement yields without answering. Native scrolling/spoken output remain separate evidence boundaries.
 - Capture owns independent `IntensityState` values and consumes `projectIntensity` for explicit nullable entries fields. Type/origin/identity/flavor interactions do not reset these values; no draft/save work is introduced. English intensity templates remain string-table values.
+
+## Catalog listing contract
+
+- `apps/mobile/src/data/catalog-read.ts` owns the single parameterless Catalog batch read and validates its row boundary. SQL order is `activity_at DESC`, then `logged_at DESC`, then `id ASC`; presentation never exposes `activity_at` and never performs per-row store access.
+- `apps/mobile/app/(tabs)/catalog.tsx` owns display projection and the page-local virtualized row. It supplies display-ready Spirit Type labels and localized fallback wording to `deriveEntryName`, formats the original `logged_at` date in UTC, preserves unknown nonblank types verbatim, exposes one ID-only row doorway, and re-reads once per focus with stale-result suppression.
+- Catalog keeps `FlatList` row-render, key, and momentum callbacks stable across query-only trial updates; changing a debug run token must not reconcile prepared cells or repeat display projection during the measured scroll.
+- Catalog performance receipts use the public Story 2.6 fixture/frame/judge contracts. Missing native target or frame prerequisites remain `PRECONDITION-MISSING`; component output and synthetic series never establish native 60 fps, assistive-technology, or representative-ARM evidence.
+- The Story 4.1 native performance path is `scripts/dev/test-e2e.sh catalog-performance`: each of three trials clears only the owned app store, uses the explicitly authorized empty-store seed, proves the reread 512-row projection, settles initial virtualization, then triggers one bounded app-native animated Catalog scroll. Android `gfxinfo` IntendedVsync timestamps bounded by exact app BEGIN/END markers are the whole judged series; the rendered/profile census permits only Android's single live extra row and never removes an in-bound timestamp. Every trial must independently pass mean `< 1000/60 ms`, and `check-catalog-performance.sh` enforces strict receipt shape plus reachable relevant-path byte-equivalent provenance. Only `Pixel_9_Pro_XL_015` at `emulator-5554` is accepted; absent prerequisites retain a zero-frame `PRECONDITION-MISSING` receipt and no native claim.
 
 ## Draft continuity & discard contract
 

@@ -1,0 +1,13 @@
+# Story 4.1 native Catalog performance arm. The debug-only query parameter seeds
+# the deterministic Story 2.6 corpus through the booted StoreRuntime; the Catalog
+# reaches an independently observable ready state before the runner resets Android's
+# native frame buffer. The bounded swipe lives in catalog-performance-scroll.yaml.
+appId: com.forgetfuldrinker
+---
+- openLink: "forgetfuldrinker://catalog?catalogPerformanceSeed=512&catalogPerformanceAuthorization=story-4.1-native-runner-v1"
+- extendedWaitUntil:
+    visible:
+      id: "catalog-performance-ready"
+    timeout: 120000
+- assertVisible:
+    id: "catalog-performance-ready"
