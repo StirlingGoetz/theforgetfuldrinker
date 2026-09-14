@@ -39,7 +39,7 @@ The Catalog must live-filter the already-read batch in memory across every user-
 | AC3 120-character cap, load-bearing | 4.2-U03, 4.2-C01 |
 | AC4 pinned search field presentation | 4.2-C01, 4.2-G01 |
 | AC5 ✕ clear button | 4.2-C03 |
-| AC6 calm no-results degradation | 4.2-U02, 4.2-C02 |
+| AC6 calm no-results degradation | 4.2-U02b, 4.2-C02 |
 | AC7 Catalog contracts preserved, widened boundary | 4.2-U04, 4.2-I01, 4.2-C04, 4.2-C05, 4.2-G01 |
 
 Coverage: 7/7 acceptance criteria. All 11 planned scaffoldable cases (4.2-U01–U04, 4.2-C01–C05, 4.2-I01, 4.2-G01) are scaffolded and executed; 4.2-B01 is the pending L4 device obligation with no scaffold by design (see Boundaries).
@@ -51,7 +51,8 @@ The project's freeze-receipt rule (E3-A5) requires an executed behavioral RED. T
 ### Node matcher — `apps/mobile/src/data/catalog-search.atdd.test.ts` (new)
 
 - `4.2-U01`: every scoped fact matches independently (name_override; distillery/expression findability under an override; `other` → `Other` label; `single malt` label vs non-matching raw `single_malt` id; verbatim retired type; Origin label; flavor labels vs non-matching raw/unknown tag ids; notes), Verdict words/`activity_at`/ids never match, one-appearance dedup, authoritative input order preserved, empty query returns the full sequence unchanged.
-- `4.2-U02`: NFD + mark-strip + case-fold proven precomposed-vs-decomposed in both directions (`â`/`a\u0302`, `é`/`e\u0301`, `SKYE`/`skye`); literal `%`/`_` match only literal characters and `%_%` has no wildcard semantics; degenerate/control/regex-significant/oversized input resolves to a subset, never a throw.
+- `4.2-U02`: NFD + mark-strip + case-fold proven precomposed-vs-decomposed in both directions (`â`/`a\u0302`, `é`/`e\u0301`, `SKYE`/`skye`); literal `%`/`_` match only literal characters and `%_%` has no wildcard semantics.
+- `4.2-U02b` (added wave 2, 2026-09-14, step-10 — the U02 freeze loop promoted to its own pinned case; suite is now 12 executed 4.2 cases): degenerate/control/regex-significant/emoji/whitespace/quote/SQL-comment/oversized input gets an explicit per-input expected outcome (no match over the fixture set), never a throw — a matcher returning invented rows for `.*` or `[a-z]+` fails.
 - `4.2-U03`: pinned `CATALOG_QUERY_MAX_LENGTH === 120`; `truncateCatalogQuery` at 119/120/121/1000 boundaries; the 121st character is unobservable through the matcher path and no code path can observe a longer query.
 - `4.2-G01`: the matcher source stays free of React Native, Expo, store, taxonomy-validation, strings, and network boundaries and owns no user-facing copy.
 
