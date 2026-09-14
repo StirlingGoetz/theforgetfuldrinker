@@ -3,7 +3,7 @@ baseline_commit: d1267ed54d62a795980285de37225575f8d038ed
 ---
 # Story 4.3: Verdict Filter
 
-Status: review
+Status: done
 
 ## Story
 
