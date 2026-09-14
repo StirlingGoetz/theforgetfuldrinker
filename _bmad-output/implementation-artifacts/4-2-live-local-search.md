@@ -196,3 +196,18 @@ PRECONDITION-MISSING/pending-no-claim (receipt _bmad-output/test-artifacts/e2e-s
 smoke-precondition-missing-20260914.log), never green; (3) advisories TQ-4.2-04, A11Y-4.2-01
 (rides 4.2-B01 native AT), INF-4.2-01 remain recorded. Final candidate 6f131b7 (formatter-drift
 fix, whitespace-only vs 3eb8b27).
+
+## Post-Close Completion (2026-09-14, after the host-side AVD restart)
+
+The deferred e2e smoke arm is GREEN on the restarted AVD: real C1 flow via
+`scripts/dev/test-e2e.sh smoke`, maestro rc=0 gating all 7 asserted strings, cold open on the
+P4-provisioned landing, chrome + ＋/⚙ navigation exercised (AC3 + FR-1);
+COLD_START_TO_INTERACTIVE_MS=2336 (x86_64 diagnostic — representative-ARM rule untouched,
+publish stays fail-closed on E2-A1/E3-A1/RQ-4.1). Receipts:
+_bmad-output/test-artifacts/e2e-story-4-2/smoke-green-20260914.md +
+c1-smoke-green-20260914.log (local capture; supersedes the same-day PRECONDITION-MISSING receipt; the
+founded-wedged AVD was the named prerequisite and nothing about the app diff changed).
+Session tooling provisioned per the on-demand rule (Maestro cli-2.8.0 sha256-verified,
+Temurin JDK 17 user-space). The merge ruling and its conditions are unchanged; this is new
+dated evidence completing the arm. 4.2-B01 native assistive-technology, representative ARM,
+and RQ-4.1 remain pending/no-claim.
