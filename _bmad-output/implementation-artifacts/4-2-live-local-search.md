@@ -147,6 +147,7 @@ OpenCode child agent (`bmad-dev-story`), frozen route `primary-high = synthetic/
 - `_bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md` — 11/11 named active REDs, wrapper counts, and expected failure reasons.
 - Green-phase wrapper receipts (2026-09-14, this worktree): `scripts/dev/test-unit.sh --filter=mobile` → 333 tests / 28 suites, 331 pass, 2 fail (exactly U01, G01); `scripts/dev/test-unit.sh --render --filter=mobile` → 310 tests / 31 suites, 309 pass, 1 fail (exactly C05). One `VERBOSE=1` escalation on the render wrapper (full stream at `apps/mobile/.turbo/turbo-test$colon$render.log`, local run product).
 - Supporting probes (node --experimental-strip-types, scratch, deleted after capture): U01's 15 non-multi scope assertions all pass; `filter("h")` returns the 7-row AC1 superset, `filter("d")` returns exactly the scaffold's expected 3-row array; the G01 regex matches the `export` keyword itself (`/expo/i.test("export const X = 1;") === true`).
+- Wave-1 remediation receipt (2026-09-14, step-6 closure, HEAD-after = remediation commit): F1–F3 proven scaffold-authoring defects fixed test-only (U01 query `"h"` → verified `"d"` with the 7-row `"h"` containment superset pinned explicitly; G01 module names word-boundary qualified so the `export` keyword no longer trips the `expo` arm; C05 unreachable bare-route "Your Record" line removed, all other C05 assertions kept). `scripts/dev/test-unit.sh --filter=mobile` → 333 tests, 333 passed, 0 failed (331 prior + U01 + G01); `scripts/dev/test-unit.sh --render --filter=mobile` → 310 tests, 310 passed, 0 failed (C05 green). No production file touched; typecheck/lint receipts from HEAD ec1cf48 remain valid.
 - `pnpm --filter mobile typecheck` exit 0; `pnpm --filter mobile lint` exit 0 with a warning baseline byte-identical to the stashed pre-change tree (139 warnings, 1 info). Gates: all 14 `scripts/gates/check-*.sh` exit 0 (including catalog-performance dev-integrity, externalized-strings, purity, import-boundaries, network-ban, token-only-styling). Shell tests: 48/49 green; `test-bmad-toolchain.sh` fails identically at the stashed base (BMAD OpenCode materialization absent in this fresh worktree — environmental); `test-turbo-pipeline.sh` fails identically at the stashed base because the committed RED scaffolds make `mobile#test` red at base (delta 6 → 2 failures).
 
 ### Completion Notes List
@@ -169,6 +170,7 @@ OpenCode child agent (`bmad-dev-story`), frozen route `primary-high = synthetic/
 - `apps/mobile/src/data/catalog-search.ts`
 - `apps/mobile/src/data/catalog-read.ts`
 - `apps/mobile/src/data/catalog-read.atdd.test.ts`
+- `apps/mobile/src/data/catalog-search.atdd.test.ts`
 - `apps/mobile/app/(tabs)/catalog.tsx`
 - `apps/mobile/app/(tabs)/catalog.render.test.tsx`
 - `apps/mobile/src/strings/en.ts`
@@ -177,3 +179,4 @@ OpenCode child agent (`bmad-dev-story`), frozen route `primary-high = synthetic/
 
 - 2026-09-14: Story context created from sprint auto-discovery; Story 4.2 marked ready-for-dev. Scope pinned to the in-memory local search over 4.1's single batched read with the AD-13 normalization/wildcard/cap contract; verdict-filter combination (4.3), query-state persistence, and frozen no-results copy (4.4) explicitly excluded.
 - 2026-09-14: Implemented live local search (matcher module, additively widened read boundary, pinned search field + ✕, externalized copy incl. gate-required glyph cells, DOX search-seam amendment). Unit 331/333, render 309/310 with the only failures pinned to three proven-unsatisfiable ATDD scaffold assertions (U01 "h" scope line, G01 `expo`-in-`export` regex, C05 bare-route chrome line); typecheck/lint clean at baseline; all 14 gates green; story left in-progress pending scaffold-owner resolution of F1–F3.
+- 2026-09-14: Remediation wave 1/10 (step-6 closure): fixed the three proven scaffold-authoring defects test-only (U01 `"h"`→`"d"` unique-letter pin plus explicit 7-row `"h"` superset; G01 word-boundary-qualified module names so `export` no longer matches; C05 unreachable bare-route heading line removed). Unit 333/333, render 310/310; no production code changed.

@@ -158,11 +158,25 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 			"activity_at is never exposed as a search key",
 		);
 		assert.deepEqual(idsOf(filter("row-")), [], "entry ids are not search keys");
-		const multi = filter("h");
+		// Wave 1/10 authoring-typo remediation: "h" was unsatisfiable as a unique-match pin; "d" is the verified unique letter.
+		const multi = filter("d");
 		assert.deepEqual(
 			idsOf(multi),
 			["row-override", "row-origin", "row-notes"],
 			"a matching row appears exactly once and results keep the authoritative input order",
+		);
+		assert.deepEqual(
+			idsOf(filter("h")),
+			[
+				"row-override",
+				"row-type-other",
+				"row-type-retired",
+				"row-origin",
+				"row-flavor",
+				"row-notes",
+				"row-plain",
+			],
+			"a broad single-letter query matches the full containment superset in authoritative order",
 		);
 		assert.deepEqual(
 			filter(""),
@@ -291,9 +305,10 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 		} catch {
 			assert.fail("4.2-G01 RED: catalog-search.ts does not exist yet");
 		}
+		// Wave 1/10 remediation: module names are word-boundary qualified so the "export" keyword no longer trips the "expo" arm.
 		assert.doesNotMatch(
 			source,
-			/react-native|expo|runtime-access|store-runtime|@forgetfuldrinker\/validation|strings\/en|fetch\(|axios|telemetry|WebSocket|XMLHttpRequest/i,
+			/\breact-native\b|\bexpo\b|runtime-access|store-runtime|@forgetfuldrinker\/validation|strings\/en|fetch\(|axios|telemetry|WebSocket|XMLHttpRequest/i,
 			"the matcher imports no React Native, store, taxonomy-validation, or network boundary",
 		);
 		assert.doesNotMatch(

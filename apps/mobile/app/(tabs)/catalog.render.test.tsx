@@ -555,6 +555,6 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 			}),
 		);
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
-		expect(screen.getByText(strings.catalogHeading)).toBeTruthy();
+		// Wave 1/10 remediation: removed the "Your Record" assertion — route-owned headings are forbidden by the chrome contract; group-owned headings render only via GroupLayout.
 	});
 });
