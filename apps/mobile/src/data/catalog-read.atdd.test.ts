@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
+import { VERDICTS } from "@forgetfuldrinker/domain";
 import {
 	censusCatalogFixture,
 	FPS_FRAME_BUDGET_MS,
@@ -9,8 +10,10 @@ import {
 	installFrameTimingHook,
 	judgeFps,
 } from "@forgetfuldrinker/test-utils";
+import { strings } from "../strings/en.ts";
 import { createDraftRuntime } from "./connection.ts";
 import { createEntrySaveRuntime } from "./entry-write.ts";
+import { filterCatalogRows } from "./catalog-search.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { createStoreQuery, setStoreRuntime } from "./runtime-access.ts";
 import { createWriteQueue } from "./writer.ts";
@@ -711,5 +714,150 @@ describe("Story 4.2 Catalog search data acceptance (active RED)", () => {
 		} finally {
 			db.close();
 		}
+	});
+});
+
+// Story 4.3 active ATDD RED + protective seams: the verdict-filter composition
+// lives inside the page (L1 folds into L2 per the test brief's seam rule — no
+// Node-importable production host exists under the story's no-new-files /
+// verdict-free-matcher fences), so this lane pins the unchanged read seam and the
+// AND-combination's production inputs. 4.3-U04 and 4.3-I01 are protective
+// regression pins the brief places in the read-seam guard class (the SELECT must
+// gain nothing — AC6); 4.3-G01 is an active RED (the chip string cells do not
+// exist yet) whose byte values are the frozen oracle the implementation adds.
+describe("Story 4.3 Catalog verdict filter data acceptance", () => {
+	const filterStrings = strings as unknown as Record<string, string | undefined>;
+
+	test("4.3-U04 [P1] the read seam is untouched: byte-identical single zero-parameter read-only SELECT with zero verdict predicates, unchanged 4.1/4.2 row boundary, a verdict-free matcher contract, and the locked vocabulary", async () => {
+		const mod = await loadCatalogModule();
+		assert.notEqual(mod, null, "4.3-U04 RED: the Catalog batched read is not implemented");
+		const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
+		await mod!.readCatalogRows!({
+			queryRows: async (sql: string, params: readonly unknown[]) => {
+				calls.push({ sql, params });
+				return [];
+			},
+		} as never);
+		assert.equal(calls.length, 1, "the read stays exactly one batched query");
+		assert.deepEqual(calls[0]!.params, []);
+		// Byte-identical to the 4.1/4.2 anchored pin: the SELECT itself gains
+		// nothing for the verdict filter — no widened or narrowed boundary.
+		assert.match(
+			calls[0]!.sql,
+			/^\s*SELECT\s+"?id"?,\s*"?type"?,\s*"?distillery"?,\s*"?expression"?,\s*"?name_override"?,\s*"?origin"?,\s*"?verdict"?,\s*"?logged_at"?,\s*"?activity_at"?,\s*"?notes"?,\s*"?flavor_tags"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
+			"4.3-U04 RED: the batched SELECT must stay byte-identical (zero verdict predicates, unchanged row boundary)",
+		);
+		// Zero verdict predicates: no narrowing clause of any kind exists.
+		assert.doesNotMatch(calls[0]!.sql, /WHERE|LIKE|MATCH|INSERT|UPDATE|DELETE/i);
+		// Unknown/retired verdict values reject at the read boundary and can never
+		// reach the filter — degenerate verdict inputs never crash the projection.
+		await assert.rejects(
+			() =>
+				mod!.readCatalogRows!({
+					queryRows: async () => [rawRow({ verdict: "Best" })],
+				} as never) as never,
+			Error,
+			"a verdict outside the locked vocabulary must reject the read",
+		);
+		// filterCatalogRows keeps its (rows, query, options) shape: no verdict
+		// parameter exists, and rows differing only in verdict match identically.
+		assert.equal(filterCatalogRows.length, 3, "the matcher stays verdict-free by signature");
+		const options = { typeLabels: {}, originLabelFor: () => null, flavorLabelFor: () => null };
+		const liked = rawRow({ id: "parity-a", verdict: "Liked" });
+		const loved = rawRow({ id: "parity-a", verdict: "Loved" });
+		assert.deepEqual(
+			filterCatalogRows([liked], "ardbeg", options).map((row) => row.id),
+			["parity-a"],
+			"verdict-only differences never change search outcomes",
+		);
+		assert.deepEqual(
+			filterCatalogRows([loved], "ardbeg", options).map((row) => row.id),
+			["parity-a"],
+		);
+		assert.deepEqual(
+			filterCatalogRows([loved], "Loved", options),
+			[],
+			"verdict words stay outside the searchable scope (verdict-free contract)",
+		);
+		// The locked NFR-8 vocabulary, in locked order, from the domain owner.
+		assert.deepEqual([...VERDICTS], ["Disliked", "Fine", "Liked", "Loved"]);
+	});
+
+	test("4.3-I01 [P1] real migrated SQLite stores exactly the locked verdict enum and delivers it through one unchanged batched query in authoritative order", async () => {
+		const mod = await loadCatalogModule();
+		assert.notEqual(mod, null, "4.3-I01 RED: the production read is not implemented");
+		const db = new DatabaseSync(":memory:");
+		try {
+			for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+			const insert = db.prepare(
+				"INSERT INTO entries (id,type,flavor_tags,verdict,logged_at,activity_at) VALUES (?,?,?,?,?,?)",
+			);
+			// All four locked verdicts, seeded so the authoritative sequence
+			// interleaves them (the stored values that drive the page's composed
+			// intersection; the intersection itself is exercised at L2 — folded L1).
+			for (const [id, verdict, at] of [
+				["v-loved", "Loved", "2026-09-01T00:00:00.000Z"],
+				["v-disliked", "Disliked", "2026-08-20T00:00:00.000Z"],
+				["v-liked", "Liked", "2026-08-10T00:00:00.000Z"],
+				["v-fine", "Fine", "2026-08-01T00:00:00.000Z"],
+			] as const) {
+				insert.run(id, "scotch", "[]", verdict, at, at);
+			}
+			// The stored dimension is enum-of-locked-vocabulary at the schema level.
+			assert.throws(
+				() =>
+					insert.run("v-bogus", "scotch", "[]", "Best", "2026-07-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z"),
+				"the entries_verdict_check constraint must reject non-vocabulary verdicts",
+			);
+			let queryCount = 0;
+			const rows = (await mod!.readCatalogRows!({
+				queryRows: async (sql: string, params: readonly unknown[]) => {
+					queryCount += 1;
+					return db.prepare(sql).all(...(params as never[])) as never;
+				},
+			} as never)) as Array<Record<string, unknown>>;
+			assert.equal(queryCount, 1, "exactly one batched query per read, zero per-row access");
+			assert.deepEqual(
+				rows.map((row) => row.id),
+				["v-loved", "v-disliked", "v-liked", "v-fine"],
+				"the authoritative order survives the unchanged selection",
+			);
+			assert.deepEqual(
+				rows.map((row) => row.verdict),
+				["Loved", "Disliked", "Liked", "Fine"],
+				"stored enum values are delivered byte-exactly as stored, no normalization",
+			);
+			// Explicit per-input expected outcomes (in locked VERDICTS order): each
+			// locked verdict owns exactly its hand-authored stored rows, pairwise
+			// disjoint, no hidden criteria.
+			const delivered = rows as Array<{ id: string; verdict: string }>;
+			assert.deepEqual(
+				VERDICTS.map((verdict) =>
+					delivered.filter((row) => row.verdict === verdict).map((row) => row.id),
+				),
+				[["v-disliked"], ["v-fine"], ["v-liked"], ["v-loved"]],
+			);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("4.3-G01 [P1] chip copy is externalized byte-exactly in the string table (one key per control) and the search surface stays verdict-free", async () => {
+		// 4.3-G01 RED: the six additive chip cells do not exist yet; the byte
+		// values below are the frozen oracle the implementation must add.
+		assert.equal(filterStrings.catalogFilterAllLabel, "All");
+		assert.equal(filterStrings.catalogFilterAllAccessibilityLabel, "Filter: All");
+		assert.equal(filterStrings.catalogFilterDislikedLabel, "Filter: Disliked");
+		assert.equal(filterStrings.catalogFilterFineLabel, "Filter: Fine");
+		assert.equal(filterStrings.catalogFilterLikedLabel, "Filter: Liked");
+		assert.equal(filterStrings.catalogFilterLovedLabel, "Filter: Loved");
+		// Protective: the matcher module gains no verdict-typed export and no
+		// composition entry point (the AND-combination lives in the page).
+		const search = await import("./catalog-search.ts");
+		assert.deepEqual(Object.keys(search).sort(), [
+			"CATALOG_QUERY_MAX_LENGTH",
+			"filterCatalogRows",
+			"truncateCatalogQuery",
+		]);
 	});
 });

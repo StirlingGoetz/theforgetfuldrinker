@@ -3,9 +3,10 @@
 
 import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { generateCatalogFixture } from "@forgetfuldrinker/test-utils";
+import { VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { FlatList, Keyboard, Platform } from "react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { AccessibilityInfo, FlatList, Keyboard, Platform } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
@@ -573,5 +574,441 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		expect(clamped).toBe(overCap.slice(0, 120));
 		expect(clamped.length).toBe(120);
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+	});
+});
+
+// Story 4.3 active ATDD RED: the verdict-filter composition lives inside the page
+// (L1 folds into L2 per the test brief's seam rule — no Node-importable production
+// host exists under the story's no-new-files / verdict-free-matcher fences), so the
+// caller-owned single-select state machine and the composed verdict×search
+// projection are exercised here, at the real route with the mocked batched seam.
+// Every failure below is an acceptance assertion against the current 4.2-era
+// behavior (no chip row, no filter state, no AND-combination), not a parser,
+// compiler, fixture, or runner failure. The implementation must re-pin 4.2-C01's
+// inverted `catalog-verdict-filter` absence assertion with an explicit 4.3 reason.
+describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
+	// Deliberately ordered multi-verdict corpus in authoritative read order:
+	// Loved(Ardbeg) → Disliked(Ardbeg) → Liked → Fine → Loved(Lagavulin). The
+	// query "ardbeg" matches exactly the first two rows, so every filter × query
+	// cell below has a hand-authored expected outcome (no vacuous passes).
+	const verdictFixtureRows = [
+		{
+			...fixtureRows[0],
+			id: "v-loved-a",
+			distillery: "Ardbeg",
+			expression: "Uigeadail",
+			verdict: "Loved",
+			activity_at: "2026-09-08T05:00:00.000Z",
+		},
+		{
+			...fixtureRows[0],
+			id: "v-disliked-a",
+			type: "bourbon",
+			distillery: "Ardbeg",
+			expression: "Corryvreckan",
+			origin: null,
+			verdict: "Disliked",
+			activity_at: "2026-09-08T04:00:00.000Z",
+		},
+		{
+			...fixtureRows[0],
+			id: "v-liked-a",
+			distillery: "Glenmorangie",
+			expression: "Signet",
+			origin: "Highland",
+			verdict: "Liked",
+			activity_at: "2026-09-08T03:00:00.000Z",
+		},
+		{
+			...fixtureRows[0],
+			id: "v-fine-a",
+			type: "other",
+			distillery: "Buffalo Trace",
+			expression: null,
+			origin: null,
+			verdict: "Fine",
+			activity_at: "2026-09-08T02:00:00.000Z",
+		},
+		{
+			...fixtureRows[0],
+			id: "v-loved-b",
+			distillery: "Lagavulin",
+			expression: "16",
+			origin: "Islay",
+			verdict: "Loved",
+			activity_at: "2026-09-08T01:00:00.000Z",
+		},
+	];
+	const FULL_ORDER = ["v-loved-a", "v-disliked-a", "v-liked-a", "v-fine-a", "v-loved-b"];
+	// Byte-exact oracle for the externalized cells the green implementation must
+	// add to en.ts (one key per control: the page-local All chip plus the four
+	// icon-only verdict chips); typed-loose access so a missing cell fails here.
+	const filterStrings = strings as unknown as Record<string, string | undefined>;
+	const FILTER_ALL_NAME = "Filter: All";
+	// Independent NFR-8 oracle (locked vocabulary order + locked icons), never
+	// imported from production: cross-surface icon/order drift fails loudly.
+	const FILTER_CHIP_NAMES = ["Filter: Disliked", "Filter: Fine", "Filter: Liked", "Filter: Loved"];
+	const VERDICT_CHIP_ICONS: Record<string, string> = {
+		Disliked: "👎",
+		Fine: "😐",
+		Liked: "👍",
+		Loved: "⭐",
+	};
+	const CHIP_ORDER = ["Disliked", "Fine", "Liked", "Loved"];
+
+	function listIds(): string[] {
+		const list = view!.UNSAFE_getByType(FlatList as never).props as {
+			data: Array<{ id: string }>;
+		};
+		return list.data.map((row) => row.id);
+	}
+
+	function chip(verdict: string) {
+		return screen.getByRole("button", { name: `Filter: ${verdict}` });
+	}
+
+	function selectedChipNames(): string[] {
+		const names = [FILTER_ALL_NAME, ...FILTER_CHIP_NAMES];
+		return names.filter(
+			(name) => screen.getByRole("button", { name }).props.accessibilityState?.selected === true,
+		);
+	}
+
+	let view: ReturnType<typeof render> | undefined;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		view = undefined;
+		mockReadCatalogRows.mockResolvedValue(verdictFixtureRows);
+		mockProjectCatalogRows.mockImplementation(async (rows) =>
+			projectFixtureRows(rows as readonly (typeof fixtureRows)[number][]),
+		);
+	});
+
+	test("4.3-U01 [P1] the caller-owned single-select state machine: All is the fresh-mount default, a chip tap stores exactly that verdict, switching replaces it, and re-tapping the active verdict and tapping All both return to All", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy());
+		// Fresh-mount default: exactly All selected, full batch rendered.
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		expect(listIds()).toEqual(FULL_ORDER);
+		// A chip tap stores exactly that locked value.
+		fireEvent.press(chip("Liked"));
+		expect(selectedChipNames()).toEqual(["Filter: Liked"]);
+		expect(listIds()).toEqual(["v-liked-a"]);
+		// Single-select exclusivity: switching replaces, never unions.
+		fireEvent.press(chip("Fine"));
+		expect(selectedChipNames()).toEqual(["Filter: Fine"]);
+		expect(listIds()).toEqual(["v-fine-a"]);
+		// Re-tapping the active verdict returns to All.
+		fireEvent.press(chip("Fine"));
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		expect(listIds()).toEqual(FULL_ORDER);
+		// Tapping All clears any active verdict.
+		fireEvent.press(chip("Loved"));
+		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
+		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		expect(listIds()).toEqual(FULL_ORDER);
+	});
+
+	test("4.3-U02 [P1] the composed projection intersects verdict and query across the full matrix, preserves the authoritative order prefix, and keeps the unfiltered path at the full-batch array identity with zero re-reads", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy());
+		// Full-batch identity: with no filter and no query the FlatList data IS the
+		// projected rows array (harness byte-compat — the 4.2 fast path preserved).
+		const projected = (await mockProjectCatalogRows.mock.results[0]!.value) as unknown;
+		expect(listIds()).toEqual(FULL_ORDER);
+		expect(view!.UNSAFE_getByType(FlatList as never).props.data).toBe(projected);
+		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
+		// Filter only (empty query): order-preserving prefix of the batch.
+		fireEvent.press(chip("Loved"));
+		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+		// AND: active filter + active query — the Loved row that does not match the
+		// query is excluded by the query half.
+		fireEvent.changeText(field, "ardbeg");
+		expect(listIds()).toEqual(["v-loved-a"]);
+		// Query only: the same query with the filter cleared through All.
+		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		expect(listIds()).toEqual(["v-loved-a", "v-disliked-a"]);
+		// AND: Disliked × the same query — same predicate shape, other verdict.
+		fireEvent.press(chip("Disliked"));
+		expect(listIds()).toEqual(["v-disliked-a"]);
+		// Empty query + active filter: the ✕ restores the filter-only list.
+		fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+		expect(listIds()).toEqual(["v-disliked-a"]);
+		// Zero store re-reads across the whole matrix walk (in-memory composition).
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		// activity_at never exposes: the render seam carries only the 6-key display
+		// shape (production projection shape pinned at Node in 4.1/4.2) and no
+		// rendered label ever shows a raw ISO timestamp.
+		for (const row of view!.UNSAFE_getByType(FlatList as never).props.data as Array<
+			Record<string, unknown>
+		>) {
+			expect(Object.keys(row).sort()).toEqual([
+				"accessibilityLabel",
+				"displayName",
+				"id",
+				"meta",
+				"verdict",
+				"verdictIcon",
+			]);
+		}
+		expect(screen.queryByText(/2026-09-08/)).toBeNull();
+	});
+
+	test("4.3-U03 [P1] Disliked and Loved are retrievable through the identical path with identical rendering, and zero-match filters and AND combinations resolve to a calm empty sequence", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Uigeadail");
+		// Disliked: one row, full 4.1 anatomy (same button/label/meta/icon path).
+		fireEvent.press(chip("Disliked"));
+		expect(listIds()).toEqual(["v-disliked-a"]);
+		expect(
+			screen.getByRole("button", { name: "Ardbeg Corryvreckan, Disliked, Bourbon, 30 July" }),
+		).toBeTruthy();
+		// Loved: the identical path, predicate shape, and rendering.
+		fireEvent.press(chip("Loved"));
+		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+		expect(
+			screen.getByRole("button", { name: "Ardbeg Uigeadail, Loved, Scotch, Islay, 30 July" }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Lagavulin 16, Loved, Scotch, Islay, 30 July" }),
+		).toBeTruthy();
+		// Symmetric AND: the same query half yields the mirrored per-verdict outcome.
+		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
+		fireEvent.changeText(field, "ardbeg");
+		expect(listIds()).toEqual(["v-loved-a"]);
+		fireEvent.press(chip("Disliked"));
+		expect(listIds()).toEqual(["v-disliked-a"]);
+		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		// Zero-match AND: calm empty sequence, no throw, no invented copy.
+		fireEvent.press(chip("Liked"));
+		fireEvent.changeText(field, "zzzz-no-match");
+		expect(listIds()).toEqual([]);
+		expect(screen.queryByText(/No matches/i)).toBeNull();
+		expect(screen.queryByText(/Clear search & filters/i)).toBeNull();
+		// Zero-match filter-only: a corpus without Disliked degrades just as calmly
+		// through a fresh mount of the same page.
+		view!.unmount();
+		mockReadCatalogRows.mockResolvedValue([verdictFixtureRows[0], verdictFixtureRows[2]]);
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Uigeadail");
+		fireEvent.press(chip("Disliked"));
+		expect(listIds()).toEqual([]);
+		expect(screen.queryByText(/No matches/i)).toBeNull();
+		expect(screen.queryByRole("progressbar")).toBeNull();
+	});
+
+	test("4.3-C01 [P1] the pinned chip row composes into the search control unit: byte-exact externalized copy, locked NFR-8 icon/order byte-parity, icon-only verdict options beside a page-local All chip selected on fresh mount, with tap floors and no keyboard or focus change", async () => {
+		// Byte-exact externalized cells the implementation must add to en.ts.
+		expect(filterStrings.catalogFilterAllLabel).toBe("All");
+		expect(filterStrings.catalogFilterAllAccessibilityLabel).toBe("Filter: All");
+		expect(filterStrings.catalogFilterDislikedLabel).toBe("Filter: Disliked");
+		expect(filterStrings.catalogFilterFineLabel).toBe("Filter: Fine");
+		expect(filterStrings.catalogFilterLikedLabel).toBe("Filter: Liked");
+		expect(filterStrings.catalogFilterLovedLabel).toBe("Filter: Loved");
+		const dismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+		try {
+			view = render(<Catalog />);
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy());
+			// One pinned verdict-filter unit beside the search field, exactly one list.
+			const unit = screen.getByTestId("catalog-verdict-filter");
+			expect(view!.UNSAFE_getAllByType(FlatList as never)).toHaveLength(1);
+			// Locked NFR-8 order: All first, then Disliked · Fine · Liked · Loved.
+			const chipButtons = within(unit).getAllByRole("button");
+			expect(chipButtons.map((button) => button.props.accessibilityLabel)).toEqual([
+				FILTER_ALL_NAME,
+				...FILTER_CHIP_NAMES,
+			]);
+			// The shared selector is consumed in filter mode with four caller-owned
+			// icon-only options; All is a page-local control, never a component option.
+			const selector = view!.UNSAFE_getByType(VerdictSelector as never);
+			expect(selector.props.mode).toBe("filter");
+			expect(selector.props.value).toBe(null);
+			expect(
+				selector.props.options.map((option: { value: string }) => option.value),
+			).toEqual(CHIP_ORDER);
+			for (const option of selector.props.options as Array<{
+				value: string;
+				word: string;
+				icon: string;
+				accessibilityLabel: string;
+			}>) {
+				expect(option.word).toBe("");
+				expect(option.icon).toBe(VERDICT_CHIP_ICONS[option.value]);
+				expect(option.accessibilityLabel).toBe(`Filter: ${option.value}`);
+			}
+			// The All chip: visible externalized word, selected on fresh mount.
+			const all = screen.getByRole("button", { name: FILTER_ALL_NAME });
+			expect(all.props.accessibilityState?.selected).toBe(true);
+			expect(within(all).getByText("All")).toBeTruthy();
+			// Icon-only verdict chips: locked icon renders, no visible verdict word.
+			for (const verdict of CHIP_ORDER) {
+				const chipButton = chip(verdict);
+				expect(within(chipButton).getByText(VERDICT_CHIP_ICONS[verdict])).toBeTruthy();
+				expect(within(chipButton).queryByText(verdict)).toBeNull();
+			}
+			// Tap floors: the page-local All chip meets the platform minimum (the
+			// selector's chip floor is component-owned, pinned by the 3.9 suites).
+			const tapMin =
+				Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+			const allStyle = all.props.style;
+			const flatStyles = (Array.isArray(allStyle) ? allStyle.flat() : [allStyle]) as Array<
+				Record<string, number> | undefined
+			>;
+			expect(flatStyles.some((style) => style?.minHeight === tapMin)).toBe(true);
+			// No keyboard or focus change: chips never dismiss the keyboard and carry
+			// no autofocus; the search field is untouched by chip taps.
+			expect(all.props.autoFocus).toBeFalsy();
+			fireEvent.press(chip("Loved"));
+			expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+			expect(dismissSpy).not.toHaveBeenCalled();
+			expect(screen.getByPlaceholderText("Search name, origin, flavor…")).toBeTruthy();
+		} finally {
+			dismissSpy.mockRestore();
+		}
+	});
+
+	test("4.3-C02 [P1] a chip tap applies instantly with zero store re-reads, no submit, and no spinner; re-tapping the active chip and tapping All restore the full list", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy());
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		// Instant: the filtered data is observable synchronously after the tap —
+		// no submit, no spinner, no store re-read.
+		fireEvent.press(chip("Disliked"));
+		expect(listIds()).toEqual(["v-disliked-a"]);
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole("progressbar")).toBeNull();
+		// Every chip path stays in memory; the read census never moves.
+		for (const verdict of ["Fine", "Liked", "Loved"]) fireEvent.press(chip(verdict));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		// Re-tap the active chip → back to All (full list), still one read.
+		fireEvent.press(chip("Loved"));
+		expect(listIds()).toEqual(FULL_ORDER);
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		// Tapping All clears any active verdict with the same in-memory path.
+		fireEvent.press(chip("Disliked"));
+		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		expect(listIds()).toEqual(FULL_ORDER);
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+	});
+
+	test("4.3-C03 [P1] chip selection is exposed only through control state: byte-exact accessible names, exactly-one selected across every transition, and no announcement utterance for select, re-tap reset, All-clear, or zero-match", async () => {
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			view = render(<Catalog />);
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy());
+			// Vacuity guard: the spy would capture an announcement if one fired.
+			AccessibilityInfo.announceForAccessibility("probe");
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			announceSpy.mockClear();
+			// Byte-exact accessible names: getByRole itself is the byte oracle.
+			for (const name of [FILTER_ALL_NAME, ...FILTER_CHIP_NAMES]) {
+				expect(screen.getByRole("button", { name })).toBeTruthy();
+			}
+			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+			// Select: state only, no utterance.
+			fireEvent.press(chip("Loved"));
+			expect(selectedChipNames()).toEqual(["Filter: Loved"]);
+			expect(announceSpy).not.toHaveBeenCalled();
+			// Re-tap reset: state only, no utterance.
+			fireEvent.press(chip("Loved"));
+			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+			expect(announceSpy).not.toHaveBeenCalled();
+			// All-clear: state only, no utterance.
+			fireEvent.press(chip("Disliked"));
+			fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+			expect(announceSpy).not.toHaveBeenCalled();
+			// Zero-match under filter: calm empty list, no count/emptiness speech.
+			const field = screen.getByPlaceholderText("Search name, origin, flavor…");
+			fireEvent.press(chip("Liked"));
+			fireEvent.changeText(field, "zzzz-no-match");
+			expect(listIds()).toEqual([]);
+			expect(announceSpy).not.toHaveBeenCalled();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("4.3-C04 [P1] the rendered list is the exact AND-intersection for the filter × query matrix with rows keeping exact 4.1 semantics, and AND zero-match stays calm with no invented copy or recovery CTA", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Uigeadail");
+		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
+		fireEvent.press(chip("Loved"));
+		fireEvent.changeText(field, "ardbeg");
+		// Exactly the intersection: the Loved row matching the query, nothing else.
+		expect(listIds()).toEqual(["v-loved-a"]);
+		expect(screen.queryByText("Lagavulin 16")).toBeNull();
+		expect(screen.queryByText("Ardbeg Corryvreckan")).toBeNull();
+		// Rows under an active filter keep exact 4.1 semantics: whole-row button,
+		// meta line, icon verdict, spoken label.
+		const row = screen.getByRole("button", {
+			name: "Ardbeg Uigeadail, Loved, Scotch, Islay, 30 July",
+		});
+		expect(row).toBeTruthy();
+		expect(screen.getByText("Scotch · Islay · 30 Jul")).toBeTruthy();
+		expect(within(row).getByText("⭐")).toBeTruthy();
+		// AND zero-match: calm — no error UI, no 4.4 no-results copy, no CTA.
+		fireEvent.press(chip("Fine"));
+		expect(listIds()).toEqual([]);
+		expect(screen.queryByText(/No matches/i)).toBeNull();
+		expect(screen.queryByText(/Clear search & filters/i)).toBeNull();
+		expect(screen.queryByRole("progressbar")).toBeNull();
+		// Clearing the query restores the Loved-only filter prefix (✕ path).
+		fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+	});
+
+	test("4.3-C05 [P1] with an active filter, filter-only updates keep FlatList callbacks and display projection stable, param-only rerenders change nothing, and the ID-only doorway, harness wiring, and chrome boundaries hold", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Uigeadail");
+		fireEvent.press(chip("Loved"));
+		const list = () => view!.UNSAFE_getByType(FlatList as never).props as Record<string, unknown>;
+		const before = list();
+		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
+		// Filter-only update: changing data is a real data change; changing callback
+		// identities is not (4.1 wave-10 lesson). Projection does not repeat.
+		fireEvent.press(chip("Fine"));
+		const after = list();
+		expect(after.data).not.toBe(before.data);
+		for (const key of [
+			"renderItem",
+			"keyExtractor",
+			"onMomentumScrollBegin",
+			"onMomentumScrollEnd",
+		]) {
+			expect(after[key]).toBe(before[key]);
+		}
+		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls);
+		// Param-only instrumentation rerender with an active filter: every FlatList
+		// prop referentially stable, no repeated projection (harness wiring intact —
+		// the 512-row readiness path itself stays pinned by the untouched 4.1 suites).
+		const stable = { ...list() };
+		__control.setParams({ catalogPerformanceRun: "1", catalogPerformanceTrial: "1" });
+		view.rerender(<Catalog />);
+		const rerendered = list();
+		expect(Object.keys(rerendered)).toEqual(Object.keys(stable));
+		for (const key of Object.keys(stable)) expect(rerendered[key]).toBe(stable[key]);
+		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls);
+		// The whole row stays the single ID-only doorway under an active filter.
+		fireEvent.press(screen.getByRole("button", { name: "Buffalo Trace, Fine, Other, 30 July" }));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/v-fine-a"] }]);
+		// Sole (tabs) chrome owner: no route-level chrome appears with chips present.
+		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
+		expect(screen.queryByTestId("global-header")).toBeNull();
 	});
 });
