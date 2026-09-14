@@ -1,17 +1,34 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+	FlatList,
+	Keyboard,
+	Platform,
+	Pressable,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
 import {
 	CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
 	seedCatalogPerformanceCorpus,
 } from "../../src/data/catalog-performance-device.ts";
 import {
 	type CatalogDisplayRow,
+	type CatalogRawRow,
 	createCatalogPerformanceReceipt,
 	projectCatalogRows,
 	readCatalogRows,
 } from "../../src/data/catalog-read.ts";
+import {
+	CATALOG_QUERY_MAX_LENGTH,
+	filterCatalogRows,
+	truncateCatalogQuery,
+} from "../../src/data/catalog-search.ts";
+import { flavorOptions } from "../../src/data/flavor-options.ts";
+import { getOriginDisplayLabel } from "../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -31,6 +48,14 @@ const TYPE_LABELS = {
 
 const MIN_ROW_HEIGHT =
 	Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+
+const FLAVOR_LABEL_BY_ID = new Map(flavorOptions.options.map((tag) => [tag.id, tag.label]));
+
+const SEARCH_OPTIONS = {
+	typeLabels: TYPE_LABELS,
+	originLabelFor: getOriginDisplayLabel,
+	flavorLabelFor: (tagId: string) => FLAVOR_LABEL_BY_ID.get(tagId) ?? null,
+};
 
 const CatalogRow = memo(function CatalogRow({ row }: { row: CatalogDisplayRow }) {
 	return (
@@ -76,9 +101,19 @@ export default function CatalogScreen() {
 	}>();
 	const query = useMemo(() => createStoreQuery(), []);
 	const listRef = useRef<FlatList<CatalogDisplayRow>>(null);
+	const [rawRows, setRawRows] = useState<readonly CatalogRawRow[]>([]);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
+	const [searchText, setSearchText] = useState("");
 	const [seedGeneration, setSeedGeneration] = useState(0);
 	const [seededCorpusCount, setSeededCorpusCount] = useState<number | null>(null);
+
+	const onSearchTextChange = useCallback((next: string) => {
+		setSearchText(truncateCatalogQuery(next));
+	}, []);
+	const clearSearch = useCallback(() => {
+		setSearchText("");
+		Keyboard.dismiss();
+	}, []);
 
 	useEffect(() => {
 		if (
@@ -124,19 +159,20 @@ export default function CatalogScreen() {
 			});
 
 			void readCatalogRows(query)
-				.then((rawRows) =>
-					projectCatalogRows(rawRows, {
+				.then((freshRawRows) =>
+					projectCatalogRows(freshRawRows, {
 						typeLabels: TYPE_LABELS,
 						fallbackTemplate: strings.entryNameFallback,
+					}).then((projectedRows) => {
+						if (current) {
+							setRawRows(freshRawRows);
+							setRows(projectedRows);
+						}
 					}),
 				)
-				.then((projectedRows) => {
-					if (current) {
-						setRows(projectedRows);
-					}
-				})
 				.catch(() => {
 					if (current) {
+						setRawRows([]);
 						setRows([]);
 					}
 				});
@@ -149,6 +185,17 @@ export default function CatalogScreen() {
 	);
 
 	const target = (Platform.constants as { Model?: string }).Model ?? "";
+	const visibleRows = useMemo(() => {
+		if (searchText.length === 0) return rows;
+		const matched = filterCatalogRows(rawRows, searchText, SEARCH_OPTIONS);
+		const displayById = new Map(rows.map((row) => [row.id, row]));
+		const visible: CatalogDisplayRow[] = [];
+		for (const row of matched) {
+			const display = displayById.get(row.id);
+			if (display !== undefined) visible.push(display);
+		}
+		return visible;
+	}, [rawRows, rows, searchText]);
 	const pendingReceipt = createCatalogPerformanceReceipt({
 		target,
 		platform: Platform.OS,
@@ -207,9 +254,35 @@ export default function CatalogScreen() {
 			style={styles.page}
 			{...({ corpusCount: performanceReady ? rows.length : undefined } as object)}
 		>
+			<View accessible={false} style={styles.searchUnit}>
+				<Text accessible={false} style={styles.searchIcon}>
+					{strings.catalogSearchGlyph}
+				</Text>
+				<TextInput
+					accessibilityLabel={strings.catalogSearchFieldLabel}
+					placeholder={strings.catalogSearchPlaceholder}
+					placeholderTextColor={colors.textMuted}
+					style={styles.searchField}
+					value={searchText}
+					onChangeText={onSearchTextChange}
+					maxLength={CATALOG_QUERY_MAX_LENGTH}
+				/>
+				{searchText.length > 0 ? (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={strings.catalogSearchClearLabel}
+						style={styles.searchClear}
+						onPress={clearSearch}
+					>
+						<Text accessible={false} style={styles.searchClearGlyph}>
+							{strings.catalogSearchClearGlyph}
+						</Text>
+					</Pressable>
+				) : null}
+			</View>
 			<FlatList
 				ref={listRef}
-				data={rows}
+				data={visibleRows}
 				keyExtractor={catalogRowKey}
 				renderItem={renderCatalogRow}
 				ItemSeparatorComponent={Separator}
@@ -230,6 +303,37 @@ const styles = StyleSheet.create({
 	page: {
 		flex: 1,
 		backgroundColor: colors.bgBase,
+	},
+	searchUnit: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: spacing["space-2xs"],
+		paddingHorizontal: spacing["space-md"],
+		paddingTop: spacing["space-sm"],
+	},
+	searchIcon: {
+		fontSize: typeScale["text-lg"],
+	},
+	searchField: {
+		flex: 1,
+		minHeight: MIN_ROW_HEIGHT,
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: 1,
+		borderRadius: spacing["space-xs"],
+		paddingHorizontal: spacing["space-sm"],
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	searchClear: {
+		width: MIN_ROW_HEIGHT,
+		height: MIN_ROW_HEIGHT,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	searchClearGlyph: {
+		color: colors.textMuted,
+		fontSize: typeScale["text-lg"],
 	},
 	row: {
 		minHeight: MIN_ROW_HEIGHT,

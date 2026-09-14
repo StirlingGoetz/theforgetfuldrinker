@@ -22,6 +22,10 @@ const fixtureRows = [
 		verdict: "Loved",
 		logged_at: "2026-07-30T12:00:00.000Z",
 		activity_at: "2026-09-08T03:00:00.000Z",
+		// 4.2 re-pin: 4.1-C04 drives the REAL widened reader, whose boundary now
+		// validates nullable notes + JSON-text flavor_tags on every raw row.
+		notes: null,
+		flavor_tags: [] as string[],
 	},
 	{
 		id: "fixt-b",
@@ -33,6 +37,8 @@ const fixtureRows = [
 		verdict: "Liked",
 		logged_at: "2026-08-10T12:00:00.000Z",
 		activity_at: "2026-09-08T02:00:00.000Z",
+		notes: null,
+		flavor_tags: [] as string[],
 	},
 	{
 		id: "fixt-c",
@@ -44,6 +50,8 @@ const fixtureRows = [
 		verdict: "Fine",
 		logged_at: "2026-06-01T12:00:00.000Z",
 		activity_at: "2026-09-08T01:00:00.000Z",
+		notes: null,
+		flavor_tags: [] as string[],
 	},
 ] as const;
 
