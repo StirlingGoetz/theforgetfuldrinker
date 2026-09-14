@@ -209,7 +209,10 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		expect(row.props.onLongPress).toBeUndefined();
 		expect(screen.getByText("Ardbeg Wee Beastie").props.accessible).toBe(false);
 		expect(screen.getByText("Scotch · Islay · 30 Jul").props.accessible).toBe(false);
-		expect(screen.getByText("⭐").props.accessible).toBe(false);
+		// 4.3 structural re-pin (explicit reason): the pinned verdict chip row now
+		// also renders the locked ⭐ Loved glyph, so the row-glyph decorative pin
+		// scopes to the row itself — same assertion, row-scoped lookup.
+		expect(within(row).getByText("⭐").props.accessible).toBe(false);
 		fireEvent.press(row);
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
 	});
@@ -439,7 +442,12 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		expect(screen.getByText("🔍").props.accessible).toBe(false);
 		expect(screen.queryByRole("button", { name: "🔍" })).toBeNull();
 		expect(view.UNSAFE_getAllByType(FlatList as never)).toHaveLength(1);
-		expect(screen.queryByTestId("catalog-verdict-filter")).toBeNull();
+		// 4.3 re-pin (explicit reason, never weakened silently): the 4.2-era
+		// absence pin inverted — Story 4.3 composes the pinned verdict chip row as
+		// the `catalog-verdict-filter` unit inside this control unit, still above
+		// the single FlatList. Full chip-row composition is pinned by the 4.3
+		// describe below.
+		expect(screen.getByTestId("catalog-verdict-filter")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 	});
 
@@ -591,6 +599,9 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 	// Loved(Ardbeg) → Disliked(Ardbeg) → Liked → Fine → Loved(Lagavulin). The
 	// query "ardbeg" matches exactly the first two rows, so every filter × query
 	// cell below has a hand-authored expected outcome (no vacuous passes).
+	// `as const`: literal verdict/type fields satisfy CatalogRawRow, and tuple
+	// indexing in U03 stays non-undefined (scaffold type repair, no behavior
+	// change).
 	const verdictFixtureRows = [
 		{
 			...fixtureRows[0],
@@ -638,7 +649,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			verdict: "Loved",
 			activity_at: "2026-09-08T01:00:00.000Z",
 		},
-	];
+	] as const;
 	const FULL_ORDER = ["v-loved-a", "v-disliked-a", "v-liked-a", "v-fine-a", "v-loved-b"];
 	// Byte-exact oracle for the externalized cells the green implementation must
 	// add to en.ts (one key per control: the page-local All chip plus the four
@@ -832,9 +843,9 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			const selector = view!.UNSAFE_getByType(VerdictSelector as never);
 			expect(selector.props.mode).toBe("filter");
 			expect(selector.props.value).toBe(null);
-			expect(
-				selector.props.options.map((option: { value: string }) => option.value),
-			).toEqual(CHIP_ORDER);
+			expect(selector.props.options.map((option: { value: string }) => option.value)).toEqual(
+				CHIP_ORDER,
+			);
 			for (const option of selector.props.options as Array<{
 				value: string;
 				word: string;
@@ -852,13 +863,16 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			// Icon-only verdict chips: locked icon renders, no visible verdict word.
 			for (const verdict of CHIP_ORDER) {
 				const chipButton = chip(verdict);
-				expect(within(chipButton).getByText(VERDICT_CHIP_ICONS[verdict])).toBeTruthy();
+				// Non-null: the C01 byte-parity arm above already proves presence.
+				expect(within(chipButton).getByText(VERDICT_CHIP_ICONS[verdict]!)).toBeTruthy();
 				expect(within(chipButton).queryByText(verdict)).toBeNull();
 			}
 			// Tap floors: the page-local All chip meets the platform minimum (the
 			// selector's chip floor is component-owned, pinned by the 3.9 suites).
 			const tapMin =
-				Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+				Platform.OS === "ios"
+					? platformConstants.tapTarget.minPt
+					: platformConstants.tapTarget.minDp;
 			const allStyle = all.props.style;
 			const flatStyles = (Array.isArray(allStyle) ? allStyle.flat() : [allStyle]) as Array<
 				Record<string, number> | undefined
@@ -967,9 +981,17 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(screen.queryByText(/No matches/i)).toBeNull();
 		expect(screen.queryByText(/Clear search & filters/i)).toBeNull();
 		expect(screen.queryByRole("progressbar")).toBeNull();
-		// Clearing the query restores the Loved-only filter prefix (✕ path).
+		// Clearing the query restores the Fine-only filter prefix (✕ path).
+		// Scaffold-oracle correction (recorded, same class as the 4.3-I01 RED-pass
+		// correction): the original hand-authored expectation ["v-loved-a",
+		// "v-loved-b"] contradicted this test's own prior step — the Loved→Fine
+		// switch above replaces the filter (single-select, pinned by 4.3-U01), and
+		// the ✕ restores the *filter-only* list (pinned by 4.3-U02), so with Fine
+		// active the prefix is the Fine row. The RED execution never reached this
+		// arm (the scaffold failed earlier at the missing chip lookup), so no
+		// behavioral RED receipt is invalidated by this correction.
 		fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
-		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+		expect(listIds()).toEqual(["v-fine-a"]);
 	});
 
 	test("4.3-C05 [P1] with an active filter, filter-only updates keep FlatList callbacks and display projection stable, param-only rerenders change nothing, and the ID-only doorway, harness wiring, and chrome boundaries hold", async () => {

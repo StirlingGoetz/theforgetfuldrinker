@@ -11,9 +11,9 @@ import {
 	judgeFps,
 } from "@forgetfuldrinker/test-utils";
 import { strings } from "../strings/en.ts";
+import { filterCatalogRows } from "./catalog-search.ts";
 import { createDraftRuntime } from "./connection.ts";
 import { createEntrySaveRuntime } from "./entry-write.ts";
-import { filterCatalogRows } from "./catalog-search.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { createStoreQuery, setStoreRuntime } from "./runtime-access.ts";
 import { createWriteQueue } from "./writer.ts";
@@ -763,8 +763,11 @@ describe("Story 4.3 Catalog verdict filter data acceptance", () => {
 		// parameter exists, and rows differing only in verdict match identically.
 		assert.equal(filterCatalogRows.length, 3, "the matcher stays verdict-free by signature");
 		const options = { typeLabels: {}, originLabelFor: () => null, flavorLabelFor: () => null };
-		const liked = rawRow({ id: "parity-a", verdict: "Liked" });
-		const loved = rawRow({ id: "parity-a", verdict: "Loved" });
+		// The matcher consumes the parsed-array row shape (CatalogSearchRow), so
+		// the parity probes re-shape the raw JSON-text fixture field to the parsed
+		// empty array — scaffold type repair, no behavior change.
+		const liked = { ...rawRow({ id: "parity-a", verdict: "Liked" }), flavor_tags: [] as string[] };
+		const loved = { ...rawRow({ id: "parity-a", verdict: "Loved" }), flavor_tags: [] as string[] };
 		assert.deepEqual(
 			filterCatalogRows([liked], "ardbeg", options).map((row) => row.id),
 			["parity-a"],
@@ -806,7 +809,14 @@ describe("Story 4.3 Catalog verdict filter data acceptance", () => {
 			// The stored dimension is enum-of-locked-vocabulary at the schema level.
 			assert.throws(
 				() =>
-					insert.run("v-bogus", "scotch", "[]", "Best", "2026-07-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z"),
+					insert.run(
+						"v-bogus",
+						"scotch",
+						"[]",
+						"Best",
+						"2026-07-01T00:00:00.000Z",
+						"2026-07-01T00:00:00.000Z",
+					),
 				"the entries_verdict_check constraint must reject non-vocabulary verdicts",
 			);
 			let queryCount = 0;

@@ -1,4 +1,6 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
+import { VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -57,6 +59,34 @@ const SEARCH_OPTIONS = {
 	flavorLabelFor: (tagId: string) => FLAVOR_LABEL_BY_ID.get(tagId) ?? null,
 };
 
+// Story 4.3 — the verdict-filter dimension. The vocabulary comes from the
+// domain owner (never re-declared); the icons are the locked NFR-8 set,
+// byte-identical to the display projection and capture maps; the SR labels are
+// the additive string keys. The chips are icon-only by caller presentation:
+// the visible word is passed as an empty string, the accessible name carries
+// "Filter: {Verdict}". The shared selector is consumed unmodified in filter
+// mode; the page-local "All" chip beside it owns the null default.
+const VERDICT_FILTER_ICONS: Record<Verdict, string> = {
+	Disliked: "👎",
+	Fine: "😐",
+	Liked: "👍",
+	Loved: "⭐",
+};
+
+const VERDICT_FILTER_LABELS: Record<Verdict, string> = {
+	Disliked: strings.catalogFilterDislikedLabel,
+	Fine: strings.catalogFilterFineLabel,
+	Liked: strings.catalogFilterLikedLabel,
+	Loved: strings.catalogFilterLovedLabel,
+};
+
+const VERDICT_FILTER_OPTIONS = VERDICTS.map((verdict) => ({
+	value: verdict,
+	word: "",
+	icon: VERDICT_FILTER_ICONS[verdict],
+	accessibilityLabel: VERDICT_FILTER_LABELS[verdict],
+}));
+
 const CatalogRow = memo(function CatalogRow({ row }: { row: CatalogDisplayRow }) {
 	return (
 		<Pressable
@@ -104,6 +134,9 @@ export default function CatalogScreen() {
 	const [rawRows, setRawRows] = useState<readonly CatalogRawRow[]>([]);
 	const [rows, setRows] = useState<readonly CatalogDisplayRow[]>([]);
 	const [searchText, setSearchText] = useState("");
+	// Page-local verdict filter (FR-15): null = "All" (the calm default on every
+	// fresh mount). No persistence layer, no route param — 4.4 owns continuity.
+	const [verdictFilter, setVerdictFilter] = useState<Verdict | null>(null);
 	const [seedGeneration, setSeedGeneration] = useState(0);
 	const [seededCorpusCount, setSeededCorpusCount] = useState<number | null>(null);
 
@@ -113,6 +146,17 @@ export default function CatalogScreen() {
 	const clearSearch = useCallback(() => {
 		setSearchText("");
 		Keyboard.dismiss();
+	}, []);
+	// The page owns the toggle state machine (the shared selector fires onSelect
+	// on every tap and owns no toggle logic): re-tapping the active verdict
+	// returns to "All"; the page-local "All" chip clears any active verdict.
+	// No keyboard change and no announcement — selection is conveyed by
+	// control state only (accessibilityState.selected).
+	const toggleVerdictFilter = useCallback((verdict: string) => {
+		setVerdictFilter((current) => (current === verdict ? null : (verdict as Verdict)));
+	}, []);
+	const clearVerdictFilter = useCallback(() => {
+		setVerdictFilter(null);
 	}, []);
 
 	useEffect(() => {
@@ -186,8 +230,14 @@ export default function CatalogScreen() {
 
 	const target = (Platform.constants as { Model?: string }).Model ?? "";
 	const visibleRows = useMemo(() => {
-		if (searchText.length === 0) return rows;
-		const matched = filterCatalogRows(rawRows, searchText, SEARCH_OPTIONS);
+		// Unfiltered fast path: the projected rows array identity itself, so the
+		// performance-harness trials see the byte-identical 4.1/4.2 path.
+		if (verdictFilter === null && searchText.length === 0) return rows;
+		// Exact string equality against the locked vocabulary — no normalization,
+		// no hidden criteria; AND with the search matcher over the same batch.
+		const verdictSelected =
+			verdictFilter === null ? rawRows : rawRows.filter((row) => row.verdict === verdictFilter);
+		const matched = filterCatalogRows(verdictSelected, searchText, SEARCH_OPTIONS);
 		const displayById = new Map(rows.map((row) => [row.id, row]));
 		const visible: CatalogDisplayRow[] = [];
 		for (const row of matched) {
@@ -195,7 +245,7 @@ export default function CatalogScreen() {
 			if (display !== undefined) visible.push(display);
 		}
 		return visible;
-	}, [rawRows, rows, searchText]);
+	}, [rawRows, rows, searchText, verdictFilter]);
 	const pendingReceipt = createCatalogPerformanceReceipt({
 		target,
 		platform: Platform.OS,
@@ -280,6 +330,29 @@ export default function CatalogScreen() {
 					</Pressable>
 				) : null}
 			</View>
+			<View accessible={false} style={styles.filterUnit} testID="catalog-verdict-filter">
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={strings.catalogFilterAllAccessibilityLabel}
+					accessibilityState={{ selected: verdictFilter === null }}
+					style={({ pressed }) => [
+						styles.filterAllChip,
+						verdictFilter === null && styles.filterAllChipSelected,
+						pressed && styles.filterChipPressed,
+					]}
+					onPress={clearVerdictFilter}
+				>
+					<Text accessible={false} style={styles.filterAllWord}>
+						{strings.catalogFilterAllLabel}
+					</Text>
+				</Pressable>
+				<VerdictSelector
+					mode="filter"
+					options={VERDICT_FILTER_OPTIONS}
+					value={verdictFilter}
+					onSelect={toggleVerdictFilter}
+				/>
+			</View>
 			<FlatList
 				ref={listRef}
 				data={visibleRows}
@@ -334,6 +407,35 @@ const styles = StyleSheet.create({
 	searchClearGlyph: {
 		color: colors.textMuted,
 		fontSize: typeScale["text-lg"],
+	},
+	filterUnit: {
+		flexDirection: "row",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: spacing["space-xs"],
+		paddingHorizontal: spacing["space-md"],
+		marginTop: spacing["space-sm"],
+	},
+	filterAllChip: {
+		minHeight: MIN_ROW_HEIGHT,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-sm"],
+		borderRadius: spacing["space-xs"],
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.trackDim,
+		backgroundColor: colors.bgBase,
+	},
+	filterAllChipSelected: {
+		borderColor: colors.accent,
+		backgroundColor: colors.bgSurface,
+	},
+	filterChipPressed: {
+		backgroundColor: colors.bgRaised,
+	},
+	filterAllWord: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-sm"],
 	},
 	row: {
 		minHeight: MIN_ROW_HEIGHT,

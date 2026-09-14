@@ -48,6 +48,18 @@ export const strings = {
 	catalogSearchGlyph: "🔍",
 	catalogSearchClearGlyph: "✕",
 
+	// Story 4.3 (FR-15; 2.1 page spec) — the pinned verdict-filter chip row:
+	// the page-local "All" chip's visible word and DISTINCT accessible name plus
+	// the four icon-only verdict chips' SR labels in locked vocabulary order.
+	// One key per control (A11Y-3.2-01). ADDITIVE ONLY; the 4.4 no-results copy
+	// and recovery CTA are deliberately absent (founder-frozen there).
+	catalogFilterAllLabel: "All",
+	catalogFilterAllAccessibilityLabel: "Filter: All",
+	catalogFilterDislikedLabel: "Filter: Disliked",
+	catalogFilterFineLabel: "Filter: Fine",
+	catalogFilterLikedLabel: "Filter: Liked",
+	catalogFilterLovedLabel: "Filter: Loved",
+
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
 	// ERR_* codes; the existing content/voice suites auto-cover them). The flow
