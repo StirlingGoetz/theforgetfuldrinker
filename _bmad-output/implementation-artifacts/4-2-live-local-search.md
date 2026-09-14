@@ -3,7 +3,7 @@ baseline_commit: 6c61642409842bac1ce356e49cf72c1654897a41
 ---
 # Story 4.2: Live Local Search
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -185,3 +185,14 @@ OpenCode child agent (`bmad-dev-story`), frozen route `primary-high = synthetic/
 - 2026-09-14: Implemented live local search (matcher module, additively widened read boundary, pinned search field + ✕, externalized copy incl. gate-required glyph cells, DOX search-seam amendment). Unit 331/333, render 309/310 with the only failures pinned to three proven-unsatisfiable ATDD scaffold assertions (U01 "h" scope line, G01 `expo`-in-`export` regex, C05 bare-route chrome line); typecheck/lint clean at baseline; all 14 gates green; story left in-progress pending scaffold-owner resolution of F1–F3.
 - 2026-09-14: Remediation wave 1/10 (step-6 closure): fixed the three proven scaffold-authoring defects test-only (U01 `"h"`→`"d"` unique-letter pin plus explicit 7-row `"h"` superset; G01 word-boundary-qualified module names so `export` no longer matches; C05 unreachable bare-route heading line removed). Unit 333/333, render 310/310; no production code changed.
 - 2026-09-14: Remediation wave 2/10 (step-10 closure): falsifiable degenerate-input pins (degenerate loop promoted to its own case 4.2-U02b with per-input expected outcomes), `activity_at` exclusion oracle on one fixture row, two-fact dedup pin (`row-dual`), and record refresh (stale blocker narratives rewritten, 16/17-vs-15/17 reconciled to the verified 19-at-freeze/20-at-HEAD counts, render receipt updated to 311/311 at ae5aebd). Unit 334/334, render 311/311; test-only, no production file touched.
+
+## Merge Ruling (2026-09-14)
+
+Release-judge ACCEPT, ruling 1 of 3 (accept-with-named-conditions; merge-evidence packet
+.worktrees/loop-control/4-2-live-local-search-20260914/merge-packet.md, archived at
+_bmad-output/implementation-artifacts/merge-packet-story-4-2.md). Conditions riding the accept:
+(1) Status stamped done + sprint-status reconciled at merge close; (2) e2e smoke rides only as
+PRECONDITION-MISSING/pending-no-claim (receipt _bmad-output/test-artifacts/e2e-story-4-2/
+smoke-precondition-missing-20260914.log), never green; (3) advisories TQ-4.2-04, A11Y-4.2-01
+(rides 4.2-B01 native AT), INF-4.2-01 remain recorded. Final candidate 6f131b7 (formatter-drift
+fix, whitespace-only vs 3eb8b27).
