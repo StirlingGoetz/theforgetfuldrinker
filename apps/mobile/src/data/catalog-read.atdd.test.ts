@@ -516,3 +516,192 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 		assert.match(copy, /catalogHeading:\s*["']Your Record["']/);
 	});
 });
+
+describe("Story 4.2 Catalog search data acceptance (active RED)", () => {
+	function widenedRawRow(overrides: Record<string, unknown> = {}) {
+		return {
+			...rawRow(),
+			notes: "Cellar note — peat and brine",
+			flavor_tags: '["f-peat","f-vanilla"]',
+			...overrides,
+		};
+	}
+
+	async function captureRead(
+		mod: CatalogModule,
+		rows: readonly unknown[],
+	): Promise<Array<{ sql: string; params: readonly unknown[] }>> {
+		const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
+		await mod.readCatalogRows!({
+			queryRows: async (sql: string, params: readonly unknown[]) => {
+				calls.push({ sql, params });
+				return rows as never;
+			},
+		} as never);
+		return calls;
+	}
+
+	test("4.2-U04 [P1] the widened row boundary validates nullable notes and JSON-text flavor_tags while the read stays one zero-parameter read-only SELECT with zero search predicates", async () => {
+		const mod = await loadCatalogModule();
+		assert.notEqual(mod, null, "4.2-U04 RED: the widened Catalog read boundary is not implemented");
+		const calls = await captureRead(mod!, [widenedRawRow()]);
+		assert.equal(calls.length, 1, "the read stays exactly one batched query");
+		assert.deepEqual(calls[0]!.params, []);
+		assert.match(
+			calls[0]!.sql,
+			/^\s*SELECT\s+"?id"?,\s*"?type"?,\s*"?distillery"?,\s*"?expression"?,\s*"?name_override"?,\s*"?origin"?,\s*"?verdict"?,\s*"?logged_at"?,\s*"?activity_at"?,\s*"?notes"?,\s*"?flavor_tags"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
+			"4.2-U04 RED: the batched SELECT has not widened additively with notes and flavor_tags",
+		);
+		assert.doesNotMatch(
+			calls[0]!.sql,
+			/LIKE|WHERE|MATCH/i,
+			"the read carries zero search predicates",
+		);
+		const read = (await mod!.readCatalogRows!({
+			queryRows: async () => [
+				widenedRawRow(),
+				widenedRawRow({ id: "fixt-null", notes: null, flavor_tags: "[]" }),
+			],
+		} as never)) as Array<Record<string, unknown>>;
+		assert.equal(
+			read[0]!.notes,
+			"Cellar note — peat and brine",
+			"notes round-trips as a nullable string",
+		);
+		assert.deepEqual(
+			read[0]!.flavor_tags,
+			["f-peat", "f-vanilla"],
+			"flavor_tags JSON text is parsed defensively into a string array",
+		);
+		assert.equal(read[1]!.notes, null);
+		assert.deepEqual(read[1]!.flavor_tags, []);
+		for (const [label, malformed] of [
+			["not-json", "not-json"],
+			["json-object", "{}"],
+			["non-strings", '["f-peat",2]'],
+			["json-null", "null"],
+			["null-element", '["f-peat",null]'],
+		] as const) {
+			await assert.rejects(
+				() =>
+					mod!.readCatalogRows!({
+						queryRows: async () => [widenedRawRow({ flavor_tags: malformed })],
+					} as never) as never,
+				Error,
+				`malformed flavor_tags (${label}) must reject the read exactly as 4.1's boundary does`,
+			);
+		}
+		await assert.rejects(
+			() =>
+				mod!.readCatalogRows!({
+					queryRows: async () => [widenedRawRow({ notes: 5 })],
+				} as never) as never,
+			Error,
+			"a non-string notes value must reject the read",
+		);
+		const projected = (await mod!.projectCatalogRows!(
+			[widenedRawRow()] as never,
+			projectionOptions as never,
+		)) as Array<Record<string, unknown>>;
+		assert.deepEqual(
+			Object.keys(projected[0]!).sort(),
+			["accessibilityLabel", "displayName", "id", "meta", "verdict", "verdictIcon"],
+			"display projection is untouched: notes and flavor_tags are never rendered in rows",
+		);
+		assert.deepEqual(projected[0], {
+			id: "fixt-entry-001",
+			displayName: "Ardbeg Wee Beastie",
+			meta: "Scotch · Islay · 30 Jul",
+			verdict: "Loved",
+			verdictIcon: "⭐",
+			accessibilityLabel: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July",
+		});
+		const adapted = (await mod!.adaptCatalogFixture!(
+			generateCatalogFixture(41, 4) as never,
+		)) as Array<Record<string, unknown>>;
+		for (const row of adapted) {
+			assert.equal(
+				row.notes,
+				null,
+				"adapted fixture rows carry the widened nullable-notes default",
+			);
+			assert.deepEqual(
+				row.flavor_tags,
+				[],
+				"adapted fixture rows carry the widened empty flavor_tags default",
+			);
+		}
+	});
+
+	test("4.2-I01 [P1] real migrated SQLite round-trips the widened selection in exactly one batched query in authoritative order", async () => {
+		const mod = await loadCatalogModule();
+		assert.notEqual(mod, null, "4.2-I01 RED: the widened production read is not implemented");
+		const db = new DatabaseSync(":memory:");
+		try {
+			for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+			const insert = db.prepare(
+				"INSERT INTO entries (id,type,flavor_tags,verdict,logged_at,activity_at,notes) VALUES (?,?,?,?,?,?,?)",
+			);
+			for (const row of [
+				[
+					"older",
+					"scotch",
+					'["f-vanilla"]',
+					"Fine",
+					"2026-08-01T00:00:00.000Z",
+					"2026-08-01T00:00:00.000Z",
+					"older note",
+				],
+				[
+					"newest",
+					"bourbon",
+					"[]",
+					"Loved",
+					"2026-08-03T00:00:00.000Z",
+					"2026-09-01T00:00:00.000Z",
+					null,
+				],
+				[
+					"middle",
+					"rye",
+					'["f-peat","f-vanilla"]',
+					"Liked",
+					"2026-08-02T00:00:00.000Z",
+					"2026-08-15T00:00:00.000Z",
+					"middle note",
+				],
+			])
+				insert.run(...row);
+			let queryCount = 0;
+			const rows = (await mod!.readCatalogRows!({
+				queryRows: async (sql: string, params: readonly unknown[]) => {
+					queryCount += 1;
+					return db.prepare(sql).all(...(params as never[])) as never;
+				},
+			} as never)) as Array<Record<string, unknown>>;
+			assert.equal(queryCount, 1, "exactly one batched query per read, zero per-row access");
+			assert.deepEqual(
+				rows.map((row) => row.id),
+				["newest", "middle", "older"],
+				"the authoritative order is unchanged by the widened selection",
+			);
+			assert.deepEqual(
+				rows.map((row) => [row.notes, row.flavor_tags]),
+				[
+					[null, []],
+					["middle note", ["f-peat", "f-vanilla"]],
+					["older note", ["f-vanilla"]],
+				],
+				"4.2-I01 RED: notes and flavor_tags do not round-trip through the widened selection yet",
+			);
+			const evidence = db
+				.prepare("SELECT notes, flavor_tags, typeof(notes) AS notes_type FROM entries WHERE id = ?")
+				.get("middle") as Record<string, unknown>;
+			assert.equal(evidence.notes, "middle note");
+			assert.equal(evidence.flavor_tags, '["f-peat","f-vanilla"]');
+			assert.equal(evidence.notes_type, "text");
+		} finally {
+			db.close();
+		}
+	});
+});

@@ -90,10 +90,11 @@ so that any half-memory finds its entry in keystrokes.
 
 ### ATDD Artifacts
 
-- Planned checklist + executed RED receipt: `_bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md`
-- Planned Node scaffolds: `apps/mobile/src/data/catalog-search.atdd.test.ts` + extension of `apps/mobile/src/data/catalog-read.atdd.test.ts`
-- Planned component scaffolds: `apps/mobile/app/(tabs)/catalog.render.test.tsx`
-- Frozen pre-scaffold HEAD: `6c61642409842bac1ce356e49cf72c1654897a41`
+- Checklist and executed RED receipt: `_bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md`
+- Node matcher scaffold: `apps/mobile/src/data/catalog-search.atdd.test.ts`
+- Node/SQLite boundary scaffolds (4.2 describe appended): `apps/mobile/src/data/catalog-read.atdd.test.ts`
+- Component scaffolds (4.2 describe appended): `apps/mobile/app/(tabs)/catalog.render.test.tsx`
+- Frozen pre-scaffold HEAD: `ee169113032c2a28ad47bee5a18323b7cc1b914b` (story-pinned baseline `6c61642409842bac1ce356e49cf72c1654897a41` predates the test brief)
 
 ### Previous Story Intelligence
 
@@ -137,12 +138,17 @@ so that any half-memory finds its entry in keystrokes.
 
 OpenCode child agent (`bmad-create-story`), frozen route `primary-high = synthetic/hf:zai-org/GLM-5.3-Flash` (effort high) — 2026-09-14.
 
+OpenCode child agent (`bmad-testarch-atdd`), frozen route `primary-high = synthetic/hf:zai-org/GLM-5.3-Flash` (effort high) — 2026-09-14.
+
 ### Debug Log References
+
+- `_bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md` — 11/11 named active REDs, wrapper counts, and expected failure reasons.
 
 ### Completion Notes List
 
 - Ultimate context engine analysis completed - comprehensive developer guide created.
 - Sprint-status auto-discovery independently selected `4-2-live-local-search` (first backlog story top-to-bottom); Epic 4 already `in-progress`, so only the story transitioned `backlog` → `ready-for-dev`. No production code was implemented in this step.
+- ATDD froze and executed all 11 planned Story 4.2 cases: 4 Node matcher, 2 Node/SQLite boundary, and 5 component cases, each red for missing search behavior with positive discovered counts (Node 327/333, render 305/310). No production code was implemented; `4.2-B01` stays a pending/no-claim device obligation with no scaffold.
 
 ### File List
 
