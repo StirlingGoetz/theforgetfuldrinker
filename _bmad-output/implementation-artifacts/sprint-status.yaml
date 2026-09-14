@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-14T03:04Z
+# last_updated: 2026-09-14T09:35Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-14T03:04Z
+last_updated: 2026-09-14T09:35Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -209,6 +209,34 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # Critical path before 4.1: E3-A2 bridge+device pass, E3-A6 SR-announcement matrix,
 # E3-A5 scaffold-executability.
 
+# GATE NOTE: Story 4.2 (Epic 4) merged to main 2026-09-14 — PR #644 rebase-merged under
+# release-judge ACCEPT ruling 1 of 3 (accept-with-named-conditions) after two remediation waves
+# (2/10), with exact ruled candidate head ce1f7f0 (formatter fix riding; whitespace-only vs
+# 3eb8b27) and merged-main SHA 79565b3155beaeb888b1e7a090541c4988777f32; trees byte-identical.
+# Expected PR CI set empty == observed empty (founder 2026-09-11 Actions pause: tracked
+# .github/workflows empty, 7 dormant definitions statically verified; runs endpoint responded,
+# no denial). Branch protection empty set proven per the 2026-09-06 rule (protected:false,
+# protection.enabled:false, required-status off, rulesets 404 tier-unsupported; GET /protection
+# 403 token-scope recorded). Review disposition: 7 findings verified (0 dropped); 4 obligations
+# (2 MEDIUM: falsifiable degenerate-input pins, activity_at exclusion oracle; 2 blocking LOW:
+# dedup pin, record refresh) closed in wave 2/10 with falsifiability probes, revalidated clean;
+# advisories recorded (TQ-4.2-04 G01 canary, A11Y-4.2-01 rides 4.2-B01 native AT, INF-4.2-01
+# per-keystroke normalization). Traceability PASS — ACs 7/7, P1 11/11, 13 executed cases.
+# Post-merge item-5 receipts on merged main: quality 19/19, unit 412/412 (mobile node 334/334),
+# render 311/311 (first pass hit 2 environmental failures on the byte-identical tree — recorded
+# once as environmental flake per the 3.8 precedent — immediate VERBOSE re-run 311/311 green);
+# integration 65/65 == inventory terminal PASS at the byte-identical story-worktree root, while
+# the main-root scan trips check-consistency on 4 pre-existing violations ALL inside the foreign
+# unrelated worktree worktrees/disable-github-actions (created 2026-09-11 by a prior session,
+# preserved per the standing worktree rule; zero violations in the merged tree). E2E smoke
+# PRECONDITION-MISSING (named host-owned prerequisite: Maestro loopback bridge could not expose
+# Pixel_9_Pro_XL_015 at emulator-5554 — restoration attempted per the E3-A2 procedure; the AVD
+# is wedged in a boot overlay and the RSA Allow dialog cannot render; device restart is
+# host-owned; receipt _bmad-output/test-artifacts/e2e-story-4-2/
+# smoke-precondition-missing-20260914.log; identical class accepted at the 3.9 merge). Native
+# assistive-technology, representative ARM, and RQ-4.1 remain pending/no-claim; merge does not
+# authorize publication. Epic 4 remains in-progress (4.3-4.8 backlog).
+
 development_status:
   epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
@@ -238,7 +266,7 @@ development_status:
   epic-3-retrospective: done
   epic-4: in-progress
   4-1-activity-ordered-catalog-listing: done
-  4-2-live-local-search: in-progress
+  4-2-live-local-search: done
   4-3-verdict-filter: backlog
   4-4-query-state-continuity-catalog-states: backlog
   4-5-entry-detail-complete-fresh-read-view: backlog
