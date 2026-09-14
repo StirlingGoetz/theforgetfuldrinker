@@ -124,7 +124,11 @@ import {
 	CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
 	seedCatalogPerformanceCorpus,
 } from "../../src/data/catalog-performance-device.ts";
-import { projectCatalogRows, readCatalogRows } from "../../src/data/catalog-read.ts";
+import {
+	type CatalogRawRow,
+	projectCatalogRows,
+	readCatalogRows,
+} from "../../src/data/catalog-read.ts";
 import GroupLayout from "./_layout.tsx";
 import Catalog from "./catalog.tsx";
 
@@ -1045,7 +1049,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		// Defer the refocus read: the active filter keeps shaping the previous
 		// batch until the fresh read lands (the 4.2-C04 stale-suppression shape,
 		// now with the 4.3 filter dimension).
-		let resolveRefocus!: (rows: readonly (typeof fixtureRows)[number][]) => void;
+		let resolveRefocus!: (rows: readonly CatalogRawRow[]) => void;
 		mockReadCatalogRows.mockImplementationOnce(
 			() => new Promise((resolve) => (resolveRefocus = resolve)),
 		);
@@ -1079,7 +1083,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			"the fresh read re-applies the active verdict filter to the changed batch",
 		);
 		// A stale post-blur result cannot update state under the active filter.
-		let resolveStale!: (rows: readonly (typeof fixtureRows)[number][]) => void;
+		let resolveStale!: (rows: readonly CatalogRawRow[]) => void;
 		mockReadCatalogRows.mockImplementationOnce(
 			() => new Promise((resolve) => (resolveStale = resolve)),
 		);
