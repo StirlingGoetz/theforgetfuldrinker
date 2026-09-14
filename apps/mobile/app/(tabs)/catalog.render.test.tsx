@@ -1033,4 +1033,64 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();
 	});
+
+	test("4.3-C05b [P1] a refocus re-read lands fresh rows with the active verdict filter re-applied while stale results cannot win and chip taps stay in memory", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await screen.findByText("Ardbeg Uigeadail");
+		// Active verdict filter, no query: the filter-only list is the Loved prefix.
+		fireEvent.press(chip("Loved"));
+		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		// Defer the refocus read: the active filter keeps shaping the previous
+		// batch until the fresh read lands (the 4.2-C04 stale-suppression shape,
+		// now with the 4.3 filter dimension).
+		let resolveRefocus!: (rows: readonly (typeof fixtureRows)[number][]) => void;
+		mockReadCatalogRows.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveRefocus = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(listIds()).toEqual(
+			["v-loved-a", "v-loved-b"],
+			"the active filter keeps shaping the previous read until the fresh one lands",
+		);
+		// The fresh batch changed (both Loved rows removed, one new Loved row
+		// added): the active filter re-applies to the fresh rows in batch order.
+		await act(async () =>
+			resolveRefocus([
+				verdictFixtureRows[1],
+				verdictFixtureRows[2],
+				verdictFixtureRows[3],
+				{
+					...fixtureRows[0],
+					id: "v-loved-c",
+					distillery: "Springbank",
+					expression: "10",
+					origin: "Campbeltown",
+					verdict: "Loved",
+					activity_at: "2026-09-08T06:00:00.000Z",
+				},
+			]),
+		);
+		expect(listIds()).toEqual(
+			["v-loved-c"],
+			"the fresh read re-applies the active verdict filter to the changed batch",
+		);
+		// A stale post-blur result cannot update state under the active filter.
+		let resolveStale!: (rows: readonly (typeof fixtureRows)[number][]) => void;
+		mockReadCatalogRows.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveStale = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
+		await act(async () => __control.focus(null));
+		await act(async () => resolveStale(verdictFixtureRows));
+		expect(listIds()).toEqual(
+			["v-loved-c"],
+			"a stale post-blur result cannot update state under an active filter",
+		);
+	});
 });
