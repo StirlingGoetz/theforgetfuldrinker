@@ -557,4 +557,21 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
 		// Wave 1/10 remediation: removed the "Your Record" assertion — route-owned headings are forbidden by the chrome contract; group-owned headings render only via GroupLayout.
 	});
+
+	// Automation expansion (loop step 7): AC3's second, page-side cap enforcement —
+	// RNTL changeText bypasses native maxLength simulation, so the defensive clamp
+	// in onSearchTextChange (the "no programmatic bypass" clause) is observable here
+	// and nowhere else; U03 pins only the pure function.
+	test("4.2-C01b [P1] an over-cap programmatic input is clamped to the 120-character leading prefix in page query state without a store re-read", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		const field = screen.getByPlaceholderText(fieldPlaceholder);
+		const overCap = "ardbeg" + "q".repeat(130);
+		fireEvent.changeText(field, overCap);
+		const clamped = field.props.value as string;
+		expect(clamped).toBe(overCap.slice(0, 120));
+		expect(clamped.length).toBe(120);
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+	});
 });
