@@ -3,6 +3,7 @@
 # This script deliberately has no global adb server lifecycle command.
 set -euo pipefail
 
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly ADB_SOCKET="tcp:host.docker.internal:5037"
 readonly PROJECT_SERIAL="emulator-5554"
 readonly PROJECT_AVD="Pixel_9_Pro_XL_015"
@@ -30,6 +31,10 @@ if ! actual_avd="$(adb_project shell getprop ro.boot.qemu.avd_name 2>/dev/null |
 fi
 [ "$actual_avd" = "$PROJECT_AVD" ] \
   || fail "serial $PROJECT_SERIAL belongs to '${actual_avd:-unknown}', expected '$PROJECT_AVD'"
+
+PROJECT_ANDROID_HEALTH_ADB_SOCKET="$ADB_SOCKET" \
+  bash "$SCRIPT_DIR/check-project-android-health.sh" \
+  || fail "assigned AVD failed the framework/UI health gate; use Android Studio Cold Boot for $PROJECT_AVD"
 
 if ! actual_avd="$(adb_project shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')"; then
   fail "lost the assigned AVD while preparing its Metro reverse"

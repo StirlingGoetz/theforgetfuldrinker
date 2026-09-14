@@ -32,6 +32,14 @@ case "$SUITE" in
 esac
 
 run_selected() {
+  if [ "$SUITE" = "epic3" ] || [ "$SUITE" = "arms" ] || [ "$SUITE" = "store-native-arms" ]; then
+    case "$SUITE" in
+      epic3) health_socket="${E3_DEVICE_ADB_SOCKET:-tcp:host.docker.internal:5037}" ;;
+      *) health_socket="${STORE_NATIVE_ADB_SOCKET:-tcp:host.docker.internal:5037}" ;;
+    esac
+    PROJECT_ANDROID_HEALTH_ADB_SOCKET="$health_socket" \
+      bash "$REPO_ROOT/scripts/dev/check-project-android-health.sh" || return
+  fi
   if [ "$SUITE" = "smoke" ] || [ "$SUITE" = "shell-arms" ] || [ "$SUITE" = "catalog-performance" ]; then
     if [ "${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}" != "com.forgetfuldrinker" ]; then
       echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2

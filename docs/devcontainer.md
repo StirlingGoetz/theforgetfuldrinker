@@ -141,8 +141,13 @@ assigned AVD running, establish the device route from the devcontainer:
 bash scripts/dev/connect-project-android.sh
 ```
 
-The connector first proves that `emulator-5554` is ready and reports
-`Pixel_9_Pro_XL_015`. Only then does it idempotently set and verify
+The connector first proves that `emulator-5554` reports
+`Pixel_9_Pro_XL_015`, then runs `scripts/dev/check-project-android-health.sh`.
+The bounded, read-only gate requires `sys.boot_completed=1`, a stopped boot
+animation, live Activity/Package/Window services, and a fresh UI Automator
+capture. A failure exits `PRECONDITION-MISSING` with `host cold boot required`;
+container automation never restarts the AVD or shared ADB server. Only after
+that gate passes does the connector idempotently set and verify
 that Metro answers through host port 8015 and establishes
 `device tcp:8081 -> host tcp:8015`. A second AVD may remain connected; the
 connector never selects it, changes its reverse mappings, or restarts ADB.
@@ -156,7 +161,10 @@ SHELL_COLD_OPEN_APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.ap
 
 Before running it, start Metro on container port 8081, start the §5b
 127.0.0.1:5037 forwarder, make `maestro` available, and attach the assigned AVD.
-The wrapper runs the connector, then only the C1 shell smoke arm through
+The wrapper runs this health gate before every host-owned device suite. Smoke,
+shell-arm, and Catalog-performance selectors receive it through the connector;
+Epic 3 and store-native selectors invoke the same script directly. The wrapper
+then runs only the C1 shell smoke arm through
 `run-shell-cold-start-arms.sh --smoke-only`. It never boots, kills, renames, or
 deletes an emulator and never starts or stops the shared ADB server. The
 wrapper and runner both verify the exact AVD name through the loopback endpoint

@@ -43,6 +43,21 @@ case "${1:-}" in
       else
         echo Pixel_9_Pro_XL_015
       fi
+    elif [ "${2:-}" = "getprop" ] && [ "${3:-}" = "sys.boot_completed" ]; then
+      [ "${FAKE_ADB_MODE:-good}" = "boot_incomplete" ] && echo 0 || echo 1
+    elif [ "${2:-}" = "getprop" ] && [ "${3:-}" = "init.svc.bootanim" ]; then
+      [ "${FAKE_ADB_MODE:-good}" = "boot_animation" ] && echo running || echo stopped
+    elif [ "${2:-}" = "service" ] && [ "${3:-}" = "check" ]; then
+      if [ "${FAKE_ADB_MODE:-good}" = "service_missing" ] && [ "${4:-}" = "window" ]; then
+        echo 'Service window: not found'
+      else
+        echo "Service ${4:-unknown}: found"
+      fi
+    elif [ "${2:-}" = "uiautomator" ] && [ "${3:-}" = "dump" ]; then
+      [ "${FAKE_ADB_MODE:-good}" = "ui_unresponsive" ] && exit 124
+      echo "UI hierchary dumped to: ${4:-unknown}"
+    elif [ "${2:-}" = "rm" ] && [ "${3:-}" = "-f" ]; then
+      [[ "${4:-}" == /data/local/tmp/project-015-health-*-window.xml ]] || exit 96
     elif [ "${2:-}" = "pm" ] && [ "${3:-}" = "clear" ]; then
       [ -z "${FAKE_APP_STATE_FILE:-}" ] || printf '%s' normalized >"$FAKE_APP_STATE_FILE"
       echo Success
@@ -110,7 +125,7 @@ else
     && FAILURES+=("connector touched the modeled foreign AVD emulator-5556")
 fi
 
-for mode in absent wrong query_fail; do
+for mode in absent wrong query_fail boot_incomplete boot_animation service_missing ui_unresponsive; do
   : >"$tmp/adb.log"
   if bad_out="$(run_connector "$mode")"; then
     FAILURES+=("$mode assigned-target case unexpectedly passed: $bad_out")
@@ -118,6 +133,30 @@ for mode in absent wrong query_fail; do
   grep -qF ' reverse ' "$tmp/adb.log" \
     && FAILURES+=("$mode assigned-target case mutated reverse mappings")
 done
+
+for mode in boot_incomplete boot_animation service_missing ui_unresponsive; do
+  : >"$tmp/adb.log"
+  bad_out="$(run_connector "$mode" || true)"
+  printf '%s' "$bad_out" | grep -qF 'host cold boot required' \
+    || FAILURES+=("$mode health failure did not request a host cold boot: $bad_out")
+  rg -n '(^| )install( |$)|force-stop|settings (put|delete)| am (start|broadcast)| reverse tcp:' "$tmp/adb.log" >/dev/null \
+    && FAILURES+=("$mode health failure allowed a device mutation")
+done
+
+: >"$tmp/adb.log"
+run_connector good >/dev/null || FAILURES+=("healthy connector failed its framework/UI gate")
+grep -qF 'shell getprop sys.boot_completed' "$tmp/adb.log" \
+  || FAILURES+=("connector did not check Android boot completion")
+grep -qF 'shell getprop init.svc.bootanim' "$tmp/adb.log" \
+  || FAILURES+=("connector did not require the boot animation to stop")
+for service_name in activity package window; do
+  grep -qF "shell service check $service_name" "$tmp/adb.log" \
+    || FAILURES+=("connector did not check Android service $service_name")
+done
+grep -qE 'shell uiautomator dump /data/local/tmp/project-015-health-[0-9]+-window.xml' "$tmp/adb.log" \
+  || FAILURES+=("connector did not request a fresh bounded UI hierarchy")
+grep -qE 'shell rm -f /data/local/tmp/project-015-health-[0-9]+-window.xml' "$tmp/adb.log" \
+  || FAILURES+=("connector did not clean its exact UI hierarchy path")
 
 for mode in reverse_fail reverse_empty reverse_wrong; do
   : >"$tmp/adb.log"
@@ -325,8 +364,8 @@ wrapper_out="$(FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-coun
   PROJECT_ADB_BRIDGE_HOST=203.0.113.1 PROJECT_ADB_BRIDGE_PORT=1 PATH="$tmp:$PATH" \
   bash "$REPO_ROOT/scripts/dev/test-e2e.sh" smoke 2>&1)" && \
   FAILURES+=("local smoke wrapper unexpectedly passed after assigned-serial identity changed")
-printf '%s' "$wrapper_out" | grep -qF "changed to 'Pixel_9_Pro_XL_010' before Metro setup" \
-  || FAILURES+=("recycled-identity test did not fail on the remote connector's exact AVD check: $wrapper_out")
+printf '%s' "$wrapper_out" | grep -qF "health check failed: serial reports AVD 'Pixel_9_Pro_XL_010'; host cold boot required" \
+  || FAILURES+=("recycled-identity test did not fail on the health gate's exact AVD check: $wrapper_out")
 grep -qF 'shell getprop ro.boot.qemu.avd_name' "$tmp/adb.log" \
   || FAILURES+=("recycled-identity wrapper test did not reach the remote connector")
 grep -qF -- '--host 127.0.0.1 --port 5037' "$tmp/python.log" \
