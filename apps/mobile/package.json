@@ -12,7 +12,7 @@
 		"build": "expo export --platform android --platform ios --output-dir dist/export"
 	},
 	"dependencies": {
-		"@expo/metro-runtime": "57.0.9",
+		"@expo/metro-runtime": "57.0.15",
 		"@forgetfuldrinker/design-tokens": "workspace:*",
 		"@forgetfuldrinker/domain": "workspace:*",
 		"@forgetfuldrinker/test-utils": "workspace:*",
@@ -26,8 +26,8 @@
 		"expo-sqlite": "57.0.1",
 		"expo-status-bar": "57.0.1",
 		"react": "19.2.3",
-		"react-native": "0.86.2",
-		"react-native-safe-area-context": "5.8.1",
+		"react-native": "0.87.1",
+		"react-native-safe-area-context": "5.9.1",
 		"tailwindcss": "4.3.3",
 		"uniwind": "1.10.1"
 	},
