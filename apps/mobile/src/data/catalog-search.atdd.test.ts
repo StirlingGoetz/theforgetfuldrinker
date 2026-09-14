@@ -109,22 +109,22 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 			searchRow({ id: "row-type-asm", type: "american_single_malt" }),
 			searchRow({ id: "row-type-retired", type: "moonshine" }),
 			searchRow({ id: "row-origin", origin: "highlands" }),
-		searchRow({ id: "row-flavor", flavor_tags: ["f-peat", "f-lost-tag"], notes: "peat smoke" }),
-		searchRow({
-			id: "row-notes",
-			notes: "Birthday pour with Dad",
-			activity_at: "2026-09-08T04:00:00.000Z",
-		}),
-		searchRow({ id: "row-plain", verdict: "Loved" }),
-		searchRow({ id: "row-dual", distillery: "Ardbeg", notes: "dram" }),
-	];
+			searchRow({ id: "row-flavor", flavor_tags: ["f-peat", "f-lost-tag"], notes: "peat smoke" }),
+			searchRow({
+				id: "row-notes",
+				notes: "Birthday pour with Dad",
+				activity_at: "2026-09-08T04:00:00.000Z",
+			}),
+			searchRow({ id: "row-plain", verdict: "Loved" }),
+			searchRow({ id: "row-dual", distillery: "Ardbeg", notes: "dram" }),
+		];
 		const filter = (query: string) => mod!.filterCatalogRows(rows, query, searchOptions);
 		assert.deepEqual(idsOf(filter("private cask")), ["row-override"], "name_override matches");
-	assert.deepEqual(
-		idsOf(filter("ardbeg")),
-		["row-override", "row-dual"],
-		"distillery facts match every Ardbeg entry in authoritative order",
-	);
+		assert.deepEqual(
+			idsOf(filter("ardbeg")),
+			["row-override", "row-dual"],
+			"distillery facts match every Ardbeg entry in authoritative order",
+		);
 		assert.deepEqual(
 			idsOf(filter("wee beastie")),
 			["row-override"],
@@ -160,11 +160,11 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 		);
 		assert.deepEqual(idsOf(filter("birthday")), ["row-notes"], "notes match");
 		assert.deepEqual(idsOf(filter("loved")), [], "the Verdict word is not a scoped fact");
-	assert.deepEqual(
-		idsOf(filter("2026-09-08")),
-		[],
-		"activity_at is never exposed as a search key even though row-notes carries the queried date",
-	);
+		assert.deepEqual(
+			idsOf(filter("2026-09-08")),
+			[],
+			"activity_at is never exposed as a search key even though row-notes carries the queried date",
+		);
 		assert.deepEqual(idsOf(filter("row-")), [], "entry ids are not search keys");
 		// Wave 1/10 fixed the unsatisfiable "h" pin by pinning the verified letter "d"; wave 2/10 adds
 		// row-dual, which matches "d" via two distinct facts (distillery + notes), so a per-fact
