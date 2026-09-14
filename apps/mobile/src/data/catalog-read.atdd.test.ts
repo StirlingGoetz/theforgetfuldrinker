@@ -39,6 +39,11 @@ function rawRow(overrides: Record<string, unknown> = {}) {
 		verdict: "Loved",
 		logged_at: "2026-07-30T23:30:00.000Z",
 		activity_at: "2026-09-08T04:00:00.000Z",
+		// 4.2 re-pin: the widened row boundary (nullable notes + JSON-text
+		// flavor_tags) is validated on every parsed row, so 4.1-era fixtures
+		// carry the additive columns in raw SQL text shape.
+		notes: null,
+		flavor_tags: "[]",
 		...overrides,
 	};
 }
@@ -72,9 +77,12 @@ describe("Story 4.1 Catalog data acceptance (active RED)", () => {
 		} as never);
 		assert.equal(calls.length, 1);
 		assert.deepEqual(calls[0]!.params, []);
+		// 4.2 re-pin: the single batched SELECT widened additively with "notes"
+		// and "flavor_tags" after "activity_at" (AC7); the anchored exact-order
+		// contract, zero parameters, and the authoritative ORDER BY are unchanged.
 		assert.match(
 			calls[0]!.sql,
-			/^\s*SELECT\s+"?id"?,\s*"?type"?,\s*"?distillery"?,\s*"?expression"?,\s*"?name_override"?,\s*"?origin"?,\s*"?verdict"?,\s*"?logged_at"?,\s*"?activity_at"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
+			/^\s*SELECT\s+"?id"?,\s*"?type"?,\s*"?distillery"?,\s*"?expression"?,\s*"?name_override"?,\s*"?origin"?,\s*"?verdict"?,\s*"?logged_at"?,\s*"?activity_at"?,\s*"?notes"?,\s*"?flavor_tags"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
 		);
 		assert.doesNotMatch(calls[0]!.sql, /INSERT|UPDATE|DELETE/i);
 	});

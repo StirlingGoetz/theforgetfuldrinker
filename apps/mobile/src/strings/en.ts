@@ -35,6 +35,19 @@ export const strings = {
 	catalogTypeOther: "Other",
 	backActionLabel: "Back",
 
+	// Story 4.2 (FR-14; 2.1 page spec) — the pinned Catalog search field: the
+	// byte-exact placeholder contract, the field's DISTINCT accessible name
+	// (A11Y-3.2-01 lesson: one shared key across controls never returns), the
+	// conditional ✕ clear action's SR label, and the two decorative glyphs the
+	// copy gate requires externalized like any rendered JSX text. ADDITIVE
+	// ONLY; the 4.4 no-results copy and recovery CTA are deliberately absent
+	// (founder-frozen there).
+	catalogSearchPlaceholder: "Search name, origin, flavor…",
+	catalogSearchFieldLabel: "Search your record",
+	catalogSearchClearLabel: "Clear search",
+	catalogSearchGlyph: "🔍",
+	catalogSearchClearGlyph: "✕",
+
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
 	// ERR_* codes; the existing content/voice suites auto-cover them). The flow

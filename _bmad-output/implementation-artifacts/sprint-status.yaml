@@ -238,7 +238,7 @@ development_status:
   epic-3-retrospective: done
   epic-4: in-progress
   4-1-activity-ordered-catalog-listing: done
-  4-2-live-local-search: ready-for-dev
+  4-2-live-local-search: in-progress
   4-3-verdict-filter: backlog
   4-4-query-state-continuity-catalog-states: backlog
   4-5-entry-detail-complete-fresh-read-view: backlog

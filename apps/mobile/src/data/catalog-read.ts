@@ -23,6 +23,8 @@ export interface CatalogRawRow {
 	verdict: Verdict;
 	logged_at: string;
 	activity_at: string;
+	notes: string | null;
+	flavor_tags: readonly string[];
 }
 
 export interface CatalogDisplayRow {
@@ -52,7 +54,7 @@ export interface CatalogPerformanceReceipt {
 }
 
 const CATALOG_SELECT =
-	'SELECT "id", "type", "distillery", "expression", "name_override", "origin", "verdict", "logged_at", "activity_at" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
+	'SELECT "id", "type", "distillery", "expression", "name_override", "origin", "verdict", "logged_at", "activity_at", "notes", "flavor_tags" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
 
 const VERDICT_ICONS: Record<Verdict, string> = {
 	Disliked: "👎",
@@ -94,6 +96,21 @@ function isNullableString(value: unknown): value is string | null {
 	return value === null || typeof value === "string";
 }
 
+function parseFlavorTags(value: unknown): readonly string[] {
+	if (typeof value === "string") {
+		try {
+			value = JSON.parse(value) as unknown;
+		} catch {
+			throw new TypeError("Catalog row flavor_tags is invalid");
+		}
+	}
+	if (!Array.isArray(value)) throw new TypeError("Catalog row flavor_tags is invalid");
+	return value.map((tag) => {
+		if (typeof tag !== "string") throw new TypeError("Catalog row flavor_tags is invalid");
+		return tag;
+	});
+}
+
 function parseCatalogRow(value: unknown): CatalogRawRow {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		throw new TypeError("Catalog row must be an object");
@@ -106,13 +123,15 @@ function parseCatalogRow(value: unknown): CatalogRawRow {
 	for (const field of ["distillery", "expression", "name_override", "origin"] as const) {
 		if (!isNullableString(row[field])) throw new TypeError(`Catalog row ${field} is invalid`);
 	}
+	if (!isNullableString(row.notes)) throw new TypeError("Catalog row notes is invalid");
+	const flavorTags = parseFlavorTags(row.flavor_tags);
 	if (typeof row.verdict !== "string" || !VERDICTS.includes(row.verdict as Verdict))
 		throw new TypeError("Catalog row verdict is invalid");
 	for (const field of ["logged_at", "activity_at"] as const) {
 		if (typeof row[field] !== "string" || !Number.isFinite(Date.parse(row[field])))
 			throw new TypeError(`Catalog row ${field} is invalid`);
 	}
-	return row as unknown as CatalogRawRow;
+	return { ...(row as unknown as CatalogRawRow), flavor_tags: flavorTags };
 }
 
 function formatUtcDate(value: string, long: boolean): string {
@@ -177,6 +196,8 @@ export function adaptCatalogFixture(
 			verdict: VERDICTS[index % VERDICTS.length] ?? "Fine",
 			logged_at: timestamp,
 			activity_at: timestamp,
+			notes: null,
+			flavor_tags: [],
 		};
 	});
 }
