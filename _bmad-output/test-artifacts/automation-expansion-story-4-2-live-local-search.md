@@ -45,6 +45,7 @@ No production file was touched; the gap was a wiring-evidence gap, not an implem
 
 - No-false-green: positive suite/test totals above; zero skips added; the new assertion is behavioral (clamped value observed through the controlled `value` prop) and fails if the page clamp is removed.
 - Typecheck/lint and the 14 gates receipts from `989f313` remain valid: this change touches only a test file and a test-artifact record.
+- Wave-2 update (2026-09-14, step-10): the Node receipt above is superseded by **suites 28, tests 334/334, 0 failed** (+1 = `4.2-U02b`, the degenerate-input oracle promoted from the U02 freeze loop into its own pinned case with per-input expected outcomes — the "no node file touched" clause described this artifact's C01b scope only). The render receipt (311/311) is unchanged by wave 2.
 
 ## 4. Findings / DOX
 

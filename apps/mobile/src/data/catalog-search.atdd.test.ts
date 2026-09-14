@@ -1,8 +1,8 @@
-// Story 4.2 active ATDD RED: the pure in-memory search matcher does not exist yet.
-// Every failure below is an acceptance assertion against the pinned AD-13 contract
-// (scope matrix, NFD both sides, literal wildcards, 120-char cap, order preservation),
-// not a parser, compiler, fixture, or runner failure. Native assistive-technology,
-// representative-ARM, and RQ-4.1 performance evidence stay pending/no-claim.
+// Story 4.2 acceptance suite: every assertion pins the AD-13 contract (scope matrix, NFD both
+// sides, literal wildcards, 120-char cap, order preservation). Frozen RED at 4441ae8, green since
+// the wave-1 scaffold-defect fixes (989f313); wave 2 strengthens the degenerate-input,
+// activity_at-exclusion, and dedup pins. Native assistive-technology, representative-ARM, and
+// RQ-4.1 performance evidence stay pending/no-claim.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +18,8 @@ type CatalogSearchRow = {
 	verdict: string;
 	notes: string | null;
 	flavor_tags: readonly string[];
+	// Real rows carry activity_at; it is presentation-only and must never become a search key.
+	activity_at: string | null;
 };
 
 type CatalogSearchOptions = {
@@ -58,6 +60,7 @@ function searchRow(overrides: Partial<CatalogSearchRow> = {}): CatalogSearchRow 
 		verdict: "Fine",
 		notes: null,
 		flavor_tags: [],
+		activity_at: null,
 		...overrides,
 	};
 }
@@ -106,17 +109,22 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 			searchRow({ id: "row-type-asm", type: "american_single_malt" }),
 			searchRow({ id: "row-type-retired", type: "moonshine" }),
 			searchRow({ id: "row-origin", origin: "highlands" }),
-			searchRow({ id: "row-flavor", flavor_tags: ["f-peat", "f-lost-tag"], notes: "peat smoke" }),
-			searchRow({ id: "row-notes", notes: "Birthday pour with Dad" }),
-			searchRow({ id: "row-plain", verdict: "Loved" }),
-		];
+		searchRow({ id: "row-flavor", flavor_tags: ["f-peat", "f-lost-tag"], notes: "peat smoke" }),
+		searchRow({
+			id: "row-notes",
+			notes: "Birthday pour with Dad",
+			activity_at: "2026-09-08T04:00:00.000Z",
+		}),
+		searchRow({ id: "row-plain", verdict: "Loved" }),
+		searchRow({ id: "row-dual", distillery: "Ardbeg", notes: "dram" }),
+	];
 		const filter = (query: string) => mod!.filterCatalogRows(rows, query, searchOptions);
 		assert.deepEqual(idsOf(filter("private cask")), ["row-override"], "name_override matches");
-		assert.deepEqual(
-			idsOf(filter("ardbeg")),
-			["row-override"],
-			"an override-set entry stays findable by its distillery",
-		);
+	assert.deepEqual(
+		idsOf(filter("ardbeg")),
+		["row-override", "row-dual"],
+		"distillery facts match every Ardbeg entry in authoritative order",
+	);
 		assert.deepEqual(
 			idsOf(filter("wee beastie")),
 			["row-override"],
@@ -152,18 +160,20 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 		);
 		assert.deepEqual(idsOf(filter("birthday")), ["row-notes"], "notes match");
 		assert.deepEqual(idsOf(filter("loved")), [], "the Verdict word is not a scoped fact");
-		assert.deepEqual(
-			idsOf(filter("2026-09-08")),
-			[],
-			"activity_at is never exposed as a search key",
-		);
+	assert.deepEqual(
+		idsOf(filter("2026-09-08")),
+		[],
+		"activity_at is never exposed as a search key even though row-notes carries the queried date",
+	);
 		assert.deepEqual(idsOf(filter("row-")), [], "entry ids are not search keys");
-		// Wave 1/10 authoring-typo remediation: "h" was unsatisfiable as a unique-match pin; "d" is the verified unique letter.
+		// Wave 1/10 fixed the unsatisfiable "h" pin by pinning the verified letter "d"; wave 2/10 adds
+		// row-dual, which matches "d" via two distinct facts (distillery + notes), so a per-fact
+		// duplicate-emitting matcher fails the exactly-once pin.
 		const multi = filter("d");
 		assert.deepEqual(
 			idsOf(multi),
-			["row-override", "row-origin", "row-notes"],
-			"a matching row appears exactly once and results keep the authoritative input order",
+			["row-override", "row-origin", "row-notes", "row-dual"],
+			"a row matching via two facts appears exactly once and results keep the authoritative input order",
 		);
 		assert.deepEqual(
 			idsOf(filter("h")),
@@ -175,6 +185,7 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 				"row-flavor",
 				"row-notes",
 				"row-plain",
+				"row-dual",
 			],
 			"a broad single-letter query matches the full containment superset in authoritative order",
 		);
@@ -185,7 +196,7 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 		);
 	});
 
-	test("4.2-U02 [P1] both sides are NFD-normalized with marks stripped and case-folded, wildcards are literal, and degenerate input never throws", async () => {
+	test("4.2-U02 [P1] both sides are NFD-normalized with marks stripped and case-folded, and wildcards are literal", async () => {
 		const mod = await loadCatalogSearchModule();
 		assert.notEqual(mod, null, "4.2-U02 RED: the normalized matcher is not implemented");
 		const rows = [
@@ -231,19 +242,35 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 			["row-no-wildcards"],
 			"ordinary text still contains-match",
 		);
-		const degenerate = [
-			"(",
-			"[a-z]+",
-			"\\",
-			".*",
-			"\u0000\u0007",
-			"🥃",
-			"   ",
-			"'\"",
-			"--",
-			"x".repeat(1000),
+	});
+
+	test("4.2-U02b [P1] degenerate queries (regex-significant, control, emoji, whitespace, quote, SQL-comment, oversized) never throw and match nothing calmly", async () => {
+		const mod = await loadCatalogSearchModule();
+		assert.notEqual(mod, null, "4.2-U02b RED: the normalized matcher is not implemented");
+		const rows = [
+			searchRow({ id: "row-precomposed", notes: "Château Branaire" }),
+			searchRow({ id: "row-decomposed", notes: "Cha\u0302teau Branaire" }),
+			searchRow({ id: "row-acute-precomposed", name_override: "Café Morjim" }),
+			searchRow({ id: "row-acute-decomposed", name_override: "Cafe\u0301 Central" }),
+			searchRow({ id: "row-case", distillery: "Skye" }),
+			searchRow({ id: "row-percent", notes: "50% rye blend" }),
+			searchRow({ id: "row-underscore", notes: "under_score dram" }),
+			searchRow({ id: "row-no-wildcards", notes: "fifty percent dram" }),
 		];
-		for (const query of degenerate) {
+		const filter = (query: string) => mod!.filterCatalogRows(rows, query, searchOptions);
+		const degenerate: ReadonlyArray<{ query: string; expected: readonly string[] }> = [
+			{ query: "(", expected: [] },
+			{ query: "[a-z]+", expected: [] },
+			{ query: "\\", expected: [] },
+			{ query: ".*", expected: [] },
+			{ query: "\u0000\u0007", expected: [] },
+			{ query: "🥃", expected: [] },
+			{ query: "   ", expected: [] },
+			{ query: "'\"", expected: [] },
+			{ query: "--", expected: [] },
+			{ query: "x".repeat(1000), expected: [] },
+		];
+		for (const { query, expected } of degenerate) {
 			const result = filter(query);
 			assert.ok(
 				Array.isArray(result),
@@ -252,6 +279,11 @@ describe("Story 4.2 Catalog search matcher acceptance (active RED)", () => {
 			assert.ok(
 				result.every((row) => rows.includes(row)),
 				"results are always a subset of the authoritative input",
+			);
+			assert.deepEqual(
+				idsOf(result),
+				expected,
+				`AC-6 calm no-match: degenerate input resolves to its pinned outcome, never invented rows: ${JSON.stringify(query)}`,
 			);
 		}
 	});
