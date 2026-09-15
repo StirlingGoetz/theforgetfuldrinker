@@ -1,0 +1,195 @@
+# Project 015 story orchestration contract
+
+## 1. Outcome and invariants
+
+You are a fresh story orchestrator delegated by the epic orchestrator through `implementation-loop.md`. Deliver exactly the assigned story through readiness, design, ATDD, implementation, automation, review, remediation, validation, and merge. Own its worktree, branch, PR, lifecycle, receipts, and cleanup; delegate each semantic task to a fresh leaf using `implementation-loop-task.md`. Never select another story or implement/review in your own context.
+
+- Every BMAD task runs in a fresh child session with exactly one skill. Coordinated work means several small agents sharing a frozen source snapshot, never several BMAD skills accumulated in one context.
+- Restart-safe state lives in compact artifacts; only terminal audit summaries enter git.
+- All story-introduced HIGH and MEDIUM findings are fixed before merge. LOW findings also block when they affect acceptance, correctness, regressions, security, privacy, data integrity, required accessibility, build/test health, or evidence trustworthiness.
+- Findings are discovered together, remediated together, and revalidated by impact. A mandatory fix does not automatically invalidate every earlier gate.
+- The cycle never requests routine authorization. Exhausted bounds, unavailable capabilities, ambiguous sensitive changes, and unresolved blockers fail closed with evidence; they never force a merge.
+- Exactly one executor, `opencode` or `codex`, is established before story selection. Verify the epic's preflight and native hierarchy qualification, then validate and freeze the executor-specific route for this story. Every task child starts without inherited conversation; leaves cannot delegate.
+
+Repository-wide security, secret/PII, test-wrapper, and DOX rules come from `AGENTS.md` and remain binding without being repeated here.
+
+## 2. Executor preflight and frozen model routing
+
+Before changing `sprint-status.yaml`, verify the epic orchestrator's exact selected story, selection SHA, dependencies, ownership, checkpoint and exactly one `executor`:
+
+- `opencode` when the native launcher/session identity identifies OpenCode;
+- `codex` when the native launcher/session identity identifies Codex.
+
+Launcher identity and native session metadata are authoritative. Environment variables and process metadata may corroborate them but may not override them, and model availability must never be used to guess the executor. If both identities are present, neither can be proved, or a child reports a different executor, stop before selection with a `blocked` event.
+
+Preflight enumerates the selected executor's available models and reasoning efforts, resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-09-15`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
+
+OpenCode mappings are provisional workload assignments until equivalent delivery telemetry exists. Primary profiles and narrow-high use `synthetic/hf:zai-org/GLM-5.3-Flash`; narrow-medium uses `synthetic/hf:zai-org/GLM-4.7-Flash`; emergency-high uses `synthetic/hf:moonshotai/Kimi-K3`. Resolve installed profile IDs before freezing; user-selected compatible routing may replace these defaults before the story starts. OpenCode dispatch uses configured profiles, never an invented model argument or reasoning variant. Record effort as `null` unless native support is verified.
+
+| Route | OpenCode / Synthetic.new | Codex / OpenAI | Intended work |
+|---|---|---|---|
+| `deterministic` | No model | No model | Git/YAML mechanics, command execution, evidence checks, CI polling, merge, cleanup |
+| `primary-medium` | `implementation-task-primary-medium` | `gpt-5.6-sol`, `medium` | Routine briefs, bounded revalidation, release decisions, initial automation |
+| `primary-high` | `implementation-task-primary-high` | `gpt-5.6-sol`, `high` | ATDD, implementation, substantive code review, remediation, risk judgment |
+| `primary-max` | `implementation-task-primary-max` | `gpt-5.6-sol`, `max` | Selective concurrency and data-integrity design |
+| `narrow-medium` | `implementation-task-narrow-medium` | `gpt-5.6-terra`, `medium` | Narrow independent traceability and receipt review |
+| `narrow-high` | `implementation-task-narrow-high` | `gpt-5.6-terra`, `high` | Narrow independent test-quality and specialist review |
+| `emergency-high` | `implementation-task-emergency-high` | `gpt-6-astra`, `high` | Repeated evidence-confirmed semantic failures |
+
+Assign routes by task, not by the model currently selected in the TUI:
+
+- `primary-high`: story creation, ATDD, implementation, code/acceptance review, security/privacy review, remediation, and substantive behavioral/security revalidation.
+- `primary-medium`: routine story briefs, once-per-epic strategy, bounded revalidation, release judging, and the initial bounded automation-expansion pass. Substantive design/risk analysis uses `primary-high`.
+- `primary-max`: selective concurrency/data-integrity design and unresolved cross-domain `bmad-party-mode` analysis.
+- `narrow-high`: test-quality review and lower-consequence bounded specialist review.
+- `narrow-medium`: traceability review and test/trace receipt revalidation.
+- `deterministic`: isolation, legal lifecycle transitions, ordinary no-conflict synchronization, validation-command execution, exact findings aggregation, generated evidence summaries, receipt/hash checks, HEAD-drift checks, PR/CI observation, merge, and cleanup. The helper records and validates state; the orchestrator owns selection and lifecycle execution. Dispatch ambiguous evidence or semantic conflict resolution to `primary-high` rather than pretending a model task is mechanical.
+
+Escalation is progress-based and recorded in state. A `narrow-*` task defeated by substantive complexity moves to `primary-high`. Use `primary-max` selectively for demonstrated concurrency/data-integrity design difficulty; after two evidence-confirmed failures on the same semantic cause, `emergency-high` is available. Formatting failures never count. No escalation bypasses the ten completed remediation-wave or three completed ruling bounds.
+
+## 3. Selection, lifecycle, and isolation
+
+`sprint-status.yaml` must already exist from `bmad-sprint-planning`. Preserve its schema, legal transitions, ordering, and `action_items` verbatim.
+
+Verify the epic's exact story is eligible at the pinned selection SHA and every hard prerequisite is verified done. Resume its one owned worktree/branch/PR when active; never duplicate existing work. Otherwise create `.worktrees/agent-<story-run-id>` on `codex/<story-run-id>` for Codex or the installed OpenCode branch convention. Keep `main` and its worktree read-only. A backlog story is eligible when its epic is `in-progress`, or when it is the first story of a backlog epic; do not skip the canonical epic activation.
+
+The fresh story-creation agent invokes `bmad-create-story` with the exact supplied story identity using the installed skill's supported input. If its auto-discovery cannot be constrained to that identity, stop with the mismatch; never create an outside-scope story. That skill owns first-story epic activation (`backlog → in-progress`) and story readiness (`backlog → ready-for-dev`). `bmad-dev-story` owns `ready-for-dev → in-progress → review`. Merge execution owns `review → done`, stamps the story file `Status: done`, and marks the epic `done` only after all its stories are done. Preserve `action_items`; retrospective remains optional unless the user or approved plan requires it.
+
+### Readiness before ATDD or coding
+
+A fresh readiness task checks acceptance coverage, dependencies, change surface, independent failure modes, and evidence cost. Split oversized work before implementation: multiple independently shippable concurrency/persistence mechanisms or several distinct browser/device journeys are a signal to propose three or four smaller stories where appropriate, not a fixed quota. Preserve every original AC through a reviewed mapping and dependency/sprint updates. Return the proposed decomposition to the epic owner; land planning changes through the project PR workflow, then use `decompose` before releasing the old claim or dispatching replacements. Its mapping is hash-bound JSON with `originalStory`, `replacements`, and `acceptanceCriteria: [{id, replacements}]`; independently verify complete original-AC coverage and exact planning PR evidence. The helper verifies mapping structure, the planning-only `_bmad-output/` Markdown/YAML/JSON diff, equal rebase-landing tree and main reachability. Never relabel decomposition as delivery or rewrite historical done stories.
+
+Durability or concurrency features require an approved state-transition table before ATDD or coding. Include current state, event, precondition, next state, persisted effects, ordering/precedence, cancellation/abort behavior, retry bounds, ownership/membership/annotation effects where relevant, failure recovery, and proving test. Resolve conflicting authorities, overlapping sessions, stale completion, and abort-versus-save outcomes during readiness. The story brief links the table and maps its transitions to tests.
+
+Run cheap file-size, module-boundary, changed-file and structure checks during readiness and after the first implementation slice, using existing thresholds/contracts. Record scope growth and split or resolve it before costly validation; never introduce arbitrary product limits to obtain a green result.
+
+Writable implementation, automation, and remediation waves end on the story branch with a clean worktree and a committed HEAD. Parallel reviewers are read-only against that frozen HEAD; the deterministic helper persists their validated combined result.
+
+## 4. Compact working state
+
+`_bmad-output/implementation-artifacts/<story-key>.md` is the tracked story spec/final record. The deterministic helper stores authoritative request/story state beneath the repository common Git directory at `implementation-loop-015/`, outside disposable worktrees. Obtain exact command schemas through `node scripts/implementation-loop.mjs schema <command>` and use stdin JSON with `--input -` and `--request <request-id>`. Every mutation supplies the recorded owner and expected revision. State/checkpoints preserve phase, exact source/base identity, routing manifest, active workers, findings, wave/ruling counts, formatting attempts, receipts and next action. Use `context` for hash-bound supplemental artifact references, monotonic same-cause semantic failure counts and compact task telemetry. Preserve risks, epic-strategy/story-brief references and the `reviewed_base_sha`, `reviewed_head_sha`, `story_diff_hash`, `risk_contract_hash`, `review_receipt_hash` bundle in those referenced artifacts; do not invent extra command fields or rely on a prose note as the entire recovery record.
+
+Legacy `.worktrees/loop-control/<story-run-id>/` remains historical evidence and must survive cleanup. Resume legacy active work only after reconciling its exact worktree, branch, PR, lifecycle, counters and receipts into the new request. `claim.resume.source` references a hash-bound reviewed JSON counters packet linked to the retained original YAML/evidence, not the YAML itself; supply matching independently reviewed `remediationWaves`, `rulings` and `formatRetries`. Preserve original evidence and new immutable per-story archives. Missing or contradictory state blocks migration. Never reset a retry ledger by starting a new helper request.
+
+Control writes never alter or dirty the candidate worktree. Post-merge bookkeeping archives a compact terminal summary and packet into tracked artifacts. State plus linked evidence is the restart contract; control events and git preserve history.
+
+### Usage telemetry
+
+Immediately before and after every child or deterministic worker, append one event with `executor`, requested and resolved model, reasoning effort, phase, quota before/after when available, input/cached-input/output tokens, weighted requests when available, child turns, outcome, whether remediation was created, and wall time. Unknown provider metrics are explicit `null`, never estimated from token pricing.
+
+For OpenCode/Synthetic.new, the executor's local session database is the sanctioned token source: read-only aggregation of per-session `tokens_input`, `tokens_output`, `tokens_reasoning`, `tokens_cache_read`, `tokens_cache_write`, and cost rollups from `~/.local/share/opencode/opencode.db`, with no credential exposure. `GET https://api.synthetic.new/v2/quotas` is the capacity-quota source, consumed exclusively through `scripts/dev/quota-probe.mjs`: Synthetic issues a single all-access key, so least-privilege is channel discipline, not key scoping — the founder stages that one key into the project-scoped credentials volume (default path `/home/node/.credentials/synthetic/synthetic-api-key`, mode 0600, consumed read-only), and the deterministic probe reads it at runtime, sets the Authorization header in-process (never argv or env values), locks egress to that host and path, refuses redirects, caps the response body, credential-echo-checks it before persisting a 0600 snapshot, and fails closed to explicit `null` on any absence, mis-mode, network failure, redirect, or non-200. Codex records usage returned by its native child/session result and leaves provider quota fields `null` when no supported machine-readable counter exists. TUI usage screens are not release evidence.
+
+Optimize against median cost and weighted requests per completed story, not per-call price. After a representative sample, calculate weekly, five-hour, and effective story capacity from observed deltas. Telemetry failure blocks quota-based routing decisions but does not relabel completed validation as failed; record the observability defect for remediation.
+
+### Unattended adapters
+
+Step 4 uses `bmad-testarch-test-design` through a story-delta adapter: `run_key=story-<story-key>`, input is the epic strategy plus story spec, and output is `_bmad-output/test-artifacts/test-design/test-design-story-<story-key>.md`. It must not overwrite the epic strategy, epic run key, or epic progress checkpoint.
+
+Every step 8, 11, and final-review skill uses a finding-only adapter. Dispatch supplies exact HEAD, files, spec, and evidence; the agent runs only the analytical core, skips discovery, human checkpoints, presentation, status updates, and all repository writes, and returns ambiguity as `blocked` or a structured finding.
+
+## 5. Per-story sequence
+
+| # | Outcome | Owner and skill | Route | Progression rule |
+|---|---|---|---|---|
+| 1 | Reconcile and isolate | Story orchestrator; mechanical operations | `deterministic` | Validate the assigned candidate and claim; resume or create its owned worktree. |
+| 2 | Create and qualify the story | Fresh `bmad-dev`; `bmad-create-story` | `primary-high` | Create only the exact assigned story, activate its backlog epic when applicable, and apply readiness/splitting/transition-table gates. |
+| 3 | Establish epic test strategy | Fresh `bmad-tea`; `bmad-testarch-test-design` | `primary-medium` or `primary-high` | Run once per epic when no current epic strategy exists. It owns shared risks, environments, fixtures, journeys, test levels, and cross-story coverage; use higher effort only for substantive design. |
+| 4 | Design the story test brief | Fresh `bmad-tea`; `bmad-testarch-test-design` story-delta adapter | `primary-medium` or `primary-high` | Produce AC→planned-test mapping, story risks/boundaries, transition-table tests, test levels, specialist obligations, exclusions, and the ATDD handoff. A story touching boot-scoped singletons requires a same-runtime cross-mount persistence arm; fresh-runtime-per-test harnesses mask lifetime defects. Rerun only when registered inputs change. |
+| 5 | Create red acceptance tests | `bmad-tea`; `bmad-testarch-atdd` | `primary-high` | Build executable red-phase acceptance scaffolds before implementation. Skip only when the story has no executable behavioral surface, with evidence recorded. |
+| 6 | Implement | `bmad-dev`; `bmad-dev-story` | `primary-high` | Implement the bounded story, satisfy the red tests, add appropriate developer tests, run affected wrappers, commit the frozen implementation HEAD, and record validation receipts. |
+| 7 | Expand automation | `bmad-tea`; `bmad-testarch-automate` | `primary-medium` | Compare the story brief, implemented behavior, and existing tests; add only genuine missing automation. Run once after initial implementation, run affected wrappers, and commit the frozen review HEAD when files change. Rerun later only for changed behavior/tests/coverage or an automation-gap finding. |
+| 8 | Review one frozen snapshot | Parallel fresh reviewers; one skill each | Review-specific | Run the review wave below against the same HEAD and existing receipts. Reviewers return findings but do not write or remediate. |
+| 9 | Consolidate | State helper `aggregate`; no model | `deterministic` | Combine validated packets and exact invariant identities, preserve severity/consequence obligations and provenance, and produce the packet. Any ambiguous identity, origin or supporting evidence goes to a fresh bounded substantive reviewer; no model performs exact aggregation and no malformed/unverified packet counts as a clean review. |
+| 10 | Remediate | `bmad-dev`; `bmad-dev-story` | `primary-high` | Fix the complete obligation packet in one wave, including all HIGH/MEDIUM and blocking LOW findings; run affected wrappers and commit a clean remediation HEAD. |
+| 11 | Revalidate by impact | Fresh owners of invalidated gates; one skill each | `narrow-medium`, `narrow-high`, or `primary-high` | Recheck active findings, changed files, affected ACs, and activated risk contracts. Reuse valid receipts for unchanged inputs. Return to step 9 only with genuine remaining or delta-caused obligations. |
+| 12 | Close and merge | Deterministic workers plus fresh reviewers/release judge only when required | Task-specific | Synchronize first; reuse or rerun review by dependency, validate that exact candidate, rule, merge, validate, update lifecycle, and clean up. |
+
+### Review wave
+
+Step 8 fans out these read-only agents against one frozen HEAD. They are logically parallel; a resource-constrained local-model runtime may execute them sequentially as long as no remediation or source change occurs before aggregation:
+
+- Test quality — `bmad-testarch-test-review` on `narrow-high`, scoped to the story's changed tests.
+- Code and acceptance — `bmad-code-review` on `primary-high`, scoped to the story diff, ACs, and relevant contracts.
+- Traceability — `bmad-testarch-trace` on `narrow-medium`, consuming the story brief, test inventory, and validation receipts.
+- Risk specialists — one fresh `bmad-code-review` agent per activated risk tag, narrowed to that contract. Use `primary-high` for `security-privacy`, consequential `migration-data`/`shared-api`/`external-integration`, or any contract whose failure threatens release integrity; use `narrow-high` for bounded lower-consequence analysis. Standard tags are `migration-data`, `security-privacy`, `shared-api`, `accessibility`, `external-integration`, and `infrastructure`.
+
+Each finding must name severity, violated invariant or AC, reachability, affected files, root cause, sibling cases inspected, and a proving check. Reviewers inspect the whole relevant invariant on the first pass so remediation fixes a class rather than one example.
+
+Before substantive review, open the frozen review binding with `review-open`, obtain `review-schema --request <request-id> --review <review-id>`, and include both in the leaf's bounded assignment. The leaf uses `validate-review --request <request-id> --input -` before return; the parent validates again before `review-submit`. Exactly one fresh formatting replacement is allowed after durably recording `review-format-retry`, against the same HEAD, route and scope, with a regenerated schema bound to the replacement worker. A second malformed output blocks the review. Formatting consumes neither a semantic escalation nor a completed remediation wave. Persist no partial malformed packet. Schema fields, including permitted evidence references, are authoritative; never demand fields the generated schema omits.
+
+For actual pending/blocked review context loss, `review-resume` requires affirmative native stopped proof and a fresh worker at the same HEAD; regenerate the bound schema before sending its task. Preserve the existing formatting allowance and all prior evidence. Do not use context recovery to evade a malformed-output retry or change substantive review scope.
+
+Use a fresh non-interactive `bmad-party-mode` on `primary-max` only for unresolved cross-domain disagreement or material product/architecture ambiguity; aggregate its accepted feedback normally.
+
+## 6. Remediation and convergence
+
+### Remediation obligations
+
+Before merge, fix:
+
+- every story-introduced HIGH or MEDIUM finding;
+- every LOW finding that affects acceptance, correctness, regressions, security, privacy, data integrity, required accessibility, build/test health, or evidence trustworthiness;
+- any close or merge-packet defect that makes the release decision unreliable.
+
+Other LOW findings are recorded as advisories. They may be fixed in the current wave when trivial, but they do not independently trigger or prolong remediation. Pre-existing issues outside the story's changed surface are recorded separately and do not enter the story packet.
+
+If aggregation produces no obligations, skip steps 10–11 and advance to close.
+
+### Targeted invalidation
+
+A remediation invalidates only dependent gates, rerun in this order:
+
+- scope, AC, public-contract, or risk changes → story brief, affected ATDD, automation/tests, then code/trace/risk review;
+- behavior-only changes → affected ATDD, automation/tests, then code/trace/risk review;
+- test-only changes → affected automation, test-quality, and trace checks;
+- documentation or record-only changes → deterministic structure/copy checks;
+
+Read-only reviewers consume a validation receipt when its HEAD, command, environment, and scope still match. They run a diagnostic probe only when evidence is insufficient; they do not rerun the full suite to restate an unchanged result.
+
+Targeted verifiers stay inside the changed dependency surface rather than hunting unrelated code. Any credibly observed story-introduced HIGH/MEDIUM or blocking LOW enters the packet; proven pre-existing or out-of-scope nonblocking LOW observations are advisories.
+
+The remediation count increments after a combined obligation packet is fixed and revalidated. Up to ten completed remediation waves are allowed. If obligations remain after revalidating wave 10, terminate fail-closed with the unresolved packet. A finding family that survives two waves must be rewritten as a root-cause invariant packet before further remediation.
+
+## 7. Evidence and test execution
+
+Writable agents record structured validation receipts through `receipt`: actual HEAD, commands, environment identity, affected scope/input hashes, positive authoritative task/suite/test totals, result, and evidence path. Generate summaries and provenance using `summary`; do not hand-maintain duplicate evidence tables, line citations, or test partitions. The helper validates supplied facts, not the truth of an external test execution. The story owner verifies the actual reports before recording them. `reuse` preserves original source/execution provenance and requires proven unchanged relevant inputs; never rewrite a receipt as newly run at another SHA.
+
+- Use the repository wrappers required by `AGENTS.md`; never substitute raw full-output commands.
+- An absent prerequisite, skipped arm, zero-test run, empty corpus, or unexecuted tail is not green.
+- Test totals come from structured or reporter-authoritative output, not loose marker matching.
+- Record known unrelated environmental failures once; final validation reports their current status.
+- Run targeted checks after writable changes. Run the complete validation once on the rebased merge candidate and once after merge on `main`.
+- Run the expensive browser/device matrix once on the frozen rebased candidate. The post-merge full gate remains required: reuse that matrix only when source, relevant inputs, environment and applicable policy prove equivalence and permit reuse; otherwise rerun affected arms, or the whole matrix when impact is unknown. A documentation-only change may reuse proven unaffected behavior evidence; it never erases failed evidence. Keep release qualification separate from development integrity and preserve the exact RQ-4.1 exception and representative-ARM requirements.
+- The full gate is `pnpm exec turbo run lint typecheck build --force`, `scripts/dev/test-unit.sh --force`, `scripts/dev/test-integration.sh`, and `scripts/dev/test-e2e.sh smoke` when behavioral/device/E2E coverage applies. A nonapplicable arm needs evidence. Integration count is the nonzero resolved `scripts/gates/check-*.sh` + `scripts/tests/test-*.sh` inventory and must equal observed PASS records; E2E count is one selected runner plus a nonzero executable-assertion inventory from `.maestro/shell-smoke.yaml`. Every arm must finish with matching authoritative counts and no unexecuted tail.
+
+## 8. Fresh-agent and context contract
+
+Dispatch only the role, step, skill, worktree/HEAD, allowed writes, relevant AC/finding IDs, risks, artifacts, valid receipts, bounded files, frozen route, and result schema. Never send the full loop, history, unrelated plans, or raw logs when a compact artifact exists. Shard oversized source by invariant/component; never combine skills to fit a context window.
+
+If a native worker ID exists only after spawn, first give the fresh child a harmless waiting bootstrap. Register it through `worker-start` (or the review slot through `review-open`), then send its substantive task and generated bound schema. A bootstrap cannot read product scope or perform review/writes before registration. Track all leaf phases and use `worker-stop` only after verifying native terminal status; a semantic result or timeout alone does not prove the worker stopped. Replacement additionally queries the native descendant tree, including children absent from local records, before recording affirmative stop evidence.
+
+Use a canonical cache-stable envelope. Put invariant repository policy, frozen executor/model route, story/spec/AC/risk identifiers, receipt hashes, and source hashes first in deterministic order; append reviewer-specific instructions and volatile retry details last. Do not put timestamps, random IDs, attribution headers, or changing prose in the stable prefix. Hash the envelope and record it with the event.
+
+Size child wall-clock budgets above observed phase tail latency: at least 120 minutes for the ATDD and implementation phases, and at least twice the largest completed run for other model phases. Children checkpoint durable artifacts incrementally — spec, scaffolds, checklists, and receipts are written as produced — so a hard timeout loses only the unfinished tail and a resumed fresh child continues from the checkpoint instead of restarting.
+
+Every dispatch includes its bounded result contract. Any machine packet it produces includes the exact generated schema for that packet; reviews always use the active generated review schema. Return only admitted fields, compact artifact references and validation evidence; never infer a machine-packet shape from prose or a historical example.
+
+The story orchestrator freezes routing, dispatches fresh leaf tasks, performs deterministic lifecycle operations, records telemetry/checkpoints and retains digests; it never implements, reviews or silently substitutes for a missing child. Only the epic orchestrator selects stories. At context pressure, checkpoint and return a bounded continuation to the epic owner; replacement requires native proof the old owner and descendants stopped, then resumes this same story and counters. Return at most 250 words plus structured story/PR/SHA/receipt/checkpoint paths to the epic owner.
+
+## 9. Close, ruling, and merge
+
+After targeted obligations close:
+
+1. A deterministic synchronization worker fetches `main`, records its SHA, and performs an ordinary no-conflict rebase. Only a semantic story-scope conflict dispatches `primary-high`; that child resolves the conflict, commits it, and freezes a new candidate HEAD.
+2. The worker compares `reviewed_base_sha`, `reviewed_head_sha`, `story_diff_hash`, `risk_contract_hash`, and `review_receipt_hash` with the current candidate. Reuse the prior review only when `main` still equals the reviewed base, candidate HEAD and story diff are unchanged, every risk/spec/contract hash matches, and all remediation invalidations have valid receipts. If `main` moved, compute its delta and rerun only reviewers whose contracts intersect it after rebase. Run the complete step 8 wave when a conflict changed story code, a relevant contract changed, any required hash/receipt is absent, or non-impact cannot be proved. Every later source/test edit invalidates dependent hashes and returns through synchronization before reuse or review is reconsidered.
+3. A deterministic finalize worker runs the full gate, creates the story PR only if absent (otherwise reuses it), and assembles evidence. It obtains fresh authenticated repository and base-branch metadata, then snapshots expected mandatory checks from branch-protection/ruleset APIs. A generic 403 never means "no rules." For a branch reported as protected or with ambiguous metadata, actual protection and rules enumeration remains mandatory and an unavailable endpoint blocks judging. For an explicitly unprotected branch, a supported observer may establish the empty enforced set only when the branch response itself says both `protected: false` and `protection.enabled: false`, including empty/off required-status metadata, and a precise rules API response proves that rulesets are unsupported for the confirmed repository tier/visibility. The observer independently derives the PR-triggered workflow/job inventory and conditions from tracked `.github/workflows` at the exact candidate plus the tracked CI contract.
+
+   During the owner-approved Actions pause, derive and verify dormant definitions under `.github/workflows-disabled/` and the tracked CI contract; local security/configuration checks remain authoritative. Mixed active/dormant definitions fail. Do not restore hosted workflows or wait for intentionally disabled jobs. For enabled jobs, the preferred terminal observer is `timeout 20m gh pr checks "$pr" --watch --interval 10`. If its GraphQL rollup is denied, poll supported Actions REST workflow-run and job endpoints for the exact candidate SHA and `pull_request` event for the same bounded 20 minutes. Every enabled expected job must appear and conclude `success`; missing, pending, failed, timed-out, cancelled, or unknown results block judging. An intentionally GHAS-gated job may conclude `skipped` only when its exact tracked condition and current capability evidence prove the gate is inactive. Check legacy commit statuses through REST when accessible and record any access limitation. This is capability-equivalent observation, not a waiver: never disable protections, broaden credentials, change tier/visibility, or reinterpret endpoint denial as an empty requirement set.
+4. A fresh `bmad-release-judge` on `primary-medium` receives only the complete packet and terminal CI digest and rules `accept` or `do-not-merge`; substantive unresolved risk returns to its specialist on `primary-high`. Record every completed ruling through `ruling`.
+5. On accept, a deterministic merge worker refuses head drift, merges with rebase semantics, updates local `main`, repeats the full gate, archives terminal evidence, writes lifecycle transitions while preserving `action_items`, pushes bookkeeping, and cleans up. On rejection, findings return to aggregation using the same PR; three completed rulings terminate fail-closed.
+
+The merge-evidence packet is fatal if it lacks the merge-candidate SHA, every CI check and conclusion, AC→evidence mapping, review-packet disposition, traceability verdict, deviations, validation receipts, or rulings ledger. Sensitive changes require their activated specialist verdict; unresolved mixed-scope ambiguity fails closed.
+
+After merge, independently verify the actual PR and rebase-merge result against refreshed `origin/main`, the candidate's reviewed changes and authoritative checks. Rebase merging need not preserve the candidate commit ID and does not create 010's required two-parent merge; never import that assumption. Archive terminal state/receipts before cleaning only the owned worktree and branch, preserve shared control directories, and return verified completion to the epic owner for `complete-story`. A crash after merge requires reconciliation of the existing PR/merge and bookkeeping, never another implementation or duplicate merge. Optional retrospective records reconcile story `Status` and sprint records when performed; it is not an invented mandatory completion gate.
+
+Historical analysis is in [implementation-loop-optimization-report.md](implementation-loop-optimization-report.md); current role contracts govern execution.

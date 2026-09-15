@@ -1,0 +1,99 @@
+{
+	"$schema": "https://opencode.ai/config.json",
+	"autoupdate": false,
+	"subagent_depth": 2,
+	"agent": {
+		"epic-orchestrator": {
+			"description": "Coordinate the requested epic through fresh story orchestrators.",
+			"mode": "primary",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop.md}",
+			"permission": {
+				"task": {
+					"*": "deny",
+					"story-orchestrator": "allow"
+				}
+			}
+		},
+		"story-orchestrator": {
+			"description": "Own one assigned story and dispatch bounded implementation-loop task agents.",
+			"mode": "subagent",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-story.md}",
+			"permission": {
+				"task": {
+					"*": "deny",
+					"implementation-task": "allow",
+					"implementation-task-primary-medium": "allow",
+					"implementation-task-primary-high": "allow",
+					"implementation-task-primary-max": "allow",
+					"implementation-task-narrow-medium": "allow",
+					"implementation-task-narrow-high": "allow",
+					"implementation-task-emergency-high": "allow"
+				}
+			}
+		},
+		"implementation-task": {
+			"description": "Read-only native hierarchy canary; use a named route profile for product tasks.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny",
+				"*": "deny"
+			}
+		},
+		"implementation-task-primary-medium": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		},
+		"implementation-task-primary-high": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		},
+		"implementation-task-primary-max": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		},
+		"implementation-task-narrow-medium": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-4.7-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		},
+		"implementation-task-narrow-high": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		},
+		"implementation-task-emergency-high": {
+			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"mode": "subagent",
+			"model": "synthetic/hf:moonshotai/Kimi-K3",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			}
+		}
+	}
+}
