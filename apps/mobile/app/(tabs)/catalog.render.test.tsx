@@ -486,9 +486,7 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		// control (query and/or filter) over a non-empty store, malformed input
 		// included (it never throws).
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
-		expect(
-			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
-		).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.catalogNoResultsClearAction })).toBeTruthy();
 	});
 
 	test("4.2-C03 [P1] the ✕ exists only with text, empties the field, restores the full catalog, and dismisses the keyboard at the Keyboard seam", async () => {
@@ -828,9 +826,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		fireEvent.changeText(field, "zzzz-no-match");
 		expect(listIds()).toEqual([]);
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
-		expect(
-			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
-		).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.catalogNoResultsClearAction })).toBeTruthy();
 		// Zero-match filter-only: a corpus without Disliked degrades just as
 		// calmly through a fresh mount of the same page — and carries the same
 		// contractual no-results state (4.4 re-pin, same reason as above).
@@ -1011,9 +1007,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		fireEvent.press(chip("Fine"));
 		expect(listIds()).toEqual([]);
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
-		expect(
-			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
-		).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.catalogNoResultsClearAction })).toBeTruthy();
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		// Clearing the query restores the Fine-only filter prefix (✕ path).
 		// Scaffold-oracle correction (recorded, same class as the 4.3-I01 RED-pass
@@ -1682,9 +1676,7 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		// census is re-snapshotted after that projection lands, keeping the
 		// invariant that matters: the param-only rerender repeats zero
 		// projections.
-		await waitFor(() =>
-			expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls + 1),
-		);
+		await waitFor(() => expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls + 1));
 		const projectionCallsAfterRead = mockProjectCatalogRows.mock.calls.length;
 		// State-only update: param rerender keeps the listener identity.
 		__control.setParams({ catalogPerformanceRun: "1", catalogPerformanceTrial: "1" });
