@@ -318,6 +318,10 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		const empty = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// 4.4 recorded decision: `catalogPlaceholderBody` is KEPT — additive-only
+		// strings mandate, the seeded 2.4 cell stays byte-identical — with NO
+		// production consumer: 4.4's contractual empty-catalog state owns the
+		// zero-row copy now, so this absence pin stands with that explicit reason.
 		expect(screen.queryByText(strings.catalogPlaceholderBody)).toBeNull();
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		empty.unmount();
@@ -476,7 +480,15 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		fireEvent.changeText(field, "%_(🥃");
 		expect(listIds()).toEqual([]);
-		expect(screen.queryByText(/No matches|Clear search & filters/i)).toBeNull();
+		// 4.4 re-pin (explicit reason): 4.2 deliberately refused to invent
+		// zero-match copy; FR-17's contractual no-results state now owns this
+		// moment — the frozen body + one-tap recovery CTA render for any active
+		// control (query and/or filter) over a non-empty store, malformed input
+		// included (it never throws).
+		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
+		).toBeTruthy();
 	});
 
 	test("4.2-C03 [P1] the ✕ exists only with text, empties the field, restores the full catalog, and dismisses the keyboard at the Keyboard seam", async () => {
@@ -809,14 +821,19 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		fireEvent.press(chip("Disliked"));
 		expect(listIds()).toEqual(["v-disliked-a"]);
 		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
-		// Zero-match AND: calm empty sequence, no throw, no invented copy.
+		// Zero-match AND: calm empty sequence, no throw. 4.4 re-pin (explicit
+		// reason): the AND zero-match moment was copy-free by 4.3 design; FR-17's
+		// contractual no-results state now owns it (frozen body + recovery CTA).
 		fireEvent.press(chip("Liked"));
 		fireEvent.changeText(field, "zzzz-no-match");
 		expect(listIds()).toEqual([]);
-		expect(screen.queryByText(/No matches/i)).toBeNull();
-		expect(screen.queryByText(/Clear search & filters/i)).toBeNull();
-		// Zero-match filter-only: a corpus without Disliked degrades just as calmly
-		// through a fresh mount of the same page.
+		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
+		).toBeTruthy();
+		// Zero-match filter-only: a corpus without Disliked degrades just as
+		// calmly through a fresh mount of the same page — and carries the same
+		// contractual no-results state (4.4 re-pin, same reason as above).
 		view!.unmount();
 		mockReadCatalogRows.mockResolvedValue([verdictFixtureRows[0], verdictFixtureRows[2]]);
 		view = render(<Catalog />);
@@ -824,7 +841,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		await screen.findByText("Ardbeg Uigeadail");
 		fireEvent.press(chip("Disliked"));
 		expect(listIds()).toEqual([]);
-		expect(screen.queryByText(/No matches/i)).toBeNull();
+		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
 		expect(screen.queryByRole("progressbar")).toBeNull();
 	});
 
@@ -987,11 +1004,16 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(row).toBeTruthy();
 		expect(screen.getByText("Scotch · Islay · 30 Jul")).toBeTruthy();
 		expect(within(row).getByText("⭐")).toBeTruthy();
-		// AND zero-match: calm — no error UI, no 4.4 no-results copy, no CTA.
+		// AND zero-match: 4.4 re-pin (explicit reason) — this arm originally
+		// pinned the 4.3-era deliberate copy-free zero-match; FR-17's contractual
+		// no-results state now owns the moment (frozen body + recovery CTA), the
+		// error UI stays absent, and the list stays honestly empty.
 		fireEvent.press(chip("Fine"));
 		expect(listIds()).toEqual([]);
-		expect(screen.queryByText(/No matches/i)).toBeNull();
-		expect(screen.queryByText(/Clear search & filters/i)).toBeNull();
+		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: strings.catalogNoResultsClearAction }),
+		).toBeTruthy();
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		// Clearing the query restores the Fine-only filter prefix (✕ path).
 		// Scaffold-oracle correction (recorded, same class as the 4.3-I01 RED-pass
@@ -1159,7 +1181,7 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 
 	/** Contract form of "offset top / no restore": no scrollToOffset call may
 	 *  carry a non-zero offset (the registry's {offset:0} top-scroll is legal). */
-	function assertNoNonZeroOffsetRestore(spy: jest.Mock): void {
+	function assertNoNonZeroOffsetRestore(spy: { mock: { calls: unknown[][] } }): void {
 		for (const call of spy.mock.calls) {
 			expect((call[0] as { offset?: number } | undefined)?.offset ?? 0).toBe(0);
 		}
@@ -1582,11 +1604,25 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
 		expect(list().onScroll).toBe(before.onScroll);
+		// Scaffold-oracle correction (recorded, 4.3-C04 precedent): the original
+		// tail compared the projection census against the snapshot captured
+		// BEFORE this round trip — but the round trip's own re-read (asserted
+		// two lines up: two reads) commits exactly one new projection by design,
+		// so no correct implementation could satisfy the stale snapshot. The RED
+		// execution never reached this line (it failed earlier at the missing
+		// onScroll listener), so no behavioral RED receipt is invalidated. The
+		// census is re-snapshotted after that projection lands, keeping the
+		// invariant that matters: the param-only rerender repeats zero
+		// projections.
+		await waitFor(() =>
+			expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls + 1),
+		);
+		const projectionCallsAfterRead = mockProjectCatalogRows.mock.calls.length;
 		// State-only update: param rerender keeps the listener identity.
 		__control.setParams({ catalogPerformanceRun: "1", catalogPerformanceTrial: "1" });
 		view!.rerender(<Catalog />);
 		expect(list().onScroll).toBe(before.onScroll);
-		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls);
+		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCallsAfterRead);
 	});
 
 	test("4.4-C08 [P1] authorized trials keep the byte-compatible harness path from the default state: offset 0/empty query/null-filter precondition, continuity no-op, ID-only doorway, and sole page-level chrome", async () => {
