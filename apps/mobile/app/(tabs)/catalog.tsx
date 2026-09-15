@@ -1,11 +1,13 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
-import { VerdictSelector } from "@forgetfuldrinker/ui-native";
+import { CtaButton, QuietError, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	FlatList,
 	Keyboard,
+	type NativeScrollEvent,
+	type NativeSyntheticEvent,
 	Platform,
 	Pressable,
 	StyleSheet,
@@ -139,6 +141,32 @@ export default function CatalogScreen() {
 	const [verdictFilter, setVerdictFilter] = useState<Verdict | null>(null);
 	const [seedGeneration, setSeedGeneration] = useState(0);
 	const [seededCorpusCount, setSeededCorpusCount] = useState<number | null>(null);
+	// Story 4.4 (FR-16) — session-scoped continuity, page-local memory only: the
+	// captured scroll offset (ref, never state) and the read lifecycle counters
+	// live and die with this mounted screen instance. Nothing is persisted — no
+	// storage, no route param, no context, no serializer — so a fresh launch
+	// (process death) starts from the calm default by construction (FR-16).
+	const scrollOffsetRef = useRef(0);
+	// Stale-result suppression token: every new read attempt increments it; a
+	// commit whose generation no longer matches is discarded (superseded focus,
+	// retry, blur, or unmount).
+	const readGenerationRef = useRef(0);
+	// T2: restoration rides ONLY a return focus — the first focus (fresh mount)
+	// never restores.
+	const hasFocusedRef = useRef(false);
+	// FR-17 read outcome — no loading arm exists (local reads are instant); the
+	// page renders honestly from (read outcome, store count, controls).
+	const [readFailed, setReadFailed] = useState(false);
+	// T9: authorized trials always run from the default state — continuity is a
+	// no-op while any performance parameter is on the route (read through a ref
+	// so the read runner's identity never depends on route params).
+	const performanceParamsActive =
+		catalogPerformanceAuthorization !== undefined ||
+		catalogPerformanceRun !== undefined ||
+		catalogPerformanceSeed !== undefined ||
+		catalogPerformanceTrial !== undefined;
+	const performanceParamsActiveRef = useRef(performanceParamsActive);
+	performanceParamsActiveRef.current = performanceParamsActive;
 
 	const onSearchTextChange = useCallback((next: string) => {
 		setSearchText(truncateCatalogQuery(next));
@@ -192,40 +220,112 @@ export default function CatalogScreen() {
 		};
 	}, [catalogPerformanceAuthorization, catalogPerformanceSeed]);
 
-	useFocusEffect(
-		useCallback(() => {
-			// The debug-device seeder increments this generation to re-read on the
-			// already-focused route after its one queued transaction commits.
-			void seedGeneration;
-			let current = true;
-			tabTopScrollRegistry.registerTabTopScroll("catalog", () => {
-				listRef.current?.scrollToOffset({ offset: 0 });
-			});
-
+	// Story 4.4 — the single read runner behind the focus re-read AND [Try
+	// again]: stale-result suppression by generation, the read-error state on
+	// rejection (the 4.1/4.2 interim silent catch is gone), and the T2
+	// restore-after-commit ordering. `restoreOffsetAfterCommit` is armed only
+	// for a return focus — never the fresh-mount read, never a retry.
+	const executeRead = useCallback(
+		(options: { restoreOffsetAfterCommit: boolean }) => {
+			const generation = ++readGenerationRef.current;
 			void readCatalogRows(query)
 				.then((freshRawRows) =>
 					projectCatalogRows(freshRawRows, {
 						typeLabels: TYPE_LABELS,
 						fallbackTemplate: strings.entryNameFallback,
 					}).then((projectedRows) => {
-						if (current) {
-							setRawRows(freshRawRows);
-							setRows(projectedRows);
+						// A newer focus/retry/blur/unmount superseded this read.
+						if (readGenerationRef.current !== generation) return;
+						setRawRows(freshRawRows);
+						setRows(projectedRows);
+						setReadFailed(false);
+						// T2/T9: the offset is restored only after the suppressed
+						// re-read commits, only on a return focus, never during an
+						// authorized trial, and never with an empty list; the newest
+						// explicit tab re-tap already zeroed the captured offset.
+						if (
+							options.restoreOffsetAfterCommit &&
+							!performanceParamsActiveRef.current &&
+							projectedRows.length > 0
+						) {
+							listRef.current?.scrollToOffset({
+								offset: scrollOffsetRef.current,
+								animated: false,
+							});
 						}
 					}),
 				)
 				.catch(() => {
-					if (current) {
-						setRawRows([]);
-						setRows([]);
-					}
+					if (readGenerationRef.current !== generation) return;
+					// T7: the read-error state — the internal code stays unrendered
+					// (NFR-9); stale rows are dropped, not shown beside the error;
+					// no auto-retry. Restoration stays suppressed.
+					setRawRows([]);
+					setRows([]);
+					setReadFailed(true);
 				});
+		},
+		[query],
+	);
+
+	// T7: [Try again] is ONE user-initiated re-read — never an auto-retry loop;
+	// success resumes normal precedence with the controls intact, failure
+	// persists calmly.
+	const retryRead = useCallback(() => {
+		executeRead({ restoreOffsetAfterCommit: false });
+	}, [executeRead]);
+
+	// T1–T2 (FR-16) — the scroll-offset capture: a referentially stable listener
+	// (4.1 wave-10 rule extends to scroll listeners) writing page-local memory
+	// only. The tab-top-scroll registry callback keeps the capture in sync so a
+	// newer tab re-tap always wins over any previously captured offset.
+	const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+		scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+	}, []);
+
+	// T5 — one tap = full recovery: query AND filter AND keyboard AND top, no
+	// re-read (it rides the already-read batch).
+	const clearSearchAndFilters = useCallback(() => {
+		setSearchText("");
+		setVerdictFilter(null);
+		Keyboard.dismiss();
+		scrollOffsetRef.current = 0;
+		listRef.current?.scrollToOffset({ offset: 0, animated: false });
+	}, []);
+
+	// The empty-state CTA is a DISTINCT control from the bottom-bar ＋ with the
+	// byte-identical visible copy (its own key) and the same destination; the
+	// quiet restore link is navigation only (the restore surface itself is E7).
+	const openLogFlow = useCallback(() => {
+		router.push("/log/new");
+	}, []);
+	const openSettings = useCallback(() => {
+		router.push("/settings");
+	}, []);
+
+	useFocusEffect(
+		useCallback(() => {
+			// The debug-device seeder increments this generation to re-read on the
+			// already-focused route after its one queued transaction commits.
+			void seedGeneration;
+			// T2: restoration rides ONLY a return focus — the fresh-mount read
+			// never scrolls.
+			const isReturnFocus = hasFocusedRef.current;
+			hasFocusedRef.current = true;
+			tabTopScrollRegistry.registerTabTopScroll("catalog", () => {
+				// The newest explicit tab re-tap wins over any captured offset.
+				scrollOffsetRef.current = 0;
+				listRef.current?.scrollToOffset({ offset: 0 });
+			});
+			executeRead({ restoreOffsetAfterCommit: isReturnFocus });
 
 			return () => {
-				current = false;
+				// Blur/unmount invalidates any in-flight read (stale-result
+				// suppression; a superseded commit never lands).
+				readGenerationRef.current += 1;
 				tabTopScrollRegistry.unregisterTabTopScroll("catalog");
 			};
-		}, [query, seedGeneration]),
+		}, [executeRead, seedGeneration]),
 	);
 
 	const target = (Platform.constants as { Model?: string }).Model ?? "";
@@ -246,6 +346,16 @@ export default function CatalogScreen() {
 		}
 		return visible;
 	}, [rawRows, rows, searchText, verdictFilter]);
+	// Story 4.4 (FR-17) — the four-state matrix over one container, strict
+	// precedence: read-error > empty-catalog > no-results > populated/active-
+	// query. The list stays mounted in every state (the C06/U01 census requires
+	// it); a read failure drops stale rows instead of showing them beside the
+	// error. No state transition ever mutates the controls — the only
+	// control-clearing paths are the ✕, the re-tap toggle, and [Clear search &
+	// filters]. Derived only — never stored.
+	const readError = readFailed;
+	const emptyCatalog = !readFailed && rows.length === 0;
+	const noResults = !readFailed && rows.length > 0 && visibleRows.length === 0;
 	const pendingReceipt = createCatalogPerformanceReceipt({
 		target,
 		platform: Platform.OS,
@@ -353,6 +463,65 @@ export default function CatalogScreen() {
 					onSelect={toggleVerdictFilter}
 				/>
 			</View>
+			{readError ? (
+				// T7 — read-error: the 2.2-shared QuietError, consumed (never
+				// re-invented); the internal code is never rendered; the message
+				// then exactly one action (retryRead); the pinned control unit
+				// above stays mounted with its values.
+				<QuietError
+					variant="full-page"
+					message={strings.errorStoreRead}
+					action={{ label: strings.errorStoreReadAction, onPress: retryRead }}
+					testID="catalog-read-error"
+				/>
+			) : null}
+			{emptyCatalog ? (
+				// FR-17 empty-catalog: heading → body → [Log a pour] (cta-button
+				// empty-state variant, the DS hub's declared first use) → the
+				// quiet restore link, deep-linking /settings only (E7 is the
+				// restore surface; nothing is invented here). Dominates an active
+				// query/filter with the controls' values retained.
+				<View testID="catalog-empty-state" style={styles.emptyState}>
+					<Text accessible style={styles.emptyHeading}>
+						{strings.catalogEmptyHeading}
+					</Text>
+					<Text accessible style={styles.emptyBody}>
+						{strings.catalogEmptyBody}
+					</Text>
+					<CtaButton
+						variant="empty-state"
+						label={strings.catalogEmptyLogCta}
+						onPress={openLogFlow}
+					/>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={strings.catalogEmptyRestoreLink}
+						style={styles.restoreLink}
+						onPress={openSettings}
+					>
+						<Text style={styles.restoreLinkText}>{strings.catalogEmptyRestoreLink}</Text>
+					</Pressable>
+				</View>
+			) : null}
+			{noResults ? (
+				// FR-17 no-results: the frozen body plus the one-tap full recovery
+				// (query AND filter AND keyboard AND top) — the copy 4.2/4.3
+				// deliberately refused to invent, arriving only now via the string
+				// table. The list stays mounted (honestly empty); no announcement.
+				<View testID="catalog-no-results" style={styles.noResultsState}>
+					<Text accessible style={styles.noResultsBody}>
+						{strings.catalogNoResultsBody}
+					</Text>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={strings.catalogNoResultsClearAction}
+						style={styles.noResultsClear}
+						onPress={clearSearchAndFilters}
+					>
+						<Text style={styles.noResultsClearLabel}>{strings.catalogNoResultsClearAction}</Text>
+					</Pressable>
+				</View>
+			) : null}
 			<FlatList
 				ref={listRef}
 				data={visibleRows}
@@ -364,6 +533,8 @@ export default function CatalogScreen() {
 				updateCellsBatchingPeriod={50}
 				windowSize={9}
 				removeClippedSubviews={false}
+				onScroll={onScroll}
+				scrollEventThrottle={16}
 				onMomentumScrollBegin={onMomentumScrollBegin}
 				onMomentumScrollEnd={onMomentumScrollEnd}
 			/>
@@ -464,5 +635,61 @@ const styles = StyleSheet.create({
 	separator: {
 		height: StyleSheet.hairlineWidth,
 		backgroundColor: colors.borderHairline,
+	},
+	// Story 4.4 state containers — the list region arms of one page (the ＋
+	// chrome below is group-owned and untouched by all of them).
+	emptyState: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-lg"],
+	},
+	emptyHeading: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-xl"],
+		textAlign: "center",
+	},
+	emptyBody: {
+		marginTop: spacing["space-2xs"],
+		color: colors.textMuted,
+		fontSize: typeScale["text-md"],
+		textAlign: "center",
+	},
+	restoreLink: {
+		marginTop: spacing["space-md"],
+		minHeight: MIN_ROW_HEIGHT,
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-sm"],
+	},
+	restoreLinkText: {
+		color: colors.textMuted,
+		fontSize: typeScale["text-sm"],
+		textAlign: "center",
+	},
+	noResultsState: {
+		flex: 1,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-lg"],
+	},
+	noResultsBody: {
+		color: colors.textMuted,
+		fontSize: typeScale["text-md"],
+		textAlign: "center",
+	},
+	noResultsClear: {
+		marginTop: spacing["space-md"],
+		minHeight: MIN_ROW_HEIGHT,
+		alignItems: "center",
+		justifyContent: "center",
+		paddingHorizontal: spacing["space-md"],
+		borderRadius: spacing["space-xs"],
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.trackDim,
+		backgroundColor: colors.bgSurface,
+	},
+	noResultsClearLabel: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-sm"],
 	},
 });

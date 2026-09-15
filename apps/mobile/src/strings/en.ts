@@ -60,6 +60,22 @@ export const strings = {
 	catalogFilterLikedLabel: "Filter: Liked",
 	catalogFilterLovedLabel: "Filter: Loved",
 
+	// Story 4.4 (FR-16/FR-17; 2.1 page spec Page States + Empty State object) —
+	// the four-state matrix copy: the no-results body + its one-tap recovery
+	// action, and the empty-catalog heading/body/CTA/quiet-restore-link quartet.
+	// One key per control (A11Y-3.2-01): catalogEmptyLogCta is byte-identical to
+	// the bottom bar's logActionLabel but is a DISTINCT control with its OWN key;
+	// catalogNoResultsClearAction never shares catalogSearchClearLabel. The read
+	// error consumes the frozen errorStoreRead/errorStoreReadAction pair below —
+	// consumed, never re-added. ADDITIVE ONLY; VERBATIM frozen cells (em dashes,
+	// arrow, ampersand) — founder-level change control.
+	catalogNoResultsBody: "No matches — try a different search or clear the filter.",
+	catalogNoResultsClearAction: "Clear search & filters",
+	catalogEmptyHeading: "Nothing here yet",
+	catalogEmptyBody: "Log your first pour — it takes less than a minute.",
+	catalogEmptyLogCta: "Log a pour",
+	catalogEmptyRestoreLink: "Restoring from a backup? Open Settings →",
+
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
 	// ERR_* codes; the existing content/voice suites auto-cover them). The flow

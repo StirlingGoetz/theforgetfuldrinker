@@ -3,14 +3,21 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-// ATDD Story 2.4 — AC1 S1 chrome placement boundary + S3 sole settings door
+// ATDD Story 2.4 — AC1 S1 chrome placement boundary + S3 settings doors
 // (test-design-story-2-4.md §B pin + Coverage Plan S1-chrome-place, S3-settings-door
 // static half). The chrome contract holds BY CONSTRUCTION: the project BottomBar +
 // GlobalHeader are mounted IN THE (tabs) GROUP LAYOUT (visible on home-level pages
 // only); home route files import NEITHER; drill-in route files import DrillInHeader
 // exactly once and NO BottomBar/GlobalHeader (they live outside (tabs)); ⚙ is the
-// SOLE settings door — exactly ONE /settings push site in app/** non-test sources
-// (the two mandated contextual deep links are E4/E5 content, absent by design).
+// chrome settings door — exactly ONE /settings push site in the (tabs) group layout.
+// Story 4.4 re-pin (explicit reason): the 2.4-era SOLE-door pin forbade any second
+// /settings push because the mandated contextual deep links were future E4/E5
+// content; FR-17's empty-catalog quiet link ("Restoring from a backup? Open
+// Settings →") is exactly that contracted E4 content — navigation only, no params,
+// no settings.tsx diff. The allowlist stays CLOSED: exactly one ⚙ chrome door
+// ((tabs)/_layout.tsx) and exactly one 4.4 catalog quiet-link door
+// ((tabs)/catalog.tsx); any other file or count still fails (further contextual
+// links remain E5 content, never chrome).
 // L1 static import scan (fs-only). Three needle/guard disciplines per arm
 // (loop manual §3 no-false-green #3): each arm proves its file present before any
 // match (absence is a NAMED failure, never a vacuous pass); needles match IMPORT
@@ -110,7 +117,7 @@ for (const drill of ["log/new.tsx", "entry/[id].tsx", "settings.tsx"]) {
 	});
 }
 
-test("S3-settings-door static: EXACTLY ONE /settings push site in app/** non-test sources (⚙ sole door)", () => {
+test("S3-settings-door static: exactly the ⚙ chrome door plus the 4.4 contractual catalog quiet link are the /settings push sites in app/** non-test sources", () => {
 	const files: string[] = [];
 	const walk = (dir: string) => {
 		for (const name of readdirSync(dir)) {
@@ -126,21 +133,27 @@ test("S3-settings-door static: EXACTLY ONE /settings push site in app/** non-tes
 	console.log(`[S3-settings-door] app/ non-test files scanned: ${files.length}`);
 	assert.ok(
 		files.length > 0,
-		"S3 corpus empty — the sole-door count is vacuous (named emptiness, never a pass)",
+		"S3 corpus empty — the door count is vacuous (named emptiness, never a pass)",
 	);
 	const pushRe = /push\s*\(\s*(["'`])\/settings\1/;
 	let sites = 0;
-	const siteFiles: string[] = [];
+	const siteCounts: Record<string, number> = {};
 	for (const f of files) {
 		const n = readFileSync(f, "utf8")
 			.split("\n")
 			.filter((l) => pushRe.test(l)).length;
-		if (n > 0) siteFiles.push(`${f.substring(APP.length + 1)}×${n}`);
+		if (n > 0) siteCounts[f.substring(APP.length + 1)] = n;
 		sites += n;
 	}
-	assert.equal(
-		sites,
-		1,
-		`⚙ sole settings door: /settings push sites = ${sites} (exactly 1 required — the ⚙ action wiring; sites: ${siteFiles.join(", ") || "none"}) — 0 = the door is unwired (baseline state); >1 = a second navigation-chrome settings door (forbidden: the contextual links are E4/E5 content, never chrome)`,
+	// Story 4.4 re-pin (explicit reason recorded in the header): the closed
+	// two-door allowlist — the ⚙ chrome door and the FR-17 empty-catalog quiet
+	// link (navigation only, no params). Object keys make the assertion order-
+	// independent (readdir order is not stable); any extra site, missing door,
+	// or wrong count still fails.
+	assert.deepEqual(
+		siteCounts,
+		{ "(tabs)/_layout.tsx": 1, "(tabs)/catalog.tsx": 1 },
+		`⚙ settings doors: /settings push sites = ${sites} (exactly 2 required — the ⚙ chrome door + the 4.4 contractual catalog quiet link; sites: ${JSON.stringify(siteCounts)}) — 0 = a door is unwired; any other file/count = a second navigation-chrome settings door (forbidden: contextual links beyond the 4.4 quiet link are E5 content, never chrome)`,
 	);
+	assert.equal(sites, 2, "the two-door allowlist is exhaustive");
 });
