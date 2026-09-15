@@ -3,7 +3,7 @@ baseline_commit: 35e5ff123514e87dc46a02031915ab9adaca2019
 ---
 # Story 4.4: Query-State Continuity & Catalog States
 
-Status: review
+Status: done
 
 ## Story
 

@@ -297,7 +297,7 @@ development_status:
   4-1-activity-ordered-catalog-listing: done
   4-2-live-local-search: done
   4-3-verdict-filter: done
-  4-4-query-state-continuity-catalog-states: ready-for-dev
+  4-4-query-state-continuity-catalog-states: done
   4-5-entry-detail-complete-fresh-read-view: backlog
   4-6-detail-actions-entry-missing-handling: backlog
   4-7-edit-entry-full-editability-type-re-key: backlog
