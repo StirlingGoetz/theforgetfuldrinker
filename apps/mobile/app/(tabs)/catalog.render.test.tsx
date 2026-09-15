@@ -3,7 +3,7 @@
 
 import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { generateCatalogFixture } from "@forgetfuldrinker/test-utils";
-import { QuietError, VerdictSelector } from "@forgetfuldrinker/ui-native";
+import { CtaButton, QuietError, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import {
@@ -1752,5 +1752,37 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		} finally {
 			scrollSpy.mockRestore();
 		}
+	});
+
+	// Initial automation-expansion pass (TEA automate, one-time gap closure): the
+	// brief's C04 assertion "[Log a pour] IS the cta-button empty-state variant"
+	// and the story spec's L2 requirement "cta-button empty-state consumption"
+	// were otherwise only indirectly evidenced (role/name/navigation pins); C09
+	// proves the component in isolation but cannot prove WHICH variant the page
+	// consumes. This additive pin keeps the DS-hub first-use registration honest
+	// against a re-invented plain Pressable with identical label/role/navigation.
+	test("4.4-C04b [P1] the empty-state [Log a pour] is the shared cta-button empty-state variant consumed at page level (DS first use), not a re-invented control", async () => {
+		// Populated baseline: the DS component belongs to the empty-catalog state
+		// only — no CtaButton anywhere else on the page.
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		expect(view!.UNSAFE_queryAllByType(CtaButton as never)).toHaveLength(0);
+		view!.unmount();
+		__control.reset();
+		// Zero-row store: exactly ONE CtaButton instance, the empty-state variant,
+		// carrying the frozen caller-owned label (the byte-identity to
+		// logActionLabel and the /log/new navigation it triggers stay C04's pins).
+		mockReadCatalogRows.mockResolvedValueOnce([]);
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		const ctas = view!.UNSAFE_getAllByType(CtaButton as never) as Array<{
+			props: { variant?: string; label?: string; onPress?: unknown };
+		}>;
+		expect(ctas).toHaveLength(1);
+		expect(ctas[0]!.props.variant).toBe("empty-state");
+		expect(ctas[0]!.props.label).toBe(strings.catalogEmptyLogCta);
+		expect(typeof ctas[0]!.props.onPress).toBe("function");
 	});
 });
