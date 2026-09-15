@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Start the project 015 T3 environment without blocking unrelated VS Code work.
+# Verify loop prerequisites, then start the project 015 T3 environment.
 set -euo pipefail
+
+# Read-only and best effort: never install, repair ownership or alter Git trust.
+# The canonical workspace survives rebuilds; this does not qualify native agents.
+if ! (cd /workspace && node scripts/implementation-loop-preflight.mjs --executor post-rebuild --json); then
+  printf '%s\n' 'post-start: implementation loop is not ready; inspect the checks before product work.' >&2
+fi
 
 readonly MANAGER="/workspace/.devcontainer/t3-server.sh"
 if [[ ! -x "${MANAGER}" ]]; then
