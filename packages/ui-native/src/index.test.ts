@@ -20,6 +20,7 @@ const CONTRACT_COMPONENTS = [
 	"QuietError",
 	"ChipGroup",
 	"VerdictSelector",
+	"CtaButton",
 ];
 const CONTRACT_RUNTIME_EXPORTS = [
 	...CONTRACT_COMPONENTS,
