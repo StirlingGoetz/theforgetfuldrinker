@@ -1,0 +1,109 @@
+{
+  "receiptType": "atdd-red-evidence",
+  "story": {
+    "id": "4.4",
+    "key": "4-4-query-state-continuity-catalog-states",
+    "spec": "_bmad-output/implementation-artifacts/4-4-query-state-continuity-catalog-states.md",
+    "specSha256": "d57e84a594991292196039f3d031b7009a90f1840cf1192adba168b68756ae21",
+    "testBrief": "_bmad-output/test-artifacts/test-design/test-design-story-4-4-query-state-continuity-catalog-states.md"
+  },
+  "environment": {
+    "worktree": "/workspace/.worktrees/agent-4-4-query-state-continuity-20260915",
+    "branch": "agent/4-4-query-state-continuity-20260915",
+    "preScaffoldHead": "1f2b5fa5bae8ef4af56991127bec6e6fb604c415",
+    "platform": "linux",
+    "date": "2026-09-15",
+    "worker": "BMad TEA leaf (bmad-testarch-atdd, sequential mode, no delegation)",
+    "productionSourcesModified": false
+  },
+  "scaffolds": {
+    "render": {
+      "file": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+      "describe": "Story 4.4 query-state continuity & catalog states acceptance",
+      "tests": [
+        { "id": "4.4-C01", "kind": "RED", "asserts": "doorway round trip restores query+filter+captured offset (137, non-animated) after the suppressed re-read commits" },
+        { "id": "4.4-C02+U03", "kind": "GUARD", "asserts": "same-runtime unmount→remount starts calm default; no module singleton/storage/route-param/serializer channel; fresh read per mount (U03 fold per brief)" },
+        { "id": "4.4-C03", "kind": "RED", "asserts": "zero-match renders frozen no-results body + [Clear search & filters]; one tap clears query+filter+keyboard+scroll without a re-read" },
+        { "id": "4.4-C03b", "kind": "GUARD", "asserts": "＋ log chrome stays present in no-results/empty-catalog/read-error precursors (GroupLayout arm; C03/C04 ＋ clauses + AC4b)" },
+        { "id": "4.4-C04", "kind": "RED", "asserts": "zero-row store renders empty-catalog container (heading→body→cta-button→quiet link, /settings-only), dominates active query+filter, controls retained" },
+        { "id": "4.4-C05", "kind": "RED", "asserts": "rejected read renders shared QuietError read-error state, code never rendered, controls retained, single-re-read retry, calm failure persistence, no auto-retry" },
+        { "id": "4.4-C06", "kind": "GUARD", "asserts": "negative census across populated/no-results/empty-catalog/read-error precursors: no ActivityIndicator, no RefreshControl, no skeleton/toast/raw code/fabricated announcement" },
+        { "id": "4.4-C07a", "kind": "GUARD", "asserts": "inherited FlatList callback stability with active query AND filter across query-only/filter-only/param-only updates; no repeated projection" },
+        { "id": "4.4-C07b", "kind": "RED", "asserts": "new onScroll listener exists and stays referentially stable across query-only/filter-only/offset-restore/state-only updates" },
+        { "id": "4.4-C08", "kind": "GUARD", "asserts": "authorized trials keep byte-compatible harness path from the default state; continuity no-op; ID-only doorway; sole page-level chrome" },
+        { "id": "4.4-U01", "kind": "GUARD", "asserts": "derived-precedence negative-control matrix (L2 fold): empty>no-results, read-error>both, no-results never borrows empty copy, controls never mutated, degenerate input never throws" },
+        { "id": "4.4-U02", "kind": "GUARD", "asserts": "continuity-ordering suppression negatives: no offset restore during trials/tab-top-scroll/read-error/empty-list returns (positive ordering pins live in C01)" }
+      ]
+    },
+    "node": {
+      "file": "apps/mobile/src/data/catalog-read.atdd.test.ts",
+      "describe": "Story 4.4 catalog states + continuity data acceptance",
+      "tests": [
+        { "id": "4.4-I01", "kind": "GUARD", "asserts": "real migrated SQLite fault injection: read rejects (never swallows/empty), one-query census, byte-identical SELECT, domain-owned ERR_STORE_READ_FAILED identity consumed never re-declared", "oracleDecisionRecorded": true },
+        { "id": "4.4-G01", "kind": "GUARD", "asserts": "consumed errorStoreRead pair byte-exact (never re-added), existing Catalog copy cells byte-identical, placeholder-body fate pending DEV, no hard-coded 4.4 copy in the page" }
+      ]
+    },
+    "deferred": [
+      { "id": "4.4-C09", "reason": "cta-button.render.test.tsx cannot behaviorally fail before the component exists (import failure is not an accepted RED); created alongside DEV Task 3 per brief and repo DS-component convention; AC3's pre-implementation RED gate is C04's behavioral absence" },
+      { "id": "4.4-B01", "reason": "L4 native round trip + relaunch on the owned target; PRECONDITION-MISSING when prerequisites absent; never simulated at L1–L3" }
+    ]
+  },
+  "execution": {
+    "wrappers": [
+      {
+        "command": "scripts/dev/test-unit.sh --filter=mobile",
+        "workdir": "/workspace/.worktrees/agent-4-4-query-state-continuity-20260915",
+        "exitCode": 0,
+        "authoritativeTotals": { "tests": 339, "suites": 30, "passed": 339, "failed": 0, "skipped": 0 },
+        "baselineTests": 337,
+        "newTests": ["4.4-I01", "4.4-G01"],
+        "log": "apps/mobile/.turbo/turbo-test.log"
+      },
+      {
+        "command": "scripts/dev/test-unit.sh --render --filter=mobile",
+        "workdir": "/workspace/.worktrees/agent-4-4-query-state-continuity-20260915",
+        "exitCode": 1,
+        "expectedFailure": true,
+        "authoritativeTotals": { "tests": 332, "suites": 31, "passed": 327, "failed": 5, "failedSuites": 1 },
+        "baselineTests": 320,
+        "newTests": 12,
+        "failedSuite": "app/(tabs)/catalog.render.test.tsx",
+        "namedReds": ["4.4-C01", "4.4-C03", "4.4-C04", "4.4-C05", "4.4-C07b"],
+        "log": "apps/mobile/.turbo/turbo-test$colon$render.log",
+        "wallClockSeconds": 13.2
+      }
+    ],
+    "redReasons": {
+      "4.4-C01": "expect(jest.fn()).toHaveBeenCalledWith({animated:false, offset:137}) fails — the 4.3-era page has no onScroll capture, no offset ref, no restore-on-return (behavioral absence)",
+      "4.4-C03": "Unable to find an element with text: No matches — try a different search or clear the filter. — 4.3 deliberately renders calm zero rows with no copy and no CTA",
+      "4.4-C04": "Unable to find an element with text: Nothing here yet — no empty-state container, no cta-button, no deep link exists (RNTL absence query, behavioral RED)",
+      "4.4-C05": "Unable to find an element with text: Couldn't load your record. — the interim silent .catch (catalog.tsx:217) swallows the rejection into empty rows",
+      "4.4-C07b": "expect(received).toBe(\"function\") received \"undefined\" — the FlatList carries no onScroll prop at all"
+    },
+    "firstRunNotes": "First render run showed nine one-off 15s timeouts in unrelated suites (S2-home-chrome, 3.2/3.3/3.4/3.5, 3.8-C01/R1, 3.9-C01, 4.1-C01) under the sandbox CPU quota plus one scaffold-oracle defect in 4.4-C02+U03 (helpers read the shared view variable before the first render was assigned; test bug, not missing behavior; guard class, no RED receipt invalidated). Immediate re-run with identical scaffolds: exactly the 5 named REDs, zero timeouts, 13s wall clock. Corrections applied in the same pass; recorded totals are post-fix.",
+    "positiveDiscoveryProof": "Render: 332 total = 320 baseline + 12 new (all names in the describe; 5 failing named above). Node: 339 = 337 baseline + 2 new, both passing. Zero skipped, zero todo."
+  },
+  "decisions": [
+    "No en.ts cells added in this pass: byte oracles use the typed-loose accessor (4.2/4.3 precedent); the six additive cells land with DEV under the proposed key names; copy gate stays green with no en.ts diff.",
+    "REDs are active, not test.skip(): repo freeze-receipt convention (E3-A5) and the brief's non-acceptance of skip failures supersede the skill template's skip-scaffold default.",
+    "I01 oracle decision: the story fence keeps catalog-read.ts unchanged, so the ERR_STORE_READ_FAILED identity cannot attach at readCatalogRows without a forbidden seam change; the L3 guard pins rejection propagation + domain-owned identity consumed (import specifier, zero literals) + census/SELECT unchanged; page-level raising of the identity is C05's L2 arm; L3 never asserts presentation.",
+    "U01/U02 host = L2 fold (default host per the brief's seam rule; no module extraction exists); U03 folded into C02 per the brief's explicit instruction; no catalog-states.atdd.test.ts created.",
+    "Sub-IDs C03b/C07a/C07b split family guards from RED arms (4.3-C05/C05b precedent).",
+    "4.1-C06's placeholder-absence pin (render suite) left untouched: the empty-catalog container uses NEW keys, so the pin stays true; the explicit 4.4 reason comment and the catalogPlaceholderBody fate decision are DEV Task 4 obligations.",
+    "No production source touched: only the two test files changed; shared import lines widened additively; 4.1/4.2/4.3 describes byte-untouched."
+  ],
+  "gates": {
+    "check-externalized-strings": "PASS",
+    "check-skeleton-shape": "PASS",
+    "check-import-boundaries": "PASS",
+    "check-purity": "PASS",
+    "biome": "0 errors on both touched files (pre-existing tolerated noNonNullAssertion test warnings only)"
+  },
+  "pendingNoClaim": [
+    "4.4-E2E-001 native round trip + relaunch (B01)",
+    "native assistive-technology traversal",
+    "representative-ARM cold-start",
+    "RQ-4.1 500+ row 60 fps qualification (catalog-performance-story-4-1.json immutable)"
+  ],
+  "checklist": "_bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md"
+}
