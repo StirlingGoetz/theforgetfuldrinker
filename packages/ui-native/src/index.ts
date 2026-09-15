@@ -2,6 +2,8 @@
 // The 10 project-owned DS components land story by story (AD-8); chrome ships
 // first: global-header · bottom-bar · drill-in-header · action-bar · section-label.
 // Story 2.2 (UX-DR8): quiet-error — the only error style, full-page or inline.
+// Story 4.4 (FR-17): cta-button — the single calm call-to-action, empty-state
+// + page-action variants (DS hub §321; Catalog empty state is the first use).
 // Deep imports are boundary violations (scripts/gates/check-import-boundaries.sh).
 
 export type { ActionBarAction, ActionBarProps } from "./components/action-bar.tsx";
@@ -17,6 +19,8 @@ export type {
 	ChipGroupSelectionMode,
 } from "./components/chip-group.tsx";
 export { CHIP_GROUP_MODES, ChipGroup } from "./components/chip-group.tsx";
+export type { CtaButtonProps, CtaButtonVariant } from "./components/cta-button.tsx";
+export { CtaButton } from "./components/cta-button.tsx";
 export type { DrillInHeaderExit, DrillInHeaderProps } from "./components/drill-in-header.tsx";
 export { DrillInHeader } from "./components/drill-in-header.tsx";
 export type { GlobalHeaderAction, GlobalHeaderProps } from "./components/global-header.tsx";
