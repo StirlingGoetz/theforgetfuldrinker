@@ -1207,6 +1207,10 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 	});
 
 	test("4.4-C01 [P1] a doorway round trip restores the query, the active filter, and the captured scroll offset exactly, after the suppressed re-read commits", async () => {
+		// Recorded deferral (tq-c01-focus-on-back-unpinned, LOW advisory): where
+		// the screen-reader focus lands on Back is 4.4-B01's native
+		// assistive-technology obligation — outside this render suite (RNTL
+		// proves structure/handlers only), tracked in the B01 device budget.
 		const scrollSpy = jest
 			.spyOn(FlatList.prototype, "scrollToOffset")
 			.mockImplementation(() => undefined);
@@ -1307,12 +1311,21 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			.spyOn(FlatList.prototype, "scrollToOffset")
 			.mockImplementation(() => undefined);
 		try {
+			// Vacuity guard (C06 mirror): the spy would capture an announcement if
+			// one fired anywhere in this test.
+			AccessibilityInfo.announceForAccessibility("probe");
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			announceSpy.mockClear();
 			view = render(<Catalog />);
 			await act(async () => __control.focus("root"));
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 			expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 			// The recovery CTA belongs to the no-results state only.
 			expect(screen.queryByRole("button", { name: NO_RESULTS_ACTION })).toBeNull();
+			// Scroll-top oracle setup: capture a non-zero offset while populated so
+			// the recovery's scroll-to-top half is falsifiable — a page mutated to
+			// skip the ref zero/scroll cannot pass the assertions below.
+			fireScroll(200);
 			// Active filter + zero-match query: the AND-intersection empties the list.
 			fireEvent.press(chip("Loved"));
 			fireEvent.changeText(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
@@ -1330,10 +1343,25 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 			expect(dismissSpy).toHaveBeenCalled();
 			assertNoNonZeroOffsetRestore(scrollSpy);
+			// The one-tap recovery scrolled back to top (exact contract form).
+			expect(scrollSpy).toHaveBeenCalledWith({ offset: 0, animated: false });
 			expect(listIds()).toEqual(["fixt-a", "fixt-b", "fixt-c"]);
 			// Recovery rides the already-read batch — no re-query, no announcement.
 			expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 			expect(announceSpy).not.toHaveBeenCalled();
+			// Ref-zero oracle (U02 shape): the recovery zeroed the captured offset,
+			// so a subsequent return-focus restore carries offset 0 only — a page
+			// that skipped `scrollOffsetRef.current = 0` would restore 200 here.
+			let resolveRefZeroRead!: (rows: typeof fixtureRows) => void;
+			mockReadCatalogRows.mockImplementationOnce(
+				() => new Promise((resolve) => (resolveRefZeroRead = resolve)),
+			);
+			await act(async () => __control.focus(null));
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+			await act(async () => resolveRefZeroRead(fixtureRows));
+			await waitFor(() => expect(listIds()).toEqual(["fixt-a", "fixt-b", "fixt-c"]));
+			assertNoNonZeroOffsetRestore(scrollSpy);
 		} finally {
 			dismissSpy.mockRestore();
 			announceSpy.mockRestore();
@@ -1393,6 +1421,12 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			textNodes.findIndex((node) => node.props.children === needle);
 		expect(indexOfText(EMPTY_HEADING)).toBeGreaterThanOrEqual(0);
 		expect(indexOfText(EMPTY_BODY)).toBeGreaterThan(indexOfText(EMPTY_HEADING));
+		// Reading order pinned end-to-end: heading → body → [Log a pour] CTA →
+		// quiet restore link (the CtaButton renders its label as one Text node).
+		expect(indexOfText(EMPTY_CTA)).toBeGreaterThan(indexOfText(EMPTY_BODY));
+		expect(indexOfText(EMPTY_RESTORE_LINK)).toBeGreaterThan(indexOfText(EMPTY_CTA));
+		// The empty-state heading is a real header for screen-reader structure.
+		expect(screen.getByRole("header", { name: EMPTY_HEADING })).toBeTruthy();
 		expect(stateStrings.catalogEmptyHeading).toBe(EMPTY_HEADING);
 		expect(stateStrings.catalogEmptyBody).toBe(EMPTY_BODY);
 		expect(stateStrings.catalogEmptyLogCta).toBe(EMPTY_CTA);
@@ -1428,6 +1462,11 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => undefined);
 		try {
+			// Vacuity guard (C06 mirror): the spy would capture an announcement if
+			// one fired anywhere in this test.
+			AccessibilityInfo.announceForAccessibility("probe");
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			announceSpy.mockClear();
 			view = render(<Catalog />);
 			await act(async () => __control.focus("root"));
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
@@ -1443,6 +1482,11 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			// RED: the interim silent .catch swallows the rejection into empty rows —
 			// no read-error state exists.
 			expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
+			// T7 stale-rows drop oracle: the rejected read drops the previously
+			// displayed rows — none render beside the error (reverting the
+			// setRawRows([])/setRows([]) drop fails here).
+			expect(screen.queryByText("Ardbeg Wee Beastie")).toBeNull();
+			expect(listIds()).toEqual([]);
 			// Shared QuietError consumed: message + one action, NO code prop.
 			const quiet = view!.UNSAFE_getByType(QuietError as never) as {
 				props: {
@@ -1472,10 +1516,13 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			);
 			fireEvent.press(retry);
 			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
-			expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
 			await act(async () => resolveRetry(fixtureRows));
 			// Success resumes normal precedence with the controls intact.
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+			// Post-success re-observation (replaces the pre-resolve duplicate): the
+			// count stays exactly the one user-initiated retry read — no auto-retry
+			// fired while or after the held read resolved.
+			expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
 			expect(listIds()).toEqual(["fixt-a"]);
 			expect(screen.queryByText(strings.errorStoreRead)).toBeNull();
 			expect(field.props.value).toBe("ardbeg");
@@ -1543,6 +1590,27 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		} finally {
 			announceSpy.mockRestore();
 		}
+	});
+
+	test("4.4-C06b [P1] a fresh mount renders the bare mounted list until the first read commits — the uninitialized rows never paint a false empty-catalog (or any invented loading) state", async () => {
+		// Pre-read (wave-1 ca-preread-empty-state-flash oracle): before the first
+		// commit, rows is the uninitialized [] — the state arms must stay dark.
+		// Reverting the first-read-landed gate fails here (the false "Nothing
+		// here yet" flash returns); a gate that never opens fails below.
+		view = render(<Catalog />);
+		expect(screen.queryByText(EMPTY_HEADING)).toBeNull();
+		expect(screen.queryByRole("button", { name: EMPTY_CTA })).toBeNull();
+		expect(screen.queryByRole("button", { name: EMPTY_RESTORE_LINK })).toBeNull();
+		expect(screen.queryByText(NO_RESULTS_BODY)).toBeNull();
+		expect(screen.queryByText(strings.errorStoreRead)).toBeNull();
+		expect(view!.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(listIds()).toEqual([]);
+		// First read commits (success): the populated list renders — the arms
+		// were gated, never dropped.
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		expect(listIds()).toEqual(["fixt-a", "fixt-b", "fixt-c"]);
 	});
 
 	test("4.4-C07a [P1] with an active query AND filter, the inherited FlatList callback stability holds across query-only, filter-only, and param-only updates with no repeated display projection", async () => {
@@ -1693,14 +1761,25 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		expect(screen.queryByText(/No matches/)).toBeNull();
 		expect(field.props.value).toBe("ardbeg");
 		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
+		// Re-populate the store first so the read-error cell's stale-rows drop is
+		// falsifiable: a reverted drop would keep these rows beside the error.
+		mockReadCatalogRows.mockResolvedValueOnce(fixtureRows);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
 		// Read-error cell: a rejected read dominates empty-catalog AND no-results
 		// copy (today the interim catch swallows to empty rows; this pin becomes
 		// load-bearing the moment either container exists).
 		mockReadCatalogRows.mockRejectedValueOnce(new Error("fixt read rejected"));
 		await act(async () => __control.focus(null));
 		await act(async () => __control.focus("root"));
-		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(4));
 		expect(screen.queryByText(/Nothing here yet|No matches/)).toBeNull();
+		// T7 stale-rows drop oracle (mirrors C05): the previously displayed rows
+		// are gone during the error — reverting the setRawRows([])/setRows([])
+		// drop fails here.
+		expect(screen.queryByText("Ardbeg Wee Beastie")).toBeNull();
+		expect(listIds()).toEqual([]);
 		expect(field.props.value).toBe("ardbeg");
 		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
 		// Degenerate combinations never throw.

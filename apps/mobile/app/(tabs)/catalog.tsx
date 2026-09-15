@@ -157,6 +157,13 @@ export default function CatalogScreen() {
 	// FR-17 read outcome — no loading arm exists (local reads are instant); the
 	// page renders honestly from (read outcome, store count, controls).
 	const [readFailed, setReadFailed] = useState(false);
+	// Remediation wave 1 (ca-preread-empty-state-flash): the state arms gate on
+	// the FIRST read commit (success OR failure). Before it lands, rows is the
+	// uninitialized [] — never evidence of an empty store — so the page renders
+	// the bare mounted list exactly as 4.1 (no spinner/skeleton/RefreshControl/
+	// toast). The flag is monotonic and never resets: return-focus re-reads hold
+	// previous rows until the suppressed commit (T1/T2 continuity unchanged).
+	const [firstReadLanded, setFirstReadLanded] = useState(false);
 	// T9: authorized trials always run from the default state — continuity is a
 	// no-op while any performance parameter is on the route (read through a ref
 	// so the read runner's identity never depends on route params).
@@ -239,6 +246,7 @@ export default function CatalogScreen() {
 						setRawRows(freshRawRows);
 						setRows(projectedRows);
 						setReadFailed(false);
+						setFirstReadLanded(true);
 						// T2/T9: the offset is restored only after the suppressed
 						// re-read commits, only on a return focus, never during an
 						// authorized trial, and never with an empty list; the newest
@@ -263,6 +271,7 @@ export default function CatalogScreen() {
 					setRawRows([]);
 					setRows([]);
 					setReadFailed(true);
+					setFirstReadLanded(true);
 				});
 		},
 		[query],
@@ -352,10 +361,12 @@ export default function CatalogScreen() {
 	// it); a read failure drops stale rows instead of showing them beside the
 	// error. No state transition ever mutates the controls — the only
 	// control-clearing paths are the ✕, the re-tap toggle, and [Clear search &
-	// filters]. Derived only — never stored.
+	// filters]. Derived only — never stored. Before the first read commit the
+	// page shows the bare mounted list: uninitialized rows never count as an
+	// empty store (wave-1 pre-read gate).
 	const readError = readFailed;
-	const emptyCatalog = !readFailed && rows.length === 0;
-	const noResults = !readFailed && rows.length > 0 && visibleRows.length === 0;
+	const emptyCatalog = !readFailed && firstReadLanded && rows.length === 0;
+	const noResults = !readFailed && firstReadLanded && rows.length > 0 && visibleRows.length === 0;
 	const pendingReceipt = createCatalogPerformanceReceipt({
 		target,
 		platform: Platform.OS,
@@ -482,7 +493,7 @@ export default function CatalogScreen() {
 				// restore surface; nothing is invented here). Dominates an active
 				// query/filter with the controls' values retained.
 				<View testID="catalog-empty-state" style={styles.emptyState}>
-					<Text accessible style={styles.emptyHeading}>
+					<Text accessible accessibilityRole="header" style={styles.emptyHeading}>
 						{strings.catalogEmptyHeading}
 					</Text>
 					<Text accessible style={styles.emptyBody}>
