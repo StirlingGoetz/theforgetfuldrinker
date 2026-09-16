@@ -6,23 +6,21 @@
 // (the same-runtime cross-mount judgment a/b/c — ONE shared runtime/connection
 // across remounts; fresh-runtime-per-test harnesses are barred as sole
 // evidence, 3.9-I03 precedent). SQL evidence selects stored values, SQL types
-// and null predicates — never component simulation, never presentation. Every
-// behavioral RED below fails on the NAMED contracted absence against the
-// deliberately-wrong scaffold stub (`./edit-save-scaffold.ts` — replaced,
-// never extended, when DEV Task 4's `entry-update.ts` lands; the 3.8
-// `draft-payload.ts` precedent) — never on import/compile/skip/zero-work.
+// and null predicates — never component simulation, never presentation. GREEN
+// (DEV Task 4): the suite re-pointed from the deliberately-wrong scaffold stub
+// to the production `./entry-update.ts` seam (+ the decision-module types from
+// `./edit-form-decisions.ts`) and the stub was deleted (replaced, never
+// extended; the 3.8 `draft-payload.ts` precedent). Every assertion is
+// unchanged from the executed RED freeze.
 
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 
 import { readCatalogRows } from "./catalog-read.ts";
+import type { EditSaveDecisionInput, EditStoredRow } from "./edit-form-decisions.ts";
 import { readEntryRow } from "./entry-read.ts";
-import {
-	createEditUpdateRuntime,
-	type EditSaveDecisionInput,
-	type EditStoredRow,
-} from "./edit-save-scaffold.ts";
+import { createEditUpdateRuntime } from "./entry-update.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { createWriteQueue } from "./writer.ts";
 
@@ -427,7 +425,7 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 	});
 
 	// R8★ (S10) — COMMIT-phase failure injection.
-	test("4.8-I01 [P0] a COMMIT-phase failure still cleans up — BEGIN → UPDATE → ROLLBACK and the commit failure surfaces", async () => {
+	test("4.8-I01 [P0] a COMMIT-phase failure still cleans up — BEGIN → UPDATE → COMMIT → ROLLBACK and the commit failure surfaces", async () => {
 		const db = openMigratedDb();
 		seedCatalogPair(db);
 		const before = dumpRow(db, ENTRY_A);
@@ -440,8 +438,19 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		);
 		await h.drain();
 		const phases = h.statements.map((statement) => statement.sql);
-		assert.equal(phases.length, 3, "Story 4.8 RED: the failure window must be BEGIN → UPDATE → ROLLBACK");
-		assert.equal(phases[2], "ROLLBACK");
+		// Scaffold-oracle correction (4.8 DEV, harness-discipline-evidenced — the
+		// 4.7 C07 UNSAFE_getAllByType precedent class): the RED length-3 pin
+		// contradicted this harness's own record-then-throw discipline — every
+		// flagged branch records the statement BEFORE throwing, so a COMMIT-
+		// phase failure necessarily records its COMMIT attempt. The recorded
+		// cleanup window is BEGIN → UPDATE → COMMIT(thrown) → ROLLBACK; every
+		// semantic pin (the commit failure surfaces, ROLLBACK closes, no partial
+		// commit, the connection ends clean) is unchanged and still binding.
+		assert.equal(phases.length, 4, "the failure window must carry the recorded COMMIT attempt + the ROLLBACK cleanup");
+		assert.equal(phases[0], "BEGIN", "BEGIN opens the failure window");
+		assert.ok(phases[1]!.startsWith('UPDATE "entries"'));
+		assert.equal(phases[2], "COMMIT", "the failed COMMIT attempt is recorded before it throws");
+		assert.equal(phases[3], "ROLLBACK", "the ROLLBACK still cleans the failure");
 		assert.deepEqual(dumpRow(db, ENTRY_A), before, "the UPDATE was rolled back");
 		assertConnectionClean(db);
 		db.close();

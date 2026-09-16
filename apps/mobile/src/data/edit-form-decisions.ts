@@ -63,3 +63,196 @@ export function toggleFlavorSelection(
 	// visible options (the component-owned `nextSelection` behaves identically).
 	return selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id];
 }
+
+// ─── Story 4.8 — the save-side pure decisions (4.8-UNIT-001; U01/U02) ───
+//
+// The page-consumed save decisions over the shipped 4.7 form values: the
+// touched-only projection (which columns MAY change), the per-column
+// STORED-shape value-diff (which columns DID change — the save's real/no-op
+// authority, deliberately NOT the exit gate's dirty predicate: a
+// touch-without-change or a facts-join name clear is dirty yet diffs empty →
+// no-op save), and the name mapping (a CHANGED name writes `name_override`
+// trimmed with empty→NULL; an unchanged or untouched name NEVER writes the
+// column, so facts-join entries keep `name_override` NULL across a no-op save
+// and a retyped-same value never fabricates an override). Pure, RN-free,
+// copy-free — plain-Node testable directly. The 4.8 RED scaffold stub
+// (`edit-save-scaffold.ts`) was REPLACED by these exports, never extended.
+
+/** The stored `entries` subset the save diffs against (stored shapes exactly). */
+export interface EditStoredRow {
+	type: string;
+	distillery: string | null;
+	expression: string | null;
+	name_override: string | null;
+	origin: string | null;
+	/** JSON text of the id array (the stored shape — never a parsed array). */
+	flavor_tags: string | null;
+	slider_sweet_dry: number | null;
+	slider_light_full: number | null;
+	slider_smooth_punchy: number | null;
+	verdict: string;
+	notes: string | null;
+	price_paid: string | null;
+}
+
+/** The composed form values the 4.7 body holds (display shapes exactly). */
+export interface EditSaveFormValues {
+	verdict: string;
+	/** The name field's current text (the 4.7 pre-fill put the display name here). */
+	name: string;
+	type: string;
+	origin: string | null;
+	distillery: string | null;
+	expression: string | null;
+	flavorTags: readonly string[];
+	sliders: { sweetDry: number | null; lightFull: number | null; smoothPunchy: number | null };
+	notes: string | null;
+	pricePaid: string | null;
+}
+
+/**
+ * The save decision's input: the entry id, the current form values, the
+ * form-field keys touched this session (page-local dirty tracking), the
+ * loaded row's STORED shape, and the display-ready name the 4.7 pre-fill
+ * loaded (the name-mapping baseline).
+ */
+export interface EditSaveDecisionInput {
+	id: string;
+	form: EditSaveFormValues;
+	touched: readonly string[];
+	stored: EditStoredRow;
+	loadedName: string;
+}
+
+/** Touched form-field keys → the `entries` columns they MAY change. */
+export const FORM_FIELD_COLUMNS: Readonly<Record<string, string>> = {
+	verdict: "verdict",
+	name: "name_override",
+	type: "type",
+	origin: "origin",
+	distillery: "distillery",
+	expression: "expression",
+	flavorTags: "flavor_tags",
+	"sliders.sweetDry": "slider_sweet_dry",
+	"sliders.lightFull": "slider_light_full",
+	"sliders.smoothPunchy": "slider_smooth_punchy",
+	notes: "notes",
+	pricePaid: "price_paid",
+};
+
+/** U01 — the touched-only projection: stored-shape values per MAY-change column. */
+export interface EditSaveProjection {
+	columns: Readonly<Record<string, unknown>>;
+	/** True exactly when `name_override` is among the projected columns. */
+	nameOverrideWritten: boolean;
+}
+
+/**
+ * U01 — the touched-only projection: a stored-shape value per MAY-change
+ * column for the touched fields ONLY (an untouched column is never projected,
+ * so the UPDATE can never rewrite it). The name field maps through the
+ * readiness-recorded name decision: a touched name whose trimmed value still
+ * equals the loaded display name projects NOTHING (no fabricated override
+ * from a retyped-same value); a genuinely changed name projects
+ * `name_override` trimmed, empty→NULL (the read-time fallback then applies).
+ * Held unknown/retired flavor/origin ids ride verbatim in stored order;
+ * degenerate input (unknown touched keys, malformed values) never crashes.
+ */
+export function projectEditSave(input: EditSaveDecisionInput): EditSaveProjection {
+	const { form } = input;
+	const columns: Record<string, unknown> = {};
+	let nameOverrideWritten = false;
+	for (const field of input.touched) {
+		const column = FORM_FIELD_COLUMNS[field];
+		if (column === undefined) continue;
+		if (column === "name_override") {
+			const trimmed = form.name.trim();
+			if (trimmed === input.loadedName.trim()) continue;
+			columns.name_override = trimmed.length > 0 ? trimmed : null;
+			nameOverrideWritten = true;
+			continue;
+		}
+		columns[column] = projectedFormValue(column, form);
+	}
+	return { columns, nameOverrideWritten };
+}
+
+function projectedFormValue(column: string, form: EditSaveFormValues): unknown {
+	switch (column) {
+		case "verdict":
+			return form.verdict;
+		case "type":
+			return form.type;
+		case "origin":
+			return form.origin;
+		case "distillery":
+			return form.distillery;
+		case "expression":
+			return form.expression;
+		case "flavor_tags":
+			return JSON.stringify([...form.flavorTags]);
+		case "slider_sweet_dry":
+			return form.sliders.sweetDry;
+		case "slider_light_full":
+			return form.sliders.lightFull;
+		case "slider_smooth_punchy":
+			return form.sliders.smoothPunchy;
+		case "notes":
+			return form.notes;
+		case "price_paid":
+			return form.pricePaid;
+		default:
+			return null;
+	}
+}
+
+/**
+ * U02 — the per-column STORED-shape diff: the save's real/no-op authority.
+ * Compares each PROJECTED (touched) column against the loaded row's stored
+ * shape; only genuinely different columns come back. The exit gate's dirty
+ * predicate is a DIFFERENT authority: a touch-without-change and a
+ * facts-join name clear are dirty yet diff empty — the no-op save.
+ */
+export function diffEditSave(input: EditSaveDecisionInput): readonly string[] {
+	const projection = projectEditSave(input);
+	const changed: string[] = [];
+	for (const [column, value] of Object.entries(projection.columns)) {
+		if (storedValueEquals(column, value, input.stored)) continue;
+		changed.push(column);
+	}
+	return changed;
+}
+
+function storedValueEquals(column: string, value: unknown, stored: EditStoredRow): boolean {
+	switch (column) {
+		case "verdict":
+			return value === stored.verdict;
+		case "type":
+			return value === stored.type;
+		case "origin":
+			return value === stored.origin;
+		case "distillery":
+			return value === stored.distillery;
+		case "expression":
+			return value === stored.expression;
+		case "name_override":
+			return value === stored.name_override;
+		case "flavor_tags":
+			return typeof value === "string" && value === stored.flavor_tags;
+		case "slider_sweet_dry":
+			return value === stored.slider_sweet_dry;
+		case "slider_light_full":
+			return value === stored.slider_light_full;
+		case "slider_smooth_punchy":
+			return value === stored.slider_smooth_punchy;
+		case "notes":
+			return value === stored.notes;
+		case "price_paid":
+			return value === stored.price_paid;
+		default:
+			// An unknown column is never silently "unchanged" — the statement
+			// builder refuses it, so surface it as changed (defensive, unreachable
+			// through the locked FORM_FIELD_COLUMNS map).
+			return false;
+	}
+}

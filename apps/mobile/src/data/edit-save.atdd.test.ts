@@ -1,22 +1,22 @@
 // Story 4.8 ATDD freeze — 4.8-UNIT-001 (L1 plain-Node; U01/U02/U03; RED
-// groups R1★/R2★ per the brief's interleave inventory). The suite asserts the
-// CONTRACTED save-side decisions against the deliberately-wrong scaffold stub
-// (`./edit-save-scaffold.ts` — the 3.8 `draft-payload.ts` precedent: replaced,
-// never extended). Every behavioral RED below fails on the NAMED contracted
-// absence (wrong column set, fabricated name_override, dirty-as-diff, missing
-// `activity_at`, rewritten `logged_at`) — never on import/compile/skip/
-// zero-work. RN-free, copy-free, store-free.
+// groups R1★/R2★ per the brief's interleave inventory). GREEN (DEV Task 3/4):
+// the suite re-pointed from the deliberately-wrong scaffold stub to the
+// production modules — `./edit-form-decisions.ts` (the page-consumed save
+// decisions) and `./entry-update.ts` (the pure UPDATE emission) — and the
+// stub was deleted (replaced, never extended; the 3.8 `draft-payload.ts`
+// precedent). Every assertion is unchanged from the executed RED freeze.
+// RN-free, copy-free, store-free.
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-	buildEntryUpdateStatement,
 	diffEditSave,
 	projectEditSave,
 	type EditSaveDecisionInput,
 	type EditStoredRow,
-} from "./edit-save-scaffold.ts";
+} from "./edit-form-decisions.ts";
+import { buildEntryUpdateStatement } from "./entry-update.ts";
 
 const NOW = new Date("2026-09-16T12:00:00.000Z");
 

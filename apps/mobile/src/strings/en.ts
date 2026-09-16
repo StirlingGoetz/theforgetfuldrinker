@@ -155,6 +155,19 @@ export const strings = {
 	entryEditVerdictOptionLiked: "Edit verdict to Liked",
 	entryEditVerdictOptionLoved: "Edit verdict to Loved",
 
+	// Story 4.8 (FR-25/FR-26; 2.3 edit-entry spec §1/§11 + §Accessibility) —
+	// the save/cancel semantics' additive cells: the pinned bar's single
+	// full-width action (2.3 §11 "Save", never disabled) and the dirty-exit
+	// confirm's frozen title + verb actions (verbs, never bare OK/Cancel; Keep
+	// safe, Discard destructive). The 3.8 capture logDiscard* cells are never
+	// reused or reworded for edit, and the failure arm CONSUMES the frozen
+	// errorEntryWriteEdit/errorEntryWriteEditAction pair (never re-added).
+	// ADDITIVE ONLY; every frozen cell stays byte-identical (NFR-10).
+	entryEditSaveAction: "Save",
+	entryEditDiscardConfirmTitle: "Discard changes?",
+	entryEditDiscardConfirmAction: "Discard changes",
+	entryEditKeepEditingAction: "Keep editing",
+
 	// Story 3.1 capture scaffold and Type-dependent reset announcement.
 	logTypeLabel: "What kind of spirit?",
 	entryNameFallback: "Untitled {type}" as const,
