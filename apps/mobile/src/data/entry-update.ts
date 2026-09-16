@@ -25,7 +25,11 @@
 // No schema/migration change: the UPDATE targets the shipped `entries`
 // columns exactly.
 
-import { diffEditSave, projectEditSave, type EditSaveDecisionInput } from "./edit-form-decisions.ts";
+import {
+	diffEditSave,
+	type EditSaveDecisionInput,
+	projectEditSave,
+} from "./edit-form-decisions.ts";
 import type { WriteQueue } from "./writer.ts";
 
 /**
@@ -68,7 +72,10 @@ export type EditSaveOutcome = "saved" | "no-op" | "cancelled";
 /** The edit-save runtime contract the page consumes (S6–S10). */
 export interface EditUpdateRuntime {
 	/** Compose + diff + enqueue one guarded UPDATE — or the harmless no-op. */
-	saveEdits(input: EditSaveDecisionInput, options?: EditSaveAttemptOptions): Promise<EditSaveOutcome>;
+	saveEdits(
+		input: EditSaveDecisionInput,
+		options?: EditSaveAttemptOptions,
+	): Promise<EditSaveOutcome>;
 	/** Re-attempt the held (failed) input; a no-op when nothing is held. */
 	retryEdits(options?: EditSaveAttemptOptions): Promise<EditSaveOutcome>;
 	/** The held failed input, or null (nothing held / already saved). */

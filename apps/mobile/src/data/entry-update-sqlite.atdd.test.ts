@@ -125,7 +125,7 @@ function input48A(
 		touched: overrides.touched ?? [],
 		stored,
 		loadedName:
-			overrides.loadedName ?? (stored.name_override ?? `${stored.distillery} ${stored.expression}`),
+			overrides.loadedName ?? stored.name_override ?? `${stored.distillery} ${stored.expression}`,
 	};
 }
 
@@ -190,13 +190,10 @@ function dumpRow(db: DatabaseSync, id: string): Record<string, unknown> {
 
 /** A clean, non-transactional connection accepts a fresh transaction pair. */
 function assertConnectionClean(db: DatabaseSync): void {
-	assert.doesNotThrow(
-		() => {
-			db.exec("BEGIN");
-			db.exec("ROLLBACK");
-		},
-		"the shared connection must end clean and non-transactional (no wedged open transaction)",
-	);
+	assert.doesNotThrow(() => {
+		db.exec("BEGIN");
+		db.exec("ROLLBACK");
+	}, "the shared connection must end clean and non-transactional (no wedged open transaction)");
 }
 
 interface RecordedStatement {
@@ -291,7 +288,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		assert.equal(row.expression, "Uigeadail", "Story 4.8 RED: untouched expression rewritten");
 		assert.equal(row.origin, "islay", "Story 4.8 RED: untouched origin rewritten");
 		assert.equal(row.name_override_null, 0);
-		assert.equal(row.name_override, "The Last Pour", "Story 4.8 RED: untouched name_override rewritten");
+		assert.equal(
+			row.name_override,
+			"The Last Pour",
+			"Story 4.8 RED: untouched name_override rewritten",
+		);
 		assert.equal(
 			row.flavor_tags,
 			JSON.stringify(["flavor-smoke", "flavor-vanilla"]),
@@ -317,7 +318,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		await h.runtime.saveEdits(input48A({ form: { notes: "Corrected note." }, touched: ["notes"] }));
 		await h.drain();
 		const phases = h.statements.map((statement) => statement.sql);
-		assert.equal(phases.length, 3, "Story 4.8 RED: the stub runs the bare UPDATE with no guarded window");
+		assert.equal(
+			phases.length,
+			3,
+			"Story 4.8 RED: the stub runs the bare UPDATE with no guarded window",
+		);
 		assert.equal(phases[0], "BEGIN", "Story 4.8 RED: no BEGIN opens the window");
 		assert.ok(phases[1]!.startsWith('UPDATE "entries"'), "the single write is the UPDATE");
 		assert.equal(phases[2], "COMMIT", "Story 4.8 RED: no COMMIT closes the window");
@@ -339,7 +344,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 			"Story 4.8 RED: no activity_at bump — the edited entry stays below ENTRY_B",
 		);
 		const row = rowEvidence(db, ENTRY_A);
-		assert.equal(row.logged_at, before.logged_at, "the displayed logged date is unchanged by any save");
+		assert.equal(
+			row.logged_at,
+			before.logged_at,
+			"the displayed logged date is unchanged by any save",
+		);
 		db.close();
 	});
 
@@ -353,7 +362,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 			input48A({ form: { notes: "Sherry depth\nwith a long finish." }, touched: ["notes"] }),
 		);
 		await h.drain();
-		assert.equal(outcome, "no-op", "Story 4.8 RED: the stub's dirty-as-diff makes the revert a real save");
+		assert.equal(
+			outcome,
+			"no-op",
+			"Story 4.8 RED: the stub's dirty-as-diff makes the revert a real save",
+		);
 		assert.deepEqual(dumpRow(db, ENTRY_A), before, "the row is byte-identical");
 		assert.equal(h.runtime.realSaveEventCount(), 0, "a no-op never emits a real-save event");
 		db.close();
@@ -388,7 +401,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 			}),
 		);
 		await h.drain();
-		assert.equal(outcome, "no-op", "Story 4.8 RED: the stub reads the cleared facts-join name as a real change");
+		assert.equal(
+			outcome,
+			"no-op",
+			"Story 4.8 RED: the stub reads the cleared facts-join name as a real change",
+		);
 		const after = dumpRow(db, ENTRY_A);
 		assert.deepEqual(
 			after,
@@ -411,7 +428,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		);
 		await h.drain();
 		const phases = h.statements.map((statement) => statement.sql);
-		assert.equal(phases.length, 3, "Story 4.8 RED: the failure window must be exactly three statements");
+		assert.equal(
+			phases.length,
+			3,
+			"Story 4.8 RED: the failure window must be exactly three statements",
+		);
 		assert.equal(phases[0], "BEGIN", "Story 4.8 RED: no BEGIN opens the failure window");
 		assert.ok(phases[1]!.startsWith('UPDATE "entries"'));
 		assert.equal(phases[2], "ROLLBACK", "Story 4.8 RED: no ROLLBACK cleans the failure");
@@ -446,7 +467,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		// cleanup window is BEGIN → UPDATE → COMMIT(thrown) → ROLLBACK; every
 		// semantic pin (the commit failure surfaces, ROLLBACK closes, no partial
 		// commit, the connection ends clean) is unchanged and still binding.
-		assert.equal(phases.length, 4, "the failure window must carry the recorded COMMIT attempt + the ROLLBACK cleanup");
+		assert.equal(
+			phases.length,
+			4,
+			"the failure window must carry the recorded COMMIT attempt + the ROLLBACK cleanup",
+		);
 		assert.equal(phases[0], "BEGIN", "BEGIN opens the failure window");
 		assert.ok(phases[1]!.startsWith('UPDATE "entries"'));
 		assert.equal(phases[2], "COMMIT", "the failed COMMIT attempt is recorded before it throws");
@@ -490,7 +515,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		);
 		await h.drain();
 		const phases = h.statements.map((statement) => statement.sql);
-		assert.equal(phases.length, 3, "Story 4.8 RED: the rollback attempt must happen inside the guarded window");
+		assert.equal(
+			phases.length,
+			3,
+			"Story 4.8 RED: the rollback attempt must happen inside the guarded window",
+		);
 		assert.equal(phases[2], "ROLLBACK", "Story 4.8 RED: the stub has no rollback attempt at all");
 		db.close();
 	});
@@ -514,13 +543,21 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		assert.equal(outcome, "saved");
 		const row = rowEvidence(db, ENTRY_A);
 		assert.equal(row.notes, "Corrected note.", "the held change lands");
-		assert.equal(row.verdict, "Loved", "Story 4.8 RED: the stub's retry rewrites untouched columns");
+		assert.equal(
+			row.verdict,
+			"Loved",
+			"Story 4.8 RED: the stub's retry rewrites untouched columns",
+		);
 		assert.equal(
 			row.flavor_tags,
 			JSON.stringify(["flavor-smoke", "flavor-vanilla"]),
 			"Story 4.8 RED: untouched flavor_tags rewritten by the stub's retry",
 		);
-		assert.equal(row.logged_at, before.logged_at, "Story 4.8 RED: the stub's retry rewrites logged_at");
+		assert.equal(
+			row.logged_at,
+			before.logged_at,
+			"Story 4.8 RED: the stub's retry rewrites logged_at",
+		);
 		assert.equal(row.activity_at, SAVE_AT, "Story 4.8 RED: the retry never lands activity_at");
 		assert.equal(h.runtime.heldEdits(), null, "a successful save holds nothing");
 		db.close();
@@ -602,11 +639,18 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 			1,
 			"Story 4.8 RED: the stub never emits the real-save event",
 		);
-		assert.equal(h.hookCalls(), 1, "the fire-and-forget hook fires exactly once per committed real save");
+		assert.equal(
+			h.hookCalls(),
+			1,
+			"the fire-and-forget hook fires exactly once per committed real save",
+		);
 		// A cancel: still exactly one cumulative.
-		await h.runtime.saveEdits(input48A({ form: { notes: "Cancelled note." }, touched: ["notes"] }), {
-			isCancelled: () => true,
-		});
+		await h.runtime.saveEdits(
+			input48A({ form: { notes: "Cancelled note." }, touched: ["notes"] }),
+			{
+				isCancelled: () => true,
+			},
+		);
 		await h.drain();
 		assert.equal(h.runtime.realSaveEventCount(), 1, "a cancelled save never emits");
 		db.close();
@@ -619,7 +663,9 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		const before = dumpRow(db, ENTRY_A);
 		const h = harness(db);
 		// Save #1 from the first mount.
-		await h.runtime.saveEdits(input48A({ form: { notes: "Cross-mount note." }, touched: ["notes"] }));
+		await h.runtime.saveEdits(
+			input48A({ form: { notes: "Cross-mount note." }, touched: ["notes"] }),
+		);
 		await h.drain();
 		// The cross-mount read half: a FRESH readEntryRow over the same connection.
 		const freshRow = await readEntryRow({ queryRows: h.queryRows }, ENTRY_A);
@@ -669,7 +715,11 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		assert.equal(freshNoop!.data.notes, before.notes, "the row is byte-identical cross-mount");
 		assert.equal(freshNoop!.data.activity_at, before.activity_at, "no timestamp bump");
 		const catalogNoop = await readCatalogRows({ queryRows: h.queryRows });
-		assert.equal(catalogNoop[0]?.id, ENTRY_B, "Story 4.8 RED: the catalog order was disturbed by the no-op");
+		assert.equal(
+			catalogNoop[0]?.id,
+			ENTRY_B,
+			"Story 4.8 RED: the catalog order was disturbed by the no-op",
+		);
 		// The Discard half (the pre-enqueue probe).
 		const discarded = await h.runtime.saveEdits(
 			input48A({ form: { notes: "Discarded note." }, touched: ["notes"] }),
@@ -678,10 +728,22 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		await h.drain();
 		assert.equal(discarded, "cancelled");
 		const freshDiscard = await readEntryRow({ queryRows: h.queryRows }, ENTRY_A);
-		assert.equal(freshDiscard!.data.notes, before.notes, "the row is byte-identical after the Discard");
-		assert.equal(freshDiscard!.data.activity_at, before.activity_at, "no timestamp change after the Discard");
+		assert.equal(
+			freshDiscard!.data.notes,
+			before.notes,
+			"the row is byte-identical after the Discard",
+		);
+		assert.equal(
+			freshDiscard!.data.activity_at,
+			before.activity_at,
+			"no timestamp change after the Discard",
+		);
 		const catalogDiscard = await readCatalogRows({ queryRows: h.queryRows });
-		assert.equal(catalogDiscard[0]?.id, ENTRY_B, "the catalog order is undisturbed by abandoned edits");
+		assert.equal(
+			catalogDiscard[0]?.id,
+			ENTRY_B,
+			"the catalog order is undisturbed by abandoned edits",
+		);
 		assert.equal(h.runtime.realSaveEventCount(), 0, "neither half ever emits");
 		db.close();
 	});

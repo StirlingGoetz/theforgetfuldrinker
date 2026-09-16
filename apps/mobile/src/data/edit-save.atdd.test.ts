@@ -12,9 +12,9 @@ import { describe, test } from "node:test";
 
 import {
 	diffEditSave,
-	projectEditSave,
 	type EditSaveDecisionInput,
 	type EditStoredRow,
+	projectEditSave,
 } from "./edit-form-decisions.ts";
 import { buildEntryUpdateStatement } from "./entry-update.ts";
 
@@ -38,7 +38,9 @@ function storedRow(overrides: Partial<EditStoredRow> = {}): EditStoredRow {
 	};
 }
 
-function formValues(overrides: Partial<EditSaveDecisionInput["form"]> = {}): EditSaveDecisionInput["form"] {
+function formValues(
+	overrides: Partial<EditSaveDecisionInput["form"]> = {},
+): EditSaveDecisionInput["form"] {
 	return {
 		verdict: "Loved",
 		name: "The Last Pour",
@@ -69,16 +71,15 @@ function input48(
 		form: formValues(overrides.form),
 		touched: overrides.touched ?? [],
 		stored,
-		loadedName: overrides.loadedName ?? (stored.name_override ?? `${stored.distillery} ${stored.expression}`),
+		loadedName:
+			overrides.loadedName ?? stored.name_override ?? `${stored.distillery} ${stored.expression}`,
 	};
 }
 
 function setNamesOf(sql: string): string[] {
 	const match = sql.match(/^UPDATE "entries" SET (.+) WHERE /);
 	assert.ok(match, "the statement is an UPDATE over the entries table with a WHERE clause");
-	return match[1]!
-		.split(", ")
-		.map((piece) => piece.replace(/ = \?$/, "").replaceAll('"', ""));
+	return match[1]!.split(", ").map((piece) => piece.replace(/ = \?$/, "").replaceAll('"', ""));
 }
 
 describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
@@ -86,7 +87,10 @@ describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
 	// fields ONLY (RED: the stub is all-or-nothing).
 	test("4.8-U01 [P1] touched-only projection: the projection names MAY-change columns for touched fields ONLY — never the untouched form", () => {
 		const input = input48({
-			form: { notes: "Corrected note.", sliders: { sweetDry: 0.5, lightFull: 0.75, smoothPunchy: 0 } },
+			form: {
+				notes: "Corrected note.",
+				sliders: { sweetDry: 0.5, lightFull: 0.75, smoothPunchy: 0 },
+			},
 			touched: ["notes", "sliders.sweetDry"],
 		});
 		const projection = projectEditSave(input);
@@ -174,7 +178,15 @@ describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
 	test("4.8-U01 [P1] degenerate input never crashes (unknown touched keys, malformed values, empty everything)", () => {
 		assert.doesNotThrow(() => {
 			projectEditSave(input48({ touched: ["nonexistent-field", "sliders.bogus"] }));
-			projectEditSave(input48({ form: { flavorTags: [], sliders: { sweetDry: null, lightFull: null, smoothPunchy: null } }, touched: ["flavorTags"] }));
+			projectEditSave(
+				input48({
+					form: {
+						flavorTags: [],
+						sliders: { sweetDry: null, lightFull: null, smoothPunchy: null },
+					},
+					touched: ["flavorTags"],
+				}),
+			);
 			projectEditSave(input48({ touched: [] }));
 		}, "degenerate inputs resolve harmlessly (never throw)");
 	});
@@ -260,11 +272,18 @@ describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
 		);
 		const params = [...statement.params] as unknown[];
 		const position = (name: string) => setNames.indexOf(name);
-		assert.equal(params[position("flavor_tags")], JSON.stringify(["flavor-smoke", "retired-oak-1983"]));
+		assert.equal(
+			params[position("flavor_tags")],
+			JSON.stringify(["flavor-smoke", "retired-oak-1983"]),
+		);
 		assert.equal(params[position("slider_light_full")], 0.75);
 		assert.equal(params[position("name_override")], null, "name_override NULL mapping");
 		assert.equal(params[position("notes")], null, "cleared notes is an explicit NULL");
-		assert.equal(params[position("activity_at")], "2026-09-16T12:00:00.000Z", "save-time ISO 8601 UTC");
+		assert.equal(
+			params[position("activity_at")],
+			"2026-09-16T12:00:00.000Z",
+			"save-time ISO 8601 UTC",
+		);
 		assert.equal(params[params.length - 1], "fixt-entry-4802", "the id is the final parameter");
 	});
 });

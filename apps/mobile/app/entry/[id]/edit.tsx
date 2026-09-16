@@ -23,11 +23,6 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-
-import {
-	createEditUpdateRuntime,
-	type EditUpdateRuntime,
-} from "../../../src/data/entry-update.ts";
 import {
 	decideFlavorTags,
 	decideSliderValue,
@@ -36,6 +31,7 @@ import {
 	type EditStoredRow,
 } from "../../../src/data/edit-form-decisions.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
+import { createEditUpdateRuntime, type EditUpdateRuntime } from "../../../src/data/entry-update.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
@@ -509,7 +505,9 @@ export default function EntryEditScreen() {
 	// into a ref so the referentially stable back handler reads CURRENT truth.
 	useEffect(() => {
 		dirtyRef.current =
-			form !== null && loadedFormRef.current !== null && formDiffersFromLoaded(form, loadedFormRef.current);
+			form !== null &&
+			loadedFormRef.current !== null &&
+			formDiffersFromLoaded(form, loadedFormRef.current);
 	});
 
 	// Field handlers — referentially stable (4.1 lesson); every mutation is
@@ -605,7 +603,11 @@ export default function EntryEditScreen() {
 					confirmOpenRef.current = false;
 				},
 			},
-			{ text: strings.entryEditDiscardConfirmAction, style: "destructive", onPress: discardAndExit },
+			{
+				text: strings.entryEditDiscardConfirmAction,
+				style: "destructive",
+				onPress: discardAndExit,
+			},
 		]);
 	}, [discardAndExit]);
 
@@ -973,27 +975,27 @@ export default function EntryEditScreen() {
 						onChangeText={onPriceChange}
 					/>
 				</View>
-				</ScrollView>
-				{/* 2.3 §11 — the pinned single-action Save bar (4.8 FR-25):
+			</ScrollView>
+			{/* 2.3 §11 — the pinned single-action Save bar (4.8 FR-25):
 				    full-width, NEVER disabled — a zero-diff save is the harmless
 				    no-op — SR label = visible label, one merged accessibility
 				    element (component-owned house rule), last in reading order.
 				    The bar region avoids the keyboard so Save stays reachable
 				    (FR-28). */}
-				<KeyboardAvoidingView
-					behavior={Platform.OS === "ios" ? "padding" : undefined}
-					style={styles.avoiding}
-				>
-					<ActionBar
-						actions={[
-							{
-								key: "save",
-								label: strings.entryEditSaveAction,
-								onPress: onSavePress,
-							},
-						]}
-					/>
-				</KeyboardAvoidingView>
+			<KeyboardAvoidingView
+				behavior={Platform.OS === "ios" ? "padding" : undefined}
+				style={styles.avoiding}
+			>
+				<ActionBar
+					actions={[
+						{
+							key: "save",
+							label: strings.entryEditSaveAction,
+							onPress: onSavePress,
+						},
+					]}
+				/>
+			</KeyboardAvoidingView>
 		</View>
 	);
 }

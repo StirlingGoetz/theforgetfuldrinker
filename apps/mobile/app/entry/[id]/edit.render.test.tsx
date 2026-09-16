@@ -1298,14 +1298,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
 		// The gate precedes any exit: the confirm shows and NO back fired yet.
 		expect(alertSpy.mock.calls.length).toBeGreaterThan(0);
-		expect(
-			__control.calls.filter((call) => call.method === "back"),
-		).toHaveLength(0);
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
 		const lastCall = alertSpy.mock.calls[alertSpy.mock.calls.length - 1];
 		const buttons = (lastCall?.[2] ?? []) as Array<{ text: string; onPress?: () => void }>;
-		buttons
-			.find((button) => button.text === strings.entryEditDiscardConfirmAction)
-			?.onPress?.();
+		buttons.find((button) => button.text === strings.entryEditDiscardConfirmAction)?.onPress?.();
 		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
 		// Zero-write census: push/navigate never fire from this page (nothing
 		// persisted by the discard).
@@ -1469,14 +1465,16 @@ function captureAlert48(): {
 }
 
 function styleLayers48(style: unknown): Array<Record<string, unknown>> {
-	return Array.isArray(style) ? (style as Array<Record<string, unknown>>) : style !== null && typeof style === "object" ? [style as Record<string, unknown>] : [];
+	return Array.isArray(style)
+		? (style as Array<Record<string, unknown>>)
+		: style !== null && typeof style === "object"
+			? [style as Record<string, unknown>]
+			: [];
 }
 
 function hardwareBackSpy48() {
 	const remove = jest.fn();
-	const addSpy = jest
-		.spyOn(BackHandler, "addEventListener")
-		.mockReturnValue({ remove } as never);
+	const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove } as never);
 	return { addSpy, remove };
 }
 
@@ -1578,9 +1576,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		const { title, buttons } = captureAlert48();
 		expect(title).toBe(DISCARD_TITLE_ORACLE_48);
 		expect(buttons).toHaveLength(2);
-		expect(
-			__control.calls.filter((call) => call.method === "back"),
-		).toHaveLength(0);
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
 	});
 
 	// R6 (C02) — dual-path parity: Android hardware back gates the same arms.
@@ -1649,9 +1645,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		keep!.onPress?.();
 		await act(async () => {});
 		// Still on the form: no exit, values intact, nothing written.
-		expect(
-			__control.calls.filter((call) => call.method === "back"),
-		).toHaveLength(0);
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
 		expect(notesNode48().props.value).toBe("Keep-editing survivor");
 		expect(seeded.statements).toHaveLength(0);
 	});
@@ -1674,9 +1668,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 		// Zero writes: no UPDATE/INSERT/DELETE ever reached the shared runtime.
 		expect(
-			seeded.statements.filter((statement) =>
-				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
-			),
+			seeded.statements.filter((statement) => /^(UPDATE|INSERT|DELETE)/i.test(statement.sql)),
 		).toHaveLength(0);
 		// No resurrection: a remount fresh-reads stored truth.
 		view.unmount();
@@ -1780,9 +1772,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		});
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 		expect(
-			seeded.statements.filter((statement) =>
-				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
-			),
+			seeded.statements.filter((statement) => /^(UPDATE|INSERT|DELETE)/i.test(statement.sql)),
 		).toHaveLength(0);
 		view.unmount();
 		// The touch-without-change half: a fresh mount, type then revert —
@@ -1800,9 +1790,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		});
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 		expect(
-			seeded.statements.filter((statement) =>
-				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
-			),
+			seeded.statements.filter((statement) => /^(UPDATE|INSERT|DELETE)/i.test(statement.sql)),
 		).toHaveLength(0);
 	});
 
@@ -1858,9 +1846,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// intermediate-run note is the recorded precedent): UNSAFE_getAllByType
 		// THROWS "No instances found" on a zero match — a zero-census must read
 		// as an empty array (UNSAFE_queryAllByType); the assertion is unchanged.
-		expect(
-			screen.UNSAFE_queryAllByType(ScrollView as never),
-		).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(0);
 		// NFR-9: the raw code never renders.
 		const texts = orderedTexts47().join(" ");
 		expect(texts).not.toContain("ERR_ENTRY_WRITE_FAILED");
@@ -1888,9 +1874,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// No auto-retry: draining further adds no attempt and no exit.
 		await act(async () => {});
 		expect(
-			seeded.statements.filter((statement) =>
-				statement.sql.startsWith('UPDATE "entries"'),
-			).length,
+			seeded.statements.filter((statement) => statement.sql.startsWith('UPDATE "entries"')).length,
 		).toBe(attemptsAfterFailure);
 		// The user-initiated retry: exactly one more attempt of the HELD input.
 		fireEvent.press(screen.getByText(strings.errorEntryWriteEditAction));
@@ -1936,9 +1920,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		await act(async () => {});
 		// Nothing cleared: the typed value survives; no exit, no dialog.
 		expect(notesNode48().props.value).toBe("Layout survivor");
-		expect(
-			__control.calls.filter((call) => call.method === "back"),
-		).toHaveLength(0);
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
 		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
 		// The pinned Save bar stays reachable (Story 4.8 RED: no bar exists).
 		expect(saveAction48()).not.toBeNull();
