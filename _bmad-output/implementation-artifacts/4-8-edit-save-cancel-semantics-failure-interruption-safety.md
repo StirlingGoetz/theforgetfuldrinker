@@ -3,8 +3,7 @@ baseline_commit: d3c7c2f0964c44d115e26f9a8a731eae4b476d30
 ---
 # Story 4.8: Edit Save/Cancel Semantics, Failure & Interruption Safety
 
-Status: review
-
+Status: done
 ## Story
 
 As Cole,
