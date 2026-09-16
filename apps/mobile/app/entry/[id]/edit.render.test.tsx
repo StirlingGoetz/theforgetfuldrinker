@@ -47,6 +47,7 @@ import {
 	Alert,
 	AppState,
 	BackHandler,
+	KeyboardAvoidingView,
 	Platform,
 	ScrollView,
 	Text,
@@ -1794,6 +1795,41 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		).toHaveLength(0);
 	});
 
+	// Automation-expansion arm (4.8-C04; the brief's THIRD no-op variant) —
+	// the facts-join name cleared. The page is DIRTY (the exit-gate value diff
+	// sees the cleared display name) while the stored-shape diff is EMPTY
+	// (projected name_override NULL == stored NULL) — U02's authority split
+	// exercised at the page seam: the save is the harmless no-op exit.
+	test("4.8-C04 [P1] S8 a facts-join name cleared is dirty yet saves NO-OP — the save exits harmlessly with zero writes (the diff, not the dirty predicate, is the authority)", async () => {
+		const seeded = seedStoreRuntime48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(FACTS_JOIN_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// The facts-join display name is pre-filled (no override — the join is
+		// the name), so clearing it is a real user edit.
+		expect(textInputs47()[0]!.value).toBe("Ardbeg Uigeadail");
+		fireEvent.changeText(textInputNodes47()[0] as never, "");
+		// Dirty: the exit now confirms instead of exiting instantly.
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { title, buttons } = captureAlert48();
+		expect(title).toBe(DISCARD_TITLE_ORACLE_48);
+		buttons.find((button) => button.text === KEEP_ACTION_ORACLE_48)!.onPress?.();
+		await act(async () => {});
+		// Save with the cleared name: the zero-diff save is the harmless no-op.
+		fireEvent.press(saveAction48() as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// Exited to the re-rendered Detail — and ZERO writes reached the store.
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		expect(
+			seeded.statements.filter((statement) => /^(UPDATE|INSERT|DELETE)/i.test(statement.sql)),
+		).toHaveLength(0);
+	});
+
 	// R7 (C04) — S9 render half: Discard during Saving wins; the save never commits.
 	test("4.8-C04 [P1] S9 render half: an explicit Discard during Saving cancels the save and exits — the save NEVER commits (RED)", async () => {
 		seedStoreRuntime48({ hangUpdate: true });
@@ -1889,6 +1925,48 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(updates[updates.length - 1]!.params).toContain("Retry-held correction");
 	});
 
+	// Automation-expansion arm (4.8-C05; the brief's S10 tail) — discard still
+	// wins over a retry. From the failure page the chrome exit is still the
+	// GATED exit (the held edits keep the form dirty): Discard exits with the
+	// held input never re-attempted — the retry never fires after a discard.
+	test("4.8-C05 [P1] S10 discard still wins over a retry: exiting the failure page through the gated chrome and choosing Discard exits with the held input never re-attempted", async () => {
+		const seeded = seedStoreRuntime48({ failUpdate: true });
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Retry race edit");
+		fireEvent.press(saveAction48() as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// The failure window ran exactly once (BEGIN → UPDATE → ROLLBACK).
+		const updatesAfterFailure = seeded.statements.filter((statement) =>
+			statement.sql.startsWith('UPDATE "entries"'),
+		).length;
+		expect(updatesAfterFailure).toBe(1);
+		// The failure page is the full-page Quiet Error with the chrome exit
+		// still present and GATED (the held edits are still dirty).
+		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { buttons } = captureAlert48();
+		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
+		expect(discard).toBeTruthy();
+		discard!.onPress?.();
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// Discard wins: the exit lands and the held input is NEVER re-attempted.
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		expect(
+			seeded.statements.filter((statement) => statement.sql.startsWith('UPDATE "entries"')),
+		).toHaveLength(updatesAfterFailure);
+		view.unmount();
+	});
+
 	// R4★ (C06) — S11: layout events clear NOTHING. RED.
 	test("4.8-C06 [P1] S11 layout events clear NOTHING: rotation + backgrounding + keyboard dismiss preserve typed values and dirty state; the Save bar stays reachable; keyboard dismiss never discards input (RED)", async () => {
 		// Simulation levers are OPTIONAL at the component boundary: the S11
@@ -1943,6 +2021,41 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// Story 4.8 RED: no gate exists — the layout event bypassed nothing
 		// because there is no gate at all; the confirm must still appear.
 		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
+	});
+
+	// Automation-expansion arm (4.8-C06; the brief's keyboard clauses) — the
+	// keyboard TOGGLE (focus opens, blur dismisses) clears nothing (S11), the
+	// focused field's above-keyboard mechanisms are pinned at the component
+	// seam (the ScrollView keyboard insets + the bar region's avoiding
+	// wrapper), and Save stays reachable. Native scrolling/spoken output stay
+	// the pending device obligations (B02), never claimed here.
+	test("4.8-C06 [P1] S11 a keyboard toggle (focus then dismiss) clears nothing and the keyboard mechanisms keep the focused field above the pinned bar", async () => {
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Keyboard toggle survivor");
+		// The toggle cycle on the name field: focus opens, blur dismisses.
+		const nameField = textInputNodes47()[0]!;
+		fireEvent(nameField as never, "focus");
+		fireEvent(nameField as never, "blur");
+		await act(async () => {});
+		// Nothing cleared: the typed value survives the toggle; no exit, no dialog.
+		expect(notesNode48().props.value).toBe("Keyboard toggle survivor");
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
+		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
+		// Above-keyboard mechanism 1: the one scroll container stays keyboard-
+		// inset adjusted (the focused field scrolls above the keyboard).
+		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0]!;
+		expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+		// Above-keyboard mechanism 2: the bar region rides the avoiding wrapper
+		// (iOS padding) and Save stays reachable inside it.
+		const avoiding = screen.UNSAFE_queryAllByType(KeyboardAvoidingView as never);
+		expect(avoiding).toHaveLength(1);
+		expect(avoiding[0]!.props.behavior).toBe(Platform.OS === "ios" ? "padding" : undefined);
+		expect(within(avoiding[0] as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
+		expect(saveAction48()).not.toBeNull();
 	});
 
 	// R9 (C07) protective re-pin — S12 kept load arms byte-identical.
