@@ -17,7 +17,7 @@
 // back target, no params mutation, no destination logic. The share FLOW itself
 // (the sheet, the compose, E6's surface) is out of this story entirely.
 
-import { describe, expect, test } from "@jest/globals";
+import { describe, expect, jest, test } from "@jest/globals";
 import { render, screen } from "@testing-library/react-native";
 import type { ComponentType } from "react";
 import { Text } from "react-native";
@@ -32,10 +32,16 @@ const FROZEN_TITLE = "Share";
 
 type StubModule = { default?: unknown } & Record<string, unknown>;
 
-async function loadStubModule(): Promise<StubModule | null> {
+// 4.6 DEV correction (scaffold-oracle defect class, recorded): jest's dynamic
+// `import()` cannot load an EXISTING module without --experimental-vm-modules
+// (TypeError rethrow — the oracle could only ever produce the RED). The
+// module-absence SEMANTICS are unchanged: `jest.requireActual` resolves the
+// real sibling route and throws the same "Cannot find module" error when it is
+// absent, so null still means exactly "the named route module does not exist".
+function loadStubModule(): StubModule | null {
 	const modulePath = "./share.tsx";
 	try {
-		return (await import(modulePath)) as StubModule;
+		return jest.requireActual<StubModule>(modulePath);
 	} catch (error) {
 		if (error instanceof Error && /Cannot find module|ERR_MODULE_NOT_FOUND/.test(error.message))
 			return null;
@@ -53,10 +59,10 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 }
 
 describe("C05 stub destination: /entry/[id]/share (unit-level)", () => {
-	test("4.6-C05 [P1] the share stub exists with params-only input, back-only chrome, the frozen action-label title, and a string-keyed placeholder body — RED: the route module does not exist yet (E6 owns the body)", async () => {
-		// NAMED module-absence oracle (never a load crash): the route module is
-		// DEV Task 3's; this arm is the RED until it lands.
-		const mod = await loadStubModule();
+	test("4.6-C05 [P1] the share stub exists with params-only input, back-only chrome, the frozen action-label title, and a string-keyed placeholder body (E6 owns the body)", async () => {
+		// NAMED module-absence oracle (never a load crash): null means exactly
+		// "the named route module does not exist" (see loadStubModule above).
+		const mod = loadStubModule();
 		expect(mod).not.toBeNull();
 		const Stub = mod!.default as ComponentType;
 		// ID from ROUTE PARAMS ONLY: the component receives NO props — the mock's

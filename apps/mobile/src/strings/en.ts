@@ -93,6 +93,17 @@ export const strings = {
 	entryDetailPricePaidLabel: "Price paid",
 	entryDetailLoggedTemplate: "Logged {date}",
 
+	// Story 4.6 (FR-21; PRD FR-22 copy block; 2.2 spec §7) — the detail action
+	// bar: exactly two actions with founder-frozen labels plus the two
+	// decorative glyphs the copy gate requires externalized like any rendered
+	// JSX text (catalogSearchGlyph precedent). ADDITIVE ONLY, one key per
+	// control (A11Y-3.2-01 — the visible label IS the accessible name; the
+	// glyph carries none).
+	entryDetailShareLabel: "Share",
+	entryDetailEditLabel: "Edit",
+	entryDetailShareIcon: "↑",
+	entryDetailEditIcon: "✎",
+
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
 	// ERR_* codes; the existing content/voice suites auto-cover them). The flow
@@ -100,8 +111,21 @@ export const strings = {
 	catalogPlaceholderBody: "Your catalog fills as you log pours.",
 	palatePlaceholderBody: "Your palate takes shape from your logged pours.",
 	logPlaceholderBody: "Log a pour and pick it back up any time.",
+	// 4.6 TOMBSTONE (decision recorded in the story file + root AGENTS.md): the
+	// production consumer ENDED with 4.6's verified placeholder-arm replacement
+	// — not-found/unreadable rows now render the full-page Quiet Error
+	// (errorEntryNotFound + errorEntryNotFoundAction). The cell is RETAINED as
+	// the anti-regression oracle for the retired arm (the render suites assert
+	// it never renders again); it has ZERO production consumers and must never
+	// be re-adopted. Byte-exact value unchanged.
 	entryDetailPlaceholderBody: "This entry can't be found right now.",
 	settingsPlaceholderBody: "Your settings live here.",
+
+	// Story 4.6 handoff-destination stub bodies (T7/T8; DEV-final one-liners
+	// under the same voice rules — settingsPlaceholderBody precedent): 4.7
+	// replaces the edit body; E6 replaces the share body.
+	entryEditPlaceholderBody: "Editing this entry is on the way.",
+	entrySharePlaceholderBody: "Sharing this entry is on the way.",
 
 	// Story 3.1 capture scaffold and Type-dependent reset announcement.
 	logTypeLabel: "What kind of spirit?",

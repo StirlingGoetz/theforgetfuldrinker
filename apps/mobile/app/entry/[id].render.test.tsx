@@ -64,7 +64,7 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 	// mount (the step-7 EC-5 repair re-reads via useFocusEffect — the spec's
 	// "on mount/focus" pin; this focus drive is what the faithful hook channel
 	// requires to OBSERVE that contract, the mock does not auto-focus).
-	test("mount (focused) params-only input ⇒ the seam is called EXACTLY once with the route-param id; the not-found placeholder detail renders", () => {
+	test("mount (focused) params-only input ⇒ the seam is called EXACTLY once with the route-param id; the not-found commit renders the full-page Quiet Error (4.6 re-pin — the 4.5 placeholder arm is replaced; the tombstoned cell never renders)", async () => {
 		__control.setParams({ id: FIXT_ID });
 		render(<EntryDetail />);
 		act(() => {
@@ -81,8 +81,18 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 		expect(first).not.toBeNull();
 		// the id travels as the seam's id argument (no forwarded data — single doorway)
 		expect(mockRead.mock.calls[0]![1]).toBe(FIXT_ID);
-		// E2 not-found ⇒ the placeholder detail body (key-anchored)
-		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy();
+		// 4.6 re-pin (explicit reason: the not-found placeholder arm is REPLACED
+		// by the gated full-page Quiet Error; `entryDetailPlaceholderBody` is
+		// tombstoned with zero production consumers and must never render): the
+		// commit lands and the frozen errorEntryNotFound surface renders.
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
 		// drill-in chrome contract
 		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
@@ -539,11 +549,11 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 			expect(typeof call[0]).toBe("object");
 			expect(call[0]).not.toBeNull();
 		}
-		// The not-found placeholder arm is unchanged (4.6 replaces it, not this
-		// story) and the back chrome stays.
-		await waitFor(() =>
-			expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy(),
-		);
+		// 4.6 re-pin (explicit reason: the not-found placeholder arm is REPLACED
+		// by the gated full-page Quiet Error; the tombstoned cell never renders)
+		// — the doorway contract now proves the error surface + the back chrome.
+		await waitFor(() => expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy());
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
 	});
 
@@ -584,18 +594,24 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		});
 		expect(mockRead).toHaveBeenCalledTimes(2);
 		// Mechanism-level green pin: the cancelled stale resolution never flips
-		// the found-row state back to the not-found placeholder. The A-vs-B
-		// DISPLAY discrimination is 4.5-I01's load-bearing arm below (the current
-		// body exposes no fields — recorded in the checklist receipt).
+		// the found-row state back to the not-found surface — 4.6 re-pin
+		// (explicit reason): that surface is now the full-page Quiet Error, so
+		// the tombstoned placeholder cell AND the error both stay unpainted while
+		// the found row holds. The A-vs-B DISPLAY discrimination is 4.5-I01's
+		// load-bearing arm below (the current body exposes no fields — recorded
+		// in the checklist receipt).
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
 	});
 
-	test("4.5-C07 [P1] unreadable-row placeholder arm (defensive parse at the page boundary, explicit 4.5 reason): a found row that cannot project keeps the existing placeholder shape — back chrome stays, no body section paints, no announcement (the full-page error surface stays 4.6's)", async () => {
+	test("4.5-C07 [P1] unreadable-row arm (defensive parse at the page boundary; 4.6 re-pin — the 4.5 placeholder shape is REPLACED by the full-page Quiet Error): a found row that cannot project funnels to the SAME FR-22 error surface as a missing row — back chrome stays, no body section paints, no announcement", async () => {
 		// A FOUND row whose verdict sits outside the locked NFR-8 vocabulary —
 		// the seam resolved a row, so this is NOT the not-found arm: the page's
 		// unreadable-row branch (blank type / outside-vocabulary verdict /
-		// unparseable logged_at are pinned unreadable at L1) keeps the
-		// placeholder shape until 4.6 replaces it. No invented error UI.
+		// unparseable logged_at are pinned unreadable at L1) renders the same
+		// full-page Quiet Error (FR-22 "missing/corrupt"; the placeholder shape
+		// this arm pinned ended with 4.6's verified replacement — the tombstoned
+		// cell never renders).
 		mockRead.mockResolvedValue({
 			id: FIXT_ID,
 			data: { ...FULL_ROW.data, verdict: "Transcendent" },
@@ -606,9 +622,9 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 			__control.focus("root");
 		});
 		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
-		await waitFor(() =>
-			expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy(),
-		);
+		await waitFor(() => expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy());
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
 		for (const absent of [LABEL_TASTED, LABEL_INTENSE, LABEL_NOTES, LABEL_DETAILS]) {
 			expect(screen.queryByText(absent)).toBeNull();
@@ -666,14 +682,19 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		}
 	});
 
-	test("4.5-C06 [P1] negative inventory (protective; load-bearing as the body lands): no Edit/Share/delete actions, no long-press copy, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {
+	test("4.5-C06 [P1] negative inventory (4.6 re-pin — Edit/Share are the SANCTIONED action-bar actions, C01 pins the exact inventory; load-bearing as the body lands): no delete action, no other action surface, no custom long-press copy handler, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {
 		const view = await renderFound(FULL_ROW);
-		// No action surfaces (the action bar is 4.6's — none may exist here).
-		for (const action of ["Edit", "Share", "Delete"]) {
-			expect(screen.queryByText(action)).toBeNull();
-			expect(screen.queryByRole("button", { name: action })).toBeNull();
-		}
-		// No long-press copy handler anywhere (4.6's long-press notes copy).
+		// 4.6 re-pin (explicit reason): Edit/Share exist ONLY as the action bar's
+		// exactly-two actions (C01 pins the frozen labels/glyphs; C06 pins the
+		// pressable census) — no Delete and no third action surface may exist.
+		// Counted through the deduplicated RNTL query surface (the raw
+		// UNSAFE_queryAllByProps walk also visits RN host duplicates of the DS
+		// Pressables — same scaffold-oracle correction class as C01).
+		expect(screen.queryByText("Delete")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+		expect(screen.queryAllByTestId(/^action-bar-action-(share|edit)$/)).toHaveLength(2);
+		// No long-press copy handler anywhere (the OS notes-copy path is the
+		// notes Text's own selectable seam — 4.6-C07).
 		for (const node of textNodes(view)) {
 			expect(node.props.onLongPress).toBeUndefined();
 		}
@@ -942,13 +963,12 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(screen.queryByTestId("action-bar-action-edit-label")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-share-icon")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-edit-icon")).toBeTruthy();
-		// EXACTLY two actions — no third control, no overflow.
-		const bar = screen.getByTestId("action-bar");
-		const actions = bar.findAll(
-			(node: { props: { testID?: unknown } }) =>
-				typeof node.props.testID === "string" &&
-				/^action-bar-action-(share|edit)$/.test(node.props.testID),
-		);
+		// EXACTLY two actions — no third control, no overflow. 4.6 DEV correction
+		// (scaffold-oracle defect class, never executed green at scaffold): the
+		// raw findAll census also visits RN HOST duplicates of the DS Pressables
+		// (6 nodes for 2 actions); the RNTL query API is the deduplicated
+		// composite surface — same "exactly two" semantics, counted correctly.
+		const actions = screen.queryAllByTestId(/^action-bar-action-(share|edit)$/);
 		expect(actions).toHaveLength(2);
 		// Byte-exact frozen labels + rendered glyphs at the label/icon seams.
 		expect(

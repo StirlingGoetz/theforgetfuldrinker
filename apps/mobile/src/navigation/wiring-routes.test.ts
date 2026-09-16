@@ -34,13 +34,17 @@ function census(dir: string, base: string, out: string[]): void {
 	}
 }
 
-// The exact-set pin is the Structural-Seed 8-file table. Story 3.2's UX-DR9
+// The exact-set pin is the Structural-Seed table. Story 3.2's UX-DR9
 // page-local picker joined temporarily at Story 3.2 implementation time and was
 // relocated out of the scanned app/ route surface to `src/log/` by remediation
 // wave 1 (CR-3.2-01): expo-router registers every nested production file under
 // app/ as a route, so page-local production modules live under src/ — the census
 // here returns to the pinned seed set (placement re-pinned in
 // picker-extraction.atdd).
+// 4.6 re-pin (explicit reason): Story 4.6 IS the E4 story the 2.4 negative arm
+// deferred the edit/share routes to — the two handoff-destination stubs join
+// the seed table at their AD-13 paths (`entry/[id]/edit.tsx`, `share.tsx`,
+// Task 3; 4.7/E6 own their bodies). Nothing else joins.
 const expected = [
 	"_layout.tsx",
 	"index.tsx",
@@ -49,6 +53,8 @@ const expected = [
 	"(tabs)/palate.tsx",
 	"log/new.tsx",
 	"entry/[id].tsx",
+	"entry/[id]/edit.tsx",
+	"entry/[id]/share.tsx",
 	"settings.tsx",
 ];
 
@@ -62,7 +68,7 @@ assert.ok(
 	"app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)",
 );
 
-test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (8 files, exact paths)", () => {
+test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (10 files, exact paths)", () => {
 	const missing = expected.filter((p) => !actual.includes(p));
 	const unexpected = actual.filter((p) => !expected.includes(p));
 	assert.deepEqual(
@@ -77,12 +83,26 @@ test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (8 files,
 	);
 });
 
-test("S1-route-set negative: edit/share entries NOT seeded (E4-owned) and no stray route files", () => {
-	const stray = actual.filter((p) => /(^|\/)(edit|share)(\.tsx|\/).*$/.test(p));
+test("S1-route-set negative (4.6 re-pin — Story 4.6 IS the E4 story that seeds the edit/share handoff destinations): the two stub routes exist at their exact AD-13 paths and no OTHER stray route files exist", () => {
+	// 4.6 re-pin (explicit reason): the 2.4-era premise "edit/share NOT seeded
+	// (E4-owned)" is superseded by this story's Task 3 — the stubs are seeded
+	// (the exact-set arm above pins them). The negative arm keeps its value:
+	// no route file beyond the seeded table may exist (a stray edit/share
+	// SIBLING — e.g. app/share.tsx or entry/share/… — is still a violation).
+	const seeded = ["entry/[id]/edit.tsx", "entry/[id]/share.tsx"];
+	for (const p of seeded) {
+		assert.ok(
+			actual.includes(p),
+			`4.6 handoff stub route MISSING from app/: ${p} (Task 3's AD-13 path)`,
+		);
+	}
+	const stray = actual.filter(
+		(p) => /(^|\/)(edit|share)(\.tsx|\/).*$/.test(p) && !seeded.includes(p),
+	);
 	assert.deepEqual(
 		stray,
 		[],
-		`stray edit/share route files present (E4 owns them — NOT seeded in 2.4): ${stray.join(", ") || "none"}`,
+		`stray route files beyond the 4.6 seeded stubs (named in full): ${stray.join(", ") || "none"}`,
 	);
 	console.log(`[S1-route-set] names scanned for stray entries: ${actual.length}`);
 });

@@ -17,7 +17,11 @@ import { test } from "node:test";
 //     ATDD checklist flow-pinned-copy record; DEV adopts the flow's values).
 //   GROUP 2 (RED at baseline): the 5 placeholder-body keys present + non-empty
 //     (catalogPlaceholderBody · palatePlaceholderBody · logPlaceholderBody ·
-//     entryDetailPlaceholderBody · settingsPlaceholderBody).
+//     entryDetailPlaceholderBody · settingsPlaceholderBody). 4.6 note:
+//     entryDetailPlaceholderBody is TOMBSTONED there (production consumer
+//     ended with the verified placeholder-arm replacement; zero consumers,
+//     retained as the never-renders anti-regression oracle) — the
+//     present+non-empty assertion stays LOAD-BEARING for exactly that reason.
 //   GROUP 3 (GREEN GUARD, classified): the 12 seeded ERROR cells BYTE-IDENTICAL
 //     (NFR-10 frozen-copy parity, R-010 — a counter 12/12 printed); appTitle cell
 //     untouched (additive-only discipline — nothing renders it after the boot
