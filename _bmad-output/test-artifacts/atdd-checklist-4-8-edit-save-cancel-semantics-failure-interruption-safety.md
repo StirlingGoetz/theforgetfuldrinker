@@ -94,6 +94,7 @@ The four NEW string cells (`entryEditSaveAction`, `entryEditDiscardConfirmTitle`
 ### Run 2 — 4.8-I01 real migrated SQLite (R1★/R2★/R3★ DB halves, R7★ both probe windows, R8★ per-window injection, R9 cross-mount) — 2026-09-16
 
 - **Wrapper:** `scripts/dev/test-unit.sh --filter=mobile` (Turbo `node --test` via `mobile#test`), worktree HEAD at run time: `678c014` + the I01 file uncommitted.
+- **Run-2 backfill (explicit carry-note, remediation wave 1):** the aggregate numeric totals line was NOT captured at run time — the ledger entry above was left without its totals/RED enumeration and is completed here from the story's authoritative Debug Log, with no reconstructed counters. Named behavioral REDs (2, from the story Debug Log): (1) the production `attempt` lacked the failure catch — the held input + error channel were never set, failing the R8★ window-injection arms; fixed with the try/catch around the enqueue (report + held + rethrow); (2) the scaffold's COMMIT-window pin contradicted its own record-then-throw harness — a scaffold-oracle defect (the 4.7 C07 precedent class) corrected in-file to the recorded 4-statement window BEGIN→UPDATE→COMMIT→ROLLBACK, every semantic pin kept. Re-run green (the Debug Log's "Re-run green" receipt); the authoritative final green totals for the whole Node lane at the story's Task-7 verification are `tests 391 / suites 36 / pass 391 / fail 0`.
 
 ### Run 3 — Story 4.8 render describe (C01–C07; R4★–R9 render halves) — 2026-09-16
 

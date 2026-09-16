@@ -228,7 +228,10 @@ describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
 			stored: { name_override: null },
 			loadedName: "Ardbeg Uigeadail",
 		});
-		assert.ok(input.touched.length > 0, "the exit-gate predicate (dirty) is nonempty");
+		// The touched set is this Node lane's dirty PROXY (the page's real
+		// exit-gate predicate is the VALUE diff the render lane exercises) —
+		// the point here is only that the form is not untouched.
+		assert.ok(input.touched.length > 0, "the dirty proxy (nonempty touched set) is nonempty");
 		assert.deepEqual(
 			[...diffEditSave(input)],
 			[],
