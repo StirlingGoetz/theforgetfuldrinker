@@ -20,9 +20,20 @@
 // if the real seam is still absent at mock-application time — both name the
 // missing piece; never a config crash).
 
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, render, screen } from "@testing-library/react-native";
+import { typeScale } from "@forgetfuldrinker/design-tokens";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
+// Story 4.5 additive imports (the 2.4 describes above are untouched).
+import {
+	AccessibilityInfo,
+	ActivityIndicator,
+	FlatList,
+	ScrollView,
+	StyleSheet,
+	Text,
+} from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import type { EntryRow } from "../../src/data/entry-read.ts";
 import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent). The seam mock above registers against the
@@ -121,5 +132,410 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 		expect(typeof mockRead.mock.calls[1]![0]).toBe("object");
 		expect(mockRead.mock.calls[1]![0]).not.toBeNull();
 		expect(mockRead.mock.calls[1]![1]).toBe(FIXT_ID);
+	});
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Story 4.5 — Entry Detail: Complete Fresh Read View (the read-view body).
+// The 2.4 describes above are UNTOUCHED; this extension covers ONLY the
+// found-row body slot (the doorway/seam/chrome re-pins below carry an explicit
+// 4.5 reason — R45-8). Frozen copy is the story spec's inventory; the six NEW
+// string cells land additively in DEV (byte oracles pinned through the loose
+// table accessor — exact key names are DEV's to finalize; the checklist
+// proposes entryDetail{Tasted,Intensity,Notes,Details,PricePaid}Label +
+// entryDetailLoggedTemplate). Component evidence never establishes native
+// scrolling, spoken output, or 130% device scaling (4.5-B01 pending/no-claim).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LABEL_TASTED = "What I tasted";
+const LABEL_INTENSE = "How intense"; // WITHOUT the question mark — distinct from capture's logIntensityLabel ("How intense?")
+const LABEL_NOTES = "My notes";
+const LABEL_DETAILS = "Details";
+const LABEL_PRICE = "Price paid";
+const LOGGED_LABEL = "Logged 30 Jul 2026"; // UTC composition of logged_at "2026-07-30T23:30:00.000Z"
+const FIXT_ID_SECOND = "fixt-entry-4502";
+const LONG_NAME = "Glenfarclas Family Casks Single Cask Sherry Butt 4218 Forty Year Old";
+const NOTES_BODY = "Sherry depth.\nLong peat finish.";
+
+const FULL_ROW: EntryRow = {
+	id: FIXT_ID,
+	data: {
+		type: "scotch",
+		distillery: "Ardbeg",
+		expression: "Uigeadail",
+		name_override: null,
+		origin: "islay",
+		verdict: "Loved",
+		flavor_tags: JSON.stringify(["flavor-smoke", "flavor-vanilla", "retired-smoked-plum"]),
+		slider_sweet_dry: 0.25,
+		slider_light_full: 0.75,
+		slider_smooth_punchy: 0.5,
+		notes: NOTES_BODY,
+		price_paid: "£85",
+		logged_at: "2026-07-30T23:30:00.000Z",
+		activity_at: "2026-09-08T04:00:00.000Z",
+	},
+};
+
+// Absent = absent: no flavors, only the lightFull slider (zero IS a value),
+// no notes, no price. Identity survives via name_override.
+const SPARSE_ROW: EntryRow = {
+	id: FIXT_ID,
+	data: {
+		type: "scotch",
+		distillery: null,
+		expression: null,
+		name_override: "Lagavulin 16",
+		origin: "islay",
+		verdict: "Liked",
+		flavor_tags: "[]",
+		slider_sweet_dry: null,
+		slider_light_full: 0,
+		slider_smooth_punchy: null,
+		notes: null,
+		price_paid: null,
+		logged_at: "2026-07-30T23:30:00.000Z",
+		activity_at: "2026-09-08T04:00:00.000Z",
+	},
+};
+
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((resolveFn) => {
+		resolve = resolveFn;
+	});
+	return { promise, resolve };
+}
+
+const tableStrings = strings as unknown as Record<string, string | undefined>;
+function tableValues(): string[] {
+	return Object.values(tableStrings).filter((value): value is string => typeof value === "string");
+}
+
+function textNodes(view: { UNSAFE_getAllByType: (type: never) => unknown }): Array<{
+	props: {
+		children?: unknown;
+		style?: unknown;
+		numberOfLines?: unknown;
+		ellipsizeMode?: unknown;
+		allowFontScaling?: unknown;
+		onLongPress?: unknown;
+	};
+}> {
+	return view.UNSAFE_getAllByType(Text as never) as never;
+}
+
+describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
+	let announceSpy: ReturnType<typeof jest.spyOn>;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		announceSpy.mockRestore();
+	});
+
+	async function renderFound(row: EntryRow, expectedCalls = 1): Promise<ReturnType<typeof render>> {
+		mockRead.mockResolvedValue(row);
+		// The doorway's param arrives BEFORE the mount (the 2.4 arm convention);
+		// a vacuous id would correctly suppress every read (the guard, not a bug).
+		__control.setParams({ id: FIXT_ID });
+		const utils = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(expectedCalls));
+		// Flush the mocked resolution inside act so setRow lands deterministically.
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		return utils;
+	}
+
+	test("4.5-C02 [P1] the body renders each section only with ≥1 present item (per-section AND per-slider); absent data is absent — no empty furniture, no CTAs, the unanswered template is never used", async () => {
+		const view = await renderFound(FULL_ROW);
+		// RED: the found-row body slot is empty — no section container, label,
+		// slider row, or grouped chip list exists anywhere in the mounted tree.
+		expect(screen.queryByText(LABEL_TASTED)).toBeTruthy();
+		// Green-phase remainder (the full sparse contract this arm pins once the
+		// body lands):
+		expect(screen.queryByText(LABEL_NOTES)).toBeTruthy();
+		expect(screen.queryByText(LABEL_DETAILS)).toBeTruthy();
+		expect(screen.getByText(NOTES_BODY)).toBeTruthy();
+		expect(screen.getByText(LABEL_PRICE)).toBeTruthy();
+		expect(screen.getByText("£85")).toBeTruthy();
+		// Sparse row: the intensity section renders for the ONE present slider
+		// (zero is a value) and every null slider is absent — never a midpoint.
+		view.unmount();
+		const sparse = await renderFound(SPARSE_ROW, 2);
+		expect(sparse.queryByText(LABEL_INTENSE)).toBeTruthy();
+		expect(sparse.queryByText(strings.logIntensityLight)).toBeTruthy();
+		expect(sparse.queryByText(strings.logIntensityFull)).toBeTruthy();
+		for (const absentEndpoint of [
+			strings.logIntensitySweet,
+			strings.logIntensityDry,
+			strings.logIntensitySmooth,
+			strings.logIntensityPunchy,
+		]) {
+			expect(sparse.queryByText(absentEndpoint)).toBeNull();
+		}
+		for (const absentSection of [LABEL_TASTED, LABEL_NOTES, LABEL_DETAILS]) {
+			expect(sparse.queryByText(absentSection)).toBeNull();
+		}
+		// Absence is never framed as deficiency: no empty furniture, no CTAs, the
+		// unanswered template stays unused on this page.
+		expect(sparse.queryAllByText(/Add notes|Nothing tasted|No notes yet/i)).toHaveLength(0);
+		expect(sparse.queryByText(strings.logIntensityUnanswered)).toBeNull();
+	});
+
+	test("4.5-C01 [P1] reading order Back → verdict word → name → type · origin → 'Logged 30 Jul 2026' → flavors → intensity → notes → details; the six frozen labels are string-table cells; the verdict icon is decorative", async () => {
+		const view = await renderFound(FULL_ROW);
+		// RED: the six new strings appear nowhere and no "Logged 30 Jul 2026"
+		// composition exists — the body slot has no read view.
+		for (const frozen of [
+			LABEL_TASTED,
+			LABEL_INTENSE,
+			LABEL_NOTES,
+			LABEL_DETAILS,
+			LABEL_PRICE,
+			LOGGED_LABEL,
+		]) {
+			expect(tableValues()).toContain(frozen);
+		}
+		// Green-phase remainder (byte-exact page render + reading order):
+		expect(screen.getByText("Loved")).toBeTruthy();
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		expect(screen.getByText("Scotch · Islay")).toBeTruthy();
+		expect(screen.getByText(LOGGED_LABEL)).toBeTruthy();
+		// Locked vocabulary rendered verbatim; unknown/retired ids stay verbatim.
+		expect(screen.getByText("Smoke")).toBeTruthy();
+		expect(screen.getByText("Vanilla")).toBeTruthy();
+		expect(screen.getByText("retired-smoked-plum")).toBeTruthy();
+		// Reading order over the Text-node sequence (the 4.4 house idiom).
+		const readingOrder = [
+			strings.backActionLabel,
+			"Loved",
+			"Ardbeg Uigeadail",
+			"Scotch · Islay",
+			LOGGED_LABEL,
+			"Smoke",
+			LABEL_INTENSE,
+			NOTES_BODY,
+			LABEL_DETAILS,
+			"£85",
+		];
+		const contents = textNodes(view)
+			.map((node) => node.props.children)
+			.filter((child): child is string => typeof child === "string");
+		const order = readingOrder.map((needle) => contents.indexOf(needle));
+		order.forEach((index, position) => {
+			if (index < 0)
+				throw new Error(
+					`reading-order element missing from the mounted tree: ${readingOrder[position]}`,
+				);
+		});
+		const ascending = [...order].sort((a, b) => a - b);
+		expect(ascending).toEqual(order);
+		// The verdict word carries the meaning; the icon is decorative — exposed
+		// to no accessible label of its own (NFR-8 word-form rule).
+		expect(screen.queryByLabelText("⭐")).toBeNull();
+	});
+
+	test("4.5-C03 [P1] read-mode slider honesty: track + dot + both endpoint labels; the plain-language SR position is composed exactly as capture composes it; never percentages, never 'adjustable', never a numeric value, no drag handlers", async () => {
+		const view = await renderFound(FULL_ROW);
+		// RED: no slider row with endpoint labels/plain-language text exists.
+		expect(screen.queryByText(LABEL_INTENSE)).toBeTruthy();
+		// Green-phase remainder (read-mode honesty per present row):
+		expect(screen.getByText(strings.logIntensitySweet)).toBeTruthy();
+		expect(screen.getByText(strings.logIntensityDry)).toBeTruthy();
+		// getValueText composes the consumed templates exactly as capture does
+		// (log/new.tsx composition): 0.25 → closer to the left pole; 0.75 → the
+		// right pole; 0.5 → the midway template.
+		expect(
+			view.UNSAFE_queryAllByProps({ accessibilityValue: { text: "closer to Sweet" } }),
+		).toHaveLength(1);
+		expect(
+			view.UNSAFE_queryAllByProps({ accessibilityValue: { text: "closer to Full" } }),
+		).toHaveLength(1);
+		expect(
+			view.UNSAFE_queryAllByProps({
+				accessibilityValue: { text: "midway between Smooth and Punchy" },
+			}),
+		).toHaveLength(1);
+		// Never percentages, never a numeric value, never "adjustable" — rows are
+		// announced as text, not controls.
+		expect(screen.queryAllByText(/%|adjustable/i)).toHaveLength(0);
+		expect(view.UNSAFE_queryAllByProps({ accessibilityRole: "adjustable" })).toHaveLength(0);
+	});
+
+	test("4.5-C05 [P1] identity never truncates: text-3xl wraps, text-2xl is the ONLY permitted reduction; exactly one scroll container; OS font scaling reaches the body", async () => {
+		const view = await renderFound({
+			id: FIXT_ID,
+			data: { ...FULL_ROW.data, name_override: LONG_NAME },
+		});
+		// RED: no name text exists to wrap or scale — the identity block is absent.
+		expect(screen.queryByText(LONG_NAME)).toBeTruthy();
+		// Green-phase remainder (identity + page mechanics):
+		const nameNode = textNodes(view).find((node) => node.props.children === LONG_NAME);
+		expect(nameNode).toBeTruthy();
+		const flattened = StyleSheet.flatten(nameNode!.props.style as never) as Record<string, unknown>;
+		// text-3xl default; text-2xl is the only permitted reduction — never smaller.
+		expect([typeScale["text-3xl"], typeScale["text-2xl"]]).toContain(flattened.fontSize);
+		expect(nameNode!.props.numberOfLines).toBeUndefined();
+		expect(nameNode!.props.ellipsizeMode).not.toBe("tail");
+		// Exactly one scroll container; no nested scroll region (UX-DR4). The
+		// zero-match-safe census rides root.findAll (UNSAFE type queries throw
+		// on zero matches — the house census shape counts, it never throws).
+		expect(view.root.findAll((node: { type: unknown }) => node.type === ScrollView)).toHaveLength(
+			1,
+		);
+		expect(view.root.findAll((node: { type: unknown }) => node.type === FlatList)).toHaveLength(0);
+		// OS font scaling reaches the body (never disabled); the native 130%
+		// visual arm stays 4.5-B01 pending/no-claim.
+		for (const node of textNodes(view)) {
+			expect(node.props.allowFontScaling).not.toBe(false);
+		}
+	});
+
+	test("4.5-C07 [P1] doorway preservation (2.4 re-pin, explicit 4.5 reason): the param-change re-read fires exactly once more with the new id; the input stays ID-only; the not-found arm and back chrome are unchanged", async () => {
+		mockRead.mockResolvedValue(null);
+		__control.setParams({ id: FIXT_ID });
+		render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		expect(mockRead.mock.calls[0]![1]).toBe(FIXT_ID);
+		// Param change while focused: exactly one more read, with the NEW id.
+		await act(async () => {
+			__control.setParams({ id: FIXT_ID_SECOND });
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		expect(mockRead.mock.calls[1]![1]).toBe(FIXT_ID_SECOND);
+		// ID-only: every call passes exactly (query seam object, id) — no data
+		// ever crosses the doorway (AD-13).
+		for (const call of mockRead.mock.calls) {
+			expect(call.length).toBe(2);
+			expect(typeof call[0]).toBe("object");
+			expect(call[0]).not.toBeNull();
+		}
+		// The not-found placeholder arm is unchanged (4.6 replaces it, not this
+		// story) and the back chrome stays.
+		await waitFor(() =>
+			expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy(),
+		);
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+	});
+
+	test("4.5-C07 [P1] cancelled stale suppression (2.4 re-pin): a deferred stale result resolving after the newer read never re-adopts it — exactly two reads, no placeholder fallback", async () => {
+		const stale = deferred<EntryRow>();
+		const fresh = deferred<EntryRow>();
+		let callIndex = 0;
+		mockRead.mockImplementation(() => {
+			callIndex += 1;
+			return callIndex === 1 ? stale.promise : fresh.promise;
+		});
+		__control.setParams({ id: FIXT_ID });
+		render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await act(async () => {
+			__control.setParams({ id: FIXT_ID_SECOND });
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		// The newer read resolves first; the stale first result resolves late and
+		// must lose (its effect was cancelled by the param change).
+		fresh.resolve({
+			id: FIXT_ID_SECOND,
+			data: { ...FULL_ROW.data, name_override: "Springbank 15" },
+		});
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		stale.resolve(FULL_ROW);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(mockRead).toHaveBeenCalledTimes(2);
+		// Mechanism-level green pin: the cancelled stale resolution never flips
+		// the found-row state back to the not-found placeholder. The A-vs-B
+		// DISPLAY discrimination is 4.5-I01's load-bearing arm below (the current
+		// body exposes no fields — recorded in the checklist receipt).
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+	});
+
+	test("4.5-I01 [P1] body-reflects-re-read (the display half; the L3 lifecycle/read-only halves are green-protective): the displayed facts are the re-read truth — the stale earlier body never wins", async () => {
+		await renderFound(FULL_ROW);
+		// RED: the placeholder body exposes no fields, so freshness of DISPLAYED
+		// facts cannot yet hold (the first displayed-fact assertion fails).
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeTruthy();
+		// Green-phase remainder: the focus-return re-read returning mutated truth
+		// replaces the displayed facts; the stale earlier row never wins.
+		mockRead.mockResolvedValue({
+			id: FIXT_ID,
+			data: { ...FULL_ROW.data, name_override: "Glenmorangie Signet" },
+		});
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(screen.getByText("Glenmorangie Signet")).toBeTruthy();
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
+	});
+
+	test("4.5-C04 [P1] flavor read-mode census (protective until the section lands; load-bearing once it does): no interactive chip surface — no checkmarks, no selectable/checkbox semantics, flavor labels are never buttons", async () => {
+		await renderFound(FULL_ROW);
+		for (const label of ["Smoke", "Vanilla", "retired-smoked-plum"]) {
+			expect(screen.queryByRole("button", { name: label })).toBeNull();
+		}
+		expect(screen.queryAllByTestId(/chip-checkmark/)).toHaveLength(0);
+		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+		// Green-phase remainder (pins once the read chip list lands): the flavors
+		// render as one grouped non-interactive read list (ChipGroup mode="read" —
+		// filled static text, no checkmark glyph, grouped SR list, not buttons).
+	});
+
+	test("4.5-C06 [P1] negative inventory (protective; load-bearing as the body lands): no Edit/Share/delete actions, no long-press copy, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {
+		const view = await renderFound(FULL_ROW);
+		// No action surfaces (the action bar is 4.6's — none may exist here).
+		for (const action of ["Edit", "Share", "Delete"]) {
+			expect(screen.queryByText(action)).toBeNull();
+			expect(screen.queryByRole("button", { name: action })).toBeNull();
+		}
+		// No long-press copy handler anywhere (4.6's long-press notes copy).
+		for (const node of textNodes(view)) {
+			expect(node.props.onLongPress).toBeUndefined();
+		}
+		// No loading chatter (NFR-3): no spinner/skeleton/toast surface (the
+		// zero-match-safe census rides root.findAll — unsafe type queries throw
+		// on zero matches).
+		expect(
+			view.root.findAll((node: { type: unknown }) => node.type === ActivityIndicator),
+		).toHaveLength(0);
+		expect(screen.queryAllByTestId(/spinner|skeleton|toast/i)).toHaveLength(0);
+		// No percentages, no raw internal codes, no fabricated announcements.
+		expect(screen.queryAllByText(/%|ERR_[A-Z]+/)).toHaveLength(0);
+		expect(announceSpy).not.toHaveBeenCalled();
 	});
 });
