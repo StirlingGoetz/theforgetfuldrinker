@@ -1,19 +1,457 @@
-import { colors } from "@forgetfuldrinker/design-tokens";
-import { DrillInHeader } from "@forgetfuldrinker/ui-native";
-import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
+import {
+	BipolarSlider,
+	ChipGroup,
+	DrillInHeader,
+	QuietError,
+	SectionLabel,
+	VerdictSelector,
+} from "@forgetfuldrinker/ui-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import {
+	decideFlavorTags,
+	decideSliderValue,
+	decideTextValue,
+} from "../../../src/data/edit-form-decisions.ts";
+import { readEntryRow } from "../../../src/data/entry-read.ts";
+import { flavorOptions } from "../../../src/data/flavor-options.ts";
+import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
+import { createStoreQuery } from "../../../src/data/runtime-access.ts";
+import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
 import { strings } from "../../../src/strings/en.ts";
 
-// Story 4.6 (FR-21; T8) — the /edit placeholder stub, reached ONLY through the
-// detail action bar's entry-ID-only push (AD-13): the ID arrives as the [id]
-// ROUTE PARAM and the stub reads NOTHING (no props, no store access — 4.7
-// replaces the body and consumes the ID then). Chrome: EXACTLY ONE leading
-// back exit; the title reuses the SAME frozen action-label cell the action bar
-// uses (one concept, one key — settings precedent). Body: the string-keyed
-// DEV-final placeholder line (settingsPlaceholderBody precedent), token-only
-// styling. Lives outside the (tabs) group — home chrome never renders here.
-export default function EntryEditStubScreen() {
+// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec §2–10) — the edit form body over
+// the 4.6 stub's preserved chrome: ID from ROUTE PARAMS ONLY, back-only
+// DrillInHeader (title = the SAME frozen action-label cell the detail action
+// bar uses), outside (tabs). Read-then-local-edit: ONE fresh read per landing
+// on mount/param-change through the single-doorway seam with `cancelled` stale
+// suppression — NO focus-return re-read (uncommitted edits outrank freshness;
+// 4.8 owns durability). The monotonic firstReadLanded gate keeps pre-commit
+// bare chrome; a missing/unreadable/rejected read (blank type, verdict outside
+// the locked vocabulary, unparseable logged_at) funnels to the 4.6 full-page
+// Quiet Error. Pre-fill is stored truth exactly via the edit-form-decisions
+// module: unknown/retired flavor+origin ids and unknown nonblank types ride
+// verbatim (no chip, never choices), stored `null` sliders stay hollow, stored
+// `0` is a value, load never clears or seeds anything. The type re-key is the
+// COMPONENT-OWNED adaptive clear-only-invalid cascade (adaptiveKey + the frozen
+// logOriginRekeyAnnouncement through the page announcement serializer, exactly
+// once per clearing transition) — capture's updateType is never imported,
+// forked, or mirrored. All nine 2.3 sections always present in verification
+// order (the sparse rule inverted), one scroll container (UX-DR4), token-only
+// styling, no helper text, no Save/cancel/dirty dialog (4.8's), no spinner, no
+// toast. Page-local form state only — ZERO persistence, ZERO DraftRuntime use.
+
+const TYPE_LABELS: Record<string, string> = {
+	scotch: strings.logTypeScotch,
+	bourbon: strings.logTypeBourbon,
+	rye: strings.logTypeRye,
+	rum: strings.logTypeRum,
+	irish: strings.logTypeIrish,
+	american_single_malt: strings.logTypeAmericanSingleMalt,
+	japanese: strings.logTypeJapanese,
+	canadian: strings.logTypeCanadian,
+	world_whisky: strings.logTypeWorldWhisky,
+	other: strings.catalogTypeOther,
+};
+
+// The capture page's type corpora (logType* cells consumed — no new type copy):
+// the PRIMARY six with the Other (+) expansion affordance, the four expanded
+// corpus entries behind it.
+const PRIMARY_TYPES = [
+	{ id: "scotch", label: strings.logTypeScotch },
+	{ id: "bourbon", label: strings.logTypeBourbon },
+	{ id: "rye", label: strings.logTypeRye },
+	{ id: "rum", label: strings.logTypeRum },
+	{ id: "irish", label: strings.logTypeIrish },
+	{ id: "other", label: strings.logTypeOtherExpanded },
+] as const;
+
+const EXPANDED_TYPES = [
+	{ id: "american_single_malt", label: strings.logTypeAmericanSingleMalt },
+	{ id: "japanese", label: strings.logTypeJapanese },
+	{ id: "canadian", label: strings.logTypeCanadian },
+	{ id: "world_whisky", label: strings.logTypeWorldWhisky },
+] as const;
+
+const EXPANDED_TYPE_IDS: ReadonlySet<string> = new Set(EXPANDED_TYPES.map((type) => type.id));
+
+// The locked NFR-8 icon set — byte-identical to the capture/detail page maps
+// (the vocabulary itself comes from the domain owner, never re-declared). The
+// edit-mode SR labels are the 4.7 additive verdict cells (capture's
+// "Save entry as X" cells are capture-specific and stay untouched).
+const VERDICT_ICONS: Record<Verdict, string> = {
+	Disliked: "👎",
+	Fine: "😐",
+	Liked: "👍",
+	Loved: "⭐",
+};
+
+const VERDICT_EDIT_OPTIONS = VERDICTS.map((verdict) => ({
+	value: verdict,
+	word: verdict,
+	icon: VERDICT_ICONS[verdict],
+	accessibilityLabel:
+		verdict === "Disliked"
+			? strings.entryEditVerdictOptionDisliked
+			: verdict === "Fine"
+				? strings.entryEditVerdictOptionFine
+				: verdict === "Liked"
+					? strings.entryEditVerdictOptionLiked
+					: strings.entryEditVerdictOptionLoved,
+}));
+
+// Axis wiring mirrors capture exactly: the stored column → its endpoint labels,
+// consumed from the string table (never re-added).
+const SLIDER_AXES = [
+	{
+		key: "sliderSweetDry",
+		column: "slider_sweet_dry",
+		left: strings.logIntensitySweet,
+		right: strings.logIntensityDry,
+	},
+	{
+		key: "sliderLightFull",
+		column: "slider_light_full",
+		left: strings.logIntensityLight,
+		right: strings.logIntensityFull,
+	},
+	{
+		key: "sliderSmoothPunchy",
+		column: "slider_smooth_punchy",
+		left: strings.logIntensitySmooth,
+		right: strings.logIntensityPunchy,
+	},
+] as const;
+
+type SliderValueKey = (typeof SLIDER_AXES)[number]["key"];
+
+// The locked UTC date compositions (page-owned, catalog-projection precedent):
+// visible = the byte-identical 2.2 form behind the consumed entryDetailLogged
+// Template cell (day + short month + full year, never local/relative); SR = the
+// full-month composition behind the 4.7 additive not-editable template, which
+// composes the PRD FR-23 string exactly for 30 July 2026.
+const SHORT_MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+] as const;
+
+const LONG_MONTHS = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+] as const;
+
+function composeLoggedLabels(value: unknown): { visible: string; spoken: string } | null {
+	if (typeof value !== "string") return null;
+	const date = new Date(value);
+	if (!Number.isFinite(date.getTime())) return null;
+	const short = SHORT_MONTHS[date.getUTCMonth()];
+	const long = LONG_MONTHS[date.getUTCMonth()];
+	if (short === undefined || long === undefined) return null;
+	const day = `${date.getUTCDate()}`;
+	const year = `${date.getUTCFullYear()}`;
+	return {
+		visible: strings.entryDetailLoggedTemplate.split("{date}").join(`${day} ${short} ${year}`),
+		spoken: strings.entryEditLoggedNotEditableTemplate
+			.split("{date}")
+			.join(`${day} ${long} ${year}`),
+	};
+}
+
+/** The name field's type-aware placeholder — a hint until touched, never a value. */
+function composeNamePlaceholder(type: string): string {
+	return strings.entryNameFallback.split("{type}").join(TYPE_LABELS[type] ?? type);
+}
+
+/** Present = nonblank after trim (the locked identity-fact presence rule). */
+function presentTrimmedFact(value: unknown): string | null {
+	const text = decideTextValue(value);
+	if (text === null) return null;
+	const trimmed = text.trim();
+	return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * The name field's derived display-name pre-fill (the story's recorded
+ * decision): name_override (nonblank trimmed) else the space-join of present
+ * distillery/expression, else EMPTY — the type-aware placeholder owns the
+ * invitation (the `Untitled {Type}` fallback is a read-time composition, never
+ * a fabricated field value). How a saved name maps back to the identity
+ * columns is 4.8's save-semantics problem.
+ */
+function composeNamePreFill(data: Record<string, unknown>): string {
+	const override = presentTrimmedFact(data.name_override);
+	if (override !== null) return override;
+	const facts = [presentTrimmedFact(data.distillery), presentTrimmedFact(data.expression)].filter(
+		(value): value is string => value !== null,
+	);
+	return facts.length > 0 ? facts.join(" ") : "";
+}
+
+/**
+ * The readable-row gate (T1/T2): a stored row is editable only with a nonblank
+ * type, a verdict inside the locked vocabulary, and a parseable logged_at —
+ * the detail projection's exact unreadable shapes. Malformed optionals never
+ * block readability; they resolve absent through the decision module.
+ */
+function isReadableStoredRow(data: Record<string, unknown>): boolean {
+	if (typeof data.type !== "string" || data.type.trim().length === 0) return false;
+	if (typeof data.verdict !== "string" || !(VERDICTS as readonly string[]).includes(data.verdict))
+		return false;
+	if (typeof data.logged_at !== "string") return false;
+	return Number.isFinite(new Date(data.logged_at).getTime());
+}
+
+/** Stored flavor tags: JSON text (an already-parsed array is accepted too). */
+function parseStoredFlavorTags(value: unknown): unknown {
+	if (typeof value !== "string") return value;
+	try {
+		return JSON.parse(value) as unknown;
+	} catch {
+		return null;
+	}
+}
+
+interface EditFormState {
+	verdict: Verdict;
+	nameValue: string;
+	nameTouched: boolean;
+	type: string;
+	originSelection: string[];
+	flavorSelection: string[];
+	sliderSweetDry: number | null;
+	sliderLightFull: number | null;
+	sliderSmoothPunchy: number | null;
+	notesValue: string;
+	priceValue: string;
+	loggedVisible: string;
+	loggedSpoken: string;
+}
+
+/** T1 pre-fill: stored truth exactly — held ids verbatim, absent = absent, 0 = value. */
+function buildEditFormState(data: Record<string, unknown>): EditFormState {
+	const logged = composeLoggedLabels(data.logged_at) ?? { visible: "", spoken: "" };
+	const storedOrigin = decideTextValue(data.origin);
+	return {
+		verdict: data.verdict as Verdict,
+		nameValue: composeNamePreFill(data),
+		nameTouched: false,
+		type: typeof data.type === "string" ? data.type : "",
+		originSelection: storedOrigin === null ? [] : [storedOrigin],
+		flavorSelection: decideFlavorTags(parseStoredFlavorTags(data.flavor_tags)),
+		sliderSweetDry: decideSliderValue(data.slider_sweet_dry),
+		sliderLightFull: decideSliderValue(data.slider_light_full),
+		sliderSmoothPunchy: decideSliderValue(data.slider_smooth_punchy),
+		notesValue: decideTextValue(data.notes) ?? "",
+		priceValue: decideTextValue(data.price_paid) ?? "",
+		loggedVisible: logged.visible,
+		loggedSpoken: logged.spoken,
+	};
+}
+
+/** The plain-language SR position, composed exactly as capture composes it. */
+function sliderValueText(value: number | null, left: string, right: string): string {
+	return value === null
+		? strings.logIntensityUnanswered
+		: value === 0
+			? left
+			: value === 1
+				? right
+				: value === 0.5
+					? strings.logIntensityMidway.replace("{left}", left).replace("{right}", right)
+					: strings.logIntensityCloser.replace("{pole}", value < 0.5 ? left : right);
+}
+
+const tapTargetMin =
+	Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+
+export default function EntryEditScreen() {
+	// The doorway single input is typed at the param (the [id] segment is a
+	// required string; the undefined guard below stays a safety net, never a
+	// contract).
+	const { id } = useLocalSearchParams<{ id: string }>();
+	const [firstReadLanded, setFirstReadLanded] = useState(false);
+	const [readFailed, setReadFailed] = useState(false);
+	const [form, setForm] = useState<EditFormState | null>(null);
+	const [typesExpanded, setTypesExpanded] = useState(false);
+	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
+	// ADV-3.4-02 house rule: EVERY announcement from this screen routes through
+	// ONE page-local serializer (the re-key copy, the flavor expansion) — fresh
+	// per mount, cancelled on unmount.
+	const announcer = useMemo(() => createAnnouncementSerializer(), []);
+	useEffect(() => () => announcer.cancel(), [announcer]);
+
+	// One fresh read per landing (mount/param-change) with `cancelled` stale
+	// suppression — deliberately NOT useFocusEffect: a focus-return re-read
+	// would clobber uncommitted dirty edits (FR-28 owns durability; no nested
+	// flow exists in 4.7). The parent detail page keeps its own lifecycle.
+	useEffect(() => {
+		if (id === undefined) return;
+		let cancelled = false;
+		void readEntryRow(createStoreQuery(), id).then(
+			(row) => {
+				if (cancelled) return;
+				if (row !== null && isReadableStoredRow(row.data)) {
+					setForm(buildEditFormState(row.data));
+					setTypesExpanded(
+						EXPANDED_TYPE_IDS.has(typeof row.data.type === "string" ? row.data.type : ""),
+					);
+					setFirstReadLanded(true);
+				} else {
+					setReadFailed(true);
+					setFirstReadLanded(true);
+				}
+			},
+			() => {
+				// A rejected statement is the not-found shape at this seam — the
+				// screen owns the rendering: the full-page Quiet Error.
+				if (cancelled) return;
+				setReadFailed(true);
+				setFirstReadLanded(true);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [id]);
+
+	// Field handlers — referentially stable (4.1 lesson); every mutation is
+	// page-local state with zero persisted effects.
+	const onVerdictSelect = useCallback((value: string) => {
+		setForm((previous) =>
+			previous === null ? previous : { ...previous, verdict: value as Verdict },
+		);
+	}, []);
+	const onNameChange = useCallback((text: string) => {
+		// Until-touched: the first input freezes the placeholder semantics (a
+		// hint, never a label or value); clearing to empty is valid everywhere.
+		setForm((previous) =>
+			previous === null ? previous : { ...previous, nameValue: text, nameTouched: true },
+		);
+	}, []);
+	const onTypeSelectionChange = useCallback((values: string[]) => {
+		// T3: a re-tap/deselect attempt (empty selection) is a NO-OP — the
+		// required type is never cleared (the component's single-select re-tap
+		// yields []; only an explicit tap on another type re-keys).
+		const nextType = values[0];
+		if (nextType === undefined) return;
+		if (nextType === "other") setTypesExpanded(true);
+		setForm((previous) => (previous === null ? previous : { ...previous, type: nextType }));
+	}, []);
+	const onOriginSelectionChange = useCallback((values: string[]) => {
+		// The component-owned adaptive effect drives clears ([]) and taps — the
+		// page only stores the resulting selection (never re-implements FR-24).
+		setForm((previous) =>
+			previous === null ? previous : { ...previous, originSelection: values },
+		);
+	}, []);
+	const onOriginResetAnnouncement = useCallback(() => {
+		announcer.announce(strings.logOriginRekeyAnnouncement);
+	}, [announcer]);
+	const onFlavorSelectionChange = useCallback((values: string[]) => {
+		setForm((previous) =>
+			previous === null ? previous : { ...previous, flavorSelection: values },
+		);
+	}, []);
+	const onSliderValueChange = useCallback((key: SliderValueKey, value: number) => {
+		setForm((previous) => (previous === null ? previous : { ...previous, [key]: value }));
+	}, []);
+	const onNotesChange = useCallback((text: string) => {
+		setForm((previous) => (previous === null ? previous : { ...previous, notesValue: text }));
+	}, []);
+	const onPriceChange = useCallback((text: string) => {
+		setForm((previous) => (previous === null ? previous : { ...previous, priceValue: text }));
+	}, []);
+	const expandFlavors = useCallback(() => setFlavorsExpanded(true), []);
+
+	// The (+ more) expansion announcement fires exactly once on the false→true
+	// commit (capture precedent; never on render re-entry).
+	const flavorsExpandedPrevious = useRef(false);
+	useEffect(() => {
+		if (flavorsExpanded && !flavorsExpandedPrevious.current) {
+			announcer.announce(strings.logFlavorsExpandedAnnouncement);
+		}
+		flavorsExpandedPrevious.current = flavorsExpanded;
+	}, [flavorsExpanded, announcer]);
+
+	// T10 — pre-first-commit: bare drill-in chrome ONLY (no form, no error —
+	// the false-state paint the monotonic gate fences; the gate never resets).
+	if (!firstReadLanded) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				<DrillInHeader
+					exit={{
+						kind: "back",
+						accessibilityLabel: strings.backActionLabel,
+						onPress: () => router.back(),
+					}}
+				/>
+			</View>
+		);
+	}
+
+	// T2 — the missing/unreadable/rejected arm: the 4.6 full-page Quiet Error
+	// is the page's ONLY content (frozen message + Back; the internal
+	// ERR_ENTRY_NOT_FOUND code never renders; no form furniture).
+	if (readFailed || form === null) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				<DrillInHeader
+					exit={{
+						kind: "back",
+						accessibilityLabel: strings.backActionLabel,
+						onPress: () => router.back(),
+					}}
+				/>
+				<QuietError
+					variant="full-page"
+					message={strings.errorEntryNotFound}
+					action={{
+						label: strings.errorEntryNotFoundAction,
+						onPress: () => router.back(),
+					}}
+				/>
+			</View>
+		);
+	}
+
+	const typeOptions = (() => {
+		const primary = PRIMARY_TYPES.map((option) =>
+			option.id === "other" ? { ...option, expanded: typesExpanded } : option,
+		);
+		return typesExpanded ? [...primary, ...EXPANDED_TYPES] : primary;
+	})();
+	const typeSelection = typeOptions.some((option) => option.id === form.type) ? [form.type] : [];
+	// Artifact-derived origin corpus for the CURRENT type (never re-typed
+	// literals); an unknown type owns an empty corpus — held ids ride verbatim.
+	const originOptions = getOriginOptionsForType(form.type).map((label) => ({
+		id: originIdFromLabel(label),
+		label,
+	}));
+
 	return (
 		<View className="flex-1 bg-bg-base">
 			<DrillInHeader
@@ -24,11 +462,188 @@ export default function EntryEditStubScreen() {
 				}}
 				title={strings.entryDetailEditLabel}
 			/>
-			<View className="flex-1 items-center justify-center">
-				<Text className="text-base" style={{ color: colors.textPrimary }}>
-					{strings.entryEditPlaceholderBody}
+			<ScrollView className="flex-1" contentContainerStyle={styles.content}>
+				{/* 2.3 §2 — Verdict: four equal options, the current pre-selected. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryEditVerdictLabel} />
+					<VerdictSelector
+						mode="edit"
+						value={form.verdict}
+						options={VERDICT_EDIT_OPTIONS}
+						onSelect={onVerdictSelect}
+					/>
+				</View>
+				{/* 2.3 §3 — Name: plain text (no distillery picker in edit v1). */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryEditNameLabel} />
+					<TextInput
+						accessibilityLabel={strings.entryEditNameLabel}
+						placeholder={form.nameTouched ? undefined : composeNamePlaceholder(form.type)}
+						placeholderTextColor={colors.textMuted}
+						style={styles.field}
+						value={form.nameValue}
+						onChangeText={onNameChange}
+					/>
+				</View>
+				{/* 2.3 §4 — Type: single-select chips + Other (+) expansion. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryEditTypeLabel} />
+					<ChipGroup
+						mode="edit"
+						selectionMode="single-select"
+						options={typeOptions}
+						selectedValues={typeSelection}
+						onSelectionChange={onTypeSelectionChange}
+						accessibilityLabel={strings.entryEditTypeLabel}
+					/>
+				</View>
+				{/* 2.3 §5 — Origin: the component-owned adaptive re-key cascade. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryEditOriginLabel} />
+					<ChipGroup
+						mode="edit"
+						selectionMode="adaptive-single-select"
+						adaptiveKey={form.type}
+						options={originOptions}
+						selectedValues={form.originSelection}
+						onSelectionChange={onOriginSelectionChange}
+						onResetAnnouncement={onOriginResetAnnouncement}
+						accessibilityLabel={strings.entryEditOriginLabel}
+					/>
+				</View>
+				{/* 2.3 §6 — the read-only logged date: ONE non-interactive merged
+				    element; visible byte-identical, SR = the not-editable
+				    composition; keyboard focus order skips it. */}
+				<Text accessible accessibilityLabel={form.loggedSpoken} style={styles.loggedDate}>
+					{form.loggedVisible}
 				</Text>
-			</View>
+				{/* 2.3 §7 — What I tasted: closed-lexicon multi-select chips. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryDetailTastedLabel} />
+					{flavorsExpanded ? (
+						flavorOptions.families.map(({ family, options }) => (
+							<View key={family} style={styles.section}>
+								<SectionLabel label={family} />
+								<ChipGroup
+									mode="edit"
+									selectionMode="multi-select"
+									options={options}
+									selectedValues={form.flavorSelection}
+									onSelectionChange={onFlavorSelectionChange}
+									accessibilityLabel={family}
+								/>
+							</View>
+						))
+					) : (
+						<ChipGroup
+							mode="edit"
+							selectionMode="multi-select"
+							options={flavorOptions.starters}
+							selectedValues={form.flavorSelection}
+							onSelectionChange={onFlavorSelectionChange}
+							accessibilityLabel={strings.entryDetailTastedLabel}
+						/>
+					)}
+					{!flavorsExpanded ? (
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={strings.logFlavorsMoreAccessibilityLabel}
+							accessibilityState={{ expanded: false }}
+							onPress={expandFlavors}
+							style={styles.flavorExpander}
+						>
+							<Text style={styles.flavorExpanderLabel}>{strings.logFlavorsMore}</Text>
+						</Pressable>
+					) : null}
+				</View>
+				{/* 2.3 §8 — How intense: three edit-mode rows; hollow unset, zero
+				    is a value; a type re-key never touches intensity. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryDetailIntensityLabel} />
+					{SLIDER_AXES.map(({ key, left, right }) => (
+						<BipolarSlider
+							key={key}
+							mode="edit"
+							value={form[key]}
+							leftLabel={left}
+							rightLabel={right}
+							accessibilityLabel={strings.logIntensityAxis
+								.replace("{left}", left)
+								.replace("{right}", right)}
+							getValueText={(value) => sliderValueText(value, left, right)}
+							onValueChange={(value) => onSliderValueChange(key, value)}
+						/>
+					))}
+				</View>
+				{/* 2.3 §9 — My notes: multiline, line breaks preserved, NO placeholder. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryDetailNotesLabel} />
+					<TextInput
+						accessibilityLabel={strings.entryDetailNotesLabel}
+						multiline
+						style={[styles.field, styles.fieldMultiline]}
+						value={form.notesValue}
+						onChangeText={onNotesChange}
+					/>
+				</View>
+				{/* 2.3 §10 — Details: "Price paid" label left, free-form currency
+				    as entered, empty valid. */}
+				<View style={styles.section}>
+					<SectionLabel label={strings.entryDetailDetailsLabel} />
+					<Text style={styles.fieldLabel}>{strings.entryDetailPricePaidLabel}</Text>
+					<TextInput
+						accessibilityLabel={strings.entryDetailPricePaidLabel}
+						keyboardType="numbers-and-punctuation"
+						style={styles.field}
+						value={form.priceValue}
+						onChangeText={onPriceChange}
+					/>
+				</View>
+			</ScrollView>
 		</View>
 	);
 }
+
+const styles = StyleSheet.create({
+	content: {
+		paddingHorizontal: spacing["space-md"],
+		paddingTop: spacing["space-lg"],
+		paddingBottom: spacing["space-2xl"],
+		gap: spacing["space-lg"],
+	},
+	section: {
+		alignItems: "stretch",
+		gap: spacing["space-sm"],
+	},
+	field: {
+		minHeight: tapTargetMin,
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: 1,
+		borderRadius: spacing["space-xs"],
+		paddingHorizontal: spacing["space-sm"],
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	fieldMultiline: {
+		textAlignVertical: "top",
+		paddingVertical: spacing["space-2xs"],
+	},
+	fieldLabel: {
+		fontSize: typeScale["text-sm"],
+		color: colors.textMuted,
+	},
+	loggedDate: {
+		fontSize: typeScale["text-sm"],
+		color: colors.textMuted,
+	},
+	flavorExpander: {
+		minHeight: tapTargetMin,
+		alignItems: "flex-start",
+		justifyContent: "center",
+	},
+	flavorExpanderLabel: {
+		fontSize: typeScale["text-md"],
+		color: colors.textPrimary,
+	},
+});

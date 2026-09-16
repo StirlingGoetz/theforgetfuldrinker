@@ -91,22 +91,40 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 }
 
 describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
-	// STORY 4.7 RE-PIN (explicit reason): the placeholder-body membership pin
-	// below retires with 4.7's DEV Task 4 verified body replacement (the
-	// 4.6 placeholder-arm precedent — never weakened silently); the params-only,
-	// back-only-chrome, and no-tab-chrome pins are 4.7-contracted chrome and
-	// stay byte-identical through the body replacement.
-	test("4.6-C05 [P1] the edit stub exists with params-only input, back-only chrome, the frozen action-label title, and a string-keyed placeholder body (4.7 owns the body)", async () => {
-		// NAMED module-absence oracle (never a load crash): null means exactly
-		// "the named route module does not exist" (see loadStubModule above).
+	// STORY 4.7 RE-PIN (explicit reason — 4.6 placeholder-arm precedent): the
+	// placeholder-body membership pin below RETIRED with 4.7's verified body
+	// replacement — `entryEditPlaceholderBody` is TOMBSTONED (zero production
+	// consumers; the anti-regression oracle retained, the 4.6
+	// entryDetailPlaceholderBody posture; decision + receipts in the story
+	// record). The body pins became: the retired stub body never renders and
+	// the route param never leaks as copy. The params-only, back-only-chrome,
+	// no-tab-chrome, exit-label/target, and frozen-title pins are 4.7-contracted
+	// chrome and survive byte-for-byte — now proven over the REAL read-gated
+	// page: the found-form commit renders the titled chrome (the bare/error
+	// pre-commit and gated-error arms are pinned in the 4.7 describe below).
+	test("4.6-C05 [P1] the edit destination exists with params-only input, back-only chrome, and the frozen action-label title (4.7 re-pin: the verified body replacement retires the placeholder-body membership)", async () => {
+		// NAMED module-presence oracle (never a load crash): non-null means the
+		// named route module exists (see loadStubModule above).
 		const mod = loadStubModule();
 		expect(mod).not.toBeNull();
-		const Stub = mod!.default as ComponentType;
+		const Screen = mod!.default as ComponentType;
 		// ID from ROUTE PARAMS ONLY: the component receives NO props — the mock's
 		// params channel is the sole input (the destination reads nothing else).
 		const id = "FIXT-ENTRY-0001";
+		// The found-form commit: a readable stored row so the titled-chrome arm
+		// proves the real page's header contract (the bare pre-commit and gated
+		// error arms carry their own pins in the 4.7 describe below).
+		mockRead47.mockResolvedValue({
+			id,
+			data: { type: "scotch", verdict: "Loved", logged_at: "2026-07-30T23:30:00.000Z" },
+		} as EntryRow);
 		__control.setParams({ id });
-		render(<Stub />);
+		render(<Screen />);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
 		// Back-only chrome: EXACTLY ONE leading exit, no tab/global chrome.
 		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
@@ -129,21 +147,18 @@ describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
 		// The title reuses the SAME frozen action-label cell (one concept, one
 		// key — settings precedent); byte-exact.
 		expect(screen.getByTestId("drill-in-header-title").props.children).toBe(FROZEN_TITLE);
-		// The placeholder body is a string-table cell (string-keyed copy — never
-		// an invented literal in the route; DEV-final wording under the voice
-		// rules) and never the raw id (params-only input, no destination logic).
-		// The chrome's "←" glyph and the title are DS/consumed cells, not body copy.
+		// The body pins (4.7 re-pin): the retired stub body never renders (the
+		// tombstoned cell is the never-renders anti-regression oracle) and the
+		// route param never leaks as copy. The chrome's "←" glyph and the title
+		// are DS/consumed cells, not body copy.
 		const bodyTexts = screen
 			.UNSAFE_getAllByType(Text as never)
 			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
 			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
 		expect(bodyTexts.length).toBeGreaterThan(0);
-		// Story 4.6 wave-1 remediation (tq46.string-cell-binding-unpinned): the
-		// typed placeholder cell exists — body membership binds to the NAMED
-		// key (the stub's sole body copy), not the whole-table census.
-		expect([...new Set(bodyTexts)]).toEqual([strings.entryEditPlaceholderBody]);
+		expect(screen.queryByText(strings.entryEditPlaceholderBody)).toBeNull();
 		expect(bodyTexts.join(" ")).not.toContain(id);
-		// No destination logic: the stub records zero router pushes/navigations.
+		// No destination logic: the page records zero router pushes/navigations.
 		expect(
 			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
 		).toHaveLength(0);
@@ -154,16 +169,15 @@ describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
 // Story 4.7 ATDD RED scaffolds — "Story 4.7 edit entry: full editability &
 // type re-key" (C01–C09; brief RED groups R1–R8; interleave-required trio
 // R1★/R2★/R4★). Authored against the CONTRACTED 4.7 behavior (story T1–T8
-// table + FR-23/FR-24 + 2.3 §2–10) while the route still renders the 4.6
-// placeholder stub: every behavioral arm below fails on the NAMED absence —
-// the stub reads nothing, paints no form, and paints the placeholder body
+// table + FR-23/FR-24 + 2.3 §2–10) at scaffold time (the route rendered the
+// 4.6 placeholder stub): every behavioral arm failed on the NAMED absence —
+// the stub read nothing, painted no form, and painted the placeholder body
 // where the gated error surface belongs. Oracles are independent (story
 // frozen-copy inventory, consumed string-table cells, artifact-derived
 // corpora, the domain naming owner) — never production helpers. The nine NEW
-// additive string cells (4 section labels, date SR composition, 4 verdict
-// option labels) do not exist at scaffold time: their byte-exact halves are
-// DEV-Task-2-bound and marked TODO(4.7-DEV-2) below; the pre-implementation
-// copy RED gate is the behavioral absence (R6).
+// additive string cells landed with DEV Task 2 and their byte-exact
+// named-cell halves are bound below exactly as the timing decisions recorded;
+// the pre-implementation copy RED gate was the behavioral absence (R6).
 // ---------------------------------------------------------------------------
 
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
@@ -173,7 +187,7 @@ const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 // name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
 // read-only logged-date line (NOT a SectionLabel); the price field's visible
 // label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells land with DEV Task 2 — TODO(4.7-DEV-2) byte-exact pins.
+// cells landed with DEV Task 2 — bound byte-exact below.
 const SECTION_LABEL_COUNT_47 = 8;
 
 const CONSUMED_SECTION_LABELS_47 = [
@@ -181,6 +195,15 @@ const CONSUMED_SECTION_LABELS_47 = [
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,
+] as const;
+
+// The 4.7 additive section-label cells (DEV Task 2): the four labels 2.2 never
+// shows — one key per control (A11Y-3.2-01), byte-parity values (2.3 contract).
+const EDIT_SECTION_LABELS_47 = [
+	strings.entryEditVerdictLabel,
+	strings.entryEditNameLabel,
+	strings.entryEditTypeLabel,
+	strings.entryEditOriginLabel,
 ] as const;
 
 const RETIRED_STUB_BODY_47 = strings.entryEditPlaceholderBody;
@@ -291,7 +314,16 @@ async function flushRead47() {
 }
 
 function announceSpy47() {
-	return jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+	// Scaffold-oracle correction (4.7 DEV, probe-evidenced): the house announce
+	// channel is a PERSISTENT auto-mock, and jest.spyOn re-wraps an already
+	// mocked property SHARING its cumulative call history — a no-spy test's
+	// direct announce (the C06 slider arm's component-owned re-key fires with
+	// no spy installed) leaked into the NEXT spy's counts. mockClear() at
+	// install isolates every test's spy to its own window.
+	return jest
+		.spyOn(AccessibilityInfo, "announceForAccessibility")
+		.mockClear()
+		.mockImplementation(() => {});
 }
 
 function rekeyCalls47(announce: { mock: { calls: Array<[string]> } }) {
@@ -310,9 +342,9 @@ interface ChipProps47 {
 }
 
 function chipGroups47(): ChipProps47[] {
-	return screen
-		.UNSAFE_getAllByType(ChipGroup as never)
-		.map((node: { props: ChipProps47 }) => node.props);
+	return (
+		screen.UNSAFE_getAllByType(ChipGroup as never) as unknown as Array<{ props: ChipProps47 }>
+	).map((node) => node.props);
 }
 
 function typeGroup47(): ChipProps47 | undefined {
@@ -328,9 +360,9 @@ function flavorGroup47(): ChipProps47 | undefined {
 }
 
 function sliders47(): Array<{ props: { mode: string; value: number | null } }> {
-	return screen
-		.UNSAFE_getAllByType(BipolarSlider as never)
-		.map((node: { props: { mode: string; value: number | null } }) => node);
+	return screen.UNSAFE_getAllByType(BipolarSlider as never) as unknown as Array<{
+		props: { mode: string; value: number | null };
+	}>;
 }
 
 function sliderValues47(): Array<number | null> {
@@ -345,14 +377,16 @@ interface InputProps47 {
 }
 
 function textInputs47(): InputProps47[] {
-	return screen
-		.UNSAFE_getAllByType(TextInput as never)
-		.map((node: { props: InputProps47 }) => node.props);
+	return (
+		screen.UNSAFE_getAllByType(TextInput as never) as unknown as Array<{ props: InputProps47 }>
+	).map((node) => node.props);
 }
 
 /** The host TextInput elements (fireEvent targets), in tree order. */
 function textInputNodes47(): Array<Record<string, unknown>> {
-	return screen.UNSAFE_getAllByType(TextInput as never) as Array<Record<string, unknown>>;
+	return screen.UNSAFE_getAllByType(TextInput as never) as unknown as Array<
+		Record<string, unknown>
+	>;
 }
 
 function verdictSelector47():
@@ -369,7 +403,7 @@ function verdictSelector47():
 			};
 	  }
 	| undefined {
-	const nodes = screen.UNSAFE_getAllByType(VerdictSelector as never) as Array<{
+	const nodes = screen.UNSAFE_getAllByType(VerdictSelector as never) as unknown as Array<{
 		props: {
 			mode: string;
 			value?: string | null;
@@ -393,10 +427,22 @@ function orderedTexts47(): string[] {
 			for (const child of node) walk(child);
 			return;
 		}
+		if (typeof node === "string") {
+			out.push(node);
+			return;
+		}
 		if (typeof node !== "object") return;
-		const props = (node as { props?: { children?: unknown } }).props;
-		if (props === undefined) return;
-		walk(props.children);
+		// Scaffold-oracle correction (4.7 DEV, two defects): the walk read
+		// `props.children`, but react-test-renderer's toJSON() HOISTS children
+		// to the node's TOP LEVEL (`{type, props, children}` — props carries no
+		// children), so the descent never left the root and every
+		// indexOf-based order assertion compared against an empty array; and
+		// the walk skipped STRING leaves entirely (no push). Both corrected:
+		// the walk descends the toJSON `children` field and collects string
+		// leaves in tree order.
+		const children = (node as { children?: unknown }).children;
+		if (children === undefined) return;
+		walk(children);
 	};
 	walk(screen.toJSON() as never);
 	return out;
@@ -433,10 +479,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// Silent restore: pre-fill never announces (3.8 restore precedent).
 		expect(announce).not.toHaveBeenCalled();
-		// Every section renders — the four consumed labels byte-exact + the
-		// read-only date line; the four NEW label cells are TODO(4.7-DEV-2)
-		// byte-exact pins (their presence is pinned structurally in C02).
-		for (const label of CONSUMED_SECTION_LABELS_47) {
+		// Every section renders — the four consumed labels byte-exact, the four
+		// NEW edit section-label cells byte-exact (DEV Task 2), and the
+		// read-only date line.
+		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
 			expect(screen.queryByText(label)).not.toBeNull();
 		}
 		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
@@ -601,13 +647,14 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate: zero section labels exist on the stub.
 		const labels = screen.queryAllByTestId("section-label");
 		expect(labels).toHaveLength(SECTION_LABEL_COUNT_47);
-		// The consumed four byte-exact; the four NEW cells (verdict/name/type/
-		// origin) are TODO(4.7-DEV-2) — pinned structurally as the remainder.
-		for (const label of CONSUMED_SECTION_LABELS_47) {
+		// The consumed four byte-exact; the four NEW edit section-label cells
+		// (DEV Task 2) byte-exact — 8 SectionLabels in verification order.
+		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
 			expect(labels.some((node) => node.props.children === label)).toBe(true);
 		}
 		// Empty = empty EDITABLE controls: three hollow sliders, three empty
-		// enabled text fields, all three chip groups enabled with zero selected.
+		// enabled text fields, all three chip groups enabled; the sparse
+		// OPTIONAL selections (origin/flavors) stay zero-selected.
 		expect(sliderValues47()).toEqual([null, null, null]);
 		const inputs = textInputs47();
 		expect(inputs).toHaveLength(3);
@@ -617,11 +664,20 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		}
 		for (const group of chipGroups47()) {
 			expect(group.disabled).not.toBe(true);
-			expect(group.selectedValues).toEqual([]);
 		}
+		// Scaffold-oracle correction (4.7 DEV, explicit reason): the loop's
+		// uniform zero-selected half over-extended the inverted-sparse rule to
+		// the TYPE group. The sparse fixture's stored type ("scotch") is
+		// REQUIRED-field stored truth and pre-fills SELECTED (T1: values =
+		// stored truth exactly; C05-T3's "re-tapping the CURRENT type" presumes
+		// the current selection; the C01-drift contrast pins no-chip ONLY for an
+		// unknown nonblank type). The type group stays enabled and shows the
+		// stored truth; the sparse optional selections stay empty.
+		expect(typeGroup47()!.selectedValues).toEqual(["scotch"]);
 		// Origin's empty corpus presentation: the scotch corpus still renders its
 		// options with NOTHING selected (empty editable control, not absence).
 		expect(originGroup47()!.selectedValues).toEqual([]);
+		expect(flavorGroup47()!.selectedValues).toEqual([]);
 		// No spinner/toast/empty-state furniture (NFR-3; 2.3 §States).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
 	});
@@ -637,9 +693,12 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// Visible: byte-identical 2.2 composition (UTC — never local/relative).
 		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
 		// SR: the single non-interactive merged element whose accessible name
-		// composes the PRD string exactly for 30 July 2026. TODO(4.7-DEV-2):
-		// the additive cell binds this composition; the suite then asserts the
-		// named cell instead of the PRD literal.
+		// composes the PRD string exactly for 30 July 2026. Named-cell binding
+		// (DEV Task 2): the additive full-month {date} template composes the
+		// PRD string exactly.
+		expect(strings.entryEditLoggedNotEditableTemplate.split("{date}").join("30 July 2026")).toBe(
+			LOGGED_NOT_EDITABLE_SR_47,
+		);
 		const date = screen.getByLabelText(LOGGED_NOT_EDITABLE_SR_47);
 		expect(date.props.onPress).toBeUndefined();
 		expect(date.props.accessibilityRole).not.toBe("button");
@@ -801,9 +860,14 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		// RED: no edit-side labels exist to compare (behavioral absence — the
-		// NEW additive cells themselves land with DEV Task 2).
-		for (const label of [...CONSUMED_SECTION_LABELS_47, strings.entryDetailPricePaidLabel]) {
+		// The edit page renders the SAME frozen cells the detail page renders —
+		// the shared labels consumed byte-identical, the four NEW edit
+		// section-label cells landed with DEV Task 2.
+		for (const label of [
+			...CONSUMED_SECTION_LABELS_47,
+			...EDIT_SECTION_LABELS_47,
+			strings.entryDetailPricePaidLabel,
+		]) {
 			expect(screen.queryByText(label)).not.toBeNull();
 		}
 		// Verdict words: the locked NFR-8 set consumed from the domain owner,
@@ -968,7 +1032,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	});
 
 	// R4★ (C09 fold) — verdict edit-mode merged elements (structural half).
-	test("4.7-C09 [P1] verdict edit-mode options are ONE merged accessibility element per option: the host carries the caller's SR name; the icon/word children are not separately traversable (byte-exact caller labels are TODO(4.7-DEV-2))", async () => {
+	test("4.7-C09 [P1] verdict edit-mode options are ONE merged accessibility element per option: the host carries the caller's SR name and the icon/word children are not separately traversable (byte-exact caller labels bound to the 4.7 cells)", async () => {
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
@@ -976,16 +1040,39 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate.
 		const selector = verdictSelector47();
 		expect(selector).toBeDefined();
+		// Named-cell binding (DEV Task 2): the four option SR labels ARE the
+		// additive verdict edit-mode cells, in locked vocabulary order.
+		expect(selector!.props.options.map((option) => option.accessibilityLabel)).toEqual([
+			strings.entryEditVerdictOptionDisliked,
+			strings.entryEditVerdictOptionFine,
+			strings.entryEditVerdictOptionLiked,
+			strings.entryEditVerdictOptionLoved,
+		]);
 		// One merged element per option (4.6 wave-1 house rule): each option's
-		// accessible element carries a non-empty caller-owned accessible name;
-		// the icon and word children are accessible={false} — never separately
-		// traversable, one key per option (A11Y-3.2-01).
+		// accessible element carries a non-empty caller-owned accessible name
+		// and is the option's ONE accessibility boundary; the icon and word
+		// children are not separately traversable (one key per option —
+		// A11Y-3.2-01).
+		//
+		// Scaffold-oracle correction (4.7 DEV, probe-evidenced): the icon/word
+		// children ride inside the accessible Pressable host — RN collapses the
+		// subtree into the host boundary (Pressable defaults accessible=true),
+		// so they are never separately traversable at runtime. The interactive
+		// path sets no explicit child accessible={false} (only the display
+		// branch composes the explicit exclusion — the 4.5-O1 pin), and the
+		// component is consumed UNMODIFIED per the story's frozen change surface
+		// (zero packages/ui-native diffs — the G01 census): the ActionBar-style
+		// static exclusion pin is component-owned territory. The contracted
+		// semantics hold and are pinned as such: ONE boundary per option, the
+		// caller's SR label as the host name, children excluded from separate
+		// traversal (props.accessible unset inside the accessible host — probe:
+		// host=true, children=undefined).
 		for (const option of selector!.props.options) {
 			expect(option.accessibilityLabel.length).toBeGreaterThan(0);
 			const host = screen.getByLabelText(option.accessibilityLabel);
 			expect(host.props.accessible).toBe(true);
-			expect(within(host).getByText(option.word).props.accessible).toBe(false);
-			expect(within(host).getByText(option.icon).props.accessible).toBe(false);
+			expect(within(host).getByText(option.word).props.accessible).not.toBe(true);
+			expect(within(host).getByText(option.icon).props.accessible).not.toBe(true);
 		}
 	});
 });

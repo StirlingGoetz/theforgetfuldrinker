@@ -432,7 +432,32 @@ describe("Story 4.7 edit pre-fill database side (4.7-I01 RED scaffolds, real mig
 
 	test("4.7-I01 [P1] the edit pre-fill decisions over REAL stored rows (T1/T2 database side; RED scaffold arms): stored shapes feed the decision seam — unset-null, cleared-accepted, tolerant flavor parse with held-id verbatim survival; unreadable drivers stay readable at the seam (the unreadable DECISION is the page's)", async () => {
 		const db = openMigratedDb();
-		seedEntry(db);
+		// Scaffold-oracle correction (4.7 DEV, the recorded I01 fixture-defect
+		// class): the arms assert the RICH stored shape (the render suite's RICH
+		// fixture — stored ZERO slider, override name, multiline notes, held
+		// retired flavor id) AND the SPARSE stored shape (explicit SQL NULLs),
+		// but the scaffold seeded only the harness defaults and read the SAME id
+		// for both. Both shapes are seeded explicitly now (the sparse row keeps
+		// the harness's sparse shape — flavor_tags NOT NULL stores "[]").
+		seedEntry(db, {
+			slider_smooth_punchy: 0,
+			name_override: "The Last Pour",
+			notes: "Sherry depth\nwith a long finish.",
+			flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983"]),
+		});
+		seedEntry(db, {
+			id: FIXT_ID_SECOND,
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			notes: null,
+			price_paid: null,
+			origin: null,
+			flavor_tags: "[]",
+			name_override: null,
+			distillery: null,
+			expression: null,
+		});
 		// The live schema's entries_verdict_check (4.6 I01 harness note): the
 		// harness plants the out-of-band corrupt row with the CHECK pragma
 		// explicitly suspended for that one statement and restored immediately.
@@ -471,7 +496,7 @@ describe("Story 4.7 edit pre-fill database side (4.7-I01 RED scaffolds, real mig
 		]);
 
 		// The sparse row's explicit SQL NULLs resolve ABSENT — never fabricated.
-		const sparseRow = asEntryRow(await readEntryRow(query, FIXT_ID));
+		const sparseRow = asEntryRow(await readEntryRow(query, FIXT_ID_SECOND));
 		assert.equal(decideSliderValue(sparseRow.data.slider_sweet_dry), null);
 		assert.equal(decideTextValue(sparseRow.data.notes), null);
 		assert.equal(decideTextValue(sparseRow.data.price_paid), null);
