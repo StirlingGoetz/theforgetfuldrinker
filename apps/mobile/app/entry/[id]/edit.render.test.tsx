@@ -42,7 +42,7 @@ import { AccessibilityInfo, ActivityIndicator, Text, TextInput } from "react-nat
 import { __control } from "../../../src/__mocks__/expo-router.ts";
 import type { EntryRow } from "../../../src/data/entry-read.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
-import { getOriginOptionsForType } from "../../../src/data/origin-options.ts";
+import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { strings } from "../../../src/strings/en.ts";
 
 // The seam double: T1's read-lifecycle proof rides on its recorded call shape
@@ -268,6 +268,10 @@ const DRIFT_47 = row47({
 const FACTS_JOIN_47 = row47({ distillery: "Ardbeg", expression: "Uigeadail" });
 // T4's valid re-key fixture: bourbon + "bourbon" (valid under both corpora).
 const BOURBON_47 = row47({ type: "bourbon", origin: "bourbon" });
+// Automation expansion (4.7-C01 cont.): a stored EXPANDED-family type — the
+// read commit must open the Other (+) corpus silently and pre-select the
+// stored chip (the drift contrast pins no-chip only for UNKNOWN types).
+const EXPANDED_47 = row47({ type: "japanese" });
 
 const UNREADABLE_47 = [
 	{ name: "blank type", overrides: { type: "" } },
@@ -1074,5 +1078,137 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			expect(within(host).getByText(option.word).props.accessible).not.toBe(true);
 			expect(within(host).getByText(option.icon).props.accessible).not.toBe(true);
 		}
+	});
+
+	// Automation expansion (2026-09-16) — the brief's planned assertions with no
+	// executable coverage after the DEV pass. Each arm below pins ONE planned
+	// clause that the C01–C09 scaffolds never exercised; no existing assertion
+	// is weakened and no 4.8/E6/native semantics enter.
+
+	// R1 (C01 cont.; T1) — stored expanded-family type opens Other (+) silently.
+	test("4.7-C01 [P1] T1 (cont.) stored expanded-family type: the read commit opens the Other (+) corpus SILENTLY and the stored expanded type pre-selects its chip — stored truth exactly, never a no-chip drift arm, never an utterance", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(EXPANDED_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// The form exists (the retired stub body never renders).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const type = typeGroup47();
+		expect(type).toBeDefined();
+		// The expanded corpus is OPEN at load: the four family chips ride behind
+		// Other (+), which stays visible as the affordance.
+		const optionIds = type!.options.map((option) => option.id);
+		for (const expandedId of ["american_single_malt", "japanese", "canadian", "world_whisky"]) {
+			expect(optionIds).toContain(expandedId);
+		}
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// The stored truth pre-selects its chip (T1: values = stored truth
+		// exactly — the C01-drift no-chip pin is for UNKNOWN types only).
+		expect(type!.selectedValues).toEqual(["japanese"]);
+		// Silent: the load-time expansion never announces (3.8 restore precedent).
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	// R4 (C05 cont.; T4) — the re-keyed corpus is the artifact-derived option
+	// set in artifact order (never re-typed literals).
+	test("4.7-C05 [P1] T4 (cont.) the re-keyed origin option set is the artifact-derived corpus in artifact order — wire ids through the shipped normalization, labels byte-identical to the bundled artifact", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		fireEvent.press(screen.getByLabelText("Rum"));
+		const expectedIds = getOriginOptionsForType("rum").map((label) => originIdFromLabel(label));
+		expect(expectedIds.length).toBeGreaterThan(0);
+		const origin = originGroup47()!;
+		expect(origin.options.map((option) => option.id)).toEqual(expectedIds);
+		expect(origin.options.map((option) => option.label)).toEqual(getOriginOptionsForType("rum"));
+		// Nothing selected: empty stays empty (the T4 no-seeding half already
+		// pinned by its own arm — the corpus itself is this arm's subject).
+		expect(origin.selectedValues).toEqual([]);
+	});
+
+	// R5 (C06 cont.; T6) — the remaining field-independence interactions: a
+	// verdict tap, a slider commit (from set AND from hollow), and notes/price
+	// edits each mutate ONLY the touched field.
+	test("4.7-C06 [P1] T6 (cont.) field independence: a verdict tap, a slider commit from set and from hollow, and notes/price edits each mutate ONLY the touched field — no cross-field cascade, no utterance", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Verdict tap: only the verdict moves.
+		fireEvent.press(screen.getByLabelText(strings.entryEditVerdictOptionFine));
+		expect(verdictSelector47()!.props.value).toBe("Fine");
+		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
+		expect(originGroup47()!.selectedValues).toEqual(["islay"]);
+		expect(flavorGroup47()!.selectedValues).toEqual([starter47().id, nonStarter47().id]);
+		expect(typeGroup47()!.selectedValues).toEqual(["scotch"]);
+		expect(textInputs47()[0]!.value).toBe("The Last Pour");
+		expect(textInputs47()[1]!.value).toBe("Sherry depth\nwith a long finish.");
+		expect(textInputs47()[2]!.value).toBe("£85");
+		// Slider commit FROM SET: only the touched axis moves (stored 0.25 →
+		// 0.35 tenths; the component owns the touch/adjustable semantics — this
+		// arm pins the PAGE's per-axis state wiring).
+		fireEvent(screen.getByRole("adjustable", { name: "Sweet to Dry" }), "accessibilityAction", {
+			nativeEvent: { actionName: "increment" },
+		});
+		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
+		expect(textInputs47()[1]!.value).toBe("Sherry depth\nwith a long finish.");
+		// Notes and price edits: only the touched field changes; clearing price
+		// to empty stays accepted (C04's cleared-accepted clause, rich instance).
+		fireEvent.changeText(textInputNodes47()[1] as never, "New note line");
+		expect(textInputs47()[1]!.value).toBe("New note line");
+		expect(textInputs47()[0]!.value).toBe("The Last Pour");
+		expect(textInputs47()[2]!.value).toBe("£85");
+		fireEvent.changeText(textInputNodes47()[2] as never, "");
+		expect(textInputs47()[2]!.value).toBe("");
+		expect(textInputs47()[1]!.value).toBe("New note line");
+		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
+		expect(verdictSelector47()!.props.value).toBe("Fine");
+		// No fabricated utterance for any of these interactions (the expansion
+		// announcement is the only page-owned one — flavors' own arm).
+		expect(announce).not.toHaveBeenCalled();
+		// Slider commit FROM HOLLOW: the touched axis answers; the untouched
+		// hollow axes stay hollow and no text field fabricates a value.
+		view.unmount();
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		mockRead47.mockResolvedValue(SPARSE_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent(screen.getByRole("adjustable", { name: "Light to Full" }), "accessibilityAction", {
+			nativeEvent: { actionName: "increment" },
+		});
+		expect(sliderValues47()).toEqual([null, 0.6, null]);
+		expect(textInputs47().every((input) => input.value === "")).toBe(true);
+	});
+
+	// R8 (C09 cont.; T7) — the back-exit half of the discard contract.
+	test("4.7-C09 [P1] T7 (cont.) back-exit: pressing the drill-in exit records exactly one router.back() and discards the session — a remount fresh-reads stored truth; the only router traffic is the back (zero-write census)", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// An uncommitted session edit exists when the exit fires.
+		fireEvent.changeText(textInputNodes47()[0] as never, "Unsaved session edit");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+		// Zero-write census: push/navigate never fire from this page (4.8 owns
+		// dirty-exit semantics; nothing persisted here).
+		expect(
+			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
+		).toHaveLength(0);
+		// The discard: a remount fresh-reads the same id from stored truth — the
+		// session's edit died with the exit (no resurrection).
+		view.unmount();
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(mockRead47).toHaveBeenCalledTimes(2);
+		expect(mockRead47.mock.calls[1]![1]).toBe(FIXT_ID_47);
+		expect(textInputs47().some((input) => input.value === "The Last Pour")).toBe(true);
 	});
 });
