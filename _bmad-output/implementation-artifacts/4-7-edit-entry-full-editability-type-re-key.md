@@ -3,7 +3,7 @@ baseline_commit: 600ca4ecbccc70e50590f8699eb134c4bc5a6361
 ---
 # Story 4.7: Edit Entry — Full Editability & Type Re-Key
 
-Status: review
+Status: done
 
 ## Story
 
