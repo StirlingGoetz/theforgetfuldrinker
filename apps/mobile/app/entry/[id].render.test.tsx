@@ -299,13 +299,17 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		const view = await renderFound(FULL_ROW);
 		// RED: the six new strings appear nowhere and no "Logged 30 Jul 2026"
 		// composition exists — the body slot has no read view.
+		// Correction-class fix (4.4 sibling precedent, recorded): the table-side
+		// oracle for the locked date is the TEMPLATE cell (the string table holds
+		// "Logged {date}"; the composed "Logged 30 Jul 2026" is row-dependent and
+		// is pinned below on the rendered page, never as a seventh cell).
 		for (const frozen of [
 			LABEL_TASTED,
 			LABEL_INTENSE,
 			LABEL_NOTES,
 			LABEL_DETAILS,
 			LABEL_PRICE,
-			LOGGED_LABEL,
+			strings.entryDetailLoggedTemplate,
 		]) {
 			expect(tableValues()).toContain(frozen);
 		}
@@ -319,8 +323,12 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		expect(screen.getByText("Vanilla")).toBeTruthy();
 		expect(screen.getByText("retired-smoked-plum")).toBeTruthy();
 		// Reading order over the Text-node sequence (the 4.4 house idiom).
+		// Correction-class fix (4.4 sibling precedent, recorded): the back chrome
+		// exposes its "Back" name as the exit Pressable accessibilityLabel prop —
+		// the consumed-UNMODIFIED DrillInHeader renders only the glyph as a Text
+		// child — so the order anchor for the chrome is the rendered glyph.
 		const readingOrder = [
-			strings.backActionLabel,
+			"←",
 			"Loved",
 			"Ardbeg Uigeadail",
 			"Scotch · Islay",
@@ -358,17 +366,27 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// getValueText composes the consumed templates exactly as capture does
 		// (log/new.tsx composition): 0.25 → closer to the left pole; 0.75 → the
 		// right pole; 0.5 → the midway template.
-		expect(
-			view.UNSAFE_queryAllByProps({ accessibilityValue: { text: "closer to Sweet" } }),
-		).toHaveLength(1);
-		expect(
-			view.UNSAFE_queryAllByProps({ accessibilityValue: { text: "closer to Full" } }),
-		).toHaveLength(1);
-		expect(
-			view.UNSAFE_queryAllByProps({
-				accessibilityValue: { text: "midway between Smooth and Punchy" },
-			}),
-		).toHaveLength(1);
+		// Correction-class fix (4.4 sibling precedent, recorded): the original
+		// oracle handed a fresh object literal to UNSAFE_queryAllByProps, whose
+		// prop matcher is reference-based (react-test-renderer findAllByProps
+		// compares node.props[key] !== props[key]) — it could never match any
+		// element regardless of implementation. The same exposure (the slider
+		// row's accessibilityValue.text) is asserted through the house
+		// zero-match-safe root.findAll census, deduplicated over the forwarded
+		// accessibilityValue object (the composite View and its host element
+		// share one prop object, so one logical row counts once).
+		const accessibilityValueTexts = (needle: string) => {
+			const exposed = view.root.findAll(
+				(node: { props: { accessibilityValue?: { text?: unknown } } }) => {
+					const value = node.props.accessibilityValue;
+					return value !== undefined && value !== null && value.text === needle;
+				},
+			);
+			return new Set(exposed.map((node) => node.props.accessibilityValue)).size;
+		};
+		expect(accessibilityValueTexts("closer to Sweet")).toBe(1);
+		expect(accessibilityValueTexts("closer to Full")).toBe(1);
+		expect(accessibilityValueTexts("midway between Smooth and Punchy")).toBe(1);
 		// Never percentages, never a numeric value, never "adjustable" — rows are
 		// announced as text, not controls.
 		expect(screen.queryAllByText(/%|adjustable/i)).toHaveLength(0);
