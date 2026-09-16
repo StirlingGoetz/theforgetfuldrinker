@@ -311,7 +311,7 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 		assert.equal(second, "$1,234.56");
 	});
 
-	test("4.5-U01 [P1] defensive display parse: malformed optionals resolve to absent (never crash); an unparseable logged_at makes the row unreadable (the existing null → placeholder shape)", async () => {
+	test("4.5-U01 [P1] defensive display parse: malformed optionals resolve to absent (never crash); an unparseable logged_at, a blank type, or a verdict outside the locked vocabulary makes the row unreadable (the existing null → placeholder shape)", async () => {
 		const project = await loadProject();
 		const malformed = project(
 			detailRow({
@@ -335,6 +335,20 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 			malformed?.intensity.some((row) => row.id === "sweetDry"),
 			false,
 			"a malformed slider value is absent, never coerced",
+		);
+		// The unreadable-row shape covers every contract trigger (root contract,
+		// "Entry detail read-view contract"): a blank type and a verdict outside
+		// the locked NFR-8 vocabulary are unreadable exactly like an unparseable
+		// logged_at — never silently displayed.
+		assert.equal(
+			project(detailRow({ data: { type: "   " } }), projectionOptions),
+			null,
+			"a blank type cannot render — the row is unreadable (the placeholder shape)",
+		);
+		assert.equal(
+			project(detailRow({ data: { verdict: "Transcendent" } }), projectionOptions),
+			null,
+			"a verdict outside the locked vocabulary cannot render — the row is unreadable",
 		);
 		assert.equal(
 			project(detailRow({ data: { logged_at: "not-a-date" } }), projectionOptions),
