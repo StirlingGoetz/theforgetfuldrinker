@@ -22,7 +22,7 @@
 
 import { typeScale } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, waitFor, within } from "@testing-library/react-native";
 // Story 4.5 additive imports (the 2.4 describes above are untouched).
 import {
 	AccessibilityInfo,
@@ -293,6 +293,25 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// unanswered template stays unused on this page.
 		expect(sparse.queryAllByText(/Add notes|Nothing tasted|No notes yet/i)).toHaveLength(0);
 		expect(sparse.queryByText(strings.logIntensityUnanswered)).toBeNull();
+		// A3 (wave-1 remediation): the pure intensity-absence arm — all three
+		// sliders null while flavors are present: the "How intense" section is
+		// absent and "What I tasted" still renders (per-section AND per-slider
+		// absence is decided per row, never per page).
+		sparse.unmount();
+		const noIntensity = await renderFound(
+			{
+				id: FIXT_ID,
+				data: {
+					...FULL_ROW.data,
+					slider_sweet_dry: null,
+					slider_light_full: null,
+					slider_smooth_punchy: null,
+				},
+			},
+			3, // cumulative: FULL_ROW + SPARSE_ROW reads precede this arm
+		);
+		expect(noIntensity.queryByText(LABEL_INTENSE)).toBeNull();
+		expect(noIntensity.queryByText(LABEL_TASTED)).toBeTruthy();
 	});
 
 	test("4.5-C01 [P1] reading order Back → verdict word → name → type · origin → 'Logged 30 Jul 2026' → flavors → intensity → notes → details; the six frozen labels are string-table cells; the verdict icon is decorative", async () => {
@@ -354,6 +373,30 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// The verdict word carries the meaning; the icon is decorative — exposed
 		// to no accessible label of its own (NFR-8 word-form rule).
 		expect(screen.queryByLabelText("⭐")).toBeNull();
+		// Wave-1 remediation pin (O1): the display verdict composes ONE merged
+		// accessibility element at page level — the verdict word is the accessible
+		// name, the icon/word children are excluded from separate traversal, and
+		// the read-only element announces no selection state (chip-group read-mode
+		// precedent; native spoken output stays 4.5-E2E-001 pending/no-claim).
+		const mergedVerdicts = screen
+			.getByTestId("entry-detail-verdict")
+			.findAll((node: { props: { accessible?: unknown } }) => node.props.accessible === true);
+		// The composite View and its host element both expose the forwarded props
+		// under distinct props objects (house census shape): deduplicate over the
+		// composed label value — ONE logical merged element.
+		expect([...new Set(mergedVerdicts.map((node) => node.props.accessibilityLabel))]).toEqual([
+			"Loved",
+		]);
+		const merged = mergedVerdicts[0]!;
+		expect(merged.props.accessibilityLabel).toBe("Loved");
+		expect(merged.props.accessibilityState).toBeUndefined();
+		expect(within(merged).getByText("Loved").props.accessible).toBe(false);
+		expect(within(merged).getByText("⭐").props.accessible).toBe(false);
+		// O2 sibling pin: the back chrome's exit control exposes the caller's
+		// "Back" accessible name as a prop (DrillInHeader renders the glyph only).
+		expect(screen.getByTestId("drill-in-header-exit").props.accessibilityLabel).toBe(
+			strings.backActionLabel,
+		);
 	});
 
 	test("4.5-C03 [P1] read-mode slider honesty: track + dot + both endpoint labels; the plain-language SR position is composed exactly as capture composes it; never percentages, never 'adjustable', never a numeric value, no drag handlers", async () => {
@@ -387,6 +430,24 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		expect(accessibilityValueTexts(view.root, "closer to Sweet")).toBe(1);
 		expect(accessibilityValueTexts(view.root, "closer to Full")).toBe(1);
 		expect(accessibilityValueTexts(view.root, "midway between Smooth and Punchy")).toBe(1);
+		// O2 sibling pin: each read row's composed caller label (the frozen
+		// `logIntensityAxis` "{left} to {right}" template) rides the ONE accessible
+		// element per row — never a separately traversable child.
+		for (const [axisId, expectedLabel] of [
+			["sweetDry", `${strings.logIntensitySweet} to ${strings.logIntensityDry}`],
+			["lightFull", `${strings.logIntensityLight} to ${strings.logIntensityFull}`],
+			["smoothPunchy", `${strings.logIntensitySmooth} to ${strings.logIntensityPunchy}`],
+		] as const) {
+			const labels = screen
+				.getByTestId(`entry-detail-slider-${axisId}`)
+				.findAll((node: { props: { accessible?: unknown } }) => node.props.accessible === true);
+			// The composite View and its host element both expose the forwarded
+			// props under distinct props objects (house census shape): deduplicate
+			// over the composed label value — one logical accessible element.
+			expect([...new Set(labels.map((node) => node.props.accessibilityLabel))]).toEqual([
+				expectedLabel,
+			]);
+		}
 		// Never percentages, never a numeric value, never "adjustable" — rows are
 		// announced as text, not controls.
 		expect(screen.queryAllByText(/%|adjustable/i)).toHaveLength(0);
@@ -424,6 +485,8 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		expect([typeScale["text-3xl"], typeScale["text-2xl"]]).toContain(flattened.fontSize);
 		expect(nameNode!.props.numberOfLines).toBeUndefined();
 		expect(nameNode!.props.ellipsizeMode).not.toBe("tail");
+		// A1 (wave-1 remediation): text-2xl is EXACTLY the 73-char long-name arm.
+		expect(flattened.fontSize).toBe(typeScale["text-2xl"]);
 		// Exactly one scroll container; no nested scroll region (UX-DR4). The
 		// zero-match-safe census rides root.findAll (UNSAFE type queries throw
 		// on zero matches — the house census shape counts, it never throws).
@@ -436,6 +499,22 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		for (const node of textNodes(view)) {
 			expect(node.props.allowFontScaling).not.toBe(false);
 		}
+		// A1 (wave-1 remediation): the default case — the 16-char FULL_ROW name
+		// renders text-3xl with the pinned bold weight (the reduction, not the
+		// default, is the exceptional arm). Rides after the LONG_NAME view's own
+		// census so the unmount ordering never disturbs the asserts above.
+		view.unmount();
+		const full = await renderFound(FULL_ROW, 2);
+		const defaultNameNode = textNodes(full).find(
+			(node) => node.props.children === "Ardbeg Uigeadail",
+		);
+		expect(defaultNameNode).toBeTruthy();
+		const defaultStyle = StyleSheet.flatten(defaultNameNode!.props.style as never) as Record<
+			string,
+			unknown
+		>;
+		expect(defaultStyle.fontSize).toBe(typeScale["text-3xl"]);
+		expect(defaultStyle.fontWeight).toBe("700");
 	});
 
 	test("4.5-C07 [P1] doorway preservation (2.4 re-pin, explicit 4.5 reason): the param-change re-read fires exactly once more with the new id; the input stays ID-only; the not-found arm and back chrome are unchanged", async () => {
@@ -571,9 +650,20 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		}
 		expect(screen.queryAllByTestId(/chip-checkmark/)).toHaveLength(0);
 		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-		// Green-phase remainder (pins once the read chip list lands): the flavors
-		// render as one grouped non-interactive read list (ChipGroup mode="read" —
-		// filled static text, no checkmark glyph, grouped SR list, not buttons).
+		// Wave-1 remediation pin (O2 — the landed green-phase remainder): the
+		// flavors ARE one grouped non-interactive read list — the page's caller
+		// label composes the grouped SR list name exactly as the chip-group ATDD
+		// pins it, and every read chip is excluded from separate traversal.
+		expect(screen.getByTestId("entry-detail-flavor-chips").props).toMatchObject({
+			accessible: true,
+			accessibilityLabel: `${strings.entryDetailTastedLabel}: Smoke, Vanilla, retired-smoked-plum`,
+			accessibilityRole: "list",
+		});
+		for (const index of [0, 1, 2]) {
+			expect(screen.getByTestId(`chip-read-entry-detail-flavor-${index}`).props).toMatchObject({
+				accessible: false,
+			});
+		}
 	});
 
 	test("4.5-C06 [P1] negative inventory (protective; load-bearing as the body lands): no Edit/Share/delete actions, no long-press copy, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {

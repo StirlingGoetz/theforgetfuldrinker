@@ -25,6 +25,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { VERDICTS } from "@forgetfuldrinker/domain";
+import { strings } from "../strings/en.ts";
 
 type ProjectionModule = {
 	projectEntryDetail?: (row: unknown, options: unknown) => unknown;
@@ -403,8 +405,16 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 			"Price paid",
 			"Logged {date}",
 			"Untitled {type}",
-			"Disliked",
-			"Loved",
+			// A2 (wave-1 remediation): the census is the FULL locked copy set, not a
+			// subset — the six intensity endpoint words come from the frozen string
+			// table and all four verdict words from the locked domain vocabulary.
+			strings.logIntensitySweet,
+			strings.logIntensityDry,
+			strings.logIntensityLight,
+			strings.logIntensityFull,
+			strings.logIntensitySmooth,
+			strings.logIntensityPunchy,
+			...VERDICTS,
 			"closer to {pole}",
 			"midway between {left} and {right}",
 		]) {
