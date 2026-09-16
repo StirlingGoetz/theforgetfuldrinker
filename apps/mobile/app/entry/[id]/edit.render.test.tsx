@@ -32,12 +32,13 @@
 // The seam mock registers against the same specifier the route imports, so
 // post-DEV the same arms exercise the real page over the mocked seam.
 
+import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { deriveEntryName, VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
-import { AccessibilityInfo, ActivityIndicator, Text, TextInput } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Platform, Text, TextInput } from "react-native";
 
 import { __control } from "../../../src/__mocks__/expo-router.ts";
 import type { EntryRow } from "../../../src/data/entry-read.ts";
@@ -272,6 +273,12 @@ const BOURBON_47 = row47({ type: "bourbon", origin: "bourbon" });
 // read commit must open the Other (+) corpus silently and pre-select the
 // stored chip (the drift contrast pins no-chip only for UNKNOWN types).
 const EXPANDED_47 = row47({ type: "japanese" });
+// Wave-1 remediation (C01 cont.): a stored `other` type — the 3.9
+// verdict-only-save class. The load opens the Other (+) corpus silently too:
+// the Other chip renders SELECTED, so its re-tap is the single-select []
+// (the page's T3 no-op) and without the load expansion the four
+// expanded-family types would be unreachable without a destructive detour.
+const OTHER_47 = row47({ type: "other" });
 
 const UNREADABLE_47 = [
 	{ name: "blank type", overrides: { type: "" } },
@@ -626,11 +633,26 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// T4: an untouched re-key recomposes the placeholder to the NEW type.
 		fireEvent.press(screen.getByLabelText("Rum"));
 		expect(textInputs47()[0]!.placeholder).toBe(placeholderFor("Rum"));
-		// Until-touched: the first input freezes the placeholder semantics — the
-		// field carries the user's value and never recomposes as a value.
+		// Until-touched: the first input removes the hint — the field carries the
+		// user's value. Wave-1 remediation pin: the FREEZE is asserted, not
+		// presumed — the placeholder is absent after input and a type-chip
+		// interaction after input must never resurrect it (a dropped
+		// `nameTouched` gate at the page's placeholder seam recomposes the hint
+		// on every render and fails this arm).
 		const nameNode = textInputNodes47()[0];
 		expect(nameNode).toBeDefined();
 		fireEvent.changeText(nameNode as never, "Ardbeg Corryvreckan");
+		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
+		expect(textInputs47()[0]!.placeholder).toBeUndefined();
+		// The freeze survives a type-chip interaction AFTER input: the selected
+		// Rum chip's re-tap (the T3 no-op class) leaves the hint gone.
+		fireEvent.press(screen.getByLabelText("Rum"));
+		expect(textInputs47()[0]!.placeholder).toBeUndefined();
+		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
+		// ...and a real re-key after input recomposes nothing either — the
+		// until-touched gate is total once touched.
+		fireEvent.press(screen.getByLabelText("Scotch"));
+		expect(textInputs47()[0]!.placeholder).toBeUndefined();
 		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
 		// Clearing to empty is VALID everywhere (empty field, empty accepted).
 		fireEvent.changeText(nameNode as never, "");
@@ -851,6 +873,13 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// announcement fires exactly once on the false→true commit (and not on
 		// render re-entry) — capture's frozen cells consumed, never re-added.
 		expect(screen.queryByText(strings.logFlavorsMore)).not.toBeNull();
+		// Wave-1 remediation pin: the expander is a FULL tap target on BOTH
+		// axes (NFR-12; capture precedent log/new.tsx + flavor-tagging.render).
+		const expanderTarget =
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+		expect(
+			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
+		).toHaveStyle({ minWidth: expanderTarget, minHeight: expanderTarget });
 		fireEvent.press(screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }));
 		expect(announce).toHaveBeenCalledTimes(1);
 		expect(announce).toHaveBeenCalledWith(strings.logFlavorsExpandedAnnouncement);
@@ -1110,6 +1139,47 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(announce).not.toHaveBeenCalled();
 	});
 
+	// Wave-1 remediation (C01 cont.; T1/T3) — a stored `other` type (the 3.9
+	// verdict-only-save class) must not dead-end behind its own selected chip:
+	// the load opens the Other (+) corpus SILENTLY (mirrors the recorded
+	// expanded-family load decision), the re-tap stays the page's T3 no-op,
+	// and the selection stays [other] until a deliberate pick.
+	test("4.7-C01 [P1] T1 (cont.) stored type `other`: the load opens the Other (+) corpus SILENTLY with Other selected — pressing the already-selected Other (+) stays the T3 no-op (required type never cleared, corpus stays open) and the expanded families are reachable; the selection remains [other] until a deliberate pick", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(OTHER_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// The form exists (the retired stub body never renders).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const type = typeGroup47();
+		expect(type).toBeDefined();
+		// Stored truth pre-selects the Other chip (never a no-chip drift arm —
+		// `other` is a locked vocabulary id, not an unknown type).
+		expect(type!.selectedValues).toEqual(["other"]);
+		// The corpus is OPEN at load: the four expanded-family chips are
+		// reachable behind the selected Other (+) affordance.
+		const optionIds = type!.options.map((option) => option.id);
+		for (const expandedId of ["american_single_malt", "japanese", "canadian", "world_whisky"]) {
+			expect(optionIds).toContain(expandedId);
+		}
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// Silent: the load-time expansion never announces (3.8 restore precedent;
+		// load never clears, never seeds).
+		expect(announce).not.toHaveBeenCalled();
+		// Pressing the already-selected Other (+): the component's single-select
+		// re-tap yields [] and the page's T3 guard keeps it a NO-OP — the
+		// required type is never cleared, the corpus stays open, and the
+		// selection remains [other] until a deliberate family pick.
+		fireEvent.press(screen.getByLabelText(strings.logTypeOtherExpanded));
+		expect(typeGroup47()!.selectedValues).toEqual(["other"]);
+		expect(typeGroup47()!.options.map((option) => option.id)).toContain("japanese");
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// Still silent: the no-op tap fabricates no utterance.
+		expect(announce).not.toHaveBeenCalled();
+		view.unmount();
+	});
+
 	// R4 (C05 cont.; T4) — the re-keyed corpus is the artifact-derived option
 	// set in artifact order (never re-typed literals).
 	test("4.7-C05 [P1] T4 (cont.) the re-keyed origin option set is the artifact-derived corpus in artifact order — wire ids through the shipped normalization, labels byte-identical to the bundled artifact", async () => {
@@ -1210,5 +1280,34 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(mockRead47).toHaveBeenCalledTimes(2);
 		expect(mockRead47.mock.calls[1]![1]).toBe(FIXT_ID_47);
 		expect(textInputs47().some((input) => input.value === "The Last Pour")).toBe(true);
+	});
+
+	// Wave-1 remediation (C09 cont.; T1 read lifecycle) — the NO-focus-return-
+	// re-read pin: the page's read effect keys on the route param ONLY (the
+	// deliberate `useEffect`-not-`useFocusEffect` contract — uncommitted edits
+	// outrank freshness; 4.8 owns durability), so a focus return must neither
+	// re-read nor clobber the session's edit.
+	test("4.7-C09 [P1] focus return: a doorway focus return NEVER re-reads the seam (still EXACTLY one read) and the uncommitted session edit survives the return", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		// An uncommitted session edit exists when the focus return fires.
+		fireEvent.changeText(textInputNodes47()[0] as never, "Focus-return survivor");
+		// The drill-in round trip's focus return: blur, then refocus the screen
+		// context (the same __control focus model the detail/catalog suites use).
+		await act(async () => {
+			__control.focus(null);
+			__control.focus("root");
+		});
+		await flushRead47();
+		// The seam was called EXACTLY once — the focus return triggered no
+		// re-read (a focus-return re-read would clobber the uncommitted edit).
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		// The edited value survives the return verbatim.
+		expect(textInputs47()[0]!.value).toBe("Focus-return survivor");
+		view.unmount();
 	});
 });
