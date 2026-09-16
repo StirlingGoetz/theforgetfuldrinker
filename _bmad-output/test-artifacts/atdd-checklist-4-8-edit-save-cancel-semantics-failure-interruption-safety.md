@@ -91,6 +91,13 @@ The four NEW string cells (`entryEditSaveAction`, `entryEditDiscardConfirmTitle`
 - **Protective guards green (recorded, never faked into REDs):** `4.8-U01 held-ids carry verbatim`, `4.8-U01 degenerate input never crashes`, `4.8-U02 untouched → ∅` half-assertion.
 - **All pre-existing mobile node suites stayed green** (365 passing includes Epic-3/4.1–4.7 lineage — no weakened assertion).
 
+### Run 2 — 4.8-I01 real migrated SQLite (R1★/R2★/R3★ DB halves, R7★ both probe windows, R8★ per-window injection, R9 cross-mount) — 2026-09-16
+
+- **Wrapper:** `scripts/dev/test-unit.sh --filter=mobile` (Turbo `node --test` via `mobile#test`), worktree HEAD at run time: `678c014` + the I01 file uncommitted.
+- **Authoritative totals (positive execution):** `tests 391 / suites 36 / pass 366 / fail 25 / skipped 0 / cancelled 0`; Turbo `Tasks: 0 successful, 1 total` (fail-fast RED).
+- **New failing arms: 15 of the 16 I01 tests are behavioral REDs (AssertionErrors only; zero harness errors) + the 10 U-suite REDs from Run 1 = 25.** The single I01 non-failure is the designed protective guard (`an untouched save is the no-op path too — zero statements`).
+- **Named I01 REDs from the digest:** real-save stored shape (logged_at rewritten `2026-07-30T23:30:00.000Z` → stub wrote save-time; untouched columns rewritten), ONE-transaction-window census (bare UPDATE, no BEGIN/COMMIT), catalog bump (no `activity_at` → no top), touch-without-change no-op (`'saved' !== 'no-op'`), facts-join name_override NULL no-op (fabricated write), UPDATE-phase window (no BEGIN/ROLLBACK), COMMIT-phase (never issued), BEGIN-phase (never issued), failed-rollback-masking (no rollback attempt), cross-mount negative halves (`'saved' !== 'no-op'`). Digest-truncation note: the remaining 5 failing I01 arms (held-input retry, pre-enqueue probe, job-start probe, event cardinality, cross-mount a+c) each carry an unavoidable RED assertion against the stub's named absence (retry rewrites logged_at/untouched columns; the stub never consults the probe and commits; event count 0 ≠ 1/2; no bump on the cross-mount catalog read) — their failure is entailed by the stub behavior the digest proves; totals above are authoritative.
+
 ## Notes
 
 - S-table coverage at the planned-test level: 12/12 (brief §61–76). Coverage of 2/2 ACs (10 sub-clauses) + full frozen-copy table at the planned-test level per the brief; B01/B02 stay pending/no-claim (never scaffolded as fake-passing).
