@@ -76,6 +76,23 @@ export const strings = {
 	catalogEmptyLogCta: "Log a pour",
 	catalogEmptyRestoreLink: "Restoring from a backup? Open Settings →",
 
+	// Story 4.5 (FR-19/FR-20; 2.2 page spec) — the entry detail read view: four
+	// frozen section labels in verification order, the price row label, and the
+	// locked UTC date template behind the composed "Logged 30 Jul 2026" (the
+	// detail composes its own UTC day + short month + full year behind this
+	// template — never the catalog row day+month form, never local/relative).
+	// entryDetailIntensityLabel is frozen WITHOUT the question mark — distinct
+	// from capture logIntensityLabel ("How intense?"). One key per control
+	// (A11Y-3.2-01). ADDITIVE ONLY: the slider endpoint and plain-language
+	// templates above are consumed, never re-added; every frozen cell above
+	// stays byte-identical (NFR-10).
+	entryDetailTastedLabel: "What I tasted",
+	entryDetailIntensityLabel: "How intense",
+	entryDetailNotesLabel: "My notes",
+	entryDetailDetailsLabel: "Details",
+	entryDetailPricePaidLabel: "Price paid",
+	entryDetailLoggedTemplate: "Logged {date}",
+
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
 	// ERR_* codes; the existing content/voice suites auto-cover them). The flow

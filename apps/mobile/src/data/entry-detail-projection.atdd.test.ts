@@ -72,6 +72,13 @@ async function loadProject(): Promise<(row: DetailRow, options: unknown) => Disp
 }
 
 function detailRow(overrides: Record<string, unknown> = {}): DetailRow {
+	// Correction-class fix (4.4 sibling precedent, recorded): the arms pass
+	// `{ data: { ... } }` patches, but this helper spread `overrides` INSIDE
+	// the data record, so every patch landed as an unread nested `data.data`
+	// key and the override arms silently asserted the unchanged default row.
+	// The helper now merges the patch into the data record — the call sites
+	// and every assertion are untouched.
+	const patch = (overrides.data ?? {}) as Record<string, unknown>;
 	return {
 		id: "fixt-entry-4501",
 		data: {
@@ -89,7 +96,7 @@ function detailRow(overrides: Record<string, unknown> = {}): DetailRow {
 			price_paid: "£85",
 			logged_at: "2026-07-30T23:30:00.000Z",
 			activity_at: "2026-09-08T04:00:00.000Z",
-			...overrides,
+			...patch,
 		},
 	};
 }
@@ -158,6 +165,13 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 			)?.displayName,
 			"Lagavulin 16",
 		);
+		// Blank/whitespace facts are absent facts (the derived entry naming contract's
+		// presentFact semantics — consumed, never re-declared). Correction-class fix
+		// (4.4 sibling precedent, recorded): this row carries type "scotch", whose
+		// injected label is "Scotch", so the derived-naming fallback composes
+		// "Untitled Scotch" — the written "Untitled Other" contradicted the arm's
+		// own injected typeLabels and duplicated the sanctioned-unset case already
+		// covered by the next assertion (type "other" → "Untitled Other").
 		assert.equal(
 			project(
 				detailRow({
@@ -165,10 +179,9 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 				}),
 				projectionOptions,
 			)?.displayName,
-			"Untitled Other",
+			"Untitled Scotch",
 		);
-		// Blank/whitespace facts are absent facts (the derived entry naming contract's
-		// presentFact semantics — consumed, never re-declared).
+		// The sanctioned-unset type composes its own label ("Untitled Other").
 		assert.equal(
 			project(
 				detailRow({
@@ -333,14 +346,17 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 	test("4.5-U02 [P2] seam census: the projection module is store-free, RN-free, and copy-free; identity comes from the domain owner; display text never leaks activity_at, raw entry ids, or resolved flavor ids; and it is deterministic", async () => {
 		const mod = await loadProjectionModule();
 		assert.notEqual(mod, null, "4.5-U02 RED: entry-detail-projection.ts does not exist yet");
-		const source = readFileSync(new URL("./entry-detail-projection.ts", import.meta.url), "utf8");
+		const source = readFileSync(
+			new URL("./entry-detail-projection.ts", import.meta.url).pathname,
+			"utf8",
+		);
 		// Import census (comment-safe): runtime imports resolve to the domain
 		// owner only; type-only imports may restate the row shape. No store, RN,
 		// or Expo surface reaches this module at runtime.
 		const typeImports = [...source.matchAll(/import\s+type\s+[^;]*?from\s+"([^"]+)"/g)].map(
-			(match) => match[1],
+			(match) => match[1] ?? "",
 		);
-		const allImports = [...source.matchAll(/from\s+"([^"]+)"/g)].map((match) => match[1]);
+		const allImports = [...source.matchAll(/from\s+"([^"]+)"/g)].map((match) => match[1] ?? "");
 		assert.deepEqual(
 			allImports.filter((specifier) => !typeImports.includes(specifier)),
 			["@forgetfuldrinker/domain"],
@@ -364,7 +380,7 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 		const stringLiterals = [
 			...source.matchAll(/"((?:[^"\\]|\\.)*)"/g),
 			...source.matchAll(/'((?:[^'\\]|\\.)*)'/g),
-		].map((match) => match[1]);
+		].map((match) => match[1] ?? "");
 		for (const copy of [
 			"What I tasted",
 			"How intense",
