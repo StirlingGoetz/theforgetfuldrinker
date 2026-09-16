@@ -21,6 +21,9 @@
 // missing piece; never a config crash).
 
 import { typeScale } from "@forgetfuldrinker/design-tokens";
+// Story 4.6 automation-expansion additive import (C02's planned `variant
+// "full-page"` pin — the 4.4-C05 component-pin precedent; consumed UNMODIFIED).
+import { QuietError } from "@forgetfuldrinker/ui-native";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 // Story 4.5 additive imports (the 2.4 describes above are untouched).
@@ -876,6 +879,17 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
 		// The full-page variant of the consumed-UNMODIFIED QuietError.
 		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		// Brief C02's planned `variant "full-page"` pin (4.4-C05 component-pin
+		// precedent): all three FR-22 arms flow through the page's single
+		// QuietError construction, so one prop pin here proves the arm — the
+		// default `quiet-error` testID alone cannot distinguish a regression to
+		// the inline variant (the page's sole, centered, flex-filled content
+		// region is UX-DR8's "never a blank page" shape). Zero-diff fence: the
+		// DS component is only observed here, never modified.
+		const quietError = view.UNSAFE_getByType(QuietError as never) as {
+			props: { variant?: string };
+		};
+		expect(quietError.props.variant).toBe("full-page");
 		// Drill-in chrome stays; the internal NFR-9 code NEVER renders.
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
 		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
