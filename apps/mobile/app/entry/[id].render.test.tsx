@@ -22,7 +22,7 @@
 
 import { typeScale } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 // Story 4.5 additive imports (the 2.4 describes above are untouched).
 import {
 	AccessibilityInfo,
@@ -687,5 +687,601 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// No percentages, no raw internal codes, no fabricated announcements.
 		expect(screen.queryAllByText(/%|ERR_[A-Z]+/)).toHaveLength(0);
 		expect(announceSpy).not.toHaveBeenCalled();
+	});
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Story 4.6 — Detail Actions & Entry-Missing Handling (FR-21/FR-22; T1–T10).
+// The 2.4 describes and the 4.5 describe above are UNTOUCHED; this extension
+// covers ONLY the action chrome (exactly ↑ Share / ✎ Edit), the gated
+// full-page Quiet Error arm replacing the placeholder, the encoded-ID-only
+// handoffs, the notes OS-copy seam, the negative inventory, and the explicit
+// 4.6 re-pins. Frozen copy: "Share"/"Edit" + "↑"/"✎" are founder-frozen (PRD
+// FR-22 copy block; 2.2 spec §7) but their additive string-table cells DO NOT
+// EXIST at scaffold time — the RED contract constants below mirror the frozen
+// copy and the census asserts the VALUES exist in the table through the loose
+// accessor (never a compile-breaking missing-key import); DEV finalizes the
+// key names + adds the cells byte-exact in Task 2. The error cells EXIST and
+// are consumed directly (errorEntryNotFound(+Action) — never re-added). The
+// stub-body wording is DEV-final under the voice rules (settingsPlaceholderBody
+// precedent) and is pinned by string-table MEMBERSHIP in the stub suites —
+// never invented here. Native navigation/Back state preservation, the native
+// OS notes-copy sheet, native AT traversal, and 130% device scaling stay
+// 4.6-E2E-001 (4.6-B01) pending/no-claim; RQ-4.1 untouched.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// RED-marker contract constants (scaffold): frozen founder copy whose additive
+// string cells are DEV Task 2's to name and land (loose table-value census —
+// key-agnostic by design, 4.5 sibling precedent).
+const ACTION_SHARE_LABEL = "Share";
+const ACTION_EDIT_LABEL = "Edit";
+const ACTION_SHARE_ICON = "↑";
+const ACTION_EDIT_ICON = "✎";
+// Fictional id whose encoded form exercises encodeURIComponent (R46-3).
+const FIXT_ID_NEEDS_ENCODING = "fixt/entry 45?02";
+
+function styleLayers(style: unknown): Array<Record<string, unknown>> {
+	if (style === null || style === undefined) return [];
+	const layers = Array.isArray(style) ? style : [style];
+	return layers.filter(
+		(layer): layer is Record<string, unknown> => layer !== null && typeof layer === "object",
+	);
+}
+
+describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
+	let announceSpy: ReturnType<typeof jest.spyOn>;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		announceSpy.mockRestore();
+	});
+
+	// House flush idiom (4.5 sibling): the mocked seam resolution lands inside
+	// act so the row state commit is deterministic.
+	async function flushProjection(): Promise<void> {
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+	}
+
+	async function renderFound46(
+		row: EntryRow,
+		id: string = FIXT_ID,
+	): Promise<ReturnType<typeof render>> {
+		mockRead.mockResolvedValue(row);
+		__control.setParams({ id });
+		const utils = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await flushProjection();
+		return utils;
+	}
+
+	// The not-found commit shape (T2's precondition): the seam resolves null.
+	async function renderNotFound46(id: string = FIXT_ID): Promise<ReturnType<typeof render>> {
+		mockRead.mockResolvedValue(null);
+		__control.setParams({ id });
+		const utils = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await flushProjection();
+		return utils;
+	}
+
+	// T10 (REQUIRED; R46-1) — the brief's recommended-first RED. Before the
+	// FIRST read commit the page is bare drill-in chrome only: no error, no
+	// found furniture, no action bar, and NOT the 4.5 placeholder (the exact
+	// false state the monotonic page-local firstReadLanded gate fences — 4.4
+	// catalog precedent). The gate is set at the FIRST commit (success OR
+	// failure) and never resets.
+	test("4.6-C03 [P1] no-false-error gate (T10): a pending first read paints NOTHING — not the placeholder, not the error, no found furniture, no action bar; the gate is set at the first commit (failure and success halves)", async () => {
+		const pending = deferred<EntryRow | null>();
+		mockRead.mockImplementation(() => pending.promise);
+		__control.setParams({ id: FIXT_ID });
+		const view = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		// RED (R3): the 4.5 placeholder paints pre-commit — the fenced false state.
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		// Pre-commit exposure census: bare chrome only.
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		expect(screen.queryByTestId("entry-detail-name")).toBeNull();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// Failure half: the FIRST commit is a not-found resolution — only now may
+		// the error paint (T2's arm pins its shape).
+		await act(async () => {
+			pending.resolve(null);
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// RED: the post-failure-commit surface is the Quiet Error, not the
+		// placeholder.
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		// Success half: a later focus-return committing a FOUND row repaints the
+		// body through the same committed flag — the gate never resets.
+		const found = deferred<EntryRow | null>();
+		mockRead.mockImplementation(() => found.promise);
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		await act(async () => {
+			found.resolve(FULL_ROW);
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// RED (success side): the found body repaints and the action bar lands.
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar")).toBeTruthy();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		view.unmount();
+	});
+
+	// T2 (R2; 4.6-COMP-002): a not-found commit renders the full-page Quiet
+	// Error — the frozen errorEntryNotFound message + errorEntryNotFoundAction
+	// Back routing back, message-then-Back SR exposure, never a blank page,
+	// never a crash, never the internal code, never the placeholder. The
+	// `quiet-error` testID is the consumed-UNMODIFIED component's default; a
+	// DEV custom testID re-anchors with a recorded reason (2.6 §B precedent).
+	test("4.6-C02 [P1] not-found commit (T2) renders the full-page Quiet Error 'This entry can't be found.' + Back — never the placeholder, never blank, never the internal code; message-then-Back; Back routes back", async () => {
+		const view = await renderNotFound46();
+		// RED: the not-found surface is the Quiet Error (the 4.5 placeholder
+		// renders instead — the arm R2 replaces).
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		// The placeholder never coexists with the error (one surface, replaced).
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		// The full-page variant of the consumed-UNMODIFIED QuietError.
+		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		// Drill-in chrome stays; the internal NFR-9 code NEVER renders.
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
+		// SR exposure: message first, then Back (the 4.4 house Text-node order).
+		const contents = textNodes(view)
+			.map((node) => node.props.children)
+			.filter((child): child is string => typeof child === "string");
+		const messageIndex = contents.indexOf(strings.errorEntryNotFound);
+		const backIndex = contents.indexOf(strings.errorEntryNotFoundAction);
+		expect(messageIndex).toBeGreaterThanOrEqual(0);
+		expect(backIndex).toBeGreaterThan(messageIndex);
+		// Exactly one recovery control inside the error surface: Back routes back.
+		const errorRegion = screen.getByTestId("quiet-error");
+		fireEvent.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryNotFoundAction }),
+		);
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+	});
+
+	// T3 (R2): a FOUND row that cannot project (corrupt verdict — outside the
+	// locked NFR-8 vocabulary) funnels to the SAME full-page Quiet Error
+	// (FR-22 "missing/corrupt"); no body section may paint beside it.
+	test("4.6-C02 [P1] unreadable commit (T3; corrupt verdict) renders the SAME full-page Quiet Error — the projection's null never falls back to the placeholder and no body section paints beside it", async () => {
+		const view = await renderFound46({
+			id: FIXT_ID,
+			data: { ...FULL_ROW.data, verdict: "Transcendent" },
+		});
+		// RED: the corrupt-row surface is the Quiet Error (the placeholder renders).
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// No found-body section may paint beside the error (stale rows dropped).
+		for (const absent of [LABEL_TASTED, LABEL_INTENSE, LABEL_NOTES, LABEL_DETAILS]) {
+			expect(screen.queryByText(absent)).toBeNull();
+		}
+		// The internal code never renders; no fabricated announcement.
+		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
+		expect(announceSpy).not.toHaveBeenCalled();
+		expect(within(view.root).queryByText("Loved")).toBeNull();
+	});
+
+	// T2's seam-rejection half (R2): a rejected read resolves to the SAME
+	// surface — the page owns the rejection rendering (2.4 seam contract).
+	test("4.6-C02 [P1] a rejected seam read resolves to the SAME full-page Quiet Error — never a crash, never blank", async () => {
+		mockRead.mockRejectedValue(new Error("seam down (fixture)"));
+		__control.setParams({ id: FIXT_ID });
+		const view = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await flushProjection();
+		// RED: the rejection surface is the Quiet Error (the placeholder renders).
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		view.unmount();
+	});
+
+	// T1 (R1; 4.6-COMP-001): the action-bar inventory. The bar is consumed, not
+	// invented — the DS multi-action geometry (equal-width calm row, icon-with-
+	// label) is the shipped ActionBar's own behavior observed at the rendered
+	// seam; G01's zero-diff census pins no packages/ui-native change.
+	test("4.6-C01 [P1] action-bar inventory (T1): exactly two actions '↑ Share' / '✎ Edit' — frozen labels byte-exact from the string table, rendered glyphs, equal-width calm row by UNMODIFIED ActionBar consumption, rendered action-bar-action-{key} testIDs; exactly one back chrome; found body unchanged; the reading order gains the Share → Edit tail", async () => {
+		const view = await renderFound46(FULL_ROW);
+		// RED: no action bar exists — the page renders none (R1).
+		expect(screen.queryByTestId("action-bar")).toBeTruthy();
+		// Frozen copy census: the four founder-frozen values exist as string-table
+		// cells (DEV Task 2 adds them; the loose census never guesses key names).
+		for (const frozen of [
+			ACTION_SHARE_LABEL,
+			ACTION_EDIT_LABEL,
+			ACTION_SHARE_ICON,
+			ACTION_EDIT_ICON,
+		]) {
+			expect(tableValues()).toContain(frozen);
+		}
+		// Rendered seam: the 2.2 spec's entry-detail-share/-edit Object IDs map
+		// through the shared ActionBar's action-bar-action-{key} scheme (mapping
+		// noted in the story spec; the component is never forked).
+		expect(screen.queryByTestId("action-bar-action-share")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-edit")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-share-label")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-edit-label")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-share-icon")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-edit-icon")).toBeTruthy();
+		// EXACTLY two actions — no third control, no overflow.
+		const bar = screen.getByTestId("action-bar");
+		const actions = bar.findAll(
+			(node: { props: { testID?: unknown } }) =>
+				typeof node.props.testID === "string" &&
+				/^action-bar-action-(share|edit)$/.test(node.props.testID),
+		);
+		expect(actions).toHaveLength(2);
+		// Byte-exact frozen labels + rendered glyphs at the label/icon seams.
+		expect(
+			within(screen.getByTestId("action-bar-action-share")).getByText(ACTION_SHARE_LABEL),
+		).toBeTruthy();
+		expect(
+			within(screen.getByTestId("action-bar-action-edit")).getByText(ACTION_EDIT_LABEL),
+		).toBeTruthy();
+		expect(
+			within(screen.getByTestId("action-bar-action-share")).getByText(ACTION_SHARE_ICON),
+		).toBeTruthy();
+		expect(
+			within(screen.getByTestId("action-bar-action-edit")).getByText(ACTION_EDIT_ICON),
+		).toBeTruthy();
+		// A11Y-3.2-01 (SR matrix): each action exposes ONE accessible name — the
+		// frozen visible label; the ↑/✎ glyph carries no accessible name of its
+		// own (never a shared SR label; native traversal stays B01 pending).
+		for (const [key, label, icon] of [
+			["share", ACTION_SHARE_LABEL, ACTION_SHARE_ICON],
+			["edit", ACTION_EDIT_LABEL, ACTION_EDIT_ICON],
+		] as const) {
+			const action = screen.getByTestId(`action-bar-action-${key}`);
+			expect(action.props.accessibilityRole).toBe("button");
+			expect(action.props.accessibilityLabel).toBe(label);
+			expect(
+				screen.getByTestId(`action-bar-action-${key}-icon`).props.accessibilityLabel,
+			).toBeUndefined();
+			expect(within(action).getByText(icon)).toBeTruthy();
+		}
+		// Equal-width calm row: the shipped multi-action DS geometry (flex: 1 per
+		// action) observed at the rendered seam — UNMODIFIED ActionBar consumption.
+		for (const key of ["share", "edit"]) {
+			const layers = styleLayers(screen.getByTestId(`action-bar-action-${key}`).props.style);
+			expect(layers.some((layer) => layer.flex === 1)).toBe(true);
+		}
+		// Exactly one back chrome with the consumed exit label; the found body is
+		// unchanged (identity block still renders).
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		expect(screen.getByTestId("drill-in-header-exit").props.accessibilityLabel).toBe(
+			strings.backActionLabel,
+		);
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		// SR reading order: the 4.5 order gains the interactive Share → Edit tail
+		// AFTER the body (2.2 spec §260; epic SR matrix row 4.6).
+		const readingOrder = [
+			"←",
+			"Ardbeg Uigeadail",
+			ACTION_SHARE_ICON,
+			ACTION_SHARE_LABEL,
+			ACTION_EDIT_ICON,
+			ACTION_EDIT_LABEL,
+		];
+		const contents = textNodes(view)
+			.map((node) => node.props.children)
+			.filter((child): child is string => typeof child === "string");
+		const order = readingOrder.map((needle) => contents.indexOf(needle));
+		order.forEach((index, position) => {
+			if (index < 0)
+				throw new Error(
+					`reading-order element missing from the mounted tree: ${readingOrder[position]}`,
+				);
+		});
+		expect([...order].sort((a, b) => a - b)).toEqual(order);
+	});
+
+	// T5 (R4): the focus-return re-read committing missing drops the stale body
+	// and renders the full-page Quiet Error — stale rows never shown beside it.
+	test("4.6-C04 [P1] found → error on focus-return (T5): the re-read committing missing drops the stale body and renders the full-page Quiet Error — stale rows never shown beside it, the chrome stays", async () => {
+		await renderFound46(FULL_ROW);
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		mockRead.mockResolvedValue(null);
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		await flushProjection();
+		// RED: the error arm does not exist — the transition cannot paint it (R4).
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		// Stale rows dropped — never shown beside the error; the placeholder is
+		// replaced, not parallel.
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+	});
+
+	// T6 (R4): the focus-return re-read finding the reappeared entry restores
+	// the found body AND the action bar (the error state is the precondition).
+	test("4.6-C04 [P1] error → found on focus-return (T6): the re-read finding the reappeared entry restores the found body AND the action bar — the error never lingers", async () => {
+		await renderNotFound46();
+		// Precondition: the committed error state exists (RED: today the
+		// placeholder paints — the error arm does not exist).
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		mockRead.mockResolvedValue(FULL_ROW);
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		await flushProjection();
+		// RED: the restored body brings the action bar back.
+		expect(screen.queryByTestId("action-bar")).toBeTruthy();
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+	});
+
+	// Hold guard (monotonic flag, 4.4 precedent): a focus-return re-read that
+	// has not committed holds the previous found body — no flash to the
+	// placeholder, the error, or a blank (protective green at scaffold).
+	test("4.6-C04 [P1] hold guard (monotonic firstReadLanded semantics, 4.4 precedent): a focus-return re-read that has not committed holds the previous found body — no flash to the placeholder, the error, or a blank", async () => {
+		await renderFound46(FULL_ROW);
+		const pending = deferred<EntryRow | null>();
+		mockRead.mockImplementation(() => pending.promise);
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		// Previous rows hold until the commit lands (green now — 4.5 holds the
+		// row state; the 4.6 gate inherits the same monotonic semantics).
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+		await act(async () => {
+			pending.resolve(null);
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+	});
+
+	// T7 (R5): the Share handoff — encoded, ID-only, to the placeholder stub.
+	test("4.6-C05 [P1] Share tap (T7) pushes exactly the encoded entry-ID-only path to the placeholder destination — no query params, exactly one push", async () => {
+		await renderFound46(FULL_ROW);
+		// RED: no Share action exists to tap (R5).
+		fireEvent.press(screen.getByTestId("action-bar-action-share"));
+		expect(__control.calls[__control.calls.length - 1]).toEqual({
+			method: "push",
+			args: [`/entry/${encodeURIComponent(FIXT_ID)}/share`],
+		});
+		// The handoff carries the id and NOTHING else (ID-only crossing, AD-13).
+		const pushes = __control.calls.filter((call) => call.method === "push");
+		expect(pushes).toHaveLength(1);
+		expect(pushes[0]!.args[0]!.includes("?")).toBe(false);
+	});
+
+	// T8 (R5): the Edit handoff — the encoding is real (unsafe characters never
+	// leak raw into the pushed path).
+	test("4.6-C05 [P1] Edit tap (T8) pushes exactly the encoded entry-ID-only path; the encoding is real (unsafe id characters never leak raw)", async () => {
+		await renderFound46(FULL_ROW, FIXT_ID_NEEDS_ENCODING);
+		// RED: no Edit action exists to tap (R5).
+		fireEvent.press(screen.getByTestId("action-bar-action-edit"));
+		expect(__control.calls[__control.calls.length - 1]).toEqual({
+			method: "push",
+			args: [`/entry/${encodeURIComponent(FIXT_ID_NEEDS_ENCODING)}/edit`],
+		});
+		// The raw id never appears unencoded in the pushed path.
+		expect(__control.calls[__control.calls.length - 1]!.args[0]).not.toContain(
+			FIXT_ID_NEEDS_ENCODING,
+		);
+	});
+
+	// AC2 (guard): the negative-inventory census — green at the pre-change
+	// shape (exactly the back chrome exists), load-bearing as the actions land
+	// (every interactive element must be the chrome or an action-bar action).
+	test("4.6-C06 [P1] negative-inventory census (AC2; protective guard): every role-button element is the back chrome or an action-bar action; zero delete/inline/related/external surfaces, zero custom long-press handlers, chips/sliders stay non-interactive read mode, no loading chatter", async () => {
+		const view = await renderFound46(FULL_ROW);
+		// Pressable/role census: every role-button node is a sanctioned control —
+		// the drill-in exit today; the two action-bar actions once they land.
+		const buttons = view.UNSAFE_queryAllByProps({ accessibilityRole: "button" });
+		expect(buttons.length).toBeGreaterThanOrEqual(1);
+		for (const node of buttons) {
+			const testID = typeof node.props.testID === "string" ? node.props.testID : "";
+			expect(testID === "drill-in-header-exit" || testID.startsWith("action-bar-action-")).toBe(
+				true,
+			);
+		}
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// Negative inventory: no delete, inline-edit, related-entries rail, or
+		// external deep-link affordance anywhere in the mounted tree.
+		expect(screen.queryAllByText(/delete|related|https?:\/\/|www\./i)).toHaveLength(0);
+		// No custom long-press menu anywhere (the OS notes-copy path is the notes
+		// Text's own selectable seam — C07): zero onLongPress handlers on ANY node.
+		const longPresses = view.root.findAll(
+			(node: { props: { onLongPress?: unknown } }) => node.props.onLongPress !== undefined,
+		);
+		expect(longPresses).toHaveLength(0);
+		// Chips stay non-interactive read mode (4.5-C04 re-assertion).
+		for (const label of ["Smoke", "Vanilla", "retired-smoked-plum"]) {
+			expect(screen.queryByRole("button", { name: label })).toBeNull();
+		}
+		expect(screen.queryAllByTestId(/chip-checkmark/)).toHaveLength(0);
+		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+		// Sliders stay non-adjustable read rows (4.5-C03 re-assertion).
+		expect(view.UNSAFE_queryAllByProps({ accessibilityRole: "adjustable" })).toHaveLength(0);
+		// No loading chatter (NFR-3): no spinner/skeleton/toast surface.
+		expect(
+			view.root.findAll((node: { type: unknown }) => node.type === ActivityIndicator),
+		).toHaveLength(0);
+		expect(screen.queryAllByTestId(/spinner|skeleton|toast/i)).toHaveLength(0);
+		expect(announceSpy).not.toHaveBeenCalled();
+	});
+
+	// AC1c (R6): the notes OS-native copy seam — selectable on the notes body
+	// Text; the native copy sheet is 4.6-E2E-001/B01 pending/no-claim.
+	test("4.6-C07 [P1] notes OS-native copy seam: the notes body Text carries selectable; no custom long-press handler exists anywhere on the page", async () => {
+		const view = await renderFound46(FULL_ROW);
+		expect(screen.getByText(NOTES_BODY)).toBeTruthy();
+		// RED: the notes Text does not carry selectable — the OS selection/copy
+		// path cannot engage (R6).
+		expect(screen.getByTestId("entry-detail-notes-body").props.selectable).toBe(true);
+		// Protective negative: zero custom long-press handlers on the page.
+		const longPresses = view.root.findAll(
+			(node: { props: { onLongPress?: unknown } }) => node.props.onLongPress !== undefined,
+		);
+		expect(longPresses).toHaveLength(0);
+	});
+
+	// T4 (R7): return-from-Edit re-read/re-render. RED because no Edit action
+	// exists to return from; the green-phase remainder pins the fresh-truth
+	// re-render and the 4.1 callback-stability lesson.
+	test("4.6-C08 [P1] return-from-Edit re-read/re-render (T4): the Edit handoff is the only entry into the return arm — the re-render exposes ONLY fresh truth and the two new onPress closures stay referentially stable across it", async () => {
+		await renderFound46(FULL_ROW);
+		const readsAtStart = mockRead.mock.calls.length;
+		// RED: no Edit action exists — the return-from-Edit arm cannot start (R7).
+		fireEvent.press(screen.getByTestId("action-bar-action-edit"));
+		// The press is a push, not a re-read (the child owns the stack).
+		expect(mockRead.mock.calls.length).toBe(readsAtStart);
+		expect(__control.calls[__control.calls.length - 1]).toEqual({
+			method: "push",
+			args: [`/entry/${encodeURIComponent(FIXT_ID)}/edit`],
+		});
+		// Green-phase remainder: the unchanged focus lifecycle re-reads on the
+		// return and the re-rendered body is ONLY fresh truth.
+		mockRead.mockResolvedValue({
+			id: FIXT_ID,
+			data: { ...FULL_ROW.data, name_override: "Glenmorangie Signet" },
+		});
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead.mock.calls.length).toBe(readsAtStart + 1));
+		await flushProjection();
+		expect(screen.getByText("Glenmorangie Signet")).toBeTruthy();
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
+		// 4.1 lesson: the two new onPress closures stay referentially stable
+		// across the fresh-truth re-render (identity captured before/after).
+		const shareBefore = screen.getByTestId("action-bar-action-share").props.onPress;
+		const editBefore = screen.getByTestId("action-bar-action-edit").props.onPress;
+		mockRead.mockResolvedValue(FULL_ROW);
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead.mock.calls.length).toBe(readsAtStart + 2));
+		await flushProjection();
+		expect(screen.getByTestId("action-bar-action-share").props.onPress).toBe(shareBefore);
+		expect(screen.getByTestId("action-bar-action-edit").props.onPress).toBe(editBefore);
+	});
+
+	// Preservation re-pin (explicit 4.6 reason): the 2.4 doorway/seam/chrome
+	// contracts must ride UNCHANGED through the 4.6 action chrome + gated error
+	// arm — param-change re-reads once more with the NEW id (ID-only shape),
+	// focus-return re-reads once more, and a deferred stale result resolving
+	// after the newer read never re-adopts.
+	test("4.6-C08 [P1] preservation re-pin (explicit 4.6 reason): the doorway, seam, and chrome contracts ride unchanged through the 4.6 chrome — param-change re-reads exactly once more with the NEW id (ID-only shape), focus-return re-reads exactly once more, and a deferred stale result never wins", async () => {
+		mockRead.mockResolvedValue(FULL_ROW);
+		__control.setParams({ id: FIXT_ID });
+		const view = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		// Param change: exactly one more read, with the NEW id, ID-only shape.
+		await act(async () => {
+			__control.setParams({ id: FIXT_ID_SECOND });
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		expect(mockRead.mock.calls[1]![1]).toBe(FIXT_ID_SECOND);
+		for (const call of mockRead.mock.calls) {
+			expect(call.length).toBe(2);
+			expect(typeof call[0]).toBe("object");
+			expect(call[0]).not.toBeNull();
+		}
+		// Focus return: exactly one more read (the mounted screen re-reads).
+		await act(async () => {
+			__control.focus("child");
+		});
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(3));
+		expect(mockRead.mock.calls[2]![1]).toBe(FIXT_ID_SECOND);
+		// Stale-suppression re-pin: a deferred STALE result resolving after the
+		// newer read never re-adopts — the cancelled closure loses and the newer
+		// truth wins the re-render.
+		const stale = deferred<EntryRow>();
+		const fresh = deferred<EntryRow>();
+		let phaseCalls = 0;
+		mockRead.mockImplementation(() => {
+			phaseCalls += 1;
+			return phaseCalls === 1 ? stale.promise : fresh.promise;
+		});
+		await act(async () => {
+			__control.setParams({ id: FIXT_ID });
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(4));
+		await act(async () => {
+			__control.setParams({ id: FIXT_ID_SECOND });
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(5));
+		fresh.resolve({
+			id: FIXT_ID_SECOND,
+			data: { ...FULL_ROW.data, name_override: "Springbank 15" },
+		});
+		await flushProjection();
+		stale.resolve(FULL_ROW);
+		await flushProjection();
+		expect(mockRead).toHaveBeenCalledTimes(5);
+		expect(screen.getByText("Springbank 15")).toBeTruthy();
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
+		view.unmount();
 	});
 });
