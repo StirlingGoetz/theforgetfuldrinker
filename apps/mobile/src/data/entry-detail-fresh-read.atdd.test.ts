@@ -36,6 +36,12 @@ const FIXT_ID_SECOND = "fixt-entry-4502";
 // unreadable decision).
 const FIXT_ID_CORRUPT_VERDICT = "fixt-entry-corrupt-verdict";
 const FIXT_ID_CORRUPT_LOGGED = "fixt-entry-corrupt-logged";
+// Automation expansion (4.7-I01 cont.): the brief's planned malformed-optional
+// fixture class — a READABLE row whose optionals store malformed shapes the
+// LIVE schema can hold (a JSON array with a non-string member; a non-numeric
+// slider TEXT). Required fields stay intact; the optionals must resolve
+// absent, never fabricate, never block readability.
+const FIXT_ID_MALFORMED = "fixt-entry-malformed-optional";
 
 // Story 4.6 I01: the minimal injected projection options for the unreadable
 // driver — the L3 boundary proves the null DECISION over stored shapes; the
@@ -501,6 +507,59 @@ describe("Story 4.7 edit pre-fill database side (4.7-I01 RED scaffolds, real mig
 		assert.equal(decideTextValue(sparseRow.data.notes), null);
 		assert.equal(decideTextValue(sparseRow.data.price_paid), null);
 		assert.deepEqual(decideFlavorTags(JSON.parse(sparseRow.data.flavor_tags as string)), []);
+
+		// Read-only census: every read left the stored rows byte-identical.
+		assert.deepEqual(dumpEntries(db), before);
+	});
+
+	// Automation expansion (4.7-I01 cont.; the planned malformed-optional
+	// fixture class with no executable coverage after the DEV pass).
+	test("4.7-I01 [P1] (cont.) malformed-optional stored shapes stay READABLE rows: the seam returns them verbatim (a JSON array with a non-string member, a non-numeric slider TEXT) and the pre-fill decisions resolve absent — never crash, never fabricate, never block readability (read-only)", async () => {
+		const db = openMigratedDb();
+		// Live-schema-reachable malformed optionals only: the shipped CHECK
+		// (entries_flavor_tags_json_array_check) rejects a top-level non-array
+		// at write time, so the reachable malformed shape is a stored ARRAY with
+		// a non-string member; the REAL slider affinity stores non-numeric TEXT
+		// as TEXT (no CHECK).
+		seedEntry(db, {
+			id: FIXT_ID_MALFORMED,
+			flavor_tags: '[1, "flavor-smoke"]',
+			slider_sweet_dry: "half",
+		});
+		const before = dumpEntries(db);
+		const query = { queryRows: queryRowsOver(db) } as never;
+
+		// Verbatim seam truth: the malformed optionals are stored TEXT the seam
+		// returns untouched; the required drivers stay intact (a malformed
+		// optional never blocks readability — the unreadable DECISION keys only
+		// on type/verdict/logged_at, the page's).
+		const row = asEntryRow(await readEntryRow(query, FIXT_ID_MALFORMED));
+		assert.equal(row.data.flavor_tags, '[1, "flavor-smoke"]');
+		assert.equal(row.data.slider_sweet_dry, "half");
+		assert.equal(row.data.type, "scotch");
+		assert.equal(row.data.verdict, "Loved");
+		assert.equal(row.data.logged_at, "2026-07-30T23:30:00.000Z");
+
+		// The pre-fill decisions over the real stored shapes are TOLERANT —
+		// non-string members drop (the string member survives in stored order),
+		// the slider TEXT resolves absent; nothing crashes, nothing fabricates;
+		// the intact optionals keep their truth.
+		assert.equal(decideSliderValue(row.data.slider_sweet_dry), null);
+		assert.deepEqual(decideFlavorTags(JSON.parse(row.data.flavor_tags as string)), [
+			"flavor-smoke",
+		]);
+		assert.equal(decideTextValue(row.data.notes), "Sherry depth with a long peat finish.");
+		assert.equal(decideTextValue(row.data.price_paid), "£85");
+
+		// SQL type predicates: the malformed slider shape stores as TEXT — the
+		// REAL affinity never silently coerces junk into a fabricated value.
+		const typeOf = (column: string, id: string): string =>
+			(
+				db.prepare(`SELECT typeof("${column}") AS t FROM "entries" WHERE "id" = ?`).get(id) as {
+					t: string;
+				}
+			).t;
+		assert.equal(typeOf("slider_sweet_dry", FIXT_ID_MALFORMED), "text");
 
 		// Read-only census: every read left the stored rows byte-identical.
 		assert.deepEqual(dumpEntries(db), before);
