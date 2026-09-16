@@ -301,7 +301,7 @@ development_status:
   4-5-entry-detail-complete-fresh-read-view: done
   4-6-detail-actions-entry-missing-handling: done
   4-7-edit-entry-full-editability-type-re-key: done
-  4-8-edit-save-cancel-semantics-failure-interruption-safety: backlog
+  4-8-edit-save-cancel-semantics-failure-interruption-safety: ready-for-dev
   epic-4-retrospective: optional
   epic-5: backlog
   5-1-pure-palate-derivation-engine: backlog
