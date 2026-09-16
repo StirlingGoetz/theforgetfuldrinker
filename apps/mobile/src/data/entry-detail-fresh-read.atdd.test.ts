@@ -20,6 +20,10 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
+// Story 4.7 scaffold: the contracted edit pre-fill decisions (the deliberately
+// wrong RED stub — replaced by production code at implementation, 3.8
+// draft-payload precedent).
+import { decideFlavorTags, decideSliderValue, decideTextValue } from "./edit-form-decisions.ts";
 import { projectEntryDetail } from "./entry-detail-projection.ts";
 import { type EntryRow, readEntryRow } from "./entry-read.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
@@ -339,6 +343,139 @@ describe("Story 4.5 entry detail fresh-read data acceptance (I01, real migrated 
 		// unreadable arms are selective, never a blanket null).
 		const readable = asEntryRow(await readEntryRow(query, FIXT_ID));
 		assert.notEqual(projectEntryDetail(readable, PROJECTION_OPTIONS), null);
+
+		// Read-only census: every read left the stored rows byte-identical.
+		assert.deepEqual(dumpEntries(db), before);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 4.7 ATDD RED scaffolds — 4.7-I01 (edit pre-fill database side; the
+// L3 boundary over the SAME shipped seam). The edit page's pre-fill INPUTS
+// derive from these stored shapes through the contracted decision seam
+// (`edit-form-decisions.ts` — the 3.8 draft-payload scaffold precedent, a
+// deliberately wrong RED stub replaced at implementation). The stored-value /
+// SQL-type / null-predicate halves are the green-protective database evidence;
+// the decision-seam halves are the behavioral REDs feeding R1/R8. This suite
+// never asserts presentation (the L2 render suite owns the display boundary).
+// ---------------------------------------------------------------------------
+
+describe("Story 4.7 edit pre-fill database side (4.7-I01 RED scaffolds, real migrated SQLite)", () => {
+	test("4.7-I01 [P1] stored values, SQL types and null predicates prove the edit pre-fill's database side: nullable REAL sliders, JSON-text flavor_tags, verbatim optionals, logged time retained — read-only", async () => {
+		const db = openMigratedDb();
+		const sparse = seedEntry(db, {
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			notes: null,
+			price_paid: null,
+			origin: null,
+			flavor_tags: "[]",
+			name_override: null,
+			distillery: null,
+			expression: null,
+		});
+		const rich = seedEntry(db, {
+			id: FIXT_ID_SECOND,
+			name_override: "The Last Pour",
+			origin: "islay",
+			flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983"]),
+			slider_sweet_dry: 0.25,
+			slider_light_full: 0.75,
+			slider_smooth_punchy: 0,
+			notes: "Sherry depth\nwith a long finish.",
+			price_paid: "£85",
+		});
+		const before = dumpEntries(db);
+		const query = { queryRows: queryRowsOver(db) } as never;
+
+		// Sparse stored row: every optional column is an explicit SQL NULL — the
+		// pre-fill input is "absent", never fabricated (hollow sliders, empty
+		// fields). The logged time is retained verbatim (never editable).
+		const sparseRow = asEntryRow(await readEntryRow(query, FIXT_ID));
+		assert.equal(sparseRow.data.slider_sweet_dry, null);
+		assert.equal(sparseRow.data.slider_light_full, null);
+		assert.equal(sparseRow.data.slider_smooth_punchy, null);
+		assert.equal(sparseRow.data.notes, null);
+		assert.equal(sparseRow.data.price_paid, null);
+		assert.equal(sparseRow.data.origin, null);
+		// flavor_tags is NOT NULL in the live schema: the sparse empty selection
+		// stores the empty JSON array (the 4.5 harness's sparse fixture shape).
+		assert.equal(sparseRow.data.flavor_tags, "[]");
+		assert.equal(sparseRow.data.logged_at, sparse.logged_at);
+		// Rich stored row: values round-trip byte-exact through the seam — the
+		// stored ZERO slider is a REAL 0 (a value, never unset), flavor_tags is
+		// JSON text carrying the held retired id verbatim.
+		const richRow = asEntryRow(await readEntryRow(query, FIXT_ID_SECOND));
+		assert.equal(richRow.data.slider_smooth_punchy, 0);
+		assert.equal(richRow.data.name_override, rich.name_override);
+		assert.equal(richRow.data.price_paid, rich.price_paid);
+		assert.equal(richRow.data.notes, rich.notes);
+		assert.deepEqual(JSON.parse(richRow.data.flavor_tags as string), [
+			"flavor-smoke",
+			"retired-oak-1983",
+		]);
+		assert.equal(richRow.data.logged_at, rich.logged_at);
+		// SQL type predicates: sliders are nullable REAL (zero stores as 0.0,
+		// unset stores as NULL — typeof null === "object" in node:sqlite).
+		const typeOf = (column: string, id: string): string =>
+			(
+				db.prepare(`SELECT typeof("${column}") AS t FROM "entries" WHERE "id" = ?`).get(id) as {
+					t: string;
+				}
+			).t;
+		assert.equal(typeOf("slider_smooth_punchy", FIXT_ID_SECOND), "real");
+		assert.equal(typeOf("slider_sweet_dry", FIXT_ID), "null");
+		// Read-only census: every read left the stored rows byte-identical.
+		assert.deepEqual(dumpEntries(db), before);
+	});
+
+	test("4.7-I01 [P1] the edit pre-fill decisions over REAL stored rows (T1/T2 database side; RED scaffold arms): stored shapes feed the decision seam — unset-null, cleared-accepted, tolerant flavor parse with held-id verbatim survival; unreadable drivers stay readable at the seam (the unreadable DECISION is the page's)", async () => {
+		const db = openMigratedDb();
+		seedEntry(db);
+		// The live schema's entries_verdict_check (4.6 I01 harness note): the
+		// harness plants the out-of-band corrupt row with the CHECK pragma
+		// explicitly suspended for that one statement and restored immediately.
+		db.exec("PRAGMA ignore_check_constraints = ON;");
+		seedEntry(db, {
+			id: FIXT_ID_CORRUPT_VERDICT,
+			verdict: "Transcendent",
+		});
+		db.exec("PRAGMA ignore_check_constraints = OFF;");
+		seedEntry(db, { id: FIXT_ID_CORRUPT_LOGGED, logged_at: "not-a-timestamp" });
+		const before = dumpEntries(db);
+		const query = { queryRows: queryRowsOver(db) } as never;
+
+		// T2's database side: the unreadable drivers read back FINE through the
+		// seam (the rows EXIST — the unreadable DECISION is the page's, L2).
+		const corruptVerdict = asEntryRow(await readEntryRow(query, FIXT_ID_CORRUPT_VERDICT));
+		assert.equal(corruptVerdict.data.verdict, "Transcendent");
+		const corruptLogged = asEntryRow(await readEntryRow(query, FIXT_ID_CORRUPT_LOGGED));
+		assert.equal(corruptLogged.data.logged_at, "not-a-timestamp");
+
+		// The pre-fill decisions over the real rich row (the RICH fixture's
+		// stored shapes): unset-null (the REAL 0 stays a value), cleared-accepted
+		// (verbatim optionals), tolerant flavor parse with held-id survival.
+		// RED: the scaffold stub fabricates midpoints, inverts cleared values,
+		// and drops held ids (the story's named failure modes).
+		const richRow = asEntryRow(await readEntryRow(query, FIXT_ID));
+		assert.equal(decideSliderValue(richRow.data.slider_smooth_punchy), 0);
+		assert.equal(decideSliderValue(richRow.data.slider_sweet_dry), 0.25);
+		assert.equal(decideSliderValue(richRow.data.slider_light_full), 0.75);
+		assert.equal(decideTextValue(richRow.data.name_override), "The Last Pour");
+		assert.equal(decideTextValue(richRow.data.notes), "Sherry depth\nwith a long finish.");
+		assert.equal(decideTextValue(richRow.data.price_paid), "£85");
+		assert.deepEqual(decideFlavorTags(JSON.parse(richRow.data.flavor_tags as string)), [
+			"flavor-smoke",
+			"retired-oak-1983",
+		]);
+
+		// The sparse row's explicit SQL NULLs resolve ABSENT — never fabricated.
+		const sparseRow = asEntryRow(await readEntryRow(query, FIXT_ID));
+		assert.equal(decideSliderValue(sparseRow.data.slider_sweet_dry), null);
+		assert.equal(decideTextValue(sparseRow.data.notes), null);
+		assert.equal(decideTextValue(sparseRow.data.price_paid), null);
+		assert.deepEqual(decideFlavorTags(JSON.parse(sparseRow.data.flavor_tags as string)), []);
 
 		// Read-only census: every read left the stored rows byte-identical.
 		assert.deepEqual(dumpEntries(db), before);

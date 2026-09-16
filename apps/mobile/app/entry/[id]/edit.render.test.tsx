@@ -15,14 +15,46 @@
 // settingsPlaceholderBody precedent — NOT founder-frozen: the suite pins
 // string-table MEMBERSHIP, never invented copy), token-only styling, ≥44pt/48dp
 // back target, no params mutation, no destination logic.
+//
+// STORY 4.7 RE-PIN (explicit reason — 4.6 placeholder-arm precedent): the
+// C05 stub describe below is the scaffold-phase pin of the stub's chrome
+// contract ONLY (params-only ID, back-only DrillInHeader, no tab chrome).
+// Its placeholder-body membership assertion RETIRES with Story 4.7's DEV
+// Task 4 verified body replacement (`entryEditPlaceholderBody` then holds
+// zero production consumers — remove-or-tombstone with receipts per the
+// frozen-copy table). The chrome pins survive 4.7 byte-for-byte.
+//
+// Story 4.7 ATDD RED scaffolds (Task 1; interleave contract): the
+// "Story 4.7 edit entry: full editability & type re-key" describe below hosts
+// C01–C09 against the CONTRACTED 4.7 behavior while the route still renders
+// the 4.6 placeholder stub — every behavioral arm fails on the named absence
+// (no form, no read, no error surface), never on import/compile/skip/zero-work.
+// The seam mock registers against the same specifier the route imports, so
+// post-DEV the same arms exercise the real page over the mocked seam.
 
-import { describe, expect, jest, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { deriveEntryName, VERDICTS } from "@forgetfuldrinker/domain";
+import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-native";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
-import { Text } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Text, TextInput } from "react-native";
 
 import { __control } from "../../../src/__mocks__/expo-router.ts";
+import type { EntryRow } from "../../../src/data/entry-read.ts";
+import { flavorOptions } from "../../../src/data/flavor-options.ts";
+import { getOriginOptionsForType } from "../../../src/data/origin-options.ts";
 import { strings } from "../../../src/strings/en.ts";
+
+// The seam double: T1's read-lifecycle proof rides on its recorded call shape
+// (single doorway — the route passes the route-param id and nothing else).
+jest.mock("../../../src/data/entry-read.ts", () => ({
+	readEntryRow: jest.fn(async () => null),
+}));
+
+import { readEntryRow } from "../../../src/data/entry-read.ts";
+import EntryEdit47 from "./edit.tsx";
+
+const mockRead47 = jest.mocked(readEntryRow);
 
 // Frozen action-label copy (PRD FR-22 block; 2.2 spec §7). Story 4.6 wave-1
 // remediation (tq46.string-cell-binding-unpinned): the typed cell exists —
@@ -59,6 +91,11 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 }
 
 describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
+	// STORY 4.7 RE-PIN (explicit reason): the placeholder-body membership pin
+	// below retires with 4.7's DEV Task 4 verified body replacement (the
+	// 4.6 placeholder-arm precedent — never weakened silently); the params-only,
+	// back-only-chrome, and no-tab-chrome pins are 4.7-contracted chrome and
+	// stay byte-identical through the body replacement.
 	test("4.6-C05 [P1] the edit stub exists with params-only input, back-only chrome, the frozen action-label title, and a string-keyed placeholder body (4.7 owns the body)", async () => {
 		// NAMED module-absence oracle (never a load crash): null means exactly
 		// "the named route module does not exist" (see loadStubModule above).
@@ -110,5 +147,845 @@ describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
 		expect(
 			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
 		).toHaveLength(0);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 4.7 ATDD RED scaffolds — "Story 4.7 edit entry: full editability &
+// type re-key" (C01–C09; brief RED groups R1–R8; interleave-required trio
+// R1★/R2★/R4★). Authored against the CONTRACTED 4.7 behavior (story T1–T8
+// table + FR-23/FR-24 + 2.3 §2–10) while the route still renders the 4.6
+// placeholder stub: every behavioral arm below fails on the NAMED absence —
+// the stub reads nothing, paints no form, and paints the placeholder body
+// where the gated error surface belongs. Oracles are independent (story
+// frozen-copy inventory, consumed string-table cells, artifact-derived
+// corpora, the domain naming owner) — never production helpers. The nine NEW
+// additive string cells (4 section labels, date SR composition, 4 verdict
+// option labels) do not exist at scaffold time: their byte-exact halves are
+// DEV-Task-2-bound and marked TODO(4.7-DEV-2) below; the pre-implementation
+// copy RED gate is the behavioral absence (R6).
+// ---------------------------------------------------------------------------
+
+const FIXT_ID_47 = "FIXT-ENTRY-4701";
+const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
+
+// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
+// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
+// read-only logged-date line (NOT a SectionLabel); the price field's visible
+// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
+// cells land with DEV Task 2 — TODO(4.7-DEV-2) byte-exact pins.
+const SECTION_LABEL_COUNT_47 = 8;
+
+const CONSUMED_SECTION_LABELS_47 = [
+	strings.entryDetailTastedLabel,
+	strings.entryDetailIntensityLabel,
+	strings.entryDetailNotesLabel,
+	strings.entryDetailDetailsLabel,
+] as const;
+
+const RETIRED_STUB_BODY_47 = strings.entryEditPlaceholderBody;
+
+// PRD FR-23 not-editable SR string (the DEV Task 2 additive cell composes this
+// exactly for 2026-07-30; scaffold-phase oracle, never rendered copy here).
+const LOGGED_NOT_EDITABLE_SR_47 = "Logged 30 July 2026, not editable";
+// 2.2↔2.3 parity visible date for the same instant (UTC day + short month +
+// full year behind the consumed entryDetailLoggedTemplate cell).
+const LOGGED_VISIBLE_47 = "Logged 30 Jul 2026";
+
+// Artifact-derived corpora rule: never re-typed literals — corpus labels for
+// the census and re-key arms come from the bundled validated artifact through
+// getOriginOptionsForType (wire ids through the shipped originIdFromLabel).
+
+function row47(overrides: Record<string, unknown> = {}): EntryRow {
+	return {
+		id: FIXT_ID_47,
+		data: {
+			type: "scotch",
+			distillery: null,
+			expression: null,
+			name_override: null,
+			origin: null,
+			flavor_tags: null,
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			verdict: "Loved",
+			notes: null,
+			price_paid: null,
+			logged_at: "2026-07-30T23:30:00.000Z",
+			activity_at: "2026-09-16T00:00:00.000Z",
+			...overrides,
+		},
+	};
+}
+
+// Sparse: every optional field empty — the inverted-sparse rule's fixture.
+const SPARSE_47 = row47();
+// Rich: every field carrying stored truth (override name, set sliders with a
+// stored ZERO — zero is a value — multiline notes, price as entered).
+const RICH_47 = row47({
+	name_override: "The Last Pour",
+	origin: "islay",
+	flavor_tags: JSON.stringify([starter47().id, nonStarter47().id]),
+	slider_sweet_dry: 0.25,
+	slider_light_full: 0.75,
+	slider_smooth_punchy: 0,
+	notes: "Sherry depth\nwith a long finish.",
+	price_paid: "£85",
+});
+// Drift: unknown nonblank type + retired origin + unknown/retired flavor ids —
+// all HELD verbatim (render no chip, never choices), never a crash.
+const DRIFT_47 = row47({
+	type: "moonshine",
+	origin: "retired-speyside-1983",
+	flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]),
+});
+// Facts-join name: no override — the distillery/expression join is the display
+// name (the story's recorded pre-fill decision).
+const FACTS_JOIN_47 = row47({ distillery: "Ardbeg", expression: "Uigeadail" });
+// T4's valid re-key fixture: bourbon + "bourbon" (valid under both corpora).
+const BOURBON_47 = row47({ type: "bourbon", origin: "bourbon" });
+
+const UNREADABLE_47 = [
+	{ name: "blank type", overrides: { type: "" } },
+	{ name: "verdict outside the locked vocabulary", overrides: { verdict: "Transcendent" } },
+	{ name: "unparseable logged_at", overrides: { logged_at: "not-a-timestamp" } },
+] as const;
+
+// The consumed-fact text set for C08's named-cell census: every rendered Text
+// on the page must be a string-table cell value, a member of this set (the
+// rich fixture's consumed data/vocabulary facts), or a flavor-lexicon label —
+// anything else is invented copy (the no-helper-text guard's census half).
+const RICH_DATA_FACTS_47 = new Set<string>([
+	// verdict vocabulary + locked NFR-8 icons (domain/page precedent)
+	...VERDICTS,
+	"👎",
+	"😐",
+	"👍",
+	"⭐",
+	// the scotch corpus's origin labels (artifact order, artifact-derived)
+	...getOriginOptionsForType("scotch"),
+	// stored-truth facts the form pre-fills (rich fixture)
+	"The Last Pour",
+	"£85",
+	"Sherry depth",
+	"with a long finish.",
+	LOGGED_VISIBLE_47,
+]);
+const FLAVOR_LABELS_47 = new Set(flavorOptions.options.map((tag) => tag.label));
+
+function starter47() {
+	return flavorOptions.starters[0]!;
+}
+function nonStarter47() {
+	const starterIds = new Set(flavorOptions.starters.map((tag) => tag.id));
+	return flavorOptions.options.find((tag) => !starterIds.has(tag.id))!;
+}
+
+async function flushRead47() {
+	await act(async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+	});
+}
+
+function announceSpy47() {
+	return jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+}
+
+function rekeyCalls47(announce: { mock: { calls: Array<[string]> } }) {
+	return announce.mock.calls.filter((call) => call[0] === strings.logOriginRekeyAnnouncement);
+}
+
+interface ChipProps47 {
+	mode: string;
+	selectionMode?: string;
+	adaptiveKey?: unknown;
+	onResetAnnouncement?: unknown;
+	options: ReadonlyArray<{ id: string; label: string }>;
+	selectedValues: string[];
+	accessibilityLabel?: string;
+	disabled?: boolean;
+}
+
+function chipGroups47(): ChipProps47[] {
+	return screen
+		.UNSAFE_getAllByType(ChipGroup as never)
+		.map((node: { props: ChipProps47 }) => node.props);
+}
+
+function typeGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "single-select");
+}
+
+function originGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "adaptive-single-select");
+}
+
+function flavorGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "multi-select");
+}
+
+function sliders47(): Array<{ props: { mode: string; value: number | null } }> {
+	return screen
+		.UNSAFE_getAllByType(BipolarSlider as never)
+		.map((node: { props: { mode: string; value: number | null } }) => node);
+}
+
+function sliderValues47(): Array<number | null> {
+	return sliders47().map((slider) => slider.props.value);
+}
+
+interface InputProps47 {
+	value?: string;
+	placeholder?: string;
+	multiline?: boolean;
+	editable?: boolean;
+}
+
+function textInputs47(): InputProps47[] {
+	return screen
+		.UNSAFE_getAllByType(TextInput as never)
+		.map((node: { props: InputProps47 }) => node.props);
+}
+
+/** The host TextInput elements (fireEvent targets), in tree order. */
+function textInputNodes47(): Array<Record<string, unknown>> {
+	return screen.UNSAFE_getAllByType(TextInput as never) as Array<Record<string, unknown>>;
+}
+
+function verdictSelector47():
+	| {
+			props: {
+				mode: string;
+				value?: string | null;
+				options: ReadonlyArray<{
+					value: string;
+					word: string;
+					icon: string;
+					accessibilityLabel: string;
+				}>;
+			};
+	  }
+	| undefined {
+	const nodes = screen.UNSAFE_getAllByType(VerdictSelector as never) as Array<{
+		props: {
+			mode: string;
+			value?: string | null;
+			options: ReadonlyArray<{
+				value: string;
+				word: string;
+				icon: string;
+				accessibilityLabel: string;
+			}>;
+		};
+	}>;
+	return nodes[0];
+}
+
+/** Deterministic reading-order oracle: every Text child string in tree order. */
+function orderedTexts47(): string[] {
+	const out: string[] = [];
+	const walk = (node: unknown): void => {
+		if (node === null || node === undefined) return;
+		if (Array.isArray(node)) {
+			for (const child of node) walk(child);
+			return;
+		}
+		if (typeof node !== "object") return;
+		const props = (node as { props?: { children?: unknown } }).props;
+		if (props === undefined) return;
+		walk(props.children);
+	};
+	walk(screen.toJSON() as never);
+	return out;
+}
+
+describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)", () => {
+	beforeEach(() => {
+		mockRead47.mockReset();
+		mockRead47.mockImplementation(async () => null);
+		__control.reset();
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	// R1★ (C01; T1) — ID-only fresh read + full pre-fill, sparse fixture.
+	test("4.7-C01 [P1] T1 pre-fill (sparse): the doorway reads the route-param id EXACTLY once and presents the full form in 2.3 verification order — verdict pre-selected, every section present, restore SILENT", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		// Single doorway: the seam is called EXACTLY once with the route-param id
+		// as the ONLY id input (no forwarded data). RED: the stub reads nothing.
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		expect(mockRead47.mock.calls[0]!.length).toBe(2);
+		expect(typeof mockRead47.mock.calls[0]![0]).toBe("object");
+		expect(mockRead47.mock.calls[0]![0]).not.toBeNull();
+		expect(mockRead47.mock.calls[0]![1]).toBe(FIXT_ID_47);
+		await flushRead47();
+		// The retired stub body never renders (4.7 retires entryEditPlaceholderBody
+		// with the verified body replacement — entryDetailPlaceholderBody's 4.6
+		// tombstone posture). RED: the placeholder IS the page today.
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Silent restore: pre-fill never announces (3.8 restore precedent).
+		expect(announce).not.toHaveBeenCalled();
+		// Every section renders — the four consumed labels byte-exact + the
+		// read-only date line; the four NEW label cells are TODO(4.7-DEV-2)
+		// byte-exact pins (their presence is pinned structurally in C02).
+		for (const label of CONSUMED_SECTION_LABELS_47) {
+			expect(screen.queryByText(label)).not.toBeNull();
+		}
+		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
+		// 2.3 verification order (SR matrix 4.7): verdict → [name] → type →
+		// origin → logged date → flavors → sliders → notes → details.
+		const order = orderedTexts47();
+		let previous = -1;
+		for (const marker of [
+			"Loved", // the pre-selected verdict option's word child
+			"Scotch", // type chip (logTypeScotch)
+			"Islay", // origin chip (scotch corpus, artifact order)
+			LOGGED_VISIBLE_47,
+			strings.entryDetailTastedLabel,
+			strings.logIntensitySweet, // first slider's left endpoint
+			strings.entryDetailNotesLabel,
+			strings.entryDetailDetailsLabel,
+		]) {
+			const at = order.indexOf(marker);
+			expect(at).toBeGreaterThan(previous);
+			previous = at;
+		}
+		// Verdict edit mode: current value pre-selected, four equal options.
+		const selector = verdictSelector47();
+		expect(selector).toBeDefined();
+		expect(selector!.props.mode).toBe("edit");
+		expect(selector!.props.value).toBe("Loved");
+		expect(selector!.props.options.map((option) => option.word)).toEqual([...VERDICTS]);
+		// Three edit-mode chip groups (type single-select, origin adaptive,
+		// flavors multi-select) and three edit-mode sliders (all hollow here).
+		expect(chipGroups47()).toHaveLength(3);
+		const origin = originGroup47();
+		expect(origin).toBeDefined();
+		expect(origin!.mode).toBe("edit");
+		expect(origin!.adaptiveKey).toBe("scotch");
+		expect(typeof origin!.onResetAnnouncement).toBe("function");
+		expect(sliders47()).toHaveLength(3);
+		expect(sliderValues47()).toEqual([null, null, null]);
+	});
+
+	// R1 (C01; T1) — rich fixture: every field carries stored truth exactly.
+	test("4.7-C01 [P1] T1 pre-fill (rich): every field pre-filled from stored truth — name precedence (override → facts-join → empty+placeholder), set sliders with stored ZERO, notes line breaks, price as entered", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate: the form exists (the stub paints the placeholder instead).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const inputs = textInputs47();
+		expect(inputs).toHaveLength(3); // name, notes, price
+		// Derived display name precedence — name_override wins (domain owner).
+		const overrideExpected = deriveEntryName({
+			typeLabel: "Scotch",
+			fallbackTemplate: strings.entryNameFallback,
+			nameOverride: "The Last Pour",
+		});
+		expect(inputs.some((input) => input.value === overrideExpected)).toBe(true);
+		// Notes verbatim WITH the author's line break; price as entered.
+		expect(inputs.some((input) => input.value === "Sherry depth\nwith a long finish.")).toBe(true);
+		expect(inputs.some((input) => input.value === "£85")).toBe(true);
+		// Sliders: stored values exactly — the stored ZERO is a value, never unset.
+		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
+		// Selections ride stored truth: flavors in stored order.
+		const flavors = flavorGroup47();
+		expect(flavors).toBeDefined();
+		expect(flavors!.selectedValues).toEqual([starter47().id, nonStarter47().id]);
+		// Verdict pre-selected from the stored verdict.
+		expect(verdictSelector47()!.props.value).toBe("Loved");
+	});
+
+	test("4.7-C01 [P1] T1 name pre-fill precedence: facts-join (no override) and empty+type-aware-placeholder are the stored-truth fallbacks", async () => {
+		// Facts join: distillery + expression present, no override.
+		mockRead47.mockResolvedValue(FACTS_JOIN_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		const joinExpected = deriveEntryName({
+			typeLabel: "Scotch",
+			fallbackTemplate: strings.entryNameFallback,
+			distillery: "Ardbeg",
+			expression: "Uigeadail",
+		});
+		expect(joinExpected).toBe("Ardbeg Uigeadail");
+		expect(textInputs47().some((input) => input.value === joinExpected)).toBe(true);
+		// Empty name: the field is EMPTY (the type-aware placeholder is a hint,
+		// never a value) — pinned in C04.
+		view.unmount();
+		mockRead47.mockResolvedValue(SPARSE_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		const nameField = textInputs47()[0];
+		expect(nameField).toBeDefined();
+		expect(nameField!.value).toBe("");
+	});
+
+	// R1 (C01; T1 drift) — unknown/retired ids held verbatim, never choices.
+	test("4.7-C01 [P1] T1 drift: unknown nonblank type holds verbatim with no selected chip; retired origin/unknown flavor ids are HELD in stored order — never rendered as chips, never choices", async () => {
+		mockRead47.mockResolvedValue(DRIFT_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Unknown nonblank type: no selected chip, the stored value held verbatim
+		// (only an explicit user tap replaces it).
+		expect(chipGroups47()).toHaveLength(3);
+		const typeSelection = typeGroup47();
+		expect(typeSelection).toBeDefined();
+		expect(typeSelection!.selectedValues).toEqual([]);
+		// The moonshine chip label never renders as a choice.
+		expect(screen.queryByLabelText("moonshine")).toBeNull();
+		// Retired origin id: HELD in the selection, rendered as NO chip, never a
+		// choice of the (empty) moonshine corpus.
+		expect(originGroup47()!.selectedValues).toEqual(["retired-speyside-1983"]);
+		expect(screen.queryByLabelText("retired-speyside-1983")).toBeNull();
+		// Held flavor ids: selection carries all three verbatim in stored order.
+		expect(flavorGroup47()!.selectedValues).toEqual([
+			"flavor-smoke",
+			"retired-oak-1983",
+			"flavor-vanilla",
+		]);
+		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+	});
+
+	// R1 (C04; T1/T4) — type-aware placeholder until touched + clearing validity.
+	test("4.7-C04 [P1] type-aware name placeholder until touched: composes entryNameFallback with the CURRENT type label; recomposes on an untouched re-key; freezes after input; clearing to empty is accepted", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const placeholderFor = (typeLabel: string) =>
+			strings.entryNameFallback.split("{type}").join(typeLabel);
+		// Untouched: the placeholder is the CURRENT type-aware hint (and a hint —
+		// never a label or value).
+		expect(textInputs47()[0]!.placeholder).toBe(placeholderFor("Scotch"));
+		// T4: an untouched re-key recomposes the placeholder to the NEW type.
+		fireEvent.press(screen.getByLabelText("Rum"));
+		expect(textInputs47()[0]!.placeholder).toBe(placeholderFor("Rum"));
+		// Until-touched: the first input freezes the placeholder semantics — the
+		// field carries the user's value and never recomposes as a value.
+		const nameNode = textInputNodes47()[0];
+		expect(nameNode).toBeDefined();
+		fireEvent.changeText(nameNode as never, "Ardbeg Corryvreckan");
+		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
+		// Clearing to empty is VALID everywhere (empty field, empty accepted).
+		fireEvent.changeText(nameNode as never, "");
+		expect(textInputs47()[0]!.value).toBe("");
+		// The price field is empty-valid too; notes carries NO placeholder.
+		const notes = textInputs47()[1]!;
+		expect(notes.value).toBe("");
+		expect(notes.placeholder).toBeUndefined();
+		view.unmount();
+	});
+
+	// R2★ (C02; T1) — inverted sparse: every section always present.
+	test("4.7-C02 [P1] inverted sparse: with every optional field empty, all sections render as EMPTY EDITABLE controls under their labels — never absent furniture; no spinner/toast anywhere", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate: zero section labels exist on the stub.
+		const labels = screen.queryAllByTestId("section-label");
+		expect(labels).toHaveLength(SECTION_LABEL_COUNT_47);
+		// The consumed four byte-exact; the four NEW cells (verdict/name/type/
+		// origin) are TODO(4.7-DEV-2) — pinned structurally as the remainder.
+		for (const label of CONSUMED_SECTION_LABELS_47) {
+			expect(labels.some((node) => node.props.children === label)).toBe(true);
+		}
+		// Empty = empty EDITABLE controls: three hollow sliders, three empty
+		// enabled text fields, all three chip groups enabled with zero selected.
+		expect(sliderValues47()).toEqual([null, null, null]);
+		const inputs = textInputs47();
+		expect(inputs).toHaveLength(3);
+		for (const input of inputs) {
+			expect(input.value).toBe("");
+			expect(input.editable).not.toBe(false);
+		}
+		for (const group of chipGroups47()) {
+			expect(group.disabled).not.toBe(true);
+			expect(group.selectedValues).toEqual([]);
+		}
+		// Origin's empty corpus presentation: the scotch corpus still renders its
+		// options with NOTHING selected (empty editable control, not absence).
+		expect(originGroup47()!.selectedValues).toEqual([]);
+		// No spinner/toast/empty-state furniture (NFR-3; 2.3 §States).
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+	});
+
+	// R3 (C03; T1) — logged date read-only, visible + SR composition.
+	test("4.7-C03 [P1] logged date read-only: the visible composition is byte-identical to detail (UTC day + short month + full year); the SR exposure is the single non-interactive merged element composing the PRD not-editable string exactly; focus order skips the date", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Visible: byte-identical 2.2 composition (UTC — never local/relative).
+		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
+		// SR: the single non-interactive merged element whose accessible name
+		// composes the PRD string exactly for 30 July 2026. TODO(4.7-DEV-2):
+		// the additive cell binds this composition; the suite then asserts the
+		// named cell instead of the PRD literal.
+		const date = screen.getByLabelText(LOGGED_NOT_EDITABLE_SR_47);
+		expect(date.props.onPress).toBeUndefined();
+		expect(date.props.accessibilityRole).not.toBe("button");
+		expect(date.props.accessibilityRole).not.toBe("adjustable");
+		expect(date.props.accessibilityActions).toBeUndefined();
+		// Reading order: the date sits after origin, before flavors; the
+		// keyboard-focus order skips it (no pressable/adjustable semantics above).
+		const order = orderedTexts47();
+		const dateIndex = order.indexOf(LOGGED_VISIBLE_47);
+		const originIndex = order.indexOf("Islay");
+		const flavorsIndex = order.indexOf(strings.entryDetailTastedLabel);
+		expect(dateIndex).toBeGreaterThan(originIndex);
+		expect(flavorsIndex).toBeGreaterThan(dateIndex);
+	});
+
+	// R4★ (C05; T3) — idempotent re-tap.
+	test("4.7-C05 [P1] T3 idempotent: re-tapping the CURRENT type is a no-op — option set unchanged, nothing cleared, no utterance", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate: no chips exist on the stub.
+		const scotch = screen.queryByLabelText("Scotch");
+		expect(scotch).not.toBeNull();
+		fireEvent.press(scotch as never);
+		const type = typeGroup47();
+		expect(type).toBeDefined();
+		expect(type!.selectedValues).toEqual(["scotch"]);
+		expect(originGroup47()!.selectedValues).toEqual([]);
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	// R4★ (C05; T4) — valid re-key preserved silently; empty stays empty.
+	test("4.7-C05 [P1] T4 valid re-key: the selection survives silently (new chips in artifact order, selected chip stays filled); an EMPTY selection stays empty — no preselection seeding, no utterance; the untouched placeholder recomposes", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(BOURBON_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const first = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByLabelText("Rye")).not.toBeNull();
+		// bourbon→rye: "bourbon" is valid under both corpora — preserved.
+		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
+		fireEvent.press(screen.getByLabelText("Rye"));
+		const origin = originGroup47()!;
+		expect(origin.selectedValues).toEqual(["bourbon"]);
+		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
+		// Silent: nothing cleared, no utterance.
+		expect(announce).not.toHaveBeenCalled();
+		// Untouched name placeholder recomposes to the new type (C04's T4 half).
+		expect(textInputs47()[0]!.placeholder).toBe(
+			strings.entryNameFallback.split("{type}").join("Rye"),
+		);
+		// Empty stays empty: from the sparse fixture, a re-key clears nothing and
+		// seeds nothing (capture's irish→Ireland seeding has NO edit surface).
+		announce.mockClear();
+		first.unmount();
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		mockRead47.mockResolvedValue(SPARSE_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		fireEvent.press(screen.getByLabelText("Rum"));
+		expect(originGroup47()!.selectedValues).toEqual([]);
+		expect(rekeyCalls47(announce)).toHaveLength(0);
+	});
+
+	// R4★ (C05; T5) — invalid re-key clears VISIBLY + frozen announcement once.
+	test("4.7-C05 [P1] T5 invalid re-key: the stale selection lifts in the same transition — never silently — and the frozen logOriginRekeyAnnouncement fires EXACTLY once through the page announcement serializer (no double-fire on render re-entry); a held retired id clears under the new key too", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		expect(screen.getByLabelText("Islay")).toHaveAccessibilityState({ selected: true });
+		fireEvent.press(screen.getByLabelText("Rum"));
+		// Visible lift in the SAME transition: the stale chip is gone, no chip is
+		// selected, the rum corpus renders in artifact order.
+		expect(screen.queryByLabelText("Islay")).toBeNull();
+		expect(originGroup47()!.selectedValues).toEqual([]);
+		// The frozen utterance — exactly once per clearing transition.
+		expect(rekeyCalls47(announce)).toHaveLength(1);
+		// Render re-entry never re-fires it.
+		view.rerender(<EntryEdit47 />);
+		expect(rekeyCalls47(announce)).toHaveLength(1);
+		// A held retired/unknown origin id counts as invalid under the new key.
+		announce.mockClear();
+		view.unmount();
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		mockRead47.mockResolvedValue(DRIFT_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		fireEvent.press(screen.getByLabelText("Rum"));
+		expect(originGroup47()!.selectedValues).toEqual([]);
+		expect(rekeyCalls47(announce)).toHaveLength(1);
+	});
+
+	// R5 (C06; T4/T5) — slider-hollow preservation across re-key.
+	test("4.7-C06 [P1] re-key never touches intensity: stored nulls stay hollow, stored values (zero included) stay set across a type re-key", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const first = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
+		fireEvent.press(screen.getByLabelText("Rum"));
+		// The cascade is component-owned clear-only-invalid — sliders untouched.
+		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
+		// Hollow preservation: from sparse, unset rows stay hollow until touched.
+		first.unmount();
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		mockRead47.mockResolvedValue(SPARSE_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(sliderValues47()).toEqual([null, null, null]);
+		fireEvent.press(screen.getByLabelText("Rum"));
+		expect(sliderValues47()).toEqual([null, null, null]);
+	});
+
+	// R5 (C06; T6/T8) — field independence + held-id survival through toggles.
+	test("4.7-C06 [P1] T6/T8 field independence: flavor taps/expansion mutate only flavors; held unknown/retired ids survive toggles verbatim — never chips, never choices; the (+ more) expansion announcement fires on the false→true commit only", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(DRIFT_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const flavors = flavorGroup47()!;
+		expect(flavors.selectedValues).toEqual(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]);
+		// Held ids never render as chips and never become choices.
+		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+		expect(flavors.options.some((option) => option.id === "retired-oak-1983")).toBe(false);
+		// Toggling a visible chip appends/filters AROUND the held ids.
+		fireEvent.press(screen.getByLabelText("Smoke"));
+		expect(flavorGroup47()!.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
+		// Expansion: the (+ more) expander reveals the families; the expansion
+		// announcement fires exactly once on the false→true commit (and not on
+		// render re-entry) — capture's frozen cells consumed, never re-added.
+		expect(screen.queryByText(strings.logFlavorsMore)).not.toBeNull();
+		fireEvent.press(screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }));
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(announce).toHaveBeenCalledWith(strings.logFlavorsExpandedAnnouncement);
+		view.rerender(<EntryEdit47 />);
+		expect(announce).toHaveBeenCalledTimes(1);
+	});
+
+	// R6 (C08; AC2) — copy parity: edit-rendered copy === detail cells.
+	test("4.7-C08 [P1] copy parity: the edit page renders the SAME frozen cells the detail page renders for the same entry — labels, verdict words, date — byte-identical, never invented literals", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED: no edit-side labels exist to compare (behavioral absence — the
+		// NEW additive cells themselves land with DEV Task 2).
+		for (const label of [...CONSUMED_SECTION_LABELS_47, strings.entryDetailPricePaidLabel]) {
+			expect(screen.queryByText(label)).not.toBeNull();
+		}
+		// Verdict words: the locked NFR-8 set consumed from the domain owner,
+		// never re-declared — the rendered words ARE the vocabulary.
+		const words = verdictSelector47()!.props.options.map((option) => option.word);
+		expect(words).toEqual([...VERDICTS]);
+		// The visible date composes the SAME template cell the detail composes.
+		expect(strings.entryDetailLoggedTemplate).toBe("Logged {date}");
+		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
+		// Named-cell binding census: no invented copy — every rendered Text
+		// string is a string-table cell value, a consumed data/vocabulary fact,
+		// or a flavor-lexicon label; punctuation-only DS glyphs (the chrome
+		// "←") carry no letters/numbers and are skipped like the copy gate.
+		const tableValues = new Set(Object.values(strings) as string[]);
+		for (const text of orderedTexts47()) {
+			if (text.trim().length === 0) continue;
+			if (!/[\p{L}\p{N}]/u.test(text)) continue;
+			expect(
+				tableValues.has(text) || RICH_DATA_FACTS_47.has(text) || FLAVOR_LABELS_47.has(text),
+			).toBe(true);
+		}
+	});
+
+	// R7 (C08; negative censuses) — no helper text, notes has NO placeholder,
+	// save/cancel-absence, codes never render. The no-helper-text half is the
+	// brief's sanctioned vacuous-protective guard (load-bearing once the form
+	// lands); the expected-control census half is RED with R1/R2.
+	test("4.7-C08 [P1] negative censuses: zero helper text; notes has NO placeholder; no Save/dirty-dialog/spinner/toast; no ERR_ code ever renders; the page's furniture is exactly the form + back chrome", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED half (control census): the form fields exist and are editable —
+		// notes multiline with NO placeholder; price single-line with the
+		// consumed "Price paid" label.
+		const inputs = textInputs47();
+		expect(inputs).toHaveLength(3);
+		expect(inputs[1]!.multiline).toBe(true);
+		expect(inputs[1]!.placeholder).toBeUndefined();
+		expect(inputs[2]!.multiline).not.toBe(true);
+		expect(screen.queryByText(strings.entryDetailPricePaidLabel)).not.toBeNull();
+		// Protective half (vacuously green pre-implementation; the guard the
+		// form must keep): zero helper text — no rendered Text beyond the frozen
+		// cells/consumed data facts (pinned by C08's named-cell census above) —
+		// and the page-wide census here pins the negative surfaces.
+		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		// Save/cancel-absence (4.8's surface must not arrive early): no action
+		// bar, no dirty-dialog copy, no Save button.
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		expect(screen.queryByText(strings.logDiscardConfirmTitle)).toBeNull();
+		expect(screen.queryAllByRole("button", { name: /save/i })).toHaveLength(0);
+		// The back chrome stays the ONLY header furniture (UX-DR7).
+		expect(screen.queryByTestId("global-header")).toBeNull();
+		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
+	});
+
+	// R8 (C07; T2) — error arms: missing/unreadable/rejected → gated QuietError.
+	test("4.7-C07 [P1] T2 error arms: a missing, unreadable, or rejected read commits the full-page QuietError (errorEntryNotFound + Back → router.back()) as the ONLY content — the placeholder never falls back and ERR_ENTRY_NOT_FOUND never renders", async () => {
+		// Missing: the seam resolves null.
+		mockRead47.mockResolvedValue(null);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED: the placeholder body paints instead of the error surface.
+		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
+		// Full-page error is the ONLY content: no form furniture, and the
+		// page-level buttons are exactly the drill-in exit + the error Back.
+		expect(screen.queryAllByTestId("section-label")).toHaveLength(0);
+		const pageButtons = screen.queryAllByRole("button");
+		expect(pageButtons).toHaveLength(2);
+		const backs = pageButtons.filter(
+			(node: { props: { testID?: unknown } }) => node.props.testID !== "drill-in-header-exit",
+		);
+		expect(backs).toHaveLength(1);
+		expect(backs[0]!.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
+		fireEvent.press(
+			within(screen.getByTestId("quiet-error")).getByRole("button", {
+				name: strings.errorEntryNotFoundAction,
+			}),
+		);
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+		// Unreadable drivers funnel to the SAME surface (one render per driver).
+		view.unmount();
+		for (const driver of UNREADABLE_47) {
+			mockRead47.mockResolvedValue(row47({ ...driver.overrides }));
+			const driverView = render(<EntryEdit47 />);
+			await flushRead47();
+			expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+			expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
+			expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+			driverView.unmount();
+		}
+		// A rejected seam read resolves to the SAME surface (2.4 seam contract;
+		// 4.6-C02 precedent) — never a crash, never blank.
+		mockRead47.mockRejectedValueOnce(new Error("seam down (fixture)"));
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+	});
+
+	// R8 (C07; T1/T2 gate) — no-false-error: bare chrome pre-commit; stale
+	// cancelled read never paints.
+	test("4.7-C07 [P1] no-false-error gate: before the first read commit the page is bare drill-in chrome only (no form, no error, no placeholder); a stale cancelled read never paints over the newer truth", async () => {
+		let resolveStale: ((row: EntryRow | null) => void) | undefined;
+		mockRead47.mockImplementationOnce(
+			() =>
+				new Promise<EntryRow | null>((resolve) => {
+					resolveStale = resolve;
+				}),
+		);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		// Pre-commit: bare drill-in chrome ONLY. RED: the stub paints its
+		// placeholder body immediately — the exact false pre-commit paint the
+		// monotonic firstReadLanded gate fences.
+		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		expect(screen.queryAllByTestId("section-label")).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		// Param change: the fresh read for the new id wins; the stale resolution
+		// for the OLD id must never paint (cancelled suppression).
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47_STALE });
+		await flushRead47();
+		resolveStale!(SPARSE_47);
+		await flushRead47();
+		// The rendered truth is the NEW id's rich row — never the stale sparse.
+		expect(textInputs47().some((input) => input.value === "The Last Pour")).toBe(true);
+		view.unmount();
+	});
+
+	// R8 (C09; T7) — discard-on-exit: unmount discards page state; a remount
+	// fresh-reads; nothing persists (zero-write census).
+	test("4.7-C09 [P1] T7 discard: unmount discards the session's edits — a remount fresh-reads the same id exactly once more from stored truth; no draft, no store write, no resurrection (zero-write census)", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const first = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate: the form exists to edit (the stub paints the placeholder).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Session edits are page-local; NO draft/save surface exists (4.8 owns
+		// exit semantics — the census: no action bar, no dirty dialog).
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		expect(screen.queryByText(strings.logDiscardConfirmTitle)).toBeNull();
+		first.unmount();
+		// Remount: a FRESH read (per landing) — the seam is called once more
+		// with the same id; nothing resurrects from the discarded session.
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(mockRead47).toHaveBeenCalledTimes(2);
+		expect(mockRead47.mock.calls[1]![1]).toBe(FIXT_ID_47);
+		// The remounted form is stored truth again — the session's edits died
+		// with the unmount (no resurrection: the fresh read's values win).
+		const inputs = textInputs47();
+		expect(inputs.some((input) => input.value === "The Last Pour")).toBe(true);
+	});
+
+	// R4★ (C09 fold) — verdict edit-mode merged elements (structural half).
+	test("4.7-C09 [P1] verdict edit-mode options are ONE merged accessibility element per option: the host carries the caller's SR name; the icon/word children are not separately traversable (byte-exact caller labels are TODO(4.7-DEV-2))", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		const selector = verdictSelector47();
+		expect(selector).toBeDefined();
+		// One merged element per option (4.6 wave-1 house rule): each option's
+		// accessible element carries a non-empty caller-owned accessible name;
+		// the icon and word children are accessible={false} — never separately
+		// traversable, one key per option (A11Y-3.2-01).
+		for (const option of selector!.props.options) {
+			expect(option.accessibilityLabel.length).toBeGreaterThan(0);
+			const host = screen.getByLabelText(option.accessibilityLabel);
+			expect(host.props.accessible).toBe(true);
+			expect(within(host).getByText(option.word).props.accessible).toBe(false);
+			expect(within(host).getByText(option.icon).props.accessible).toBe(false);
+		}
 	});
 });
