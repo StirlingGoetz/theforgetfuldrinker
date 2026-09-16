@@ -3,7 +3,7 @@ baseline_commit: 236ce9e35835a62bc13ab23c1cfc758d09215c4b
 ---
 # Story 4.6: Detail Actions & Entry-Missing Handling
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -199,12 +199,43 @@ The entry detail page is read-only (no writes, no persistence anywhere — every
 
 ### Agent Model Used
 
+opencode / synthetic/hf:zai-org/GLM-5.3-Flash (frozen route primary-high, effort null)
+
 ### Debug Log References
+
+- Render lane RED→green: 13 executed REDs (C03@800, C02×3@853/886/912, C01@925, C04×2@1032/1046, C05×2 via testID misses, C07@1169, C08 via testID miss + 2 stub module-absence oracles) flipped green in the first DEV run except two scaffold-oracle defect classes (corrected in-pass per the 4.4/4.5 sibling correction class, reasons recorded in the suites): (a) the C01/4.5-C06 action counts assumed composite-only trees — raw `findAll`/`UNSAFE_queryAllByProps` also visit RN host duplicates of the DS Pressables (6 nodes for 2 actions); counting moved to the deduplicated RNTL query surface (`queryAllByTestId(/^action-bar-action-(share|edit)$/)`), semantics unchanged; (b) jest cannot dynamically `import()` an EXISTING module without `--experimental-vm-modules` (TypeError rethrow — the stub oracle could only ever produce the RED); `loadStubModule` now uses `jest.requireActual` preserving the exact named module-absence semantics (null ⇔ "Cannot find module" for the named route).
+- Node lane: first run failed 2 arms of the 2.4 `S1-route-set` guard (edit/share are "NOT seeded, E4-owned") — Story 4.6 IS that E4 story; re-pinned in place with the explicit 4.6 reason (seed table 8→10 files; the negative arm keeps its stray-detection value for non-seeded edit/share siblings). Second run: 351/351 green.
+- Wrapper digests: `apps/mobile/.turbo/turbo-test$colon$render.log`, `apps/mobile/.turbo/turbo-test.log` (local run products, not committed).
+- `scripts/dev/test-integration.sh`: PASS after provisioning the worktree with the installer-generated `.opencode/` + `.agents/` materializations from the main workspace (installer-owned, untracked state a fresh worktree lacks; provisioned for the run, removed after — the BMAD toolchain arm verifies `REPO_ROOT` generated state and is environment-bound, not product). Final tree clean.
+- `scripts/dev/test-e2e.sh smoke`: FAILED on the environment prerequisite "Metro is not reachable through host port 8015" (device/Metro bridge absent in this container session) — recorded as pending/no-claim (`PRECONDITION-MISSING` class; no device work implied by the assignment), never a product pass. `4.6-E2E-001`/B01 stays pending.
 
 ### Completion Notes List
 
+- Task 2: additive cells landed byte-exact in `apps/mobile/src/strings/en.ts` — `entryDetailShareLabel` "Share", `entryDetailEditLabel` "Edit", `entryDetailShareIcon` "↑", `entryDetailEditIcon` "✎" (one key per control, A11Y-3.2-01; catalogSearchGlyph precedent for the glyphs), plus DEV-final stub bodies `entryEditPlaceholderBody` "Editing this entry is on the way." and `entrySharePlaceholderBody` "Sharing this entry is on the way." (voice-ruled: no codes, no "Oops", no "!"; voice/content suites green). Consumed `errorEntryNotFound(+Action)`/`backActionLabel`, never re-added.
+- Placeholder-key end-of-life DECISION: **TOMBSTONE**. `entryDetailPlaceholderBody` retains its byte-exact value with an explicit 4.6 tombstone comment in `en.ts` (zero production consumers after Task 4's replacement; retained as the never-renders anti-regression oracle — 11 render arms assert it stays unpainted). Rationale: removal would invalidate the executed RED scaffold's oracle contract (compile break across 11 assertion sites) for zero protective gain; the decision is recorded here, in `en.ts`, in `wiring-strings.test.ts` (X1-group2 comment: present+non-empty stays load-bearing for the oracle), and in root AGENTS.md. Receipts: copy gate PASS; voice/content suites green.
+- Task 3: NEW `apps/mobile/app/entry/[id]/edit.tsx` and `share.tsx` on the settings.tsx precedent — params-only input (the stub reads nothing; 4.7/E6 own the bodies), back-only `DrillInHeader` chrome (`backActionLabel` exit; title reuses the same frozen action-label cell — one concept, one key), string-keyed placeholder body, token-only styling, zero destination pushes. Both stub suites green (module-absence oracle → requireActual correction recorded).
+- Task 4: `apps/mobile/app/entry/[id].tsx` additive only — pinned `ActionBar` consumed UNMODIFIED after the ScrollView with exactly `{key:"share", label:strings.entryDetailShareLabel, icon:strings.entryDetailShareIcon}` / `{key:"edit", …}`; `openShare`/`openEdit` are `useCallback([id])` closures pushing `/entry/${encodeURIComponent(id)}/share|edit` (referentially stable — C08 identity pin green); notes `Text` carries `selectable` (no custom `onLongPress` anywhere — census green); the 4.5 placeholder arm is replaced by the gated arms: monotonic page-local `firstReadLanded` (set at the FIRST commit, success OR failure, never reset) keeps pre-first-commit bare drill-in chrome only (T10), and post-commit `display === null` (not-found, rejected seam, unreadable row) funnels to the full-page `QuietError` (`errorEntryNotFound` + `errorEntryNotFoundAction` → `router.back()`); `ERR_ENTRY_NOT_FOUND` never rendered. Doorway, seam, focus lifecycle, found body, one scroll container, token-only styling unchanged; zero diffs in `packages/ui-native`, `entry-read.ts`, `entry-detail-projection.ts`, `catalog.tsx`, `schema.ts`.
+- Task 5 re-pins (all explicit 4.6 reasons, never weakened silently): S7-doorway mount arm (not-found commit now proves the Quiet Error; tombstoned cell never renders), 4.5-C07 doorway preservation, 4.5-C07 cancelled stale suppression (strengthened: error also unpainted), 4.5-C07 unreadable-row arm (funnels to the same QuietError), 4.5-C06 negative inventory (Edit/Share are the sanctioned C01-pinned actions; Delete still absent; exactly two action-bar actions), 2.4 S1-route-set (seed 8→10; stray detection kept). The four 4.5 placeholder-arm sites + 4.5-C06 + placeholder-key register from the checklist is fully satisfied.
+- Wrapper evidence: render lane 34 suites / 375 tests, 375 pass, 0 fail, 0 skipped (13 REDs → green; 3 guards stayed green); node lane 32 suites / 351 tests, 351 pass, 0 fail, 0 skipped. Six fast gates + copy gate PASS. Biome: 0 errors on all touched files (pre-existing tolerated `noNonNullAssertion` test warnings only).
+- Pending/no-claim obligations untouched: `4.6-E2E-001`/B01 (doorway reuse from parents, Back preserves FR-16 parent state, native OS notes copy — smoke lane blocked on the absent Metro/device bridge this session), native AT traversal, native 130% scaling, representative-ARM cold start, RQ-4.1. Component/simulator output never establishes them; nothing is waived.
+
 ### File List
 
+- apps/mobile/app/entry/[id].tsx (modified — Task 4 chrome + gated error arm)
+- apps/mobile/app/entry/[id]/edit.tsx (new — Task 3 stub)
+- apps/mobile/app/entry/[id]/share.tsx (new — Task 3 stub)
+- apps/mobile/src/strings/en.ts (modified — Task 2 additive cells + tombstone)
+- apps/mobile/app/entry/[id].render.test.tsx (modified — in-place 4.6 re-pins)
+- apps/mobile/app/entry/[id]/edit.render.test.tsx (modified — oracle correction to green)
+- apps/mobile/app/entry/[id]/share.render.test.tsx (modified — oracle correction to green)
+- apps/mobile/src/navigation/wiring-routes.test.ts (modified — S1-route-set 4.6 re-pin)
+- apps/mobile/src/navigation/wiring-strings.test.ts (modified — tombstone comment on X1-group2)
+- AGENTS.md (modified — DOX pass: entry-detail read-view contract + stub-route contract)
+- _bmad-output/implementation-artifacts/4-6-detail-actions-entry-missing-handling.md (modified — this record)
+- _bmad-output/implementation-artifacts/sprint-status.yaml (modified — lifecycle line 302)
+
 ## Change Log
+
+- 2026-09-16: Story 4.6 implemented (Tasks 2–5; Task 1 ATDD freeze pre-landed at a9a1dcd). Additive frozen action cells + glyph cells + DEV-final stub bodies in `en.ts`; `entryDetailPlaceholderBody` tombstoned (decision + receipts recorded); NEW `/edit` + `/share` placeholder stubs on the settings precedent; `[id].tsx` gains the pinned two-action ActionBar (entry-ID-only encoded handoffs), `selectable` notes, and the `firstReadLanded`-gated full-page QuietError replacing the 4.5 placeholder arm (not-found + rejected + unreadable funnel together; codes never render). All 13 executed REDs flipped green with no new failures (render 375/375, node 351/351); six fast gates + copy gate PASS; integration PASS (after worktree provisioning of installer-generated `.opencode/`+`.agents/`, removed after); smoke blocked on the absent Metro/device bridge — recorded pending/no-claim. In-place re-pins with explicit 4.6 reasons: S7 mount arm, 4.5-C07 ×3, 4.5-C06, S1-route-set; two scaffold-oracle defects corrected in-pass (host-duplicate census counts; jest dynamic-import oracle). DOX pass: root AGENTS.md entry-detail read-view contract amended. Status → review.
 
 - 2026-09-16: Ultimate context engine analysis completed - comprehensive developer guide created. Story context created for the assigned sprint key `4-6-detail-actions-entry-missing-handling` (direct assignment, not auto-discovery); Status → ready-for-dev. Scope pinned to FR-21's exact action inventory (Back verify-only + pinned Share/Edit action bar with entry-ID handoffs to placeholder stubs + notes OS-native copy + negative inventory) and FR-22's full-page Quiet Error over the unchanged 2.4 doorway/4.5 body: the gated error arm replaces the placeholder, two route stubs carry the handoffs, all labels/icons externalized additively. Share flow (E6) and edit page (4.7–4.8) stay out — recorded in Dependencies and Scope. Required state-transition table recorded (T1–T10, read-only page). Sprint transition `backlog → ready-for-dev` recorded (one line; everything else verbatim).

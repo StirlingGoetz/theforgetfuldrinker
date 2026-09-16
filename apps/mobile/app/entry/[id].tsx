@@ -1,9 +1,11 @@
 import { colors, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import type { Verdict } from "@forgetfuldrinker/domain";
 import {
+	ActionBar,
 	BipolarSlider,
 	ChipGroup,
 	DrillInHeader,
+	QuietError,
 	SectionLabel,
 	VerdictSelector,
 } from "@forgetfuldrinker/ui-native";
@@ -24,12 +26,16 @@ import { strings } from "../../src/strings/en.ts";
 // Story 4.5 (FR-19/FR-20; 2.2 spec §2–6) — the complete fresh read view body
 // over the shipped 2.4 single-doorway infrastructure: the ID arrives from ROUTE
 // PARAMS ONLY, `useFocusEffect` re-reads on mount/param-change/focus-return
-// with `cancelled` stale suppression, and the DrillInHeader back chrome plus
-// the not-found placeholder arm stay (4.6 replaces the placeholder). The body
-// renders ONLY current truth, freshly projected per open: sparse by default
-// (absent = absent, no empty furniture, no CTAs), read-mode DS consumption,
-// one scroll container (UX-DR4), OS font scaling honored to 130% (FR-19/20,
-// NFR-3/8/12). No actions, no error surfaces, no spinner — those are 4.6.
+// with `cancelled` stale suppression, and the DrillInHeader back chrome stays.
+// Story 4.6 (FR-21/FR-22) adds the action chrome and the gated entry-missing
+// arm: exactly two pinned action-bar actions (↑ Share / ✎ Edit, entry-ID-only
+// handoffs), OS-native notes copy via `selectable`, and the full-page Quiet
+// Error "This entry can't be found." + Back behind the monotonic
+// firstReadLanded gate — never blank, never a crash, never the internal code.
+// The body renders ONLY current truth, freshly projected per open: sparse by
+// default (absent = absent, no empty furniture, no CTAs), read-mode DS
+// consumption, one scroll container (UX-DR4), OS font scaling honored to 130%
+// (FR-19/20, NFR-3/8/12). No spinner, no toast, no other actions.
 
 const TYPE_LABELS = {
 	scotch: strings.logTypeScotch,
@@ -107,6 +113,12 @@ export default function EntryDetailScreen() {
 	// undefined guard below stays as a safety net, never a contract).
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const [row, setRow] = useState<EntryRow | null>(null);
+	// T10 (4.4 catalog first-read-landed precedent): a monotonic page-local gate
+	// set at the FIRST read commit (success OR failure) and never reset — before
+	// it lands the page is bare drill-in chrome (never the error, never found
+	// furniture, never the action bar); return-focus re-reads hold the previous
+	// state until the suppressed commit lands.
+	const [firstReadLanded, setFirstReadLanded] = useState(false);
 
 	// The spec single-doorway pin is "ON MOUNT/FOCUS re-reads via the entry
 	// read seam" (Task 4; AD-13 "parents re-read on return") — useFocusEffect is
@@ -123,13 +135,19 @@ export default function EntryDetailScreen() {
 			let cancelled = false;
 			void readEntryRow(createStoreQuery(), id).then(
 				(r) => {
-					if (!cancelled) setRow(r);
+					if (!cancelled) {
+						setRow(r);
+						setFirstReadLanded(true); // the FIRST commit (either shape) opens the gate
+					}
 				},
 				() => {
 					// A rejected statement is the not-found shape at this seam —
-					// the screen owns this rendering (the full-page Quiet Error
-					// surface is story 4.6 work).
-					if (!cancelled) setRow(null);
+					// the screen owns this rendering: the full-page Quiet Error
+					// (FR-22; 4.6's verified replacement for the 4.5 placeholder).
+					if (!cancelled) {
+						setRow(null);
+						setFirstReadLanded(true);
+					}
 				},
 			);
 			return () => {
@@ -138,15 +156,45 @@ export default function EntryDetailScreen() {
 		}, [id]),
 	);
 
+	// FR-21 (T7/T8): the entry-ID-only handoffs — the destinations are the 4.6
+	// placeholder stubs (4.7 owns the edit body; E6 the share flow). The
+	// closures are referentially stable across re-renders (4.1 lesson; the
+	// render suite pins the identity).
+	const openShare = useCallback(() => {
+		if (id !== undefined) router.push(`/entry/${encodeURIComponent(id)}/share`);
+	}, [id]);
+	const openEdit = useCallback(() => {
+		if (id !== undefined) router.push(`/entry/${encodeURIComponent(id)}/edit`);
+	}, [id]);
+
 	// Fresh projection per read commit — the body can never outlive its row.
 	const display = useMemo(
 		() => (row === null ? null : projectEntryDetail(row, DETAIL_PROJECTION_OPTIONS)),
 		[row],
 	);
 
-	// An unreadable row (defensive parse: corrupt type/verdict or an
-	// unparseable logged_at) keeps the existing placeholder shape — the
-	// full-page error surface remains story 4.6 work.
+	// T10 — pre-first-commit: bare drill-in chrome ONLY. No error, no found
+	// furniture, no action bar (the false-state paint the 4.5 placeholder arm
+	// made on every open is fenced here; the gate never resets).
+	if (!firstReadLanded) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				<DrillInHeader
+					exit={{
+						kind: "back",
+						accessibilityLabel: strings.backActionLabel,
+						onPress: () => router.back(),
+					}}
+				/>
+			</View>
+		);
+	}
+
+	// FR-22 (T2/T3) — the entry-missing/corrupt arm: a not-found or rejected
+	// read (row === null) AND an unreadable row (defensive parse → projection
+	// null) funnel to the SAME full-page Quiet Error — frozen message + Back,
+	// never a blank page, never a crash; the internal ERR_ENTRY_NOT_FOUND code
+	// never renders (the component has no code prop).
 	if (display === null) {
 		return (
 			<View className="flex-1 bg-bg-base">
@@ -157,11 +205,14 @@ export default function EntryDetailScreen() {
 						onPress: () => router.back(),
 					}}
 				/>
-				<View className="flex-1 items-center justify-center">
-					<Text className="text-base" style={{ color: colors.textPrimary }}>
-						{strings.entryDetailPlaceholderBody}
-					</Text>
-				</View>
+				<QuietError
+					variant="full-page"
+					message={strings.errorEntryNotFound}
+					action={{
+						label: strings.errorEntryNotFoundAction,
+						onPress: () => router.back(),
+					}}
+				/>
 			</View>
 		);
 	}
@@ -262,7 +313,7 @@ export default function EntryDetailScreen() {
 				{display.notes !== null ? (
 					<View style={styles.section}>
 						<SectionLabel label={strings.entryDetailNotesLabel} testID="entry-detail-notes-label" />
-						<Text testID="entry-detail-notes-body" style={styles.notesBody}>
+						<Text testID="entry-detail-notes-body" style={styles.notesBody} selectable>
 							{display.notes}
 						</Text>
 					</View>
@@ -281,6 +332,26 @@ export default function EntryDetailScreen() {
 					</View>
 				) : null}
 			</ScrollView>
+			{/* FR-21 (UX-DR7; 2.2 spec §7) — the pinned contextual action bar:
+			    exactly two calm equal-width actions, consumed UNMODIFIED (the DS
+			    owns the 56dp + safe-area geometry and the icon-with-label rule);
+			    the entry-ID-only handoffs push the /share and /edit stubs. */}
+			<ActionBar
+				actions={[
+					{
+						key: "share",
+						label: strings.entryDetailShareLabel,
+						icon: strings.entryDetailShareIcon,
+						onPress: openShare,
+					},
+					{
+						key: "edit",
+						label: strings.entryDetailEditLabel,
+						icon: strings.entryDetailEditIcon,
+						onPress: openEdit,
+					},
+				]}
+			/>
 		</View>
 	);
 }
