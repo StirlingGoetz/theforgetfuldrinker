@@ -47,13 +47,20 @@ export function DrillInHeader({ exit, title }: DrillInHeaderProps) {
 			]}
 		>
 			<Pressable
+				// One merged accessibility element (chip-group/verdict read-mode
+				// precedent, 4.5-O1; 4.6 wave-1 sibling): the control carries the
+				// single accessible name and the glyph child is excluded from
+				// separate traversal.
+				accessible={true}
 				testID="drill-in-header-exit"
 				accessibilityRole="button"
 				accessibilityLabel={exit.accessibilityLabel}
 				onPress={exit.onPress}
 				style={styles.exit}
 			>
-				<Text style={styles.exitGlyph}>{EXIT_GLYPHS[exit.kind]}</Text>
+				<Text accessible={false} style={styles.exitGlyph}>
+					{EXIT_GLYPHS[exit.kind]}
+				</Text>
 			</Pressable>
 			{title ? (
 				<Text testID="drill-in-header-title" style={styles.title}>

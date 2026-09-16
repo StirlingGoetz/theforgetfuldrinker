@@ -1,6 +1,6 @@
 import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -90,5 +90,28 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 		expect(() =>
 			render(<DrillInHeader exit={{ kind: "back", accessibilityLabel: "", onPress: () => {} }} />),
 		).toThrow(/non-empty string/);
+	});
+
+	// Story 4.6 wave-1 remediation (risk-accessibility/action-bar-merged-element-
+	// composition sibling class): the exit action composes ONE merged
+	// accessibility element on the chip-group/verdict read-mode precedent
+	// (4.5-O1) — the control is the only accessible element carrying the exit
+	// label as its accessible name; the glyph Text child is excluded from
+	// separate traversal (never a separately focusable duplicate).
+	test("exit action is one merged accessibility element: accessible control, glyph child not separately traversable", () => {
+		for (const kind of ["back", "cancel"] as const) {
+			const label = kind === "back" ? "Back" : "Cancel";
+			const glyph = kind === "back" ? "←" : "✕";
+			const { unmount } = render(
+				<DrillInHeader exit={{ kind, accessibilityLabel: label, onPress: () => {} }} />,
+			);
+			const merged = screen.getByLabelText(label);
+			expect(merged.props.accessible).toBe(true);
+			expect(merged.props.accessibilityLabel).toBe(label);
+			expect(within(merged).getByText(glyph).props.accessible).toBe(false);
+			// Exactly one accessible name carrier for the exit (no duplicates).
+			expect(screen.getAllByLabelText(label).length).toBe(1);
+			unmount();
+		}
 	});
 });

@@ -734,13 +734,15 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 // 4.6-E2E-001 (4.6-B01) pending/no-claim; RQ-4.1 untouched.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// RED-marker contract constants (scaffold): frozen founder copy whose additive
-// string cells are DEV Task 2's to name and land (loose table-value census —
-// key-agnostic by design, 4.5 sibling precedent).
-const ACTION_SHARE_LABEL = "Share";
-const ACTION_EDIT_LABEL = "Edit";
-const ACTION_SHARE_ICON = "↑";
-const ACTION_EDIT_ICON = "✎";
+// Frozen founder copy. Story 4.6 wave-1 remediation (tq46.string-cell-binding-
+// unpinned): the additive cells landed byte-exact with typed keys — the suite
+// now binds to the NAMED string-table cells instead of the scaffold's
+// key-agnostic literals (the loose tableValues() census below stays as the
+// load-bearing membership proof).
+const ACTION_SHARE_LABEL = strings.entryDetailShareLabel;
+const ACTION_EDIT_LABEL = strings.entryDetailEditLabel;
+const ACTION_SHARE_ICON = strings.entryDetailShareIcon;
+const ACTION_EDIT_ICON = strings.entryDetailEditIcon;
 // Fictional id whose encoded form exercises encodeURIComponent (R46-3).
 const FIXT_ID_NEEDS_ENCODING = "fixt/entry 45?02";
 
@@ -893,6 +895,23 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		// Drill-in chrome stays; the internal NFR-9 code NEVER renders.
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
 		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
+		// Story 4.6 wave-1 remediation (tq46.error-state-furniture-census): the
+		// committed error state renders the full-page Quiet Error + Back as the
+		// page's ONLY content — no action bar, and the page-level role-button
+		// census is EXACTLY the drill-in exit + the error Back (no other
+		// pressable furniture anywhere).
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		const pageButtons = screen.queryAllByRole("button");
+		expect(pageButtons).toHaveLength(2);
+		const censusExits = pageButtons.filter(
+			(node: { props: { testID?: unknown } }) => node.props.testID === "drill-in-header-exit",
+		);
+		const censusBacks = pageButtons.filter(
+			(node: { props: { testID?: unknown } }) => node.props.testID !== "drill-in-header-exit",
+		);
+		expect(censusExits).toHaveLength(1);
+		expect(censusBacks).toHaveLength(1);
+		expect(censusBacks[0]!.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
 		// SR exposure: message first, then Back (the 4.4 house Text-node order).
 		const contents = textNodes(view)
 			.map((node) => node.props.children)
@@ -921,7 +940,27 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
 		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		// Story 4.6 wave-1 remediation (tq46.variant-pin-single-arm): the
+		// full-page variant is pinned in EVERY error arm, not only T2's.
+		expect(
+			(view.UNSAFE_getByType(QuietError as never) as { props: { variant?: string } }).props.variant,
+		).toBe("full-page");
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// Story 4.6 wave-1 remediation (tq46.error-state-furniture-census): no
+		// action bar and the exact two-control page census in this arm too.
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		const t3Buttons = screen.queryAllByRole("button");
+		expect(t3Buttons).toHaveLength(2);
+		expect(
+			t3Buttons.filter(
+				(node: { props: { testID?: unknown } }) => node.props.testID === "drill-in-header-exit",
+			),
+		).toHaveLength(1);
+		expect(
+			t3Buttons.filter(
+				(node: { props: { testID?: unknown } }) => node.props.testID !== "drill-in-header-exit",
+			),
+		).toHaveLength(1);
 		// No found-body section may paint beside the error (stale rows dropped).
 		for (const absent of [LABEL_TASTED, LABEL_INTENSE, LABEL_NOTES, LABEL_DETAILS]) {
 			expect(screen.queryByText(absent)).toBeNull();
@@ -946,7 +985,27 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		// RED: the rejection surface is the Quiet Error (the placeholder renders).
 		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
 		expect(screen.queryByTestId("quiet-error")).toBeTruthy();
+		// Story 4.6 wave-1 remediation (tq46.variant-pin-single-arm): the
+		// full-page variant is pinned in EVERY error arm, not only T2's.
+		expect(
+			(view.UNSAFE_getByType(QuietError as never) as { props: { variant?: string } }).props.variant,
+		).toBe("full-page");
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// Story 4.6 wave-1 remediation (tq46.error-state-furniture-census): no
+		// action bar and the exact two-control page census in this arm too.
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		const rejectionButtons = screen.queryAllByRole("button");
+		expect(rejectionButtons).toHaveLength(2);
+		expect(
+			rejectionButtons.filter(
+				(node: { props: { testID?: unknown } }) => node.props.testID === "drill-in-header-exit",
+			),
+		).toHaveLength(1);
+		expect(
+			rejectionButtons.filter(
+				(node: { props: { testID?: unknown } }) => node.props.testID !== "drill-in-header-exit",
+			),
+		).toHaveLength(1);
 		view.unmount();
 	});
 
@@ -1012,6 +1071,37 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			).toBeUndefined();
 			expect(within(action).getByText(icon)).toBeTruthy();
 		}
+		// Story 4.6 wave-1 remediation (risk-accessibility/action-bar-merged-
+		// element-composition): each action composes ONE merged accessibility
+		// element on the chip-group/verdict read-mode precedent (4.5-O1) — the
+		// host control is the ONLY accessible element carrying the frozen
+		// visible label as its accessible name, and the icon/label Text children
+		// are excluded from separate traversal (accessible={false}), never
+		// separately focusable duplicates of the name.
+		for (const [key, label] of [
+			["share", ACTION_SHARE_LABEL],
+			["edit", ACTION_EDIT_LABEL],
+		] as const) {
+			const merged = screen.getByTestId(`action-bar-action-${key}`);
+			expect(merged.props.accessible).toBe(true);
+			expect(merged.props.accessibilityLabel).toBe(label);
+			expect(screen.getByTestId(`action-bar-action-${key}-icon`).props.accessible).toBe(false);
+			expect(screen.getByTestId(`action-bar-action-${key}-label`).props.accessible).toBe(false);
+		}
+		// Zero additional accessible elements in the bar: the only accessible
+		// nodes in the bar's subtree are the two action controls themselves.
+		// Raw findAll also visits RN host duplicates of the DS Pressables (C01's
+		// recorded scaffold-oracle class) — the census deduplicates by the
+		// forwarded action testID, so the semantics survive any duplication
+		// factor while still proving "no other accessible element exists".
+		const barAccessibleIds = screen
+			.getByTestId("action-bar")
+			.findAll((node: { props: { accessible?: unknown } }) => node.props.accessible === true)
+			.map((node: { props: { testID?: unknown } }) => String(node.props.testID));
+		expect([...new Set(barAccessibleIds)].sort()).toEqual([
+			"action-bar-action-edit",
+			"action-bar-action-share",
+		]);
 		// Equal-width calm row: the shipped multi-action DS geometry (flex: 1 per
 		// action) observed at the rendered seam — UNMODIFIED ActionBar consumption.
 		for (const key of ["share", "edit"]) {
@@ -1069,6 +1159,22 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// Story 4.6 wave-1 remediation (tq46.error-state-furniture-census): the
+		// T5 error arm carries the same furniture census — no action bar, and
+		// exactly the drill-in exit + the error Back as the page's pressables.
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		const t5Buttons = screen.queryAllByRole("button");
+		expect(t5Buttons).toHaveLength(2);
+		expect(
+			t5Buttons.filter(
+				(node: { props: { testID?: unknown } }) => node.props.testID === "drill-in-header-exit",
+			),
+		).toHaveLength(1);
+		const t5Backs = t5Buttons.filter(
+			(node: { props: { testID?: unknown } }) => node.props.testID !== "drill-in-header-exit",
+		);
+		expect(t5Backs).toHaveLength(1);
+		expect(t5Backs[0]!.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
 	});
 
 	// T6 (R4): the focus-return re-read finding the reappeared entry restores
@@ -1119,21 +1225,33 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			await Promise.resolve();
 			await Promise.resolve();
 		});
+		// Story 4.6 wave-1 remediation (tq46.hold-guard-unasserted-tail): the
+		// post-resolve state is asserted — the hold was never a permanent
+		// suppression; the trailing flush commits the not-found read and the
+		// held body is replaced by the full-page Quiet Error.
+		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
 	});
 
 	// T7 (R5): the Share handoff — encoded, ID-only, to the placeholder stub.
-	test("4.6-C05 [P1] Share tap (T7) pushes exactly the encoded entry-ID-only path to the placeholder destination — no query params, exactly one push", async () => {
-		await renderFound46(FULL_ROW);
+	// Story 4.6 wave-1 remediation (tq46.share-encoding-asymmetry): the arm
+	// drives the encoding-NEEDING fixture so both handoff closures carry a real
+	// encoding oracle (the Edit arm's asymmetry is closed).
+	test("4.6-C05 [P1] Share tap (T7) pushes exactly the encoded entry-ID-only path to the placeholder destination — no query params, exactly one push; the encoding is real (unsafe id characters never leak raw)", async () => {
+		await renderFound46(FULL_ROW, FIXT_ID_NEEDS_ENCODING);
 		// RED: no Share action exists to tap (R5).
 		fireEvent.press(screen.getByTestId("action-bar-action-share"));
 		expect(__control.calls[__control.calls.length - 1]).toEqual({
 			method: "push",
-			args: [`/entry/${encodeURIComponent(FIXT_ID)}/share`],
+			args: [`/entry/${encodeURIComponent(FIXT_ID_NEEDS_ENCODING)}/share`],
 		});
-		// The handoff carries the id and NOTHING else (ID-only crossing, AD-13).
+		// The handoff carries the id and NOTHING else (ID-only crossing, AD-13);
+		// the raw id never appears unencoded in the pushed path.
 		const pushes = __control.calls.filter((call) => call.method === "push");
 		expect(pushes).toHaveLength(1);
 		expect(pushes[0]!.args[0]!.includes("?")).toBe(false);
+		expect(pushes[0]!.args[0]).not.toContain(FIXT_ID_NEEDS_ENCODING);
 	});
 
 	// T8 (R5): the Edit handoff — the encoding is real (unsafe characters never

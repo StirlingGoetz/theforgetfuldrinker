@@ -1,6 +1,6 @@
 import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 import type { QuietErrorProps } from "../index.ts";
@@ -256,6 +256,33 @@ describe("QuietError — composition suppression (AC2, two-part proof with error
 		expect(screen.queryByText(COMPOSE_MESSAGE)).toBeNull();
 		expect(screen.queryByLabelText(COMPOSE_ACTION)).toBeNull();
 		expect(screen.queryAllByText(/.+/).length).toBe(0);
+	});
+});
+
+// Story 4.6 wave-1 remediation (risk-accessibility/action-bar-merged-element-
+// composition sibling class): the recovery action composes ONE merged
+// accessibility element on the chip-group/verdict read-mode precedent (4.5-O1)
+// — the control is the only accessible element carrying the action label as
+// its accessible name; the label Text child is excluded from separate
+// traversal (never a separately focusable duplicate of the name).
+describe("QuietError — merged recovery-action accessibility element (4.6 wave-1 sibling pin)", () => {
+	test("recovery action: accessible control with the label as its accessible name; the label child is not separately traversable", () => {
+		for (const variant of BOTH_VARIANTS) {
+			const { unmount } = render(
+				<QuietError
+					variant={variant}
+					message={MESSAGE}
+					action={{ label: ACTION_LABEL, onPress: noop }}
+				/>,
+			);
+			const merged = screen.getByLabelText(ACTION_LABEL);
+			expect(merged.props.accessible).toBe(true);
+			expect(merged.props.accessibilityLabel).toBe(ACTION_LABEL);
+			expect(within(merged).getByText(ACTION_LABEL).props.accessible).toBe(false);
+			// Exactly one accessible name carrier for the action (no duplicates).
+			expect(screen.getAllByLabelText(ACTION_LABEL).length).toBe(1);
+			unmount();
+		}
 	});
 });
 

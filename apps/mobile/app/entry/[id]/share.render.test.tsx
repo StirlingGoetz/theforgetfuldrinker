@@ -25,10 +25,11 @@ import { Text } from "react-native";
 import { __control } from "../../../src/__mocks__/expo-router.ts";
 import { strings } from "../../../src/strings/en.ts";
 
-// RED-marker local contract constant (scaffold): "Share" is the frozen
-// action-label copy (PRD FR-22 block; 2.2 spec §7) whose string-table cell is
-// DEV Task 2's to add — never a compile-breaking missing-key import.
-const FROZEN_TITLE = "Share";
+// Frozen action-label copy (PRD FR-22 block; 2.2 spec §7). Story 4.6 wave-1
+// remediation (tq46.string-cell-binding-unpinned): the typed cell exists —
+// the suite binds to the NAMED string-table cell instead of the scaffold's
+// key-agnostic literal.
+const FROZEN_TITLE = strings.entryDetailShareLabel;
 
 type StubModule = { default?: unknown } & Record<string, unknown>;
 
@@ -101,12 +102,10 @@ describe("C05 stub destination: /entry/[id]/share (unit-level)", () => {
 			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
 			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
 		expect(bodyTexts.length).toBeGreaterThan(0);
-		const table = Object.values(strings as unknown as Record<string, string | undefined>).filter(
-			(value): value is string => typeof value === "string",
-		);
-		for (const body of bodyTexts) {
-			expect(table).toContain(body);
-		}
+		// Story 4.6 wave-1 remediation (tq46.string-cell-binding-unpinned): the
+		// typed placeholder cell exists — body membership binds to the NAMED
+		// key (the stub's sole body copy), not the whole-table census.
+		expect([...new Set(bodyTexts)]).toEqual([strings.entrySharePlaceholderBody]);
 		expect(bodyTexts.join(" ")).not.toContain(id);
 		// No destination logic: the stub records zero router pushes/navigations
 		// (the share flow itself is E6's — the stub is a placeholder).
