@@ -964,11 +964,17 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// and the page-wide census here pins the negative surfaces.
 		expect(screen.queryAllByText(/ERR_[A-Z_]+/)).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
-		// Save/cancel-absence (4.8's surface must not arrive early): no action
-		// bar, no dirty-dialog copy, no Save button.
-		expect(screen.queryByTestId("action-bar")).toBeNull();
+		// STORY 4.8 RE-PIN (explicit reason — the pinned Save bar legitimately
+		// landed): the never-disabled single-action bar is now the page's
+		// sanctioned surface — exactly ONE action-bar carrying the frozen
+		// entryEditSaveAction Save action (SR name = visible label). The
+		// CAPTURE flow's dirty-dialog copy is still never rendered here (the
+		// 4.8 confirm consumes its own entryEditDiscardConfirmTitle cell and is
+		// Alert-native, never in-tree copy), and no OTHER save-named control
+		// exists.
+		expect(screen.getAllByTestId("action-bar")).toHaveLength(1);
+		expect(screen.queryAllByRole("button", { name: /save/i })).toHaveLength(1);
 		expect(screen.queryByText(strings.logDiscardConfirmTitle)).toBeNull();
-		expect(screen.queryAllByRole("button", { name: /save/i })).toHaveLength(0);
 		// The back chrome stays the ONLY header furniture (UX-DR7).
 		expect(screen.queryByTestId("global-header")).toBeNull();
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
@@ -1063,9 +1069,12 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await flushRead47();
 		// RED gate: the form exists to edit (the stub paints the placeholder).
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
-		// Session edits are page-local; NO draft/save surface exists (4.8 owns
-		// exit semantics — the census: no action bar, no dirty dialog).
-		expect(screen.queryByTestId("action-bar")).toBeNull();
+		// STORY 4.8 RE-PIN (explicit reason — the pinned Save bar legitimately
+		// landed): the bar is now present on the found form; the capture flow's
+		// dialog copy still never renders (the 4.8 confirm is Alert-native with
+		// its own cells). The core intent is unchanged: session edits are
+		// page-local and unmount discards them.
+		expect(screen.getByTestId("action-bar")).toBeTruthy();
 		expect(screen.queryByText(strings.logDiscardConfirmTitle)).toBeNull();
 		first.unmount();
 		// Remount: a FRESH read (per landing) — the seam is called once more
@@ -1273,7 +1282,11 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	});
 
 	// R8 (C09 cont.; T7) — the back-exit half of the discard contract.
-	test("4.7-C09 [P1] T7 (cont.) back-exit: pressing the drill-in exit records exactly one router.back() and discards the session — a remount fresh-reads stored truth; the only router traffic is the back (zero-write census)", async () => {
+	// STORY 4.8 RE-PIN (explicit reason — the dual-path dirty exit gate
+	// legitimately landed): an uncommitted session edit now GATES the exit —
+	// the ✕ shows the ONE frozen OS-native confirm and ONLY its Discard choice
+	// records the single router.back() (S2 precedes any exit; S4 executes it).
+	test("4.7-C09 [P1] T7 (cont.) back-exit (4.8 re-pin: the dirty exit gate landed): an uncommitted session edit gates the exit behind the frozen confirm — only the Discard choice records exactly one router.back(); the only router traffic is the back (zero-write census); a remount fresh-reads stored truth", async () => {
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
@@ -1281,10 +1294,21 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// An uncommitted session edit exists when the exit fires.
 		fireEvent.changeText(textInputNodes47()[0] as never, "Unsaved session edit");
+		const alertSpy = jest.spyOn(Alert, "alert");
 		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		// The gate precedes any exit: the confirm shows and NO back fired yet.
+		expect(alertSpy.mock.calls.length).toBeGreaterThan(0);
+		expect(
+			__control.calls.filter((call) => call.method === "back"),
+		).toHaveLength(0);
+		const lastCall = alertSpy.mock.calls[alertSpy.mock.calls.length - 1];
+		const buttons = (lastCall?.[2] ?? []) as Array<{ text: string; onPress?: () => void }>;
+		buttons
+			.find((button) => button.text === strings.entryEditDiscardConfirmAction)
+			?.onPress?.();
 		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
-		// Zero-write census: push/navigate never fire from this page (4.8 owns
-		// dirty-exit semantics; nothing persisted here).
+		// Zero-write census: push/navigate never fire from this page (nothing
+		// persisted by the discard).
 		expect(
 			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
 		).toHaveLength(0);
@@ -1339,18 +1363,15 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 // Protective guards may be green at scaffold time (recorded as guards, never
 // faked into REDs): R6's clean-exit half, R9's C07 re-pins + censuses.
 //
-// COPY TIMING (brief §176): the four NEW string cells (entryEditSaveAction /
-// entryEditDiscardConfirmTitle / entryEditDiscardConfirmAction /
-// entryEditKeepEditingAction) do not exist yet — referencing them would be a
-// compile error, so the arms bind the PRD/2.3 frozen literals as
-// SCAFFOLD-PHASE ORACLES and their byte-exact-from-string-table halves
-// activate in DEV Task 2 (the 4.5/4.6/4.7 additive-cell precedent). Consumed
-// cells that EXIST are bound from the string table byte-exact now.
+// COPY TIMING (brief §176) — DEV Task 2 landed: the four NEW string cells now
+// exist and their byte-exact-from-string-table halves are bound below (the
+// 4.5/4.6/4.7 additive-cell precedent). The scaffold-phase literal oracles are
+// retired in favor of the named cells; values remain byte-identical.
 // ---------------------------------------------------------------------------
-const SAVE_ORACLE_48 = "Save"; // PRD FR-25 / 2.3 §11
-const DISCARD_TITLE_ORACLE_48 = "Discard changes?"; // PRD FR-26 / 2.3 §1
-const DISCARD_ACTION_ORACLE_48 = "Discard changes"; // 2.3 §Accessibility (verb)
-const KEEP_ACTION_ORACLE_48 = "Keep editing"; // 2.3 §Accessibility (verb)
+const SAVE_ORACLE_48 = strings.entryEditSaveAction; // PRD FR-25 / 2.3 §11 ("Save")
+const DISCARD_TITLE_ORACLE_48 = strings.entryEditDiscardConfirmTitle; // PRD FR-26 / 2.3 §1
+const DISCARD_ACTION_ORACLE_48 = strings.entryEditDiscardConfirmAction; // 2.3 §Accessibility (verb)
+const KEEP_ACTION_ORACLE_48 = strings.entryEditKeepEditingAction; // 2.3 §Accessibility (verb)
 
 interface Deferred48<T> {
 	promise: Promise<T>;
@@ -1417,11 +1438,13 @@ function seedStoreRuntime48(options: { hangUpdate?: boolean; failUpdate?: boolea
 	return { statements, gated };
 }
 
-function notesNode48(): { props: { multiline?: boolean } } & Record<string, unknown> {
+function notesNode48(): {
+	props: { multiline?: boolean; value?: string };
+} & Record<string, unknown> {
 	const nodes = textInputNodes47() as unknown as Array<{ props: { multiline?: boolean } }>;
 	const notes = nodes.find((node) => node.props.multiline === true);
 	if (!notes) throw new Error("Story 4.8 harness: the notes field is missing");
-	return notes as { props: { multiline?: boolean } } & Record<string, unknown>;
+	return notes as { props: { multiline?: boolean; value?: string } } & Record<string, unknown>;
 }
 
 function saveAction48(): ReturnType<typeof screen.getByLabelText> | null {
@@ -1536,6 +1559,14 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 
 	// R6 (C02) — S1→S2: editing arms the gate; the next exit confirms. RED.
 	test("4.8-C02 [P1] S1→S2 dirty exit gate (✕ path): editing any field arms the gate — the next exit shows EXACTLY ONE frozen OS-native confirm titled 'Discard changes?' (scaffold oracle) and NO exit precedes the choice", async () => {
+		// Scaffold-oracle correction (4.8 DEV, evidence-pinned — the 4.7 C07
+		// UNSAFE_getAllByType precedent class): captureAlert48's cold-spy
+		// assumption is a harness defect — Alert.alert is NOT a persistent
+		// auto-mock in this preset, so a post-press spy sees an empty call
+		// history (the recorded announceSpy47 lesson covers only the announce
+		// channel). The spy installs BEFORE the press, exactly as every other
+		// dialog arm already does; all assertions are unchanged.
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
@@ -1823,8 +1854,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(screen.getByText(strings.errorEntryWriteEdit)).toBeTruthy();
 		expect(screen.getByText(strings.errorEntryWriteEditAction)).toBeTruthy();
 		// The held input retains the edits: Try again lands "Held correction".
+		// Scaffold-oracle correction (4.8 DEV — the scaffold's own C07
+		// intermediate-run note is the recorded precedent): UNSAFE_getAllByType
+		// THROWS "No instances found" on a zero match — a zero-census must read
+		// as an empty array (UNSAFE_queryAllByType); the assertion is unchanged.
 		expect(
-			screen.UNSAFE_getAllByType(ScrollView as never),
+			screen.UNSAFE_queryAllByType(ScrollView as never),
 		).toHaveLength(0);
 		// NFR-9: the raw code never renders.
 		const texts = orderedTexts47().join(" ");

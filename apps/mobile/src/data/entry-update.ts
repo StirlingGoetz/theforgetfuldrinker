@@ -100,7 +100,8 @@ export function createEditUpdateRuntime({
 	now = () => new Date(),
 	onRealSave,
 }: {
-	database: { runAsync(sql: string, params: readonly unknown[]): Promise<unknown> };
+	/** The driver surface the transaction writes through (the 3.9 DraftWriteDriver border idiom: params cast at the border). */
+	database: { runAsync(sql: string, params: never): Promise<unknown> };
 	writeQueue: WriteQueue;
 	now?: () => Date;
 	onRealSave?: () => void;
