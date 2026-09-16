@@ -592,23 +592,40 @@ export default function EntryEditScreen() {
 	// The ONE OS-native confirm (3.8 precedent): frozen title, verb actions
 	// (Keep safe / Discard destructive), never bare OK/Cancel; exactly one
 	// dialog — a second gated exit while the confirm is open never stacks.
+	// Wave-1 remediation (exit-gate-dismiss-latch): the Android OPTIONS object
+	// carries onDismiss — RN 0.86.2 fires ONLY that callback on a hardware-back
+	// dismissal (Alert.js: `options && options.onDismiss && options.onDismiss()`;
+	// with no options object the dismissal fired nothing and this one-dialog
+	// latch stayed closed, silently swallowing every later dirty exit — the
+	// stranded-user class). Dismissal acts as Keep: the form stays, nothing is
+	// written, the latch re-arms, and the next gated exit re-confirms (the
+	// C02 re-arm arm pins the semantics; the no-stacking arm is unchanged).
 	const showDiscardConfirmation = useCallback(() => {
 		if (confirmOpenRef.current) return;
 		confirmOpenRef.current = true;
-		Alert.alert(strings.entryEditDiscardConfirmTitle, undefined, [
+		Alert.alert(
+			strings.entryEditDiscardConfirmTitle,
+			undefined,
+			[
+				{
+					text: strings.entryEditKeepEditingAction,
+					style: "cancel",
+					onPress: () => {
+						confirmOpenRef.current = false;
+					},
+				},
+				{
+					text: strings.entryEditDiscardConfirmAction,
+					style: "destructive",
+					onPress: discardAndExit,
+				},
+			],
 			{
-				text: strings.entryEditKeepEditingAction,
-				style: "cancel",
-				onPress: () => {
+				onDismiss: () => {
 					confirmOpenRef.current = false;
 				},
 			},
-			{
-				text: strings.entryEditDiscardConfirmAction,
-				style: "destructive",
-				onPress: discardAndExit,
-			},
-		]);
+		);
 	}, [discardAndExit]);
 
 	// Both OS back paths gate the SAME arms: clean exits instantly (S5); dirty
@@ -981,11 +998,14 @@ export default function EntryEditScreen() {
 				    no-op — SR label = visible label, one merged accessibility
 				    element (component-owned house rule), last in reading order.
 				    The bar region avoids the keyboard so Save stays reachable
-				    (FR-28). */}
-			<KeyboardAvoidingView
-				behavior={Platform.OS === "ios" ? "padding" : undefined}
-				style={styles.avoiding}
-			>
+				    (FR-28). Wave-1 remediation (kav-flex-pinned-bar): the wrapper
+				    is AUTO-HEIGHT around the fixed-height ActionBar (the 4.6
+				    precedent — entry/[id].tsx: ActionBar as a direct auto-height
+				    child of the flex-1 root), so the bar's bottom edge IS the
+				    container's bottom edge; a flex share here split the column
+				    with the flex-1 scroll container — bar floating mid-screen,
+				    dead band below, scroll viewport halved. */}
+			<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
 				<ActionBar
 					actions={[
 						{
@@ -1001,9 +1021,6 @@ export default function EntryEditScreen() {
 }
 
 const styles = StyleSheet.create({
-	avoiding: {
-		flex: 1,
-	},
 	content: {
 		paddingHorizontal: spacing["space-md"],
 		paddingTop: spacing["space-lg"],
