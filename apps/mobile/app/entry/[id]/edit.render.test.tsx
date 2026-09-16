@@ -1521,12 +1521,55 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(
 			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
 		).toBe(true);
-		// Exactly one scroll container (UX-DR4) and the pinned bar OUTSIDE it.
+		// Exactly one scroll container (UX-DR4) and the pinned bar OUTSIDE it
+		// (wave-1 qualification: the outside-ness is ASSERTED here, not just
+		// named — the bar region has no ScrollView ancestor).
 		expect(screen.UNSAFE_getAllByType(ScrollView as never)).toHaveLength(1);
 		expect(screen.queryByTestId("action-bar")).not.toBeNull();
+		for (
+			let ancestor = screen.getByTestId("action-bar").parent;
+			ancestor !== null;
+			ancestor = ancestor.parent
+		) {
+			expect(ancestor.type).not.toBe(ScrollView);
+		}
 		// Save is LAST in reading order after the 4.7 tail.
 		const order = orderedTexts47();
 		expect(order[order.length - 1]).toBe(SAVE_ORACLE_48);
+	});
+
+	// Wave-1 remediation proving check (code-acceptance/4-8.kav-flex-pinned-bar
+	// HIGH + risk-accessibility/save-bar-not-bottom-pinned MEDIUM — one root
+	// cause): the bar-region KeyboardAvoidingView must NOT carry a flex share.
+	// RNTL computes no layout, so the census is the equivalent STRUCTURAL
+	// assertion: no flex/flexGrow on the bar region (auto height around the
+	// fixed-height action bar) AND the bar region is the LAST child of the one
+	// screen container — in a column whose scroll container is flex-1, that
+	// pins the bar's bottom edge to the container's bottom edge (the 4.6
+	// precedent: entry/[id].tsx ActionBar as a direct auto-height child of the
+	// flex-1 root). A flex:1 wrapper splits the column with the scroll
+	// container — the bar floats mid-screen with a dead band below and the
+	// scroll viewport halved. Keyboard avoidance still WRAPS the bar
+	// (reachability above the keyboard is the C06 toggle arm's pin).
+	test("4.8-C01 [P1] the pinned Save bar is structurally bottom-pinned: the bar region carries NO flex share and is the LAST child of the screen container — its bottom edge is the container's bottom edge", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		const avoiding = screen.UNSAFE_queryAllByType(KeyboardAvoidingView as never);
+		expect(avoiding).toHaveLength(1);
+		for (const layer of styleLayers48(avoiding[0]!.props.style)) {
+			expect(layer.flex).toBeUndefined();
+			expect(layer.flexGrow).toBeUndefined();
+		}
+		const parent = avoiding[0]!.parent;
+		expect(parent).toBeTruthy();
+		const siblings = parent!.children;
+		expect(siblings[siblings.length - 1]).toBe(avoiding[0]);
+		// The scroll container above the bar stays the ONLY one, and Save stays
+		// inside the bar region (still reachable/avoiding-wrapped).
+		expect(screen.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
+		expect(within(avoiding[0] as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
 	});
 
 	// C01 protective re-pin — the 4.7 body above the bar stays byte-identical.
@@ -1578,6 +1621,14 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(title).toBe(DISCARD_TITLE_ORACLE_48);
 		expect(buttons).toHaveLength(2);
 		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
+		// tq48.save-never-disabled-single-state: Save stays NEVER disabled in
+		// the dirty state too (mirrors C01's clean-state check; 2.3 §11 doubt
+		// rule — a disabled-until-dirty Save teaches doubt).
+		const dirtySaveState = (saveAction48()?.props.accessibilityState ?? {}) as Record<
+			string,
+			unknown
+		>;
+		expect(dirtySaveState.disabled ?? false).toBe(false);
 	});
 
 	// R6 (C02) — dual-path parity: Android hardware back gates the same arms.
@@ -1612,6 +1663,58 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(alertSpy.mock.calls).toHaveLength(1); // Story 4.8 RED: 0 shown, 0 expected pre-gate
 	});
 
+	// Wave-1 remediation proving check (risk-accessibility/exit-gate-dismiss-
+	// latch HIGH): the ONE-dialog latch must RE-ARM when the OS-native confirm
+	// is dismissed WITHOUT any button choice. RN 0.86.2 Android fires ONLY the
+	// alert options' `onDismiss` on a hardware-back dismissal — never a button
+	// onPress — so before the remediation (Alert.alert invoked with NO options
+	// object) the latch stayed closed and every later dirty exit was silently
+	// swallowed (the stranded-user class). Dismissal acts as Keep: the form
+	// stays, nothing is written, and the next gated exit re-confirms. The
+	// dismissal is simulated at the recorded seam: the OS invokes the
+	// onDismiss callback the page handed Alert.alert; no button handler ever
+	// fires. The no-stacking guarantee above is unchanged (the latch still
+	// blocks a second dialog while the confirm is open).
+	test("4.8-C02 [P1] S2 dismiss-latch re-arm: a native dismissal WITHOUT any button choice resets the gate — the next dirty exit re-confirms (≥ 2 alerts) and hardware back still gates", async () => {
+		const { addSpy } = hardwareBackSpy48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Dismissal survivor");
+		// First gated exit: the ONE frozen confirm shows.
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const alertSpy = jest.spyOn(Alert, "alert");
+		expect(alertSpy.mock.calls).toHaveLength(1);
+		expect(alertSpy.mock.calls[0]?.[0]).toBe(DISCARD_TITLE_ORACLE_48);
+		// Native dismissal WITHOUT any button onPress: the OS closes the dialog
+		// through the options seam and the exit aborts (dismissal = Keep).
+		const dismissalOptions = alertSpy.mock.calls[0]?.[3] as { onDismiss?: () => void } | undefined;
+		dismissalOptions?.onDismiss?.();
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
+		expect(notesNode48().props.value).toBe("Dismissal survivor");
+		// The re-armed gate: the next dirty exit re-confirms — RED at the latch
+		// (the second exit was silently swallowed: 1 call, never 2).
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		expect(alertSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+		expect(alertSpy.mock.calls[1]?.[0]).toBe(DISCARD_TITLE_ORACLE_48);
+		// The re-shown confirm closes through the same native dismissal seam
+		// (no button choice), and hardware back STILL GATES the dirty exit
+		// afterwards: the handler consumes the event and re-confirms (≥ 3).
+		// While a dialog is OPEN the one-dialog latch rightly blocks a second —
+		// the gate is proven on the closed-dialog path only.
+		const rearmOptions = alertSpy.mock.calls[1]?.[3] as { onDismiss?: () => void } | undefined;
+		rearmOptions?.onDismiss?.();
+		const subscription = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress");
+		expect(subscription).toBeTruthy();
+		const handler = subscription?.[1] as () => boolean;
+		expect(handler()).toBe(true);
+		expect(alertSpy.mock.calls.length).toBeGreaterThanOrEqual(3);
+		expect(alertSpy.mock.calls[2]?.[0]).toBe(DISCARD_TITLE_ORACLE_48);
+		view.unmount();
+	});
+
 	// R6 (C02) — the gate stays live during Saving.
 	test("4.8-C02 [P1] S2/S6 the gate stays live during Saving: back while the save is in flight still confirms (RED: no Save action exists to arm the window)", async () => {
 		seedStoreRuntime48({ hangUpdate: true });
@@ -1626,6 +1729,11 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(save).not.toBeNull();
 		fireEvent.press(save as never);
 		await act(async () => {});
+		// tq48.save-never-disabled-single-state: Save is NEVER disabled during
+		// the Saving window either (mirrors C01's clean-state check; the bar
+		// exposes no busy/disabled state — 2.3 §11).
+		const savingState = (saveAction48()?.props.accessibilityState ?? {}) as Record<string, unknown>;
+		expect(savingState.disabled ?? false).toBe(false);
 		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
 		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
 	});
@@ -1726,6 +1834,15 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(updates[0]!.sql).toContain('"activity_at" = ?');
 		expect(updates[0]!.sql).not.toContain('"logged_at"');
 		expect(updates[0]!.params).toContain("Touched-only correction");
+		// tq48.page-seam-render-oracles: the SET list is EXACT — the changed
+		// column plus `activity_at`, never more (containment-only left room
+		// for a smuggled untouched column to ride the same statement).
+		const setClause = /UPDATE "entries" SET (.*) WHERE "id" = \?/.exec(updates[0]!.sql);
+		expect(setClause).toBeTruthy();
+		const setColumns = setClause![1]!
+			.split(", ")
+			.map((pair) => pair.split(" = ")[0]!.replaceAll('"', ""));
+		expect(setColumns).toEqual(["notes", "activity_at"]);
 	});
 
 	// R7 (C04) — S7: a committed real save exits to the re-rendered Detail; silence.
@@ -1830,9 +1947,20 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		).toHaveLength(0);
 	});
 
-	// R7 (C04) — S9 render half: Discard during Saving wins; the save never commits.
-	test("4.8-C04 [P1] S9 render half: an explicit Discard during Saving cancels the save and exits — the save NEVER commits (RED)", async () => {
-		seedStoreRuntime48({ hangUpdate: true });
+	// R7 (C04) — S9 render half: Discard during Saving wins; the save never
+	// commits. Wave-1 oracle restructure (tq48.page-seam-render-oracles): the
+	// Save press, exit press, and Discard onPress now complete SYNCHRONOUSLY
+	// before any await/act — the discard decision lands while the composed
+	// save sits ENQUEUED but NOT YET STARTED (the write queue starts its job
+	// on a microtask), so the drained job hits the job-start probe and SKIPS.
+	// The census is the oracle: with correct probe wiring the discarded save
+	// reaches the connection ZERO times; a dropped or miswired job-start
+	// probe would run BEGIN → UPDATE against the hung gate and the census
+	// fails (hangUpdate keeps that counterfactual observable). The previous
+	// shape drained BEFORE the exit, so the job had already started and the
+	// arm asserted only the exit — no probe evidence at all.
+	test("4.8-C04 [P1] S9 render half: an explicit Discard during Saving makes the enqueued save SKIP at job start — the save NEVER touches the connection (zero-statement census) and the exit lands", async () => {
+		const seeded = seedStoreRuntime48({ hangUpdate: true });
 		jest.spyOn(Alert, "alert").mockImplementation(() => {});
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
@@ -1842,22 +1970,32 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
+		// The three decisions complete synchronously — no microtask drain may
+		// precede the Discard, or the job would already have started.
 		fireEvent.press(save as never);
-		await act(async () => {});
 		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48();
 		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
 		expect(discard).toBeTruthy();
 		discard!.onPress?.();
+		// NOW drain: the enqueued job starts, consults the probe, and skips.
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
 		});
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		// The discarded save NEVER reached the connection: zero statements of
+		// any kind (a dropped probe would have recorded BEGIN + UPDATE here).
+		expect(seeded.statements).toHaveLength(0);
 	});
 
 	// R8 (C05) — S10: the full-page failure arm with held input. RED.
-	test("4.8-C05 [P1] S10 an injected save failure replaces the page with the full-page QuietError (errorEntryWriteEdit + errorEntryWriteEditAction byte-exact) as the ONLY content; the held input retains the edits (RED)", async () => {
+	// Wave-1 retitle (advisory qualification): "ONLY content" over-claimed —
+	// the gated drill-in chrome exit REMAINS on the failure page (the S10 row
+	// sanctions exactly the Try again + chrome-exit pressables; the
+	// discard-still-wins arm below exercises that exit). The accurate pin is
+	// "the page's ONLY error content": no form, no bar, no second surface.
+	test("4.8-C05 [P1] S10 an injected save failure commits the full-page QuietError (errorEntryWriteEdit + errorEntryWriteEditAction byte-exact) as the page's ONLY error content — the gated chrome exit remains; the held input retains the edits (RED)", async () => {
 		seedStoreRuntime48({ failUpdate: true });
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
@@ -1889,7 +2027,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 	});
 
 	// R8 (C05) — S10: Try again is ONE user-initiated retry of the HELD input.
-	test("4.8-C05 [P1] S10 Try again is exactly ONE user-initiated retry of the HELD input — no auto-retry ever fires; the retry lands the held edits (RED)", async () => {
+	// Wave-1 retitle (advisory qualification): this suite seeds a FAILING
+	// UPDATE, so the retry does not "land" a save here — the pinned semantics
+	// are that the re-attempt is exactly one user-initiated attempt carrying
+	// the HELD input verbatim (the landing shape is I01's held-retry arm over
+	// real SQLite).
+	test("4.8-C05 [P1] S10 Try again is exactly ONE user-initiated retry of the HELD input — no auto-retry ever fires; the re-attempt carries the held edits verbatim (RED)", async () => {
 		const seeded = seedStoreRuntime48({ failUpdate: true });
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
