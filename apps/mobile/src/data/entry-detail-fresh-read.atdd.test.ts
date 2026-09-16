@@ -1,0 +1,288 @@
+// Story 4.5 ATDD freeze — I01 (L3): fresh read on every open/return over real
+// migrated `node:sqlite` (the 2.3/3.1/3.9 harness pattern). No schema/migration
+// change: the shipped chain runs as-is. SQL evidence selects stored values, SQL
+// types and null predicates — component simulations never establish database
+// facts, and this suite never asserts presentation (the L2 render suite owns
+// the display boundary).
+//
+// Receipt split recorded in the ATDD checklist: I01's body-reflects-re-read RED
+// half is a DISPLAYED-facts assertion and therefore executes at the L2 display
+// boundary (the node lane cannot render); the halves below are the brief's
+// green-protective lifecycle/read-only census and execute against the shipped
+// 2.4 seam at scaffold time.
+//
+// Fresh-read contract under proof (AC1a; 4.5-INT-001; R45-1): the doorway passes
+// the ID and nothing else — the seam re-queries by construction, so a stale
+// result set captured earlier can never win and every open/return sees the
+// current truth. The test mutates STORED facts directly (the harness is the
+// only writer); production stays read-only (census below).
+
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { describe, test } from "node:test";
+import { type EntryRow, readEntryRow } from "./entry-read.ts";
+import { MIGRATION_CHAIN } from "./migrations/chain.ts";
+
+const FIXT_ID = "fixt-entry-4501";
+const FIXT_ID_SECOND = "fixt-entry-4502";
+
+const ENTRY_COLUMNS = [
+	"id",
+	"type",
+	"distillery",
+	"expression",
+	"name_override",
+	"origin",
+	"flavor_tags",
+	"slider_sweet_dry",
+	"slider_light_full",
+	"slider_smooth_punchy",
+	"verdict",
+	"notes",
+	"price_paid",
+	"logged_at",
+	"activity_at",
+] as const;
+
+function seedValues(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+	return {
+		id: FIXT_ID,
+		type: "scotch",
+		distillery: "Ardbeg",
+		expression: "Uigeadail",
+		name_override: null,
+		origin: "islay",
+		flavor_tags: JSON.stringify(["flavor-smoke", "flavor-vanilla"]),
+		slider_sweet_dry: 0.25,
+		slider_light_full: 0.75,
+		slider_smooth_punchy: 0.5,
+		verdict: "Loved",
+		notes: "Sherry depth with a long peat finish.",
+		price_paid: "£85",
+		logged_at: "2026-07-30T23:30:00.000Z",
+		activity_at: "2026-09-08T04:00:00.000Z",
+		...overrides,
+	};
+}
+
+function openMigratedDb(): DatabaseSync {
+	const db = new DatabaseSync(":memory:");
+	for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+	return db;
+}
+
+function seedEntry(
+	db: DatabaseSync,
+	overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+	const values = seedValues(overrides);
+	const columns = ENTRY_COLUMNS.map((column) => `"${column}"`).join(", ");
+	const placeholders = ENTRY_COLUMNS.map(() => "?").join(", ");
+	db.prepare(`INSERT INTO "entries" (${columns}) VALUES (${placeholders})`).run(
+		...(ENTRY_COLUMNS.map((column) => values[column]) as never[]),
+	);
+	return values;
+}
+
+function queryRowsOver(db: DatabaseSync) {
+	return async (sql: string, params: readonly unknown[]) =>
+		db.prepare(sql).all(...(params as never[])) as Array<Record<string, unknown>>;
+}
+
+function recordingQueryOver(
+	db: DatabaseSync,
+	statements: Array<{ sql: string; params: readonly unknown[] }>,
+) {
+	const queryRows = queryRowsOver(db);
+	return async (sql: string, params: readonly unknown[]) => {
+		statements.push({ sql, params });
+		return queryRows(sql, params);
+	};
+}
+
+function dumpEntries(db: DatabaseSync): Array<Record<string, unknown>> {
+	return db.prepare(`SELECT * FROM "entries" ORDER BY "id" ASC`).all() as Array<
+		Record<string, unknown>
+	>;
+}
+
+function asEntryRow(row: EntryRow | null): EntryRow {
+	assert.notEqual(row, null, "the seeded row reads back through the shipped seam");
+	return row!;
+}
+
+describe("Story 4.5 entry detail fresh-read data acceptance (I01, real migrated SQLite)", () => {
+	test("4.5-I01 [P1] fresh read on every open: seed → read → mutate stored facts (+ a second row) → re-read exposes ONLY current truth; the stale captured result set can never win", async () => {
+		const db = openMigratedDb();
+		const stored = seedEntry(db);
+		const query = { queryRows: queryRowsOver(db) } as never;
+
+		const first = asEntryRow(await readEntryRow(query, FIXT_ID));
+		// Baseline guard: the first read reflects the seeded truth.
+		assert.equal(first.data.verdict, stored.verdict);
+		assert.equal(first.data.name_override, null);
+
+		// Mutate the SAME row's stored facts and write a second row — the next
+		// open must see the mutated truth and nothing else.
+		db.prepare(
+			`UPDATE "entries" SET "name_override" = ?, "verdict" = ?, "slider_sweet_dry" = ?, "notes" = ?, "price_paid" = ?, "flavor_tags" = ? WHERE "id" = ?`,
+		).run(
+			"Glenfarclas 25",
+			"Disliked",
+			0.9,
+			"Mutated after the first read.",
+			"$210",
+			JSON.stringify(["flavor-honey"]),
+			FIXT_ID,
+		);
+		seedEntry(db, {
+			id: FIXT_ID_SECOND,
+			verdict: "Fine",
+			distillery: "Springbank",
+			expression: null,
+			flavor_tags: "[]",
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			notes: null,
+			price_paid: null,
+		});
+
+		const second = asEntryRow(await readEntryRow(query, FIXT_ID));
+		// ONLY current truth: every mutated field equals the mutated stored value.
+		assert.equal(second.id, FIXT_ID, "the second row never leaks into the id-addressed read");
+		assert.equal(second.data.verdict, "Disliked");
+		assert.equal(second.data.name_override, "Glenfarclas 25");
+		assert.equal(second.data.slider_sweet_dry, 0.9);
+		assert.equal(second.data.notes, "Mutated after the first read.");
+		assert.equal(second.data.price_paid, "$210");
+		assert.deepEqual(JSON.parse(second.data.flavor_tags as string), ["flavor-honey"]);
+		// The stale captured result set (first) can never win: its facts no longer
+		// match stored truth, and the fresh read is a distinct result.
+		assert.equal(first.data.verdict, "Loved");
+		assert.notDeepEqual(second, first);
+		// Consecutive re-reads are identical — the seam re-queries by construction
+		// (no hidden cache between opens).
+		const third = await readEntryRow(query, FIXT_ID);
+		assert.deepEqual(third, second);
+	});
+
+	test("4.5-I01 [P1] stored values, SQL types and null predicates prove the presence matrix's database side: nullable REAL sliders, JSON-text flavor_tags, verbatim price_paid", async () => {
+		const db = openMigratedDb();
+		const stored = seedEntry(db);
+		seedEntry(db, {
+			id: FIXT_ID_SECOND,
+			flavor_tags: "[]",
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			notes: null,
+			price_paid: null,
+		});
+
+		// SQL types selected from the engine itself (never inferred from JS alone).
+		const typeOf = (column: string, id: string): string => {
+			const row = db
+				.prepare(`SELECT typeof("${column}") AS t FROM "entries" WHERE "id" = ?`)
+				.get(id) as { t: string } | undefined;
+			return row?.t ?? "missing";
+		};
+		assert.equal(typeOf("slider_sweet_dry", FIXT_ID), "real");
+		assert.equal(typeOf("slider_light_full", FIXT_ID), "real");
+		assert.equal(typeOf("slider_smooth_punchy", FIXT_ID), "real");
+		assert.equal(typeOf("slider_sweet_dry", FIXT_ID_SECOND), "null");
+		assert.equal(typeOf("slider_light_full", FIXT_ID_SECOND), "null");
+		assert.equal(typeOf("slider_smooth_punchy", FIXT_ID_SECOND), "null");
+		assert.equal(typeOf("flavor_tags", FIXT_ID), "text");
+		assert.equal(typeOf("price_paid", FIXT_ID), "text");
+		assert.equal(typeOf("notes", FIXT_ID), "text");
+		assert.equal(typeOf("price_paid", FIXT_ID_SECOND), "null");
+		assert.equal(typeOf("notes", FIXT_ID_SECOND), "null");
+
+		// Null predicates: each absent column selects exactly the unanswered row —
+		// the database side of the per-slider presence matrix.
+		for (const column of [
+			"slider_sweet_dry",
+			"slider_light_full",
+			"slider_smooth_punchy",
+			"notes",
+			"price_paid",
+		]) {
+			const nullIds = (
+				db.prepare(`SELECT "id" FROM "entries" WHERE "${column}" IS NULL`).all() as Array<{
+					id: string;
+				}>
+			).map((row) => row.id);
+			const nonNullIds = (
+				db.prepare(`SELECT "id" FROM "entries" WHERE "${column}" IS NOT NULL`).all() as Array<{
+					id: string;
+				}>
+			).map((row) => row.id);
+			assert.deepEqual(
+				nullIds,
+				[FIXT_ID_SECOND],
+				`${column} IS NULL selects exactly the unanswered row`,
+			);
+			assert.deepEqual(
+				nonNullIds,
+				[FIXT_ID],
+				`${column} IS NOT NULL selects exactly the answered row`,
+			);
+		}
+
+		// Stored values through the shipped seam: REAL numbers, JSON text, verbatim
+		// price — and the unanswered row exposes explicit nulls (never undefined,
+		// never a midpoint).
+		const query = { queryRows: queryRowsOver(db) } as never;
+		const answered = asEntryRow(await readEntryRow(query, FIXT_ID));
+		assert.equal(typeof answered.data.slider_sweet_dry, "number");
+		assert.equal(Number.isFinite(answered.data.slider_sweet_dry), true);
+		assert.equal(answered.data.slider_sweet_dry, stored.slider_sweet_dry);
+		assert.equal(typeof answered.data.flavor_tags, "string");
+		assert.deepEqual(JSON.parse(answered.data.flavor_tags as string), [
+			"flavor-smoke",
+			"flavor-vanilla",
+		]);
+		assert.equal(answered.data.price_paid, "£85");
+		const unanswered = asEntryRow(await readEntryRow(query, FIXT_ID_SECOND));
+		assert.equal(unanswered.data.slider_sweet_dry, null);
+		assert.equal(unanswered.data.slider_light_full, null);
+		assert.equal(unanswered.data.slider_smooth_punchy, null);
+		assert.equal(unanswered.data.notes, null);
+		assert.equal(unanswered.data.price_paid, null);
+	});
+
+	test("4.5-I01 [P1] read-only census: exactly ONE SELECT per read with the id as its one parameter; no write statement ever executes; the database is unchanged across reads", async () => {
+		const db = openMigratedDb();
+		seedEntry(db);
+		seedEntry(db, { id: FIXT_ID_SECOND, verdict: "Fine" });
+		const before = dumpEntries(db);
+
+		const statements: Array<{ sql: string; params: readonly unknown[] }> = [];
+		const recording = { queryRows: recordingQueryOver(db, statements) } as never;
+		await readEntryRow(recording, FIXT_ID);
+		await readEntryRow(recording, FIXT_ID_SECOND);
+
+		assert.equal(
+			statements.length,
+			2,
+			"each open/read issues exactly one statement against the store",
+		);
+		for (const [index, statement] of statements.entries()) {
+			assert.equal(/^SELECT\b/i.test(statement.sql), true, `statement ${index} is a SELECT`);
+			assert.equal(
+				/\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|REPLACE|VACUUM)\b/i.test(statement.sql),
+				false,
+				`statement ${index} carries no write keyword — a READ seam never writes`,
+			);
+			assert.equal(
+				statement.sql.includes('"entries"'),
+				true,
+				`statement ${index} targets the entries table`,
+			);
+			const expectedId = index === 0 ? FIXT_ID : FIXT_ID_SECOND;
+			assert.deepEqual(statement.params, [expectedId], "the id travels as EXACTLY ONE parameter");
+		}
+		assert.deepEqual(dumpEntries(db), before, "reads leave every stored row byte-identical");
+	});
+});
