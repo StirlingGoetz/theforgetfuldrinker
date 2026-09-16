@@ -1,0 +1,181 @@
+{
+  "receiptType": "atdd-red-evidence",
+  "story": {
+    "id": "4.7",
+    "key": "4-7-edit-entry-full-editability-type-re-key",
+    "spec": "_bmad-output/implementation-artifacts/4-7-edit-entry-full-editability-type-re-key.md",
+    "specSha256": "f14d6e24c929efb55d0174879d888dec7c360942a498d62a9cb14577235ef14f",
+    "testBrief": "_bmad-output/test-artifacts/test-design/test-design-story-4-7-edit-entry-full-editability-type-re-key.md"
+  },
+  "environment": {
+    "worktree": "/workspace/.worktrees/agent-4-7-edit-entry-full-editability-type-re-key-20260916",
+    "branch": "agent/4-7-edit-entry-full-editability-type-re-key-20260916",
+    "preScaffoldHead": "e93b1ace343ab9f9d07c13b3d01c52716771aed3",
+    "platform": "linux",
+    "date": "2026-09-16",
+    "worker": "BMad TEA leaf (bmad-testarch-atdd, non-delegating task leaf, no delegation)",
+    "nativeSession": "ses_f56ac48afffej6KvBZXNxRZPHM",
+    "productionSourcesModified": false,
+    "productionSourcesNote": "the only non-test source file is the deliberately wrong RED scaffold stub edit-form-decisions.ts (3.8 draft-payload precedent — REPLACED at DEV implementation, never extended); zero diffs in packages/ui-native, app/entry/[id].tsx, share.tsx, seams, schema, strings/en.ts"
+  },
+  "scaffolds": {
+    "render": {
+      "file": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+      "describe": "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)",
+      "tests": [
+        { "id": "4.7-C01-sparse", "kind": "RED", "asserts": "T1: ID-only doorway reads the route-param id EXACTLY once; the retired stub body never renders; silent restore; consumed section labels byte-exact; 2.3 verification order (verdict → type → origin → date → flavors → sliders → notes → details); verdict pre-selected in edit mode with the locked VERDICTS words; 3 chip groups (origin adaptive with adaptiveKey + onResetAnnouncement) + 3 hollow edit sliders", "redGroup": "R1" },
+        { "id": "4.7-C01-rich", "kind": "RED", "asserts": "T1 rich: every field pre-filled from stored truth — name_override precedence via the domain owner, stored ZERO slider is a value, notes line breaks verbatim, price as entered, flavors in stored order", "redGroup": "R1" },
+        { "id": "4.7-C01-name", "kind": "RED", "asserts": "T1 name precedence: facts-join (Ardbeg Uigeadail) and empty+placeholder fallbacks are the stored-truth analogues", "redGroup": "R1" },
+        { "id": "4.7-C01-drift", "kind": "RED", "asserts": "T1 drift: unknown nonblank type holds verbatim with no selected chip; retired origin/unknown flavor ids HELD in stored order — never chips, never choices", "redGroup": "R1" },
+        { "id": "4.7-C04", "kind": "RED", "asserts": "type-aware entryNameFallback placeholder with the CURRENT type label; recomposes on an untouched re-key; until-touched; clearing to empty accepted; notes has NO placeholder", "redGroup": "R1" },
+        { "id": "4.7-C02", "kind": "RED", "asserts": "inverted sparse: exactly 8 SectionLabels (4 consumed byte-exact + 4 TODO(4.7-DEV-2) structural), empty EDITABLE controls everywhere (3 hollow sliders, 3 empty enabled fields, 3 enabled groups), no spinner/toast", "redGroup": "R2" },
+        { "id": "4.7-C03", "kind": "RED", "asserts": "logged date read-only: visible byte-identical UTC composition 'Logged 30 Jul 2026'; single non-interactive merged element whose SR name composes the PRD string exactly (TODO(4.7-DEV-2) cell binding); reading order after origin, before flavors", "redGroup": "R3" },
+        { "id": "4.7-C05-T3", "kind": "RED", "asserts": "T3 idempotent re-tap: nothing cleared, no utterance", "redGroup": "R4" },
+        { "id": "4.7-C05-T4", "kind": "RED", "asserts": "T4 valid re-key: selection preserved silently across bourbon→rye; empty stays empty with NO seeding and NO utterance; untouched placeholder recomposes", "redGroup": "R4" },
+        { "id": "4.7-C05-T5", "kind": "RED", "asserts": "T5 invalid re-key: stale selection lifts in the same transition; frozen logOriginRekeyAnnouncement fires EXACTLY once through the serializer (no double-fire on rerender); held retired id clears under the new key", "redGroup": "R4" },
+        { "id": "4.7-C06-sliders", "kind": "RED", "asserts": "re-key never touches intensity: stored values (zero included) stay set, stored nulls stay hollow", "redGroup": "R5" },
+        { "id": "4.7-C06-T8", "kind": "RED", "asserts": "T6/T8 field independence: flavor toggles mutate only flavors; held ids survive toggles verbatim (never chips/choices); (+ more) expansion announcement exactly once on the false→true commit, not on rerender", "redGroup": "R5" },
+        { "id": "4.7-C08-parity", "kind": "RED", "asserts": "copy parity: edit renders the SAME frozen cells as detail (labels, verdict words, logged date) — named-cell binding + page-wide census (every rendered text is a string-table value, a consumed fact, or a flavor-lexicon label; DS punctuation-only glyphs skipped like the copy gate)", "redGroup": "R6" },
+        { "id": "4.7-C08-census", "kind": "RED", "asserts": "negative censuses (protective no-helper-text half + RED control half): notes multiline NO placeholder, price label consumed, no ERR_ codes, no spinner, no action bar/dirty-dialog/Save, back chrome is the only header furniture", "redGroup": "R7" },
+        { "id": "4.7-C07-T2", "kind": "RED", "asserts": "T2 error arms: missing (null), unreadable (blank type / verdict outside vocabulary / unparseable logged_at), and rejected reads all commit the full-page QuietError (errorEntryNotFound + Back → router.back()) as the ONLY content; codes never render; the placeholder never falls back", "redGroup": "R8" },
+        { "id": "4.7-C07-gate", "kind": "RED", "asserts": "no-false-error gate: pre-first-commit the page is bare drill-in chrome (the stub's immediate placeholder paint is the fenced false state); a stale cancelled read never paints over the newer truth (param change → rich row wins, stale sparse resolution suppressed)", "redGroup": "R8" },
+        { "id": "4.7-C09-T7", "kind": "RED", "asserts": "T7 discard: unmount discards session state; remount fresh-reads the same id exactly once more; no draft/save surface; the fresh read's values win (no resurrection)", "redGroup": "R8" },
+        { "id": "4.7-C09-merged", "kind": "RED", "asserts": "verdict edit-mode options are ONE merged accessibility element per option (host accessible with a non-empty caller-owned SR name; icon/word children accessible={false}) — structural half; byte-exact caller labels are TODO(4.7-DEV-2)", "redGroup": "R4" }
+      ],
+      "rePin": "the 4.6 C05 stub describe re-pinned with an explicit 4.7 reason comment (placeholder-body membership retires with DEV Task 4's verified body replacement; params-only + back-only chrome + no-tab-chrome pins stay byte-identical) — the stub test itself stays GREEN at scaffold time"
+    },
+    "node": {
+      "files": [
+        {
+          "file": "apps/mobile/src/data/edit-form-decisions.ts",
+          "kind": "SCAFFOLD-STUB",
+          "asserts": "deliberately wrong RED scaffold (3.8 draft-payload precedent): unconditional clear + first-option seeding, midpoint fabrication for unset sliders, cleared/absent inversion, held-id filtering — the story's named failure modes; REPLACED by production code at implementation, never extended"
+        },
+        {
+          "file": "apps/mobile/src/data/edit-form-decisions.atdd.test.ts",
+          "describe": "Story 4.7 edit-form decisions (4.7-UNIT-001 RED scaffold)",
+          "tests": [
+            { "id": "4.7-U01-preserve", "kind": "RED", "asserts": "clear-only-invalid: a selection valid under the new corpus survives silently; same-corpus re-selection preserved", "redGroup": "R4" },
+            { "id": "4.7-U01-invalid", "kind": "RED", "asserts": "invalid selection (incl. held retired id) cleared exactly by the transition — the stub fabricates a seeded selection instead", "redGroup": "R4" },
+            { "id": "4.7-U01-empty", "kind": "RED", "asserts": "empty stays empty — no preselection seeding, no fabricated clear (stub fabricates both)", "redGroup": "R4" },
+            { "id": "4.7-U01-degenerate", "kind": "GUARD", "asserts": "the re-key decision never throws on degenerate input (protective half, recorded — never faked into a RED)" },
+            { "id": "4.7-U02-unset-null", "kind": "RED", "asserts": "stored null resolves hollow; 0/1/0.25 are values; malformed resolves absent (stub fabricates the 0.5 midpoint)", "redGroup": "R5" },
+            { "id": "4.7-U02-cleared", "kind": "RED", "asserts": "cleared-accepted: empty string is a VALUE, absent resolves absent, malformed resolves absent — never fabricated, never dropped (stub inverts)", "redGroup": "R5" },
+            { "id": "4.7-U02-held-ids", "kind": "RED", "asserts": "tolerant flavor parse carries unknown/retired ids verbatim in stored order (stub filters to the lexicon)", "redGroup": "R5" },
+            { "id": "4.7-U02-toggle", "kind": "RED", "asserts": "toggle carries the full selection — held ids survive (stub strips non-visible ids)", "redGroup": "R5" },
+            { "id": "4.7-U02-degenerate", "kind": "GUARD", "asserts": "the pre-fill decisions never throw on junk input (protective half)" }
+          ]
+        },
+        {
+          "file": "apps/mobile/src/data/entry-detail-fresh-read.atdd.test.ts",
+          "describe": "Story 4.7 edit pre-fill database side (4.7-I01 RED scaffolds, real migrated SQLite)",
+          "tests": [
+            { "id": "4.7-I01-db", "kind": "GUARD", "asserts": "stored values/SQL types/null predicates prove the pre-fill database side over real migrated SQLite: nullable REAL sliders (stored 0.0 is a value), JSON-text flavor_tags (NOT NULL — sparse empty is '[]'), verbatim optionals, logged time retained, read-only census" },
+            { "id": "4.7-I01-decisions", "kind": "RED", "asserts": "the contracted pre-fill decisions over REAL stored rows: unset-null, cleared-accepted, tolerant flavor parse with held-id survival; unreadable drivers read back FINE at the seam (the unreadable DECISION is the page's, L2)", "redGroup": "R8" }
+          ]
+        }
+      ]
+    },
+    "deferred": [
+      { "id": "4.7-G01", "reason": "the nine NEW additive string cells (4 section labels, date SR composition, 4 verdict option labels) do not exist at scaffold time — their byte-exact halves execute in the DEV step alongside Task 2 exactly as 4.5/4.6 handled additive cells; the pre-implementation copy RED gate is the behavioral absence (R6); entryEditPlaceholderBody end-of-life is proven in the DEV step's verified change, never staged as a pre-implementation RED" },
+      { "id": "4.7-I01-form-paint-halves", "reason": "displayed-facts assertions execute at the L2 display boundary (the node lane cannot render) — the fresh-read harness's 4.5 I01 header records the same split" },
+      { "id": "4.7-B01", "reason": "L4 native AT form traversal + re-key announcement; 130% scaling/keyboard focus (Save-reachability half lands with 4.8); PRECONDITION-MISSING when prerequisites absent; native spoken output and representative-ARM cold start stay pending/no-claim; never simulated at L1–L3" }
+    ]
+  },
+  "execution": {
+    "wrappers": [
+      {
+        "command": "scripts/dev/test-unit.sh --filter=mobile",
+        "workdir": "/workspace/.worktrees/agent-4-7-edit-entry-full-editability-type-re-key-20260916",
+        "exitCode": 1,
+        "expectedFailure": true,
+        "authoritativeTotals": { "tests": 362, "suites": 34, "passed": 354, "failed": 8, "skipped": 0, "todo": 0 },
+        "baselineTests": 351,
+        "newTests": 11,
+        "namedReds": [
+          "4.7-U01 clear-only-invalid: a selection valid under the new type's option set survives the re-key silently (T4)",
+          "4.7-U01 clear-only-invalid: an invalid selection — including a held retired/unknown id — is cleared exactly by the transition (T5)",
+          "4.7-U01 empty stays empty: a cleared/absent origin is preserved with NO fabricated clear (no preselection seeding, no announcement)",
+          "4.7-U02 unset-sliders-null: stored null resolves hollow; stored 0 is a VALUE; malformed resolves absent — never fabricated (R47-3)",
+          "4.7-U02 cleared-accepted: an explicitly cleared field keeps its empty-string value; absent resolves absent — never fabricated, never dropped (R47-2/R47-4)",
+          "4.7-U02 held flavor ids survive verbatim: tolerant parse carries unknown/retired ids in stored order — never dropped, never choices-filtered (R47-2)",
+          "4.7-U02 toggle carries the full selection: held ids survive toggles (T8; round-trip-safe for 4.8's touched-only save)",
+          "4.7-I01 the edit pre-fill decisions over REAL stored rows (T1/T2 database side; RED scaffold arms)"
+        ],
+        "log": "apps/mobile/.turbo/turbo-test.log",
+        "wallClockSeconds": 3.6
+      },
+      {
+        "command": "scripts/dev/test-unit.sh --render --filter=mobile",
+        "workdir": "/workspace/.worktrees/agent-4-7-edit-entry-full-editability-type-re-key-20260916",
+        "exitCode": 1,
+        "expectedFailure": true,
+        "authoritativeTotals": { "tests": 395, "suites": 34, "passed": 377, "failed": 18, "failedSuites": 1, "skipped": 0 },
+        "baselineTests": 377,
+        "newTests": 18,
+        "failedSuite": "app/entry/[id]/edit.render.test.tsx",
+        "namedReds": [
+          "4.7-C01 T1 pre-fill (sparse)",
+          "4.7-C01 T1 pre-fill (rich)",
+          "4.7-C01 T1 name pre-fill precedence",
+          "4.7-C01 T1 drift",
+          "4.7-C04 type-aware placeholder until touched",
+          "4.7-C02 inverted sparse",
+          "4.7-C03 logged date read-only",
+          "4.7-C05 T3 idempotent",
+          "4.7-C05 T4 valid re-key",
+          "4.7-C05 T5 invalid re-key",
+          "4.7-C06 re-key never touches intensity",
+          "4.7-C06 T6/T8 field independence",
+          "4.7-C08 copy parity",
+          "4.7-C08 negative censuses",
+          "4.7-C07 T2 error arms",
+          "4.7-C07 no-false-error gate",
+          "4.7-C09 T7 discard",
+          "4.7-C09 verdict merged elements"
+        ],
+        "log": "apps/mobile/.turbo/turbo-test$colon$render.log",
+        "wallClockSeconds": 10.3
+      }
+    ],
+    "redReasons": {
+      "4.7-C01-sparse": "expect(jest.fn()).toHaveBeenCalledTimes(1) received 0 — the stub reads NOTHING (behavioral absence of the ID-only fresh read)",
+      "4.7-C01-rich/name/drift/C04/C02/C03/C08/T2/gate/T7": "the retired stub body RENDERS / No instances found (0 TextInputs/ChipGroups/BipolarSliders/VerdictSelectors/SectionLabels/quiet-error) — the placeholder paints exactly where the contracted form or gated error surface belongs",
+      "4.7-C05-T3/T4/T5": "Unable to find an accessibility element with label 'Scotch'/'Rye'/'Rum' — no chip surface is mounted, so the component-owned adaptive effect never fires and no announcement routes",
+      "4.7-C09-merged": "No instances found — no VerdictSelector is mounted",
+      "4.7-U01-preserve": "stub returns {selection:'bourbon' seed, cleared:true} — a valid selection is cleared AND a fabricated first-option seed replaces it (capture-cascade semantics, the exact fence)",
+      "4.7-U01-invalid/empty": "stub returns {selection:'jamaica' seed, cleared:true} for an invalid AND for an empty selection — fabrication + false clear",
+      "4.7-U02-unset-null": "stub returns 0.5 for null/malformed — the answered midpoint fabrication",
+      "4.7-U02-cleared": "stub inverts presence: null → '' (fabricated) and '' → null (dropped)",
+      "4.7-U02-held-ids/toggle": "stub filters held retired/unknown ids out of the carried selection",
+      "4.7-I01-decisions": "the stub's fabrications fail over REAL stored rows (0.5 !== 0 first)"
+    },
+    "firstRunNotes": "First node run exposed one scaffold-oracle defect: the sparse fixture seeded flavor_tags NULL, but the live schema's entries.flavor_tags is NOT NULL (the 4.5 harness's sparse row stores '[]'). Corrected in the same pass (4.4 sibling precedent class); the recorded totals are the post-fix run. The render lane needed no corrections.",
+    "positiveDiscoveryProof": "Render: 395 total = 377 baseline + 18 new (all names in the describe; all 18 failing as the named behavioral REDs; the 4.6-C05 stub re-pin stays green). Node: 362 total = 351 baseline + 11 new (8 failing named REDs + 3 guards). Zero skipped, zero todo."
+  },
+  "decisions": [
+    "No en.ts cells added in this pass: the nine additive cells land with DEV Task 2; C03/C08/C09 byte-exact halves are TODO(4.7-DEV-2)-marked and scaffold against the PRD string/composition; copy gate stays green with zero strings diff.",
+    "The REDs are active tests, not test.skip(): repo freeze-receipt convention (E3-A5) and the brief's non-acceptance of skip failures supersede the skill template's skip-scaffold default.",
+    "The U01/U02 decision seam is a REPLACE-NOT-EXTEND scaffold stub (edit-form-decisions.ts, 3.8 draft-payload precedent) embodying the story's named failure modes; its suite oracles are computed in-test from the story-pinned contract, never from the module under test.",
+    "Component-contract probing at L2 uses the in-repo UNSAFE_getAllByType idiom over the CONSUMED DS contracts (ChipGroup/BipolarSlider/VerdictSelector props) and TextInput count/props — implementation-agnostic at the public-contract level, never page-internal testIDs.",
+    "The C02 SectionLabel count pins 8 (2.3 registry: 9 body sections, the date line is NOT a SectionLabel; the price field's visible label is the consumed entryDetailPricePaidLabel cell).",
+    "T5's visible-lift assertion probes the origin group's selectedValues + the stale chip's absence + a rum-chip unselected state, never a page-global selected-button census (the verdict selector legitimately keeps a selected option).",
+    "The C05 T4/T5/C06 multi-render arms unmount before re-rendering and re-set the route params after __control.reset() — no double-mounted instance, no vacuous-id render.",
+    "I01 stays at the database boundary (stored values, SQL types, null predicates, read-only census, decision-seam inputs over real rows); the form-paint halves are L2's; presentation is never asserted in the node lane.",
+    "No production code and no production behavior changed: edit.tsx, packages/ui-native, [id].tsx, share.tsx, seams, schema, and en.ts are byte-untouched; the scaffold stub is the one sanctioned new source file (replace-not-extend)."
+  ],
+  "gates": {
+    "check-externalized-strings": "PASS (scanned 60 source files; 147 keyed references)",
+    "check-purity": "PASS",
+    "check-import-boundaries": "PASS",
+    "check-skeleton-shape": "PASS",
+    "biome": "0 errors, 0 non-tolerated warnings on all four touched files (house-tolerated noNonNullAssertion test warnings only, 4.4 receipt class)"
+  },
+  "pendingNoClaim": [
+    "4.7-B01 / epic 4.7-E2E-001 native AT form traversal + re-key announcement; 130% scaling/keyboard focus (Save-reachability lands with 4.8)",
+    "native spoken output",
+    "representative-ARM cold start",
+    "RQ-4.1 untouched (no performance claim, harness, or receipt work)"
+  ],
+  "checklist": "_bmad-output/test-artifacts/atdd-checklist-4-7-edit-entry-full-editability-type-re-key.md"
+}
