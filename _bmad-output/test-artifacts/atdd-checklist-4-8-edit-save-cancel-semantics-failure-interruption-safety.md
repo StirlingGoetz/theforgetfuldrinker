@@ -94,9 +94,23 @@ The four NEW string cells (`entryEditSaveAction`, `entryEditDiscardConfirmTitle`
 ### Run 2 — 4.8-I01 real migrated SQLite (R1★/R2★/R3★ DB halves, R7★ both probe windows, R8★ per-window injection, R9 cross-mount) — 2026-09-16
 
 - **Wrapper:** `scripts/dev/test-unit.sh --filter=mobile` (Turbo `node --test` via `mobile#test`), worktree HEAD at run time: `678c014` + the I01 file uncommitted.
-- **Authoritative totals (positive execution):** `tests 391 / suites 36 / pass 366 / fail 25 / skipped 0 / cancelled 0`; Turbo `Tasks: 0 successful, 1 total` (fail-fast RED).
-- **New failing arms: 15 of the 16 I01 tests are behavioral REDs (AssertionErrors only; zero harness errors) + the 10 U-suite REDs from Run 1 = 25.** The single I01 non-failure is the designed protective guard (`an untouched save is the no-op path too — zero statements`).
-- **Named I01 REDs from the digest:** real-save stored shape (logged_at rewritten `2026-07-30T23:30:00.000Z` → stub wrote save-time; untouched columns rewritten), ONE-transaction-window census (bare UPDATE, no BEGIN/COMMIT), catalog bump (no `activity_at` → no top), touch-without-change no-op (`'saved' !== 'no-op'`), facts-join name_override NULL no-op (fabricated write), UPDATE-phase window (no BEGIN/ROLLBACK), COMMIT-phase (never issued), BEGIN-phase (never issued), failed-rollback-masking (no rollback attempt), cross-mount negative halves (`'saved' !== 'no-op'`). Digest-truncation note: the remaining 5 failing I01 arms (held-input retry, pre-enqueue probe, job-start probe, event cardinality, cross-mount a+c) each carry an unavoidable RED assertion against the stub's named absence (retry rewrites logged_at/untouched columns; the stub never consults the probe and commits; event count 0 ≠ 1/2; no bump on the cross-mount catalog read) — their failure is entailed by the stub behavior the digest proves; totals above are authoritative.
+
+### Run 3 — Story 4.8 render describe (C01–C07; R4★–R9 render halves) — 2026-09-16
+
+- **Wrapper:** `scripts/dev/test-unit.sh --render --filter=mobile` (Turbo Jest/RNTL via `mobile#test:render`), worktree HEAD at run time: `721c18a` + the render additions uncommitted.
+- **Authoritative totals (positive execution, final run):** `Test Suites: 1 failed, 33 passed, 34 total; Tests: 16 failed, 405 passed, 421 total` — Turbo `Tasks: 0 successful, 1 total` (fail-fast RED).
+- **Behavioral REDs (16 — every failure a named assertion/absence; zero harness errors):** C01 Save-bar inventory (`getAllByLabelText("Save")` 0 vs 1 + never-disabled + merged-element + one-scroll-container + bar testID + Save-last), C02 dirty-gate ✕ (captureAlert48 throws the named absence), C02 dual-path hardware-back (`hardwareBackPress` subscription undefined), C02 no-stacking (0 alert calls vs 1), C02 gate-live-during-Saving (Save action null), C03 Keep (captureAlert48 throws), C03 Discard (captureAlert48 throws), C03 verb-cells (captureAlert48 throws), C04 composed-input (Save action null), C04 real-save exit (Save action null), C04 no-op (Save action null), C04 discard-during-Saving (Save action null), C05 failure page (Save action null), C05 retry (Save action null), C06 layout preservation (Save bar 0 vs 1), C06 gate-after-layout (captureAlert48 throws).
+- **Protective guards green (4, recorded, never faked into REDs):** C01 4.7-body byte-parity re-pin, C02 S5 clean instant exit (the brief's vacuously-green half), C07 S12 missing-row byte-identical re-pin, C07 page-wide negative censuses (no toast/spinner/announcement/ERR_ code).
+- **Intermediate run note:** the first render run (17 failed) carried one scaffold-oracle defect — the C07 census used `UNSAFE_getAllByType` which THROWS "No instances found" on a zero match (a harness shape, not a behavioral RED); corrected to `UNSAFE_queryAllByType` and re-run. The 16-RED/4-guard final state is the receipt of record.
+- **All pre-existing render suites stayed green** (405 passing includes the full 4.7/4.6/3.8/3.9 render lineage — no weakened assertion; the 4.7-C08 "no Save copy" census remains green pre-DEV and is the sanctioned re-pin site when the bar lands).
+
+## Cheap checks (post-scaffold)
+
+`check-externalized-strings.sh` PASS (61 files scanned; the scaffold-oracle literals live in TEST files only — production sources unchanged), `check-purity.sh` PASS, `check-import-boundaries.sh` PASS, `check-token-only-styling.sh` PASS.
+
+## DOX pass observation
+
+Root `AGENTS.md` is the nearest owner for every changed path (no child AGENTS.md under `_bmad-output/`, `apps/mobile/src/data/`, or `apps/mobile/app/entry/`); left UNCHANGED because this pass adds test-only RED scaffolds — zero production files touched (`edit.tsx`, `edit-form-decisions.ts`, `en.ts`, `entry-write.ts`/`writer.ts`, the parent page, `packages/ui-native`, and the schema are all byte-identical), so no durable purpose/ownership/contract text changes. The root-DOX `edit.tsx` 4.8 contract amendment (save/cancel/failure ownership + no-DraftRuntime + event-seam clauses) remains the story-implementation obligation (spec Task 7), exactly as the test-design brief's DOX note already records.
 
 ## Notes
 
