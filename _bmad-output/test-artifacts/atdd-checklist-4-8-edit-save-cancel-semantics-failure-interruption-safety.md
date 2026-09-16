@@ -116,3 +116,34 @@ Root `AGENTS.md` is the nearest owner for every changed path (no child AGENTS.md
 
 - S-table coverage at the planned-test level: 12/12 (brief §61–76). Coverage of 2/2 ACs (10 sub-clauses) + full frozen-copy table at the planned-test level per the brief; B01/B02 stay pending/no-claim (never scaffolded as fake-passing).
 - Protective guards expected green at scaffold time (never faked into REDs): R6's clean-exit half, R9's C07 kept arms + negative censuses, U01's held-ids carry + degenerate-input arms, U03's JSON/param-shape halves, I01's untouched no-op + no-auto-retry-census halves.
+
+## Automation-expansion pass (fresh leaf, 2026-09-16)
+
+Worker: `automate-ses_f54dfdcaeffeKF8joUclstYK8g`; base HEAD `f686a4f278d86435125ef05c5037bcafccd3f02b` (branch `agent/4-8-edit-save-cancel-semantics-failure-interruption-safety-20260916`). ONE bounded comparison of the brief's planned 14 against the implemented suites; automation added ONLY for genuine brief-named gaps — no invented coverage, no existing-test edits, no device-lane work.
+
+### Comparison (planned 14 → implemented inventory → gaps)
+
+| Planned | Implemented automation (post-DEV) | Judgment |
+|---|---|---|
+| 4.8-C01 | render: bar inventory (never-disabled, merged element, Save last, ≥44pt, one scroll container) + 4.7-body re-pin (2 tests) | covered |
+| 4.8-C02 | render: clean instant exit, ✕ dirty gate, dual-path hardware-back parity, no stacking, gate-live-during-Saving (5) | covered |
+| 4.8-C03 | render: Keep, Discard zero-write/no-resurrection, verb cells destructive/safe (3) | covered |
+| 4.8-C04 | render: composed touched-only input/one attempt, real-save exit silence, untouched + touch-without-change no-op, discard-during-Saving (4) | **GAP: the brief's THIRD no-op variant (facts-join name cleared) had no render arm — ADDED** (U02's dirty-but-∅-diff authority split at the page seam) |
+| 4.8-C05 | render: full-page failure arm, held-input single retry (2) | **GAP: the brief's "discard still wins over a retry" arm had no render arm — ADDED** (gated chrome exit from the failure page; held input never re-attempted) |
+| 4.8-C06 | render: rotation/background/keyboard-dismiss preservation + gate-after-layout (2) | **GAP: the brief's keyboard TOGGLE event and the "focused field scrolls above the keyboard" clause had no arm — ADDED** (toggle cycle clears nothing; component-seam mechanisms pinned: scroll-view `automaticallyAdjustKeyboardInsets` + the bar-region `KeyboardAvoidingView` iOS padding with Save reachable inside it; native scrolling stays B02's pending obligation, never claimed here) |
+| 4.8-C07 | render: S12 missing-row re-pin, page-wide negative censuses (2) | covered |
+| 4.8-U01/U02/U03 | `edit-save.atdd.test.ts` — 12 tests against the REAL `edit-form-decisions.ts`/`entry-update.ts` modules (scaffold deleted, re-pointed; touched-only projection, held-ids, full name mapping, degenerate input, diff matrix, SET/param shapes) | covered |
+| 4.8-I01 | `entry-update-sqlite.atdd.test.ts` — 16 tests: changed-only stored shape, one FIFO window, order bump, no-op negative controls, facts-join `name_override` NULL, per-window injection (UPDATE/COMMIT/BEGIN), failed-rollback-never-masks, held-input retry, both probe windows, event cardinality, cross-mount positive/negative halves | covered |
+| 4.8-G01 | byte-exact copy halves ACTIVE: the 4.8 oracle constants bind the shipped cells (`strings.entryEditSaveAction`/`DiscardConfirmTitle`/`DiscardConfirmAction`/`KeepEditingAction`); consumed cells bound from the table; zero-diff/static censuses = integration-lane gates (outside these two lanes; already PASS per the cheap-checks receipt) | covered; not re-invented |
+| 4.8-B01/B02 | device pending/no-claim | out of scope for wrapper automation (never faked) |
+
+Justified no-gap: C02's "dismissing aborts the exit" — production `Alert.alert(title, undefined, buttons)` passes NO options/`onDismiss`; dismissal is OS-mediated with no page-owned seam, and the abort-with-unchanged outcome is owned by C03's Keep arm. A simulated dismissal would test the OS mock, not the page.
+
+### Wrapper evidence (changed lane only; the Node lane is untouched)
+
+- `scripts/dev/test-unit.sh --render --filter=mobile` — intermediate run: 2 failures — (1) my new C04 arm (harness accessor mix-up: `textInputs47()` returns props objects for reads, `textInputNodes47()` hosts are the fireEvent targets), fixed; (2) a TRANSIENT foreign-suite failure in `packages/ui-native/src/components/chip-group.atdd.render.test.tsx` that did NOT reproduce and is unrelated to this change. Final authoritative run: **PASS — 34/34 suites, 424/424 tests (421 prior + 3 added)**, Turbo `Tasks: 1 successful, 1 total`; confirmed by a second run (FULL TURBO cache hit — same inputs).
+
+### Decisions
+
+- Existing tests untouched — no re-pins, no weakened assertions; all three additions live inside the existing "Story 4.8" describe on the established harness patterns.
+- DOX pass: root `AGENTS.md` remains the nearest owner for both changed paths (no child AGENTS.md under `_bmad-output/` or `apps/mobile/`); its text stays UNCHANGED — test-only arms inside the existing 4.8 render describe contract plus this record append change no durable purpose/ownership/contract text.
