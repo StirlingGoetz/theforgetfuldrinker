@@ -1,6 +1,7 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
 import {
+	ActionBar,
 	BipolarSlider,
 	ChipGroup,
 	DrillInHeader,
@@ -10,17 +11,34 @@ import {
 } from "@forgetfuldrinker/ui-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+	Alert,
+	BackHandler,
+	KeyboardAvoidingView,
+	Platform,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
 
+import {
+	createEditUpdateRuntime,
+	type EditUpdateRuntime,
+} from "../../../src/data/entry-update.ts";
 import {
 	decideFlavorTags,
 	decideSliderValue,
 	decideTextValue,
+	type EditSaveDecisionInput,
+	type EditStoredRow,
 } from "../../../src/data/edit-form-decisions.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
-import { createStoreQuery } from "../../../src/data/runtime-access.ts";
+import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
 import { strings } from "../../../src/strings/en.ts";
 
@@ -41,9 +59,35 @@ import { strings } from "../../../src/strings/en.ts";
 // logOriginRekeyAnnouncement through the page announcement serializer, exactly
 // once per clearing transition) — capture's updateType is never imported,
 // forked, or mirrored. All nine 2.3 sections always present in verification
-// order (the sparse rule inverted), one scroll container (UX-DR4), token-only
-// styling, no helper text, no Save/cancel/dirty dialog (4.8's), no spinner, no
-// toast. Page-local form state only — ZERO persistence, ZERO DraftRuntime use.
+// order (the sparse rule inverted), token-only styling, no helper text, no
+// spinner, no toast.
+//
+// Story 4.8 (FR-25/FR-26/FR-27/FR-28; AD-4) — the save/cancel/failure/
+// interruption semantics OVER the byte-identical 4.7 body: a pinned
+// single-action full-width Save bar (never disabled; the 4.7 body/labels stay
+// byte-identical above it), page-local dirty tracking (value-diff vs the
+// loaded display values — the EXIT gate's predicate, deliberately distinct
+// from the save's per-column stored-shape diff), the dual-path exit gate
+// (DrillInHeader ✕ AND BackHandler hardware back gate the SAME arms: instant
+// exit when clean; ONE OS-native "Discard changes?" confirm when dirty — no
+// stacking; Keep editing preserves everything; Discard exits with zero
+// writes), the save pipeline (touched-only projection → per-column stored-
+// shape diff → one guarded FIFO UPDATE through the single-writer queue, or a
+// harmless zero-write no-op; either outcome exits to the re-rendered Entry
+// Detail whose parent 4.6 focus re-read IS the confirmation — no toast, no
+// success announcement), the failure arm (a full-page Quiet Error with the
+// frozen errorEntryWriteEdit copy is the page's ONLY content; the save input
+// is HELD across the failure and Try again is exactly one user-initiated
+// retry of the held write — no auto-retry; discard still wins over a retry),
+// and layout-event preservation (rotation/keyboard toggle/dismiss/
+// backgrounding clear NOTHING — dirty state is page-local component state,
+// the keyboard never discards input, the focused field scrolls above the
+// keyboard, Save stays pinned). The save runs on the additive entry-update
+// seam over the boot-scoped singletons with ZERO DraftRuntime coupling (the
+// draft singleton is the capture flow's row; this page persists through
+// explicit saves only), and the real-save event is a pure emission seam
+// (exactly one fire-and-forget event per committed real save — E7 owns
+// consumption; zero consumers here).
 
 const TYPE_LABELS: Record<string, string> = {
 	scotch: strings.logTypeScotch,
@@ -128,6 +172,14 @@ const SLIDER_AXES = [
 ] as const;
 
 type SliderValueKey = (typeof SLIDER_AXES)[number]["key"];
+
+// The page's touched-field keys for the slider axes (the decision module's
+// FORM_FIELD_COLUMNS key shape — "sliders.<axis>").
+const SLIDER_FIELD_KEYS: Record<SliderValueKey, string> = {
+	sliderSweetDry: "sliders.sweetDry",
+	sliderLightFull: "sliders.lightFull",
+	sliderSmoothPunchy: "sliders.smoothPunchy",
+};
 
 // The locked UTC date compositions (page-owned, catalog-projection precedent):
 // visible = the byte-identical 2.2 form behind the consumed entryDetailLogged
@@ -225,6 +277,35 @@ function isReadableStoredRow(data: Record<string, unknown>): boolean {
 	return Number.isFinite(new Date(data.logged_at).getTime());
 }
 
+/**
+ * The loaded row's STORED shape (4.8): the exact values the save's per-column
+ * diff compares against — nullable optionals as stored (string|number|null),
+ * flavor tags as the stored JSON text (an already-parsed array re-serializes
+ * defensively), never a parsed/projection shape.
+ */
+function buildStoredRow(data: Record<string, unknown>): EditStoredRow {
+	const rawFlavorTags = data.flavor_tags;
+	return {
+		type: typeof data.type === "string" ? data.type : "",
+		distillery: decideTextValue(data.distillery),
+		expression: decideTextValue(data.expression),
+		name_override: decideTextValue(data.name_override),
+		origin: decideTextValue(data.origin),
+		flavor_tags:
+			typeof rawFlavorTags === "string"
+				? rawFlavorTags
+				: Array.isArray(rawFlavorTags)
+					? JSON.stringify(rawFlavorTags)
+					: null,
+		slider_sweet_dry: decideSliderValue(data.slider_sweet_dry),
+		slider_light_full: decideSliderValue(data.slider_light_full),
+		slider_smooth_punchy: decideSliderValue(data.slider_smooth_punchy),
+		verdict: typeof data.verdict === "string" ? data.verdict : "",
+		notes: decideTextValue(data.notes),
+		price_paid: decideTextValue(data.price_paid),
+	};
+}
+
 /** Stored flavor tags: JSON text (an already-parsed array is accepted too). */
 function parseStoredFlavorTags(value: unknown): unknown {
 	if (typeof value !== "string") return value;
@@ -285,6 +366,28 @@ function sliderValueText(value: number | null, left: string, right: string): str
 					: strings.logIntensityCloser.replace("{pole}", value < 0.5 ? left : right);
 }
 
+/**
+ * 4.8 S1 — the exit gate's dirty predicate: ANY form value differs from its
+ * loaded display value (S11's layout events mutate nothing, so they can never
+ * flip it). Deliberately NOT the save's per-column stored-shape diff — the two
+ * authorities differ (a facts-join name cleared is dirty yet saves as a
+ * no-op), and each owns its own decision seam.
+ */
+function formDiffersFromLoaded(current: EditFormState, loaded: EditFormState): boolean {
+	return (
+		current.verdict !== loaded.verdict ||
+		current.nameValue !== loaded.nameValue ||
+		current.type !== loaded.type ||
+		current.originSelection.join("\u0000") !== loaded.originSelection.join("\u0000") ||
+		current.flavorSelection.join("\u0000") !== loaded.flavorSelection.join("\u0000") ||
+		current.sliderSweetDry !== loaded.sliderSweetDry ||
+		current.sliderLightFull !== loaded.sliderLightFull ||
+		current.sliderSmoothPunchy !== loaded.sliderSmoothPunchy ||
+		current.notesValue !== loaded.notesValue ||
+		current.priceValue !== loaded.priceValue
+	);
+}
+
 const tapTargetMin =
 	Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
 
@@ -298,6 +401,24 @@ export default function EntryEditScreen() {
 	const [form, setForm] = useState<EditFormState | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
+	// Story 4.8 — S10's failure arm: the save's error surface is page-local;
+	// the held save input lives in the update runtime, never in this flag.
+	const [saveFailed, setSaveFailed] = useState(false);
+	// 4.8 save-session refs: the loaded row's STORED shape + display-name
+	// baseline + the pre-fill snapshot (the exit gate's dirty baseline), the
+	// touched-field keys (the save's MAY-change set), the current dirty truth
+	// for the stable back handler, the twice-consulted Discard probe's request
+	// flag, the one-dialog guard, and the one-attempt-per-tap busy gate.
+	const storedRowRef = useRef<EditStoredRow | null>(null);
+	const loadedNameRef = useRef("");
+	const loadedFormRef = useRef<EditFormState | null>(null);
+	const touchedKeysRef = useRef<ReadonlySet<string>>(new Set<string>());
+	const dirtyRef = useRef(false);
+	const discardRequestedRef = useRef(false);
+	const confirmOpenRef = useRef(false);
+	const backHandlerActiveRef = useRef(true);
+	const saveBusyRef = useRef(false);
+	const updateRuntimeRef = useRef<EditUpdateRuntime | null>(null);
 	// ADV-3.4-02 house rule: EVERY announcement from this screen routes through
 	// ONE page-local serializer (the re-key copy, the flavor expansion) — fresh
 	// per mount, cancelled on unmount.
@@ -306,8 +427,8 @@ export default function EntryEditScreen() {
 
 	// One fresh read per landing (mount/param-change) with `cancelled` stale
 	// suppression — deliberately NOT useFocusEffect: a focus-return re-read
-	// would clobber uncommitted dirty edits (FR-28 owns durability; no nested
-	// flow exists in 4.7). The parent detail page keeps its own lifecycle.
+	// would clobber uncommitted dirty edits (4.8's save owns durability; no
+	// nested flow exists). The parent detail page keeps its own lifecycle.
 	useEffect(() => {
 		if (id === undefined) return;
 		let cancelled = false;
@@ -326,7 +447,20 @@ export default function EntryEditScreen() {
 					// decision the stored expanded-family types already ride.
 					const storedType = typeof row.data.type === "string" ? row.data.type : "";
 					setTypesExpanded(storedType === "other" || EXPANDED_TYPE_IDS.has(storedType));
-					setForm(buildEditFormState(row.data));
+					// 4.8: a new landing is a NEW save session — the stored-shape
+					// baseline, the display-name baseline, and the pre-fill
+					// snapshot freeze here; the touched set and the failure arm
+					// reset (load never carries a previous session's state).
+					const loaded = buildEditFormState(row.data);
+					setForm(loaded);
+					storedRowRef.current = buildStoredRow(row.data);
+					loadedNameRef.current = composeNamePreFill(row.data);
+					loadedFormRef.current = loaded;
+					touchedKeysRef.current = new Set<string>();
+					discardRequestedRef.current = false;
+					confirmOpenRef.current = false;
+					saveBusyRef.current = false;
+					setSaveFailed(false);
 					// Wave-1 remediation (C07 cont.): the error arm is per-landing,
 					// not a page-lifetime latch — a later param change re-reads, and
 					// THIS success branch clears the previous landing's failure so
@@ -351,9 +485,38 @@ export default function EntryEditScreen() {
 		};
 	}, [id]);
 
+	// Story 4.8 — the update runtime composes on the SAME boot-scoped
+	// singletons as the 3.9 capture save (AD-14: one long-lived connection,
+	// one single-writer queue) with ZERO DraftRuntime coupling; the
+	// composition-root failure channel stays silent, observed, counted.
+	useEffect(() => {
+		const runtime = getStoreRuntime();
+		if (!runtime) return;
+		const updates = createEditUpdateRuntime({
+			database: runtime.database,
+			writeQueue: runtime.writeQueue,
+		});
+		updates.setSaveErrorObserver(() => undefined);
+		updateRuntimeRef.current = updates;
+		return () => {
+			updates.setSaveErrorObserver(null);
+			updateRuntimeRef.current = null;
+		};
+	}, []);
+
+	// 4.8 — S1 dirty tracking: the exit gate's predicate is the VALUE diff
+	// against the loaded display values (never presentational state). Mirrored
+	// into a ref so the referentially stable back handler reads CURRENT truth.
+	useEffect(() => {
+		dirtyRef.current =
+			form !== null && loadedFormRef.current !== null && formDiffersFromLoaded(form, loadedFormRef.current);
+	});
+
 	// Field handlers — referentially stable (4.1 lesson); every mutation is
-	// page-local state with zero persisted effects.
+	// page-local state with zero persisted effects, and each marks its field
+	// key touched (4.8: the save's MAY-change set — page-local dirty tracking).
 	const onVerdictSelect = useCallback((value: string) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("verdict");
 		setForm((previous) =>
 			previous === null ? previous : { ...previous, verdict: value as Verdict },
 		);
@@ -361,6 +524,7 @@ export default function EntryEditScreen() {
 	const onNameChange = useCallback((text: string) => {
 		// Until-touched: the first input freezes the placeholder semantics (a
 		// hint, never a label or value); clearing to empty is valid everywhere.
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("name");
 		setForm((previous) =>
 			previous === null ? previous : { ...previous, nameValue: text, nameTouched: true },
 		);
@@ -371,12 +535,14 @@ export default function EntryEditScreen() {
 		// yields []; only an explicit tap on another type re-keys).
 		const nextType = values[0];
 		if (nextType === undefined) return;
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("type");
 		if (nextType === "other") setTypesExpanded(true);
 		setForm((previous) => (previous === null ? previous : { ...previous, type: nextType }));
 	}, []);
 	const onOriginSelectionChange = useCallback((values: string[]) => {
 		// The component-owned adaptive effect drives clears ([]) and taps — the
 		// page only stores the resulting selection (never re-implements FR-24).
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("origin");
 		setForm((previous) =>
 			previous === null ? previous : { ...previous, originSelection: values },
 		);
@@ -385,17 +551,21 @@ export default function EntryEditScreen() {
 		announcer.announce(strings.logOriginRekeyAnnouncement);
 	}, [announcer]);
 	const onFlavorSelectionChange = useCallback((values: string[]) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("flavorTags");
 		setForm((previous) =>
 			previous === null ? previous : { ...previous, flavorSelection: values },
 		);
 	}, []);
 	const onSliderValueChange = useCallback((key: SliderValueKey, value: number) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add(SLIDER_FIELD_KEYS[key]);
 		setForm((previous) => (previous === null ? previous : { ...previous, [key]: value }));
 	}, []);
 	const onNotesChange = useCallback((text: string) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("notes");
 		setForm((previous) => (previous === null ? previous : { ...previous, notesValue: text }));
 	}, []);
 	const onPriceChange = useCallback((text: string) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("pricePaid");
 		setForm((previous) => (previous === null ? previous : { ...previous, priceValue: text }));
 	}, []);
 	const expandFlavors = useCallback(() => setFlavorsExpanded(true), []);
@@ -409,6 +579,156 @@ export default function EntryEditScreen() {
 		}
 		flavorsExpandedPrevious.current = flavorsExpanded;
 	}, [flavorsExpanded, announcer]);
+
+	// ─── Story 4.8: FR-26 dual-path exit gate (S2–S5) ───
+	// An explicit Discard ALWAYS wins over an in-flight save (S9): the flag is
+	// the save runtime's twice-consulted cancel probe (pre-enqueue + job
+	// start), so a save can never commit against the discard — zero writes,
+	// zero timestamp change, catalog order undisturbed.
+	const discardAndExit = useCallback(() => {
+		confirmOpenRef.current = false;
+		discardRequestedRef.current = true;
+		router.back();
+	}, []);
+
+	// The ONE OS-native confirm (3.8 precedent): frozen title, verb actions
+	// (Keep safe / Discard destructive), never bare OK/Cancel; exactly one
+	// dialog — a second gated exit while the confirm is open never stacks.
+	const showDiscardConfirmation = useCallback(() => {
+		if (confirmOpenRef.current) return;
+		confirmOpenRef.current = true;
+		Alert.alert(strings.entryEditDiscardConfirmTitle, undefined, [
+			{
+				text: strings.entryEditKeepEditingAction,
+				style: "cancel",
+				onPress: () => {
+					confirmOpenRef.current = false;
+				},
+			},
+			{ text: strings.entryEditDiscardConfirmAction, style: "destructive", onPress: discardAndExit },
+		]);
+	}, [discardAndExit]);
+
+	// Both OS back paths gate the SAME arms: clean exits instantly (S5); dirty
+	// consumes the event and shows the ONE frozen confirmation (S2). The gate
+	// stays live during Saving — the exit decision always precedes it.
+	useEffect(() => {
+		const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+			if (!backHandlerActiveRef.current) return false;
+			if (!dirtyRef.current) return false;
+			showDiscardConfirmation();
+			return true;
+		});
+		return () => {
+			backHandlerActiveRef.current = false;
+			subscription.remove();
+		};
+	}, [showDiscardConfirmation]);
+
+	const requestExit = () => {
+		if (dirtyRef.current) {
+			showDiscardConfirmation();
+			return;
+		}
+		router.back();
+	};
+
+	// ─── Story 4.8: FR-25 save pipeline (S6–S8) + FR-27 failure arm (S10) ───
+	// Save is ALWAYS enabled: a zero-diff save is the harmless no-op (zero
+	// writes, no timestamp, no backup trigger) and still exits to the
+	// re-rendered Entry Detail — the confirmation (no toast, no success
+	// announcement anywhere). A failure raises the page's ONLY error: the
+	// full-page Quiet Error replaces the form; the save input is HELD in the
+	// update runtime and Try again is exactly ONE user-initiated retry of the
+	// held write — no auto-retry, and the Discard probe stays armed so a
+	// discard still wins over a retry. The composed input is the touched-only
+	// projection's decision input: current values, the touched field keys, the
+	// loaded row's STORED shape, and the display-name baseline.
+	const composeEditSaveInput = (): EditSaveDecisionInput | null => {
+		const stored = storedRowRef.current;
+		if (form === null || stored === null || id === undefined) return null;
+		return {
+			id,
+			form: {
+				verdict: form.verdict,
+				name: form.nameValue,
+				type: form.type,
+				origin: form.originSelection[0] ?? null,
+				// Distillery/expression have no edit surface in v1 (FR-23): they
+				// pass through stored truth, never projected, never written.
+				distillery: stored.distillery,
+				expression: stored.expression,
+				flavorTags: [...form.flavorSelection],
+				sliders: {
+					sweetDry: form.sliderSweetDry,
+					lightFull: form.sliderLightFull,
+					smoothPunchy: form.sliderSmoothPunchy,
+				},
+				// Cleared nullable text composes explicit NULL (the stored shape).
+				notes: form.notesValue === "" ? null : form.notesValue,
+				pricePaid: form.priceValue === "" ? null : form.priceValue,
+			},
+			touched: [...touchedKeysRef.current],
+			stored,
+			loadedName: loadedNameRef.current,
+		};
+	};
+
+	const settleSave = (outcome: "saved" | "no-op" | "cancelled") => {
+		saveBusyRef.current = false;
+		// An explicit Discard always wins — never exit or retry against it.
+		if (discardRequestedRef.current) return;
+		if (outcome === "cancelled") return;
+		setSaveFailed(false);
+		// Saved AND no-op exit identically: the parent's 4.6 focus re-read
+		// re-renders truth — the confirmation (no toast, no announcement).
+		router.back();
+	};
+
+	const attemptSave = async () => {
+		const updates = updateRuntimeRef.current;
+		const input = composeEditSaveInput();
+		if (updates === null || input === null || saveBusyRef.current) return;
+		saveBusyRef.current = true;
+		try {
+			const outcome = await updates.saveEdits(input, {
+				isCancelled: () => discardRequestedRef.current,
+			});
+			settleSave(outcome);
+		} catch {
+			// ERR_ENTRY_WRITE_FAILED is this page's ONLY error (NFR-9): the
+			// full-page Quiet Error arm below. The input stays HELD in the
+			// runtime (nothing lost); the retry is user-initiated only.
+			saveBusyRef.current = false;
+			if (discardRequestedRef.current) return;
+			setSaveFailed(true);
+		}
+	};
+
+	const retryHeldSave = async () => {
+		const updates = updateRuntimeRef.current;
+		if (updates === null || saveBusyRef.current) return;
+		if (updates.heldEdits() === null) return;
+		saveBusyRef.current = true;
+		try {
+			const outcome = await updates.retryEdits({
+				isCancelled: () => discardRequestedRef.current,
+			});
+			settleSave(outcome);
+		} catch {
+			saveBusyRef.current = false;
+			if (discardRequestedRef.current) return;
+			setSaveFailed(true);
+		}
+	};
+
+	const onSavePress = () => {
+		void attemptSave();
+	};
+
+	const onRetryPress = () => {
+		void retryHeldSave();
+	};
 
 	// T10 — pre-first-commit: bare drill-in chrome ONLY (no form, no error —
 	// the false-state paint the monotonic gate fences; the gate never resets).
@@ -451,6 +771,35 @@ export default function EntryEditScreen() {
 		);
 	}
 
+	// 4.8 S10 — the save's failure arm: the full-page Quiet Error is the
+	// page's ONLY content (the frozen errorEntryWriteEdit copy + the frozen
+	// Try again action; ERR_ENTRY_WRITE_FAILED never renders; no form
+	// furniture, no spinner). The held save input + dirty values are retained
+	// (nothing lost), Try again is exactly ONE user-initiated retry of the
+	// held write, and the chrome exit stays gated so a discard still wins
+	// over a retry.
+	if (saveFailed) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				<DrillInHeader
+					exit={{
+						kind: "back",
+						accessibilityLabel: strings.backActionLabel,
+						onPress: requestExit,
+					}}
+				/>
+				<QuietError
+					variant="full-page"
+					message={strings.errorEntryWriteEdit}
+					action={{
+						label: strings.errorEntryWriteEditAction,
+						onPress: onRetryPress,
+					}}
+				/>
+			</View>
+		);
+	}
+
 	const typeOptions = (() => {
 		const primary = PRIMARY_TYPES.map((option) =>
 			option.id === "other" ? { ...option, expanded: typesExpanded } : option,
@@ -471,11 +820,23 @@ export default function EntryEditScreen() {
 				exit={{
 					kind: "back",
 					accessibilityLabel: strings.backActionLabel,
-					onPress: () => router.back(),
+					onPress: requestExit,
 				}}
 				title={strings.entryDetailEditLabel}
 			/>
-			<ScrollView className="flex-1" contentContainerStyle={styles.content}>
+			{/* 4.8 FR-28 — one scroll container (UX-DR4) with the focused
+			    field scrolled above the keyboard: iOS composes the ScrollView's
+			    keyboard-inset adjustment with the bar's keyboard-avoiding
+			    wrapper below (the 3.2 sheet behavior precedent); Android rides
+			    the system resize + native scroll-into-view. The avoiding wrapper
+			    carries the pinned BAR region so Save stays reachable above the
+			    keyboard; the scroll container itself stays keyboard-inset
+			    adjusted. */}
+			<ScrollView
+				className="flex-1"
+				contentContainerStyle={styles.content}
+				automaticallyAdjustKeyboardInsets
+			>
 				{/* 2.3 §2 — Verdict: four equal options, the current pre-selected. */}
 				<View style={styles.section}>
 					<SectionLabel label={strings.entryEditVerdictLabel} />
@@ -612,12 +973,35 @@ export default function EntryEditScreen() {
 						onChangeText={onPriceChange}
 					/>
 				</View>
-			</ScrollView>
+				</ScrollView>
+				{/* 2.3 §11 — the pinned single-action Save bar (4.8 FR-25):
+				    full-width, NEVER disabled — a zero-diff save is the harmless
+				    no-op — SR label = visible label, one merged accessibility
+				    element (component-owned house rule), last in reading order.
+				    The bar region avoids the keyboard so Save stays reachable
+				    (FR-28). */}
+				<KeyboardAvoidingView
+					behavior={Platform.OS === "ios" ? "padding" : undefined}
+					style={styles.avoiding}
+				>
+					<ActionBar
+						actions={[
+							{
+								key: "save",
+								label: strings.entryEditSaveAction,
+								onPress: onSavePress,
+							},
+						]}
+					/>
+				</KeyboardAvoidingView>
 		</View>
 	);
 }
 
 const styles = StyleSheet.create({
+	avoiding: {
+		flex: 1,
+	},
 	content: {
 		paddingHorizontal: spacing["space-md"],
 		paddingTop: spacing["space-lg"],
