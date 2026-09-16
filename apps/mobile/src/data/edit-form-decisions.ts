@@ -1,19 +1,20 @@
-// Story 4.7 ATDD RED scaffold (4.7-UNIT-001) — DELIBERATELY WRONG. REPLACE,
-// NEVER EXTEND. This is the 3.8 `draft-payload.ts` scaffold precedent: the
-// module below is a runnable stub whose body embodies exactly the story's
-// named failure modes (silent re-key loss, captured-data fabrication, held-id
-// drop, placeholder-as-value), so every contracted decision arm in
-// `edit-form-decisions.atdd.test.ts` FAILS for the right reason before DEV
-// Task 3/4 land. Story 4.7's DEV step REPLACES this file's contents with the
-// production decisions (the suite's oracles are computed in-test from the
-// story-pinned contract and never from this module). Zero RN/Expo imports —
-// the mobile Node wrapper consumes it.
+// Story 4.7 — the edit form's production decision module (4.7-UNIT-001; the
+// deliberately wrong RED scaffold is REPLACED, never extended — the 3.8
+// `draft-payload.ts` precedent). Pure, RN-free, copy-free: stored shapes in,
+// contracted decisions out. The pre-fill decisions (slider/text/flavor) are
+// consumed by the edit page (`app/entry/[id]/edit.tsx`); `decideOriginRekey`
+// and `toggleFlavorSelection` are the RN-free mirrors of the COMPONENT-OWNED
+// behaviors (the E3 `ChipGroup` adaptive clear-only-invalid effect and its
+// `nextSelection` carry) — the edit page never re-implements the cascade
+// (story guardrail: clearing binds to the re-key EVENT, load never clears,
+// no preselection seeding); the mirrors exist so the re-key/toggle contract
+// stays provable in the plain-Node lane over the same seam the L3 suite feeds.
 //
-// Contracted decision surface (story T3–T5/T8 + U01/U02):
-//   - decideOriginRekey: clear-only-invalid (component-owned adaptive effect's
-//     decision, mirrored pure) — valid selections survive silently, empty
-//     stays empty (no preselection seeding — capture's `irish→Ireland` map has
-//     NO edit surface), invalid/held-retired ids clear exactly once.
+// Contracted decisions (story T3–T5/T8 + U01/U02):
+//   - decideOriginRekey: clear-only-invalid — a selection valid under the new
+//     type's option set survives silently; empty stays empty (no preselection
+//     seeding — capture's `irish→Ireland` map has NO edit surface); an invalid
+//     or held-retired id clears exactly once per transition.
 //   - decideSliderValue: unset-null — stored `null` resolves hollow, stored
 //     `0` is a value, malformed resolves absent (never fabricated).
 //   - decideTextValue: cleared-accepted — an explicitly cleared empty string
@@ -22,8 +23,6 @@
 //     verbatim in stored order — never choices, never dropped (round-trip-safe
 //     for 4.8's touched-only save).
 
-import { flavorOptions } from "./flavor-options.ts";
-
 export interface EditOriginRekeyDecision {
 	/** The origin selection under the new type's option set. */
 	selection: string | null;
@@ -31,53 +30,36 @@ export interface EditOriginRekeyDecision {
 	cleared: boolean;
 }
 
-const flavorOptionIds: ReadonlySet<string> = new Set(flavorOptions.options.map((tag) => tag.id));
-
 export function decideOriginRekey(
 	_newType: string,
-	_selectedOrigin: string | null,
-	_originIdsForType: readonly string[],
+	selectedOrigin: string | null,
+	originIdsForType: readonly string[],
 ): EditOriginRekeyDecision {
-	// WRONG (capture-cascade fabrication class): clears unconditionally AND
-	// seeds the new corpus's first option — a change to stored data the user
-	// never made, plus a false "cleared" announcement trigger on empty re-keys.
-	return { selection: _originIdsForType[0] ?? null, cleared: true };
+	if (selectedOrigin === null) return { selection: null, cleared: false };
+	return originIdsForType.includes(selectedOrigin)
+		? { selection: selectedOrigin, cleared: false }
+		: { selection: null, cleared: true };
 }
 
 export function decideSliderValue(stored: unknown): number | null {
-	// WRONG (R47-3 fabrication class): fabricates the answered midpoint for
-	// unset and malformed values — editing must never fabricate data the user
-	// never gave.
-	return typeof stored === "number" && Number.isFinite(stored) ? stored : 0.5;
+	return typeof stored === "number" && Number.isFinite(stored) ? stored : null;
 }
 
 export function decideTextValue(stored: unknown): string | null {
-	// WRONG (R47-2/R47-4 inversions): an absent stored value fabricates an
-	// empty-value presence, and an explicitly cleared empty string is dropped
-	// to absent — cleared-to-empty is a VALUE the 4.8 save must see.
-	if (stored === null) return "";
-	if (stored === undefined) return null;
-	if (typeof stored === "string") return stored === "" ? null : stored;
-	return "";
+	return typeof stored === "string" ? stored : null;
 }
 
 export function decideFlavorTags(stored: unknown): string[] {
-	// WRONG (R47-2 held-id drop): filters the stored selection against the
-	// bundled lexicon, silently dropping unknown/retired ids that must ride
-	// verbatim in stored order (round-trip-safe for 4.8).
 	if (!Array.isArray(stored)) return [];
-	return stored.filter((tag): tag is string => typeof tag === "string" && flavorOptionIds.has(tag));
+	return stored.filter((tag): tag is string => typeof tag === "string");
 }
 
 export function toggleFlavorSelection(
 	selected: readonly string[],
 	id: string,
-	visibleOptionIds: readonly string[],
+	_visibleOptionIds: readonly string[],
 ): string[] {
-	// WRONG (R47-2 held-id drop through toggles): strips every selection member
-	// that is not a visible option — held unknown/retired ids must SURVIVE
-	// toggles verbatim (they never render as chips and never become choices).
-	const next = selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id];
-	const visible = new Set(visibleOptionIds);
-	return next.filter((value) => visible.has(value));
+	// The full selection carries held ids verbatim — never filtered against the
+	// visible options (the component-owned `nextSelection` behaves identically).
+	return selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id];
 }

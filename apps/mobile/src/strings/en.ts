@@ -122,10 +122,38 @@ export const strings = {
 	settingsPlaceholderBody: "Your settings live here.",
 
 	// Story 4.6 handoff-destination stub bodies (T7/T8; DEV-final one-liners
-	// under the same voice rules — settingsPlaceholderBody precedent): 4.7
-	// replaces the edit body; E6 replaces the share body.
+	// under the same voice rules — settingsPlaceholderBody precedent): E6
+	// replaces the share body.
+	// 4.7 TOMBSTONE (decision recorded in the story file + root AGENTS.md): the
+	// edit stub's production consumer ENDED with 4.7's verified body
+	// replacement (the real read-gated edit form). The cell is RETAINED as the
+	// anti-regression oracle for the retired stub body (the render suites assert
+	// it never renders again); it has ZERO production consumers and must never
+	// be re-adopted. Byte-exact value unchanged (entryDetailPlaceholderBody's
+	// 4.6 tombstone posture).
 	entryEditPlaceholderBody: "Editing this entry is on the way.",
 	entrySharePlaceholderBody: "Sharing this entry is on the way.",
+
+	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
+	// cells: the four section labels 2.2 never shows (one key per control —
+	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with
+	// the section+control one-key pattern the capture page pins), the
+	// not-editable logged-date SR composition (a full-month UTC {date} template
+	// that composes the PRD FR-23 string exactly for 30 July 2026), and the four
+	// verdict edit-mode option SR labels (DEV-final, voice-ruled; capture's
+	// "Save entry as X" cells are capture-specific and stay untouched). The
+	// visible logged date, "Price paid", and every shared section label are
+	// CONSUMED from the entryDetail* cells — never re-added. ADDITIVE ONLY;
+	// every frozen cell stays byte-identical (NFR-10).
+	entryEditVerdictLabel: "Verdict",
+	entryEditNameLabel: "Name",
+	entryEditTypeLabel: "Type",
+	entryEditOriginLabel: "Origin",
+	entryEditLoggedNotEditableTemplate: "Logged {date}, not editable",
+	entryEditVerdictOptionDisliked: "Edit verdict to Disliked",
+	entryEditVerdictOptionFine: "Edit verdict to Fine",
+	entryEditVerdictOptionLiked: "Edit verdict to Liked",
+	entryEditVerdictOptionLoved: "Edit verdict to Loved",
 
 	// Story 3.1 capture scaffold and Type-dependent reset announcement.
 	logTypeLabel: "What kind of spirit?",
