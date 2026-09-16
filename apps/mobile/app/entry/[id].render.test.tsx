@@ -375,8 +375,8 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// zero-match-safe root.findAll census, deduplicated over the forwarded
 		// accessibilityValue object (the composite View and its host element
 		// share one prop object, so one logical row counts once).
-		const accessibilityValueTexts = (needle: string) => {
-			const exposed = view.root.findAll(
+		const accessibilityValueTexts = (root: typeof view.root, needle: string) => {
+			const exposed = root.findAll(
 				(node: { props: { accessibilityValue?: { text?: unknown } } }) => {
 					const value = node.props.accessibilityValue;
 					return value !== undefined && value !== null && value.text === needle;
@@ -384,13 +384,29 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 			);
 			return new Set(exposed.map((node) => node.props.accessibilityValue)).size;
 		};
-		expect(accessibilityValueTexts("closer to Sweet")).toBe(1);
-		expect(accessibilityValueTexts("closer to Full")).toBe(1);
-		expect(accessibilityValueTexts("midway between Smooth and Punchy")).toBe(1);
+		expect(accessibilityValueTexts(view.root, "closer to Sweet")).toBe(1);
+		expect(accessibilityValueTexts(view.root, "closer to Full")).toBe(1);
+		expect(accessibilityValueTexts(view.root, "midway between Smooth and Punchy")).toBe(1);
 		// Never percentages, never a numeric value, never "adjustable" — rows are
 		// announced as text, not controls.
 		expect(screen.queryAllByText(/%|adjustable/i)).toHaveLength(0);
 		expect(view.UNSAFE_queryAllByProps({ accessibilityRole: "adjustable" })).toHaveLength(0);
+		// The present ZERO row is honest too (zero is a value, never a midpoint —
+		// the intensity acceptance contract): capture composes endpoint values
+		// verbatim, so the sparse row's SR position is its LEFT pole exactly as
+		// capture composes it — never the midway template, never a percentage.
+		view.unmount();
+		const sparse = await renderFound(SPARSE_ROW, 2);
+		expect(accessibilityValueTexts(sparse.root, strings.logIntensityLight)).toBe(1);
+		expect(
+			accessibilityValueTexts(
+				sparse.root,
+				strings.logIntensityMidway
+					.replace("{left}", strings.logIntensitySmooth)
+					.replace("{right}", strings.logIntensityPunchy),
+			),
+		).toBe(0);
+		expect(sparse.queryAllByText(/%|adjustable/i)).toHaveLength(0);
 	});
 
 	test("4.5-C05 [P1] identity never truncates: text-3xl wraps, text-2xl is the ONLY permitted reduction; exactly one scroll container; OS font scaling reaches the body", async () => {
@@ -493,6 +509,32 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// DISPLAY discrimination is 4.5-I01's load-bearing arm below (the current
 		// body exposes no fields — recorded in the checklist receipt).
 		expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeNull();
+	});
+
+	test("4.5-C07 [P1] unreadable-row placeholder arm (defensive parse at the page boundary, explicit 4.5 reason): a found row that cannot project keeps the existing placeholder shape — back chrome stays, no body section paints, no announcement (the full-page error surface stays 4.6's)", async () => {
+		// A FOUND row whose verdict sits outside the locked NFR-8 vocabulary —
+		// the seam resolved a row, so this is NOT the not-found arm: the page's
+		// unreadable-row branch (blank type / outside-vocabulary verdict /
+		// unparseable logged_at are pinned unreadable at L1) keeps the
+		// placeholder shape until 4.6 replaces it. No invented error UI.
+		mockRead.mockResolvedValue({
+			id: FIXT_ID,
+			data: { ...FULL_ROW.data, verdict: "Transcendent" },
+		});
+		__control.setParams({ id: FIXT_ID });
+		render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await waitFor(() =>
+			expect(screen.queryByText(strings.entryDetailPlaceholderBody)).toBeTruthy(),
+		);
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		for (const absent of [LABEL_TASTED, LABEL_INTENSE, LABEL_NOTES, LABEL_DETAILS]) {
+			expect(screen.queryByText(absent)).toBeNull();
+		}
+		expect(announceSpy).not.toHaveBeenCalled();
 	});
 
 	test("4.5-I01 [P1] body-reflects-re-read (the display half; the L3 lifecycle/read-only halves are green-protective): the displayed facts are the re-read truth — the stale earlier body never wins", async () => {
