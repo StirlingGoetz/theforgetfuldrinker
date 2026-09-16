@@ -3,7 +3,7 @@ baseline_commit: 418ffdaddca589566f26afa8396aff75b1ff2163
 ---
 # Story 4.5: Entry Detail — Complete Fresh Read View
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
