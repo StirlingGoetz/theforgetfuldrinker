@@ -55,20 +55,34 @@ export function ActionBar({ actions }: ActionBarProps) {
 	return (
 		<View testID="action-bar" style={[styles.root, { paddingBottom: insets.bottom }]}>
 			{actions.map((action) => (
+				// One merged accessibility element per action (chip-group/verdict
+				// read-mode precedent, 4.5-O1): the host control carries the single
+				// accessible name — the caller's frozen label — and the icon/label
+				// children are excluded from separate traversal; never separately
+				// focusable duplicates of the name.
 				<Pressable
 					key={action.key}
 					testID={`action-bar-action-${action.key}`}
+					accessible={true}
 					accessibilityRole="button"
 					accessibilityLabel={action.accessibilityLabel ?? action.label}
 					onPress={action.onPress}
 					style={single ? styles.actionSingle : styles.action}
 				>
 					{action.icon ? (
-						<Text testID={`action-bar-action-${action.key}-icon`} style={styles.icon}>
+						<Text
+							testID={`action-bar-action-${action.key}-icon`}
+							accessible={false}
+							style={styles.icon}
+						>
 							{action.icon}
 						</Text>
 					) : null}
-					<Text testID={`action-bar-action-${action.key}-label`} style={styles.label}>
+					<Text
+						testID={`action-bar-action-${action.key}-label`}
+						accessible={false}
+						style={styles.label}
+					>
 						{action.label}
 					</Text>
 				</Pressable>

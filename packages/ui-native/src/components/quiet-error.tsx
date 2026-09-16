@@ -45,12 +45,19 @@ export function QuietError({ variant, message, action, testID = "quiet-error" }:
 				{message}
 			</Text>
 			<Pressable
+				// One merged accessibility element (chip-group/verdict read-mode
+				// precedent, 4.5-O1; 4.6 wave-1 sibling): the control carries the
+				// single accessible name and the label child is excluded from
+				// separate traversal.
+				accessible={true}
 				accessibilityRole="button"
 				accessibilityLabel={action.label}
 				onPress={action.onPress}
 				style={styles.action}
 			>
-				<Text style={styles.actionLabel}>{action.label}</Text>
+				<Text accessible={false} style={styles.actionLabel}>
+					{action.label}
+				</Text>
 			</Pressable>
 		</View>
 	);
