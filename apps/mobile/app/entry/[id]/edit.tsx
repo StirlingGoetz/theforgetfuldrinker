@@ -315,10 +315,23 @@ export default function EntryEditScreen() {
 			(row) => {
 				if (cancelled) return;
 				if (row !== null && isReadableStoredRow(row.data)) {
+					// Wave-1 remediation (C01 cont.): a stored `other` id — the 3.9
+					// verdict-only-save class — joins the recorded silent
+					// expanded-corpus load class. Without it the Other chip renders
+					// selected over a CLOSED corpus whose re-tap is the component's
+					// single-select [] (the page's T3 no-op), leaving the four
+					// expanded-family types unreachable. Opening the corpus at load
+					// clears/seeds NOTHING (the selection stays [other]; T3's guard
+					// and load-never-clears untouched) — the same silent-expansion
+					// decision the stored expanded-family types already ride.
+					const storedType = typeof row.data.type === "string" ? row.data.type : "";
+					setTypesExpanded(storedType === "other" || EXPANDED_TYPE_IDS.has(storedType));
 					setForm(buildEditFormState(row.data));
-					setTypesExpanded(
-						EXPANDED_TYPE_IDS.has(typeof row.data.type === "string" ? row.data.type : ""),
-					);
+					// Wave-1 remediation (C07 cont.): the error arm is per-landing,
+					// not a page-lifetime latch — a later param change re-reads, and
+					// THIS success branch clears the previous landing's failure so
+					// the form can paint again (T2→form across a param change).
+					setReadFailed(false);
 					setFirstReadLanded(true);
 				} else {
 					setReadFailed(true);
@@ -638,6 +651,8 @@ const styles = StyleSheet.create({
 		color: colors.textMuted,
 	},
 	flavorExpander: {
+		// Full tap target on BOTH axes (NFR-12; wave-1 pin, capture precedent).
+		minWidth: tapTargetMin,
 		minHeight: tapTargetMin,
 		alignItems: "flex-start",
 		justifyContent: "center",
