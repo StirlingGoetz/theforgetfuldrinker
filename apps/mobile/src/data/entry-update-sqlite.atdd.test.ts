@@ -515,10 +515,14 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		);
 		await h.drain();
 		const phases = h.statements.map((statement) => statement.sql);
+		// Wave-1 boundary-comment correction: the cleanup ROLLBACK is NOT inside
+		// the guarded try window (that window already raised) — it runs in the
+		// SAME job's failure-cleanup path, synchronously, before the rejection
+		// surfaces. Three phases = BEGIN → UPDATE → ROLLBACK, no re-enqueue.
 		assert.equal(
 			phases.length,
 			3,
-			"Story 4.8 RED: the rollback attempt must happen inside the guarded window",
+			"the failed window's cleanup ROLLBACK must run in the SAME job (no re-enqueued cleanup)",
 		);
 		assert.equal(phases[2], "ROLLBACK", "Story 4.8 RED: the stub has no rollback attempt at all");
 		db.close();

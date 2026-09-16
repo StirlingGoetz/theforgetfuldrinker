@@ -250,9 +250,12 @@ function storedValueEquals(column: string, value: unknown, stored: EditStoredRow
 		case "price_paid":
 			return value === stored.price_paid;
 		default:
-			// An unknown column is never silently "unchanged" — the statement
-			// builder refuses it, so surface it as changed (defensive, unreachable
-			// through the locked FORM_FIELD_COLUMNS map).
+			// Defensive-unreachable: the projection only ever names columns from
+			// the locked FORM_FIELD_COLUMNS map (unknown touched keys are
+			// skipped there), so no unknown column can reach this switch. The
+			// map IS the seam's guard — surfacing such a column as changed
+			// (never silently "unchanged") is the fail-loud fallback should the
+			// map and this switch ever drift apart.
 			return false;
 	}
 }
