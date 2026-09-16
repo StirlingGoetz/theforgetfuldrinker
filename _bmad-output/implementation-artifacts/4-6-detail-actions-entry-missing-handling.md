@@ -3,7 +3,7 @@ baseline_commit: 236ce9e35835a62bc13ab23c1cfc758d09215c4b
 ---
 # Story 4.6: Detail Actions & Entry-Missing Handling
 
-Status: review
+Status: done
 
 ## Story
 
