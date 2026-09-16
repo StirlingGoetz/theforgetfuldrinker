@@ -194,13 +194,45 @@ Frozen copy inventory (6 new additive string cells; everything else consumed):
 
 ### Agent Model Used
 
-`syntax: filled by the dev leaf` — frozen per-story executor route (`synthetic/hf:zai-org/GLM-5.3-Flash`); no model/effort change during the story.
+`opencode` executor, frozen per-story route `implementation-task-primary-high` (`primary-high`), model `synthetic/hf:zai-org/GLM-5.3-Flash`, effort `null` (provider usage metrics unavailable — recorded `null`). Route unchanged across the implementation, automation, and wave-1 remediation leaves.
 
 ### Debug Log References
 
+- `.git/implementation-loop-015/evidence/story-4.5-impl-validation.json` (loop helper store, outside the tree): implementation-leaf receipt — worker `leaf-4.5-impl-ses_f5857efd2ffeJt0bws9jt4oGOo`, route `primary-high`, implementation head `74f20d3`, environment identity + SHA, leaf runs node 350/350, render 357/357, integration PASS, e2e smoke `PRECONDITION-MISSING` (dev-build APK absent; ownership proof passed `Pixel_9_Pro_XL_015` at `emulator-5554`) — pending, never claimed green; parent verification replays at the same head (node 350, render 357, integration 66 PASS / 0 FAIL).
+- `.git/implementation-loop-015/evidence/story-4.5-automation-validation.json`: automation-leaf receipt — worker `leaf-4.5-automate-ses_f5829c613ffehZm1onloAtWshv`, route `primary-medium`, automation head `d36ff0f`, node 350/350, render 358/358 (+1 vs impl head); recorded gap comparison (U01 defensive-parse extension, C03 zero-row SR composition, C07 unreadable-row placeholder arm); parent replays at the same head.
+- `.git/implementation-loop-015/evidence/story-4.5-parent-replay-*.log`: parent-side replay logs for the node, render, and integration arms.
+- Wave-1 remediation leaf (this record's author, worktree at the remediation commit): node 350/350 (0 fail, 0 skipped), render 359/359 (32 suites; +1 = the DS display-merge pin), `INTEGRATION: PASS` with 69 PASS records / 0 FAIL (three shell suites added at the automation head). Red→green digest: two census arms initially matched the composite View and its host element as two accessible nodes (fixed by deduplicating over the composed label value — the C03 house census shape) and two re-render arms used per-render instead of cumulative `mockRead` call counts (fixed: 3).
+
+### Validation Receipts (DEV phase)
+
+- `scripts/dev/test-unit.sh --filter=mobile` — **350/350 pass**, 32 suites, 0 fail, 0 skipped (implementation head, parent-replayed; re-confirmed at the remediation head).
+- `scripts/dev/test-unit.sh --render --filter=mobile` — **358/358 pass**, 32 suites at the automation head (parent-replayed); **359/359 pass**, 32 suites at the remediation head (+1 DS display-merge test).
+- `scripts/dev/test-integration.sh` — **`INTEGRATION: PASS`** — 66 gates/tests, 0 fail at the implementation/automation heads with parent replays; 69 PASS records, 0 FAIL at the remediation head.
+- `scripts/dev/test-e2e.sh smoke` — attempted once at the implementation head → **`PRECONDITION-MISSING`** (dev-build APK absent; ownership proof passed `Pixel_9_Pro_XL_015` at `emulator-5554`) — **pending, never claimed green**.
+- Pending/no-claim obligations restated: `4.5-E2E-001` (native assistive-technology traversal + 130% device scaling), native spoken output, representative-ARM cold start, and `RQ-4.1` (open, non-blocking for this story). Component simulations never establish them.
+
 ### Completion Notes List
 
+- Implementation leaf (`74f20d3`): the complete fresh read view over the shipped 2.4 doorway — identity block (display verdict, name, type · origin, UTC "Logged {date}"), four conditional sections (grouped flavor read list, per-slider read rows, notes, price), six additive string cells, and the pure display-projection seam (`entry-detail-projection.ts`) with its Node/ATDD suites; `entry-detail-fresh-read.atdd.test.ts` (L3 real-SQLite fresh-read) landed with it.
+- Five justified scaffold-oracle corrections (recorded inline, `74f20d3`): (1) the projection ATDD `detailRow` helper merged patch overrides INSIDE the data record, silently asserting the unchanged default row — patch now merges into `data`; (2) the untitled-fallback arm asserted "Untitled Other" while its own injected `typeLabels` yield "Untitled Scotch" — corrected to agree with the injected labels (the sanctioned-unset case stays covered by the type-"other" arm); (3) the C01 table-side oracle for the locked date is the template cell `entryDetailLoggedTemplate` ("Logged {date}") — the composed "Logged 30 Jul 2026" is pinned on the rendered page only; (4) the C01 reading-order anchor for the back chrome is the rendered "←" glyph (DrillInHeader exposes "Back" only as the exit control's accessibilityLabel prop); (5) the C03 original oracle handed a fresh object literal to `UNSAFE_queryByProps` (reference-based matcher could never match) — replaced by the zero-match-safe `root.findAll` house census.
+- Automation leaf (`d36ff0f`): U01 defensive-parse extension (blank type + verdict outside the locked vocabulary → unreadable-row null), C03 zero-row SR composition arm, C07 unreadable-row placeholder arm.
+- Wave-1 remediation (this leaf): **O1** — class fix in the `VerdictSelector` display branch (one merged accessibility element per display option on the chip-group read-mode precedent: caller label = accessible name, icon/word children `accessible={false}`, no selection state on a read-only element); capture/filter byte-behaviorally unchanged; pinned by a new DS render test and a C01 page-level merged-element pin. The planning-time "no `packages/ui-native` diffs this story" intent is superseded by this review-directed class fix — display mode is production-consumed only by 4.5's page. **O2** — the C04 green-phase remainder landed as the grouped-list exposure pin (page chip-group composed `What I tasted: …` label, `accessible` group, `accessibilityRole="list"`, `accessible={false}` read chips); the checklist receipt remainder line updated to match the landed code; sibling unpinned labels pinned in the same pass (three composed `logIntensityAxis` slider labels; `DrillInHeader` "Back" accessible name). **O3** — this record stamped truthfully. Advisories fixed in the same wave: **A1** default-case name style arm (text-3xl + `fontWeight "700"`; text-2xl exactly the 73-char arm), **A2** U02 copy census extended from the frozen string table + locked `VERDICTS` (six endpoint words, all four verdict words), **A3** all-null-sliders/flavors-present arm ("How intense" absent, "What I tasted" renders). DOX pass: the `Entry detail read-view contract` bullet now states the display-mode SR merge rule; no other AGENTS.md surface affected.
+- Status field untouched (merge close stamps it); no history rewritten.
+
 ### File List
+
+Reconciled against `baseline_commit 418ffdaddca589566f26afa8396aff75b1ff2163` through the wave-1 remediation commit:
+
+- `apps/mobile/app/entry/[id].tsx` (read-view body; doorway/seam/chrome preserved)
+- `apps/mobile/app/entry/[id].render.test.tsx` (2.4 doorway arms + 4.5 acceptance suite + wave-1 pins)
+- `apps/mobile/src/data/entry-detail-projection.ts` (NEW — pure display projection)
+- `apps/mobile/src/data/entry-detail-projection.atdd.test.ts` (NEW — U01/U02 + wave-1 A2 census)
+- `apps/mobile/src/data/entry-detail-fresh-read.atdd.test.ts` (NEW — L3 real-SQLite fresh read)
+- `apps/mobile/src/strings/en.ts` (six additive frozen cells)
+- `packages/ui-native/src/components/verdict-selector.tsx` (wave-1 O1 display-branch SR merge)
+- `packages/ui-native/src/components/verdict-selector.render.test.tsx` (wave-1 O1 DS pin)
+- Story artifacts: `_bmad-output/implementation-artifacts/4-5-entry-detail-complete-fresh-read-view.md`, `_bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md`
+- DOX: `AGENTS.md` (Entry detail read-view contract — display-mode SR merge rule)
 
 ## Change Log
 

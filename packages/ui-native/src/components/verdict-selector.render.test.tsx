@@ -117,6 +117,26 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 		expect(onSelect).not.toHaveBeenCalled();
 	});
 
+	// Story 4.5 wave-1 remediation (review obligation O1): the display branch
+	// follows the chip-group read-mode house merge — ONE accessibility element
+	// per option, the caller's label as the accessible name, the icon/word
+	// children excluded from separate traversal, and NO selection state on a
+	// read-only display element. Capture/filter keep their own controls.
+	test("4.5-O1 [P0] display mode exposes exactly one merged accessibility element per option: accessible name = caller label, children not separately traversable, no selected state announced", () => {
+		mount({ mode: "display", value: "Loved" });
+		const merged = screen.getByLabelText(LOCKED_LABEL("Loved"));
+		expect(merged.props.accessible).toBe(true);
+		expect(merged.props.accessibilityLabel).toBe(LOCKED_LABEL("Loved"));
+		// A read-only display element announces no selection state.
+		expect(merged.props.accessibilityState).toBeUndefined();
+		// Exactly one merged accessibility element carries the option's label.
+		expect(screen.getAllByLabelText(LOCKED_LABEL("Loved"))).toHaveLength(1);
+		// The icon and the word ride inside the merged element — neither is a
+		// separately traversable accessibility element.
+		expect(within(merged).getByText("⭐").props.accessible).toBe(false);
+		expect(within(merged).getByText("Loved").props.accessible).toBe(false);
+	});
+
 	test("3.9-C05 [P0] edit mode: pre-selected at the recorded value; a single tap changes it immediately — RED: wrong at baseline", () => {
 		const onSelect = mount({ mode: "edit", value: "Fine" });
 		assertSelected("Fine", true);

@@ -147,12 +147,20 @@ function VerdictOptionButton({
 function VerdictOptionDisplay({ option, chip, selected }: OptionRuntimeProps) {
 	return (
 		<View
+			// One merged accessibility element (chip-group read-mode precedent):
+			// the caller's label (the verdict word) is the single accessible name,
+			// the icon/word children are excluded from separate traversal, and a
+			// read-only display element announces no selection state.
+			accessible
 			accessibilityLabel={option.accessibilityLabel}
-			accessibilityState={{ selected }}
 			style={[styles.frame, chip ? styles.chipFrame : styles.displayFrame]}
 		>
-			<Text style={[styles.icon, selected && styles.selectedGlyph]}>{option.icon}</Text>
-			<Text style={[styles.word, selected && styles.selectedGlyph]}>{option.word}</Text>
+			<Text accessible={false} style={[styles.icon, selected && styles.selectedGlyph]}>
+				{option.icon}
+			</Text>
+			<Text accessible={false} style={[styles.word, selected && styles.selectedGlyph]}>
+				{option.word}
+			</Text>
 		</View>
 	);
 }
