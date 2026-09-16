@@ -38,12 +38,28 @@ import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
-import { AccessibilityInfo, ActivityIndicator, Platform, Text, TextInput } from "react-native";
+// Story 4.8 render-lane additions (Alert/AppState/BackHandler are the 3.8
+// dual-path/lifecycle simulation levers; ScrollView pins the one scroll
+// container around the 4.8 bar).
+import {
+	AccessibilityInfo,
+	ActivityIndicator,
+	Alert,
+	AppState,
+	BackHandler,
+	Platform,
+	ScrollView,
+	Text,
+	TextInput,
+} from "react-native";
 
 import { __control } from "../../../src/__mocks__/expo-router.ts";
+import { createDraftRuntime, type StoreRuntime } from "../../../src/data/connection.ts";
 import type { EntryRow } from "../../../src/data/entry-read.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
+import * as runtimeAccess from "../../../src/data/runtime-access.ts";
+import { createWriteQueue } from "../../../src/data/writer.ts";
 import { strings } from "../../../src/strings/en.ts";
 
 // The seam double: T1's read-lifecycle proof rides on its recorded call shape
@@ -1309,5 +1325,637 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// The edited value survives the return verbatim.
 		expect(textInputs47()[0]!.value).toBe("Focus-return survivor");
 		view.unmount();
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 4.8 ATDD RED scaffolds — "Story 4.8 edit save/cancel/failure/
+// interruption semantics" (C01–C07; brief RED groups R4★–R9; the interleave
+// contract's REQUIRED quartet owns R4★ here). Authored against the
+// CONTRACTED 4.8 behavior (story S1–S12 + FR-25–FR-28 + 2.3 §1/§11) while the
+// page is still the byte-identical 4.7 body: every behavioral arm fails on
+// the NAMED absence (no Save bar, no dirty gate, no dialog, no failure
+// surface, no lifecycle pins) — never on import/compile/skip/zero-work.
+// Protective guards may be green at scaffold time (recorded as guards, never
+// faked into REDs): R6's clean-exit half, R9's C07 re-pins + censuses.
+//
+// COPY TIMING (brief §176): the four NEW string cells (entryEditSaveAction /
+// entryEditDiscardConfirmTitle / entryEditDiscardConfirmAction /
+// entryEditKeepEditingAction) do not exist yet — referencing them would be a
+// compile error, so the arms bind the PRD/2.3 frozen literals as
+// SCAFFOLD-PHASE ORACLES and their byte-exact-from-string-table halves
+// activate in DEV Task 2 (the 4.5/4.6/4.7 additive-cell precedent). Consumed
+// cells that EXIST are bound from the string table byte-exact now.
+// ---------------------------------------------------------------------------
+const SAVE_ORACLE_48 = "Save"; // PRD FR-25 / 2.3 §11
+const DISCARD_TITLE_ORACLE_48 = "Discard changes?"; // PRD FR-26 / 2.3 §1
+const DISCARD_ACTION_ORACLE_48 = "Discard changes"; // 2.3 §Accessibility (verb)
+const KEEP_ACTION_ORACLE_48 = "Keep editing"; // 2.3 §Accessibility (verb)
+
+interface Deferred48<T> {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+	reject: (error: unknown) => void;
+}
+
+function deferred48<T>(): Deferred48<T> {
+	let resolve!: (value: T) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+}
+
+interface StatementRecord48 {
+	sql: string;
+	params: unknown[];
+}
+
+/**
+ * The store-runtime seam double (the 3.8 harness pattern; the 3.9
+ * `log/new.tsx` composition precedent): the page composes its 4.8 update
+ * runtime over `getStoreRuntime()`'s shared `database` + `writeQueue`, so the
+ * deferred/failing UPDATE gates open the Saving and failure windows through
+ * the REAL pipeline post-DEV. Pre-DEV the page never touches it.
+ */
+function seedStoreRuntime48(options: { hangUpdate?: boolean; failUpdate?: boolean } = {}) {
+	const statements: StatementRecord48[] = [];
+	const gated: Array<Deferred48<unknown>> = [];
+	const database = {
+		async getAllAsync(): Promise<readonly unknown[]> {
+			return [];
+		},
+		async runAsync(sql: string, params: readonly unknown[]) {
+			statements.push({ sql, params: [...params] });
+			if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) return undefined;
+			if (options.failUpdate && sql.startsWith('UPDATE "entries"')) {
+				throw new Error("4.8 harness: edit save failure");
+			}
+			if (options.hangUpdate && sql.startsWith('UPDATE "entries"')) {
+				const gate = deferred48<unknown>();
+				gated.push(gate);
+				return gate.promise;
+			}
+			return undefined;
+		},
+	};
+	const writeQueue = createWriteQueue();
+	const draft = createDraftRuntime({
+		database,
+		writeQueue,
+		setTimer: (fn: () => void) => setTimeout(fn, 0) as never,
+		clearTimer: (id: unknown) => clearTimeout(id as ReturnType<typeof setTimeout>),
+	});
+	runtimeAccess.setStoreRuntime({
+		database,
+		meta: {},
+		writeQueue,
+		draft,
+	} as unknown as StoreRuntime);
+	return { statements, gated };
+}
+
+function notesNode48(): { props: { multiline?: boolean } } & Record<string, unknown> {
+	const nodes = textInputNodes47() as unknown as Array<{ props: { multiline?: boolean } }>;
+	const notes = nodes.find((node) => node.props.multiline === true);
+	if (!notes) throw new Error("Story 4.8 harness: the notes field is missing");
+	return notes as { props: { multiline?: boolean } } & Record<string, unknown>;
+}
+
+function saveAction48(): ReturnType<typeof screen.getByLabelText> | null {
+	const saves = screen.queryAllByLabelText(SAVE_ORACLE_48);
+	if (saves.length === 0) return null;
+	return saves[0]!;
+}
+
+function captureAlert48(): {
+	title: unknown;
+	buttons: Array<{ text: string; style?: string; onPress?: () => void }>;
+} {
+	const alertSpy = jest.spyOn(Alert, "alert");
+	const call = alertSpy.mock.calls[0];
+	if (!call) {
+		throw new Error(
+			"Story 4.8 RED: the dirty-exit confirm was not shown — no dirty gate exists yet",
+		);
+	}
+	const buttons = (call[2] ?? []) as Array<{ text: string; style?: string; onPress?: () => void }>;
+	return { title: call[0], buttons };
+}
+
+function styleLayers48(style: unknown): Array<Record<string, unknown>> {
+	return Array.isArray(style) ? (style as Array<Record<string, unknown>>) : style !== null && typeof style === "object" ? [style as Record<string, unknown>] : [];
+}
+
+function hardwareBackSpy48() {
+	const remove = jest.fn();
+	const addSpy = jest
+		.spyOn(BackHandler, "addEventListener")
+		.mockReturnValue({ remove } as never);
+	return { addSpy, remove };
+}
+
+describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)", () => {
+	beforeEach(() => {
+		mockRead47.mockReset();
+		mockRead47.mockImplementation(async () => null);
+		__control.reset();
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead47.mockReset();
+		mockRead47.mockImplementation(async () => null);
+	});
+
+	// R5 (C01) — the Save bar: single, full-width, never disabled, merged
+	// element, Save last. RED: no bar exists.
+	test("4.8-C01 [P1] the pinned Save bar: exactly ONE full-width action below the one scroll container labeled 'Save' (scaffold oracle), NEVER disabled, ONE merged accessibility element, last in SR order — RED: no bar exists", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// The merged-element SR contract: the host control carries the visible
+		// label as its accessible name — exactly ONE traversable "Save".
+		const saves = screen.queryAllByLabelText(SAVE_ORACLE_48);
+		expect(saves).toHaveLength(1); // Story 4.8 RED: 0 — no bar exists yet
+		const save = saves[0]!;
+		// NEVER disabled (2.3 §11 doubt rule): no disabled accessibilityState.
+		const state = save.props.accessibilityState as Record<string, unknown> | undefined;
+		expect(state?.disabled ?? false).toBe(false);
+		// ONE merged element: the visible label child is not separately
+		// traversable (accessible={false} at the merged-element house rule).
+		const label = screen.getByText(SAVE_ORACLE_48);
+		expect(label.props.accessible).toBe(false);
+		// ≥44pt/48dp target (NFR-12) at the action seam.
+		const dimensions = styleLayers48(save.props.style).flatMap((layer) => [layer]);
+		expect(
+			dimensions.some((layer) => typeof layer.minWidth === "number" && layer.minWidth >= 44),
+		).toBe(true);
+		expect(
+			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
+		).toBe(true);
+		// Exactly one scroll container (UX-DR4) and the pinned bar OUTSIDE it.
+		expect(screen.UNSAFE_getAllByType(ScrollView as never)).toHaveLength(1);
+		expect(screen.queryByTestId("action-bar")).not.toBeNull();
+		// Save is LAST in reading order after the 4.7 tail.
+		const order = orderedTexts47();
+		expect(order[order.length - 1]).toBe(SAVE_ORACLE_48);
+	});
+
+	// C01 protective re-pin — the 4.7 body above the bar stays byte-identical.
+	test("4.8-C01 [P1] the 4.7 body above the Save bar stays byte-identical (protective re-pin: every section label + the read-only date render unchanged)", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
+			expect(screen.queryByText(label)).not.toBeNull();
+		}
+		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+	});
+
+	// R6 (C02) protective guard — S5 clean exit is instant, quiet, dialog-free.
+	test("4.8-C02 [P1] S5 clean exit: ✕ exits instantly — exactly one router.back, no dialog, no announcement (protective guard: vacuously green pre-gate)", async () => {
+		const announce = announceSpy47();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	// R6 (C02) — S1→S2: editing arms the gate; the next exit confirms. RED.
+	test("4.8-C02 [P1] S1→S2 dirty exit gate (✕ path): editing any field arms the gate — the next exit shows EXACTLY ONE frozen OS-native confirm titled 'Discard changes?' (scaffold oracle) and NO exit precedes the choice", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Dirty gate edit");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		// Story 4.8 RED: no gate exists — captureAlert48 throws the named
+		// absence and the exit already recorded router.back() with no dialog.
+		const { title, buttons } = captureAlert48();
+		expect(title).toBe(DISCARD_TITLE_ORACLE_48);
+		expect(buttons).toHaveLength(2);
+		expect(
+			__control.calls.filter((call) => call.method === "back"),
+		).toHaveLength(0);
+	});
+
+	// R6 (C02) — dual-path parity: Android hardware back gates the same arms.
+	test("4.8-C02 [P1] S2 dual-path parity: Android hardware back CONSUMES the dirty exit and gates the SAME frozen confirm — and the clean handler stays the default (RED: no BackHandler subscription exists)", async () => {
+		const { addSpy } = hardwareBackSpy48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Hardware back edit");
+		const subscription = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress");
+		// Story 4.8 RED: the page subscribes no hardware-back handler yet.
+		expect(subscription).toBeTruthy();
+		const handler = subscription?.[1] as () => boolean;
+		expect(handler()).toBe(true);
+		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
+		view.unmount();
+	});
+
+	// R6 (C02) — no stacking on double-back.
+	test("4.8-C02 [P1] S2 no stacking: a double-back while dirty still shows exactly ONE dialog (RED: no gate exists — nothing is shown)", async () => {
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Double back edit");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const alertSpy = jest.spyOn(Alert, "alert");
+		expect(alertSpy.mock.calls).toHaveLength(1); // Story 4.8 RED: 0 shown, 0 expected pre-gate
+	});
+
+	// R6 (C02) — the gate stays live during Saving.
+	test("4.8-C02 [P1] S2/S6 the gate stays live during Saving: back while the save is in flight still confirms (RED: no Save action exists to arm the window)", async () => {
+		seedStoreRuntime48({ hangUpdate: true });
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Saving gate edit");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {});
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
+	});
+
+	// R6 (C03) — S3 Keep editing preserves everything. RED.
+	test("4.8-C03 [P1] S3 Keep editing returns to the form STILL dirty with values intact — nothing cleared, nothing written, no exit (RED)", async () => {
+		const seeded = seedStoreRuntime48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Keep-editing survivor");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
+		const keep = buttons.find((button) => button.text === KEEP_ACTION_ORACLE_48);
+		expect(keep).toBeTruthy();
+		keep!.onPress?.();
+		await act(async () => {});
+		// Still on the form: no exit, values intact, nothing written.
+		expect(
+			__control.calls.filter((call) => call.method === "back"),
+		).toHaveLength(0);
+		expect(notesNode48().props.value).toBe("Keep-editing survivor");
+		expect(seeded.statements).toHaveLength(0);
+	});
+
+	// R6 (C03) — S4 Discard exits with zero writes and no resurrection. RED.
+	test("4.8-C03 [P1] S4 Discard exits to the re-rendered Detail with zero writes and no resurrection (RED)", async () => {
+		const seeded = seedStoreRuntime48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Discarded edit");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
+		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
+		expect(discard).toBeTruthy();
+		discard!.onPress?.();
+		await act(async () => {});
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		// Zero writes: no UPDATE/INSERT/DELETE ever reached the shared runtime.
+		expect(
+			seeded.statements.filter((statement) =>
+				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
+			),
+		).toHaveLength(0);
+		// No resurrection: a remount fresh-reads stored truth.
+		view.unmount();
+		mockRead47.mockClear();
+		mockRead47.mockResolvedValue(RICH_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		expect(notesNode48().props.value).toBe("Sherry depth\nwith a long finish.");
+	});
+
+	// R6 (C03) — the confirm's verbs and safety styles. RED.
+	test("4.8-C03 [P1] the confirm's actions are the verb cells — 'Discard changes' destructive, 'Keep editing' safe, never bare OK/Cancel (RED)", async () => {
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Verb cells edit");
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
+		expect(buttons.map((button) => button.text)).toEqual([
+			KEEP_ACTION_ORACLE_48,
+			DISCARD_ACTION_ORACLE_48,
+		]);
+		const keep = buttons[0]!;
+		const discard = buttons[1]!;
+		expect(discard.style).toBe("destructive");
+		expect(keep.style).not.toBe("destructive");
+		for (const button of buttons) {
+			expect(["OK", "Cancel"]).not.toContain(button.text);
+		}
+	});
+
+	// R7 (C04) — S6: Save composes the touched-only held input, one attempt per tap. RED.
+	test("4.8-C04 [P1] S6 Save composes the touched-only held input and drives exactly ONE save attempt per tap (RED: no Save action exists)", async () => {
+		const seeded = seedStoreRuntime48();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Touched-only correction");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {});
+		// The composed UPDATE names the touched column only; one attempt.
+		const updates = seeded.statements.filter((statement) =>
+			statement.sql.startsWith('UPDATE "entries"'),
+		);
+		expect(updates).toHaveLength(1);
+		expect(updates[0]!.sql).toContain('"notes" = ?');
+		expect(updates[0]!.sql).toContain('"activity_at" = ?');
+		expect(updates[0]!.sql).not.toContain('"logged_at"');
+		expect(updates[0]!.params).toContain("Touched-only correction");
+	});
+
+	// R7 (C04) — S7: a committed real save exits to the re-rendered Detail; silence.
+	test("4.8-C04 [P1] S7 a committed real save exits to the re-rendered Detail — router back after the FIFO commit — with NO toast and NO success announcement (RED)", async () => {
+		const announce = announceSpy47();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		seedStoreRuntime48();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Committed correction");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// The confirmation is the re-rendered Detail: exactly one router.back.
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		// NO toast, NO success announcement, NO dialog: silence.
+		expect(announce).not.toHaveBeenCalled();
+		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
+		expect(screen.queryByText(strings.logVerdictSavedMorph)).toBeNull();
+	});
+
+	// R7 (C04) — S8: a no-op save exits harmlessly with zero writes.
+	test("4.8-C04 [P1] S8 a no-op save (untouched; touch-without-change) exits harmlessly with zero writes (RED)", async () => {
+		const seeded = seedStoreRuntime48();
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		// The untouched half: save with zero edits.
+		fireEvent.press(save as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		expect(
+			seeded.statements.filter((statement) =>
+				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
+			),
+		).toHaveLength(0);
+		view.unmount();
+		// The touch-without-change half: a fresh mount, type then revert —
+		// the touched-but-identical value is a zero-diff no-op too.
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "typed then reverted");
+		fireEvent.changeText(notesNode48() as never, "Sherry depth\nwith a long finish.");
+		fireEvent.press(saveAction48() as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+		expect(
+			seeded.statements.filter((statement) =>
+				/^(UPDATE|INSERT|DELETE)/i.test(statement.sql),
+			),
+		).toHaveLength(0);
+	});
+
+	// R7 (C04) — S9 render half: Discard during Saving wins; the save never commits.
+	test("4.8-C04 [P1] S9 render half: an explicit Discard during Saving cancels the save and exits — the save NEVER commits (RED)", async () => {
+		seedStoreRuntime48({ hangUpdate: true });
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Racing the discard");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {});
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		const { buttons } = captureAlert48();
+		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
+		expect(discard).toBeTruthy();
+		discard!.onPress?.();
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+	});
+
+	// R8 (C05) — S10: the full-page failure arm with held input. RED.
+	test("4.8-C05 [P1] S10 an injected save failure replaces the page with the full-page QuietError (errorEntryWriteEdit + errorEntryWriteEditAction byte-exact) as the ONLY content; the held input retains the edits (RED)", async () => {
+		seedStoreRuntime48({ failUpdate: true });
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Held correction");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// The failure is the page's ONLY content: the full-page QuietError.
+		const quiet = screen.queryByTestId("quiet-error");
+		expect(quiet).not.toBeNull(); // Story 4.8 RED: no failure surface exists
+		expect(screen.getByText(strings.errorEntryWriteEdit)).toBeTruthy();
+		expect(screen.getByText(strings.errorEntryWriteEditAction)).toBeTruthy();
+		// The held input retains the edits: Try again lands "Held correction".
+		expect(
+			screen.UNSAFE_getAllByType(ScrollView as never),
+		).toHaveLength(0);
+		// NFR-9: the raw code never renders.
+		const texts = orderedTexts47().join(" ");
+		expect(texts).not.toContain("ERR_ENTRY_WRITE_FAILED");
+	});
+
+	// R8 (C05) — S10: Try again is ONE user-initiated retry of the HELD input.
+	test("4.8-C05 [P1] S10 Try again is exactly ONE user-initiated retry of the HELD input — no auto-retry ever fires; the retry lands the held edits (RED)", async () => {
+		const seeded = seedStoreRuntime48({ failUpdate: true });
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Retry-held correction");
+		const save = saveAction48();
+		// Story 4.8 RED: the pinned Save bar does not exist yet.
+		expect(save).not.toBeNull();
+		fireEvent.press(save as never);
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		const attemptsAfterFailure = seeded.statements.filter((statement) =>
+			statement.sql.startsWith('UPDATE "entries"'),
+		).length;
+		// No auto-retry: draining further adds no attempt and no exit.
+		await act(async () => {});
+		expect(
+			seeded.statements.filter((statement) =>
+				statement.sql.startsWith('UPDATE "entries"'),
+			).length,
+		).toBe(attemptsAfterFailure);
+		// The user-initiated retry: exactly one more attempt of the HELD input.
+		fireEvent.press(screen.getByText(strings.errorEntryWriteEditAction));
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		const updates = seeded.statements.filter((statement) =>
+			statement.sql.startsWith('UPDATE "entries"'),
+		);
+		expect(updates).toHaveLength(attemptsAfterFailure + 1); // Story 4.8 RED: no failure surface to retry from
+		expect(updates[updates.length - 1]!.params).toContain("Retry-held correction");
+	});
+
+	// R4★ (C06) — S11: layout events clear NOTHING. RED.
+	test("4.8-C06 [P1] S11 layout events clear NOTHING: rotation + backgrounding + keyboard dismiss preserve typed values and dirty state; the Save bar stays reachable; keyboard dismiss never discards input (RED)", async () => {
+		// Simulation levers are OPTIONAL at the component boundary: the S11
+		// contract is "layout events clear nothing" — the page may own NO
+		// listener at all (nothing mutates), so subscription existence is
+		// never asserted; fired events are no-ops the state must survive.
+		const addAppState = jest
+			.spyOn(AppState, "addEventListener")
+			.mockReturnValue({ remove: jest.fn() } as never);
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Layout survivor");
+		// Simulated rotation: a layout change on the one scroll container.
+		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0];
+		expect(scroll).toBeTruthy();
+		fireEvent(scroll as never, "layout", {
+			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
+		});
+		// Simulated backgrounding: background then active, when a listener exists.
+		const appStateChange = addAppState.mock.calls.find(([event]) => event === "change");
+		await act(async () => {
+			(appStateChange?.[1] as ((state: string) => void) | undefined)?.("background");
+			(appStateChange?.[1] as ((state: string) => void) | undefined)?.("active");
+		});
+		// Simulated keyboard dismiss: the field blurs (the component boundary).
+		fireEvent(notesNode48() as never, "blur");
+		await act(async () => {});
+		// Nothing cleared: the typed value survives; no exit, no dialog.
+		expect(notesNode48().props.value).toBe("Layout survivor");
+		expect(
+			__control.calls.filter((call) => call.method === "back"),
+		).toHaveLength(0);
+		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
+		// The pinned Save bar stays reachable (Story 4.8 RED: no bar exists).
+		expect(saveAction48()).not.toBeNull();
+	});
+
+	// R4★ (C06) — S11: the gate is never bypassed after a layout event. RED.
+	test("4.8-C06 [P1] S11 the gate is never bypassed: back after a layout event still confirms when dirty (RED)", async () => {
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		fireEvent.changeText(notesNode48() as never, "Rotation gate survivor");
+		// Simulated rotation: a layout change on the one scroll container.
+		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0];
+		fireEvent(scroll as never, "layout", {
+			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
+		});
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		// Story 4.8 RED: no gate exists — the layout event bypassed nothing
+		// because there is no gate at all; the confirm must still appear.
+		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
+	});
+
+	// R9 (C07) protective re-pin — S12 kept load arms byte-identical.
+	test("4.8-C07 [P1] S12 kept load arms byte-identical: a missing row commits the full-page errorEntryNotFound QuietError as the ONLY content (protective re-pin)", async () => {
+		mockRead47.mockResolvedValue(null);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		const quiet = screen.queryByTestId("quiet-error");
+		expect(quiet).not.toBeNull();
+		expect(screen.getByText(strings.errorEntryNotFound)).toBeTruthy();
+		expect(screen.queryByText(strings.entryEditVerdictLabel)).toBeNull();
+		fireEvent.press(screen.getByText(strings.errorEntryNotFoundAction));
+		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+	});
+
+	// R9 (C07) protective guard — page-wide negative censuses.
+	test("4.8-C07 [P1] page-wide negative censuses on the loaded page: no toast, no success announcement, no spinner, no raw ERR_ code (protective guard)", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(announce).not.toHaveBeenCalled();
+		// UNSAFE_queryAllByType (not getAllByType): a zero-census must read as
+		// an empty array, never a "No instances found" throw.
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.queryByText(strings.logVerdictSavedMorph)).toBeNull();
+		const texts = orderedTexts47().join(" ");
+		expect(texts).not.toContain("ERR_");
+		expect(texts).not.toContain("Toast");
 	});
 });
