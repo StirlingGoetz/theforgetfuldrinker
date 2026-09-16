@@ -20,11 +20,29 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
+import { projectEntryDetail } from "./entry-detail-projection.ts";
 import { type EntryRow, readEntryRow } from "./entry-read.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 
 const FIXT_ID = "fixt-entry-4501";
 const FIXT_ID_SECOND = "fixt-entry-4502";
+// Story 4.6 I01 fixture ids: a row whose verdict sits outside the locked
+// NFR-8 vocabulary, and a row with an unparseable logged_at (FR-22 "corrupt"
+// drivers — both are STORED rows the seam returns; the projection is the
+// unreadable decision).
+const FIXT_ID_CORRUPT_VERDICT = "fixt-entry-corrupt-verdict";
+const FIXT_ID_CORRUPT_LOGGED = "fixt-entry-corrupt-logged";
+
+// Story 4.6 I01: the minimal injected projection options for the unreadable
+// driver — the L3 boundary proves the null DECISION over stored shapes; the
+// full option matrix is U01's (entry-detail-projection.atdd.test.ts).
+const PROJECTION_OPTIONS = {
+	typeLabels: { scotch: "Scotch" },
+	fallbackTemplate: "Untitled {type}",
+	loggedTemplate: "Logged {date}",
+	originLabelFor: (_type: string, origin: string | null) => origin,
+	flavorLabelFor: (tagId: string) => (tagId === "flavor-smoke" ? "Smoke" : null),
+} as const;
 
 const ENTRY_COLUMNS = [
 	"id",
@@ -284,5 +302,45 @@ describe("Story 4.5 entry detail fresh-read data acceptance (I01, real migrated 
 			assert.deepEqual(statement.params, [expectedId], "the id travels as EXACTLY ONE parameter");
 		}
 		assert.deepEqual(dumpEntries(db), before, "reads leave every stored row byte-identical");
+	});
+
+	// Story 4.6 I01 — the FR-22 entry-missing/corrupt database side (green
+	// guard: the shipped seam + projection already decide these shapes; the
+	// full-page error SURFACE is L2's and is never asserted here).
+	test("4.6-I01 [P1] entry-missing/corrupt database shapes (the FR-22 database side; the error-surface mapping is L2's): an absent id resolves null; unreadable stored rows (verdict outside the locked vocabulary / unparseable logged_at) project to null; the read stays read-only", async () => {
+		const db = openMigratedDb();
+		seedEntry(db);
+		// The live schema's entries_verdict_check makes a corrupt verdict
+		// UNSTOREABLE through the app — the unreadable-verdict path exists for
+		// rows that arrive out-of-band (pre-constraint migrations, tampering).
+		// The harness is the only writer; it plants the corrupt row with the
+		// CHECK pragma explicitly suspended for that one statement and restored
+		// immediately (production never writes this table's verdicts).
+		db.exec("PRAGMA ignore_check_constraints = ON;");
+		seedEntry(db, { id: FIXT_ID_CORRUPT_VERDICT, verdict: "Transcendent" });
+		db.exec("PRAGMA ignore_check_constraints = OFF;");
+		seedEntry(db, { id: FIXT_ID_CORRUPT_LOGGED, logged_at: "not-a-timestamp" });
+		const before = dumpEntries(db);
+		const query = { queryRows: queryRowsOver(db) } as never;
+
+		// T2's database side: an id with no row resolves null (never throws,
+		// never fabricates a row).
+		assert.equal(await readEntryRow(query, "absent-fixt-id"), null);
+
+		// T3's database side: the row EXISTS — the seam returns the stored row;
+		// the projection's defensive parse is the unreadable driver (FR-22
+		// "corrupt" → the full-page error surface is the page's mapping).
+		const corruptVerdict = asEntryRow(await readEntryRow(query, FIXT_ID_CORRUPT_VERDICT));
+		assert.equal(projectEntryDetail(corruptVerdict, PROJECTION_OPTIONS), null);
+		const corruptLogged = asEntryRow(await readEntryRow(query, FIXT_ID_CORRUPT_LOGGED));
+		assert.equal(projectEntryDetail(corruptLogged, PROJECTION_OPTIONS), null);
+
+		// Selectivity control: the readable seeded row still projects (the
+		// unreadable arms are selective, never a blanket null).
+		const readable = asEntryRow(await readEntryRow(query, FIXT_ID));
+		assert.notEqual(projectEntryDetail(readable, PROJECTION_OPTIONS), null);
+
+		// Read-only census: every read left the stored rows byte-identical.
+		assert.deepEqual(dumpEntries(db), before);
 	});
 });
