@@ -1,5 +1,9 @@
 import { colors } from "@forgetfuldrinker/design-tokens";
-import { derivePalate, type PalateDerivation, type PalateEntryInput } from "@forgetfuldrinker/domain";
+import {
+	derivePalate,
+	type PalateDerivation,
+	type PalateEntryInput,
+} from "@forgetfuldrinker/domain";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
