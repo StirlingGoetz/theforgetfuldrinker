@@ -1,0 +1,193 @@
+// Story 5.1 remediation regression pin (ca-001; FR-29 AC1) — the palate READ seam.
+// ca-001 (HIGH): the page mapped intensity against a fictional row shape — the shared
+// Catalog batched read never selected the slider columns, so stored slider truth never
+// reached `derivePalate` and AC1's unset-exclusion held only vacuously. This suite pins
+// the REAL boundary truth: one zero-parameter read-only SELECT over exactly the four
+// consumed columns in the authoritative order, real migrated SQLite round-trips the
+// stored slider values (stored 0 → 0, null → absent), the stored-truth int defense
+// normalizes malformed/out-of-range slider values to absent without throwing, malformed
+// flavor_tags rejects the read exactly as the 4.1/4.2 Catalog boundary does, and the
+// page rides this typed seam with no fabricated-shape cast. The pure engine suite
+// (`packages/domain/src/palate.test.ts`) is unchanged by this remediation.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { describe, test } from "node:test";
+import { MIGRATION_CHAIN } from "./migrations/chain.ts";
+import { type PalateRawRow, readPalateRows } from "./palate-read.ts";
+
+describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
+	test("5.1-rem-U01 [P1] one zero-parameter read-only SELECT over exactly the four consumed columns in the authoritative order", async () => {
+		const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
+		await readPalateRows({
+			queryRows: async (sql: string, params: readonly unknown[]) => {
+				calls.push({ sql, params });
+				return [];
+			},
+		});
+		assert.equal(calls.length, 1, "exactly one batched query per read, zero per-row access");
+		assert.deepEqual(calls[0]!.params, []);
+		assert.match(
+			calls[0]!.sql,
+			/^\s*SELECT\s+"?flavor_tags"?,\s*"?slider_sweet_dry"?,\s*"?slider_light_full"?,\s*"?slider_smooth_punchy"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
+			"the palate seam selects the real stored-truth columns in the authoritative entry order",
+		);
+		assert.doesNotMatch(calls[0]!.sql, /INSERT|UPDATE|DELETE|WHERE|LIKE|MATCH/i);
+	});
+
+	test("5.1-rem-I01 [P0] real migrated SQLite round-trips stored slider truth: stored 0 → 0, null → absent, validated rows only", async () => {
+		const db = new DatabaseSync(":memory:");
+		try {
+			for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+			const insert = db.prepare(
+				"INSERT INTO entries (id,type,flavor_tags,verdict,logged_at,activity_at,slider_sweet_dry,slider_light_full,slider_smooth_punchy) VALUES (?,?,?,?,?,?,?,?,?)",
+			);
+			for (const row of [
+				[
+					"newest",
+					"scotch",
+					'["f-peat","f-vanilla"]',
+					"Loved",
+					"2026-08-03T00:00:00.000Z",
+					"2026-09-01T00:00:00.000Z",
+					0,
+					null,
+					0.5,
+				],
+				[
+					"middle",
+					"bourbon",
+					"[]",
+					"Fine",
+					"2026-08-02T00:00:00.000Z",
+					"2026-08-15T00:00:00.000Z",
+					null,
+					null,
+					null,
+				],
+				[
+					"oldest",
+					"rye",
+					'["f-oak"]',
+					"Liked",
+					"2026-08-01T00:00:00.000Z",
+					"2026-08-01T00:00:00.000Z",
+					1,
+					0.25,
+					null,
+				],
+			])
+				insert.run(...row);
+			const rows = await readPalateRows({
+				queryRows: async (sql: string, params: readonly unknown[]) =>
+					db.prepare(sql).all(...(params as never[])),
+			});
+			assert.deepEqual(
+				rows.map((row) => row.flavor_tags),
+				[["f-peat", "f-vanilla"], [], ["f-oak"]],
+				"flavor_tags JSON text round-trips as validated string arrays",
+			);
+			assert.deepEqual(
+				rows.map((row) => [
+					row.slider_sweet_dry,
+					row.slider_light_full,
+					row.slider_smooth_punchy,
+				]),
+				[
+					[0, null, 0.5],
+					[null, null, null],
+					[1, 0.25, null],
+				],
+				"stored 0 is a value; explicit null is absent; every stored number round-trips verbatim",
+			);
+			assert.deepEqual(
+				Object.keys(rows[0] as PalateRawRow).sort(),
+				["flavor_tags", "slider_light_full", "slider_smooth_punchy", "slider_sweet_dry"],
+				"the validated raw shape carries exactly the four consumed columns",
+			);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("5.1-rem-U02 [P0] the stored-truth int defense: malformed/out-of-range slider values arrive as absent (null), never thrown, never handed on", () => {
+		const rawRow = (overrides: Record<string, unknown>) => ({
+			flavor_tags: "[]",
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			...overrides,
+		});
+		const malformed: Array<[string, Record<string, unknown>]> = [
+			["string", { slider_sweet_dry: "0.5" }],
+			["NaN", { slider_light_full: Number.NaN }],
+			["Infinity", { slider_smooth_punchy: Number.POSITIVE_INFINITY }],
+			["below-range", { slider_sweet_dry: -1 }],
+			["above-range", { slider_light_full: 2 }],
+			["missing-key", { slider_smooth_punchy: undefined }],
+		];
+		const rows = [
+			...malformed.map(([, overrides]) => rawRow(overrides)),
+			rawRow({}),
+		] as unknown[];
+		const read = readPalateRows({
+			queryRows: async () => rows,
+		});
+		return read.then((parsed) => {
+			assert.equal(parsed.length, malformed.length + 1, "malformed sliders never reject the read");
+			for (const row of parsed) {
+				assert.deepEqual(
+					[
+						row.slider_sweet_dry,
+						row.slider_light_full,
+						row.slider_smooth_punchy,
+					],
+					[null, null, null],
+					"every malformed/out-of-range/missing slider value normalizes to absent (null)",
+				);
+			}
+		});
+	});
+
+	test("5.1-rem-U03 [P1] malformed flavor_tags rejects the read exactly as the 4.1/4.2 Catalog boundary does", async () => {
+		for (const [label, malformed] of [
+			["not-json", "not-json"],
+			["json-object", "{}"],
+			["non-strings", '["f-peat",2]'],
+			["json-null", "null"],
+			["non-string-non-array", 5],
+		] as const) {
+			await assert.rejects(
+				() =>
+					readPalateRows({
+						queryRows: async () => [{ flavor_tags: malformed }],
+					}) as never,
+				TypeError,
+				`malformed flavor_tags (${label}) must reject the read`,
+			);
+		}
+	});
+
+	test("5.1-rem-G01 [P1] the page rides the typed palate seam with no fabricated-shape cast and no string-keyed column reads", () => {
+		const route = readFileSync(
+			new URL("../../app/(tabs)/palate.tsx", import.meta.url).pathname,
+			"utf8",
+		);
+		assert.match(route, /readPalateRows/, "the page reads through the dedicated palate seam");
+		assert.doesNotMatch(
+			route,
+			/readCatalogRows/,
+			"the page no longer rides the Catalog batched read",
+		);
+		assert.doesNotMatch(
+			route,
+			/Record<string, unknown>/,
+			"the fictional-shape cast (ca-001 root cause) is gone",
+		);
+		assert.doesNotMatch(
+			route,
+			/["']slider_/,
+			"slider columns are consumed as typed fields, never string-keyed dynamic reads",
+		);
+	});
+});
