@@ -6,11 +6,18 @@
 // Same contract shape as the catalog route arm; RED at baseline 8f218cb:
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
-// biome-ignore assist/source/organizeImports: binding-init order — this mocked module's
-// import must execute AFTER @jest/globals initializes `jest`, because the hoisted
-// jest.mock("@forgetfuldrinker/domain") factory runs at this import's require.
-import { derivePalate } from "@forgetfuldrinker/domain";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+
+// Load-bearing statement barrier (w4ca-001/w4tq-001, wave 3): this type-only declaration splits
+// the import list into two organizeImports chunks so biome cannot sort "@forgetfuldrinker/domain"
+// (alphabetically first) above "@jest/globals". jest-hoist raises both jest.mock factories above
+// the transpiled requires and lazily invokes the domain factory at that import's require, so
+// `jest` must initialize FIRST; per-import biome-ignore pins and blank lines provably do not
+// hold this order (biome 2.5.11 sorts across both — wave-3 evidence). Stripped at compile time;
+// no runtime effect.
+declare const biomeImportOrderBarrier: true;
+
+import { derivePalate } from "@forgetfuldrinker/domain";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
