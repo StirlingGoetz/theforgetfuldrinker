@@ -88,11 +88,7 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 				"flavor_tags JSON text round-trips as validated string arrays",
 			);
 			assert.deepEqual(
-				rows.map((row) => [
-					row.slider_sweet_dry,
-					row.slider_light_full,
-					row.slider_smooth_punchy,
-				]),
+				rows.map((row) => [row.slider_sweet_dry, row.slider_light_full, row.slider_smooth_punchy]),
 				[
 					[0, null, 0.5],
 					[null, null, null],
@@ -167,11 +163,7 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 			);
 			for (const row of parsed.slice(0, malformed.length + 1)) {
 				assert.deepEqual(
-					[
-						row.slider_sweet_dry,
-						row.slider_light_full,
-						row.slider_smooth_punchy,
-					],
+					[row.slider_sweet_dry, row.slider_light_full, row.slider_smooth_punchy],
 					[null, null, null],
 					"every malformed/out-of-range/missing slider value normalizes to absent (null)",
 				);
@@ -179,11 +171,7 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 			mixed.forEach(([label, , expected], index) => {
 				const row = parsed[malformed.length + 1 + index]!;
 				assert.deepEqual(
-					[
-						row.slider_sweet_dry,
-						row.slider_light_full,
-						row.slider_smooth_punchy,
-					],
+					[row.slider_sweet_dry, row.slider_light_full, row.slider_smooth_punchy],
 					expected,
 					`mixed row (${label}): the valid stored sibling survives beside the corrupt column — suppression is per column, never per row`,
 				);

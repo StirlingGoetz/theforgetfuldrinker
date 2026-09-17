@@ -6,11 +6,11 @@
 // Same contract shape as the catalog route arm; RED at baseline 8f218cb:
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 // biome-ignore assist/source/organizeImports: binding-init order — this mocked module's
 // import must execute AFTER @jest/globals initializes `jest`, because the hoisted
 // jest.mock("@forgetfuldrinker/domain") factory runs at this import's require.
 import { derivePalate } from "@forgetfuldrinker/domain";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
