@@ -4,8 +4,8 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { type CatalogRawRow, readCatalogRows } from "../../src/data/catalog-read.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
+import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 
@@ -29,27 +29,23 @@ const FAMILY_FOR_TAG = new Map(flavorOptions.options.map((tag) => [tag.id, tag.f
 const familyForTag = (tagId: string): string | undefined => FAMILY_FOR_TAG.get(tagId);
 
 /**
- * Stored-truth row → plain palate input. `flavor_tags` is already validated at the read
- * boundary (4.1/4.2); slider columns pass through verbatim — absent columns stay absent
- * (never fabricated), and the engine owns every defensive check (fail-closed TypeError;
- * explicit `null` is unset, `0` is a value).
+ * Stored-truth row → plain palate input. `flavor_tags` and the slider columns are
+ * already validated at the palate read boundary (5.1 remediation ca-001: the
+ * dedicated `palate-read` seam selects the real stored columns — the shared
+ * Catalog SELECT is byte-frozen by the 4.1–4.4 contracts and never carried
+ * them). The typed fields pass through verbatim — explicit `null` is unset
+ * (never fabricated, never a midpoint), `0` is a value — and the engine owns
+ * every remaining defensive check (fail-closed TypeError).
  */
-function palateEntryFromRow(row: CatalogRawRow): PalateEntryInput {
-	const sliders = row as CatalogRawRow & Record<string, unknown>;
-	const intensity: {
-		sweetDry?: number | null;
-		lightFull?: number | null;
-		smoothPunchy?: number | null;
-	} = {};
-	for (const [axis, column] of [
-		["sweetDry", "slider_sweet_dry"],
-		["lightFull", "slider_light_full"],
-		["smoothPunchy", "slider_smooth_punchy"],
-	] as const) {
-		const stored = sliders[column];
-		if (stored !== undefined) intensity[axis] = stored as number | null;
-	}
-	return { flavorTags: row.flavor_tags, intensity };
+function palateEntryFromRow(row: PalateRawRow): PalateEntryInput {
+	return {
+		flavorTags: row.flavor_tags,
+		intensity: {
+			sweetDry: row.slider_sweet_dry,
+			lightFull: row.slider_light_full,
+			smoothPunchy: row.slider_smooth_punchy,
+		},
+	};
 }
 
 export default function PalateScreen() {
@@ -68,7 +64,7 @@ export default function PalateScreen() {
 			let cancelled = false;
 			void (async () => {
 				try {
-					const rows = await readCatalogRows(query);
+					const rows = await readPalateRows(query);
 					if (cancelled) return;
 					setDerivation(derivePalate({ entries: rows.map(palateEntryFromRow), familyForTag }));
 				} catch {

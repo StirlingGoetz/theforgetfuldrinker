@@ -14,7 +14,7 @@ import { derivePalate } from "@forgetfuldrinker/domain";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
-import { readCatalogRows, type CatalogRawRow } from "../../src/data/catalog-read.ts";
+import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -24,20 +24,26 @@ import { default as Palate } from "./palate.tsx";
 
 // Story 5.1 ATDD RED scaffold (test-design-story-5-1 §5.1-COMP-001): the recompute arms below
 // ride ONLY existing seams (4.8 precedent — no not-yet-existing module mocks are pre-registered).
-// The read seam (`readCatalogRows`, the established focus re-read the 5.1 page must ride) exists
-// and is deferred-capable; the derivation spy seam (jest.mock("@forgetfuldrinker/domain") +
+// The read seam is deferred-capable; the derivation spy seam (jest.mock("@forgetfuldrinker/domain") +
 // derivePalate call-count/mapped-input pins, completing focus-count == recompute-count) plus the
 // copy-free `palate-derivation-result` claims container are the RECORDED DEV-Task-3 seam
 // injection. Today the placeholder page performs no read and renders no derivation body — the
 // behavioral REDs below are exactly that absence, asserted as expected-vs-received.
-jest.mock("../../src/data/catalog-read.ts", () => ({
-	...jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
-		"../../src/data/catalog-read.ts",
+//
+// 5.1 remediation re-pin (ca-001; 4.7-C08 census precedent — sanctioned seam change with a
+// recorded reason): the ATDD scaffold rode `readCatalogRows`, but the shared Catalog batched
+// read is byte-frozen by the 4.1/4.2 anchored SELECT pins and the 4.3/4.4 AC6 read-seam
+// fences ("the SELECT must gain nothing") and never selected the slider columns — intensity
+// was permanently empty in production. The page now rides the dedicated `palate-read.ts`
+// seam (same RowQuery/createStoreQuery pattern), so this harness mocks THAT boundary.
+jest.mock("../../src/data/palate-read.ts", () => ({
+	...jest.requireActual<typeof import("../../src/data/palate-read.ts")>(
+		"../../src/data/palate-read.ts",
 	),
-	readCatalogRows: jest.fn(
-		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
-			"../../src/data/catalog-read.ts",
-		).readCatalogRows,
+	readPalateRows: jest.fn(
+		jest.requireActual<typeof import("../../src/data/palate-read.ts")>(
+			"../../src/data/palate-read.ts",
+		).readPalateRows,
 	),
 }));
 
@@ -52,47 +58,30 @@ jest.mock("@forgetfuldrinker/domain", () => ({
 	),
 }));
 
-const mockReadCatalogRows = jest.mocked(readCatalogRows);
+const mockReadPalateRows = jest.mocked(readPalateRows);
 const mockDerivePalate = jest.mocked(derivePalate);
 
-// Validated raw rows as the catalog read boundary hands them (4.1 widened boundary shape).
-// Type-level oracle defect corrected at DEV (ledger-noted; 4.8-C07 precedent class): the
-// scaffold's fixture rows predate the full 4.1 row boundary — the four nullable identity
-// fields are added so the fixture matches CatalogRawRow exactly; no pinned value changes.
-const palateRows = [
+// 5.1 remediation (ca-001): the validated raw rows exactly as the REAL palate read
+// boundary (`palate-read.ts`) hands them — the four stored-truth columns it selects
+// and validates (flavor_tags parsed to string arrays; nullable slider REALs with the
+// int defense: `null` unset, finite [0,1] values, malformed → absent). The scaffold's
+// fabricated catalog-row shape (id/type/verdict/… fields the Catalog boundary never
+// delivered, with the false "4.1 widened boundary shape" comment) is removed — this
+// fixture IS the boundary shape now. No pinned mapped value changes.
+const palateRows: readonly PalateRawRow[] = [
 	{
-		id: "palate-a",
-		type: "scotch",
-		distillery: null,
-		expression: null,
-		name_override: null,
-		origin: null,
-		verdict: "Loved",
-		logged_at: "2026-08-01T12:00:00.000Z",
-		activity_at: "2026-09-08T01:00:00.000Z",
-		notes: null,
 		flavor_tags: ["smoke-a"],
 		slider_sweet_dry: 0,
 		slider_light_full: null,
 		slider_smooth_punchy: 0.5,
 	},
 	{
-		id: "palate-b",
-		type: "bourbon",
-		distillery: null,
-		expression: null,
-		name_override: null,
-		origin: null,
-		verdict: "Fine",
-		logged_at: "2026-08-02T12:00:00.000Z",
-		activity_at: "2026-09-08T00:00:00.000Z",
-		notes: null,
 		flavor_tags: ["oak-a"],
 		slider_sweet_dry: null,
 		slider_light_full: 1,
 		slider_smooth_punchy: null,
 	},
-] as const;
+];
 
 describe("S2-home route (tabs)/palate (unit-level)", () => {
 	// 5.1 re-pin (4.7-C08 census precedent; sanctioned by the atdd ledger Planned Green Path
@@ -135,19 +124,19 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		// P06-4 chrome guard's pre-focus assertion (oracle defect corrected in-file, 4.8-C07
 		// UNSAFE_queryAllByType precedent class).
 		tabTopScrollRegistry.unregisterTabTopScroll("palate");
-		mockReadCatalogRows.mockResolvedValue(palateRows);
+		mockReadPalateRows.mockResolvedValue(palateRows);
 	});
 
 	test("5.1-COMP-001 P06-1 [P0] every open recomputes: one read + one derivation per focus, never cached across focus/unmount/remount — RED: the placeholder read nothing", async () => {
 		const first = render(<Palate />);
 		await act(async () => __control.focus("root"));
-		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(1));
 		// DEV-Task-3 seam (recorded at ATDD): derivation-count == focus-count — one
 		// derivePalate per open, recomputed from the freshly read rows every time.
 		expect(mockDerivePalate).toHaveBeenCalledTimes(1);
 		await act(async () => __control.focus(null));
 		await act(async () => __control.focus("root"));
-		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
 		expect(mockDerivePalate).toHaveBeenCalledTimes(2);
 		// Blur before unmount: the focus double unregisters on blur (never on unmount) —
 		// the 4.1-C03/C04 house pattern — so the chrome guard below starts from a clean slate.
@@ -155,7 +144,7 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		first.unmount();
 		const second = render(<Palate />);
 		await act(async () => __control.focus("root"));
-		expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(3);
 		expect(mockDerivePalate).toHaveBeenCalledTimes(3);
 		// The mapped-input shape: raw rows project to the plain palate entries (validated
 		// flavor_tags verbatim; stored slider truth — explicit null unset, 0 and 0.5 values)
@@ -186,11 +175,11 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 	});
 
 	test("5.1-COMP-001 P06-2 [P0] during an async recompute the previous result stays rendered display-only — no blank frame, no loading furniture — RED: no derivation body exists", async () => {
-		const resolvers: Array<(rows: readonly CatalogRawRow[]) => void> = [];
-		mockReadCatalogRows.mockImplementation(
+		const resolvers: Array<(rows: readonly PalateRawRow[]) => void> = [];
+		mockReadPalateRows.mockImplementation(
 			() =>
-				new Promise<readonly CatalogRawRow[]>((resolve) =>
-					resolvers.push(resolve as (rows: readonly CatalogRawRow[]) => void),
+				new Promise<readonly PalateRawRow[]>((resolve) =>
+					resolvers.push(resolve as (rows: readonly PalateRawRow[]) => void),
 				),
 		);
 		// Oracle defect corrected in-file at DEV (4.8-C07 UNSAFE_queryAllByType precedent
@@ -199,14 +188,14 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		// derivation body threw first). Assertion set unchanged.
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
-		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(1);
 		await act(async () => resolvers[0]!(palateRows));
 		// The 5.1 harness seam: the derived result is on screen (copy-free container; 5.2/5.3
 		// own the framing copy and claim-row dressing).
 		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
 		await act(async () => __control.focus(null));
 		await act(async () => __control.focus("root"));
-		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
 		// Display-only hold: the previous result is still on screen while the recompute's
 		// read is pending, and no loading furniture appears anywhere.
 		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
