@@ -166,3 +166,35 @@ Root `AGENTS.md` is the nearest owner for every changed path (no child AGENTS.md
 
 - Root `AGENTS.md` (worktree copy): ADDED "## Palate derivation contract" (engine owner file, purity rules, family-grouping basis, unset/retired exclusion, output-shape lock, page recompute discipline, budget-gate lane) — the durable contract this story introduces. No other AGENTS.md chain node changed: no child AGENTS.md exists for `packages/domain/`, `apps/mobile/app/(tabs)/`, `scripts/gates/`, or `scripts/tests/`; `packages/test-utils`, the schema, and `_bmad-output` contracts are byte-untouched; the Epic 5 strategy and story test brief remain byte-for-byte untouched.
 - The story file's Dev Agent Record/File List/Status are the story ORCHESTRATOR's owned surface (loop task contract) and are intentionally untouched by this leaf; this ledger is the leaf's green record.
+
+## Automation-Expansion Pass (phase automation; fresh 5.1 leaf) — 2026-09-17
+
+**Worktree:** `agent/5-1-pure-palate-derivation-engine-20260917`; before-HEAD `5dec088f` (verified clean, branch verified). Route (frozen): `synthetic/hf:zai-org/GLM-5.3-Flash`. Skill: `bmad-testarch-automate` (analytical core; bounded single-shot leaf).
+
+### Gap analysis (brief ↔ implemented behavior ↔ executed tests)
+
+- **All seven planned families are covered by executed tests** — 5.1-UNIT-001..005 (P01-1…P01-4, P02-1…P02-4, P03-1…P03-3, P04-1…P04-3, P05-1…P05-3; 42 domain tests), 5.1-COMP-001 (P06-1…P06-4 + the 2.4 describe; 430 render tests), 5.1-INT-001 (P07-1…P07-4; four gate arms). All nine brief boundary cases map to executed cases. No planned family lacked automation.
+- **Two genuine brief/contract obligations lacked executed proof — both added (no new framework, no planned id invented, no assertion weakened):**
+  1. **Pressable + live-region absence** (brief §Specialist obligations flagged obligation: "the recompute harness must add NO new pressable and NO live region — the P06-3 negative inventory proves absence"): the implemented P06-3 had no pressable/live-region queries. Added `UNSAFE_queryAllByType(Pressable)` + `UNSAFE_queryAllByProps({accessibilityLiveRegion: "polite"|"assertive"})` to P06-3 (bare-mount furniture; the brief's named home) and P06-2 (the hold window where the harness container IS mounted; the UNSAFE walk visits DS host duplicates — 4.6 precedent).
+  2. **Intensity pole tie → null** (locked contract surface + root AGENTS.md Palate derivation contract: "pole is the majority side of <0.5/>0.5 among answered, tie → null"): P03-1/2/3 pinned no-answers / majority-low / majority-high but never a tie. P03-3 extended with a tie corpus (`sweetDry` 0 and 1 → answered 2, pole null) — the same invention-prevention rule P02-2 pins for the flavor leaning. Explicit in-test automation-expansion comment.
+- **NOT-AUTOMATABLE-now (positive palate-body device assertion):** on the shell flow's cleared pre-state the 5.1 body renders zero visible copy (copy-free; empty derivation) — the first positive palate copy is 5.2's frozen-copy surface. Recorded, not guessed.
+
+### Maestro flagged-assertion fix (the parent-known flag; ledger §Cross-lane consequence)
+
+- `.maestro/shell-smoke.yaml` — the stale `- assertVisible: "Your palate takes shape from your logged pours."` re-pinned to `- assertNotVisible: <same exact copy>` with an inline re-pin comment. Assertion discipline preserved: the asserted string is byte-equal to the single-sourced en.ts `palatePlaceholderBody` tombstone cell, flow structure/order unchanged, visible-text targeting channel unchanged, no other flow touched. The never-renders oracle is the implemented 5.1 truth (the render suite pins the identical tombstone) and REDs on any pre-5.1 regression. Naming note for the parent: per `run-shell-cold-start-arms.sh`, this file is the **C1-arm flow**; the flag's "C2" label is carried from the ledger wording.
+- **Static validation** (device lane is the parent's frozen e2e-smoke matrix obligation — NOT executed here): multi-doc YAML parse OK (2 docs, 15 steps), all pinned steps present in flow order, 0 stale `assertVisible` copies, exactly 1 `assertNotVisible` tombstone, byte-exact en.ts cross-check. Evidence: `story-5-1-automate-maestro-c2-static.log`.
+- **Sibling stale-copy cases NOT touched (parent invalidation decision / 5.2 re-pin ride):**
+  - `scripts/e2e/run-shell-cold-start-arms.sh` (~L586, inside the C2 airplane-walk heredoc): asserts the same stale copy after `tapOn: "Palate"`. Its `routes_walked` counter already counts `assertNotVisible`; the re-pin is one line.
+  - `scripts/tests/test-project-android-isolation.sh` (L459 state machine + L499 deletion mutant + L525 misorder mutant): statically PINS the stale line as REQUIRED in that heredoc — any heredoc re-pin must re-point all three in the same change (the static contract currently enforces the stale copy).
+  - Device execution of both flows remains the parent's frozen e2e-smoke matrix obligation.
+
+### Wrapper outcomes (positive authoritative totals)
+
+- `scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain` → `Spec Tests: 42 total, 42 passed, 0 failed`; Turbo `Tasks: 1 successful, 1 total`. Evidence: `story-5-1-automate-unit-domain.log`.
+- `scripts/dev/test-unit.sh --render --filter=mobile` → `Test Suites: 34 passed, 34 total; Tests: 430 passed, 430 total` (re-run after the final probe edits; log holds both runs); Turbo `Tasks: 1 successful, 1 total`. Evidence: `story-5-1-automate-render-mobile.log`.
+- `bash scripts/tests/test-check-palate-derivation-performance.sh "$REPO_ROOT"` → PASS (unchanged surface; no cross-effect). Evidence: `story-5-1-automate-integration-gate.log`.
+- Biome note (pre-existing, NOT introduced here): `pnpm exec biome check` on the two changed test files reports the same diagnostic set as the untouched HEAD version (verified by a one-file stash A/B: `noNonNullAssertion` at `resolvers[0]!` — the documented frozen warning — plus `organizeImports`/`suppressions/unused` on the load-bearing binding-init-order import block). The ledger's earlier "biome check exits 0" no longer reproduces under biome 2.5.11 in this environment; the organize "fix" would reorder the domain import ahead of `@jest/globals`, breaking the documented jest.mock hoisting reason — left byte-identical under freeze discipline and reported for the parent's tooling decision. Evidence: `story-5-1-automate-biome.log` / `story-5-1-automate-biome-head.log`.
+
+### DOX pass outcome (automation phase)
+
+- Root `AGENTS.md` UNCHANGED: the pole tie→null clause and the no-pressable/no-live-region obligation are already existing contract text; both additions pin existing contracts; the Maestro assertion re-pin is a record/test change with no durable contract effect. No child `AGENTS.md` exists on any changed path (`packages/domain/`, `apps/mobile/app/(tabs)/`, `.maestro/`, `_bmad-output/test-artifacts/` all verified).

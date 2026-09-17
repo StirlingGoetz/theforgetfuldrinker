@@ -45,7 +45,12 @@ appId: com.forgetfuldrinker
 # EMPTY pre-state form the ✕ exits immediately (no confirmation dialog).
 - tapOn: "Discard entry"
 - tapOn: "Palate"
-- assertVisible: "Your palate takes shape from your logged pours."
+  # Story 5.1 automation-expansion re-pin: the 2.4 placeholder body this line asserted is
+  # TOMBSTONED (replaced by the copy-free derivePalate recompute harness; the 5.1 body owns
+  # no framing copy — on this flow's cleared pre-state the derived result renders no visible
+  # text). The never-renders oracle is the implemented truth (the render suite pins the same
+  # tombstone); the first positive palate copy is 5.2's frozen-copy surface and re-pins here.
+- assertNotVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
 - assertVisible: "Your Record"
 - tapOn: "Settings"
