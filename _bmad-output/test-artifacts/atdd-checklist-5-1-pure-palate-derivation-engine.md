@@ -68,10 +68,10 @@ The parent packet said to import the not-yet-existing `packages/domain/src/palat
 
 ## Planned Green Path (implementation checklist)
 
-1. **DEV Task 2** — implement `packages/domain/src/palate.ts` to the locked contract above; export through `packages/domain/src/index.ts` public entry only; re-point `palate.test.ts` imports from `./palate-scaffold.ts` to `./index.ts`; DELETE the scaffold (replaced, never extended); fill the ledger's green column per family.
-2. **DEV Task 3** — replace the `apps/mobile/app/(tabs)/palate.tsx` placeholder body (2.4 chrome byte-identical): focus re-read + stale suppression (catalog 4.1 precedent) over `readCatalogRows`, mapped palate entries, `derivePalate` per open, result held as display-only local state, container `testID="palate-derivation-result"` rendered exactly when a result exists (copy-free; 5.2/5.3 dress it); extend the render describe with the planned `jest.mock("@forgetfuldrinker/domain")` `derivePalate` spy (deferred recompute harness) to pin derivation-count == focus-count and the mapped-input shape; re-pin the 2.4 arms + P06-3's placeholder-body line with explicit 5.1 reasons (4.7-C08 census precedent).
-3. **DEV Task 4** — `scripts/gates/check-palate-derivation-performance.sh` (+ optional lib under `scripts/gates/lib/`) per the pinned CLI contract; the shell test's four arms activate.
-4. **DEV Task 5** — wrappers green (Node + render + integration incl. the new gate), Biome, typecheck, turbo build; `test-e2e.sh smoke` after the page-body change; DOX pass adding the derivePalate contract to root `AGENTS.md`.
+1. **[x] DEV Task 2** — `packages/domain/src/palate.ts` implemented to the locked contract; additive public-entry export in `packages/domain/src/index.ts` (+ the exact-surface census in `index.test.ts` extended additively — its own message requires deliberate extension); `palate.test.ts` re-pointed to `./index.ts`; scaffold DELETED (replaced, never extended); green evidence below.
+2. **[x] DEV Task 3** — `apps/mobile/app/(tabs)/palate.tsx` body replaced (2.4 chrome byte-identical); the recorded `jest.mock("@forgetfuldrinker/domain")` `derivePalate` spy added to P06-1 (derivation-count == focus-count + mapped-input shape + caller-lexicon resolver pin); 2.4 arms + P06-3 re-pinned with explicit 5.1 reasons; green evidence below.
+3. **[x] DEV Task 4** — `scripts/gates/check-palate-derivation-performance.sh` + `scripts/gates/lib/check-palate-derivation-performance.mjs` per the pinned CLI contract; all four arms PASS (below).
+4. **[x] DEV Task 5** — wrappers green (below); Biome check clean on all changed files; `turbo run typecheck` 6/6 packages; `turbo run build --force` 6/6 tasks; DOX pass adds the root `AGENTS.md` "Palate derivation contract" section. `test-e2e.sh smoke` NOT run: the assigned device is absent from the shared ADB bridge (named HOST PRECONDITION, below) and the C2 flow still asserts the removed placeholder body — parent invalidation decision owed.
 
 ## Red-Phase Execution Evidence (a committed scaffold never executed is NOT a freeze receipt)
 
@@ -122,3 +122,47 @@ Root `AGENTS.md` is the nearest owner for every changed path (no child AGENTS.md
 - Coverage at the planned-test level: 7/7 AC clauses + all nine brief boundary cases (empty record, single entry, all-unset, zero-vs-null, mixed retired, unknown family, case/whitespace, v1 volume, malformed inputs). No native/device/frame/Maestro/database evidence exists or is claimed; the benchmark lane is development-integrity only; representative-ARM and native AT obligations stay pending/no-claim.
 - `packages/test-utils` is consumed, never modified (public-surface census stays at nine names); `ERR_PALATE_DERIVE_FAILED` is never re-added; no framing copy exists in 5.1 to leak (copy-free domain).
 - Evidence digests (digest-on-red convention) live outside the repository at `/workspace/.git/implementation-loop-015/evidence/story-5-1-atdd-{unit-domain,render-mobile,integration-gate}.log`.
+
+## Green-Phase Execution Evidence (DEV Tasks 2–5; story 5.1 implementation leaf)
+
+**Worktree:** `agent/5-1-pure-palate-derivation-engine-20260917`; before-HEAD `19d312a6` (verified clean, branch verified). Environment: node v24.18.0, pnpm 11.15.0, turbo 2.10.12, Linux devcontainer. Route (frozen): `synthetic/hf:zai-org/GLM-5.3-Flash`.
+
+### Run G1 — 5.1-UNIT-001..005 (R1–R5) GREEN — 2026-09-17
+
+- **Wrapper:** `scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain` → `Spec Tests: 42 total, 42 passed, 0 failed`; Turbo `Tasks: 1 successful, 1 total`. Evidence: `/workspace/.git/implementation-loop-015/evidence/story-5-1-impl-unit-domain.log`.
+- The 12 REDs are GREEN with byte-identical assertions; the P01-4 import-hygiene pin now passes against the landed production module (zero imports — stricter than the banned-list scan). The full unfiltered unit lane also ran once: `Spec Tests: 486 total, 486 passed, 0 failed`, wrapper PASS (`story-5-1-impl-unit-full.log`).
+- `packages/domain/src/index.test.ts`: the exact-surface census gained `PALATE_INTENSITY_AXES` + `derivePalate` (the census's own contract: "any new runtime export extends this set deliberately"). Runtime-export count 12 → 14.
+
+### Run G2 — 5.1-COMP-001 (R6) GREEN — 2026-09-17
+
+- **Wrapper:** `scripts/dev/test-unit.sh --render --filter=mobile` → `Test Suites: 34 passed, 34 total; Tests: 430 passed, 430 total`; Turbo `Tasks: 1 successful, 1 total`. Evidence: `/workspace/.git/implementation-loop-015/evidence/story-5-1-impl-render-mobile.log`.
+- **Sanctioned edits (each ledger-noted here, none weakens a planned assertion):**
+  1. P06-1 EXTENDED (the recorded DEV-Task-3 seam injection): `jest.mock("@forgetfuldrinker/domain")` spy wrapping the real `derivePalate` (requireActual default); pins derivation-count == read-count (1/2/3 across focus/unfocus/remount), the mapped-input shape (validated `flavor_tags` verbatim; stored slider truth with explicit nulls), and the caller-side lexicon resolver (`flavor-smoke` → `Smoke & Earth`; the fixture rows' fictional `smoke-a` → undefined — retired/unknown exclusion at the seam).
+  2. P06-2 ORACLE FIX (4.8-C07 precedent class): the scaffold reached `view.unmount()` with `view` unbound — masked at RED because the missing derivation body threw first. `const view = render(<Palate />)` added; assertion set unchanged.
+  3. 2.4 describe test 1 RE-PINNED (5.1 reason, 4.7-C08 census precedent): the tombstoned `palatePlaceholderBody` is a never-renders anti-regression oracle; bare mount renders bare 2.4 chrome with no result container.
+  4. P06-3 RE-PINNED (5.1 reason, same precedent): the placeholder line `toBeTruthy()` → `toBeNull()` (tombstoned) + `palate-derivation-result` null pre-read; negative inventory otherwise unchanged.
+  5. Type-level oracle fixes (tsc; the strip-types RED lane never typechecked): fixture rows gained the four nullable 4.1-boundary fields (values unchanged); P06-2's deferred-promise retyped to `readonly CatalogRawRow[]`; `resolvers[0]!` cast updated to match.
+- Biome note: the frozen `resolvers[0]!` non-null-assertion warning pre-exists at HEAD and is retained byte-identically (freeze discipline; biome check exits 0).
+
+### Run G3 — 5.1-INT-001 (R7) GREEN — 2026-09-17
+
+- **Entrypoint:** `bash scripts/tests/test-check-palate-derivation-performance.sh "$REPO_ROOT"` (the wrapper's exact per-script form) → `PASS test-check-palate-derivation-performance`; all four arms green:
+  - benchmark: census `entries generated = 512` / `512/512`, `judge=judgeDerivationBudget budget<100ms rows=512 passes=25 families-derived=100 observations-derived=19000 slowest≈1.1ms`, PASS;
+  - selftest: six closed judge cases, `checked=6`, PASS;
+  - planted-regression: deliberately slow derivation FAILS with named `VIOLATION` (150 ms > budget), non-zero exit;
+  - receipt lane: no device/frame vocabulary in the gate output (typed development-integrity only).
+- Full `scripts/dev/test-integration.sh`: **all 15 `check-*` gates PASS** (alphabetical run includes `PASS [check-palate-derivation-performance.sh]` — the auto-pick contract proven in the real wrapper run), then halted at `test-adb-connectivity.sh` with its named HOST PRECONDITION (assigned AVD `Pixel_9_Pro_XL_015` at `emulator-5554` not started on the shared bridge; read-only probe returned an empty device list; device lifecycle management is outside this leaf's boundaries). Per-item resolution of the immediately following arms: `test-catalog-native-markers` 8/8 PASS, `test-catalog-performance-receipt-isolation` PASS, `test-check-catalog-performance` PASS, `test-check-cold-start-budget` PASS, `test-check-palate-derivation-performance` PASS (this run G3). `test-bmad-toolchain` (arm 2) is environment-blocked in this worktree: the installer-generated `.opencode/commands` materialization exists only in the main workspace checkout (untracked state worktrees do not inherit) — pre-existing environment condition, not product behavior. Remaining `test-*` arms (8–53) are outside this story's surfaces and belong to the parent's automation phase in the qualified environment. Evidence: `story-5-1-impl-integration.log`.
+
+### Cross-lane consequence reported to the parent (E5-R05 adjacent)
+
+- `.maestro/shell-smoke.yaml` C2 still asserts `- assertVisible: "Your palate takes shape from your logged pours."` after the Palate tab tap — the 2.4 placeholder body 5.1 just replaced. The flow file is outside this leaf's committed scope and the device lane is down (no smoke run occurred); the parent owns the frozen device matrix and invalidation decision (5.2 dresses the page; the flow re-pin rides that decision). Recorded here so the invalidation is explicit, not discovered at device time.
+
+### Cheap checks + quality gates (post-implementation)
+
+- `check-purity.sh` PASS (domain still imports nothing), `check-externalized-strings.sh` PASS (0 literals; page renders runtime data only), file sizes: palate.ts 211, palate.tsx 107, render test 268, gate lib 208 — no bloat vs house thresholds.
+- `pnpm exec biome check` (changed files): exit 0 (one pre-existing frozen-line warning); `pnpm exec turbo run typecheck`: 6/6 packages; `pnpm exec turbo run build --force`: 6/6 tasks.
+
+### DOX pass outcome (implementation phase)
+
+- Root `AGENTS.md` (worktree copy): ADDED "## Palate derivation contract" (engine owner file, purity rules, family-grouping basis, unset/retired exclusion, output-shape lock, page recompute discipline, budget-gate lane) — the durable contract this story introduces. No other AGENTS.md chain node changed: no child AGENTS.md exists for `packages/domain/`, `apps/mobile/app/(tabs)/`, `scripts/gates/`, or `scripts/tests/`; `packages/test-utils`, the schema, and `_bmad-output` contracts are byte-untouched; the Epic 5 strategy and story test brief remain byte-for-byte untouched.
+- The story file's Dev Agent Record/File List/Status are the story ORCHESTRATOR's owned surface (loop task contract) and are intentionally untouched by this leaf; this ledger is the leaf's green record.

@@ -7,11 +7,14 @@
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+// biome-ignore assist/source/organizeImports: binding-init order — this mocked module's
+// import must execute AFTER @jest/globals initializes `jest`, because the hoisted
+// jest.mock("@forgetfuldrinker/domain") factory runs at this import's require.
+import { derivePalate } from "@forgetfuldrinker/domain";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
-
 import { __control } from "../../src/__mocks__/expo-router.ts";
-import { readCatalogRows } from "../../src/data/catalog-read.ts";
+import { readCatalogRows, type CatalogRawRow } from "../../src/data/catalog-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -38,13 +41,32 @@ jest.mock("../../src/data/catalog-read.ts", () => ({
 	),
 }));
 
+// Story 5.1 DEV-Task-3 seam injection (recorded at ATDD — ledger Planned Green Path step 2):
+// the derivation spy wraps the REAL engine (requireActual default) so the recompute arms pin
+// derivation-count == focus-count and the mapped-input shape over the locked contract.
+jest.mock("@forgetfuldrinker/domain", () => ({
+	...jest.requireActual<typeof import("@forgetfuldrinker/domain")>("@forgetfuldrinker/domain"),
+	derivePalate: jest.fn(
+		jest.requireActual<typeof import("@forgetfuldrinker/domain")>("@forgetfuldrinker/domain")
+			.derivePalate,
+	),
+}));
+
 const mockReadCatalogRows = jest.mocked(readCatalogRows);
+const mockDerivePalate = jest.mocked(derivePalate);
 
 // Validated raw rows as the catalog read boundary hands them (4.1 widened boundary shape).
+// Type-level oracle defect corrected at DEV (ledger-noted; 4.8-C07 precedent class): the
+// scaffold's fixture rows predate the full 4.1 row boundary — the four nullable identity
+// fields are added so the fixture matches CatalogRawRow exactly; no pinned value changes.
 const palateRows = [
 	{
 		id: "palate-a",
 		type: "scotch",
+		distillery: null,
+		expression: null,
+		name_override: null,
+		origin: null,
 		verdict: "Loved",
 		logged_at: "2026-08-01T12:00:00.000Z",
 		activity_at: "2026-09-08T01:00:00.000Z",
@@ -57,6 +79,10 @@ const palateRows = [
 	{
 		id: "palate-b",
 		type: "bourbon",
+		distillery: null,
+		expression: null,
+		name_override: null,
+		origin: null,
 		verdict: "Fine",
 		logged_at: "2026-08-02T12:00:00.000Z",
 		activity_at: "2026-09-08T00:00:00.000Z",
@@ -69,15 +95,18 @@ const palateRows = [
 ] as const;
 
 describe("S2-home route (tabs)/palate (unit-level)", () => {
-	test("renders a non-empty tree with the string-keyed placeholder body line (key-anchored, non-empty)", () => {
+	// 5.1 re-pin (4.7-C08 census precedent; sanctioned by the atdd ledger Planned Green Path
+	// step 2): Story 5.1 replaced the placeholder body with the derivation recompute harness —
+	// the tombstoned placeholder cell is a NEVER-RENDERS anti-regression oracle. On a bare
+	// mount (pre-first-focus) no read has landed, so the copy-free page holds bare 2.4 chrome.
+	test("renders a tree on bare mount; the tombstoned 2.4 placeholder body never renders (5.1 re-pin of the placeholder arm)", () => {
 		const { toJSON } = render(<Palate />);
 		const tree = toJSON();
 		expect(tree).not.toBeNull();
-		const texts = collectTexts(tree);
-		expect(texts.length).toBeGreaterThan(0);
 		// (message kept as a comment: @jest/expect@29.7 types both expect() and
 		// matchers 1-arg — custom failure messages are untypeable in this lane)
-		expect(texts).toContain(strings.palatePlaceholderBody);
+		expect(collectTexts(toJSON())).not.toContain(strings.palatePlaceholderBody);
+		expect(screen.queryByTestId("palate-derivation-result")).toBeNull();
 	});
 
 	test("renders NO chrome of its own (the group layout owns BottomBar + GlobalHeader)", () => {
@@ -109,13 +138,17 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		mockReadCatalogRows.mockResolvedValue(palateRows);
 	});
 
-	test("5.1-COMP-001 P06-1 [P0] every open recomputes: one read per focus, never cached across focus/unmount/remount — RED: the placeholder reads nothing", async () => {
+	test("5.1-COMP-001 P06-1 [P0] every open recomputes: one read + one derivation per focus, never cached across focus/unmount/remount — RED: the placeholder read nothing", async () => {
 		const first = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// DEV-Task-3 seam (recorded at ATDD): derivation-count == focus-count — one
+		// derivePalate per open, recomputed from the freshly read rows every time.
+		expect(mockDerivePalate).toHaveBeenCalledTimes(1);
 		await act(async () => __control.focus(null));
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		expect(mockDerivePalate).toHaveBeenCalledTimes(2);
 		// Blur before unmount: the focus double unregisters on blur (never on unmount) —
 		// the 4.1-C03/C04 house pattern — so the chrome guard below starts from a clean slate.
 		await act(async () => __control.focus(null));
@@ -123,19 +156,51 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		const second = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
+		expect(mockDerivePalate).toHaveBeenCalledTimes(3);
+		// The mapped-input shape: raw rows project to the plain palate entries (validated
+		// flavor_tags verbatim; stored slider truth — explicit null unset, 0 and 0.5 values)
+		// and the caller-injected lexicon resolver rides every derivation (exact-match
+		// projection over the bundled lexicon; the engine normalizes nothing).
+		const lastCall = mockDerivePalate.mock.calls[2]?.[0];
+		expect(lastCall).toEqual({
+			entries: [
+				{
+					flavorTags: ["smoke-a"],
+					intensity: { sweetDry: 0, lightFull: null, smoothPunchy: 0.5 },
+				},
+				{
+					flavorTags: ["oak-a"],
+					intensity: { sweetDry: null, lightFull: 1, smoothPunchy: null },
+				},
+			],
+			familyForTag: expect.any(Function),
+		});
+		// The caller-side lexicon projection rides every derivation (exact-match over the
+		// validated bundled lexicon; the engine normalizes nothing): a bundled id resolves
+		// to its family, and an unknown/retired id — like the fixture rows' fictional
+		// "smoke-a"/"oak-a" — resolves to nothing and contributes nothing.
+		expect(lastCall?.familyForTag("flavor-smoke")).toBe("Smoke & Earth");
+		expect(lastCall?.familyForTag("smoke-a")).toBeUndefined();
 		await act(async () => __control.focus(null));
 		second.unmount();
 	});
 
 	test("5.1-COMP-001 P06-2 [P0] during an async recompute the previous result stays rendered display-only — no blank frame, no loading furniture — RED: no derivation body exists", async () => {
-		const resolvers: Array<(rows: readonly unknown[]) => void> = [];
+		const resolvers: Array<(rows: readonly CatalogRawRow[]) => void> = [];
 		mockReadCatalogRows.mockImplementation(
-			() => new Promise<readonly unknown[]>((resolve) => resolvers.push(resolve as never)),
+			() =>
+				new Promise<readonly CatalogRawRow[]>((resolve) =>
+					resolvers.push(resolve as (rows: readonly CatalogRawRow[]) => void),
+				),
 		);
-		render(<Palate />);
+		// Oracle defect corrected in-file at DEV (4.8-C07 UNSAFE_queryAllByType precedent
+		// class; ledger-noted): the render result must be captured — the scaffold reached
+		// `view.unmount()` below with `view` unbound (masked at RED because the missing
+		// derivation body threw first). Assertion set unchanged.
+		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
-		await act(async () => resolvers[0]!(palateRows as readonly unknown[]));
+		await act(async () => resolvers[0]!(palateRows));
 		// The 5.1 harness seam: the derived result is on screen (copy-free container; 5.2/5.3
 		// own the framing copy and claim-row dressing).
 		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
@@ -158,10 +223,13 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
 		expect(screen.queryByTestId(/toast|spinner|skeleton|refresh/i)).toBeNull();
 		// Nothing persisted: with no store runtime installed any write would throw, and the
-		// page holds no derivation result to persist at scaffold time. The placeholder body is
-		// still the page's sole content — DEV Task 3 replaces it and re-pins this line with an
-		// explicit 5.1 reason (4.7-C08 census precedent).
-		expect(screen.getByText(strings.palatePlaceholderBody)).toBeTruthy();
+		// page persists no derivation result anywhere (display-only local state). 5.1 re-pin
+		// (4.7-C08 census precedent; ledger-sanctioned): the placeholder body is replaced by
+		// the recompute harness — the tombstoned placeholder cell never renders, and on a
+		// bare mount (no focus ⇒ no read ⇒ no result) the copy-free page holds bare 2.4
+		// chrome with no loading furniture anywhere.
+		expect(screen.queryByText(strings.palatePlaceholderBody)).toBeNull();
+		expect(screen.queryByTestId("palate-derivation-result")).toBeNull();
 		view.unmount();
 	});
 

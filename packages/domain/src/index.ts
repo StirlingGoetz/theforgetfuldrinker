@@ -22,5 +22,18 @@ export {
 	ERR_STORE_READ_FAILED,
 	ERR_TAXONOMY_LOAD_FAILED,
 } from "./errors.ts";
+// Story 5.1 (FR-29): the pure palate derivation engine — additive public-entry export only
+// (5.2–5.4 consume the locked structured-claims shape; purity rules live in palate.ts).
+export type {
+	PalateDerivation,
+	PalateDerivationInput,
+	PalateEntryInput,
+	PalateFamilyClaim,
+	PalateFamilyResolver,
+	PalateIntensityAxis,
+	PalateIntensityClaim,
+	PalateIntensityInput,
+} from "./palate.ts";
+export { derivePalate, PALATE_INTENSITY_AXES } from "./palate.ts";
 export type { Verdict } from "./verdict.ts";
 export { VERDICTS } from "./verdict.ts";

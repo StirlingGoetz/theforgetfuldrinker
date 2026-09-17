@@ -1,24 +1,23 @@
-// Story 5.1 ATDD RED scaffold — 5.1-UNIT-001..005 (test-design-story-5-1-pure-palate-derivation-engine.md).
+// Story 5.1 ATDD suite — 5.1-UNIT-001..005 (test-design-story-5-1-pure-palate-derivation-engine.md).
 // Plain-Node lane (`scripts/dev/test-unit.sh --filter=domain`), entry-name.test.ts conventions.
-// Imports the DELIBERATELY-WRONG `./palate-scaffold.ts` (3.8 draft-payload.ts / 4.8
-// edit-save-scaffold.ts precedent): every behavioral RED below is an AssertionError against that
-// foil's wrong honesty semantics — import/compile/skip/zero-work failures are never REDs (brief
-// §93). DEV Task 2 re-points these imports to the public entry (`./index.ts`, entry-name.test.ts
-// precedent) once the real `packages/domain/src/palate.ts` lands, and DELETES the scaffold
-// (replaced, never extended). The planned import-hygiene pin (P01-4) is the single red-by-absence
-// arm the parent packet named: it reads the not-yet-existing production module and stays RED
-// until DEV Task 2 creates it.
+// RED-phase history: the behavioral REDs below were AssertionError verdicts against the
+// DELIBERATELY-WRONG `./palate-scaffold.ts` foil (3.8 draft-payload.ts / 4.8 edit-save-scaffold.ts
+// precedent; 12 observed REDs, atdd ledger Run 1). DEV Task 2 landed the production
+// `packages/domain/src/palate.ts` and re-pointed these imports to the public entry
+// (`./index.ts`, entry-name.test.ts precedent); the foil is DELETED — replaced, never extended.
+// Every assertion below is byte-identical to the freeze; the import-hygiene pin (P01-4) now
+// pins the landed production module.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 import {
+	derivePalate,
+	PALATE_INTENSITY_AXES,
 	type PalateDerivationInput,
 	type PalateEntryInput,
-	PALATE_INTENSITY_AXES,
-	derivePalate,
-} from "./palate-scaffold.ts";
+} from "./index.ts";
 
 // Caller-injected tag→family lexicon (story spec Task 2: the mapping is the caller's projection
 // over the bundled lexicon; the engine owns no lexicon and normalizes nothing).
@@ -41,10 +40,21 @@ function palateInput(entries: readonly PalateEntryInput[]): PalateDerivationInpu
 	return { entries, familyForTag };
 }
 
+// Type-level oracle defect corrected at DEV (ledger-noted; 4.8-C07 precedent class): the
+// scaffold committed against a `tags`-keyed overrides helper while three frozen call sites
+// (P03-1) pass `flavorTags:` — accepted as either key, same mapping semantics (call sites use
+// exactly one key). Assertion set unchanged; the node strip-types lane never typechecked this.
 function entry(
-	overrides: { tags?: readonly string[] | null; intensity?: PalateEntryInput["intensity"] } = {},
+	overrides: {
+		tags?: readonly string[] | null;
+		flavorTags?: readonly string[] | null;
+		intensity?: PalateEntryInput["intensity"];
+	} = {},
 ): PalateEntryInput {
-	return { flavorTags: overrides.tags ?? null, intensity: overrides.intensity ?? null };
+	return {
+		flavorTags: overrides.flavorTags ?? overrides.tags ?? null,
+		intensity: overrides.intensity ?? null,
+	};
 }
 
 function deepFreezeInput<T>(value: T): T {
@@ -80,8 +90,15 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 		const first = derivePalate(palateInput(corpus));
 		const second = derivePalate(palateInput(corpus));
 		assert.deepStrictEqual(second, first);
-		const freshClone = structuredClone([entry({ tags: ["smoke-a", "oak-a"] }), entry({ tags: ["smoke-b"] })]);
-		assert.deepStrictEqual(derivePalate(palateInput(freshClone)), first, "re-derivation from an equal corpus is deterministic — no cross-call accumulation");
+		const freshClone = structuredClone([
+			entry({ tags: ["smoke-a", "oak-a"] }),
+			entry({ tags: ["smoke-b"] }),
+		]);
+		assert.deepStrictEqual(
+			derivePalate(palateInput(freshClone)),
+			first,
+			"re-derivation from an equal corpus is deterministic — no cross-call accumulation",
+		);
 	});
 
 	test("5.1-UNIT-001 P01-2 [P0] derivation never mutates caller inputs (snapshot + deep-freeze negative controls) — RED: scaffold sorts tag arrays in place", () => {
@@ -99,7 +116,11 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 		const first = derivePalate(palateInput(corpusA));
 		const second = derivePalate(palateInput(corpusB));
 		assert.notDeepStrictEqual(second, first);
-		assert.deepStrictEqual(derivePalate(palateInput(structuredClone(corpusA))), first, "returning to the original argument restores the original result");
+		assert.deepStrictEqual(
+			derivePalate(palateInput(structuredClone(corpusA))),
+			first,
+			"returning to the original argument restores the original result",
+		);
 	});
 
 	test("5.1-UNIT-001 P01-4 [P0] the production engine module stays import-pure — RED by absence until DEV Task 2", () => {
@@ -107,7 +128,9 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 		try {
 			source = readFileSync(new URL("./palate.ts", import.meta.url), "utf8");
 		} catch {
-			assert.fail("production packages/domain/src/palate.ts does not exist yet — RED by absence until DEV Task 2 lands it (planned pin: no react-native/expo/@forgetfuldrinker/store/node:fs/node:net/node:http/node:crypto imports; check-purity.sh scanned set still covers domain)");
+			assert.fail(
+				"production packages/domain/src/palate.ts does not exist yet — RED by absence until DEV Task 2 lands it (planned pin: no react-native/expo/@forgetfuldrinker/store/node:fs/node:net/node:http/node:crypto imports; check-purity.sh scanned set still covers domain)",
+			);
 		}
 		for (const banned of [
 			/react-native/,
@@ -115,7 +138,11 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 			/@forgetfuldrinker\/store/,
 			/node:(fs|net|http|crypto)\b/,
 		] as const) {
-			assert.equal(banned.test(source), false, `banned import pattern in production palate.ts: ${String(banned)}`);
+			assert.equal(
+				banned.test(source),
+				false,
+				`banned import pattern in production palate.ts: ${String(banned)}`,
+			);
 		}
 	});
 
@@ -143,7 +170,9 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 			{ family: "floral", observations: 2, tags: ["floral-a", "floral-b"] },
 		]);
 		assert.equal(result.flavor.leaning, "floral");
-		const tie = derivePalate(palateInput([entry({ tags: ["oak-a"] }), entry({ tags: ["fruit-a"] })]));
+		const tie = derivePalate(
+			palateInput([entry({ tags: ["oak-a"] }), entry({ tags: ["fruit-a"] })]),
+		);
 		assert.equal(tie.flavor.leaning, null, "an observation tie invents no leaning");
 	});
 
@@ -188,7 +217,10 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 			palateInput([
 				entry({}),
 				entry({ flavorTags: null, intensity: null }),
-				entry({ flavorTags: [], intensity: { sweetDry: null, lightFull: null, smoothPunchy: null } }),
+				entry({
+					flavorTags: [],
+					intensity: { sweetDry: null, lightFull: null, smoothPunchy: null },
+				}),
 				entry({ intensity: { sweetDry: null } }),
 			]),
 		);
@@ -273,7 +305,9 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 				entry({ tags: ["smoke-a"] }),
 			]),
 		);
-		assert.deepEqual(result.flavor.families, [{ family: "smoke", observations: 1, tags: ["smoke-a"] }]);
+		assert.deepEqual(result.flavor.families, [
+			{ family: "smoke", observations: 1, tags: ["smoke-a"] },
+		]);
 		assert.equal(result.flavor.leaning, "smoke");
 	});
 
@@ -288,10 +322,21 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 				name: "TypeError",
 			});
 		}
-		assert.throws(() => derivePalate({ entries: [entry({ tags: ["smoke-a"] })], familyForTag: () => 42 }), {
-			name: "TypeError",
-			message: /familyForTag/,
-		});
+		assert.throws(
+			() =>
+				derivePalate({
+					entries: [entry({ tags: ["smoke-a"] })],
+					// Deliberately malformed resolver (the runtime fail-closed contract under
+					// test) — type-level cast only (P05-2's `as unknown as` house pattern);
+					// runtime semantics unchanged. Type-level oracle defect corrected at DEV
+					// (ledger-noted): the scaffold never typechecked this line.
+					familyForTag: (() => 42) as unknown as PalateDerivationInput["familyForTag"],
+				}),
+			{
+				name: "TypeError",
+				message: /familyForTag/,
+			},
+		);
 	});
 
 	test("5.1-UNIT-005 P05-2 [P0] malformed entries, tag arrays, and intensity values fail closed with TypeError — RED: scaffold tolerates them silently", () => {
@@ -316,6 +361,9 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 		assert.doesNotThrow(() => derivePalate(palateInput([entry({ tags: ["smoke-a"] })])));
 		const single = derivePalate(palateInput([entry({ tags: ["smoke-a"] })]));
 		assert.deepEqual(Object.keys(single), ["flavor", "intensity"]);
-		assert.deepEqual(single.intensity.map((claim) => claim.axis), [...PALATE_INTENSITY_AXES]);
+		assert.deepEqual(
+			single.intensity.map((claim) => claim.axis),
+			[...PALATE_INTENSITY_AXES],
+		);
 	});
 });

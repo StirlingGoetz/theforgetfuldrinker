@@ -25,13 +25,17 @@ const LOCKED_CODE_KEYS = [
 	"ERR_TAXONOMY_LOAD_FAILED",
 ] as const;
 
-test("3.7-U08 [P0] public entry export surface adds only the derived-name function", () => {
+test("3.7-U08 [P0] public entry export surface extends additively-by-design (3.7 naming + 5.1 derivePalate)", () => {
 	const keys = Object.keys(domainEntry).sort();
 	const expected = [
 		"PACKAGE_NAME",
 		"VERDICTS",
 		"classifyOsOutcome",
 		"deriveEntryName",
+		// Story 5.1 (FR-29): the pure palate derivation engine's additive runtime exports —
+		// the locked structured-claims function + the locked three-axis iteration constant.
+		"PALATE_INTENSITY_AXES",
+		"derivePalate",
 		...LOCKED_CODE_KEYS,
 	].sort();
 	assert.deepEqual(
@@ -67,6 +71,6 @@ test("3.7-U08 [P0] public entry export surface adds only the derived-name functi
 		checked += 1;
 	}
 	console.log(
-		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier + 1 naming function = ${keys.length} runtime exports`,
+		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier + 1 naming function + 1 derivation function + 1 derivation axis constant = ${keys.length} runtime exports`,
 	);
 });
