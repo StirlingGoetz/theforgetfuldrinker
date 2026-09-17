@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 // jest.mock("@forgetfuldrinker/domain") factory runs at this import's require.
 import { derivePalate } from "@forgetfuldrinker/domain";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
-import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { readCatalogRows, type CatalogRawRow } from "../../src/data/catalog-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
@@ -212,6 +212,13 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
+		// Brief flagged obligation (test-design §Specialist obligations): the recompute
+		// harness adds NO new pressable and NO live region — probed here at the hold
+		// window, the state where the harness container IS mounted (the UNSAFE walk
+		// visits DS host duplicates too, 4.6 precedent).
+		expect(screen.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
 		// Blur before unmount (the mock unregisters on blur, never on unmount).
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -222,6 +229,13 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
 		expect(screen.queryByTestId(/toast|spinner|skeleton|refresh/i)).toBeNull();
+		// Brief flagged obligation (test-design §Specialist obligations): the recompute
+		// harness adds NO new pressable and NO live region — the negative inventory
+		// proves absence (bare-mount static furniture; the mounted-harness window is
+		// probed in P06-2).
+		expect(screen.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
 		// Nothing persisted: with no store runtime installed any write would throw, and the
 		// page persists no derivation result anywhere (display-only local state). 5.1 re-pin
 		// (4.7-C08 census precedent; ledger-sanctioned): the placeholder body is replaced by

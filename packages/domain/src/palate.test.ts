@@ -267,6 +267,19 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 			{ axis: "lightFull", answered: 1, pole: "low" },
 			{ axis: "smoothPunchy", answered: 0, pole: null },
 		]);
+		// Automation-expansion pass (2026-09-17): the locked contract's intensity pole clause
+		// ("pole is the majority side of <0.5/>0.5 among answered, tie → null") had no executed
+		// pin — P03-1/P03-2/P03-3 cover no-answers/majority-low/majority-high only. A tie
+		// invents no majority: the same invention-prevention rule P02-2 pins for the flavor
+		// leaning (root AGENTS.md Palate derivation contract; brief E5-R01/E5-R02 class).
+		const poleTie = derivePalate(
+			palateInput([entry({ intensity: { sweetDry: 0 } }), entry({ intensity: { sweetDry: 1 } })]),
+		);
+		assert.deepEqual(poleTie.intensity, [
+			{ axis: "sweetDry", answered: 2, pole: null },
+			{ axis: "lightFull", answered: 0, pole: null },
+			{ axis: "smoothPunchy", answered: 0, pole: null },
+		]);
 	});
 
 	// --- 5.1-UNIT-004 retired/unknown exclusion ----------------------------------------------
