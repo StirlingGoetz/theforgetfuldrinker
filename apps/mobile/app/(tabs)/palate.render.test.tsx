@@ -6,13 +6,67 @@
 // Same contract shape as the catalog route arm; RED at baseline 8f218cb:
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
-import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { ActivityIndicator, RefreshControl, ScrollView } from "react-native";
 
+import { __control } from "../../src/__mocks__/expo-router.ts";
+import { readCatalogRows } from "../../src/data/catalog-read.ts";
+import * as runtimeAccess from "../../src/data/runtime-access.ts";
+import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
 import { default as Palate } from "./palate.tsx";
+
+// Story 5.1 ATDD RED scaffold (test-design-story-5-1 §5.1-COMP-001): the recompute arms below
+// ride ONLY existing seams (4.8 precedent — no not-yet-existing module mocks are pre-registered).
+// The read seam (`readCatalogRows`, the established focus re-read the 5.1 page must ride) exists
+// and is deferred-capable; the derivation spy seam (jest.mock("@forgetfuldrinker/domain") +
+// derivePalate call-count/mapped-input pins, completing focus-count == recompute-count) plus the
+// copy-free `palate-derivation-result` claims container are the RECORDED DEV-Task-3 seam
+// injection. Today the placeholder page performs no read and renders no derivation body — the
+// behavioral REDs below are exactly that absence, asserted as expected-vs-received.
+jest.mock("../../src/data/catalog-read.ts", () => ({
+	...jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+		"../../src/data/catalog-read.ts",
+	),
+	readCatalogRows: jest.fn(
+		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).readCatalogRows,
+	),
+}));
+
+const mockReadCatalogRows = jest.mocked(readCatalogRows);
+
+// Validated raw rows as the catalog read boundary hands them (4.1 widened boundary shape).
+const palateRows = [
+	{
+		id: "palate-a",
+		type: "scotch",
+		verdict: "Loved",
+		logged_at: "2026-08-01T12:00:00.000Z",
+		activity_at: "2026-09-08T01:00:00.000Z",
+		notes: null,
+		flavor_tags: ["smoke-a"],
+		slider_sweet_dry: 0,
+		slider_light_full: null,
+		slider_smooth_punchy: 0.5,
+	},
+	{
+		id: "palate-b",
+		type: "bourbon",
+		verdict: "Fine",
+		logged_at: "2026-08-02T12:00:00.000Z",
+		activity_at: "2026-09-08T00:00:00.000Z",
+		notes: null,
+		flavor_tags: ["oak-a"],
+		slider_sweet_dry: null,
+		slider_light_full: 1,
+		slider_smooth_punchy: null,
+	},
+] as const;
 
 describe("S2-home route (tabs)/palate (unit-level)", () => {
 	test("renders a non-empty tree with the string-keyed placeholder body line (key-anchored, non-empty)", () => {
@@ -40,3 +94,87 @@ function collectTexts(node: unknown): string[] {
 	const el = node as { children?: unknown; props?: { children?: unknown } };
 	return collectTexts(el.props?.children ?? el.children);
 }
+
+describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the placeholder body recomputes nothing)", () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		// Harness reset of the app-local registry singleton: the intended REDs below abort
+		// mid-test, and __control.reset() drops the focus double's cleanup records without
+		// running them — without this reset a leaked "palate" registration would poison the
+		// P06-4 chrome guard's pre-focus assertion (oracle defect corrected in-file, 4.8-C07
+		// UNSAFE_queryAllByType precedent class).
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockReadCatalogRows.mockResolvedValue(palateRows);
+	});
+
+	test("5.1-COMP-001 P06-1 [P0] every open recomputes: one read per focus, never cached across focus/unmount/remount — RED: the placeholder reads nothing", async () => {
+		const first = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		// Blur before unmount: the focus double unregisters on blur (never on unmount) —
+		// the 4.1-C03/C04 house pattern — so the chrome guard below starts from a clean slate.
+		await act(async () => __control.focus(null));
+		first.unmount();
+		const second = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(3);
+		await act(async () => __control.focus(null));
+		second.unmount();
+	});
+
+	test("5.1-COMP-001 P06-2 [P0] during an async recompute the previous result stays rendered display-only — no blank frame, no loading furniture — RED: no derivation body exists", async () => {
+		const resolvers: Array<(rows: readonly unknown[]) => void> = [];
+		mockReadCatalogRows.mockImplementation(
+			() => new Promise<readonly unknown[]>((resolve) => resolvers.push(resolve as never)),
+		);
+		render(<Palate />);
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
+		await act(async () => resolvers[0]!(palateRows as readonly unknown[]));
+		// The 5.1 harness seam: the derived result is on screen (copy-free container; 5.2/5.3
+		// own the framing copy and claim-row dressing).
+		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadCatalogRows).toHaveBeenCalledTimes(2);
+		// Display-only hold: the previous result is still on screen while the recompute's
+		// read is pending, and no loading furniture appears anywhere.
+		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
+		// Blur before unmount (the mock unregisters on blur, never on unmount).
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.1-COMP-001 P06-3 [P1] negative inventory: no spinner/skeleton/RefreshControl/toast anywhere and nothing persisted (guard)", () => {
+		const view = render(<Palate />);
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
+		expect(screen.queryByTestId(/toast|spinner|skeleton|refresh/i)).toBeNull();
+		// Nothing persisted: with no store runtime installed any write would throw, and the
+		// page holds no derivation result to persist at scaffold time. The placeholder body is
+		// still the page's sole content — DEV Task 3 replaces it and re-pins this line with an
+		// explicit 5.1 reason (4.7-C08 census precedent).
+		expect(screen.getByText(strings.palatePlaceholderBody)).toBeTruthy();
+		view.unmount();
+	});
+
+	test("5.1-COMP-001 P06-4 [P1] the 2.4 chrome stays byte-identical: scroll registration on focus, unregister on blur, one plain ScrollView, no own chrome (guard)", async () => {
+		const view = render(<Palate />);
+		expect(tabTopScrollRegistry.topScrollFor("palate")).toBeNull();
+		await act(async () => __control.focus("root"));
+		expect(tabTopScrollRegistry.topScrollFor("palate")).not.toBeNull();
+		expect(view.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
+		await act(async () => __control.focus(null));
+		expect(tabTopScrollRegistry.topScrollFor("palate")).toBeNull();
+		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
+		expect(screen.queryByTestId("global-header")).toBeNull();
+		view.unmount();
+	});
+});
