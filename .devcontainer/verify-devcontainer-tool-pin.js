@@ -48,7 +48,7 @@ for (const field of ["devDependencies", "peerDependencies", "optionalDependencie
 const policy = manifest.forgetfuldrinkerPolicy;
 if (!policy || policy.reviewedRoot !== spec) fail("reviewed root policy mismatch");
 if (!/^https:\/\//.test(policy.provenanceReference ?? "")) fail("reviewed provenance reference is missing");
-if (policy.sourceCommit !== "ea2983afbbcd5ad6ee2e7db80c2a9270ff4964a9") fail("reviewed source commit mismatch");
+if (policy.sourceCommit !== "3060cc461458e66842dfb656d979c4acca4dfb20") fail("reviewed source commit mismatch");
 const exception = policy.releaseAgeException;
 if (!exception || exception.expiresAt !== policy.normalEligibilityAt) fail("exact release-age exception expiry mismatch");
 if (exception.baselineUnchanged !== true || exception.persistentMinimumReleaseAgeExcludeAdded !== false) fail("release-age baseline contract mismatch");
@@ -66,16 +66,8 @@ const lockSha256 = crypto.createHash("sha256").update(lock).digest("hex");
 if (lockSha256 !== policy.lockSha256) fail("isolated lock SHA-256 differs from the approved digest");
 if (!/^minimumReleaseAge: 10080$/m.test(workspace)) fail("isolated seven-day baseline is missing");
 if (/^minimumReleaseAgeExclude:/m.test(workspace)) fail("persistent release-age exclusion is forbidden");
-const allowBlock = workspace.match(/^allowBuilds:\n((?:  [^\n]+\n?)*)/m)?.[1] ?? "";
-const allowedBuilds = [...allowBlock.matchAll(/^  ([^:\s]+): true$/gm)].map((match) => match[1]).sort();
-
-const nativePolicy = policy.authorizedNativePackages;
-if (!nativePolicy || typeof nativePolicy !== "object") fail("authorized native-package policy is missing");
-const nativeNames = Object.keys(nativePolicy).sort();
-if (nativeNames.join(",") !== "msgpackr-extract,node-pty") fail("authorized native-package set drifted");
-const onlyBuilt = [...(manifest.onlyBuiltDependencies ?? [])].sort();
-if (onlyBuilt.join(",") !== nativeNames.join(",")) fail("manifest native-build allowlist drifted");
-if (allowedBuilds.join(",") !== nativeNames.join(",")) fail("workspace native-build allowlist drifted");
+if (/^allowBuilds:/m.test(workspace)) fail("standalone package must not retain a native-build allowlist");
+if (manifest.onlyBuiltDependencies !== undefined) fail("standalone package must not retain onlyBuiltDependencies");
 
 const packagesBlock = lock.split("\npackages:\n")[1]?.split("\nsnapshots:\n")[0] ?? "";
 const packageKeys = [...packagesBlock.matchAll(/^  (?:'([^'\r\n]+)'|([^\s':][^:\r\n]*)):\s*$/gm)].map((match) => match[1] ?? match[2]);
@@ -97,12 +89,11 @@ function integrityFor(key) {
 }
 
 if (integrityFor(spec) !== policy.rootIntegrity) fail("reviewed root integrity drifted");
-for (const nativeName of nativeNames) {
-  const native = nativePolicy[nativeName];
-  if (!EXACT_VERSION_RE.test(native.version)) fail(`native version is not exact: ${nativeName}`);
-  if (integrityFor(`${nativeName}@${native.version}`) !== native.integrity) {
-    fail(`reviewed native integrity drifted: ${nativeName}@${native.version}`);
-  }
+const platformArtifacts = policy.platformArtifacts;
+if (!platformArtifacts || Object.keys(platformArtifacts).length !== 5) fail("reviewed platform-artifact set drifted");
+for (const [artifactSpec, integrity] of Object.entries(platformArtifacts)) {
+  if (!artifactSpec.startsWith("@t3code/t3-") || !artifactSpec.endsWith(`@${version}`)) fail(`platform artifact is not bound to ${version}: ${artifactSpec}`);
+  if (integrityFor(artifactSpec) !== integrity) fail(`reviewed platform integrity drifted: ${artifactSpec}`);
 }
 
-console.log(`PASS: ${spec}, approved lock, ${closure.length}-tuple closure, expiring exception, and exact native allowlist`);
+console.log(`PASS: ${spec}, approved lock, ${closure.length}-tuple standalone closure, and expiring exception`);

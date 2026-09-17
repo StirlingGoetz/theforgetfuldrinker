@@ -19,7 +19,7 @@ The image pins the environment-level tools (full pins table with checksums:
 - Corepack 0.35.0 and pnpm 11.15.0
 - Codex CLI 0.153.4
 - OpenCode CLI 1.18.25
-- T3 Code 0.0.40 (isolated lock; host TCP 3775 → container TCP 3773)
+- T3 Code 0.0.42 (isolated standalone runtime; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
 - BMAD Loop 0.9.0 from an immutable upstream commit

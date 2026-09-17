@@ -5,7 +5,7 @@ umask 077
 readonly ACTION="${1:-start}"
 readonly NODE_BIN="/usr/local/bin/node"
 readonly T3_ENTRYPOINT="/opt/devcontainer-tools/node_modules/t3/dist/bin.mjs"
-readonly T3_VERSION="0.0.40"
+readonly T3_VERSION="0.0.42"
 readonly T3_HOST="0.0.0.0"
 readonly T3_PORT="3773"
 readonly T3_STATE_DIR="/home/node/.t3"

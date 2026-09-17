@@ -8,7 +8,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 
 - `Dockerfile` and `devcontainer.json` own exact image pins, mounts, and runtime publication.
 - `backup-now` is the image-baked, credential-free launcher for the host-managed WSL backup broker endpoint.
-- `tools/` owns T3's isolated exact manifest, lock, policy, and reviewed native-build allowlist.
+- `tools/` owns T3's isolated exact manifest, lock, policy, and reviewed standalone platform artifacts.
 - `t3-server.sh` is the sole T3 start, stop, status, identity, locking, readiness, and stale-process authority.
 - `on-create.sh`, `post-create.sh`, and `post-start.sh` own rebuild initialization and verification.
 - `post-start.sh` runs the read-only `scripts/implementation-loop-preflight.mjs --executor post-rebuild --json` from `/workspace` before T3 startup. A failed loop check reports the gap without suppressing T3 startup; it never repairs ownership, changes Git trust, installs tools, reads credentials, or starts model work. Static readiness is not native hierarchy qualification.
@@ -18,9 +18,9 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 ## Local Contracts
 
 - `/usr/local/bin/backup-now` must remain a root-owned image-baked wrapper that delegates to the executable `/workspace/.git/codex-backup/backup-now` endpoint. It must not contain, request, or expose Restic credentials.
-- T3 is exactly `0.0.40`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
-- T3 0.0.40 has an owner-approved exact exception that expires at normal eligibility on 2026-09-15T00:09:13.944Z. Never persist `minimumReleaseAgeExclude`. Its reviewed closure has 175 tuples, including the patched `qs@6.16.0` and `hono@4.13.5` overrides; the current application-graph remediation remains recorded in `docs/security-remediation/security-batch-2026-09-10.md`.
-- Only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` may execute reviewed native lifecycle paths.
+- T3 is exactly `0.0.42`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
+- T3 0.0.42 and its five exact platform packages use an owner-approved exception expiring at each artifact's normal eligibility, no later than 2026-09-23T05:10:19.710Z. Never persist `minimumReleaseAgeExclude`. The reviewed closure has six scriptless tuples; the selected Linux package contains the self-contained runtime and bundled native payload.
+- Install T3 with lifecycle scripts disabled. The standalone platform packages require no package-manager rebuild or trusted lifecycle allowlist.
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
 - The Docker container name is pinned to `015-dev-container` via a single `--name` pair in `runArgs` (project numbering standard, matching 010/014). Host automation identifies the container by the `devcontainer.workspace=015` label, never by name.
