@@ -110,7 +110,7 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 		}
 	});
 
-	test("5.1-rem-U02 [P0] the stored-truth int defense: malformed/out-of-range slider values arrive as absent (null), never thrown, never handed on", () => {
+	test("5.1-rem-U02 [P0] the stored-truth int defense: malformed/out-of-range slider values arrive as absent (null), never thrown, never handed on; one corrupt column never suppresses the row's valid stored siblings", () => {
 		const rawRow = (overrides: Record<string, unknown>) => ({
 			flavor_tags: "[]",
 			slider_sweet_dry: null,
@@ -126,16 +126,46 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 			["above-range", { slider_light_full: 2 }],
 			["missing-key", { slider_smooth_punchy: undefined }],
 		];
+		// rtq-001 (wave 2): the single-corrupt-column matrix above cannot distinguish
+		// per-column normalization from row-level suppression — a refactor that nulled
+		// ALL sliders of a row holding one malformed value would stay green. Each mixed
+		// row pairs one corrupt column with a valid in-range sibling and pins the exact
+		// surviving projection: the stored sibling truth must SURVIVE beside the corrupt
+		// column (per-column defense).
+		const mixed: Array<
+			[string, Record<string, unknown>, [number | null, number | null, number | null]]
+		> = [
+			[
+				"string-with-valid-sibling",
+				{ slider_sweet_dry: "0.5", slider_light_full: 0.75 },
+				[null, 0.75, null],
+			],
+			[
+				"Infinity-with-valid-sibling",
+				{ slider_smooth_punchy: Number.POSITIVE_INFINITY, slider_light_full: 0.25 },
+				[null, 0.25, null],
+			],
+			[
+				"below-range-with-valid-sibling",
+				{ slider_sweet_dry: -1, slider_smooth_punchy: 0.5 },
+				[null, null, 0.5],
+			],
+		];
 		const rows = [
 			...malformed.map(([, overrides]) => rawRow(overrides)),
 			rawRow({}),
+			...mixed.map(([, overrides]) => rawRow(overrides)),
 		] as unknown[];
 		const read = readPalateRows({
 			queryRows: async () => rows,
 		});
 		return read.then((parsed) => {
-			assert.equal(parsed.length, malformed.length + 1, "malformed sliders never reject the read");
-			for (const row of parsed) {
+			assert.equal(
+				parsed.length,
+				malformed.length + 1 + mixed.length,
+				"malformed and mixed-corruption rows never reject the read",
+			);
+			for (const row of parsed.slice(0, malformed.length + 1)) {
 				assert.deepEqual(
 					[
 						row.slider_sweet_dry,
@@ -146,6 +176,18 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 					"every malformed/out-of-range/missing slider value normalizes to absent (null)",
 				);
 			}
+			mixed.forEach(([label, , expected], index) => {
+				const row = parsed[malformed.length + 1 + index]!;
+				assert.deepEqual(
+					[
+						row.slider_sweet_dry,
+						row.slider_light_full,
+						row.slider_smooth_punchy,
+					],
+					expected,
+					`mixed row (${label}): the valid stored sibling survives beside the corrupt column — suppression is per column, never per row`,
+				);
+			});
 		});
 	});
 
