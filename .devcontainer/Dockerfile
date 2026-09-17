@@ -27,7 +27,7 @@ ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 ARG CODEX_VERSION=0.153.4
 ARG OPENCODE_VERSION=1.18.25
-ARG T3_VERSION=0.0.40
+ARG T3_VERSION=0.0.42
 ARG OPENCODE_AMD64_SHA256=58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78
 ARG OPENCODE_ARM64_SHA256=35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5
 ARG GH_VERSION=2.96.0
@@ -229,10 +229,9 @@ RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
       /opt/devcontainer-tools/package.json /opt/devcontainer-tools/pnpm-lock.yaml \
       /opt/devcontainer-tools/pnpm-workspace.yaml "t3@${T3_VERSION}" \
     && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
-    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n' "${T3_VERSION}" \
+    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n  - "@t3code/t3-darwin-arm64@%s"\n  - "@t3code/t3-linux-arm64@%s"\n  - "@t3code/t3-linux-x64@%s"\n  - "@t3code/t3-win32-arm64@%s"\n  - "@t3code/t3-win32-x64@%s"\n' "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" \
       >> /opt/devcontainer-tools/pnpm-workspace.yaml \
     && pnpm --dir /opt/devcontainer-tools install --frozen-lockfile --ignore-scripts \
-    && pnpm --dir /opt/devcontainer-tools rebuild msgpackr-extract node-pty \
     && test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v${T3_VERSION}" \
     && cp /tmp/t3-pnpm-workspace.yaml /opt/devcontainer-tools/pnpm-workspace.yaml \
     && rm /tmp/t3-pnpm-workspace.yaml \
