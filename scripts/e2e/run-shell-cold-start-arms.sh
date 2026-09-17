@@ -583,7 +583,11 @@ appId: com.forgetfuldrinker
 # CHECKPOINT: catalog-after-discard
 - assertVisible: "Your Record"
 - tapOn: "Palate"
-- assertVisible: "Your palate takes shape from your logged pours."
+  # Story 5.1 C2-fix re-pin: the 2.4 placeholder body this line asserted is TOMBSTONED
+  # (replaced by the copy-free derivePalate recompute harness — on this flow's cleared
+  # pre-state the derived result renders no visible text). Mirrors the C1-arm re-pin in
+  # .maestro/shell-smoke.yaml; the first positive palate copy is 5.2's frozen-copy surface.
+- assertNotVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
 - tapOn: "Settings"
 - assertVisible: "Your settings live here."

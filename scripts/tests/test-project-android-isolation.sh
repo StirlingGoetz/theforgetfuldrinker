@@ -456,7 +456,7 @@ c2_route_checkpoint_contract() {
         if (state != "await_palate") errors++
         palate_taps++
         state = "await_palate_body"
-      } else if ($0 == "- assertVisible: \"Your palate takes shape from your logged pours.\"") {
+      } else if ($0 == "- assertNotVisible: \"Your palate takes shape from your logged pours.\"") {
         if (state != "await_palate_body") errors++
         palate_body_asserts++
         state = "await_catalog"
@@ -496,7 +496,7 @@ c2_route_checkpoint_contract_result="$(c2_route_checkpoint_contract "$shell_runn
 # and swapping either assertion with its adjacent tap must be rejected. These
 # controls exercise the static state machine only; they make no native claim.
 for c2_deletion_case in \
-  'palate-body|- assertVisible: "Your palate takes shape from your logged pours."' \
+  'palate-body|- assertNotVisible: "Your palate takes shape from your logged pours."' \
   'catalog-reentry|- tapOn: "Catalog"' \
   'settings-body|- assertVisible: "Your settings live here."'; do
   c2_deletion_name="${c2_deletion_case%%|*}"
@@ -522,7 +522,7 @@ for c2_deletion_case in \
 done
 
 for c2_misorder_case in \
-  'catalog-before-palate-body|- assertVisible: "Your palate takes shape from your logged pours."|- tapOn: "Catalog"' \
+  'catalog-before-palate-body|- assertNotVisible: "Your palate takes shape from your logged pours."|- tapOn: "Catalog"' \
   'settings-body-before-tap|- tapOn: "Settings"|- assertVisible: "Your settings live here."'; do
   c2_misorder_name="${c2_misorder_case%%|*}"
   c2_misorder_pair="${c2_misorder_case#*|}"
