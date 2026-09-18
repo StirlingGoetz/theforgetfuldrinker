@@ -32,6 +32,16 @@
 // ornament and stays OUTSIDE the audited surface). Fail-closed: every violation
 // throws an Error whose message starts with "VIOLATION: <class>" (the 5.2
 // planted-arm precedent).
+//
+// 5.3 remediation wave 1 (ornament-gate-disguise-breadth-gap): the rank class
+// also covers ordinal ranks SPELLED OUT (first…tenth — "Second most poured
+// spirit" no longer slips past the numeral patterns), and the chart class also
+// covers the styled-bars sibling STRUCTURE (>=2 children each carrying
+// props.style.height — carrier names are irrelevant). Known residual (recorded,
+// parent-dispositioned — NOT an AC waiver): a state-driven count-up animation
+// rides no serializable carrier in a static toJSON snapshot and is caught only
+// partially (rank/adjective phrases); the audited surface carries no animation
+// carrier and no ornament.
 import type { PalateDerivation, PalateIntensityAxis } from "@forgetfuldrinker/domain";
 
 import type { PalateStateDecision } from "./palate-states.ts";
@@ -198,9 +208,10 @@ export function buildIntensityEvidenceRows(
 // ---------------------------------------------------------------------------
 // Rendering gate (5.3-COMP-001): the forbidden-ornament + adjective gate. The
 // evidence surface proves its honesty negatively — NO percentages, scores,
-// numeric ranks, charts, radar plots, or count-up animations exist, and NO
-// adjective renders without an attached count (every rendered interpretive
-// word rides its `k of n`).
+// ranks (numeric or spelled-out ordinals), charts (carrier words OR the
+// styled-bars sibling structure), radar plots, or count-up animations exist,
+// and NO adjective renders without an attached count (every rendered
+// interpretive word rides its `k of n`).
 // ---------------------------------------------------------------------------
 
 interface AuditNode {
@@ -241,6 +252,46 @@ function auditCarrier(node: AuditNode): void {
 	}
 }
 
+/**
+ * A child's `props.style.height` when present — a number, or a nonempty string
+ * (a percentage/px length). `style` may be a direct object or an array of
+ * style objects (the render-tester serializes array styles). A numeric
+ * StyleSheet registry id carries no inspectable height and is skipped.
+ */
+function styleHeightOf(child: unknown): number | string | null {
+	if (typeof child !== "object" || child === null) return null;
+	const props = (child as { props?: unknown }).props;
+	if (typeof props !== "object" || props === null) return null;
+	const style = (props as { style?: unknown }).style;
+	if (style === null || style === undefined || typeof style === "string") return null;
+	const entries = Array.isArray(style) ? style : [style];
+	for (const entry of entries) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const height = (entry as { height?: unknown }).height;
+		if (typeof height === "number") return height;
+		if (typeof height === "string" && height.trim() !== "") return height;
+	}
+	return null;
+}
+
+/**
+ * The styled-bars chart class (5.3 remediation wave 1): >=2 sibling children
+ * each carrying a `style.height` is a proportional-bars chart REGARDLESS of
+ * what its type/testID are called (a neutral carrier must not evade the gate).
+ */
+function auditBarHeightSiblings(node: AuditNode): void {
+	let bars = 0;
+	for (const child of auditChildren(node)) {
+		if (styleHeightOf(child) !== null) bars += 1;
+	}
+	if (bars >= 2) {
+		throw violation(
+			"chart",
+			`proportional bar-height sibling structure (${bars} siblings carrying style.height)`,
+		);
+	}
+}
+
 /** Interpretive markers that must never render without their attached count. */
 const ADJECTIVE_MARKER =
 	/\b(?:leans?|leaning|mostly|favorite|dominant|prefers?|tends?|loved|liked)\b/i;
@@ -255,7 +306,14 @@ function auditText(text: string): void {
 	if (/\bscore/i.test(text) || /\b\d+(?:\.\d+)?\s*\/\s*\d+\b/.test(text)) {
 		throw violation("score", `evidence text ${JSON.stringify(text)}`);
 	}
-	if (/\brank/i.test(text) || /#\d+/.test(text) || /\b\d+\s*(?:st|nd|rd|th)\b/i.test(text)) {
+	// Rank class covers numeric AND SPELLED ordinal ranks (5.3 remediation wave
+	// 1: "Second most poured spirit" must not slip past the numeral patterns).
+	if (
+		/\brank/i.test(text) ||
+		/#\d+/.test(text) ||
+		/\b\d+\s*(?:st|nd|rd|th)\b/i.test(text) ||
+		/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b/i.test(text)
+	) {
 		throw violation("rank", `evidence text ${JSON.stringify(text)}`);
 	}
 	if (ADJECTIVE_MARKER.test(text) && !ATTACHED_COUNT.test(text)) {
@@ -297,6 +355,9 @@ function auditSubtree(node: unknown): void {
 	}
 	const element = node as AuditNode;
 	auditCarrier(element);
+	// The styled-bars class hides behind neutral carriers: judge the node's
+	// SIBLING structure, not its names.
+	auditBarHeightSiblings(element);
 	// Each node's aggregated subtree text is audited, so a marker and its count
 	// are judged at the row unit they render as.
 	auditText(collectNodeText(element));

@@ -199,6 +199,32 @@ test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Loved rows
 	]);
 });
 
+// 5.3 remediation wave 1 (membership-set-cross-family-row-unpinned): the
+// cross-family sibling the U01 fixtures never instantiated — ONE entry whose
+// tags resolve to TWO different families (smoke + oak) is an ordinary
+// reachable row through palate-read.ts. The delivered membership-set builder
+// counts that row's Loved verdict in BOTH families' k (the engine already
+// counts it in both families' observations), so k <= n holds per family.
+// Mutation-in-head: a first-family-wins builder yields Wood loved 0 and this
+// arm fails.
+test("5.3-UNIT-001 U01-1 sibling [P0] cross-family membership (5.3 remediation wave 1): an entry resolving to TWO families counts in BOTH families' supporting sets — its Loved verdict contributes k to each family it supports — RED at the remediation base 18949d9 by design, GREEN only with the delivered membership-set builder", async () => {
+	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1 sibling");
+	const rows = [
+		row(["smoke-a", "oak-a"], "Loved"),
+		row(["smoke-a"], "Loved"),
+		row(["oak-a"], null),
+	];
+	const decision = fullDecision(3, [
+		familySubsection("Smoke", 2, true),
+		familySubsection("Wood", 2, true),
+	]);
+	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+	assert.deepEqual(out, [
+		{ family: "Smoke", loved: 2, observations: 2 },
+		{ family: "Wood", loved: 1, observations: 2 },
+	]);
+});
+
 test("5.3-UNIT-001 U01-2 [P0] k <= n invariant: multi-tag same-family entries count ONCE; every-supporting-row-Loved still satisfies k == n; seeded sweep asserts k <= n for every family — RED: the evidence module does not exist", async () => {
 	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-2");
 	const rows = [
@@ -410,5 +436,57 @@ test("5.3-UNIT-001 U01-9 [P0] below-floor evidence-or-silence (UX-DR6): a below-
 	assert.deepEqual(
 		mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS }),
 		[],
+	);
+});
+
+// 5.3 remediation wave 1 (ornament-gate-disguise-breadth-gap): the extended
+// rendering-gate detectors are Node-lane provable — the rank class also covers
+// ordinal ranks SPELLED OUT and the chart class also covers the styled-bars
+// SIBLING STRUCTURE (>=2 children each carrying style.height, carrier names
+// irrelevant). Mutation-in-head: both planted trees stay green at the
+// remediation base 18949d9 (the canonical-only detectors match neither), so
+// these arms are the class closures' proving checks. The state-driven count-up
+// residual rides no serializable carrier and is recorded, never arm-planted.
+test("5.3-UNIT-001 U01-gate sibling [P0] extended rendering-gate detectors (5.3 remediation wave 1): a spelled ordinal rank throws VIOLATION: rank and a neutral-carrier styled-bars tree throws VIOLATION: chart, while the honest composed rows and a lone height-bearing child stay clean", async () => {
+	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-gate sibling");
+	assert.throws(
+		() =>
+			mod.auditEvidenceRendering({
+				type: "Text",
+				props: {},
+				children: ["Second most poured spirit"],
+			}),
+		/VIOLATION: rank/,
+	);
+	assert.throws(
+		() =>
+			mod.auditEvidenceRendering({
+				type: "View",
+				props: { testID: "palate-evidence-bars" },
+				children: [
+					{ type: "View", props: { style: { height: 24 } }, children: [] },
+					{ type: "View", props: { style: { height: 48 } }, children: [] },
+				],
+			}),
+		/VIOLATION: chart/,
+	);
+	// Pass controls: the sanctioned composed shapes carry no ordinal word and no
+	// height style; a lone height-bearing sibling is not a chart (>=2 threshold).
+	assert.doesNotThrow(() =>
+		mod.auditEvidenceRendering({ type: "Text", props: {}, children: ["Smoke — 2 of 2 Loved"] }),
+	);
+	assert.doesNotThrow(() =>
+		mod.auditEvidenceRendering({
+			type: "Text",
+			props: {},
+			children: ["You lean Dry over Sweet (3 of 14 answered)"],
+		}),
+	);
+	assert.doesNotThrow(() =>
+		mod.auditEvidenceRendering({
+			type: "View",
+			props: { testID: "palate-evidence-bar" },
+			children: [{ type: "View", props: { style: { height: 24 } }, children: [] }],
+		}),
 	);
 });
