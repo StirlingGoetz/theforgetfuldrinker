@@ -26,30 +26,30 @@ so that I never have to take the app's word for anything.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: TEA ATDD red scaffolds — fraction-evidence, forbidden-ornament, and adjective-gate tests exist and FAIL before implementation (AC: 1, 2, 3 — interleave contract)
-  - [ ] Node-lane red suite for the evidence-selection/composition layer (5.3-UNIT-001 contract): family fraction inputs with the pinned denominators, intensity claim-row inputs with the pinned denominators, answered-set selection parity with the 5.1 unset-exclusion contract, membership-set `k ≤ n` invariant, below-floor / null-pole → no row — run red through `scripts/dev/test-unit.sh --filter=mobile`
-  - [ ] Render-lane red arms for the forbidden-ornament gate (5.3-COMP-001 contract): planted ornament violations (a percentage, a score, a numeric rank, a chart/radar artifact, a count-up animation) each RED through `scripts/dev/test-unit.sh --render --filter=mobile`
-  - [ ] Render-lane red arm for the adjective gate (5.3-COMP-001 contract): an interpretive word rendering without its attached count REDs
-  - [ ] Render-lane red arm for the page-local negative-promotion oracle (5.3-COMP-002 contract): the claim-row render assertions RED at scaffold; after DEV the same arm pins the page-local build AND `packages/ui-native` untouched
-  - [ ] Freeze-receipt rule: a committed RED scaffold counts as a freeze receipt only after at least one execution (wrapper or probe); never carried committed-but-never-executed as proven
-- [ ] Task 2: Evidence composition with the pinned denominators (AC: 1)
-  - [ ] Pure page-local evidence selection from the ALREADY-READ rows (no new store round-trip): per-family `{family, loved(k), observations(n)}` — k = rows among the family's supporting set with verdict `Loved` (exact locked-vocabulary equality; absent/`null` verdict is absence, never invented); n = the family's observations from the locked 5.1 derivation — NEVER re-derived
-  - [ ] Supporting-set membership uses the SAME caller-injected `familyForTag` projection and membership-set semantics as the engine (an entry counts once per family; retired/unknown tags contribute nothing) so `k ≤ n` always holds
-  - [ ] Intensity claim-row inputs: pole verbatim from the locked 5.1 engine output (never recomputed from rows — no fork, no re-derivation); k = that slider's answered count (the engine's verbatim `answered`); n = entryCount; rendered only while that axis subsection's 5.2 `claimAllowed` (floor measured as ≥3 entries with that slider answered) AND `pole != null`
-  - [ ] Zero `packages/domain` edits; evidence data rides the held display-only unit additively (the 5.2 `lovedCount` precedent) — page-level display data, NOT derivation input (`palateEntryFromRow` unchanged; the 5.1 mapped-input pin stays byte-green)
-- [ ] Task 3: Page-local claim row over the preserved 5.2 body (AC: 3)
-  - [ ] Build the claim row page-local inside `apps/mobile/app/(tabs)/palate.tsx` — family claim rows carry the inline fraction (`{Tag} — {k} of {n} Loved`) and intensity claim rows render the frozen answered-count template in the tallies section; NEVER promoted to `packages/ui-native` (5.3-COMP-002 negative promotion test: no new component/export lands there)
-  - [ ] Preserve byte-identically: 2.4 chrome, recompute-on-every-open with epoch stale suppression, hold rule, `palate-patterns`/`palate-tallies` structural separation, one plain ScrollView, copy-free container mount-when-result-exists
-  - [ ] Evidence rows are display-only additions to the existing subsections — no tap handlers, no router pushes from claim rows (navigation is 5.4's), no extra store reads, no caching, no module-level memo
-- [ ] Task 4: Rendering gate (AC: 2)
-  - [ ] 5.3-COMP-001 GREEN: negative inventory proves NO percentages, scores, numeric ranks, charts, radar plots, or count-up animations exist in the palate evidence rendering, and NO adjective renders without an attached count (every rendered interpretive word rides its count)
-  - [ ] `scripts/gates/check-palate-copy-thresholds.sh` and `scripts/gates/check-externalized-strings.sh` stay green (new cells are placeholders-only; no digit tokens)
-- [ ] Task 5: Frozen copy cells (AC: 1)
-  - [ ] `apps/mobile/src/strings/en.ts` ADDITIVE after the existing 5.2 palate block: the two AC-verbatim frozen cells (Dev Notes list) — byte-frozen per UX-DR6; consumed cells (`logIntensity*` endpoint words, `errorPalateDerive`/`errorPalateDeriveAction`, `errorStoreRead`/`errorStoreReadAction`, all 5.2 palate cells) never re-added or reworded
-  - [ ] `apps/mobile/src/strings/content.test.ts`: pin the new cells verbatim (5.2 CPIN-1 additive-extension precedent)
-- [ ] Task 6: Terminal loop step (loop canon)
-  - [ ] Truncated wrappers green: `scripts/dev/test-unit.sh --filter=mobile` (Node lane) + `--render --filter=mobile` (render lane) + `--filter=@forgetfuldrinker/domain` (5.1/5.2 regression only — full package name; turbo needs it) + `scripts/dev/test-integration.sh` (auto-picks the copy gate AND `check-palate-derivation-performance.sh`, which MUST stay green and untouched)
-  - [ ] Biome lint/format, TS typecheck, turbo build `--force`; DOX pass over changed paths; commit in the story worktree
+- [x] Task 1: TEA ATDD red scaffolds — fraction-evidence, forbidden-ornament, and adjective-gate tests exist and FAIL before implementation (AC: 1, 2, 3 — interleave contract)
+  - [x] Node-lane red suite for the evidence-selection/composition layer (5.3-UNIT-001 contract): family fraction inputs with the pinned denominators, intensity claim-row inputs with the pinned denominators, answered-set selection parity with the 5.1 unset-exclusion contract, membership-set `k ≤ n` invariant, below-floor / null-pole → no row — run red through `scripts/dev/test-unit.sh --filter=mobile`
+  - [x] Render-lane red arms for the forbidden-ornament gate (5.3-COMP-001 contract): planted ornament violations (a percentage, a score, a numeric rank, a chart/radar artifact, a count-up animation) each RED through `scripts/dev/test-unit.sh --render --filter=mobile`
+  - [x] Render-lane red arm for the adjective gate (5.3-COMP-001 contract): an interpretive word rendering without its attached count REDs
+  - [x] Render-lane red arm for the page-local negative-promotion oracle (5.3-COMP-002 contract): the claim-row render assertions RED at scaffold; after DEV the same arm pins the page-local build AND `packages/ui-native` untouched
+  - [x] Freeze-receipt rule: a committed RED scaffold counts as a freeze receipt only after at least one execution (wrapper or probe); never carried committed-but-never-executed as proven
+- [x] Task 2: Evidence composition with the pinned denominators (AC: 1)
+  - [x] Pure page-local evidence selection from the ALREADY-READ rows (no new store round-trip): per-family `{family, loved(k), observations(n)}` — k = rows among the family's supporting set with verdict `Loved` (exact locked-vocabulary equality; absent/`null` verdict is absence, never invented); n = the family's observations from the locked 5.1 derivation — NEVER re-derived
+  - [x] Supporting-set membership uses the SAME caller-injected `familyForTag` projection and membership-set semantics as the engine (an entry counts once per family; retired/unknown tags contribute nothing) so `k ≤ n` always holds
+  - [x] Intensity claim-row inputs: pole verbatim from the locked 5.1 engine output (never recomputed from rows — no fork, no re-derivation); k = that slider's answered count (the engine's verbatim `answered`); n = entryCount; rendered only while that axis subsection's 5.2 `claimAllowed` (floor measured as ≥3 entries with that slider answered) AND `pole != null`
+  - [x] Zero `packages/domain` edits; evidence data rides the held display-only unit additively (the 5.2 `lovedCount` precedent) — page-level display data, NOT derivation input (`palateEntryFromRow` unchanged; the 5.1 mapped-input pin stays byte-green)
+- [x] Task 3: Page-local claim row over the preserved 5.2 body (AC: 3)
+  - [x] Build the claim row page-local inside `apps/mobile/app/(tabs)/palate.tsx` — family claim rows carry the inline fraction (`{Tag} — {k} of {n} Loved`) and intensity claim rows render the frozen answered-count template in the tallies section; NEVER promoted to `packages/ui-native` (5.3-COMP-002 negative promotion test: no new component/export lands there)
+  - [x] Preserve byte-identically: 2.4 chrome, recompute-on-every-open with epoch stale suppression, hold rule, `palate-patterns`/`palate-tallies` structural separation, one plain ScrollView, copy-free container mount-when-result-exists
+  - [x] Evidence rows are display-only additions to the existing subsections — no tap handlers, no router pushes from claim rows (navigation is 5.4's), no extra store reads, no caching, no module-level memo
+- [x] Task 4: Rendering gate (AC: 2)
+  - [x] 5.3-COMP-001 GREEN: negative inventory proves NO percentages, scores, numeric ranks, charts, radar plots, or count-up animations exist in the palate evidence rendering, and NO adjective renders without an attached count (every rendered interpretive word rides its count)
+  - [x] `scripts/gates/check-palate-copy-thresholds.sh` and `scripts/gates/check-externalized-strings.sh` stay green (new cells are placeholders-only; no digit tokens)
+- [x] Task 5: Frozen copy cells (AC: 1)
+  - [x] `apps/mobile/src/strings/en.ts` ADDITIVE after the existing 5.2 palate block: the two AC-verbatim frozen cells (Dev Notes list) — byte-frozen per UX-DR6; consumed cells (`logIntensity*` endpoint words, `errorPalateDerive`/`errorPalateDeriveAction`, `errorStoreRead`/`errorStoreReadAction`, all 5.2 palate cells) never re-added or reworded
+  - [x] `apps/mobile/src/strings/content.test.ts`: pin the new cells verbatim (5.2 CPIN-1 additive-extension precedent)
+- [x] Task 6: Terminal loop step (loop canon)
+  - [x] Truncated wrappers green: `scripts/dev/test-unit.sh --filter=mobile` (Node lane) + `--render --filter=mobile` (render lane) + `--filter=@forgetfuldrinker/domain` (5.1/5.2 regression only — full package name; turbo needs it) + `scripts/dev/test-integration.sh` (auto-picks the copy gate AND `check-palate-derivation-performance.sh`, which MUST stay green and untouched)
+  - [x] Biome lint/format, TS typecheck, turbo build `--force`; DOX pass over changed paths; commit in the story worktree
 
 ## Dev Notes
 
@@ -127,16 +127,32 @@ so that I never have to take the app's word for anything.
 
 ### Agent Model Used
 
-- (to be recorded by the dev agent leaf: requested = resolved route/model, effort, usage/turns, wall time; unavailable provider metrics are `null`)
+- Requested = resolved route `primary-high` (frozen per-story route); model `hf:zai-org/GLM-5.3-Flash` (synthetic/hf:zai-org/GLM-5.3-Flash); effort high. Usage/turns/wall-clock provider metrics: `null` (unavailable to the leaf). Continuation leaf after a corrupted predecessor (see Completion Notes).
 
 ### Debug Log References
 
-- (to be recorded by the dev agent leaf)
+- RED probes at preserved base `2c223c9` (freeze-receipt rule; the corrupted predecessor ran no evidenced wrapper loop): `scripts/dev/test-unit.sh --filter=mobile` → 417 total / 408 passed / **9 failed** (exactly U01-1…9, behavioral `RED [case]` assertion failures, 0 skipped/cancelled); `scripts/dev/test-unit.sh --render --filter=mobile` → 458 total / 445 passed / **13 failed** (exactly the 5.3 COMP arms: C01-2, C01-3, C01-4 ×7 incl. inventory, C01-5, C01-6, C02-1, C02-2 — behavioral expected/received mismatches), 34 suites total. Candidate restored byte-identical afterwards (644 insertions/63 deletions re-verified).
+- GREEN loop on the candidate (all `--force` fresh executions, `Cached: 0`): `test-unit.sh --filter=mobile --force` → **419/419** (2 new CPIN tests; U01-1…9 now pass); `--render --filter=mobile --force` → **458/458**, 34/34 suites; `--filter=@forgetfuldrinker/domain --force` → **42/42** (5.1/5.2 regression untouched); `test-integration.sh` → `INTEGRATION: PASS`, 30/30 spec tests with `check-palate-copy-thresholds.sh`, `check-palate-derivation-performance.sh`, `check-externalized-strings.sh` all PASS inside the run; `pnpm exec turbo run lint typecheck build --force` → **19/19 successful, 0 cached**.
 
 ### Completion Notes List
 
-- (to be recorded by the dev agent leaf)
+- **Corruption continuation:** the predecessor leaf's final report was fabricated foreign content and carried no evidence; the story orchestrator preserved its uncommitted work as WIP `3f02e02`. This leaf dissolved the WIP label (`git reset --soft 2c223c9`; SHA retained in reflog as preservation evidence), re-verified the candidate against the red contract from disk line-by-line, executed the missing RED receipts itself, and re-ran the full wrapper loop fresh. No predecessor claim was trusted.
+- **Verified vs reused:** reused (line-verified, then proven by fresh wrappers): `palate-evidence.ts` (315 lines; membership-set k, engine-verbatim n/pole/answered, claimAllowed ∧ pole≠null gating, `VIOLATION:` gate classes); the candidate `palate-evidence.test.ts` diff is FORMATTING-ONLY reflow (no assertion/fixture changed — diff reviewed hunk by hunk); the page diff (evidence riding the held display-only unit additively, page-zip pole passthrough over the retained derivation object, positional {pole} fill via two sequential `.replace("{pole}", fn)` calls, no tap seams); the two byte-frozen en.ts cells (em dash verified U+2014 by byte inspection) + CPIN-1/2 pins; three sanctioned 5.2 re-pins each carrying an explicit 5.3 reason (C01-1 claim-order/headline-ornament, C01-2 kept-claim fraction, C01-5 below-floor negative narrowed to the demoted subsection). Fixed/added by this leaf: nothing in production code (candidate was semantically sound); the missing Task-1 RED execution receipts; DOX clauses; story record; evidence JSON; commits.
+- Zero-edit fences proven: no diff in `packages/domain`, `packages/ui-native`, `palate-read.ts`, `palate-states.ts`, package manifests/lockfile.
+- `scripts/dev/test-e2e.sh smoke` not run: not in the assigned continuation loop; Epic 5 authorizes no native/device lane for this story and no acceptance claim rests on it.
+- Native assistive-technology traversal, native spoken output, and representative-ARM evidence stay pending/no-claim (no device/browser lane in this story).
 
 ### File List
 
-- (to be recorded by the dev agent leaf)
+- apps/mobile/src/data/palate-evidence.ts (NEW)
+- apps/mobile/src/data/palate-evidence.test.ts (red scaffold reflow only)
+- apps/mobile/app/(tabs)/palate.tsx
+- apps/mobile/app/(tabs)/palate.render.test.tsx (5.3 arms preserved; 5.2 sanctioned re-pins + helper hoist)
+- apps/mobile/src/strings/en.ts
+- apps/mobile/src/strings/content.test.ts
+- AGENTS.md (DOX pass — root palate contract 5.3 clauses)
+- _bmad-output/implementation-artifacts/5-3-evidence-honesty-claim-rows.md (Dev Agent Record + task checkboxes)
+
+### Change Log
+
+- 2026-09-18: Story 5.3 implemented (evidence-honesty claim rows over the preserved 5.2 states) by continuation leaf `agent-5-3-evidence-honesty-claim-rows-20260918` after corrupted predecessor; all wrapper lanes green fresh; DOX + record updated.

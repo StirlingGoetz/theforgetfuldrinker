@@ -10,8 +10,18 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { flavorOptions } from "../../src/data/flavor-options.ts";
+import {
+	buildFamilyEvidenceRows,
+	buildIntensityEvidenceRows,
+	type FamilyEvidenceRow,
+	type IntensityEvidenceRow,
+} from "../../src/data/palate-evidence.ts";
 import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
-import { decidePalateState, type PalateStateDecision } from "../../src/data/palate-states.ts";
+import {
+	decidePalateState,
+	type PalateStateDecision,
+	type PalateSubsectionDecision,
+} from "../../src/data/palate-states.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -47,6 +57,21 @@ import { strings } from "../../src/strings/en.ts";
 // auto-retry anywhere. Per-subsection floor: a subsection below PATTERN FLOOR=3
 // mutes ONLY its interpretive claim — its Observations still render as raw
 // counts labeled as counts.
+//
+// Story 5.3 (FR-32; UX-DR9/UX-DR6) — evidence honesty over the preserved body:
+// every interpretive statement shows its working. Family claim rows carry the
+// inline fraction `{Tag} — {k} of {n} Loved` exactly while the subsection claim
+// is allowed (below-floor subsections keep exactly the 5.2 rendering), and the
+// intensity tallies render the frozen answered-count template for claimAllowed
+// axes with a non-null pole. The evidence data is PAGE-LEVEL DISPLAY DATA
+// riding the held display-only unit additively (the 5.2 lovedCount precedent),
+// recomputed on every open from the SAME already-read rows under the same epoch
+// stale suppression — never derivation input (`palateEntryFromRow` unchanged).
+// The claim row is built page-local (UX-DR9) — never `packages/ui-native` — and
+// stays display-only: no tap handlers, no router pushes from claim rows
+// (claim-to-catalog navigation is 5.4's). The pole rides the locked engine
+// output verbatim (page-zip: the derivation object the page already derives is
+// consumed unchanged — no fork, no recomputation).
 
 // Caller-side lexicon projection (the engine owns no lexicon and normalizes nothing): each
 // stored tag id resolves against the validated bundled lexicon; ids that do not resolve
@@ -99,10 +124,22 @@ function axisLabelFor(axis: PalateIntensityAxis): string {
 	return composeTemplate(strings.logIntensityAxis, { left, right });
 }
 
-/** The page's display-only unit: the ok decision plus its Loved count. */
+/**
+ * 5.3 display-only evidence rows over the held result (page-level display
+ * data, NOT derivation input; the 5.2 lovedCount precedent).
+ */
+interface PalateEvidence {
+	readonly families: readonly FamilyEvidenceRow[];
+	readonly intensity: readonly IntensityEvidenceRow[];
+}
+
+const EMPTY_EVIDENCE: PalateEvidence = { families: [], intensity: [] };
+
+/** The page's display-only unit: the ok decision plus its display-only evidence. */
 interface PalateHeldResult {
 	decision: PalateStateDecision;
 	lovedCount: number;
+	evidence: PalateEvidence;
 }
 
 export default function PalateScreen() {
@@ -123,12 +160,28 @@ export default function PalateScreen() {
 			if (epochRef.current !== epoch) return;
 			const lovedCount = rows.filter((row) => row.verdict === "Loved").length;
 			let decision: PalateStateDecision;
+			// Evidence data rides the held display-only unit additively (the 5.2
+			// lovedCount precedent): page-level display data, NOT derivation input,
+			// recomputed on every open from the SAME already-read rows under the same
+			// epoch stale suppression.
+			let evidence: PalateEvidence = EMPTY_EVIDENCE;
 			try {
-				decision = decidePalateState({
-					stage: "ok",
-					entryCount: rows.length,
-					derivation: derivePalate({ entries: rows.map(palateEntryFromRow), familyForTag }),
-				});
+				// The derivation object is retained for the 5.3 evidence composition
+				// (the pinned page-zip passthrough: intensity rows consume the locked
+				// engine output verbatim — no fork, no recomputation from rows). The
+				// engine throw still maps to the derivation-failure arm exactly as 5.2.
+				const derivation = derivePalate({ entries: rows.map(palateEntryFromRow), familyForTag });
+				decision = decidePalateState({ stage: "ok", entryCount: rows.length, derivation });
+				if (decision.state === "full" || decision.state === "emerging") {
+					evidence = {
+						families: buildFamilyEvidenceRows({ rows, decision, familyForTag }),
+						intensity: buildIntensityEvidenceRows({
+							decision,
+							derivation,
+							endpointWords: AXIS_ENDPOINT_CELLS,
+						}),
+					};
+				}
 			} catch {
 				// The engine threw: the derivation-failure arm is the decision (never a
 				// fabricated state, never a blank).
@@ -140,7 +193,7 @@ export default function PalateScreen() {
 				setFailure("derive");
 				return;
 			}
-			setHeld({ decision, lovedCount });
+			setHeld({ decision, lovedCount, evidence });
 			setFailure(null);
 		} catch {
 			if (epochRef.current !== epoch) return;
@@ -207,6 +260,7 @@ export default function PalateScreen() {
 						<PalateClaimsBody
 							decision={activeDecision}
 							emerging={activeDecision.state === "emerging"}
+							evidence={held?.evidence ?? EMPTY_EVIDENCE}
 						/>
 					) : activeDecision.state === "near-empty" ? (
 						<>
@@ -254,6 +308,42 @@ export default function PalateScreen() {
 }
 
 /**
+ * 5.3 evidence honesty: the family claim row carries its inline fraction
+ * `{Tag} — {k} of {n} Loved` — the denominators pair the membership-set Loved
+ * count with the locked derivation's observations (never re-derived). The
+ * evidence row exists for every claimAllowed family subsection; the bare
+ * family word is the unreachable 5.2 fallback for a claim without its row.
+ */
+function familyClaimText(
+	subsection: Extract<PalateSubsectionDecision, { subsection: "family" }>,
+	row: FamilyEvidenceRow | undefined,
+): string {
+	if (!row) return subsection.family;
+	return composeTemplate(strings.palateFamilyFractionTemplate, {
+		Tag: subsection.family,
+		k: String(row.loved),
+		n: String(row.observations),
+	});
+}
+
+/**
+ * 5.3 positional {pole} fill: the frozen cell's FIRST {pole} token is the
+ * leaning pole word, the SECOND the opposite pole word (composeTemplate
+ * replaces every occurrence with one value, so this cell composes
+ * positionally). Pole words come from the EXISTING locked endpoint cells the
+ * page already consumes; the CELL text itself is never altered.
+ */
+function composeIntensityEvidence(row: IntensityEvidenceRow): string {
+	const positional = strings.palateIntensityAnsweredTemplate
+		.replace("{pole}", () => row.leaningWord)
+		.replace("{pole}", () => row.oppositeWord);
+	return composeTemplate(positional, {
+		k: String(row.answered),
+		n: String(row.entryCount),
+	});
+}
+
+/**
  * Full/Emerging claims body. The engine leaning leads as the headline claim —
  * rendered only while the leaning family's own subsection claim is allowed
  * (the per-subsection floor applies to the headline too; a tie/null leaning
@@ -262,13 +352,21 @@ export default function PalateScreen() {
  * Observations render as raw counts labeled as counts at ANY count. The
  * intensity tallies are a structurally separate section from the family
  * patterns (distinct child groups of the derivation-result container).
+ *
+ * 5.3 evidence honesty: every claimAllowed family claim row carries its inline
+ * fraction, and every claimAllowed axis with a non-null pole renders the frozen
+ * answered-count row inside the tallies — display-only additions to the
+ * existing subsections (no tap handlers, no router pushes — 5.4's; the
+ * headline itself gains no separate ornament).
  */
 function PalateClaimsBody({
 	decision,
 	emerging,
+	evidence,
 }: {
 	decision: Extract<PalateStateDecision, { state: "full" | "emerging" }>;
 	emerging: boolean;
+	evidence: PalateEvidence;
 }) {
 	const familySubsections = decision.subsections.filter((s) => s.subsection === "family");
 	const axisSubsections = decision.subsections.filter((s) => s.subsection === "axis");
@@ -299,8 +397,14 @@ function PalateClaimsBody({
 				{familySubsections.map((subsection) => (
 					<View key={subsection.family} testID={`palate-family-${subsection.family}`}>
 						{subsection.claimAllowed ? (
+							// 5.3: the claim row carries its inline fraction (evidence-or-silence
+							// is satisfied at the data layer — the row exists for every
+							// claimAllowed family).
 							<Text style={[styles.claim, styles.textPrimary]} accessibilityRole="header">
-								{subsection.family}
+								{familyClaimText(
+									subsection,
+									evidence.families.find((row) => row.family === subsection.family),
+								)}
 							</Text>
 						) : (
 							// Below the floor the family name demotes to a plain observations
@@ -316,15 +420,29 @@ function PalateClaimsBody({
 			</View>
 			{/* Tallies: intensity counts — structurally separate from the patterns. */}
 			<View testID="palate-tallies" style={styles.section}>
-				{axisSubsections.map((subsection) => (
-					<View key={subsection.axis} testID={`palate-axis-${subsection.axis}`}>
-						<Text style={[styles.meta, styles.textPrimary]}>{axisLabelFor(subsection.axis)}</Text>
-						<Text style={[styles.meta, styles.textPrimary]}>{strings.palateObservationsLabel}</Text>
-						<Text style={[styles.value, styles.textPrimary]}>
-							{String(subsection.observations)}
-						</Text>
-					</View>
-				))}
+				{axisSubsections.map((subsection) => {
+					// 5.3: the frozen answered-count row renders ONLY while the axis
+					// subsection claim is allowed AND the engine pole is non-null (the
+					// data layer already gated both) — a below-floor axis keeps exactly
+					// the 5.2 counts-only rendering.
+					const intensityRow = evidence.intensity.find((row) => row.axis === subsection.axis);
+					return (
+						<View key={subsection.axis} testID={`palate-axis-${subsection.axis}`}>
+							<Text style={[styles.meta, styles.textPrimary]}>{axisLabelFor(subsection.axis)}</Text>
+							<Text style={[styles.meta, styles.textPrimary]}>
+								{strings.palateObservationsLabel}
+							</Text>
+							<Text style={[styles.value, styles.textPrimary]}>
+								{String(subsection.observations)}
+							</Text>
+							{intensityRow && (
+								<Text style={[styles.value, styles.textPrimary]}>
+									{composeIntensityEvidence(intensityRow)}
+								</Text>
+							)}
+						</View>
+					);
+				})}
 			</View>
 			{emerging && (
 				<Text style={[styles.meta, styles.textPrimary]}>{strings.palateSharpeningLine}</Text>
