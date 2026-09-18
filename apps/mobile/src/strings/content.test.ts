@@ -132,6 +132,61 @@ test("keyed lookup: a known key returns its exact string; an unknown key is a TY
 	);
 });
 
+// Story 5.2 CPIN-1/CPIN-2 (ATDD RED scaffold; ADDITIVE — the 2.2 pins above are
+// untouched): the seven frozen palate framing cells (UX-DR6; story Dev Notes
+// list) are pinned by VALUE like the seeded-set precedent (key naming is the
+// dev agent's under the typed accessor contract). RED phase: the new cells do
+// not exist yet — the missing verbatim values ARE the expected REDs.
+
+test("Story 5.2 CPIN-1: the frozen palate framing cells are seeded BYTE-EXACT (UX-DR6)", () => {
+	const values = ALL_VALUES();
+	const requiredVerbatim = [
+		"From your {n} pours:",
+		"Early signal from {n} pours:",
+		"The picture sharpens as you log — around 10 pours it gets genuinely interesting.",
+		"So far, in counts",
+		"Your palate emerges from what you log.",
+		"{n} pours logged · {k} Loved",
+	];
+	let pinned = 0;
+	for (const verbatim of requiredVerbatim) {
+		assert.ok(
+			values.includes(verbatim),
+			`frozen palate framing cell missing from the seeded table (byte-exact): ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	console.log(
+		`[strings] 5.2 palate framing pins: ${pinned}/${requiredVerbatim.length} verbatim cells present`,
+	);
+});
+
+test("Story 5.2 CPIN-2: the near-empty CTA is a DISTINCT third key with byte-identical wording; the four error cells stay consumed exactly once", () => {
+	const values = ALL_VALUES();
+	// catalogEmptyLogCta precedent: byte-identical wording to logActionLabel but a
+	// DISTINCT control with its OWN key — the palate near-empty CTA is the third.
+	const ctaHits = values.filter((v) => v === "Log a pour");
+	assert.equal(
+		ctaHits.length,
+		3,
+		`"Log a pour" must ride exactly three distinct keys (bottom bar, catalog empty-state CTA, palate near-empty CTA); found ${ctaHits.length}`,
+	);
+	// Consumed, never re-added/reworded: each locked error cell exists exactly once.
+	for (const verbatim of [
+		"Your pours are still here — the palate view couldn't be drawn.",
+		"Go to Catalog",
+		"Couldn't load your record.",
+		"Try again",
+	]) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`consumed error cell must exist exactly once, never re-added: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	console.log("[strings] 5.2 CTA distinctness + consumed error cells verified");
+});
+
 // @ts-expect-error — NFR-6 typed-accessor contract: unknown keys are compile
 // errors, so localization stays additive by construction (never a runtime miss).
 const unknownKeyProbe: StringKey = "err.key.that.does.not.exist";
