@@ -902,13 +902,18 @@ function findOwnTextNode(node: unknown, text: string): TreeNode | null {
 //     the sanctioned pass controls.
 describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 	// Hand-authored composed oracles from the pinned denominators (the probed real
-	// engine output for this exact fixture: Smoke & Earth obs 6/k 4, Aged & Woody
-	// obs 3/k 1, sweetDry answered 3 pole high, lightFull answered 1 below floor,
-	// smoothPunchy answered 0; entryCount 13 → Full). Em dash is U+2014.
-	const FULL_CONTEXT_53 = "From your 13 pours:";
-	const FRACTION_SMOKE = "Smoke & Earth — 4 of 6 Loved";
-	const FRACTION_WOOD = "Aged & Woody — 1 of 3 Loved";
-	const INTENSITY_ROW = "You lean Dry over Sweet (3 of 13 answered)";
+	// engine output for this exact fixture: Smoke & Earth obs 7/k 5, Aged & Woody
+	// obs 4/k 2, sweetDry answered 3 pole high, lightFull answered 1 below floor,
+	// smoothPunchy answered 0; entryCount 14 → Full, leaning unchanged).
+	// Em dash is U+2014. 5.3 remediation wave 1 (membership-set-cross-family-row-
+	// unpinned): the fixture gains ONE cross-family row (smoke + oak tags) that
+	// counts in BOTH families' supporting sets — every oracle re-pinned from the
+	// ACTUAL probed engine output (a derivation error REDs with expected/received;
+	// the assertion shape is never corrected instead).
+	const FULL_CONTEXT_53 = "From your 14 pours:";
+	const FRACTION_SMOKE = "Smoke & Earth — 5 of 7 Loved";
+	const FRACTION_WOOD = "Aged & Woody — 2 of 4 Loved";
+	const INTENSITY_ROW = "You lean Dry over Sweet (3 of 14 answered)";
 	// Hand-authored (the 5.2 describe-scope constant is not visible here; the value
 	// is the same frozen cell — independent oracle, never a cross-scope reference).
 	const OBSERVATIONS_LABEL_53 = "So far, in counts";
@@ -925,7 +930,9 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		verdict,
 	});
 	// 6 smoke (4 Loved/2 Liked) · 3 oak (1 Loved/1 Fine/1 absent) ·
-	// 3 sweetDry 0.8 (2 Loved/1 Liked) · 1 lightFull 0.2 (absent) = 13 rows.
+	// 3 sweetDry 0.8 (2 Loved/1 Liked) · 1 lightFull 0.2 (absent) ·
+	// 1 cross-family Loved row appended LAST (smoke + oak tags — 5.3 remediation
+	// wave 1: counts in BOTH families' supporting sets) = 14 rows.
 	const EVIDENCE_ROWS: readonly PalateRawRow[] = [
 		row53(["flavor-smoke"], "Loved"),
 		row53(["flavor-smoke"], "Loved"),
@@ -940,6 +947,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		row53([], "Loved", { sweetDry: 0.8 }),
 		row53([], "Liked", { sweetDry: 0.8 }),
 		row53([], null, { lightFull: 0.2 }),
+		row53(["flavor-smoke", "flavor-oak"], "Loved"),
 	];
 
 	interface PlantedNode {
@@ -1077,6 +1085,32 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		).toThrow(/VIOLATION: count-up/);
 	});
 
+	// 5.3 remediation wave 1 (ornament-gate-disguise-breadth-gap): the two
+	// DISGUISED siblings the canonical planted arms never covered. Mutation-in-head
+	// proven by the review: both planted carriers stay green at the remediation
+	// base 18949d9 (the canonical-only detectors match neither), so these arms are
+	// the class closures' proving checks — they fail without the fix.
+	test("5.3-COMP-001 C01-4 [P0] planted DISGUISED spelled ordinal rank is REJECTED (rank word, no numeral — 5.3 remediation wave 1: stays green at 18949d9 by design, green only with the extended ordinal detector)", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 rank-spelled");
+		expect(() => gate.auditEvidenceRendering(plantedText("Second most poured spirit"))).toThrow(
+			/VIOLATION: rank/,
+		);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted styled-bars chart with a NEUTRAL carrier is REJECTED (proportional sibling heights, no chart word — 5.3 remediation wave 1: stays green at 18949d9 by design, green only with the sibling-structure audit)", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 bars-structure");
+		expect(() =>
+			gate.auditEvidenceRendering({
+				type: "View",
+				props: { testID: "palate-evidence-bars" },
+				children: [
+					{ type: "View", props: { style: { height: 24 } }, children: [] },
+					{ type: "View", props: { style: { height: 48 } }, children: [] },
+				],
+			}),
+		).toThrow(/VIOLATION: chart/);
+	});
+
 	test("5.3-COMP-001 C01-4 [P0] rendered evidence surface contains NONE of the six ornament classes (gate over the real patterns/tallies subtrees) — RED: no gate exists", async () => {
 		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 inventory");
 		const view = render(<Palate />);
@@ -1085,6 +1119,9 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		const patterns = findTestNode(view.toJSON(), "palate-patterns");
 		const tallies = findTestNode(view.toJSON(), "palate-tallies");
 		if (!patterns || !tallies) throw new Error("the 5.2 patterns/tallies containers must exist");
+		// 5.3 remediation wave 1: the extended detectors (spelled ordinal ranks;
+		// bar-height sibling structure) must stay CLEAN over the real surface —
+		// the audited evidence rows carry no ordinal words and zero height styles.
 		expect(() => gate.auditEvidenceRendering(patterns)).not.toThrow();
 		expect(() => gate.auditEvidenceRendering(tallies)).not.toThrow();
 		await act(async () => __control.focus(null));

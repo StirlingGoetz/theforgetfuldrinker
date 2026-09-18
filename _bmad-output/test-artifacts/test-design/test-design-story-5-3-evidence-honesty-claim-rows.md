@@ -119,7 +119,7 @@ Any later activation amends this brief and invalidates dependent ATDD/review rec
 5. Tie pole inventing an intensity row; below-floor axis with a non-null pole — U01-6/C01-3.
 6. Answered-count vs entryCount denominator swap (k and n crossed) — U01-7.
 7. Positional `{pole}` fill crossed (leaning/opposite swapped) or endpoint-word remapping — U01-8/C01-3.
-8. Ornament reintroduced in disguise (rank spelled out, chart replaced by styled bars, count-up via state animation) — C01-4 inventory breadth.
+8. Ornament reintroduced in disguise (rank spelled out, chart replaced by styled bars, count-up via state animation) — C01-4 inventory breadth. 5.3 REMEDIATION WAVE 1 DISPOSITION (explicit, carries a 5.3-remediation reason, NOT an AC waiver): the spelled-ordinal-rank and styled-bars sibling classes are guarded by the extended detectors — `auditText` ordinal tokens (first…tenth) and the sibling bar-height structure audit (≥2 children carrying `style.height`, carrier names irrelevant) — proven by the two planted disguise arms in the C01-4 section (each planted carrier stays green at the remediation base 18949d9, so each arm is its class's proving check); the state-animation count-up sibling rides NO serializable carrier in the static toJSON snapshot and is recorded as a parent-dispositioned residual (a partial rank/adjective-phrase catch remains); the AC gate still proves no animation carrier and no ornament over the audited surface — case 8's inventory breadth is delivered to the provable classes.
 9. Adjective drifting free of its count — C01-5.
 10. Silent promotion of the row into `packages/ui-native` — C02-1.
 
@@ -162,7 +162,7 @@ Recommended red order: 1 → 2 → 3 → 4 (4 may ride the same Node-lane run as
 | NFR criteria planning | n/a | NFR-12 covered by C01-6 render assertions; NFR-9/NFR-11 untouched by this story (no new error codes; perf gate regression-only); no NFR verdict claimed |
 | Genuine risks identified, categorized, P/I scored, scores computed | pass | E5-R02/R07/R08/R10 mapped with per-risk planned tests; epic scale reused, no re-scoring |
 | High-priority risks (≥6) flagged with mitigation, owner, story-gate timeline | pass | E5-R02 score 6 re-pin obligations (U01-3/U01-7) before 5.3 merge; per epic exit gates |
-| Residual risk documented | pass | native AT/spoken output/ARM pending/no-claim; component-lane honesty boundary stated; C01-4 inventory breadth guards disguised ornaments |
+| Residual risk documented | pass | native AT/spoken output/ARM pending/no-claim; component-lane honesty boundary stated; C01-4 inventory breadth guards disguised ornaments — 5.3 remediation wave 1: the spelled-ordinal-rank and styled-bars classes are guarded by the extended detectors (`auditText` ordinal tokens; sibling bar-height structure audit), proven by the two planted disguise arms; the state-animation count-up sibling rides no serializable carrier in the static toJSON snapshot and is a recorded parent-dispositioned residual (a partial rank/adjective-phrase catch remains) — never an AC waiver |
 | ACs → atomic scenarios with levels, priorities, no duplicate coverage | pass | 22 planned executable cases over 3 strategy families; L1/L2/L3 split; selection vs render vs gates separated |
 | State-transition coverage | pass | no state-transition table required (determination section); persistence-arm evaluated and not required |
 | Data prerequisites and tooling documented | pass | 5.1 engine output + 5.2 decision fixtures, injected render harness; project wrapper lanes only |
