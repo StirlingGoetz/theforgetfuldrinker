@@ -1,4 +1,18 @@
 #!/usr/bin/env bash
-# theforgetfuldrinker pre-commit gate (see secret-pii-gate.sh).
+# theforgetfuldrinker pre-commit gate: the secret+PII scan of staged changes
+# (see secret-pii-gate.sh) runs FIRST and always — it is never skipped and
+# never bypassed with --no-verify. After it, the staged-file lint
+# (lint-staged -> biome check, .lintstagedrc.mjs) runs when the tool is
+# installed at the committing tree's root. Where it is not installed
+# (security-isolation scratch repos, fresh checkouts before pnpm install) the
+# step prints a loud notice and skips: it is a hygiene ratchet, never a
+# security control, and the repo-wide lint lanes (turbo lint / check-all)
+# stay authoritative.
 set -euo pipefail
-exec "$(git rev-parse --show-toplevel)/.githooks/secret-pii-gate.sh"
+ROOT="$(git rev-parse --show-toplevel)"
+"$ROOT/.githooks/secret-pii-gate.sh"
+LINT_STAGED_BIN="$ROOT/node_modules/.bin/lint-staged"
+if [ -x "$LINT_STAGED_BIN" ]; then
+	exec "$LINT_STAGED_BIN"
+fi
+echo "pre-commit: lint-staged not installed at this tree — staged lint skipped (hygiene ratchet; the security gate already ran)." >&2

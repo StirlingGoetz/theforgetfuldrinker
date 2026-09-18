@@ -85,6 +85,34 @@ for (const pkgName of ["domain", "validation", "design-tokens"]) {
 	}
 }
 
+// Story 1.4 palette governance — apps/mobile/palette.ts is a self-contained
+// pure derivation: ZERO imports of any kind (stronger than the package rule:
+// even declared dependencies and node: builtins are banned — the file must
+// build the palette from its own embedded design-system values alone). The
+// module is scanned here additively; the dedicated surface/exports/consumer
+// contract lives in scripts/gates/check-palette-structure.sh. The arm binds
+// only where the judged tree carries the mobile app surface (a target root
+// without apps/mobile has nothing to judge — fixture trees predating the
+// story stay untouched, and any tree WITH apps/mobile fails closed when the
+// governed module is missing).
+if (fs.existsSync(path.join(root, "apps", "mobile"))) {
+	const paletteModule = path.join(root, "apps", "mobile", "palette.ts");
+	if (!fs.existsSync(paletteModule)) {
+		r.add(
+			"apps/mobile/palette.ts",
+			"governed palette module missing (purity must hold wherever the mobile app surface is judged)",
+		);
+	} else {
+		const paletteSpecifiers = collectSpecifiers(paletteModule);
+		for (const spec of paletteSpecifiers) {
+			r.add(
+				"apps/mobile/palette.ts",
+				`forbidden import "${spec}" — the governed palette derivation imports nothing (self-contained by contract)`,
+			);
+		}
+	}
+}
+
 r.finish(
-	"domain/validation/design-tokens purity: node: + declared deps only, Expo/RN banned, no escapes",
+	"domain/validation/design-tokens purity + the zero-import governed palette: node: + declared deps only, Expo/RN banned, no escapes",
 );

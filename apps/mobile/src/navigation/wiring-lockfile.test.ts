@@ -43,7 +43,18 @@ const REPO = join(import.meta.dirname, "../../../..");
 // The existing decode-uri-component patch is unchanged. Restricted acquisition
 // completed a frozen install with all 993 release-age checks and scripts disabled.
 // See security/dependency-change-gate3d.json for the bound baseline/delta proof.
-const BASELINE_LOCK_SHA256 = "20e64c61ffd49df59e5ad5bfd2d6ea1cd78a18008ddba186d16b9ab1b2a54768";
+// RE-BASELINED for Story 1.4 (palette governance, recorded deviation, same house
+// pattern): the mandated lint-staged wiring is a legitimate drift from the Gate-3D
+// pin — the workspace root declares lint-staged@15.5.2 (devDependency) so the
+// staged-file lint can run from .githooks/pre-commit. Proof per this arm's oracle
+// rule: the lockfile at story-start commit ddf8a39 is byte-identical to the prior
+// 20e64c61… pin AND the full baseline→HEAD diff is EXACTLY +285 lines / zero
+// deletions — the root importer's lint-staged specifier/version entry plus the
+// lint-staged@15.5.2 snapshot and its new dependency closure (chalk/execa/listr2/
+// micromatch reuse the locked versions; picomatch stays 4.0.5); no other version
+// or package movement anywhere (R-011 cleared). `pnpm install --frozen-lockfile`
+// is rc=0 "Already up to date" and byte-stable across repeated runs.
+const BASELINE_LOCK_SHA256 = "5bfc32bf2ae89ee472c185bfa1acfc122782244476886b33c527edb305c19e4e";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

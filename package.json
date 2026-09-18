@@ -19,6 +19,7 @@
 		"bmad-method": "6.10.0",
 		"drizzle-kit": "0.31.10",
 		"drizzle-orm": "0.45.2",
+		"lint-staged": "15.5.2",
 		"turbo": "2.10.12",
 		"typescript": "7.0.2"
 	}

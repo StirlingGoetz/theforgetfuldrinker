@@ -30,6 +30,10 @@ module.exports = {
 	moduleNameMapper: {
 		...jestExpoPreset.moduleNameMapper,
 		"\\.(css|less|scss)$": "<rootDir>/jest.css-stub.js",
+		// Story 1.4: the dedicated palette module alias resolves in the render
+		// lane too (Metro resolves it via tsconfig paths; jest needs the explicit
+		// mapping). App entries win on any pattern collision — there is none.
+		"^@forgetfuldrinker/palette$": "<rootDir>/palette.ts",
 	},
 	setupFiles: ["<rootDir>/jest.setup.ts"],
 	setupFilesAfterEnv: ["<rootDir>/jest.matchers.ts"],

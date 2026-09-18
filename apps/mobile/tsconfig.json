@@ -1,4 +1,9 @@
 {
 	"extends": ["expo/tsconfig.base", "@forgetfuldrinker/config-typescript/base.json"],
-	"include": ["app", "src"]
+	"include": ["app", "src", "palette.ts", "palette.atdd.test.ts"],
+	"compilerOptions": {
+		"paths": {
+			"@forgetfuldrinker/palette": ["./palette.ts"]
+		}
+	}
 }

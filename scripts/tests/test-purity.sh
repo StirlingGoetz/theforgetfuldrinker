@@ -30,4 +30,9 @@ expect_pass       "$GATE" "$FIX/purity-clean-design-tokens"       "fixture: desi
 expect_fail_named "$GATE" "$FIX/purity-bad-design-tokens"         "react-native"          "fixture: RN import in design-tokens named"
 expect_fail_named "$GATE" "$FIX/purity-bad-empty-src"             "no source files"       "fixture: config-only package with empty src/ fails src-scoped vacuity (EC-12)"
 
-summarize "check-purity gate (AC5, Story 2.1 design-tokens coverage)"
+# Story 1.4 palette governance — apps/mobile/palette.ts imports nothing at all:
+# the additive arm names any import specifier; a zero-import snapshot stays green.
+expect_pass       "$GATE" "$FIX/palette-purity-clean" "fixture: zero-import governed palette green"
+expect_fail_named "$GATE" "$FIX/palette-purity-bad"   "@forgetfuldrinker/design-tokens" "fixture: governed-palette import named"
+
+summarize "check-purity gate (AC5, Story 2.1 design-tokens coverage, Story 1.4 palette arm)"
