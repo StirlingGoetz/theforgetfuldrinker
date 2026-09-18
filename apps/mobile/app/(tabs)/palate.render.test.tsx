@@ -433,6 +433,21 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(texts.some((t) => /(?<![\p{N}])1(?![\p{N}])/u.test(t))).toBe(true);
 		// The withheld claim never degrades into an adjective without its count.
 		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
+		// 5.2 automation expansion (a11y semantic pin; additive — the implemented
+		// truth rides the ONE accessibilityRole="header" on the page: the at-floor
+		// family claim carries heading semantics, while the below-floor demotion is
+		// a plain observations label with NO role; context/sharpening lines stay
+		// plain text by implementation, so nothing else claims heading semantics).
+		const atFloorContainer = findTestNode(view.toJSON(), `palate-family-${KEPT_FAMILY}`);
+		const belowFloorContainer = findTestNode(view.toJSON(), `palate-family-${BELOW_FLOOR_FAMILY}`);
+		if (!atFloorContainer || !belowFloorContainer) {
+			throw new Error("both family containers must exist for the header-role pin");
+		}
+		expect(countRolesIn(atFloorContainer, "header")).toBe(1);
+		expect(countRolesIn(belowFloorContainer, "header")).toBe(0);
+		// Placement is pinned over the JSON tree only: the UNSAFE fiber walk visits
+		// DS host duplicates too (4.6 precedent) and double-counts the role —
+		// the host-tree count is not the a11y truth in this lane.
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
@@ -447,6 +462,77 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
 		expect(screen.getByText(NEAR_EMPTY_COUNTS)).toBeTruthy();
+		view.unmount();
+	});
+
+	test("5.2-auto-01 [P1] automation expansion: Near-empty over a CLAIMS-BEARING derivation renders the state arm only — no patterns, no tallies, no Observations label, no context/headline/claims (fixture emptiness can never mask the arm's absence)", async () => {
+		// C01-3's fixture rides tag-free/slider-free rows, whose empty derivation
+		// could never render patterns anyway — its absence probes cannot separate
+		// the state ARM from fixture emptiness. This arm closes that confound and
+		// pins the implemented truth for the Observations label in Near-empty/Zero:
+		// two entries ride REAL flavor tags + an answered slider, so the engine
+		// derives real family/axis subsections (Smoke & Earth obs 2, Aged & Woody
+		// obs 1 — every family claim below the floor; sweetDry answered 1), yet
+		// the near-empty arm renders ONLY the statement/counts/CTA trio — the
+		// decision carries NO subsections for near-empty/zero states, so the
+		// "So far, in counts" label never renders in those arms at the arm level.
+		mockReadPalateRows.mockResolvedValue([row(["flavor-smoke"], 0.8), row(["flavor-oak"])]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		// The state trio renders (counts template composed with n=2; k=0 — the
+		// fixtures carry no verdicts).
+		expect(screen.getByText(NEAR_EMPTY_COUNTS)).toBeTruthy();
+		expect(screen.getByRole("button", { name: NEAR_EMPTY_CTA })).toBeTruthy();
+		// No patterns section, no tallies section, no Observations label.
+		expect(screen.queryByTestId("palate-patterns")).toBeNull();
+		expect(screen.queryByTestId("palate-tallies")).toBeNull();
+		expect(screen.queryByText(OBSERVATIONS_LABEL)).toBeNull();
+		// No claims, no demoted families, no context lines.
+		expect(screen.queryByText(KEPT_FAMILY)).toBeNull();
+		expect(screen.queryByText(BELOW_FLOOR_FAMILY)).toBeNull();
+		expect(screen.queryByText(/From your|Early signal from/)).toBeNull();
+		expect(screen.queryByText(SHARPENING_LINE)).toBeNull();
+		view.unmount();
+	});
+
+	test("5.2-auto-02 [P1] automation expansion: focus-return recompute supersession — a blurred-away read's LATE commit never lands over the five-state arms (epoch discipline)", async () => {
+		// Epoch-based stale-result suppression (palate.tsx): every focus effect run
+		// starts a new epoch and a superseded or blurred-away attempt's commit never
+		// lands. The preserved 5.1 pins prove recompute COUNTS (P06-1) and the hold
+		// window over a PENDING recompute (P06-2); C02-3 holds over a FAILED
+		// focus-return read — none proves a superseded SUCCESS commit never lands
+		// while the new state arms render. This arm does: read#1 (Full rows) is
+		// blurred away before it commits; read#2 (Near-empty rows) commits; then
+		// read#1's late resolution must never land.
+		const resolvers: Array<(rows: readonly PalateRawRow[]) => void> = [];
+		mockReadPalateRows.mockImplementation(
+			() =>
+				new Promise<readonly PalateRawRow[]>((resolve) =>
+					resolvers.push(resolve as (rows: readonly PalateRawRow[]) => void),
+				),
+		);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(1);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
+		// The fresh focus's read commits first: the Near-empty arm lands.
+		await act(async () => resolvers[1]!(NEAR_EMPTY_ROWS));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByTestId("palate-derivation-result")).toBeTruthy();
+		// The blurred-away read#1 resolves LATE with Full rows: the epoch guard
+		// discards it — the Near-empty body stays, and no Full copy ever renders.
+		await act(async () => resolvers[0]!(FULL_ROWS));
+		expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy();
+		expect(screen.queryByText(FULL_CONTEXT)).toBeNull();
+		expect(screen.queryByTestId("palate-patterns")).toBeNull();
+		expect(screen.getByTestId("palate-derivation-result")).toBeTruthy();
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		// No auto-retry: exactly the two user-initiated focus recomputes ran.
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
+		await act(async () => __control.focus(null));
 		view.unmount();
 	});
 
@@ -541,6 +627,21 @@ function findTestNode(node: unknown, testID: string): TreeNode | null {
 		if (hit) return hit;
 	}
 	return null;
+}
+
+/**
+ * The count of nodes anywhere in the subtree whose props carry
+ * `accessibilityRole: role`. 5.2 automation expansion helper (a11y semantic
+ * pins): the host-tree props walk is render-lane evidence only — never a
+ * native assistive-technology or spoken-output claim.
+ */
+function countRolesIn(node: unknown, role: string): number {
+	if (node === null || node === undefined || typeof node !== "object") return 0;
+	if (Array.isArray(node)) return node.reduce((sum, child) => sum + countRolesIn(child, role), 0);
+	const element = node as { props?: { accessibilityRole?: unknown; children?: unknown } };
+	let count = element.props?.accessibilityRole === role ? 1 : 0;
+	for (const child of nodeChildren(element)) count += countRolesIn(child, role);
+	return count;
 }
 
 /**
