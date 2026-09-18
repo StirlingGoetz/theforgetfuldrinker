@@ -798,3 +798,328 @@ function groupIndexOf(container: TreeNode, match: string | RegExp): number | nul
 	}
 	return null;
 }
+
+// Story 5.3 ATDD RED scaffold — 5.3-COMP-001 (forbidden-ornament + adjective
+// rendering gate; fraction/intensity render arms; NFR-12) + 5.3-COMP-002
+// (page-local negative promotion), over the preserved 5.1/5.2 seam. ADDITIVE
+// ONLY: every 5.1/5.2 pin above is untouched (the sanctioned C01-1 re-pin is a
+// DEV-phase obligation once family rows actually render — no existing oracle is
+// edited in this red phase). RED reasons are behavioral, never import/syntax:
+//   - the render arms RED on expected-vs-received absence (no claim rows exist),
+//     behind a 5.2 anchor assertion so the fixture can never fail for the wrong
+//     reason;
+//   - the planted ornament/adjective arms RED on the MISSING DEV-phase gate,
+//     loaded lazily per test with a CAUGHT requireActual (a missing module is
+//     never a suite-load red); at DEV each arm goes GREEN exactly when
+//     `auditEvidenceRendering` exists and rejects the planted violation with a
+//     named `VIOLATION: <class>` (the 5.2 planted-arm precedent, fail-closed).
+// The DEV-phase gate seam is `auditEvidenceRendering(node)` in the NEW pure
+// evidence module `apps/mobile/src/data/palate-evidence.ts` (pinned design
+// decision 1; the Node-lane 5.3-UNIT-001 suite pins the same module). It audits
+// {type, props, children} node trees (render-tester JSON shape) over the
+// EVIDENCE-ROW subtree only — never the page's framing copy (the leaning
+// headline's evidence rides the leaning family's claim row on the same screen;
+// the headline gains no separate ornament and stays OUTSIDE the audited
+// surface). Pinned violation carriers (hand-authored independent oracles):
+//   percentage — text with `%` or the word "percent";
+//   score      — text with the word "score" or an X/Y style score;
+//   rank       — ordinal suffixes (#1, 1st/2nd/3rd…) or the word "rank";
+//   chart      — node type/testID matching /chart|graph/i;
+//   radar      — node type/testID matching /radar/i;
+//   count-up   — node type/testID matching /animat|count-?up/i;
+//   adjective-without-count — evidence text carrying an interpretive marker
+//     (lean/leans/leaning/mostly/favorite/dominant/prefers/tends, or the
+//     verdict qualifiers Loved/Liked) WITHOUT a `k of n` count in the same text;
+//     the frozen composed rows (fraction + positional intensity template) are
+//     the sanctioned pass controls.
+describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
+	// Hand-authored composed oracles from the pinned denominators (the probed real
+	// engine output for this exact fixture: Smoke & Earth obs 6/k 4, Aged & Woody
+	// obs 3/k 1, sweetDry answered 3 pole high, lightFull answered 1 below floor,
+	// smoothPunchy answered 0; entryCount 13 → Full). Em dash is U+2014.
+	const FULL_CONTEXT_53 = "From your 13 pours:";
+	const FRACTION_SMOKE = "Smoke & Earth — 4 of 6 Loved";
+	const FRACTION_WOOD = "Aged & Woody — 1 of 3 Loved";
+	const INTENSITY_ROW = "You lean Dry over Sweet (3 of 13 answered)";
+	// Hand-authored (the 5.2 describe-scope constant is not visible here; the value
+	// is the same frozen cell — independent oracle, never a cross-scope reference).
+	const OBSERVATIONS_LABEL_53 = "So far, in counts";
+
+	const row53 = (
+		tags: readonly string[],
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved" | null,
+		sliders: { sweetDry?: number; lightFull?: number } = {},
+	): PalateRawRow => ({
+		flavor_tags: tags,
+		slider_sweet_dry: sliders.sweetDry ?? null,
+		slider_light_full: sliders.lightFull ?? null,
+		slider_smooth_punchy: null,
+		verdict,
+	});
+	// 6 smoke (4 Loved/2 Liked) · 3 oak (1 Loved/1 Fine/1 absent) ·
+	// 3 sweetDry 0.8 (2 Loved/1 Liked) · 1 lightFull 0.2 (absent) = 13 rows.
+	const EVIDENCE_ROWS: readonly PalateRawRow[] = [
+		row53(["flavor-smoke"], "Loved"),
+		row53(["flavor-smoke"], "Loved"),
+		row53(["flavor-smoke"], "Loved"),
+		row53(["flavor-smoke"], "Loved"),
+		row53(["flavor-smoke"], "Liked"),
+		row53(["flavor-smoke"], "Liked"),
+		row53(["flavor-oak"], "Loved"),
+		row53(["flavor-oak"], "Fine"),
+		row53(["flavor-oak"], null),
+		row53([], "Loved", { sweetDry: 0.8 }),
+		row53([], "Loved", { sweetDry: 0.8 }),
+		row53([], "Liked", { sweetDry: 0.8 }),
+		row53([], null, { lightFull: 0.2 }),
+	];
+
+	interface PlantedNode {
+		readonly type: string;
+		readonly props: Record<string, unknown>;
+		readonly children: readonly unknown[];
+	}
+	const plantedText = (text: string): PlantedNode => ({
+		type: "Text",
+		props: {},
+		children: [text],
+	});
+
+	interface EvidenceGateModule {
+		auditEvidenceRendering: (node: unknown) => void;
+	}
+	let cachedGate: EvidenceGateModule | null | undefined;
+	function loadEvidenceGate(): EvidenceGateModule | null {
+		if (cachedGate !== undefined) return cachedGate;
+		try {
+			// RED state: the DEV-phase evidence module (and its rendering gate) is
+			// absent — the failed require is CAUGHT, never a suite-load failure.
+			cachedGate =
+				jest.requireActual<EvidenceGateModule>("../../src/data/palate-evidence.ts");
+		} catch {
+			cachedGate = null;
+		}
+		return cachedGate;
+	}
+	function requireEvidenceGate(caseId: string): EvidenceGateModule {
+		const gate = loadEvidenceGate();
+		if (!gate || typeof gate.auditEvidenceRendering !== "function") {
+			throw new Error(
+				`RED [${caseId}]: the DEV-phase forbidden-ornament/adjective rendering gate (auditEvidenceRendering in the Story 5.3 evidence module) does not exist yet — the planted violation renders uncaught`,
+			);
+		}
+		return gate;
+	}
+
+	/** The first node whose flattened text content equals `text` (test-local helper). */
+	function findTextNode(node: unknown, text: string): TreeNode | null {
+		if (node === null || node === undefined || typeof node !== "object") return null;
+		if (Array.isArray(node)) {
+			for (const child of node) {
+				const hit = findTextNode(child, text);
+				if (hit) return hit;
+			}
+			return null;
+		}
+		const element = node as TreeNode;
+		if (collectTexts(element).includes(text)) return element;
+		for (const child of nodeChildren(element)) {
+			const hit = findTextNode(child, text);
+			if (hit) return hit;
+		}
+		return null;
+	}
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockDerivePalate.mockImplementation(realDerivePalate);
+		mockReadPalateRows.mockResolvedValue(EVIDENCE_ROWS);
+	});
+
+	test("5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order, NO tap handler (5.4 navigation fenced) — RED: no claim rows render", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// 5.2 anchor: the Full body itself renders (fixture truth — never a vacuous red).
+		expect(screen.getByText(FULL_CONTEXT_53)).toBeTruthy();
+		// The composed fractions ride their family claim rows verbatim.
+		expect(screen.getByText(FRACTION_SMOKE)).toBeTruthy();
+		expect(screen.getByText(FRACTION_WOOD)).toBeTruthy();
+		// Engine first-discovery order: Smoke & Earth before Aged & Woody.
+		const texts = collectTexts(view.toJSON());
+		expect(texts.indexOf(FRACTION_SMOKE)).toBeGreaterThanOrEqual(0);
+		expect(texts.indexOf(FRACTION_WOOD)).toBeGreaterThan(texts.indexOf(FRACTION_SMOKE));
+		// Observations rows are untouched by 5.3 (still labeled as counts).
+		expect(screen.getAllByText(OBSERVATIONS_LABEL_53).length).toBeGreaterThanOrEqual(1);
+		// NO tap handler anywhere (claim-to-catalog navigation is 5.4's): the Full
+		// evidence surface stays display-only.
+		expect(view.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.3-COMP-001 C01-3 [P0] intensity row renders the frozen template positionally only for claimAllowed + non-null-pole axes; below-floor arms keep exactly the 5.2 rendering — RED: no intensity row renders", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(FULL_CONTEXT_53)).toBeTruthy();
+		// sweetDry: answered 3, pole high → positional fill from the endpoint cells
+		// (engine high = the right/upper endpoint: Dry over Sweet).
+		expect(screen.getByText(INTENSITY_ROW)).toBeTruthy();
+		// The below-floor lightFull axis (answered 1) renders NO interpretive row —
+		// its tally keeps counts only, exactly as 5.2 left it.
+		const lightFullTally = findTestNode(view.toJSON(), "palate-axis-lightFull");
+		if (!lightFullTally) throw new Error("the lightFull tally container must exist");
+		expect(collectTexts(lightFullTally).some((t) => /You lean/.test(t))).toBe(false);
+		expect(screen.queryByText(/You lean [^)]*Light/)).toBeNull();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted percentage ornament is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 percentage");
+		expect(() => gate.auditEvidenceRendering(plantedText("62%"))).toThrow(/VIOLATION: percentage/);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted score ornament is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 score");
+		expect(() => gate.auditEvidenceRendering(plantedText("Score: 8.2/10"))).toThrow(
+			/VIOLATION: score/,
+		);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted numeric-rank ornament is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 rank");
+		expect(() => gate.auditEvidenceRendering(plantedText("Ranked 2nd"))).toThrow(/VIOLATION: rank/);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted chart artifact is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 chart");
+		expect(() =>
+			gate.auditEvidenceRendering({
+				type: "View",
+				props: { testID: "palate-evidence-chart" },
+				children: [],
+			}),
+		).toThrow(/VIOLATION: chart/);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted radar plot is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 radar");
+		expect(() =>
+			gate.auditEvidenceRendering({
+				type: "View",
+				props: { testID: "palate-evidence-radar" },
+				children: [],
+			}),
+		).toThrow(/VIOLATION: radar/);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] planted count-up animation is REJECTED by the rendering gate — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 count-up");
+		expect(() =>
+			gate.auditEvidenceRendering({
+				type: "Animated.Text",
+				props: { testID: "palate-evidence-count-up" },
+				children: ["7"],
+			}),
+		).toThrow(/VIOLATION: count-up/);
+	});
+
+	test("5.3-COMP-001 C01-4 [P0] rendered evidence surface contains NONE of the six ornament classes (gate over the real patterns/tallies subtrees) — RED: no gate exists", async () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-4 inventory");
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		const patterns = findTestNode(view.toJSON(), "palate-patterns");
+		const tallies = findTestNode(view.toJSON(), "palate-tallies");
+		if (!patterns || !tallies) throw new Error("the 5.2 patterns/tallies containers must exist");
+		expect(() => gate.auditEvidenceRendering(patterns)).not.toThrow();
+		expect(() => gate.auditEvidenceRendering(tallies)).not.toThrow();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.3-COMP-001 C01-5 [P0] adjective gate: an interpretive word rendering WITHOUT its attached count is REJECTED; the frozen composed rows are the pass controls — RED: no gate exists", () => {
+		const gate = requireEvidenceGate("5.3-COMP-001 C01-5");
+		// Planted: an interpretive claim with no attached count (a headline-shaped
+		// rogue EVIDENCE row — the real headline lives outside the audited surface).
+		expect(() => gate.auditEvidenceRendering(plantedText("Your palate leans Sweet."))).toThrow(
+			/VIOLATION: adjective/,
+		);
+		// Pass controls: every sanctioned composed row rides its count.
+		expect(() => gate.auditEvidenceRendering(plantedText(INTENSITY_ROW))).not.toThrow();
+		expect(() => gate.auditEvidenceRendering(plantedText(FRACTION_SMOKE))).not.toThrow();
+	});
+
+	test("5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts, display-only, with NO invented announcement — RED: no claim rows render", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(FULL_CONTEXT_53)).toBeTruthy();
+		// Word-form truthful: the composed fraction/intensity rows are readable text.
+		expect(screen.getByText(FRACTION_SMOKE)).toBeTruthy();
+		expect(screen.getByText(INTENSITY_ROW)).toBeTruthy();
+		// Display-only rows: no button role inside the patterns, no live region
+		// announcement invented for their render.
+		const patterns = findTestNode(view.toJSON(), "palate-patterns");
+		if (!patterns) throw new Error("the patterns container must exist");
+		expect(countRolesIn(patterns, "button")).toBe(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched — RED: no claim rows render anywhere yet", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(FULL_CONTEXT_53)).toBeTruthy();
+		// The claim-row render assertions live on the PAGE (RED at scaffold: no row).
+		expect(screen.getByText(FRACTION_SMOKE)).toBeTruthy();
+		expect(screen.getByText(INTENSITY_ROW)).toBeTruthy();
+		// UX-DR9 negative promotion oracle: no new claim/evidence/fraction component
+		// or export lands in packages/ui-native.
+		const uiNative = jest.requireActual<typeof import("@forgetfuldrinker/ui-native")>(
+			"@forgetfuldrinker/ui-native",
+		) as unknown as Record<string, unknown>;
+		expect(Object.keys(uiNative).filter((key) => /claim|evidence|fraction/i.test(key))).toEqual([]);
+		// The rendered rows are plain display text: no onPress seam on the fraction.
+		const fractionNode = findTextNode(view.toJSON(), FRACTION_SMOKE);
+		if (!fractionNode) throw new Error("the family fraction text node must exist");
+		expect(fractionNode.props?.onPress).toBeUndefined();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.3-COMP-002 C02-2 [P0] structural preservation: evidence rows render INSIDE the preserved palate-patterns/palate-tallies separation, never as a new shared section — RED: no evidence rows render", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		const container = findTestNode(view.toJSON(), "palate-derivation-result");
+		const patterns = findTestNode(view.toJSON(), "palate-patterns");
+		const tallies = findTestNode(view.toJSON(), "palate-tallies");
+		if (!container || !patterns || !tallies) {
+			throw new Error("the 5.2 derivation-result/patterns/tallies containers must exist");
+		}
+		// Family fractions live inside the patterns group; intensity rows inside the
+		// tallies group (5.2 structural separation preserved byte-green).
+		expect(collectTexts(patterns)).toContain(FRACTION_SMOKE);
+		expect(collectTexts(patterns)).toContain(FRACTION_WOOD);
+		expect(collectTexts(tallies)).toContain(INTENSITY_ROW);
+		// The two remain DISTINCT child groups of the derivation result.
+		const patternsGroup = groupIndexOf(container, FRACTION_SMOKE);
+		const talliesGroup = groupIndexOf(container, INTENSITY_ROW);
+		expect(patternsGroup).not.toBeNull();
+		expect(talliesGroup).not.toBeNull();
+		expect(patternsGroup).not.toBe(talliesGroup);
+		// The 2.4 chrome stays byte-identical: still exactly one plain ScrollView.
+		expect(view.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+});
