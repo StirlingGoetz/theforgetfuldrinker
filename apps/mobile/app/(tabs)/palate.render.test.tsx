@@ -18,7 +18,8 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 declare const biomeImportOrderBarrier: true;
 
 import { derivePalate } from "@forgetfuldrinker/domain";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { CtaButton } from "@forgetfuldrinker/ui-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
@@ -67,6 +68,11 @@ jest.mock("@forgetfuldrinker/domain", () => ({
 
 const mockReadPalateRows = jest.mocked(readPalateRows);
 const mockDerivePalate = jest.mocked(derivePalate);
+// The real engine delegation (restored per-test by the 5.2 describe below —
+// clearAllMocks alone keeps a prior test's planted mockImplementation alive).
+const realDerivePalate = jest.requireActual<typeof import("@forgetfuldrinker/domain")>(
+	"@forgetfuldrinker/domain",
+).derivePalate;
 
 // 5.1 remediation (ca-001): the validated raw rows exactly as the REAL palate read
 // boundary (`palate-read.ts`) hands them — the four stored-truth columns it selects
@@ -256,3 +262,285 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		view.unmount();
 	});
 });
+
+// Story 5.2 ATDD RED scaffold — 5.2-COMP-001 (five data-driven states) +
+// 5.2-COMP-002 (failure arms) over the preserved 5.1 seam. ADDITIVE ONLY: every
+// 5.1 pin above is untouched. The frozen copy constants below are hand-authored
+// independent oracles from the story AC text (test-design-story-5-2 §L2) — the
+// NEW cells are pinned by VALUE (key naming stays the dev agent's under the
+// typed accessor contract); the four EXISTING error cells ride their locked
+// strings keys. RED reason: the 5.1 body renders no framing copy, no state
+// arms, and no error surfaces — every arm below fails as expected-vs-received.
+describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
+	// Hand-authored frozen copy (UX-DR6; the seven new cells' AC-pinned values).
+	const FULL_CONTEXT = "From your 10 pours:";
+	const EMERGING_CONTEXT = "Early signal from 5 pours:";
+	const SHARPENING_LINE =
+		"The picture sharpens as you log — around 10 pours it gets genuinely interesting.";
+	const OBSERVATIONS_LABEL = "So far, in counts";
+	const NEAR_EMPTY_STATEMENT = "Your palate emerges from what you log.";
+	const NEAR_EMPTY_COUNTS = /^2 pours logged · \d+ Loved$/;
+	const NEAR_EMPTY_CTA = "Log a pour";
+	const KEPT_FAMILY = "Smoke & Earth";
+	const BELOW_FLOOR_FAMILY = "Aged & Woody";
+
+	// Real lexicon tag ids (the engine resolves them; the 5.1 body renders only
+	// the raw ids — the family names below appear NOWHERE at RED).
+	const row = (tags: string[], sweetDry: number | null = null): PalateRawRow => ({
+		flavor_tags: tags,
+		slider_sweet_dry: sweetDry,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+	});
+	const FULL_ROWS: readonly PalateRawRow[] = [
+		...Array.from({ length: 7 }, () => row(["flavor-smoke"], 0.2)),
+		...Array.from({ length: 3 }, () => row(["flavor-oak"], 0.2)),
+	];
+	// Emerging: kept family obs 4, below-floor family obs 1, sweetDry answered 2 —
+	// the digit token "2" is reachable ONLY through the intensity tallies.
+	const EMERGING_ROWS: readonly PalateRawRow[] = [
+		row(["flavor-smoke"], 0.8),
+		row(["flavor-smoke"], 0.8),
+		row(["flavor-smoke"]),
+		row(["flavor-smoke"]),
+		row(["flavor-oak"]),
+	];
+	const NEAR_EMPTY_ROWS: readonly PalateRawRow[] = [row([]), row([])];
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockDerivePalate.mockImplementation(realDerivePalate);
+		mockReadPalateRows.mockResolvedValue(NEAR_EMPTY_ROWS);
+	});
+
+	test("5.2-COMP-001 C01-1 [P0] Full (10+): context line verbatim, leaning headline claim + ranked claims in engine order, no evidence ornaments — RED: no framing copy renders", async () => {
+		mockReadPalateRows.mockResolvedValue(FULL_ROWS);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// The frozen Full context line composed from the locked template with n=10.
+		expect(screen.getByText(FULL_CONTEXT)).toBeTruthy();
+		// Observations ride along as raw counts labeled as counts (any count).
+		expect(screen.getAllByText(OBSERVATIONS_LABEL).length).toBeGreaterThanOrEqual(1);
+		// The headline claim composes from the engine leaning; the ranked claims
+		// render in engine order (obs 7 before the exactly-at-floor obs 3).
+		const texts = collectTexts(view.toJSON());
+		const leaningIndex = texts.indexOf(KEPT_FAMILY);
+		const secondClaimIndex = texts.indexOf(BELOW_FLOOR_FAMILY);
+		expect(leaningIndex).toBeGreaterThanOrEqual(0);
+		expect(secondClaimIndex).toBeGreaterThan(leaningIndex);
+		// No evidence ornaments (fractions/adornment are 5.3's) and no other state's copy.
+		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
+		expect(screen.queryByText(SHARPENING_LINE)).toBeNull();
+		expect(screen.queryByText(/Early signal from/)).toBeNull();
+		expect(screen.queryByText(NEAR_EMPTY_STATEMENT)).toBeNull();
+		expect(screen.queryAllByRole("button", { name: NEAR_EMPTY_CTA })).toHaveLength(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test('5.2-COMP-001 C01-2 [P0] Emerging (3–9): early-signal context verbatim, "so far" inside the headline, sharpening line verbatim, patterns structurally separated from the tallies — NOT a shrunken Full view — RED: none of it renders', async () => {
+		mockReadPalateRows.mockResolvedValue(EMERGING_ROWS);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(EMERGING_CONTEXT)).toBeTruthy();
+		// "so far" inside the headline — case-sensitive, never the Observations label.
+		expect(screen.getByText(/so far/)).toBeTruthy();
+		expect(screen.getByText(SHARPENING_LINE)).toBeTruthy();
+		// The Full context line is absent (this is not a shrunken Full view).
+		expect(screen.queryByText(/From your/)).toBeNull();
+		// The kept claim renders and the below-floor subsection stays visible.
+		expect(screen.getByText(KEPT_FAMILY)).toBeTruthy();
+		expect(screen.getByText(BELOW_FLOOR_FAMILY)).toBeTruthy();
+		// Structural separation: the patterns (family claims) and the tallies
+		// (intensity counts — the digit token "2" is reachable only there) live in
+		// DISTINCT child groups of the derivation result, never one flat group.
+		const container = findTestNode(view.toJSON(), "palate-derivation-result");
+		if (!container) throw new Error("the derivation result container must exist");
+		const keptGroup = groupIndexOf(container, KEPT_FAMILY);
+		const tallyGroup = groupIndexOf(container, /(?<![\p{N}])2(?![\p{N}])/u);
+		expect(keptGroup).not.toBeNull();
+		expect(tallyGroup).not.toBeNull();
+		expect(keptGroup).not.toBe(tallyGroup);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-3 [P0] Near-empty (1–2): statement + counts line + exactly ONE CtaButton [Log a pour] → /log/new; NO headline, NO claims — RED: nothing renders", async () => {
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		// The frozen counts template composed with n=2 (k rides the page's data).
+		expect(screen.getByText(NEAR_EMPTY_COUNTS)).toBeTruthy();
+		// Exactly ONE CTA — the shared CtaButton empty-state variant, byte-identical
+		// wording to logActionLabel under a DISTINCT key (catalogEmptyLogCta precedent).
+		const ctas = view.UNSAFE_getAllByType(CtaButton as never) as Array<{
+			props: { variant?: string; label?: string };
+		}>;
+		expect(ctas).toHaveLength(1);
+		expect(ctas[0]?.props.variant).toBe("empty-state");
+		expect(ctas[0]?.props.label).toBe(NEAR_EMPTY_CTA);
+		fireEvent.press(screen.getByRole("button", { name: NEAR_EMPTY_CTA }));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/log/new"] }]);
+		// NO headline, NO claims, NO context lines.
+		expect(screen.queryByText(/From your|Early signal from/)).toBeNull();
+		expect(screen.queryByText(KEPT_FAMILY)).toBeNull();
+		expect(screen.queryByText(BELOW_FLOOR_FAMILY)).toBeNull();
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-4 [P0] Zero (0): near-empty minus counts — statement + single CTA render, the counts line is absent, no headline/claims — RED: nothing renders", async () => {
+		mockReadPalateRows.mockResolvedValue([]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		// The counts line is absent (Zero = near-empty minus counts).
+		expect(screen.queryByText(/pours logged/)).toBeNull();
+		expect(screen.getByRole("button", { name: NEAR_EMPTY_CTA })).toBeTruthy();
+		expect(screen.queryByText(/From your|Early signal from/)).toBeNull();
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-5 [P0] Observations labeled as counts at ANY entry count — a below-floor subsection keeps its Observations while its claim is withheld — RED: no Observations render", async () => {
+		mockReadPalateRows.mockResolvedValue(EMERGING_ROWS);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// The label renders per subsection (the kept family AND the below-floor one).
+		expect(screen.getAllByText(OBSERVATIONS_LABEL).length).toBeGreaterThanOrEqual(2);
+		// The below-floor subsection's raw count (digit token 1) still renders.
+		const texts = collectTexts(view.toJSON());
+		expect(texts.some((t) => /(?<![\p{N}])1(?![\p{N}])/u.test(t))).toBe(true);
+		// The withheld claim never degrades into an adjective without its count.
+		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-6 [P0] first-commit gate: pre-first-read-commit renders the bare 2.4 chrome — never a false Zero/Near-empty — RED: the post-commit state never renders", async () => {
+		// No read has landed on a bare mount: no state copy of any kind.
+		const view = render(<Palate />);
+		expect(screen.queryByText(NEAR_EMPTY_STATEMENT)).toBeNull();
+		expect(screen.queryAllByRole("button", { name: NEAR_EMPTY_CTA })).toHaveLength(0);
+		expect(screen.queryByText(/pours logged/)).toBeNull();
+		// The first read commit then renders the matching state (never a false Zero).
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText(NEAR_EMPTY_COUNTS)).toBeTruthy();
+		view.unmount();
+	});
+
+	test('5.2-COMP-002 C02-1 [P0] engine-throw arm: the frozen errorPalateDerive pair renders as a Quiet Error, never a blank page, the code never user-visible, "Go to Catalog" navigates with no params — RED: no error surface renders', async () => {
+		mockReadPalateRows.mockResolvedValue(NEAR_EMPTY_ROWS);
+		mockDerivePalate.mockImplementation(() => {
+			throw new Error("planted engine failure");
+		});
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByTestId("quiet-error")).toBeTruthy());
+		expect(screen.getByText(strings.errorPalateDerive)).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.errorPalateDeriveAction })).toBeTruthy();
+		// ERR_PALATE_DERIVE_FAILED (any ERR_ code) is never user-visible.
+		const texts = collectTexts(view.toJSON());
+		expect(texts.some((t) => /ERR_/.test(t))).toBe(false);
+		// Recovery is navigation only: exactly /catalog, no params.
+		fireEvent.press(screen.getByRole("button", { name: strings.errorPalateDeriveAction }));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		view.unmount();
+	});
+
+	test("5.2-COMP-002 C02-2 [P0] store-read failure arm: the EXISTING errorStoreRead pair in its OWN arm — never the derivation pair; Try again is the one user-initiated re-read — RED: no error surface renders", async () => {
+		mockReadPalateRows.mockRejectedValue(new TypeError("planted read failure"));
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByTestId("quiet-error")).toBeTruthy());
+		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.errorStoreReadAction })).toBeTruthy();
+		// Its OWN arm: the derivation pair never renders for a read failure.
+		expect(screen.queryByText(strings.errorPalateDerive)).toBeNull();
+		expect(screen.queryByRole("button", { name: strings.errorPalateDeriveAction })).toBeNull();
+		// No auto-retry: exactly one read so far; the press is the one user action.
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(1);
+		fireEvent.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
+		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(2));
+		view.unmount();
+	});
+
+	test("5.2-COMP-002 C02-3 [P0] shared hold rule: a failure with a held result stays display-only; a Quiet Error renders only when nothing is held; no auto-retry — RED: the nothing-held Quiet Error never renders", async () => {
+		// Success first: the result is held display-only.
+		mockReadPalateRows.mockResolvedValue(FULL_ROWS);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// A read failure on the next focus keeps the held result display-only.
+		mockReadPalateRows.mockRejectedValue(new TypeError("planted read failure"));
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(2));
+		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
+		expect(screen.queryByText(strings.errorStoreRead)).toBeNull();
+		// No auto-retry: the failed read did not re-issue by itself.
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
+		// Fresh mount with nothing held: the read failure renders its Quiet Error.
+		await act(async () => __control.focus(null));
+		view.unmount();
+		const second = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(strings.errorStoreRead)).toBeTruthy());
+		expect(screen.getByTestId("quiet-error")).toBeTruthy();
+		second.unmount();
+	});
+});
+
+// --- 5.2 structural-oracle helpers (module-level, additive) ---
+
+interface TreeNode {
+	props?: { children?: unknown; testID?: string };
+	children?: unknown;
+}
+
+function nodeChildren(node: TreeNode): unknown[] {
+	const raw = node.children !== undefined ? node.children : node.props?.children;
+	if (raw === null || raw === undefined) return [];
+	return Array.isArray(raw) ? raw : [raw];
+}
+
+function findTestNode(node: unknown, testID: string): TreeNode | null {
+	if (node === null || node === undefined || typeof node !== "object") return null;
+	if (Array.isArray(node)) {
+		for (const child of node) {
+			const hit = findTestNode(child, testID);
+			if (hit) return hit;
+		}
+		return null;
+	}
+	const element = node as TreeNode;
+	if (element.props?.testID === testID) return element;
+	for (const child of nodeChildren(element)) {
+		const hit = findTestNode(child, testID);
+		if (hit) return hit;
+	}
+	return null;
+}
+
+/**
+ * The index of the derivation-result's DIRECT child group whose subtree text
+ * matches, or null when the text is not found. A text rendered directly under
+ * the container counts as NO group (flat furniture — never a section).
+ */
+function groupIndexOf(container: TreeNode, match: string | RegExp): number | null {
+	const children = nodeChildren(container);
+	for (let index = 0; index < children.length; index += 1) {
+		const child = children[index];
+		if (typeof child === "string") continue;
+		const texts = collectTexts(child);
+		const hit =
+			typeof match === "string" ? texts.includes(match) : texts.some((t) => match.test(t));
+		if (hit) return index;
+	}
+	return null;
+}
