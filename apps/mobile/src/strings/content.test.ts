@@ -216,6 +216,66 @@ test("Story 5.2 CPIN-2: the near-empty CTA is a DISTINCT third key with byte-ide
 	console.log("[strings] 5.2 CTA distinctness + consumed error cells verified");
 });
 
+// Story 5.3 CPIN-1/CPIN-2 (DEV; ADDITIVE — the 5.2 pins above are untouched):
+// the two evidence-honesty claim-row cells (FR-32; UX-DR6) are pinned by VALUE
+// byte-exact like the 5.2 precedent (key naming is the dev agent's under the
+// typed accessor contract; the em dash is U+2014). The ATDD red phase deferred
+// these arms to DEV (no committed CPIN red for 5.3); the pins land green with
+// the cells in the same change. Placeholders only — {Tag}/{k}/{n}/{pole}, no
+// digit tokens 3 or 10 (the dedicated copy gate holds).
+test("Story 5.3 CPIN-1: the evidence-honesty claim-row cells are seeded BYTE-EXACT (FR-32; UX-DR6)", () => {
+	const values = ALL_VALUES();
+	const requiredVerbatim = [
+		"{Tag} — {k} of {n} Loved",
+		"You lean {pole} over {pole} ({k} of {n} answered)",
+	];
+	let pinned = 0;
+	for (const verbatim of requiredVerbatim) {
+		assert.ok(
+			values.includes(verbatim),
+			`frozen evidence-honesty cell missing from the seeded table (byte-exact): ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	console.log(
+		`[strings] 5.3 evidence-honesty pins: ${pinned}/${requiredVerbatim.length} verbatim cells present`,
+	);
+});
+
+test("Story 5.3 CPIN-2: consumed endpoint cells stay untouched; the new cells carry placeholders only (no digit tokens)", () => {
+	// Consumed, never re-added/reworded: the six locked endpoint words the
+	// positional {pole} fill composes from stay byte-exact under their keys.
+	const endpointCells = [
+		["logIntensitySweet", "Sweet"],
+		["logIntensityDry", "Dry"],
+		["logIntensityLight", "Light"],
+		["logIntensityFull", "Full"],
+		["logIntensitySmooth", "Smooth"],
+		["logIntensityPunchy", "Punchy"],
+	] as const;
+	for (const [key, verbatim] of endpointCells) {
+		const typedKey: StringKey = key;
+		assert.equal(
+			strings[typedKey],
+			verbatim,
+			`locked endpoint cell "${key}" stays consumed byte-exact, never re-added/reworded`,
+		);
+	}
+	// The new cells carry {Tag}/{k}/{n}/{pole} placeholders ONLY — a digit
+	// character in the static cell would breach the dedicated copy-threshold
+	// gate (Unicode digit-TOKEN semantics: token 3 never, token 10 whitelisted
+	// only on the 5.2 sharpening line).
+	for (const key of ["palateFamilyFractionTemplate", "palateIntensityAnsweredTemplate"] as const) {
+		const typedKey: StringKey = key;
+		const value = strings[typedKey];
+		assert.ok(
+			!/\p{N}/u.test(value),
+			`evidence cell "${key}" carries placeholders only (no digit tokens): ${JSON.stringify(value)}`,
+		);
+	}
+	console.log("[strings] 5.3 consumed endpoint cells + placeholder-only evidence cells verified");
+});
+
 // @ts-expect-error — NFR-6 typed-accessor contract: unknown keys are compile
 // errors, so localization stays additive by construction (never a runtime miss).
 const unknownKeyProbe: StringKey = "err.key.that.does.not.exist";

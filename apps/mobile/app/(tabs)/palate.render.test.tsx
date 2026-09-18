@@ -343,21 +343,32 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(screen.getAllByText(OBSERVATIONS_LABEL).length).toBeGreaterThanOrEqual(1);
 		// The headline claim composes from the engine leaning; the ranked claims
 		// render in engine order (obs 7 before the exactly-at-floor obs 3).
+		// 5.3 SANCTIONED RE-PIN (explicit reason): family claim rows now carry
+		// the inline fractions, so the ranked-claims order rides the COMPOSED
+		// fraction texts (frozen composed values, never test-side recomposition;
+		// verdicts are null in this fixture, so each claim composes "0 of n") —
+		// the bare family word no longer renders as a Full-state claim.
 		const texts = collectTexts(view.toJSON());
-		const leaningIndex = texts.indexOf(KEPT_FAMILY);
-		const secondClaimIndex = texts.indexOf(BELOW_FLOOR_FAMILY);
+		const leaningIndex = texts.indexOf("Smoke & Earth — 0 of 7 Loved");
+		const secondClaimIndex = texts.indexOf("Aged & Woody — 0 of 3 Loved");
 		expect(leaningIndex).toBeGreaterThanOrEqual(0);
 		expect(secondClaimIndex).toBeGreaterThan(leaningIndex);
 		// Remediation wave-1 oracle (finding full-headline-template-oracle-gap):
 		// the composed Full headline rides the FROZEN palateFullHeadlineTemplate —
 		// the EXACT composed text is pinned and the Emerging "so far" wording must
 		// never leak into Full (the planted Emerging-template mutation fails HERE;
-		// the family-name-only oracle above stays green under it). Case-sensitive
+		// the composed-claim-order oracle above stays green under it). Case-sensitive
 		// lowercase regex: the Observations label "So far, in counts" is not "so far".
 		expect(screen.getByText("Your palate leans Smoke & Earth.")).toBeTruthy();
 		expect(screen.queryByText(/so far/)).toBeNull();
-		// No evidence ornaments (fractions/adornment are 5.3's) and no other state's copy.
-		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
+		// 5.3 SANCTIONED RE-PIN (explicit reason): family claim rows now carry the
+		// inline fractions, so the "no evidence ornaments" fence becomes "the
+		// HEADLINE gains no separate ornament" — the composed headline text node
+		// itself carries no k-of-n count (the fractions ride the family claim
+		// rows below it, pinned by the exact composed order assertions above).
+		const headlineNode = findOwnTextNode(view.toJSON(), "Your palate leans Smoke & Earth.");
+		if (!headlineNode) throw new Error("the Full headline text node must exist");
+		expect(collectTexts(headlineNode).some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
 		expect(screen.queryByText(SHARPENING_LINE)).toBeNull();
 		expect(screen.queryByText(/Early signal from/)).toBeNull();
 		expect(screen.queryByText(NEAR_EMPTY_STATEMENT)).toBeNull();
@@ -377,15 +388,22 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(screen.getByText(SHARPENING_LINE)).toBeTruthy();
 		// The Full context line is absent (this is not a shrunken Full view).
 		expect(screen.queryByText(/From your/)).toBeNull();
-		// The kept claim renders and the below-floor subsection stays visible.
-		expect(screen.getByText(KEPT_FAMILY)).toBeTruthy();
+		// The kept claim renders WITH its inline fraction and the below-floor
+		// subsection stays visible. 5.3 SANCTIONED RE-PIN (explicit reason): the
+		// claimAllowed family claim now composes the fraction (obs 4, verdicts
+		// null → "0 of 4"), so the bare family word no longer renders as a claim;
+		// the below-floor demotion keeps exactly the 5.2 bare pass-through.
+		expect(screen.getByText("Smoke & Earth — 0 of 4 Loved")).toBeTruthy();
 		expect(screen.getByText(BELOW_FLOOR_FAMILY)).toBeTruthy();
 		// Structural separation: the patterns (family claims) and the tallies
 		// (intensity counts — the digit token "2" is reachable only there) live in
 		// DISTINCT child groups of the derivation result, never one flat group.
 		const container = findTestNode(view.toJSON(), "palate-derivation-result");
 		if (!container) throw new Error("the derivation result container must exist");
-		const keptGroup = groupIndexOf(container, KEPT_FAMILY);
+		// 5.3 SANCTIONED RE-PIN (explicit reason): the kept claim's fraction is the
+		// patterns-group marker now (the bare family word no longer renders as a
+		// claim) — the structural separation pin rides the composed fraction text.
+		const keptGroup = groupIndexOf(container, "Smoke & Earth — 0 of 4 Loved");
 		const tallyGroup = groupIndexOf(container, /(?<![\p{N}])2(?![\p{N}])/u);
 		expect(keptGroup).not.toBeNull();
 		expect(tallyGroup).not.toBeNull();
@@ -568,8 +586,6 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// The below-floor subsection's raw count (digit token 1) still renders.
 		const texts = collectTexts(view.toJSON());
 		expect(texts.some((t) => /(?<![\p{N}])1(?![\p{N}])/u.test(t))).toBe(true);
-		// The withheld claim never degrades into an adjective without its count.
-		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
 		// 5.2 automation expansion (a11y semantic pin; additive — the implemented
 		// truth rides the ONE accessibilityRole="header" on the page: the at-floor
 		// family claim carries heading semantics, while the below-floor demotion is
@@ -580,6 +596,14 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		if (!atFloorContainer || !belowFloorContainer) {
 			throw new Error("both family containers must exist for the header-role pin");
 		}
+		// The withheld claim never degrades into an adjective without its count.
+		// 5.3 SANCTIONED RE-PIN (explicit reason): the claimAllowed kept claim now
+		// carries its inline fraction, so the page-wide k-of-n negative narrows to
+		// the BELOW-FLOOR subsection — the withheld claim gains NO evidence row and
+		// NO invented interpretive wording (evidence-or-silence); the at-floor
+		// fraction's presence is pinned by the Story 5.3 COMP-001 arms.
+		const belowFloorTexts = collectTexts(belowFloorContainer);
+		expect(belowFloorTexts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
 		expect(countRolesIn(atFloorContainer, "header")).toBe(1);
 		expect(countRolesIn(belowFloorContainer, "header")).toBe(0);
 		// Placement is pinned over the JSON tree only: the UNSAFE fiber walk visits
@@ -738,7 +762,9 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 // --- 5.2 structural-oracle helpers (module-level, additive) ---
 
 interface TreeNode {
-	props?: { children?: unknown; testID?: string };
+	// `onPress` rides the probe seam: the C02-1 negative-promotion oracle asserts
+	// the rendered fraction carries NO tap seam (navigation is 5.4's).
+	props?: { children?: unknown; testID?: string; onPress?: unknown };
 	children?: unknown;
 }
 
@@ -795,6 +821,48 @@ function groupIndexOf(container: TreeNode, match: string | RegExp): number | nul
 		const hit =
 			typeof match === "string" ? texts.includes(match) : texts.some((t) => match.test(t));
 		if (hit) return index;
+	}
+	return null;
+}
+
+/** The first node whose flattened text content equals `text` (test helper). */
+function findTextNode(node: unknown, text: string): TreeNode | null {
+	if (node === null || node === undefined || typeof node !== "object") return null;
+	if (Array.isArray(node)) {
+		for (const child of node) {
+			const hit = findTextNode(child, text);
+			if (hit) return hit;
+		}
+		return null;
+	}
+	const element = node as TreeNode;
+	if (collectTexts(element).includes(text)) return element;
+	for (const child of nodeChildren(element)) {
+		const hit = findTextNode(child, text);
+		if (hit) return hit;
+	}
+	return null;
+}
+
+/**
+ * The first node whose OWN flattened subtree text is EXACTLY `text` (a single
+ * text — the innermost text node, never a container that merely contains it).
+ */
+function findOwnTextNode(node: unknown, text: string): TreeNode | null {
+	if (node === null || node === undefined || typeof node !== "object") return null;
+	if (Array.isArray(node)) {
+		for (const child of node) {
+			const hit = findOwnTextNode(child, text);
+			if (hit) return hit;
+		}
+		return null;
+	}
+	const element = node as TreeNode;
+	const own = collectTexts(element);
+	if (own.length === 1 && own[0] === text) return element;
+	for (const child of nodeChildren(element)) {
+		const hit = findOwnTextNode(child, text);
+		if (hit) return hit;
 	}
 	return null;
 }
@@ -894,8 +962,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		try {
 			// RED state: the DEV-phase evidence module (and its rendering gate) is
 			// absent — the failed require is CAUGHT, never a suite-load failure.
-			cachedGate =
-				jest.requireActual<EvidenceGateModule>("../../src/data/palate-evidence.ts");
+			cachedGate = jest.requireActual<EvidenceGateModule>("../../src/data/palate-evidence.ts");
 		} catch {
 			cachedGate = null;
 		}
@@ -909,25 +976,6 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 			);
 		}
 		return gate;
-	}
-
-	/** The first node whose flattened text content equals `text` (test-local helper). */
-	function findTextNode(node: unknown, text: string): TreeNode | null {
-		if (node === null || node === undefined || typeof node !== "object") return null;
-		if (Array.isArray(node)) {
-			for (const child of node) {
-				const hit = findTextNode(child, text);
-				if (hit) return hit;
-			}
-			return null;
-		}
-		const element = node as TreeNode;
-		if (collectTexts(element).includes(text)) return element;
-		for (const child of nodeChildren(element)) {
-			const hit = findTextNode(child, text);
-			if (hit) return hit;
-		}
-		return null;
 	}
 
 	beforeEach(() => {

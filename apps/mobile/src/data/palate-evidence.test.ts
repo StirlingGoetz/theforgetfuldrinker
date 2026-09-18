@@ -76,9 +76,7 @@ interface PalateEvidenceModule {
 	buildIntensityEvidenceRows(input: {
 		readonly decision: PalateStateDecision;
 		readonly derivation: PalateDerivation;
-		readonly endpointWords: Readonly<
-			Record<PalateIntensityAxis, readonly [string, string]>
-		>;
+		readonly endpointWords: Readonly<Record<PalateIntensityAxis, readonly [string, string]>>;
 	}): readonly IntensityEvidenceRow[];
 	auditEvidenceRendering(node: unknown): void;
 }
@@ -96,7 +94,10 @@ async function loadEvidenceModule(): Promise<PalateEvidenceModule | null> {
 	return cachedModule;
 }
 
-function requireEvidenceModule(mod: PalateEvidenceModule | null, caseId: string): PalateEvidenceModule {
+function requireEvidenceModule(
+	mod: PalateEvidenceModule | null,
+	caseId: string,
+): PalateEvidenceModule {
 	assert.ok(
 		mod,
 		`RED [${caseId}]: apps/mobile/src/data/palate-evidence.ts (the Story 5.3 evidence selection/composition + rendering-gate module) does not exist yet — the evidence-honesty layer is unimplemented`,
@@ -129,12 +130,22 @@ function fullDecision(
 	return { state: "full", entryCount, leaning, subsections };
 }
 
-const familySubsection = (family: string, observations: number, claimAllowed: boolean) =>
-	({ subsection: "family" as const, family, observations, claimAllowed });
-const axisSubsection = (axis: PalateIntensityAxis, observations: number, claimAllowed: boolean) =>
-	({ subsection: "axis" as const, axis, observations, claimAllowed });
+const familySubsection = (family: string, observations: number, claimAllowed: boolean) => ({
+	subsection: "family" as const,
+	family,
+	observations,
+	claimAllowed,
+});
+const axisSubsection = (
+	axis: PalateIntensityAxis,
+	observations: number,
+	claimAllowed: boolean,
+) => ({ subsection: "axis" as const, axis, observations, claimAllowed });
 
-const familyClaim = (family: string, observations: number): PalateDerivation["flavor"]["families"][number] => ({
+const familyClaim = (
+	family: string,
+	observations: number,
+): PalateDerivation["flavor"]["families"][number] => ({
 	family,
 	observations,
 	tags: [],
@@ -258,7 +269,11 @@ test("5.3-UNIT-001 U01-5 [P0] pole verbatim passthrough: intensity row inputs ca
 			intensityClaim("smoothPunchy", 3, "high"),
 		],
 	};
-	const out = mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS });
+	const out = mod.buildIntensityEvidenceRows({
+		decision,
+		derivation,
+		endpointWords: ENDPOINT_WORDS,
+	});
 	assert.deepEqual(out, [
 		{
 			axis: "sweetDry",
@@ -294,7 +309,11 @@ test("5.3-UNIT-001 U01-6 [P0] row-gating predicate: intensity inputs exist ONLY 
 			intensityClaim("smoothPunchy", 2, "low"),
 		],
 	};
-	const out = mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS });
+	const out = mod.buildIntensityEvidenceRows({
+		decision,
+		derivation,
+		endpointWords: ENDPOINT_WORDS,
+	});
 	assert.deepEqual(
 		out.map((evidence) => evidence.axis),
 		["sweetDry"],
@@ -308,7 +327,11 @@ test("5.3-UNIT-001 U01-7 [P0] answered denominators: k = that slider's engine an
 		flavor: { families: [], leaning: null },
 		intensity: [intensityClaim("sweetDry", 4, "high")],
 	};
-	const out = mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS });
+	const out = mod.buildIntensityEvidenceRows({
+		decision,
+		derivation,
+		endpointWords: ENDPOINT_WORDS,
+	});
 	assert.deepEqual(out, [
 		{
 			axis: "sweetDry",
@@ -319,7 +342,11 @@ test("5.3-UNIT-001 U01-7 [P0] answered denominators: k = that slider's engine an
 			oppositeWord: "Sweet",
 		},
 	]);
-	assert.notEqual(out[0]!.answered, out[0]!.entryCount, "fixture keeps k != n so a denominator swap cannot pass");
+	assert.notEqual(
+		out[0]!.answered,
+		out[0]!.entryCount,
+		"fixture keeps k != n so a denominator swap cannot pass",
+	);
 });
 
 test("5.3-UNIT-001 U01-8 [P0] positional composition inputs: (leaning, opposite) map from the INJECTED endpoint cells per axis with engine low = the left/lower endpoint, for BOTH poles on all three locked axes — RED: the evidence module does not exist", async () => {

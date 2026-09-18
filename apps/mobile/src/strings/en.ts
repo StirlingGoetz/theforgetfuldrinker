@@ -154,6 +154,19 @@ export const strings = {
 	palateNearEmptyCountsTemplate: "{n} pours logged · {k} Loved",
 	palateNearEmptyLogCta: "Log a pour",
 
+	// Story 5.3 (FR-32; UX-DR9/UX-DR6) — the two evidence-honesty claim-row
+	// cells, ADDITIVE after the 5.2 palate block. BYTE-FROZEN verbatim (pinned
+	// in strings/content.test.ts): the family fraction rides every claimAllowed
+	// family claim row and the intensity answered-count row renders in the
+	// tallies. Placeholders only — {Tag}/{k}/{n}/{pole}, no digit tokens 3 or 10
+	// (the dedicated copy gate check-palate-copy-thresholds.sh holds); the em
+	// dash is U+2014. The intensity cell's two {pole} tokens are filled
+	// POSITIONALLY (first = leaning pole word, second = opposite pole word) from
+	// the EXISTING logIntensity* endpoint cells — this cell text is never
+	// altered, and no consumed cell is re-added or reworded.
+	palateFamilyFractionTemplate: "{Tag} — {k} of {n} Loved",
+	palateIntensityAnsweredTemplate: "You lean {pole} over {pole} ({k} of {n} answered)",
+
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
 	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with
