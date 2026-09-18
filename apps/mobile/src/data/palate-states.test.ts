@@ -33,7 +33,13 @@ import { decidePalateState } from "./palate-states.ts";
 /** Hand-authored PalateDerivation oracle (never computed by the module). */
 function derivationWith(
 	familyObservations: readonly number[],
-	axisAnswered: readonly number[],
+	// Oracle defect corrected in-file at DEV (4.8-C07 UNSAFE_queryAllByType
+	// precedent class; assertion set unchanged): the single-arg calls below
+	// (U01-1/U01-2/U01-3) rely on the axis default — without it the fixture
+	// crashed with `undefined[index]` BEFORE reaching the module, so the three
+	// floor-policy arms never executed their assertions. `[]` + the helper's own
+	// `?? 0` fallback is the intended zero-answered default.
+	axisAnswered: readonly number[] = [],
 	leaning: string | null = null,
 ): PalateDerivation {
 	return {
@@ -238,7 +244,11 @@ describe("Story 5.2 palate states (5.2-UNIT-002 RED scaffold)", () => {
 
 describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
 	test("5.2-U02-3 [P0] decision purity: no store/RN/copy imports, deterministic, input-immutability, copy-free output, thresholds never enter packages/domain", () => {
-		const source = readFileSync(new URL("./palate-states.ts", import.meta.url), "utf8");
+		// Mechanical scaffold correction at DEV (5.2; assertion set unchanged): the
+		// scaffold passed a global `URL` object straight to readFileSync, which the
+		// repo's @types/node 24 + TS 7 combination rejects (TS2769) — the house
+		// pattern (palate-read.atdd.test.ts 5.1-rem-G01) reads the `.pathname`.
+		const source = readFileSync(new URL("./palate-states.ts", import.meta.url).pathname, "utf8");
 		// No store/RN/copy import specifiers (the deliberately wrong scaffold plants
 		// the strings-table import + copy-cell leak this arm fails against; the
 		// additive type-only domain import stays legal).
@@ -277,7 +287,7 @@ describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
 		// Threshold non-leakage: packages/domain exports no threshold/state decision.
 		for (const domainFile of ["palate.ts", "index.ts"]) {
 			const domainSource = readFileSync(
-				new URL(`../../../../packages/domain/src/${domainFile}`, import.meta.url),
+				new URL(`../../../../packages/domain/src/${domainFile}`, import.meta.url).pathname,
 				"utf8",
 			);
 			const leaked = domainSource.match(

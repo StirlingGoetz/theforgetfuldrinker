@@ -17,7 +17,7 @@ import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { type PalateRawRow, readPalateRows } from "./palate-read.ts";
 
 describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
-	test("5.1-rem-U01 [P1] one zero-parameter read-only SELECT over exactly the four consumed columns in the authoritative order", async () => {
+	test("5.1-rem-U01 [P1] one zero-parameter read-only SELECT over the derivation columns PLUS the 5.2-widened verdict column, in the authoritative order", async () => {
 		const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
 		await readPalateRows({
 			queryRows: async (sql: string, params: readonly unknown[]) => {
@@ -27,10 +27,16 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 		});
 		assert.equal(calls.length, 1, "exactly one batched query per read, zero per-row access");
 		assert.deepEqual(calls[0]!.params, []);
+		// 5.2 SANCTIONED RE-PIN (4.6 tombstone precedent; story Dev Notes "{k}"
+		// decision): the near-empty counts line "{n} pours logged · {k} Loved" needs
+		// the stored verdict, so the dedicated palate seam gains ONE additive column
+		// — `verdict` appended AFTER the four derivation columns, whose sequence and
+		// the authoritative ORDER BY stay untouched. The shared Catalog SELECT and
+		// the RQ-4.1 machinery are NOT touched (the widening lives only here).
 		assert.match(
 			calls[0]!.sql,
-			/^\s*SELECT\s+"?flavor_tags"?,\s*"?slider_sweet_dry"?,\s*"?slider_light_full"?,\s*"?slider_smooth_punchy"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
-			"the palate seam selects the real stored-truth columns in the authoritative entry order",
+			/^\s*SELECT\s+"?flavor_tags"?,\s*"?slider_sweet_dry"?,\s*"?slider_light_full"?,\s*"?slider_smooth_punchy"?,\s*"?verdict"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,
+			"the palate seam selects the real stored-truth columns (plus the 5.2 verdict widening) in the authoritative entry order",
 		);
 		assert.doesNotMatch(calls[0]!.sql, /INSERT|UPDATE|DELETE|WHERE|LIKE|MATCH/i);
 	});
@@ -98,8 +104,11 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 			);
 			assert.deepEqual(
 				Object.keys(rows[0] as PalateRawRow).sort(),
-				["flavor_tags", "slider_light_full", "slider_smooth_punchy", "slider_sweet_dry"],
-				"the validated raw shape carries exactly the four consumed columns",
+				["flavor_tags", "slider_light_full", "slider_smooth_punchy", "slider_sweet_dry", "verdict"],
+				// 5.2 SANCTIONED RE-PIN (4.6 tombstone precedent): the validated raw shape
+				// gains the widened `verdict` column beside the four derivation columns —
+				// the additive widening recorded in the story Dev Notes "{k}" decision.
+				"the validated raw shape carries the four derivation columns plus the 5.2-widened verdict",
 			);
 		} finally {
 			db.close();
@@ -194,6 +203,62 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 					}) as never,
 				TypeError,
 				`malformed flavor_tags (${label}) must reject the read`,
+			);
+		}
+	});
+
+	test("5.2-rem-U01 [P1] the 5.2-widened verdict column carries the stored-truth defense: absent/null is absence, a locked vocabulary string passes verbatim, anything else rejects the read", async () => {
+		// The widening convention (story Dev Notes "{k}" decision): the counts line's
+		// Loved count rides the SAME boundary discipline as the other columns.
+		const rows = await readPalateRows({
+			queryRows: async () => [
+				{
+					flavor_tags: "[]",
+					slider_sweet_dry: null,
+					slider_light_full: null,
+					slider_smooth_punchy: null,
+					verdict: "Loved",
+				},
+				{
+					flavor_tags: "[]",
+					slider_sweet_dry: null,
+					slider_light_full: null,
+					slider_smooth_punchy: null,
+					verdict: null,
+				},
+				// Absent key = absence (the render harness seeds rows without a verdict).
+				{
+					flavor_tags: "[]",
+					slider_sweet_dry: null,
+					slider_light_full: null,
+					slider_smooth_punchy: null,
+				},
+			],
+		});
+		assert.deepEqual(
+			rows.map((row) => row.verdict),
+			["Loved", null, null],
+			"stored verdict passes verbatim; absent/null is absence (never invented)",
+		);
+		for (const [label, malformed] of [
+			["outside-vocabulary", "Drank"],
+			["non-string", 7],
+		] as const) {
+			await assert.rejects(
+				() =>
+					readPalateRows({
+						queryRows: async () => [
+							{
+								flavor_tags: "[]",
+								slider_sweet_dry: null,
+								slider_light_full: null,
+								slider_smooth_punchy: null,
+								verdict: malformed,
+							},
+						],
+					}) as never,
+				TypeError,
+				`malformed verdict (${label}) must reject the read`,
 			);
 		}
 	});

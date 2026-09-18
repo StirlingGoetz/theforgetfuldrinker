@@ -87,12 +87,16 @@ const palateRows: readonly PalateRawRow[] = [
 		slider_sweet_dry: 0,
 		slider_light_full: null,
 		slider_smooth_punchy: 0.5,
+		// 5.2 widening: the boundary shape now carries the validated verdict column;
+		// absence stays absence (null) — the mapped derive input is unchanged.
+		verdict: null,
 	},
 	{
 		flavor_tags: ["oak-a"],
 		slider_sweet_dry: null,
 		slider_light_full: 1,
 		slider_smooth_punchy: null,
+		verdict: null,
 	},
 ];
 
@@ -218,7 +222,17 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 		// harness adds NO new pressable and NO live region — probed here at the hold
 		// window, the state where the harness container IS mounted (the UNSAFE walk
 		// visits DS host duplicates too, 4.6 precedent).
-		expect(screen.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		// 5.2 SANCTIONED RE-PIN (4.7-C08 census precedent): the five data-driven states
+		// retire the zero-pressable hold-window probe — the held fixture (2 entries) is
+		// the Near-empty state, whose state body legitimately owns its ONE CtaButton
+		// while held display-only (C01-3 pins that control; the hold rule keeps the
+		// held body mounted unchanged). The probe rides the CtaButton component type:
+		// the Pressable HOST node is not type-matchable in this renderer (the 5.1
+		// by-type Pressable probe was vacuously green at 0 — verified at DEV against
+		// the rendered tree), so the state-owned interactive furniture is pinned by
+		// the component that owns it — exactly ONE, still NO loading furniture and
+		// NO live region.
+		expect(screen.UNSAFE_queryAllByType(CtaButton as never)).toHaveLength(1);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
 		// Blur before unmount (the mock unregisters on blur, never on unmount).
@@ -291,6 +305,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		slider_sweet_dry: sweetDry,
 		slider_light_full: null,
 		slider_smooth_punchy: null,
+		// 5.2 widening: no verdict in these fixtures → absence (null) → k = 0.
+		verdict: null,
 	});
 	const FULL_ROWS: readonly PalateRawRow[] = [
 		...Array.from({ length: 7 }, () => row(["flavor-smoke"], 0.2)),
