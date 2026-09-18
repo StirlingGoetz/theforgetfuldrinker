@@ -1,28 +1,41 @@
-// RED SCAFFOLD — not production behavior; Story 5.2 dev task must REPLACE it,
-// never extend it (the 3.8 `draft-payload.ts` / 4.7 `edit-form-decisions.ts`
-// deliberately-wrong-scaffold precedent). This stub exists ONLY so the
-// 5.2-UNIT-001/002 acceptance scaffolds (`palate-states.test.ts`) fail as
-// behavioral expected-vs-received REDs instead of import/compile failures
-// (test-design-story-5-2 L143: import/compile/skip/zero-work failures are never
-// accepted as RED). It is importable, never throws, and is deliberately wrong
-// on EVERY planned axis:
-//   - WRONG floor (>= 4 instead of PATTERN FLOOR = 3),
-//   - WRONG independence (one global AND-floor mutes every subsection),
-//   - WRONG observations pass-through (below-floor counts zeroed),
-//   - WRONG axis projection (the intensity subsections are dropped entirely),
-//   - WRONG leaning pass-through (always null),
-//   - WRONG state boundaries (>= 9 Full, 1–8 Emerging, 0 Near-empty),
-//   - WRONG failure mapping (both failure stages collapse into a fabricated
-//     Near-empty state instead of their own arms),
-//   - WRONG purity (imports the strings table and embeds a copy cell in the
-//     decision output — U02-3's copy-free/import-scan arms fail against this).
-// The production module is pure, copy-free, store-free page-side decisions:
-// PATTERN FLOOR = 3 applied INDEPENDENTLY per subsection, FULL VIEW = 10, the
-// five-state mapping, and the two failure arms — thresholds NEVER enter
-// `packages/domain`.
+// Story 5.2 (FR-30/FR-31) — the app-side threshold/state decision module for the
+// palate home route. Pure, copy-free, store-free page-side decisions riding the
+// locked 5.1 `derivePalate` output additively: no fork, no re-derivation, no
+// threshold leakage into `packages/domain` (the engine owns claims; this module
+// owns ONLY the display policy).
+//
+// Threshold policy (FR-30):
+//   - PATTERN FLOOR = 3: no interpretive claim without >= 3 supporting entries.
+//     The floor is applied INDEPENDENTLY per subsection — a subsection below the
+//     floor mutes ONLY its own interpretive claim and never mutes a compliant
+//     sibling subsection.
+//   - Observations (raw supporting counts) pass through verbatim at ANY count,
+//     including 1 and 2 (below floor): withholding a claim never withholds the
+//     subsection's Observations.
+//   - FULL VIEW = 10: at 10+ entries the page renders the Full view.
+//   - Threshold numbers live HERE only; they never enter user-facing copy (the
+//     dedicated copy gate `check-palate-copy-thresholds.sh` proves the 3-never /
+//     10-whitelist rule over the strings table and inline copy channels).
+//
+// State policy (FR-31): five data-driven states from the entry count —
+//   0 → zero · 1–2 → near-empty · 3–9 → emerging · 10+ → full — plus the two
+//   failure arms: the derivation-failure arm (engine threw) and the store-read
+//   failure arm (read seam rejected), which are DISTINCT decisions (pinned
+//   story decision: each failure surface renders its own frozen Quiet-Error
+//   pair; NFR-9 one-code-per-surface).
+//
+// The output is a plain serializable decision: family/axis subsections mirror
+// the engine output verbatim (first-discovery family order, locked axis order,
+// verbatim observations), the leaning passes through unmodified, and no string
+// in the output is user-facing copy (U02-3 copy-free contract). Same input in,
+// same decision out; the input is never mutated.
 import type { PalateDerivation, PalateIntensityAxis } from "@forgetfuldrinker/domain";
 
-import { strings } from "../strings/en.ts";
+/** FR-30: no interpretive claim without >= 3 supporting entries (per subsection). */
+export const PALATE_PATTERN_FLOOR = 3;
+
+/** FR-30: the Full view begins at 10+ entries. */
+export const PALATE_FULL_VIEW_MINIMUM = 10;
 
 export type PalateStateInput =
 	| Readonly<{ stage: "ok"; entryCount: number; derivation: PalateDerivation }>
@@ -45,63 +58,95 @@ export type PalateSubsectionDecision =
 			claimAllowed: boolean;
 	  }>;
 
-export type PalateStateDecision =
-	| Readonly<{
-			state: "full";
-			entryCount: number;
-			leaning: string | null;
-			subsections: readonly PalateSubsectionDecision[];
-	  }>
-	| Readonly<{
-			state: "emerging";
-			entryCount: number;
-			leaning: string | null;
-			subsections: readonly PalateSubsectionDecision[];
-	  }>
-	// WRONG (stub-only): the near-empty/failure variants carry a `note` copy cell —
-	// the production decision is copy-free; U02-3 fails against exactly this.
-	| Readonly<{ state: "near-empty"; entryCount: number; note: string }>
-	| Readonly<{ state: "zero"; note: string }>
-	| Readonly<{ state: "derive-failed"; note: string }>
-	| Readonly<{ state: "read-failed"; note: string }>;
+interface PalateClaimsStateBase {
+	readonly entryCount: number;
+	/** Engine leaning, verbatim (never re-derived, never fabricated). */
+	readonly leaning: string | null;
+	readonly subsections: readonly PalateSubsectionDecision[];
+}
 
-export function decidePalateState(input: PalateStateInput): PalateStateDecision {
-	// WRONG: both failure stages collapse into a fabricated near-empty state
-	// (planned: derive-failed and read-failed are their OWN decision arms).
-	if (input.stage !== "ok") {
-		return { state: "near-empty", entryCount: 0, note: strings.palatePlaceholderBody };
+export type PalateStateDecision =
+	| Readonly<{ state: "full" } & PalateClaimsStateBase>
+	| Readonly<{ state: "emerging" } & PalateClaimsStateBase>
+	| Readonly<{ state: "near-empty"; entryCount: number }>
+	| Readonly<{ state: "zero" }>
+	| Readonly<{ state: "read-failed" }>
+	| Readonly<{ state: "derive-failed" }>;
+
+function assertDerivationShape(derivation: PalateDerivation): void {
+	if (
+		typeof derivation !== "object" ||
+		derivation === null ||
+		!Array.isArray(derivation.flavor?.families) ||
+		!Array.isArray(derivation.intensity) ||
+		(derivation.flavor.leaning !== null && typeof derivation.flavor.leaning !== "string")
+	) {
+		throw new TypeError("Palate state decision received a malformed derivation");
 	}
-	// WRONG boundaries: >= 9 Full, 1–8 Emerging, 0 Near-empty (planned:
-	// 0 Zero, 1–2 Near-empty, 3–9 Emerging, 10+ Full).
-	if (input.entryCount >= 9) {
-		const globalFloor = input.derivation.flavor.families.every((claim) => claim.observations >= 4);
+}
+
+function assertEntryCount(entryCount: number): void {
+	if (!Number.isInteger(entryCount) || entryCount < 0) {
+		throw new TypeError("Palate state decision received a malformed entry count");
+	}
+}
+
+/**
+ * Pure five-state mapping over (entryCount, derivation | failure stage).
+ * Fail-closed on malformed inputs (house TypeError convention); deterministic;
+ * never mutates the derivation; never invents claims, leaning, or copy.
+ */
+export function decidePalateState(input: PalateStateInput): PalateStateDecision {
+	if (input.stage === "derive-failed") {
+		return { state: "derive-failed" };
+	}
+	if (input.stage === "read-failed") {
+		return { state: "read-failed" };
+	}
+	assertEntryCount(input.entryCount);
+	assertDerivationShape(input.derivation);
+	const { entryCount, derivation } = input;
+	if (entryCount >= PALATE_FULL_VIEW_MINIMUM) {
 		return {
 			state: "full",
-			entryCount: input.entryCount,
-			// WRONG: the leaning is discarded (planned: verbatim engine leaning).
-			leaning: null,
-			// WRONG: one global AND-floor; below-floor observations zeroed; axes dropped.
-			subsections: input.derivation.flavor.families.map((claim) => ({
-				subsection: "family" as const,
-				family: claim.family,
-				observations: globalFloor ? claim.observations : 0,
-				claimAllowed: globalFloor,
-			})),
+			entryCount,
+			leaning: derivation.flavor.leaning,
+			subsections: subsectionDecisions(derivation),
 		};
 	}
-	if (input.entryCount >= 1) {
-		const globalFloor = input.derivation.flavor.families.every((claim) => claim.observations >= 4);
+	if (entryCount >= PALATE_PATTERN_FLOOR) {
 		return {
 			state: "emerging",
-			entryCount: input.entryCount,
-			leaning: null,
-			subsections: input.derivation.flavor.families.map((claim) => ({
-				subsection: "family" as const,
-				family: claim.family,
-				observations: globalFloor ? claim.observations : 0,
-				claimAllowed: globalFloor,
-			})),
+			entryCount,
+			leaning: derivation.flavor.leaning,
+			subsections: subsectionDecisions(derivation),
 		};
 	}
-	return { state: "near-empty", entryCount: 0, note: strings.palatePlaceholderBody };
+	if (entryCount >= 1) {
+		return { state: "near-empty", entryCount };
+	}
+	return { state: "zero" };
+}
+
+/**
+ * Mirror the engine's subsections verbatim with the INDEPENDENT per-subsection
+ * floor applied: family claims keep the engine's first-discovery order and
+ * verbatim observations; intensity subsections ride the locked axis order with
+ * verbatim answered counts. Observations always pass through — only
+ * `claimAllowed` flips at the floor.
+ */
+function subsectionDecisions(derivation: PalateDerivation): readonly PalateSubsectionDecision[] {
+	const families: readonly PalateSubsectionDecision[] = derivation.flavor.families.map((claim) => ({
+		subsection: "family" as const,
+		family: claim.family,
+		observations: claim.observations,
+		claimAllowed: claim.observations >= PALATE_PATTERN_FLOOR,
+	}));
+	const axes: readonly PalateSubsectionDecision[] = derivation.intensity.map((claim) => ({
+		subsection: "axis" as const,
+		axis: claim.axis,
+		observations: claim.answered,
+		claimAllowed: claim.answered >= PALATE_PATTERN_FLOOR,
+	}));
+	return [...families, ...axes];
 }

@@ -1,11 +1,21 @@
 // Story 5.1 (FR-29; remediation ca-001) — the palate READ seam. The derivation
-// needs per-entry stored truth for exactly four columns (flavor_tags + the three
-// nullable intensity REALs); the Catalog batched read (`catalog-read.ts`) is
-// byte-frozen by the 4.1/4.2 anchored SELECT pins and the 4.3/4.4 AC6 read-seam
-// fences ("the SELECT must gain nothing"), so the palate page rides its own
-// dedicated read here instead of widening the shared Catalog boundary — same
-// injectable RowQuery pattern (draft-read precedent), same composition-root
-// store query, zero Catalog-listing behavior change.
+// needs per-entry stored truth for the four derivation columns (flavor_tags +
+// the three nullable intensity REALs); the Catalog batched read
+// (`catalog-read.ts`) is byte-frozen by the 4.1/4.2 anchored SELECT pins and
+// the 4.3/4.4 AC6 read-seam fences ("the SELECT must gain nothing"), so the
+// palate page rides its own dedicated read here instead of widening the shared
+// Catalog boundary — same injectable RowQuery pattern (draft-read precedent),
+// same composition-root store query, zero Catalog-listing behavior change.
+//
+// Story 5.2 (sanctioned additive widening, story Dev Notes "{k} decision"): the
+// near-empty counts line "{n} pours logged · {k} Loved" needs the stored
+// verdict, so this seam ADDITIVELY appends the `verdict` column AFTER the four
+// derivation columns (the original column sequence is untouched; the shared
+// Catalog SELECT and RQ-4.1 machinery stay untouched). Validation follows the
+// 4.2 additive-widening convention: absent/`null` is absence (never invented);
+// a present value must be a locked verdict vocabulary string or the row is
+// malformed and rejects the read exactly as flavor_tags does (schema
+// CHECK-gated in production).
 //
 // Boundary validation follows the house conventions:
 //   - `flavor_tags` JSON text is parsed defensively; malformed rows reject the
@@ -18,6 +28,8 @@
 // SELECT-only by construct; rows are returned in the authoritative entry order
 // (`activity_at` DESC, `logged_at` DESC, `id` ASC) so derivation first-observation
 // order stays deterministic.
+import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
+
 import type { RowQuery } from "./draft-read.ts";
 
 export interface PalateRawRow {
@@ -26,10 +38,15 @@ export interface PalateRawRow {
 	slider_sweet_dry: number | null;
 	slider_light_full: number | null;
 	slider_smooth_punchy: number | null;
+	/**
+	 * Stored verdict (5.2 widening) validated against the locked vocabulary;
+	 * `null` is absence. Consumed by the page for the near-empty Loved count.
+	 */
+	verdict: Verdict | null;
 }
 
 const PALATE_SELECT =
-	'SELECT "flavor_tags", "slider_sweet_dry", "slider_light_full", "slider_smooth_punchy" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
+	'SELECT "flavor_tags", "slider_sweet_dry", "slider_light_full", "slider_smooth_punchy", "verdict" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
 
 function parseFlavorTags(value: unknown): readonly string[] {
 	if (typeof value === "string") {
@@ -52,6 +69,19 @@ function parseSliderValue(value: unknown): number | null {
 		: null;
 }
 
+/**
+ * Stored-truth verdict validation (5.2 widening): absent/`null` is absence;
+ * a present string must be a locked vocabulary verdict; anything else is a
+ * malformed row and rejects the read (4.2 additive-widening convention).
+ */
+function parseVerdict(value: unknown): Verdict | null {
+	if (value === null || value === undefined) return null;
+	if (typeof value === "string" && (VERDICTS as readonly string[]).includes(value)) {
+		return value as Verdict;
+	}
+	throw new TypeError("Palate row verdict is invalid");
+}
+
 function parsePalateRow(value: unknown): PalateRawRow {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		throw new TypeError("Palate row must be an object");
@@ -62,6 +92,7 @@ function parsePalateRow(value: unknown): PalateRawRow {
 		slider_sweet_dry: parseSliderValue(row.slider_sweet_dry),
 		slider_light_full: parseSliderValue(row.slider_light_full),
 		slider_smooth_punchy: parseSliderValue(row.slider_smooth_punchy),
+		verdict: parseVerdict(row.verdict),
 	};
 }
 

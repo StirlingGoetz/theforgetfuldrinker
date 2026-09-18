@@ -134,6 +134,26 @@ export const strings = {
 	entryEditPlaceholderBody: "Editing this entry is on the way.",
 	entrySharePlaceholderBody: "Sharing this entry is on the way.",
 
+	// Story 5.2 (FR-30/FR-31; UX-DR6) — the seven frozen palate framing cells plus
+	// the two bounded-headline template cells. All BYTE-FROZEN verbatim (pinned in
+	// strings/content.test.ts CPIN-1): evidence-or-silence, factual, blame-free.
+	// The sharpening line is the SOLE threshold copy allowed to mention 10 (the
+	// dedicated copy gate check-palate-copy-thresholds.sh whitelists exactly this
+	// key); the number 3 never appears in any user-facing copy. The near-empty CTA
+	// is a DISTINCT key with byte-identical wording to logActionLabel
+	// (catalogEmptyLogCta precedent). errorPalateDerive/errorPalateDeriveAction
+	// and errorStoreRead/errorStoreReadAction below are consumed, never re-added.
+	palateFullContextTemplate: "From your {n} pours:",
+	palateEmergingContextTemplate: "Early signal from {n} pours:",
+	palateSharpeningLine:
+		"The picture sharpens as you log — around 10 pours it gets genuinely interesting.",
+	palateObservationsLabel: "So far, in counts",
+	palateFullHeadlineTemplate: "Your palate leans {family}.",
+	palateEmergingHeadlineTemplate: "Your palate leans {family} so far.",
+	palateNearEmptyStatement: "Your palate emerges from what you log.",
+	palateNearEmptyCountsTemplate: "{n} pours logged · {k} Loved",
+	palateNearEmptyLogCta: "Log a pour",
+
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
 	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with

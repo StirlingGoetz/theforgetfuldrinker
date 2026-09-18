@@ -147,6 +147,12 @@ test("Story 5.2 CPIN-1: the frozen palate framing cells are seeded BYTE-EXACT (U
 		"So far, in counts",
 		"Your palate emerges from what you log.",
 		"{n} pours logged · {k} Loved",
+		// Bounded headline gap (5.2 Dev Notes): the headline-claim templates the dev
+		// agent froze under the same discipline — the engine leaning composes the
+		// {family} token; the Emerging variant carries the AC-pinned lowercase
+		// "so far" inside the headline.
+		"Your palate leans {family}.",
+		"Your palate leans {family} so far.",
 	];
 	let pinned = 0;
 	for (const verbatim of requiredVerbatim) {
@@ -171,17 +177,40 @@ test("Story 5.2 CPIN-2: the near-empty CTA is a DISTINCT third key with byte-ide
 		3,
 		`"Log a pour" must ride exactly three distinct keys (bottom bar, catalog empty-state CTA, palate near-empty CTA); found ${ctaHits.length}`,
 	);
-	// Consumed, never re-added/reworded: each locked error cell exists exactly once.
-	for (const verbatim of [
-		"Your pours are still here — the palate view couldn't be drawn.",
-		"Go to Catalog",
-		"Couldn't load your record.",
+	// Consumed, never re-added/reworded: each locked error cell exists under its
+	// own locked key with its byte-exact value.
+	// Oracle defect corrected in-file at DEV (4.8-C07 UNSAFE_queryAllByType
+	// precedent class; 5.2 SANCTIONED RE-PIN — 4.6 tombstone precedent): the
+	// scaffold's "exists exactly once" premise never executed at RED (the arm
+	// failed earlier at the CTA count) and is false for the SHARED recovery word
+	// "Try again" — the one-key-per-control house rule (A11Y-3.2-01) gives each
+	// error surface its OWN key (logEntryWriteRetryAction,
+	// errorEntryWriteEditAction, errorStoreReadAction, errorTaxonomyLoadAction),
+	// so the word legitimately rides four locked keys. The pin now proves the
+	// consume-don't-re-add contract where it actually binds: keyed existence +
+	// byte-exact values for all four locked cells, plus value-uniqueness for the
+	// derive pair (the pair this story could actually duplicate).
+	const errorStoreReadActionKey: StringKey = "errorStoreReadAction";
+	assert.equal(
+		strings[errorStoreReadActionKey],
 		"Try again",
-	]) {
+		"errorStoreReadAction stays consumed byte-exact (the shared recovery word legitimately rides four locked keys)",
+	);
+	for (const [key, verbatim] of [
+		["errorPalateDerive", "Your pours are still here — the palate view couldn't be drawn."],
+		["errorPalateDeriveAction", "Go to Catalog"],
+		["errorStoreRead", "Couldn't load your record."],
+	] as const) {
+		const typedKey: StringKey = key;
+		assert.equal(
+			strings[typedKey],
+			verbatim,
+			`locked error cell "${key}" stays consumed byte-exact, never re-added/reworded`,
+		);
 		assert.equal(
 			values.filter((v) => v === verbatim).length,
 			1,
-			`consumed error cell must exist exactly once, never re-added: ${JSON.stringify(verbatim)}`,
+			`the derive/store-read pair wording stays unique (never duplicated): ${JSON.stringify(verbatim)}`,
 		);
 	}
 	console.log("[strings] 5.2 CTA distinctness + consumed error cells verified");
