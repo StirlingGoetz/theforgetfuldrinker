@@ -1,6 +1,6 @@
 # Story 5.2: Locked Thresholds & Five Data-Driven States
 
-Status: review
+Status: done
 
 ## Story
 
