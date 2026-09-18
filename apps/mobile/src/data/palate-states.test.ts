@@ -141,6 +141,22 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 			true,
 			"an intensity axis at 3+ answered keeps its claim",
 		);
+		// Remediation wave-1 oracle (finding axis-floor-exactly-3-untested): the
+		// intensity (axis) subsection's EXACTLY-3 at-floor boundary was the one
+		// never-asserted corpus on the changed surface (family exactly-3 is pinned
+		// in U01-1; the axis 2→false / 4→true corpora above skip 3). Exactly 3
+		// answered keeps the claim — the planted `> PALATE_PATTERN_FLOOR` mutation
+		// must fail HERE and only here.
+		const atFloorAxes = decidePalateState({
+			stage: "ok",
+			entryCount: 9,
+			derivation: derivationWith([4], [3, 0, 0]),
+		});
+		assert.equal(
+			subsectionFor(atFloorAxes, { subsection: "axis", axis: "sweetDry" }).claimAllowed,
+			true,
+			"an intensity axis with exactly 3 answered (at the floor) keeps its interpretive claim",
+		);
 	});
 
 	test("5.2-U01-3 [P0] Observations at ANY count incl. 1 and 2 (below floor): counts pass through verbatim and claim suppression never withholds them", () => {
@@ -249,11 +265,14 @@ describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
 		// repo's @types/node 24 + TS 7 combination rejects (TS2769) — the house
 		// pattern (palate-read.atdd.test.ts 5.1-rem-G01) reads the `.pathname`.
 		const source = readFileSync(new URL("./palate-states.ts", import.meta.url).pathname, "utf8");
-		// No store/RN/copy import specifiers (the deliberately wrong scaffold plants
-		// the strings-table import + copy-cell leak this arm fails against; the
-		// additive type-only domain import stays legal).
+		// No store/RN/copy/store-seam import specifiers (the deliberately wrong
+		// scaffold plants the strings-table import + copy-cell leak this arm fails
+		// against; the additive type-only domain import stays legal). Remediation
+		// wave-1 advisory A2: the set now covers the store-seam specifiers too
+		// (store/palate-read/catalog-read/db) — a store-coupled decision module
+		// must fail this arm, not ride an unpinned import list.
 		const forbidden = source.match(
-			/(?:^|\n)\s*import\s+(?:type\s+)?[^;]*?from\s+["'][^"']*(react|react-native|expo-|runtime-access|strings)[^"']*["']/g,
+			/(?:^|\n)\s*import\s+(?:type\s+)?[^;]*?from\s+["'][^"']*(react|react-native|expo-|runtime-access|strings|store|palate-read|catalog-read|db)[^"']*["']/g,
 		);
 		assert.equal(
 			forbidden?.length ?? 0,

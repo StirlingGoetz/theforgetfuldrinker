@@ -348,6 +348,14 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		const secondClaimIndex = texts.indexOf(BELOW_FLOOR_FAMILY);
 		expect(leaningIndex).toBeGreaterThanOrEqual(0);
 		expect(secondClaimIndex).toBeGreaterThan(leaningIndex);
+		// Remediation wave-1 oracle (finding full-headline-template-oracle-gap):
+		// the composed Full headline rides the FROZEN palateFullHeadlineTemplate —
+		// the EXACT composed text is pinned and the Emerging "so far" wording must
+		// never leak into Full (the planted Emerging-template mutation fails HERE;
+		// the family-name-only oracle above stays green under it). Case-sensitive
+		// lowercase regex: the Observations label "So far, in counts" is not "so far".
+		expect(screen.getByText("Your palate leans Smoke & Earth.")).toBeTruthy();
+		expect(screen.queryByText(/so far/)).toBeNull();
 		// No evidence ornaments (fractions/adornment are 5.3's) and no other state's copy.
 		expect(texts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
 		expect(screen.queryByText(SHARPENING_LINE)).toBeNull();
@@ -407,6 +415,37 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(screen.queryByText(KEPT_FAMILY)).toBeNull();
 		expect(screen.queryByText(BELOW_FLOOR_FAMILY)).toBeNull();
 		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-3b [P0] Near-empty counts compose the stored-Loved count: exactly one Loved row → 2 pours logged · 1 Loved (remediation wave-1: the EXACT composed k is pinned — C01-3's unpinned digits regex could never fail)", async () => {
+		// The counts template's k rides the PAGE's stored-Loved count (the
+		// palate.tsx lovedCount filter — no other lane consumes it today): the
+		// fixture carries exactly ONE stored Loved verdict among two entries and
+		// the EXACT composed text is asserted. Verdicts are not derivation input,
+		// so the fixture keeps the decision Near-empty (n=2). The planted
+		// Loved→Liked mutation miscounts this arm to 0 and fails HERE.
+		const oneLovedRows: readonly PalateRawRow[] = [{ ...row([]), verdict: "Loved" }, row([])];
+		mockReadPalateRows.mockResolvedValue(oneLovedRows);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText("2 pours logged · 1 Loved")).toBeTruthy();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-3c [P0] Near-empty counts negative: Loved ABSENT beside a Liked row composes 2 pours logged · 0 Loved (remediation wave-1: a Liked row is not a Loved row)", async () => {
+		// Loved absent composes 0 Loved — the planted Loved→Liked mutation
+		// miscounts this arm to 1 and fails HERE too (the truth stays 0). Verdicts
+		// are not derivation input: the fixture keeps the decision Near-empty (n=2).
+		const likedNotLovedRows: readonly PalateRawRow[] = [{ ...row([]), verdict: "Liked" }, row([])];
+		mockReadPalateRows.mockResolvedValue(likedNotLovedRows);
+		const negative = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText("2 pours logged · 0 Loved")).toBeTruthy();
+		await act(async () => __control.focus(null));
+		negative.unmount();
 	});
 
 	test("5.2-COMP-001 C01-4 [P0] Zero (0): near-empty minus counts — statement + single CTA render, the counts line is absent, no headline/claims — RED: nothing renders", async () => {
@@ -471,7 +510,7 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// the state ARM from fixture emptiness. This arm closes that confound and
 		// pins the implemented truth for the Observations label in Near-empty/Zero:
 		// two entries ride REAL flavor tags + an answered slider, so the engine
-		// derives real family/axis subsections (Smoke & Earth obs 2, Aged & Woody
+		// derives real family/axis subsections (Smoke & Earth obs 1, Aged & Woody
 		// obs 1 — every family claim below the floor; sweetDry answered 1), yet
 		// the near-empty arm renders ONLY the statement/counts/CTA trio — the
 		// decision carries NO subsections for near-empty/zero states, so the
