@@ -390,6 +390,104 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(keptGroup).not.toBeNull();
 		expect(tallyGroup).not.toBeNull();
 		expect(keptGroup).not.toBe(tallyGroup);
+		// Remediation wave-2 advisory A2 tally-axis-label pin: each axis
+		// container's FIRST text node is the composed frozen endpoint-word label
+		// (the "{left} to {right}" template over that axis's OWN endpoint cells) —
+		// the planted sweetDry/lightFull endpoint-cell swap fails HERE (composed
+		// label presence alone could not fail: the swapped pairs stay a closed
+		// set). Frozen composed values, never test-side re-composition.
+		for (const [axis, label] of [
+			["sweetDry", "Sweet to Dry"],
+			["lightFull", "Light to Full"],
+			["smoothPunchy", "Smooth to Punchy"],
+		] as const) {
+			const axisContainer = findTestNode(view.toJSON(), `palate-axis-${axis}`);
+			if (!axisContainer) throw new Error(`the ${axis} tally container must exist`);
+			expect(collectTexts(axisContainer)[0]).toBe(label);
+		}
+		// Remediation wave-2 advisory A2: each axis container's FIRST text node is
+		// the composed frozen endpoint-word label (the "{left} to {right}" template
+		// over the axis's OWN endpoint cells). A composed-label PRESENCE assert
+		// could never fail the planted sweetDry/lightFull cell-pair swap in
+		// AXIS_ENDPOINT_CELLS (the swapped pairs stay a closed set — the swapped
+		// pair still renders the same two composed labels somewhere); pinning each
+		// axis container's own composition makes the swap RED at its exact site.
+		for (const [axis, composedLabel] of [
+			["sweetDry", "Sweet to Dry"],
+			["lightFull", "Light to Full"],
+			["smoothPunchy", "Smooth to Punchy"],
+		] as const) {
+			const axisContainer = findTestNode(view.toJSON(), `palate-axis-${axis}`);
+			if (!axisContainer) throw new Error(`the ${axis} tally container must exist`);
+			expect(collectTexts(axisContainer)[0]).toBe(composedLabel);
+		}
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-2b [P0] Emerging below-floor UNIQUE-max leaning invents NO headline: the per-subsection floor applies to the leaning headline too — evidence-or-silence (remediation wave-2 finding O1 headline-floor-gate-oracle-gap: the C01-2 fixture's leaning family rides obs 4 AT the floor, so a deleted headlineAllowed && stayed green; the composed headline is pinned ABSENT only over a below-floor leaning)", async () => {
+		// n=3 → Emerging: Smoke & Earth obs 2 (below floor, UNIQUE max → the
+		// engine leaning) vs Aged & Woody obs 1. The leaning family's OWN
+		// subsection claim is NOT allowed → the composed Emerging headline must be
+		// ABSENT while the family name still renders DEMOTED with its
+		// Observations (never muted entirely; 5.1 contract semantics).
+		mockReadPalateRows.mockResolvedValue([
+			row(["flavor-smoke"], 0.8),
+			row(["flavor-smoke"], 0.8),
+			row(["flavor-oak"]),
+		]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// The Emerging arm really rendered — composed n=3 context (fixture truth,
+		// never a vacuous headline absence).
+		expect(screen.getByText(/Early signal from 3 pours:/)).toBeTruthy();
+		// The composed headline is ABSENT: below-floor unique-max leaning invents nothing.
+		expect(screen.queryByText(/Your palate leans/)).toBeNull();
+		// The leaning family still renders demoted with its Observations.
+		const leaningContainer = findTestNode(view.toJSON(), `palate-family-${KEPT_FAMILY}`);
+		if (!leaningContainer) throw new Error("the leaning family container must exist");
+		expect(countRolesIn(leaningContainer, "header")).toBe(0);
+		const leaningTexts = collectTexts(leaningContainer);
+		expect(leaningTexts).toContain(KEPT_FAMILY);
+		expect(leaningTexts).toContain(OBSERVATIONS_LABEL);
+		expect(leaningTexts).toContain("2");
+		// The below-floor sibling renders the same demoted pass-through.
+		expect(screen.getByText(BELOW_FLOOR_FAMILY)).toBeTruthy();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-COMP-001 C01-2c [P0] Emerging two-family observations TIE → the engine invents NO leaning: the composed headline is ABSENT and both families render demoted (remediation wave-2 finding O1 tie half: a tie invents nothing — leaning null; evidence-or-silence)", async () => {
+		// n=4 → Emerging: Smoke & Earth obs 2 AND Aged & Woody obs 2 — a tie by
+		// observations → leaning null → the composed headline must be ABSENT. The
+		// null-leaning half of the headline gate: leaning null stays silent at
+		// HEAD and under the planted gate deletion (null never satisfies the
+		// leaning non-null half), while the below-floor unique-max arm C01-2b is
+		// the arm that goes RED under that plant.
+		mockReadPalateRows.mockResolvedValue([
+			row(["flavor-smoke"]),
+			row(["flavor-smoke"]),
+			row(["flavor-oak"]),
+			row(["flavor-oak"]),
+		]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// The Emerging arm really rendered — composed n=4 context (fixture truth).
+		expect(screen.getByText(/Early signal from 4 pours:/)).toBeTruthy();
+		// The composed headline is ABSENT: a tie invents no leaning, no headline.
+		expect(screen.queryByText(/Your palate leans/)).toBeNull();
+		// BOTH tied families render demoted with their Observations (each obs 2).
+		for (const family of [KEPT_FAMILY, BELOW_FLOOR_FAMILY]) {
+			const familyContainer = findTestNode(view.toJSON(), `palate-family-${family}`);
+			if (!familyContainer) throw new Error(`the ${family} family container must exist`);
+			expect(countRolesIn(familyContainer, "header")).toBe(0);
+			const familyTexts = collectTexts(familyContainer);
+			expect(familyTexts).toContain(family);
+			expect(familyTexts).toContain(OBSERVATIONS_LABEL);
+			expect(familyTexts).toContain("2");
+		}
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});

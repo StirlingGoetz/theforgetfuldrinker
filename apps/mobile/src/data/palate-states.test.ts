@@ -256,6 +256,70 @@ describe("Story 5.2 palate states (5.2-UNIT-002 RED scaffold)", () => {
 			"the store-read failure arm is its OWN arm (pinned decision), never the derivation pair",
 		);
 	});
+
+	// Remediation wave-2 advisory A1 (fail-closed-guards-unasserted): the module's
+	// two fail-closed assert bodies (assertEntryCount / assertDerivationShape)
+	// were never proven — a no-op plant over both bodies stayed green. Each arm
+	// below expects the module's OWN fail-closed TypeError (message-anchored, so
+	// a no-op guard's different crash — e.g. the subsection walk's property read
+	// over a null derivation — never satisfies the arm); malformed runtime inputs
+	// ride the house `as never` convention (defensive runtime checks reject
+	// malformed dynamically sourced inputs; entryCount arms are compile-typed
+	// numbers whose guards are purely runtime).
+	test("5.2-U02-4 [P0] fail-closed guards: malformed entry counts and derivations raise the module's OWN fail-closed TypeError at every guard — never a fabricated state (remediation wave-2 advisory A1: the assert bodies were implemented-but-unasserted)", () => {
+		const entryCountArm = (entryCount: number) =>
+			decidePalateState({
+				stage: "ok",
+				entryCount,
+				derivation: derivationWith([3]),
+			});
+		assert.throws(
+			() => entryCountArm(-1),
+			/^TypeError: Palate state decision received a malformed entry count$/,
+			"entryCount -1 must raise the fail-closed entry-count TypeError",
+		);
+		assert.throws(
+			() => entryCountArm(1.5),
+			/^TypeError: Palate state decision received a malformed entry count$/,
+			"entryCount 1.5 must raise the fail-closed entry-count TypeError",
+		);
+		assert.throws(
+			() => decidePalateState({ stage: "ok", entryCount: 3, derivation: null as never }),
+			/^TypeError: Palate state decision received a malformed derivation$/,
+			"a null derivation must raise the fail-closed derivation TypeError",
+		);
+		const base = derivationWith([3]);
+		assert.throws(
+			() =>
+				decidePalateState({
+					stage: "ok",
+					entryCount: 3,
+					derivation: { ...base, flavor: { ...base.flavor, families: "nope" } } as never,
+				}),
+			/^TypeError: Palate state decision received a malformed derivation$/,
+			"non-array flavor.families must raise the fail-closed derivation TypeError",
+		);
+		assert.throws(
+			() =>
+				decidePalateState({
+					stage: "ok",
+					entryCount: 3,
+					derivation: { ...base, intensity: "nope" } as never,
+				}),
+			/^TypeError: Palate state decision received a malformed derivation$/,
+			"non-array intensity must raise the fail-closed derivation TypeError",
+		);
+		assert.throws(
+			() =>
+				decidePalateState({
+					stage: "ok",
+					entryCount: 3,
+					derivation: { ...base, flavor: { ...base.flavor, leaning: 123 } } as never,
+				}),
+			/^TypeError: Palate state decision received a malformed derivation$/,
+			"a non-string leaning must raise the fail-closed derivation TypeError",
+		);
+	});
 });
 
 describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
