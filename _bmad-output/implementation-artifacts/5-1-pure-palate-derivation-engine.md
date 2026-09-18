@@ -1,6 +1,6 @@
 # Story 5.1: Pure Palate Derivation Engine
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
