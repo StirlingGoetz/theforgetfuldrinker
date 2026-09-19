@@ -29,30 +29,30 @@ so that every assertion is one tap from its proof.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: TEA ATDD red scaffolds — evidence-set filtering, visible-state-only, and non-tappable-row tests exist and FAIL before implementation (AC: 1, 2 — interleave contract)
-  - [ ] Node-lane red suite (5.4-UNIT-001) for the intent module: consume-once set/take, fail-closed validation, no storage/route-param/serializer — RED through `scripts/dev/test-unit.sh --filter=mobile`
-  - [ ] Render-lane red arms 5.4-COMP-001 (evidence-set filtering + visible-state-only contract + seeded-corpus equality arm) and 5.4-COMP-002 (row doorway + FR-16 continuity regression) — RED through `scripts/dev/test-unit.sh --render --filter=mobile`
-  - [ ] Render-lane negative 5.4-COMP-003: intensity answered-count rows AND below-floor demoted family labels carry no pressable/handler and no fabricated filter axis
-  - [ ] Freeze-receipt rule: a committed RED scaffold counts only after at least one execution (wrapper or probe)
-- [ ] Task 2: Consume-once intent module (AC: 1)
-  - [ ] NEW `apps/mobile/src/data/catalog-claim-intent.ts` — pure process-local cell: `setClaimIntent({ queryText, verdict: null })` / `takeClaimIntent()`; take clears atomically (consume-once); fail-closed TypeErrors on malformed payloads; no storage, no route params, no serializer; dies with the process so FR-16 relaunch-starts-empty holds by construction (runtime-accessor module precedent)
-- [ ] Task 3: Palate tap affordances over the preserved 5.2/5.3 body (AC: 1, 2)
-  - [ ] Tappable: every claimAllowed family claim row AND the rendered headline claim (same composition; the headline's evidence set equals the leaning family's — `headlineAllowed` IS `leaningSubsection.claimAllowed`)
-  - [ ] NOT tappable: intensity answered-count rows (no filter axis fabricated), below-floor demoted family labels (not claims), all other body content
-  - [ ] Tap writes `{queryText: familyLabel, verdict: null}` composed from the tapped row's HELD subsection label verbatim (never a re-derived value mid-recompute) and pushes `/(tabs)/catalog` with NO params
-  - [ ] Merged-element house rule: the host control is the only accessible element carrying the frozen claim text; SR role/hint decision locked at implementation (accessibility risk tag)
-  - [ ] Sanctioned re-pins: 5.3's "no tap handlers, no router pushes" render pins re-pinned with explicit 5.4 reasons (4.7→4.8 precedent), never silently edited
-- [ ] Task 4: One catalog consumption point (AC: 1, 2)
-  - [ ] `apps/mobile/app/(tabs)/catalog.tsx` consumes the intent ONCE at landing into the EXISTING page-local `searchText`/`verdictFilter` state through the SAME `truncateCatalogQuery` path user typing rides; zeroes the captured scroll-offset ref (newest-explicit-action wins, tab-top-scroll precedent); clears the cell atomically; no new filter pathway, no params
-  - [ ] The cell is a transient delivery envelope, NOT filter state: empty after landing, no post-landing authority (post-landing mutation is inert — contract test), survives no relaunch
-  - [ ] Sequencing pinned: the 4.x focus re-read commits after consumption without overwriting the fresh landing (4.4 restore-on-return-focus discipline holds)
-- [ ] Task 5: Seeded-corpus exactness contract + recorded limitation (AC: 1)
-  - [ ] Contract test proves exact equality between the landed set and the family's SUPPORTING set (the fraction denominator — the screen must let the user verify k-of-n) on a seeded corpus whose label geography cooperates
-  - [ ] The general-corpus limitation is carried as an explicitly recorded deviation (Dev Notes below), parent-dispositioned at acceptance, never silently relabeled as exact
-- [ ] Task 6: Strings — ONLY if an SR hint cell is locked at implementation (AC: 2)
-  - [ ] Additive `en.ts` cell + `content.test.ts` pin; no digit tokens; the frozen 5.2/5.3 cells byte-unchanged; `check-externalized-strings.sh` and `check-palate-copy-thresholds.sh` stay green
-- [ ] Task 7: Terminal loop step (loop canon)
-  - [ ] Truncated wrappers green: `scripts/dev/test-unit.sh --filter=mobile` (Node lane) + `--render --filter=mobile` (render lane) + `--filter=@forgetfuldrinker/domain` (5.1/5.2 regression) + `scripts/dev/test-integration.sh`; Biome lint/format, TS typecheck, turbo build `--force`; DOX pass over changed paths; commit in the story worktree
+- [x] Task 1: TEA ATDD red scaffolds — evidence-set filtering, visible-state-only, and non-tappable-row tests exist and FAIL before implementation (AC: 1, 2 — interleave contract)
+  - [x] Node-lane red suite (5.4-UNIT-001) for the intent module: consume-once set/take, fail-closed validation, no storage/route-param/serializer — RED through `scripts/dev/test-unit.sh --filter=mobile` (observed RED: 5 failed of 426 — `_bmad-output/test-artifacts` freeze receipt rides `story-5.4-red-node.log`)
+  - [x] Render-lane red arms 5.4-COMP-001 (evidence-set filtering + visible-state-only contract + seeded-corpus equality arm) and 5.4-COMP-002 (row doorway + FR-16 continuity regression) — RED through `scripts/dev/test-unit.sh --render --filter=mobile` (observed RED: 11 failed of 474 across both suites)
+  - [x] Render-lane negative 5.4-COMP-003: intensity answered-count rows AND below-floor demoted family labels carry no pressable/handler and no fabricated filter axis
+  - [x] Freeze-receipt rule: a committed RED scaffold counts only after at least one execution (wrapper or probe) — the TEA-phase wrapper RED receipts exist (`story-5.4-red-node.log`, `story-5.4-red-render.log`, `story-5.4-red-render-full.log`)
+- [x] Task 2: Consume-once intent module (AC: 1)
+  - [x] NEW `apps/mobile/src/data/catalog-claim-intent.ts` — pure process-local cell: `setClaimIntent({ queryText, verdict: null })` / `takeClaimIntent()`; take clears atomically (consume-once); fail-closed TypeErrors on malformed payloads; no storage, no route params, no serializer; dies with the process so FR-16 relaunch-starts-empty holds by construction (runtime-accessor module precedent)
+- [x] Task 3: Palate tap affordances over the preserved 5.2/5.3 body (AC: 1, 2)
+  - [x] Tappable: every claimAllowed family claim row AND the rendered headline claim (same composition; the headline's evidence set equals the leaning family's — `headlineAllowed` IS `leaningSubsection.claimAllowed`)
+  - [x] NOT tappable: intensity answered-count rows (no filter axis fabricated), below-floor demoted family labels (not claims), all other body content
+  - [x] Tap writes `{queryText: familyLabel, verdict: null}` composed from the tapped row's HELD subsection label verbatim (never a re-derived value mid-recompute) and pushes `/(tabs)/catalog` with NO params
+  - [x] Merged-element house rule: the host control is the only accessible element carrying the frozen claim text; SR role/hint decision locked at implementation (accessibility risk tag) — decision: NO new SR hint cell (the accessible name is the composed claim text itself; Task 6 conditional not armed)
+  - [x] Sanctioned re-pins: 5.3's "no tap handlers, no router pushes" render pins re-pinned with explicit 5.4 reasons (4.7→4.8 precedent), never silently edited — 4 re-pins applied (5.2 C01-5 header role, 5.3 C01-2 whole-tree no-tap, 5.3 C01-6 button census, 5.3 C02-1 onPress seam)
+- [x] Task 4: One catalog consumption point (AC: 1, 2)
+  - [x] `apps/mobile/app/(tabs)/catalog.tsx` consumes the intent ONCE at landing into the EXISTING page-local `searchText`/`verdictFilter` state through the SAME `truncateCatalogQuery` path user typing rides; zeroes the captured scroll-offset ref (newest-explicit-action wins, tab-top-scroll precedent); clears the cell atomically; no new filter pathway, no params
+  - [x] The cell is a transient delivery envelope, NOT filter state: empty after landing, no post-landing authority (post-landing mutation is inert — contract test), survives no relaunch
+  - [x] Sequencing pinned: the 4.x focus re-read commits after consumption without overwriting the fresh landing (4.4 restore-on-return-focus discipline holds)
+- [x] Task 5: Seeded-corpus exactness contract + recorded limitation (AC: 1)
+  - [x] Contract test proves exact equality between the landed set and the family's SUPPORTING set (the fraction denominator — the screen must let the user verify k-of-n) on a seeded corpus whose label geography cooperates
+  - [x] The general-corpus limitation is carried as an explicitly recorded deviation (Dev Notes below), parent-dispositioned at acceptance, never silently relabeled as exact
+- [x] Task 6: Strings — ONLY if an SR hint cell is locked at implementation (AC: 2)
+  - [x] Decision: no SR hint cell is locked (the host Pressable's accessible name is the composed frozen claim text — merged-element house rule) → no additive `en.ts` cell; the frozen 5.2/5.3 cells stay byte-unchanged; `check-externalized-strings.sh` and `check-palate-copy-thresholds.sh` green
+- [x] Task 7: Terminal loop step (loop canon)
+  - [x] Truncated wrappers green: `scripts/dev/test-unit.sh --filter=mobile` (Node lane) + `--render --filter=mobile` (render lane) + `--filter=@forgetfuldrinker/domain` (5.1/5.2 regression) + `scripts/dev/test-integration.sh`; Biome lint/format, TS typecheck, turbo build `--force` (the integration turbo-pipeline gate runs lint/typecheck/test/build+caching); DOX pass over changed paths; commit in the story worktree
 
 ## Dev Notes
 
@@ -111,13 +111,39 @@ so that every assertion is one tap from its proof.
 ### Agent Model Used
 
 - (create-story leaf) Route `primary-high`; requested = resolved model `synthetic/hf:zai-org/GLM-5.3-Flash`; effort: null (unavailable).
+- (implementation leaf) Route `primary-high`; requested = resolved model `synthetic/hf:zai-org/GLM-5.3-Flash`; executor: opencode; effort: null (unavailable).
 
 ### Debug Log References
 
+- RED freeze receipts (TEA phase, pre-implementation): `/workspace/.git/implementation-loop-015/evidence/story-5.4-red-node.log` (426 tests, 5 failed), `story-5.4-red-render.log` + `story-5.4-red-render-full.log` (474 tests, 11 failed, 2 suites).
+- Implementation lanes: `story-5.4-impl-node.log` (426/426), `story-5.4-impl-render.log` (474/474), `story-5.4-impl-domain.log` (42/42, turbo-cached — zero domain edits), `story-5.4-impl-integration.log` (INTEGRATION: PASS).
+- Integration materialization: the worktree lacked the gitignored installer-generated `.opencode/commands/` + `.agents/skills` (untracked generated state, present in the canonical environment); copied from the main workspace to satisfy `test-bmad-toolchain.sh` prerequisites — ignored paths, never committed.
+- Render-lane reds needing VERBOSE were not needed: both post-implementation failures were diagnosed from the digest (C02-1 seam-proof method; J01-2 scaffold reset inconsistency).
+
 ### Completion Notes List
 
+- NEW `apps/mobile/src/data/catalog-claim-intent.ts` (49 lines): zero-import process-local consume-once cell; `setClaimIntent` validates fail-closed (plain object, nonblank string `queryText`, `verdict` exactly null — nothing stored from a rejected write), stores a clean `{queryText, verdict: null}` copy last-write-wins; `takeClaimIntent` delivers once and clears atomically. No storage/route/serializer surface (U01-4 source scan green).
+- `palate.tsx` (489 → 548): every claimAllowed family claim row and the rendered headline claim is now a host `Pressable` (`accessibilityRole="button"`, `accessibilityLabel` = the composed frozen claim text, inner Text `accessible={false}` — merged-element house rule; composed text and styles byte-unchanged; the 5.3 `accessibilityRole="header"` on the claim Text yields to the button host). Tap composes `{queryText: subsection.family, verdict: null}` from the HELD decision (closure over the rendered held subsection — mid-recompute-safe) via `setClaimIntent`, then `router.push("/(tabs)/catalog")` with NO params. Intensity rows, below-floor demoted labels, and all other body content stay non-tappable. Test seams added: `palate-claim-{family}` / `palate-headline-claim` testIDs.
+- `catalog.tsx` (706 → 724): ONE consumption point at the top of the focus effect (mount/focus, the 4.4 precedent) — `takeClaimIntent()` drains the cell every landing; a present payload enters `searchText` through the EXISTING `onSearchTextChange` (`truncateCatalogQuery`) path, `verdictFilter` untouched (payload verdict always null → chip stays All), `scrollOffsetRef` zeroed (newest-explicit-action wins); empty takes are no-ops (C02-2's 211-offset restore proves it); T9 trials drain without applying.
+- Sanctioned re-pins (explicit 5.4 reasons in-test): 5.2 C01-5 (at-floor claim: header→button role), 5.3 C01-2 (whole-tree no-tap → pressability probe narrowed to the tallies), 5.3 C01-6 (patterns button census = one per claimAllowed row), 5.3 C02-1 (onPress seam → structural one-button-per-family-container + behavioral press). All other 5.1–5.3 freeze suites byte-green.
+- Scaffold corrections (recorded, never silent): J01-2's `__control.reset()` erased the journey's first hop its own expectation pins — reset removed with a recorded comment (the arm was RED before that line, so the sequencing was never exercised); C02-1's re-pin originally spied `props.onPress` in the JSON tree, but function props are not serialized there — proven structurally+behaviorally instead; `ProbeNode.props` gained the `children` key and the two 5.4 `navRow` helpers gained the locked verdict-union type (the committed scaffolds carried latent typecheck errors the integration lane exposed).
+- Task 6 conditional: NOT armed — no SR hint cell; the accessible name is the composed claim text itself (no new copy, no digit tokens, `en.ts`/`content.test.ts` untouched).
+- Recorded deviation (binding ruling, parent-dispositioned): the landed set equals the family's SUPPORTING set exactly only where label geography cooperates (C01-3's seeded corpus); a single-substring needle cannot express family membership in the general corpus (Fruit-class families missed, confusable text over-matches) — carried as an explicitly recorded limitation, never relabeled as exact.
+- Size watch: palate.tsx +59 (within +40–70), catalog.tsx +18 (under +25–45), intent module 49 lines (under 60–90), zero en.ts cells.
+- Evidence honesty: no native/device/AT/ARM claims; `5.4-E2E-001` smoke stays the close orchestrator's pending arm; the pressability probes are render-lane structure/behavior evidence only.
+
 ### File List
+
+- apps/mobile/src/data/catalog-claim-intent.ts (NEW)
+- apps/mobile/app/(tabs)/palate.tsx
+- apps/mobile/app/(tabs)/catalog.tsx
+- apps/mobile/app/(tabs)/palate.render.test.tsx
+- apps/mobile/app/(tabs)/catalog.render.test.tsx
+- AGENTS.md (root DOX — Palate derivation contract 5.3 clause superseded by the 5.4 tappable-claims + consume-once envelope contract)
+- _bmad-output/implementation-artifacts/5-4-claim-to-catalog-navigation.md
+- _bmad-output/implementation-artifacts/sprint-status.yaml
 
 ### Change Log
 
 - 2026-09-18: Story 5.4 context created by create-story leaf (bmad-create-story; readiness ruling encoded verbatim; sprint transition backlog → ready-for-dev).
+- 2026-09-19: Story 5.4 implemented by the dev-story leaf (bmad-dev-story): consume-once claim-intent envelope, palate claim tap affordances (claims + headline, merged-element host), single catalog landing consumption point, 4 sanctioned re-pins, 3 recorded scaffold corrections, DOX pass; all four wrapper lanes green.

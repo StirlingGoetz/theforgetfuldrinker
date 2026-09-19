@@ -7,8 +7,9 @@ import {
 import { CtaButton, QuietError } from "@forgetfuldrinker/ui-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { setClaimIntent } from "../../src/data/catalog-claim-intent.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
 import {
 	buildFamilyEvidenceRows,
@@ -67,9 +68,20 @@ import { strings } from "../../src/strings/en.ts";
 // riding the held display-only unit additively (the 5.2 lovedCount precedent),
 // recomputed on every open from the SAME already-read rows under the same epoch
 // stale suppression — never derivation input (`palateEntryFromRow` unchanged).
-// The claim row is built page-local (UX-DR9) — never `packages/ui-native` — and
-// stays display-only: no tap handlers, no router pushes from claim rows
-// (claim-to-catalog navigation is 5.4's). The pole rides the locked engine
+// The claim row is built page-local (UX-DR9) — never `packages/ui-native`. It
+// carries the composed fraction text with its styles unchanged.
+//
+// Story 5.4 (FR-33/E4) — claim-to-catalog navigation over the preserved body:
+// every claimAllowed family claim row AND the rendered headline claim is the
+// claim-to-catalog tap control. The host Pressable is the only accessible
+// element carrying the frozen composed claim text (merged-element house rule);
+// the 5.3 heading semantics yield to button semantics on the host (sanctioned
+// re-pin in the render suites). A tap writes
+// `{queryText: familyLabel, verdict: null}` from the tapped row's HELD
+// subsection label verbatim (never a mid-recompute re-derivation) into the
+// consume-once `catalog-claim-intent` envelope and pushes `/(tabs)/catalog`
+// with NO params; the intensity rows, below-floor demoted family labels, and
+// every other body content stay non-tappable. The pole rides the locked engine
 // output verbatim (page-zip: the derivation object the page already derives is
 // consumed unchanged — no fork, no recomputation).
 
@@ -226,6 +238,18 @@ export default function PalateScreen() {
 			? decidePalateState({ stage: failureStage })
 			: null;
 
+	// Story 5.4: the claim tap seam. The payload composes from the tapped row's
+	// HELD subsection label verbatim (the closure captures the rendered held
+	// decision — never a mid-recompute re-derivation), then the catalog is pushed
+	// with NO params; the Catalog owns the single consumption point at landing.
+	const openClaimInCatalog = useCallback(
+		(familyLabel: string) => {
+			setClaimIntent({ queryText: familyLabel, verdict: null });
+			router.push("/(tabs)/catalog");
+		},
+		[router],
+	);
+
 	let body: ReactNode = null;
 	if (activeDecision !== null) {
 		if (activeDecision.state === "read-failed") {
@@ -261,6 +285,7 @@ export default function PalateScreen() {
 							decision={activeDecision}
 							emerging={activeDecision.state === "emerging"}
 							evidence={held?.evidence ?? EMPTY_EVIDENCE}
+							onClaimPress={openClaimInCatalog}
 						/>
 					) : activeDecision.state === "near-empty" ? (
 						<>
@@ -355,18 +380,20 @@ function composeIntensityEvidence(row: IntensityEvidenceRow): string {
  *
  * 5.3 evidence honesty: every claimAllowed family claim row carries its inline
  * fraction, and every claimAllowed axis with a non-null pole renders the frozen
- * answered-count row inside the tallies — display-only additions to the
- * existing subsections (no tap handlers, no router pushes — 5.4's; the
- * headline itself gains no separate ornament).
+ * answered-count row inside the tallies — the claim surfaces carry the 5.4 tap
+ * affordance while the tallies keep the no-tap prohibition (the headline itself
+ * gains no separate ornament).
  */
 function PalateClaimsBody({
 	decision,
 	emerging,
 	evidence,
+	onClaimPress,
 }: {
 	decision: Extract<PalateStateDecision, { state: "full" | "emerging" }>;
 	emerging: boolean;
 	evidence: PalateEvidence;
+	onClaimPress: (familyLabel: string) => void;
 }) {
 	const familySubsections = decision.subsections.filter((s) => s.subsection === "family");
 	const axisSubsections = decision.subsections.filter((s) => s.subsection === "axis");
@@ -375,48 +402,80 @@ function PalateClaimsBody({
 			? undefined
 			: familySubsections.find((s) => s.family === decision.leaning);
 	const headlineAllowed = leaningSubsection?.claimAllowed === true;
+	const leaning = decision.leaning;
 	const contextTemplate = emerging
 		? strings.palateEmergingContextTemplate
 		: strings.palateFullContextTemplate;
 	const headlineTemplate = emerging
 		? strings.palateEmergingHeadlineTemplate
 		: strings.palateFullHeadlineTemplate;
+	const headlineClaim =
+		headlineAllowed && leaning !== null
+			? composeTemplate(headlineTemplate, { family: leaning })
+			: null;
 
 	return (
 		<>
 			<Text style={[styles.meta, styles.textPrimary]}>
 				{composeTemplate(contextTemplate, { n: String(decision.entryCount) })}
 			</Text>
-			{headlineAllowed && decision.leaning !== null && (
-				<Text style={[styles.headline, styles.textPrimary]}>
-					{composeTemplate(headlineTemplate, { family: decision.leaning })}
-				</Text>
+			{headlineClaim !== null && (
+				// 5.4: the rendered headline claim is tappable with the SAME
+				// composition — its evidence set equals the leaning family's row.
+				// Merged-element house rule: the host Pressable is the only accessible
+				// element carrying the frozen composed claim text.
+				<Pressable
+					testID="palate-headline-claim"
+					accessibilityRole="button"
+					accessibilityLabel={headlineClaim}
+					onPress={() => {
+						if (leaning !== null) onClaimPress(leaning);
+					}}
+				>
+					<Text accessible={false} style={[styles.headline, styles.textPrimary]}>
+						{headlineClaim}
+					</Text>
+				</Pressable>
 			)}
 			{/* Patterns: family claims (floor-gated) — engine first-discovery order. */}
 			<View testID="palate-patterns" style={styles.section}>
-				{familySubsections.map((subsection) => (
-					<View key={subsection.family} testID={`palate-family-${subsection.family}`}>
-						{subsection.claimAllowed ? (
-							// 5.3: the claim row carries its inline fraction (evidence-or-silence
-							// is satisfied at the data layer — the row exists for every
-							// claimAllowed family).
-							<Text style={[styles.claim, styles.textPrimary]} accessibilityRole="header">
-								{familyClaimText(
-									subsection,
-									evidence.families.find((row) => row.family === subsection.family),
-								)}
+				{familySubsections.map((subsection) => {
+					const evidenceRow = evidence.families.find((row) => row.family === subsection.family);
+					const claimText = familyClaimText(subsection, evidenceRow);
+					return (
+						<View key={subsection.family} testID={`palate-family-${subsection.family}`}>
+							{subsection.claimAllowed ? (
+								// 5.3: the claim row carries its inline fraction (evidence-or-silence
+								// is satisfied at the data layer — the row exists for every
+								// claimAllowed family). 5.4: the row is the claim-to-catalog tap
+								// control — same composed text, same styles; the host Pressable is
+								// the only accessible element carrying it (merged-element house
+								// rule) and the 5.3 heading role yields to button semantics.
+								<Pressable
+									testID={`palate-claim-${subsection.family}`}
+									accessibilityRole="button"
+									accessibilityLabel={claimText}
+									onPress={() => onClaimPress(subsection.family)}
+								>
+									<Text accessible={false} style={[styles.claim, styles.textPrimary]}>
+										{claimText}
+									</Text>
+								</Pressable>
+							) : (
+								// Below the floor the family name demotes to a plain observations
+								// label — the interpretive claim is withheld, the count is not,
+								// and the demoted label stays NON-tappable (5.4 negative).
+								<Text style={[styles.value, styles.textPrimary]}>{subsection.family}</Text>
+							)}
+							<Text style={[styles.meta, styles.textPrimary]}>
+								{strings.palateObservationsLabel}
 							</Text>
-						) : (
-							// Below the floor the family name demotes to a plain observations
-							// label — the interpretive claim is withheld, the count is not.
-							<Text style={[styles.value, styles.textPrimary]}>{subsection.family}</Text>
-						)}
-						<Text style={[styles.meta, styles.textPrimary]}>{strings.palateObservationsLabel}</Text>
-						<Text style={[styles.value, styles.textPrimary]}>
-							{String(subsection.observations)}
-						</Text>
-					</View>
-				))}
+							<Text style={[styles.value, styles.textPrimary]}>
+								{String(subsection.observations)}
+							</Text>
+						</View>
+					);
+				})}
 			</View>
 			{/* Tallies: intensity counts — structurally separate from the patterns. */}
 			<View testID="palate-tallies" style={styles.section}>

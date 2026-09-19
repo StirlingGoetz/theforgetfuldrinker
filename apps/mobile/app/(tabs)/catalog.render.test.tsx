@@ -1939,7 +1939,7 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		id: string,
 		distillery: string,
 		expression: string,
-		verdict: string,
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved",
 		flavor_tags: readonly string[],
 	): CatalogRawRow => ({
 		id,

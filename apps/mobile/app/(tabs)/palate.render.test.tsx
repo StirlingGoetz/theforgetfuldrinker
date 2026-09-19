@@ -615,11 +615,12 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// The below-floor subsection's raw count (digit token 1) still renders.
 		const texts = collectTexts(view.toJSON());
 		expect(texts.some((t) => /(?<![\p{N}])1(?![\p{N}])/u.test(t))).toBe(true);
-		// 5.2 automation expansion (a11y semantic pin; additive — the implemented
-		// truth rides the ONE accessibilityRole="header" on the page: the at-floor
-		// family claim carries heading semantics, while the below-floor demotion is
-		// a plain observations label with NO role; context/sharpening lines stay
-		// plain text by implementation, so nothing else claims heading semantics).
+		// 5.2 automation expansion (a11y semantic pin; additive). 5.4 SANCTIONED
+		// RE-PIN (explicit reason; 4.7→4.8 precedent): the at-floor family claim is
+		// now the claim-to-catalog tap control — the host Pressable carries button
+		// semantics (merged-element house rule: the host is the only accessible
+		// element carrying the composed claim text), so the 5.3 heading semantics
+		// yield; the below-floor demotion keeps NO role and NO tap affordance.
 		const atFloorContainer = findTestNode(view.toJSON(), `palate-family-${KEPT_FAMILY}`);
 		const belowFloorContainer = findTestNode(view.toJSON(), `palate-family-${BELOW_FLOOR_FAMILY}`);
 		if (!atFloorContainer || !belowFloorContainer) {
@@ -633,8 +634,10 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// fraction's presence is pinned by the Story 5.3 COMP-001 arms.
 		const belowFloorTexts = collectTexts(belowFloorContainer);
 		expect(belowFloorTexts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
-		expect(countRolesIn(atFloorContainer, "header")).toBe(1);
+		expect(countRolesIn(atFloorContainer, "header")).toBe(0);
+		expect(countRolesIn(atFloorContainer, "button")).toBe(1);
 		expect(countRolesIn(belowFloorContainer, "header")).toBe(0);
+		expect(countRolesIn(belowFloorContainer, "button")).toBe(0);
 		// Placement is pinned over the JSON tree only: the UNSAFE fiber walk visits
 		// DS host duplicates too (4.6 precedent) and double-counts the role —
 		// the host-tree count is not the a11y truth in this lane.
@@ -854,23 +857,30 @@ function groupIndexOf(container: TreeNode, match: string | RegExp): number | nul
 	return null;
 }
 
-/** The first node whose flattened text content equals `text` (test helper). */
-function findTextNode(node: unknown, text: string): TreeNode | null {
-	if (node === null || node === undefined || typeof node !== "object") return null;
-	if (Array.isArray(node)) {
-		for (const child of node) {
-			const hit = findTextNode(child, text);
-			if (hit) return hit;
-		}
-		return null;
-	}
-	const element = node as TreeNode;
-	if (collectTexts(element).includes(text)) return element;
-	for (const child of nodeChildren(element)) {
-		const hit = findTextNode(child, text);
-		if (hit) return hit;
-	}
-	return null;
+interface ProbeNode {
+	type?: string;
+	props?: { onPress?: unknown; children?: unknown };
+	children?: unknown;
+}
+
+/**
+ * Pressability probe over a JSON subtree: any Pressable node or any handler
+ * node is a violation. Module-scope since Story 5.4 (the sanctioned re-pins
+ * share it with the planted probe arms — 5.4-COMP-003 proves its teeth).
+ */
+function pressabilityViolations(node: unknown): string[] {
+	const violations: string[] = [];
+	const walk = (current: unknown): void => {
+		if (current === null || current === undefined || typeof current !== "object") return;
+		const el = current as ProbeNode;
+		if (el.type === "Pressable") violations.push(`Pressable node (${el.type})`);
+		if (el.props?.onPress !== undefined) violations.push("node carries an onPress handler");
+		const children = el.props?.children ?? (el as { children?: unknown }).children;
+		if (Array.isArray(children)) children.forEach(walk);
+		else walk(children);
+	};
+	walk(node);
+	return violations;
 }
 
 /**
@@ -1024,7 +1034,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		mockReadPalateRows.mockResolvedValue(EVIDENCE_ROWS);
 	});
 
-	test("5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order, NO tap handler (5.4 navigation fenced) — RED: no claim rows render", async () => {
+	test("5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order — 5.4 SANCTIONED RE-PIN (explicit reason): the claim rows now carry the claim-to-catalog tap affordance (5.4-COMP-003 C03-3), so the 5.3 whole-tree no-tap pin narrows to the non-claim surfaces", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1039,9 +1049,16 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(texts.indexOf(FRACTION_WOOD)).toBeGreaterThan(texts.indexOf(FRACTION_SMOKE));
 		// Observations rows are untouched by 5.3 (still labeled as counts).
 		expect(screen.getAllByText(OBSERVATIONS_LABEL_53).length).toBeGreaterThanOrEqual(1);
-		// NO tap handler anywhere (claim-to-catalog navigation is 5.4's): the Full
-		// evidence surface stays display-only.
-		expect(view.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		// 5.4 SANCTIONED RE-PIN (explicit reason; 4.7→4.8 precedent): the family
+		// claim rows and the headline now carry the sanctioned tap affordance, so
+		// the 5.3 whole-tree "no tap handler" pin narrows to the non-claim
+		// surfaces — the intensity tallies keep NO tap seam. The by-type Pressable
+		// census was proven vacuous at 5.1 (the DS host node is not type-matchable
+		// in this renderer), so the meaningful prohibition rides the pressability
+		// probe over the tallies subtree.
+		const talliesNode = findTestNode(view.toJSON(), "palate-tallies");
+		if (!talliesNode) throw new Error("the tallies container must exist");
+		expect(pressabilityViolations(talliesNode)).toEqual([]);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
@@ -1169,7 +1186,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(() => gate.auditEvidenceRendering(plantedText(FRACTION_SMOKE))).not.toThrow();
 	});
 
-	test("5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts, display-only, with NO invented announcement — RED: no claim rows render", async () => {
+	test("5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts with NO invented announcement — 5.4 SANCTIONED RE-PIN (explicit reason): the rows now carry the tap affordance, so the no-button-role pin becomes the exact per-claimAllowed-row button census", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1177,18 +1194,21 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		// Word-form truthful: the composed fraction/intensity rows are readable text.
 		expect(screen.getByText(FRACTION_SMOKE)).toBeTruthy();
 		expect(screen.getByText(INTENSITY_ROW)).toBeTruthy();
-		// Display-only rows: no button role inside the patterns, no live region
-		// announcement invented for their render.
+		// 5.4 SANCTIONED RE-PIN (explicit reason): the claim rows are now the
+		// claim-to-catalog tap controls, so the patterns group carries EXACTLY one
+		// button per claimAllowed family claim row (this fixture: Smoke & Earth
+		// and Aged & Woody — both at the floor) — never a bare invented control.
+		// The no-invented-announcement half stays byte-intact: no live region.
 		const patterns = findTestNode(view.toJSON(), "palate-patterns");
 		if (!patterns) throw new Error("the patterns container must exist");
-		expect(countRolesIn(patterns, "button")).toBe(0);
+		expect(countRolesIn(patterns, "button")).toBe(2);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
 
-	test("5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched — RED: no claim rows render anywhere yet", async () => {
+	test("5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched — 5.4 SANCTIONED RE-PIN (explicit reason): the tap seam now lives on the claim row's host control", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1202,10 +1222,20 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 			"@forgetfuldrinker/ui-native",
 		) as unknown as Record<string, unknown>;
 		expect(Object.keys(uiNative).filter((key) => /claim|evidence|fraction/i.test(key))).toEqual([]);
-		// The rendered rows are plain display text: no onPress seam on the fraction.
-		const fractionNode = findTextNode(view.toJSON(), FRACTION_SMOKE);
-		if (!fractionNode) throw new Error("the family fraction text node must exist");
-		expect(fractionNode.props?.onPress).toBeUndefined();
+		// 5.4 SANCTIONED RE-PIN (explicit reason; 4.7→4.8 precedent): the 5.3
+		// "no onPress seam on the fraction" pin is superseded — the tap seam is the
+		// claim row's host control now. Function props are not serialized into the
+		// render-tester JSON, so the seam is pinned structurally (EXACTLY ONE
+		// button role on the family container — the host Pressable that replaced
+		// the 5.3 header role) and behaviorally (pressing the composed fraction
+		// pushes /(tabs)/catalog with NO params; the envelope write is
+		// 5.4-COMP-001's pin).
+		const familyNode = findTestNode(view.toJSON(), "palate-family-Smoke & Earth");
+		if (!familyNode) throw new Error("the family container must exist");
+		expect(countRolesIn(familyNode, "button")).toBe(1);
+		expect(countRolesIn(familyNode, "header")).toBe(0);
+		fireEvent.press(screen.getByText(FRACTION_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
@@ -1315,7 +1345,7 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		id: string,
 		distillery: string,
 		expression: string,
-		verdict: string,
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved",
 		flavor_tags: readonly string[],
 	): CatalogRawRow => ({
 		id,
@@ -1367,29 +1397,6 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 				accessibilityLabel: displayName,
 			};
 		});
-
-	interface ProbeNode {
-		type?: string;
-		props?: { onPress?: unknown };
-		children?: unknown;
-	}
-
-	/** Pressability probe over a JSON subtree: any Pressable node or any handler
-	 *  node is a violation. The planted arms below prove the probe's teeth. */
-	function pressabilityViolations(node: unknown): string[] {
-		const violations: string[] = [];
-		const walk = (current: unknown): void => {
-			if (current === null || current === undefined || typeof current !== "object") return;
-			const el = current as ProbeNode;
-			if (el.type === "Pressable") violations.push(`Pressable node (${el.type})`);
-			if (el.props?.onPress !== undefined) violations.push("node carries an onPress handler");
-			const children = el.props?.children ?? (el as { children?: unknown }).children;
-			if (Array.isArray(children)) children.forEach(walk);
-			else walk(children);
-		};
-		walk(node);
-		return violations;
-	}
 
 	const plantedPressable: ProbeNode = {
 		type: "View",
@@ -1572,7 +1579,11 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
-		__control.reset();
+		// Scaffold correction (recorded; the arm was RED at the tap assertion above,
+		// so this sequencing was never exercised): the composed journey ACCUMULATES
+		// router calls across the hop — the arm's own expectation pins BOTH the
+		// palate tap's catalog push and the row doorway's entry push, so the
+		// palate-phase calls must NOT be reset here.
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
