@@ -12,6 +12,13 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { setClaimIntent } from "../../src/data/catalog-claim-intent.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
 import {
+	decideMilestoneSuggestion,
+	MILESTONE_MARKER_VALUE,
+	type MilestoneGateRead,
+	readMilestoneGate,
+	writeMilestoneDismissal,
+} from "../../src/data/milestone-suggestion.ts";
+import {
 	buildFamilyEvidenceRows,
 	buildIntensityEvidenceRows,
 	type FamilyEvidenceRow,
@@ -23,7 +30,7 @@ import {
 	type PalateStateDecision,
 	type PalateSubsectionDecision,
 } from "../../src/data/palate-states.ts";
-import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 
@@ -84,6 +91,23 @@ import { strings } from "../../src/strings/en.ts";
 // every other body content stay non-tappable. The pole rides the locked engine
 // output verbatim (page-zip: the derivation object the page already derives is
 // consumed unchanged — no fork, no recomputation).
+//
+// Story 5.5 (FR-34/NFR-2) — the ONE sanctioned proactive prompt: the one-time
+// milestone suggestion. The gate lives in the pure decision module
+// (`milestone-suggestion.ts`); the page re-reads the persisted meta gate on
+// EVERY recompute epoch (never module memory, never an untracked memo) and the
+// banner is display-state gated INSIDE the page on the 5.2 Full arm only. The
+// gate read rides the same epoch stale suppression as the derivation: a
+// superseded epoch's commit never renders and never writes. The host Pressable
+// is the dismiss control (merged-element house rule — the only accessible
+// element carrying the frozen headline); the CTA pushes the EXISTING Settings
+// route `/settings` with NO params and is NOT a dismissal (returning still
+// shows the suggestion until it is actually dismissed). No announcement on
+// render — control state is the exposure (chip-row precedent; a one-time
+// prompt must not spam SR output). A meta READ failure never shows the
+// suggestion (the body's errorStoreRead arm owns the surface when the read
+// fails); a dismissal WRITE failure leaves the suggestion visible (retry only
+// via further user action — no auto-retry).
 
 // Caller-side lexicon projection (the engine owns no lexicon and normalizes nothing): each
 // stored tag id resolves against the validated bundled lexicon; ids that do not resolve
@@ -147,11 +171,16 @@ interface PalateEvidence {
 
 const EMPTY_EVIDENCE: PalateEvidence = { families: [], intensity: [] };
 
-/** The page's display-only unit: the ok decision plus its display-only evidence. */
+/**
+ * The page's display-only unit: the ok decision plus its display-only evidence
+ * and the 5.5 milestone gate read (the persisted-truth meta read of THIS
+ * epoch — display data riding the held unit, re-read on every open).
+ */
 interface PalateHeldResult {
 	decision: PalateStateDecision;
 	lovedCount: number;
 	evidence: PalateEvidence;
+	gate: MilestoneGateRead;
 }
 
 export default function PalateScreen() {
@@ -160,6 +189,12 @@ export default function PalateScreen() {
 	const query = useMemo(() => createStoreQuery(), []);
 	const [held, setHeld] = useState<PalateHeldResult | null>(null);
 	const [failure, setFailure] = useState<"read" | "derive" | null>(null);
+	// Story 5.5: the OPTIMISTIC dismiss-pending display state only — set
+	// synchronously on the sanctioned dismissal tap (the banner leaves at once),
+	// re-derived from the persisted gate on every epoch commit, and reverted on
+	// a failed write (row 10: the flag stays absent, the suggestion stays
+	// visible). The persisted truth itself lives in meta, never here.
+	const [milestoneDismissPending, setMilestoneDismissPending] = useState(false);
 	// Stale-result suppression across EVERY recompute source (each focus effect
 	// run and each user-initiated Try again starts a new epoch; a superseded or
 	// blurred-away attempt's commit never lands — 5.1 cancelled-flag discipline).
@@ -167,9 +202,22 @@ export default function PalateScreen() {
 
 	const runRecompute = useCallback(async () => {
 		const epoch = ++epochRef.current;
+		// Story 5.5: the milestone gate is re-read from persisted meta on EVERY
+		// epoch (rows 9 — never module memory, never an untracked memo). The read
+		// starts with the epoch so the persisted consultation is observable even
+		// while the palate read is still pending, and its commit rides the SAME
+		// epoch stale suppression as the derivation (rows 7/11 — a superseded
+		// epoch never renders and never writes; a failed read resolves to the
+		// safe unavailable arm inside the module and never invents a dismissal).
+		const runtime = getStoreRuntime();
+		const gatePromise =
+			runtime === null
+				? null
+				: readMilestoneGate(runtime.meta).catch((): MilestoneGateRead => ({ ok: false }));
 		try {
 			const rows = await readPalateRows(query);
 			if (epochRef.current !== epoch) return;
+			const gate: MilestoneGateRead = gatePromise === null ? { ok: false } : await gatePromise;
 			const lovedCount = rows.filter((row) => row.verdict === "Loved").length;
 			let decision: PalateStateDecision;
 			// Evidence data rides the held display-only unit additively (the 5.2
@@ -205,7 +253,12 @@ export default function PalateScreen() {
 				setFailure("derive");
 				return;
 			}
-			setHeld({ decision, lovedCount, evidence });
+			setHeld({ decision, lovedCount, evidence, gate });
+			// The persisted truth now governs the banner: re-derive the optimistic
+			// dismiss-pending display state from THIS epoch's committed gate (a
+			// successful dismissal write keeps the banner hidden; a failed one
+			// re-shows — the flag is never erased, only re-read).
+			setMilestoneDismissPending(gate.ok && gate.dismissedValue === MILESTONE_MARKER_VALUE);
 			setFailure(null);
 		} catch {
 			if (epochRef.current !== epoch) return;
@@ -250,6 +303,62 @@ export default function PalateScreen() {
 		[router],
 	);
 
+	// Story 5.5: the milestone suggestion's two affordances. The CTA pushes the
+	// EXISTING Settings route with NO params (catalogEmptyRestoreLink precedent)
+	// and is NOT a dismissal — zero meta writes, returning still shows the
+	// suggestion (row 3). The host Pressable is the dismiss control: the
+	// optimistic hide is synchronous and the persisted write rides the meta
+	// upsert seam in the SAME user action (the gate-informed fast path
+	// `writeMilestoneDismissal` — the visible banner carries this epoch's
+	// not-dismissed gate read, so the pinned marker lands synchronously; the
+	// module's `recordMilestoneDismissed` stays the canonical standalone write).
+	// A write failure reverts the hide while the epoch is still current (row 10:
+	// the flag stays absent, the suggestion stays visible; retry only via
+	// further user action, no auto-retry), and a superseded epoch never
+	// resurrects a stale display state (row 11).
+	const openMilestoneSettings = useCallback(() => {
+		router.push("/settings");
+	}, [router]);
+	const dismissMilestoneSuggestion = useCallback(() => {
+		const epoch = epochRef.current;
+		setMilestoneDismissPending(true);
+		const runtime = getStoreRuntime();
+		if (runtime === null) {
+			// No booted seam: the write cannot persist — the write-failure arm
+			// applies immediately (the suggestion stays visible; no auto-retry).
+			setMilestoneDismissPending(false);
+			return;
+		}
+		void writeMilestoneDismissal(runtime.meta)
+			.then(() => {
+				// Persisted: converge the display to the new truth (a recompute that
+				// landed between the tap and the write may have re-shown the banner
+				// from the pre-write persisted read; the next commit re-derives the
+				// same hidden state from the flag it now selects).
+				setMilestoneDismissPending(true);
+			})
+			.catch(() => {
+				// Write failure (row 10): the flag stays absent — the suggestion
+				// stays visible. Only a still-current epoch reverts the optimistic
+				// hide; a superseded epoch never touches the newer display state.
+				if (epochRef.current === epoch) setMilestoneDismissPending(false);
+			});
+	}, []);
+
+	// The one-time gate decision, computed INSIDE the page from the held unit's
+	// persisted-truth gate read and the page's own display state (never derived
+	// outside the page). With nothing held there is no gate and no banner.
+	const milestoneArm =
+		held === null
+			? null
+			: decideMilestoneSuggestion({
+					readOk: held.gate.ok,
+					palateState: held.decision.state,
+					dismissedValue: held.gate.ok ? held.gate.dismissedValue : null,
+					suppressedValue: held.gate.ok ? held.gate.suppressedValue : null,
+				});
+	const showMilestoneBanner = milestoneArm === "show" && !milestoneDismissPending;
+
 	let body: ReactNode = null;
 	if (activeDecision !== null) {
 		if (activeDecision.state === "read-failed") {
@@ -281,12 +390,42 @@ export default function PalateScreen() {
 			body = (
 				<View testID="palate-derivation-result" style={styles.resultContainer}>
 					{activeDecision.state === "full" || activeDecision.state === "emerging" ? (
-						<PalateClaimsBody
-							decision={activeDecision}
-							emerging={activeDecision.state === "emerging"}
-							evidence={held?.evidence ?? EMPTY_EVIDENCE}
-							onClaimPress={openClaimInCatalog}
-						/>
+						<>
+							<PalateClaimsBody
+								decision={activeDecision}
+								emerging={activeDecision.state === "emerging"}
+								evidence={held?.evidence ?? EMPTY_EVIDENCE}
+								onClaimPress={openClaimInCatalog}
+							/>
+							{activeDecision.state === "full" && showMilestoneBanner && (
+								// Story 5.5: the ONE sanctioned proactive prompt (FR-34), mounted
+								// only in the 5.2 Full arm (display-state gated inside the page).
+								// Merged-element house rule: the host Pressable is the only
+								// accessible element carrying the frozen headline (itself the
+								// dismiss control); the CTA is the page's single primary action
+								// (exactly-one-primary-per-screen — the Full arm renders no other
+								// CTA) consumed UNMODIFIED at the platform touch target. No
+								// announcement on render — control state is the exposure.
+								<>
+									<Pressable
+										testID="palate-milestone-suggestion"
+										accessibilityRole="button"
+										accessibilityLabel={strings.milestoneSuggestionHeadline}
+										style={styles.milestoneBanner}
+										onPress={dismissMilestoneSuggestion}
+									>
+										<Text accessible={false} style={[styles.milestoneHeadline, styles.textPrimary]}>
+											{strings.milestoneSuggestionHeadline}
+										</Text>
+									</Pressable>
+									<CtaButton
+										variant="page-action"
+										label={strings.milestoneSuggestionCtaLabel}
+										onPress={openMilestoneSettings}
+									/>
+								</>
+							)}
+						</>
 					) : activeDecision.state === "near-empty" ? (
 						<>
 							<Text style={[styles.statement, styles.textPrimary]}>
@@ -549,6 +688,24 @@ const styles = StyleSheet.create({
 			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp,
 		alignItems: "center",
 		justifyContent: "center",
+	},
+	// Story 5.5: the one-time milestone suggestion banner. The host Pressable is
+	// the prompt seam's merged dismiss element at the platform tap-target floor
+	// (the 5.4 claimTouchTarget discipline); the CTA rides the page-action
+	// variant's own full-width in-flow placement, so the two stack as one
+	// in-flow prompt below the claims body.
+	milestoneBanner: {
+		minHeight:
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp,
+		width: "100%",
+		alignItems: "center",
+		justifyContent: "center",
+		marginTop: spacing["space-md"],
+	},
+	milestoneHeadline: {
+		fontSize: typeScale["text-lg"],
+		fontWeight: "600",
+		textAlign: "center",
 	},
 	meta: {
 		fontSize: typeScale["text-sm"],

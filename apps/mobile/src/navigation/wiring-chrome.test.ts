@@ -117,7 +117,7 @@ for (const drill of ["log/new.tsx", "entry/[id].tsx", "settings.tsx"]) {
 	});
 }
 
-test("S3-settings-door static: exactly the ⚙ chrome door plus the 4.4 contractual catalog quiet link are the /settings push sites in app/** non-test sources", () => {
+test("S3-settings-door static: exactly the ⚙ chrome door, the 4.4 contractual catalog quiet link, and the 5.5 one-time milestone CTA are the /settings push sites in app/** non-test sources", () => {
 	const files: string[] = [];
 	const walk = (dir: string) => {
 		for (const name of readdirSync(dir)) {
@@ -150,10 +150,16 @@ test("S3-settings-door static: exactly the ⚙ chrome door plus the 4.4 contract
 	// link (navigation only, no params). Object keys make the assertion order-
 	// independent (readdir order is not stable); any extra site, missing door,
 	// or wrong count still fails.
+	// Story 5.5 re-pin (explicit reason): the FR-34 one-time milestone
+	// suggestion's CTA is the THIRD sanctioned /settings push site — an E5
+	// CONTENT contextual link (never chrome), the AC's "the deep link routes to
+	// the Settings route" (the backup control itself lands in E7). The
+	// allowlist stays CLOSED: any further site, missing door, or wrong count
+	// still fails.
 	assert.deepEqual(
 		siteCounts,
-		{ "(tabs)/_layout.tsx": 1, "(tabs)/catalog.tsx": 1 },
-		`⚙ settings doors: /settings push sites = ${sites} (exactly 2 required — the ⚙ chrome door + the 4.4 contractual catalog quiet link; sites: ${JSON.stringify(siteCounts)}) — 0 = a door is unwired; any other file/count = a second navigation-chrome settings door (forbidden: contextual links beyond the 4.4 quiet link are E5 content, never chrome)`,
+		{ "(tabs)/_layout.tsx": 1, "(tabs)/catalog.tsx": 1, "(tabs)/palate.tsx": 1 },
+		`⚙ settings doors: /settings push sites = ${sites} (exactly 3 required — the ⚙ chrome door + the 4.4 contractual catalog quiet link + the 5.5 one-time milestone CTA; sites: ${JSON.stringify(siteCounts)}) — 0 = a door is unwired; any other file/count = a second navigation-chrome settings door (forbidden: a contextual link beyond the sanctioned three must carry its own story-sanctioned reason, never chrome)`,
 	);
-	assert.equal(sites, 2, "the two-door allowlist is exhaustive");
+	assert.equal(sites, 3, "the three-door allowlist is exhaustive");
 });
