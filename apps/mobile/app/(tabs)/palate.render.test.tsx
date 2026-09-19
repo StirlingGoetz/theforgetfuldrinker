@@ -2035,4 +2035,42 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
+
+	// Step-7 automation-expansion addendum (explicit reason, never a silent
+	// extension): the planned map owned transition row 10 by U02-7 alone — the
+	// module + real-DB write-failure proof. The PAGE-level user-visible half of
+	// row 10 (a failed dismissal write must REVERT the optimistic hide while the
+	// epoch is current — the root AGENTS.md 5.5 clause and the page's own
+	// contract comment) had no automated proof: a dropped `.catch` revert would
+	// leave the banner hidden despite the failed write with every existing suite
+	// green (U02-7 tests the module directly, C01-7 the success path only).
+	test("5.5-COMP-001 C01-8 [P1] write-failure render half: a failed dismissal write reverts the optimistic hide while the epoch is current — the banner stays visible, the flag stays absent, and no auto-retry fires (row 10 page half; U02-7 companion)", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
+		// Plant the write failure AFTER landing: the eligibility-only open writes
+		// nothing (U02-1's negative half), so the tap attempts EXACTLY one write.
+		fake.store.set = async (key: string, value: string) => {
+			fake.sets.push({ key, value });
+			throw new Error("planted dismissal write failure");
+		};
+		fireEvent.press(screen.getByRole("button", { name: HEADLINE }));
+		// The optimistic hide is synchronous...
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		// ...and the rejection reverts it while the epoch is still current.
+		await act(async () => {});
+		expect(screen.queryByText(HEADLINE)).not.toBeNull();
+		expect(screen.getByRole("button", { name: HEADLINE })).toBeTruthy();
+		// The failed write left the flag ABSENT — persisted truth untouched.
+		expect(fake.map.has(DISMISSAL_KEY)).toBe(false);
+		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
+		// No auto-retry (NFR-2): the attempt count never grows on its own.
+		await act(async () => {});
+		expect(fake.sets).toHaveLength(1);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
 });

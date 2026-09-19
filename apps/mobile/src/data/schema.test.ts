@@ -55,6 +55,28 @@ test("A2-schema: meta ownership comment block present at the schema source (reco
 		"schema.ts documents the founder-ruled split: 'Device-local (never travels)' " +
 			"(folder ref, last-backup timestamp, taxonomy versions)",
 	);
+	// Step-7 automation-expansion addendum (explicit reason, never silent):
+	// Story 5.5 Task 4/RG-4 pins BOTH consumer key NAMES in this split comment
+	// and 7.2/7.5 rely on each key sitting in its OWN ownership class — the
+	// pre-existing A2 pin asserted only the two split phrases, so a dropped or
+	// class-swapped key name stayed green. The placement pin below binds each
+	// key to its class by source order (each name occurs exactly once).
+	const recordOwnedAt = source.indexOf("Record-owned");
+	const deviceLocalAt = source.indexOf("Device-local");
+	const dismissalKeyAt = source.indexOf("milestone_backup_suggestion_dismissed");
+	const suppressionKeyAt = source.indexOf("backup_auto_configured");
+	assert.ok(
+		recordOwnedAt !== -1 && deviceLocalAt !== -1,
+		"both split halves are present and indexable for the key-name placement pin",
+	);
+	assert.ok(
+		dismissalKeyAt > recordOwnedAt && dismissalKeyAt < deviceLocalAt,
+		"the RECORD-OWNED key name milestone_backup_suggestion_dismissed is pinned inside the record-owned half (travels in 7.x backup snapshots)",
+	);
+	assert.ok(
+		suppressionKeyAt > deviceLocalAt,
+		"the DEVICE-LOCAL key name backup_auto_configured is pinned inside the device-local half (E7 owns the write; 5.5 reads only)",
+	);
 });
 // Field-identifier pin: draft.{id, draftEntry, updatedAt}, meta.{key, value} are
 // pinned contract points (SQL surface + camelCase accessors) so 2.4/3.8/3.9
