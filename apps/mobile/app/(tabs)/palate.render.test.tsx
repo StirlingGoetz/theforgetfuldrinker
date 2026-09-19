@@ -20,12 +20,22 @@ declare const biomeImportOrderBarrier: true;
 import { derivePalate } from "@forgetfuldrinker/domain";
 import { CtaButton } from "@forgetfuldrinker/ui-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import {
+	type CatalogRawRow,
+	projectCatalogRows,
+	readCatalogRows,
+} from "../../src/data/catalog-read.ts";
 import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
+// Story 5.4 composed-journey harness: the landing half renders the catalog page
+// against the same mocked read boundary the catalog render suite mocks (the
+// palate page itself never imports catalog-read — the mock affects only the 5.4
+// describe's Catalog renders).
+import Catalog from "./catalog.tsx";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
 import { default as Palate } from "./palate.tsx";
@@ -55,6 +65,22 @@ jest.mock("../../src/data/palate-read.ts", () => ({
 	),
 }));
 
+// Story 5.4 composed-journey harness (J01/C01-1 landing arms): the catalog page
+// renders against a mocked catalog read boundary — same shape as the catalog
+// render suite's mock; the palate-side describes never assert catalog internals
+// beyond the landed visible state.
+jest.mock("../../src/data/catalog-read.ts", () => ({
+	...jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+		"../../src/data/catalog-read.ts",
+	),
+	readCatalogRows: jest.fn(
+		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).readCatalogRows,
+	),
+	projectCatalogRows: jest.fn(),
+}));
+
 // Story 5.1 DEV-Task-3 seam injection (recorded at ATDD — ledger Planned Green Path step 2):
 // the derivation spy wraps the REAL engine (requireActual default) so the recompute arms pin
 // derivation-count == focus-count and the mapped-input shape over the locked contract.
@@ -68,6 +94,9 @@ jest.mock("@forgetfuldrinker/domain", () => ({
 
 const mockReadPalateRows = jest.mocked(readPalateRows);
 const mockDerivePalate = jest.mocked(derivePalate);
+// Story 5.4 composed-journey handles (the landing half of the hop).
+const mockReadCatalogRows = jest.mocked(readCatalogRows);
+const mockProjectCatalogRows = jest.mocked(projectCatalogRows);
 // The real engine delegation (restored per-test by the 5.2 describe below —
 // clearAllMocks alone keeps a prior test's planted mockImplementation alive).
 const realDerivePalate = jest.requireActual<typeof import("@forgetfuldrinker/domain")>(
@@ -1206,5 +1235,367 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(view.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
 		await act(async () => __control.focus(null));
 		view.unmount();
+	});
+});
+
+// Story 5.4 ATDD RED scaffold (test-design-story-5-4 §5.4-COMP-001/003 +
+// E5-JOURNEY-001; story Task 1 interleave contract). RED reasons are behavioral:
+// the claim rows and the headline are display-only Texts today (5.3-pinned), so
+// every tap arm fails on the recorded router calls / landed visible state, while
+// the non-tappable negatives and their planted probe arms pass against the
+// display-only body BY DESIGN (their planted probes still prove the probes work).
+// Seeded-corpus oracles are HAND-AUTHORED from the probed real engine output for
+// these exact fixtures (5.3 precedent; a derivation error REDs with
+// expected-vs-received, never silently corrected).
+//
+// Nav corpus (10 pours → Full, leaning Fruit — unique max): Fruit supporting set
+// 5 (labels "Tropical Fruit" ×4 + "Dried Fruit" ×1 — label geography COOPERATES
+// with the family-word query), Smoke & Earth 3 (at floor), Aged & Woody 2 (below
+// floor), sweetDry answered 3 pole high.
+describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
+	const NAV_CONTEXT = "From your 10 pours:";
+	const HEADLINE_FRUIT = "Your palate leans Fruit.";
+	const CLAIM_FRUIT = "Fruit — 4 of 5 Loved";
+	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Loved";
+	const INTENSITY_ROW_54 = "You lean Dry over Sweet (3 of 10 answered)";
+	const BELOW_FLOOR_FAMILY = "Aged & Woody";
+	const FRUIT_LANDED_IDS = ["e1", "e2", "e3", "e4", "e5"];
+
+	const row54 = (
+		tags: readonly string[],
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved" | null,
+		sweetDry: number | null = null,
+	): PalateRawRow => ({
+		flavor_tags: tags,
+		slider_sweet_dry: sweetDry,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		verdict,
+	});
+
+	const NAV_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved", 0.8),
+		row54(["flavor-tropical"], "Loved", 0.8),
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked", 0.8),
+		row54(["flavor-dried-fruit"], "Loved"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], null),
+		row54(["flavor-vanilla"], "Fine"),
+		row54(["flavor-vanilla"], null),
+	];
+
+	// Held-label arm's deferred corpus: Fruit drops below the floor and Smoke &
+	// Earth becomes the unique-max leaning — a mid-recompute re-derivation would
+	// compose "Smoke & Earth"; the HELD row's label must win.
+	const SWAPPED_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], null),
+		row54(["flavor-vanilla"], "Fine"),
+		row54(["flavor-vanilla"], "Liked"),
+		row54(["flavor-vanilla"], null),
+	];
+
+	// Below-floor-leaning corpus (4 pours → Emerging): Fruit obs 2 is the unique
+	// max yet below the floor — NO headline, NO claim rows, nothing tappable.
+	const BELOW_FLOOR_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked"),
+		row54(["flavor-smoke"], "Fine"),
+		row54(["flavor-vanilla"], "Liked"),
+	];
+
+	const navCatalogRow = (
+		id: string,
+		distillery: string,
+		expression: string,
+		verdict: string,
+		flavor_tags: readonly string[],
+	): CatalogRawRow => ({
+		id,
+		type: "scotch",
+		distillery,
+		expression,
+		name_override: null,
+		origin: "Islay",
+		verdict,
+		logged_at: "2026-07-30T12:00:00.000Z",
+		activity_at: "2026-09-08T03:00:00.000Z",
+		notes: null,
+		flavor_tags: [...flavor_tags],
+	});
+
+	// The catalog half of the seeded corpus: the SAME ten pours as NAV_ROWS
+	// (hand-aligned; the equality oracle is the hand-authored supporting id set,
+	// never a production helper). Names/notes/origins stay clean of the word
+	// "fruit" so the cooperating label geography holds exactly.
+	const NAV_CATALOG_ROWS: readonly CatalogRawRow[] = [
+		navCatalogRow("e1", "Ardbeg", "Wee Beastie", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e2", "Glenmorangie", "The Original", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e3", "Springbank", "10", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e4", "Highland Park", "12", "Liked", ["flavor-tropical"]),
+		navCatalogRow("e5", "Talisker", "10", "Loved", ["flavor-dried-fruit"]),
+		navCatalogRow("e6", "Lagavulin", "16", "Loved", ["flavor-smoke"]),
+		navCatalogRow("e7", "Ardbeg", "Uigeadail", "Liked", ["flavor-smoke"]),
+		navCatalogRow("e8", "Caol Ila", "12", "Fine", ["flavor-smoke"]),
+		navCatalogRow("e9", "Glenfiddich", "15", "Fine", ["flavor-vanilla"]),
+		navCatalogRow("e10", "Balvenie", "DoubleWood", "Liked", ["flavor-vanilla"]),
+	];
+
+	const projectNavRows = (rows: readonly CatalogRawRow[]) =>
+		rows.map((row) => {
+			const displayName = [row.distillery, row.expression].filter(Boolean).join(" ");
+			return {
+				id: row.id,
+				displayName,
+				meta: ["Scotch", row.origin].filter(Boolean).join(" · "),
+				verdict: row.verdict,
+				verdictIcon:
+					row.verdict === "Loved"
+						? "⭐"
+						: row.verdict === "Liked"
+							? "👍"
+							: row.verdict === "Fine"
+								? "😐"
+								: "👎",
+				accessibilityLabel: displayName,
+			};
+		});
+
+	interface ProbeNode {
+		type?: string;
+		props?: { onPress?: unknown };
+		children?: unknown;
+	}
+
+	/** Pressability probe over a JSON subtree: any Pressable node or any handler
+	 *  node is a violation. The planted arms below prove the probe's teeth. */
+	function pressabilityViolations(node: unknown): string[] {
+		const violations: string[] = [];
+		const walk = (current: unknown): void => {
+			if (current === null || current === undefined || typeof current !== "object") return;
+			const el = current as ProbeNode;
+			if (el.type === "Pressable") violations.push(`Pressable node (${el.type})`);
+			if (el.props?.onPress !== undefined) violations.push("node carries an onPress handler");
+			const children = el.props?.children ?? (el as { children?: unknown }).children;
+			if (Array.isArray(children)) children.forEach(walk);
+			else walk(children);
+		};
+		walk(node);
+		return violations;
+	}
+
+	const plantedPressable: ProbeNode = {
+		type: "View",
+		props: {},
+		children: [{ type: "Pressable", props: { onPress: () => undefined }, children: [] }],
+	};
+
+	/** Null-guarded lookup (5.3 precedent): a missing container must fail the arm,
+	 *  never satisfy a probe vacuously. */
+	function requireTestNode(testID: string): TreeNode {
+		const node = findTestNode(view!.toJSON(), testID);
+		if (!node) throw new Error(`the ${testID} container must exist`);
+		return node;
+	}
+
+	function selectedChipNames54(): string[] {
+		return ["Filter: All"].filter(
+			(name) => screen.getByRole("button", { name }).props.accessibilityState?.selected === true,
+		);
+	}
+
+	function landedCatalogIds(): string[] {
+		const list = view!.UNSAFE_getByType(FlatList as never).props as {
+			data: Array<{ id: string }>;
+		};
+		return list.data.map((row) => row.id);
+	}
+
+	let view: ReturnType<typeof render> | undefined;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockDerivePalate.mockImplementation(realDerivePalate);
+		mockReadPalateRows.mockResolvedValue(NAV_ROWS);
+		mockReadCatalogRows.mockResolvedValue(NAV_CATALOG_ROWS);
+		mockProjectCatalogRows.mockImplementation(async (rows) =>
+			projectNavRows(rows as readonly CatalogRawRow[]),
+		);
+	});
+
+	test("5.4-COMP-001 C01-1 [P0] tapping a claimAllowed family claim row pushes /(tabs)/catalog with NO params — RED: no tap affordance exists", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// Fixture truth guard: the Smoke & Earth row is a claimAllowed NON-leaning
+		// claim row (the leaning Fruit headline is C01-4's arm).
+		expect(screen.getByText(CLAIM_SMOKE)).toBeTruthy();
+		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-001 C01-1 [P0] the tap composes the HELD subsection label verbatim during an async recompute and the landing shows it — RED: no affordance, no consumption", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// Defer the second recompute; the previous result stays rendered display-only.
+		let resolveSecond!: (rows: readonly PalateRawRow[]) => void;
+		mockReadPalateRows.mockImplementationOnce(
+			() => new Promise<readonly PalateRawRow[]>((resolve) => (resolveSecond = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
+		// Tap the HELD Fruit claim row while the recompute is pending.
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		// Resolve into the swapped corpus: a mid-recompute re-derivation would
+		// compose "Smoke & Earth" — the landed query must stay the HELD label.
+		await act(async () => resolveSecond(SWAPPED_ROWS));
+		await waitFor(() => expect(mockDerivePalate).toHaveBeenCalledTimes(2));
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		const field = screen.getByPlaceholderText(strings.catalogSearchPlaceholder);
+		expect((field.props.value as string) ?? "").toBe("Fruit");
+	});
+
+	test("5.4-COMP-001 C01-4 [P0] the rendered headline claim is tappable with the SAME composition — RED: no tap affordance exists", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(HEADLINE_FRUIT)).toBeTruthy();
+		fireEvent.press(screen.getByText(HEADLINE_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-001 C01-4 [P0] a leaning WITHOUT its claimAllowed subsection renders NO headline and NO affordance — a headline tap there would invent a claim (guard: passes while nothing is tappable)", async () => {
+		mockReadPalateRows.mockResolvedValue(BELOW_FLOOR_ROWS);
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(/Your palate leans/)).toBeNull();
+		expect(screen.queryByText(CLAIM_FRUIT)).toBeNull();
+		expect(view.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		expect(pressabilityViolations(view.toJSON())).toEqual([]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-1 [P0] intensity answered-count rows carry NO pressable/handler and NO router push, and no filter axis is fabricated for them — planted pressability probe proves the probe's teeth (guard)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(INTENSITY_ROW_54)).toBeTruthy();
+		const sweetDryTally = requireTestNode("palate-axis-sweetDry");
+		expect(pressabilityViolations(sweetDryTally)).toEqual([]);
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		// Planted teeth: the probe MUST flag a planted pressable.
+		expect(pressabilityViolations(plantedPressable).length).toBeGreaterThan(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-2 [P0] below-floor demoted family labels and all other body content expose no tap affordance — planted pressability probe proves the probe's teeth (guard)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		const demoted = requireTestNode(`palate-family-${BELOW_FLOOR_FAMILY}`);
+		expect(collectTexts(demoted)).toContain(BELOW_FLOOR_FAMILY);
+		expect(pressabilityViolations(demoted)).toEqual([]);
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		expect(screen.getByText(NAV_CONTEXT)).toBeTruthy();
+		// Planted teeth: the probe MUST flag a planted pressable.
+		expect(pressabilityViolations(plantedPressable).length).toBeGreaterThan(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-3 [P0] SANCTIONED RE-PIN (explicit 5.4 reason, 4.7→4.8 precedent): claim rows and the headline NOW carry the tap affordance while intensity rows, below-floor labels, and other body content keep the no-tap/no-push prohibition byte-intact — RED: the affordance half fails", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// 5.3's display-only pin is re-pinned for the claim surfaces only: the claim
+		// row and the headline carry the affordance (RED today).
+		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		// The prohibition stays byte-intact everywhere else.
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		const demoted = requireTestNode(`palate-family-${BELOW_FLOOR_FAMILY}`);
+		expect(pressabilityViolations(demoted)).toEqual([]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("E5-JOURNEY-001 J01-1 [P0] composed hop: seeded pours → palate claim tap → filtered catalog — RED: the hop cannot complete before the affordance and consumption point exist", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(CLAIM_FRUIT)).toBeTruthy();
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe("Fruit");
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS);
+	});
+
+	test("E5-JOURNEY-001 J01-2 [P0] composed round trip: filtered catalog → Entry Detail → back preserves the landed state — RED: the hop cannot complete", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// The landed doorway: rows open Entry Detail normally (ID-only, no params).
+		fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+		expect(__control.calls).toEqual([
+			{ method: "push", args: ["/(tabs)/catalog"] },
+			{ method: "push", args: ["/entry/e1"] },
+		]);
+		// Back/return focus → the re-read fires under stale suppression; the landed
+		// query and filter survive the round trip (FR-16).
+		let resolveReturn!: (rows: readonly CatalogRawRow[]) => void;
+		mockReadCatalogRows.mockImplementationOnce(
+			() => new Promise<readonly CatalogRawRow[]>((resolve) => (resolveReturn = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe("Fruit");
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		await act(async () => resolveReturn(NAV_CATALOG_ROWS));
+		await waitFor(() => expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS));
 	});
 });

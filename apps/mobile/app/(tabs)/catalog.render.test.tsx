@@ -1857,3 +1857,307 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		expect(typeof ctas[0]!.props.onPress).toBe("function");
 	});
 });
+
+// Story 5.4 ATDD RED scaffold (test-design-story-5-4 §5.4-COMP-001/002; story
+// Task 1 interleave contract). The consume-once claim-intent envelope is the
+// DEV-phase seam: the landing arms load it through the CAUGHT requireActual
+// loader (5.3 gate-loader precedent — a named in-test RED, never a suite-load
+// failure), and every landing assertion is behavioral against the EXISTING
+// page-local state paths. The 4.3/4.4 pins above are preserved, never rewritten.
+// Seeded-corpus oracles are HAND-AUTHORED (the supporting id set; the typed-input
+// parity control), never production-helper-derived.
+//
+// Nav corpus: ten pours whose label geography COOPERATES with the family-word
+// query — the five Fruit-family supporting rows carry only tags whose labels
+// contain the word ("Tropical Fruit" ×4, "Dried Fruit" ×1) and no other
+// display fact contains it. The citrus row (a Fruit-family member whose label
+// lacks the word) exists ONLY in the limitation arm, pinning the recorded
+// general-corpus deviation as honest.
+describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)", () => {
+	const FILTER_ALL_NAME = "Filter: All";
+	const FRUIT_LANDED_IDS = ["e1", "e2", "e3", "e4", "e5"];
+
+	interface ClaimIntentPayload {
+		queryText: string;
+		verdict: null;
+	}
+	interface ClaimIntentModule {
+		setClaimIntent: (payload: ClaimIntentPayload) => void;
+		takeClaimIntent: () => ClaimIntentPayload | null;
+	}
+
+	let cachedIntent: ClaimIntentModule | null | undefined;
+	function loadClaimIntent(): ClaimIntentModule | null {
+		if (cachedIntent !== undefined) return cachedIntent;
+		try {
+			cachedIntent = jest.requireActual<ClaimIntentModule>(
+				"../../src/data/catalog-claim-intent.ts",
+			);
+		} catch {
+			cachedIntent = null;
+		}
+		return cachedIntent;
+	}
+	function requireClaimIntent(caseId: string): ClaimIntentModule {
+		const mod = loadClaimIntent();
+		if (
+			!mod ||
+			typeof mod.setClaimIntent !== "function" ||
+			typeof mod.takeClaimIntent !== "function"
+		) {
+			throw new Error(
+				`RED [${caseId}]: the consume-once claim-intent envelope (catalog-claim-intent.ts) does not exist yet — no claim landing can be composed`,
+			);
+		}
+		return mod;
+	}
+
+	function field() {
+		return screen.getByPlaceholderText(strings.catalogSearchPlaceholder);
+	}
+
+	function listIds(): string[] {
+		const list = view!.UNSAFE_getByType(FlatList as never).props as {
+			data: Array<{ id: string }>;
+		};
+		return list.data.map((row) => row.id);
+	}
+
+	function selectedChipNames(): string[] {
+		return [FILTER_ALL_NAME].filter(
+			(name) => screen.getByRole("button", { name }).props.accessibilityState?.selected === true,
+		);
+	}
+
+	function fireScroll(y: number): void {
+		fireEvent.scroll(view!.UNSAFE_getByType(FlatList as never), {
+			nativeEvent: { contentOffset: { x: 0, y } },
+		});
+	}
+
+	const navRow = (
+		id: string,
+		distillery: string,
+		expression: string,
+		verdict: string,
+		flavor_tags: readonly string[],
+	): CatalogRawRow => ({
+		id,
+		type: "scotch",
+		distillery,
+		expression,
+		name_override: null,
+		origin: "Islay",
+		verdict,
+		logged_at: "2026-07-30T12:00:00.000Z",
+		activity_at: "2026-09-08T03:00:00.000Z",
+		notes: null,
+		flavor_tags: [...flavor_tags],
+	});
+
+	const NAV_ROWS_54: readonly CatalogRawRow[] = [
+		navRow("e1", "Ardbeg", "Wee Beastie", "Loved", ["flavor-tropical"]),
+		navRow("e2", "Glenmorangie", "The Original", "Loved", ["flavor-tropical"]),
+		navRow("e3", "Springbank", "10", "Loved", ["flavor-tropical"]),
+		navRow("e4", "Highland Park", "12", "Liked", ["flavor-tropical"]),
+		navRow("e5", "Talisker", "10", "Loved", ["flavor-dried-fruit"]),
+		navRow("e6", "Lagavulin", "16", "Loved", ["flavor-smoke"]),
+		navRow("e7", "Ardbeg", "Uigeadail", "Liked", ["flavor-smoke"]),
+		navRow("e8", "Caol Ila", "12", "Fine", ["flavor-smoke"]),
+		navRow("e9", "Glenfiddich", "15", "Fine", ["flavor-vanilla"]),
+		navRow("e10", "Balvenie", "DoubleWood", "Liked", ["flavor-vanilla"]),
+	];
+
+	const NAV_ROWS_54_WITH_CITRUS: readonly CatalogRawRow[] = [
+		...NAV_ROWS_54,
+		navRow("e11", "Glen Grant", "10", "Loved", ["flavor-citrus"]),
+	];
+
+	const projectNavRows = (rows: readonly CatalogRawRow[]) =>
+		rows.map((row) => {
+			const displayName = [row.distillery, row.expression].filter(Boolean).join(" ");
+			return {
+				id: row.id,
+				displayName,
+				meta: ["Scotch", row.origin].filter(Boolean).join(" · "),
+				verdict: row.verdict,
+				verdictIcon:
+					row.verdict === "Loved"
+						? "⭐"
+						: row.verdict === "Liked"
+							? "👍"
+							: row.verdict === "Fine"
+								? "😐"
+								: "👎",
+				accessibilityLabel: displayName,
+			};
+		});
+
+	let view: ReturnType<typeof render> | undefined;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		view = undefined;
+		mockReadCatalogRows.mockResolvedValue(NAV_ROWS_54);
+		mockProjectCatalogRows.mockImplementation(async (rows) =>
+			projectNavRows(rows as readonly CatalogRawRow[]),
+		);
+	});
+
+	test("5.4-COMP-001 C01-2 [P0] THE VISIBLE-STATE-ONLY CONTRACT: a claim landing equals the typed-input state exactly, the cell is empty after landing, and post-landing mutation has no authority — RED: the consume-once envelope does not exist yet", async () => {
+		// Parity control: the typed-input path — the ONLY filter-state path that
+		// exists today (4.2/4.3 machinery, unchanged).
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		fireEvent.changeText(field(), "Fruit");
+		const typedIds = listIds();
+		expect((field().props.value as string) ?? "").toBe("Fruit");
+		expect(typedIds).toEqual(FRUIT_LANDED_IDS);
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		view!.unmount();
+		__control.reset();
+		// The landing: the cell is written exactly as a palate tap writes it; the
+		// catalog consumes ONCE into its EXISTING page-local state.
+		const intent = requireClaimIntent("5.4-C01-2");
+		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect((field().props.value as string) ?? "").toBe("Fruit");
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		expect(listIds()).toEqual(typedIds);
+		// Empty after landing — the take cleared atomically (consume-once).
+		expect(intent.takeClaimIntent()).toBeNull();
+		// NO post-landing authority: mutating the cell changes nothing on the
+		// landed page (the write alone carries no filter authority).
+		intent.setClaimIntent({ queryText: "Vanilla", verdict: null });
+		expect((field().props.value as string) ?? "").toBe("Fruit");
+		expect(listIds()).toEqual(typedIds);
+		// A fresh mount starts from the calm default by construction (the probe
+		// write is drained through the consumer's own clearing semantics first).
+		expect(intent.takeClaimIntent()).toEqual({ queryText: "Vanilla", verdict: null });
+		view!.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
+		expect((field().props.value as string) ?? "").toBe("");
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+	});
+
+	test("5.4-COMP-001 C01-3 [P0] SEEDED-CORPUS EQUALITY: the landed set equals the family's supporting set exactly (k-of-n verifiable, chip stays All); the general-corpus limitation stays an explicitly recorded deviation — RED: no consumption point exists", async () => {
+		const intent = requireClaimIntent("5.4-C01-3");
+		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// The SUPPORTING set — including the non-Loved supporting row (the n-set
+		// the user must be able to verify k-of-n against; never the Loved k-subset,
+		// and the chip stays All).
+		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
+		expect(listIds()).toContain("e4");
+		view!.unmount();
+		__control.reset();
+		// The recorded general-corpus limitation, pinned honest: e11 (citrus) is a
+		// Fruit-family member whose label lacks the word — a single-substring
+		// needle cannot express family membership, so the landed set MISSES it.
+		// The deviation is real and stays explicitly recorded, never relabeled.
+		mockReadCatalogRows.mockResolvedValue(NAV_ROWS_54_WITH_CITRUS);
+		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
+		expect(listIds()).not.toContain("e11");
+	});
+
+	test("5.4-COMP-001 C01-5 [P0] landing sequencing: consumption rides the SAME truncateCatalogQuery path, zeroes the captured scroll offset, and the focus re-read commits after consumption without overwriting the landing — RED: no consumption point exists", async () => {
+		const intent = requireClaimIntent("5.4-C01-5");
+		// (a) the SAME truncation path as typing: a 130-char payload lands exactly
+		// 120 chars (CATALOG_QUERY_MAX_LENGTH semantics — hand-authored oracle).
+		intent.setClaimIntent({ queryText: "y".repeat(130), verdict: null });
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(((field().props.value as string) ?? "").length).toBe(120);
+		expect(field().props.value).toBe("y".repeat(120));
+		// (b) newest-explicit-action wins: the landing zeroes the captured offset
+		// (the stale restore never resurfaces) and the re-read commits AFTER
+		// consumption without overwriting the fresh landing.
+		const scrollSpy = jest
+			.spyOn(FlatList.prototype, "scrollToOffset")
+			.mockImplementation(() => undefined);
+		try {
+			fireScroll(137);
+			await act(async () => __control.focus(null));
+			let resolveLanding!: (rows: readonly CatalogRawRow[]) => void;
+			mockReadCatalogRows.mockImplementationOnce(
+				() => new Promise<readonly CatalogRawRow[]>((resolve) => (resolveLanding = resolve)),
+			);
+			intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+			// Consumption already landed while the re-read is in flight.
+			expect((field().props.value as string) ?? "").toBe("Fruit");
+			await act(async () => resolveLanding(NAV_ROWS_54));
+			await waitFor(() => expect(listIds()).toEqual(FRUIT_LANDED_IDS));
+			// The commit did not overwrite the fresh landing…
+			expect((field().props.value as string) ?? "").toBe("Fruit");
+			// …and the captured 137 never resurfaced (zeroed at landing).
+			for (const call of scrollSpy.mock.calls) {
+				expect((call[0] as { offset?: number } | undefined)?.offset ?? 0).toBe(0);
+			}
+		} finally {
+			scrollSpy.mockRestore();
+		}
+	});
+
+	test("5.4-COMP-002 C02-1 [P0] rows open Entry Detail normally from the landed catalog through the EXISTING ID-only doorway — RED: no landing exists", async () => {
+		const intent = requireClaimIntent("5.4-C02-1");
+		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
+		fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/e1"] }]);
+	});
+
+	test("5.4-COMP-002 C02-2 [P0] FR-16 continuity over the landed state: back restores query/filter/scroll exactly per the 4.4 pins — RED: no landing exists", async () => {
+		const scrollSpy = jest
+			.spyOn(FlatList.prototype, "scrollToOffset")
+			.mockImplementation(() => undefined);
+		try {
+			const intent = requireClaimIntent("5.4-C02-2");
+			intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+			view = render(<Catalog />);
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+			fireScroll(211);
+			fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+			expect(__control.calls).toEqual([{ method: "push", args: ["/entry/e1"] }]);
+			let resolveReturn!: (rows: readonly CatalogRawRow[]) => void;
+			mockReadCatalogRows.mockImplementationOnce(
+				() => new Promise<readonly CatalogRawRow[]>((resolve) => (resolveReturn = resolve)),
+			);
+			await act(async () => __control.focus(null));
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+			// Controls are already back while the read is in flight (page-local).
+			expect((field().props.value as string) ?? "").toBe("Fruit");
+			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+			await act(async () => resolveReturn(NAV_ROWS_54));
+			await waitFor(() => expect(listIds()).toEqual(FRUIT_LANDED_IDS));
+			// Restoration fires only after the suppressed re-read commits, exactly once.
+			const restores = scrollSpy.mock.calls.filter(
+				(call) => (call[0] as { offset?: number } | undefined)?.offset === 211,
+			);
+			expect(restores).toHaveLength(1);
+		} finally {
+			scrollSpy.mockRestore();
+		}
+	});
+});
