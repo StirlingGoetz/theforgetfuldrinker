@@ -4,7 +4,7 @@ baseline_commit: 7a2ee9887b85aab510c7a8622a90297fc1c83f76
 
 # Story 5.5: One-Time Milestone Suggestion
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
