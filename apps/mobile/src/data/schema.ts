@@ -12,8 +12,10 @@
 // split MUST stay visible here so 7.2's snapshot serializer and 7.5's restore
 // compose on it):
 //   - Record-owned (travels in backup snapshots): the FR-34 milestone-dismissed
-//     flag (5.5) — never re-fires after restore.
-//   - Device-local (never travels): backup folder reference, last-backup timestamp, taxonomy versions — key `taxonomy_versions` (2.5; runtime-created by the boot composition), first_open_done (key `first_open_done`, 2.4) — restore-onto-new-phone re-derives.
+//     flag — key `milestone_backup_suggestion_dismissed`, value pinned "1"
+//     (5.5; runtime-created via the meta upsert seam) — never re-fires after
+//     restore.
+//   - Device-local (never travels): backup folder reference, last-backup timestamp, the automatic-backup-configured flag (key `backup_auto_configured`, value "1" when configured — E7 owns the write, 5.5 reads only, absent = not configured), taxonomy versions — key `taxonomy_versions` (2.5; runtime-created by the boot composition), first_open_done (key `first_open_done`, 2.4) — restore-onto-new-phone re-derives.
 // Ownership is by KEY NAMING; this story ships the table + seam ONLY and
 // pre-creates zero consumer key rows (META_SEED_ROWS = [], R-012).
 //

@@ -6,7 +6,7 @@
 // Same contract shape as the catalog route arm; RED at baseline 8f218cb:
 // app/(tabs)/palate.tsx absent — ERR_MODULE_NOT_FOUND names the route module.
 
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 // Load-bearing statement barrier (w4ca-001/w4tq-001, wave 3): this type-only declaration splits
 // the import list into two organizeImports chunks so biome cannot sort "@forgetfuldrinker/domain"

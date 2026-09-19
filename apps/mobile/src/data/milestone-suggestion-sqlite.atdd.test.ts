@@ -235,6 +235,12 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			await mod.recordMilestoneDismissed(meta);
 			// Re-open: the epoch re-reads persisted truth through a FRESH module
 			// instance (query-string import = new module record — no module memory).
+			// The query-string specifier is a runtime-only node ESM module record the
+			// static type surface cannot name (recorded scaffold correction: the DEV
+			// typecheck lane exposed the latent TS2307 — runtime behavior unchanged,
+			// node resolves the specifier to the same module file fresh per query).
+			// @ts-expect-error TS2307: the "?reopened" module-record specifier has no
+			// static type declaration — the fresh-instance probe is runtime-only.
 			const fresh = (await import("./milestone-suggestion.ts?reopened")) as MilestoneModule;
 			const gate = await fresh.readMilestoneGate(meta);
 			assert.ok(gate.ok, "the re-opened epoch reads the persisted flag");
@@ -391,9 +397,12 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the suggestion is visible before the failed dismissal",
 			);
 			db.exec("PRAGMA query_only = ON");
+			// Recorded scaffold correction: the DEV typecheck lane exposed the latent
+			// TS2345 (an explicit `undefined` error arg is not in assert.rejects'
+			// AssertPredicate overloads) — the message-only form pins the identical
+			// runtime behavior: the rejection propagates, no swallow, no auto-retry.
 			await assert.rejects(
 				() => mod.recordMilestoneDismissed(meta),
-				undefined,
 				"the write failure propagates — no swallow, no auto-retry inside the seam",
 			);
 			assert.equal(
