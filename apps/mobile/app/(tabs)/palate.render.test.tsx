@@ -17,15 +17,34 @@ import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 // no runtime effect.
 declare const biomeImportOrderBarrier: true;
 
+import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { derivePalate } from "@forgetfuldrinker/domain";
 import { CtaButton } from "@forgetfuldrinker/ui-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView } from "react-native";
+import {
+	ActivityIndicator,
+	FlatList,
+	Platform,
+	Pressable,
+	RefreshControl,
+	ScrollView,
+} from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import { takeClaimIntent } from "../../src/data/catalog-claim-intent.ts";
+import {
+	type CatalogRawRow,
+	projectCatalogRows,
+	readCatalogRows,
+} from "../../src/data/catalog-read.ts";
 import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
+// Story 5.4 composed-journey harness: the landing half renders the catalog page
+// against the same mocked read boundary the catalog render suite mocks (the
+// palate page itself never imports catalog-read — the mock affects only the 5.4
+// describe's Catalog renders).
+import Catalog from "./catalog.tsx";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
 import { default as Palate } from "./palate.tsx";
@@ -55,6 +74,22 @@ jest.mock("../../src/data/palate-read.ts", () => ({
 	),
 }));
 
+// Story 5.4 composed-journey harness (J01/C01-1 landing arms): the catalog page
+// renders against a mocked catalog read boundary — same shape as the catalog
+// render suite's mock; the palate-side describes never assert catalog internals
+// beyond the landed visible state.
+jest.mock("../../src/data/catalog-read.ts", () => ({
+	...jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+		"../../src/data/catalog-read.ts",
+	),
+	readCatalogRows: jest.fn(
+		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).readCatalogRows,
+	),
+	projectCatalogRows: jest.fn(),
+}));
+
 // Story 5.1 DEV-Task-3 seam injection (recorded at ATDD — ledger Planned Green Path step 2):
 // the derivation spy wraps the REAL engine (requireActual default) so the recompute arms pin
 // derivation-count == focus-count and the mapped-input shape over the locked contract.
@@ -68,6 +103,9 @@ jest.mock("@forgetfuldrinker/domain", () => ({
 
 const mockReadPalateRows = jest.mocked(readPalateRows);
 const mockDerivePalate = jest.mocked(derivePalate);
+// Story 5.4 composed-journey handles (the landing half of the hop).
+const mockReadCatalogRows = jest.mocked(readCatalogRows);
+const mockProjectCatalogRows = jest.mocked(projectCatalogRows);
 // The real engine delegation (restored per-test by the 5.2 describe below —
 // clearAllMocks alone keeps a prior test's planted mockImplementation alive).
 const realDerivePalate = jest.requireActual<typeof import("@forgetfuldrinker/domain")>(
@@ -586,11 +624,12 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// The below-floor subsection's raw count (digit token 1) still renders.
 		const texts = collectTexts(view.toJSON());
 		expect(texts.some((t) => /(?<![\p{N}])1(?![\p{N}])/u.test(t))).toBe(true);
-		// 5.2 automation expansion (a11y semantic pin; additive — the implemented
-		// truth rides the ONE accessibilityRole="header" on the page: the at-floor
-		// family claim carries heading semantics, while the below-floor demotion is
-		// a plain observations label with NO role; context/sharpening lines stay
-		// plain text by implementation, so nothing else claims heading semantics).
+		// 5.2 automation expansion (a11y semantic pin; additive). 5.4 SANCTIONED
+		// RE-PIN (explicit reason; 4.7→4.8 precedent): the at-floor family claim is
+		// now the claim-to-catalog tap control — the host Pressable carries button
+		// semantics (merged-element house rule: the host is the only accessible
+		// element carrying the composed claim text), so the 5.3 heading semantics
+		// yield; the below-floor demotion keeps NO role and NO tap affordance.
 		const atFloorContainer = findTestNode(view.toJSON(), `palate-family-${KEPT_FAMILY}`);
 		const belowFloorContainer = findTestNode(view.toJSON(), `palate-family-${BELOW_FLOOR_FAMILY}`);
 		if (!atFloorContainer || !belowFloorContainer) {
@@ -604,8 +643,10 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// fraction's presence is pinned by the Story 5.3 COMP-001 arms.
 		const belowFloorTexts = collectTexts(belowFloorContainer);
 		expect(belowFloorTexts.some((t) => /\d+\s+of\s+\d+/.test(t))).toBe(false);
-		expect(countRolesIn(atFloorContainer, "header")).toBe(1);
+		expect(countRolesIn(atFloorContainer, "header")).toBe(0);
+		expect(countRolesIn(atFloorContainer, "button")).toBe(1);
 		expect(countRolesIn(belowFloorContainer, "header")).toBe(0);
+		expect(countRolesIn(belowFloorContainer, "button")).toBe(0);
 		// Placement is pinned over the JSON tree only: the UNSAFE fiber walk visits
 		// DS host duplicates too (4.6 precedent) and double-counts the role —
 		// the host-tree count is not the a11y truth in this lane.
@@ -764,8 +805,21 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 interface TreeNode {
 	// `onPress` rides the probe seam: the C02-1 negative-promotion oracle asserts
 	// the rendered fraction carries NO tap seam (navigation is 5.4's).
-	props?: { children?: unknown; testID?: string; onPress?: unknown };
+	// `style` rides the 5.4 w1 tap-target pin (serialized host styles).
+	props?: { children?: unknown; testID?: string; onPress?: unknown; style?: unknown };
 	children?: unknown;
+}
+
+/** The flattened style object of a serialized node (array- and object-tolerant). */
+function flattenedStyleOf(node: TreeNode): Record<string, unknown> {
+	const style = node.props?.style;
+	if (Array.isArray(style)) {
+		return Object.assign(
+			{},
+			...style.filter((entry) => entry !== null && typeof entry === "object"),
+		) as Record<string, unknown>;
+	}
+	return style !== null && typeof style === "object" ? (style as Record<string, unknown>) : {};
 }
 
 function nodeChildren(node: TreeNode): unknown[] {
@@ -825,23 +879,40 @@ function groupIndexOf(container: TreeNode, match: string | RegExp): number | nul
 	return null;
 }
 
-/** The first node whose flattened text content equals `text` (test helper). */
-function findTextNode(node: unknown, text: string): TreeNode | null {
-	if (node === null || node === undefined || typeof node !== "object") return null;
-	if (Array.isArray(node)) {
-		for (const child of node) {
-			const hit = findTextNode(child, text);
-			if (hit) return hit;
-		}
-		return null;
-	}
-	const element = node as TreeNode;
-	if (collectTexts(element).includes(text)) return element;
-	for (const child of nodeChildren(element)) {
-		const hit = findTextNode(child, text);
-		if (hit) return hit;
-	}
-	return null;
+/**
+ * Serialized-handler probe over a JSON subtree: any node whose serialized props
+ * carry a raw `onPress` handler is a violation — a raw handler passed directly
+ * to a HOST node IS serialized by toJSON, so this half keeps real teeth.
+ *
+ * w1 remediation (pressability-probe-blind-to-pressable-tap-targets): the
+ * former `type === "Pressable"` half is REMOVED as provably impossible —
+ * react-test-renderer 19.2.3 toJSON serializes only host INSTANCE/TEXT nodes,
+ * so a composite Pressable never appears as type "Pressable", and RN 0.86.2
+ * Pressable destructures `onPress` and forwards only responder handlers to its
+ * host View, so the host carries no serialized `onPress` either. Composite
+ * tappability (the sanctioned mechanism) is pinned BEHAVIORALLY
+ * (fireEvent.press is dispatch-real — zero pushes, zero envelope writes) and by
+ * the button role census over the non-claim body; see 5.4-COMP-003 C03-1/C03-2.
+ * The w1 plant proof (recorded, reverted): with a real Pressable wired around
+ * an intensity answered-count row, BOTH the old probe and this probe stay
+ * green while the behavioral dispatch pushes /(tabs)/catalog, the envelope
+ * holds the payload, and the census counts 1 button role.
+ */
+function pressabilityViolations(node: unknown): string[] {
+	const violations: string[] = [];
+	const walk = (current: unknown): void => {
+		if (current === null || current === undefined || typeof current !== "object") return;
+		const el = current as {
+			props?: { onPress?: unknown; children?: unknown };
+			children?: unknown;
+		};
+		if (el.props?.onPress !== undefined) violations.push("node carries an onPress handler");
+		const children = el.props?.children ?? el.children;
+		if (Array.isArray(children)) children.forEach(walk);
+		else walk(children);
+	};
+	walk(node);
+	return violations;
 }
 
 /**
@@ -995,7 +1066,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		mockReadPalateRows.mockResolvedValue(EVIDENCE_ROWS);
 	});
 
-	test("5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order, NO tap handler (5.4 navigation fenced) — RED: no claim rows render", async () => {
+	test("5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order — 5.4 SANCTIONED RE-PIN (explicit reason): the claim rows now carry the claim-to-catalog tap affordance (5.4-COMP-003 C03-3), so the 5.3 whole-tree no-tap pin narrows to the non-claim surfaces", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1010,9 +1081,16 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(texts.indexOf(FRACTION_WOOD)).toBeGreaterThan(texts.indexOf(FRACTION_SMOKE));
 		// Observations rows are untouched by 5.3 (still labeled as counts).
 		expect(screen.getAllByText(OBSERVATIONS_LABEL_53).length).toBeGreaterThanOrEqual(1);
-		// NO tap handler anywhere (claim-to-catalog navigation is 5.4's): the Full
-		// evidence surface stays display-only.
-		expect(view.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		// 5.4 SANCTIONED RE-PIN (explicit reason; 4.7→4.8 precedent): the family
+		// claim rows and the headline now carry the sanctioned tap affordance, so
+		// the 5.3 whole-tree "no tap handler" pin narrows to the non-claim
+		// surfaces — the intensity tallies keep NO tap seam. The by-type Pressable
+		// census was proven vacuous at 5.1 (the DS host node is not type-matchable
+		// in this renderer), so the meaningful prohibition rides the pressability
+		// probe over the tallies subtree.
+		const talliesNode = findTestNode(view.toJSON(), "palate-tallies");
+		if (!talliesNode) throw new Error("the tallies container must exist");
+		expect(pressabilityViolations(talliesNode)).toEqual([]);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
@@ -1140,7 +1218,7 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(() => gate.auditEvidenceRendering(plantedText(FRACTION_SMOKE))).not.toThrow();
 	});
 
-	test("5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts, display-only, with NO invented announcement — RED: no claim rows render", async () => {
+	test("5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts with NO invented announcement — 5.4 SANCTIONED RE-PIN (explicit reason): the rows now carry the tap affordance, so the no-button-role pin becomes the exact per-claimAllowed-row button census", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1148,18 +1226,21 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		// Word-form truthful: the composed fraction/intensity rows are readable text.
 		expect(screen.getByText(FRACTION_SMOKE)).toBeTruthy();
 		expect(screen.getByText(INTENSITY_ROW)).toBeTruthy();
-		// Display-only rows: no button role inside the patterns, no live region
-		// announcement invented for their render.
+		// 5.4 SANCTIONED RE-PIN (explicit reason): the claim rows are now the
+		// claim-to-catalog tap controls, so the patterns group carries EXACTLY one
+		// button per claimAllowed family claim row (this fixture: Smoke & Earth
+		// and Aged & Woody — both at the floor) — never a bare invented control.
+		// The no-invented-announcement half stays byte-intact: no live region.
 		const patterns = findTestNode(view.toJSON(), "palate-patterns");
 		if (!patterns) throw new Error("the patterns container must exist");
-		expect(countRolesIn(patterns, "button")).toBe(0);
+		expect(countRolesIn(patterns, "button")).toBe(2);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "polite" })).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByProps({ accessibilityLiveRegion: "assertive" })).toHaveLength(0);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
 
-	test("5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched — RED: no claim rows render anywhere yet", async () => {
+	test("5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched — 5.4 SANCTIONED RE-PIN (explicit reason): the tap seam now lives on the claim row's host control", async () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -1173,10 +1254,20 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 			"@forgetfuldrinker/ui-native",
 		) as unknown as Record<string, unknown>;
 		expect(Object.keys(uiNative).filter((key) => /claim|evidence|fraction/i.test(key))).toEqual([]);
-		// The rendered rows are plain display text: no onPress seam on the fraction.
-		const fractionNode = findTextNode(view.toJSON(), FRACTION_SMOKE);
-		if (!fractionNode) throw new Error("the family fraction text node must exist");
-		expect(fractionNode.props?.onPress).toBeUndefined();
+		// 5.4 SANCTIONED RE-PIN (explicit reason; 4.7→4.8 precedent): the 5.3
+		// "no onPress seam on the fraction" pin is superseded — the tap seam is the
+		// claim row's host control now. Function props are not serialized into the
+		// render-tester JSON, so the seam is pinned structurally (EXACTLY ONE
+		// button role on the family container — the host Pressable that replaced
+		// the 5.3 header role) and behaviorally (pressing the composed fraction
+		// pushes /(tabs)/catalog with NO params; the envelope write is
+		// 5.4-COMP-001's pin).
+		const familyNode = findTestNode(view.toJSON(), "palate-family-Smoke & Earth");
+		if (!familyNode) throw new Error("the family container must exist");
+		expect(countRolesIn(familyNode, "button")).toBe(1);
+		expect(countRolesIn(familyNode, "header")).toBe(0);
+		fireEvent.press(screen.getByText(FRACTION_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
@@ -1206,5 +1297,427 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		expect(view.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
 		await act(async () => __control.focus(null));
 		view.unmount();
+	});
+});
+
+// Story 5.4 ATDD RED scaffold (test-design-story-5-4 §5.4-COMP-001/003 +
+// E5-JOURNEY-001; story Task 1 interleave contract). RED reasons are behavioral:
+// the claim rows and the headline are display-only Texts today (5.3-pinned), so
+// every tap arm fails on the recorded router calls / landed visible state, while
+// the non-tappable negatives and their planted probe arms pass against the
+// display-only body BY DESIGN (their planted probes still prove the probes work).
+// Seeded-corpus oracles are HAND-AUTHORED from the probed real engine output for
+// these exact fixtures (5.3 precedent; a derivation error REDs with
+// expected-vs-received, never silently corrected).
+//
+// Nav corpus (10 pours → Full, leaning Fruit — unique max): Fruit supporting set
+// 5 (labels "Tropical Fruit" ×4 + "Dried Fruit" ×1 — label geography COOPERATES
+// with the family-word query), Smoke & Earth 3 (at floor), Aged & Woody 2 (below
+// floor), sweetDry answered 3 pole high.
+describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
+	const NAV_CONTEXT = "From your 10 pours:";
+	const HEADLINE_FRUIT = "Your palate leans Fruit.";
+	const CLAIM_FRUIT = "Fruit — 4 of 5 Loved";
+	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Loved";
+	const CLAIM_SMOKE_FAMILY_QUERY = "Smoke & Earth";
+	const INTENSITY_ROW_54 = "You lean Dry over Sweet (3 of 10 answered)";
+	const BELOW_FLOOR_FAMILY = "Aged & Woody";
+	const FRUIT_LANDED_IDS = ["e1", "e2", "e3", "e4", "e5"];
+
+	const row54 = (
+		tags: readonly string[],
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved" | null,
+		sweetDry: number | null = null,
+	): PalateRawRow => ({
+		flavor_tags: tags,
+		slider_sweet_dry: sweetDry,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		verdict,
+	});
+
+	const NAV_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved", 0.8),
+		row54(["flavor-tropical"], "Loved", 0.8),
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked", 0.8),
+		row54(["flavor-dried-fruit"], "Loved"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], null),
+		row54(["flavor-vanilla"], "Fine"),
+		row54(["flavor-vanilla"], null),
+	];
+
+	// Held-label arm's deferred corpus: Fruit drops below the floor and Smoke &
+	// Earth becomes the unique-max leaning — a mid-recompute re-derivation would
+	// compose "Smoke & Earth"; the HELD row's label must win.
+	const SWAPPED_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Loved"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], "Liked"),
+		row54(["flavor-smoke"], null),
+		row54(["flavor-vanilla"], "Fine"),
+		row54(["flavor-vanilla"], "Liked"),
+		row54(["flavor-vanilla"], null),
+	];
+
+	// Below-floor-leaning corpus (4 pours → Emerging): Fruit obs 2 is the unique
+	// max yet below the floor — NO headline, NO claim rows, nothing tappable.
+	const BELOW_FLOOR_ROWS: readonly PalateRawRow[] = [
+		row54(["flavor-tropical"], "Loved"),
+		row54(["flavor-tropical"], "Liked"),
+		row54(["flavor-smoke"], "Fine"),
+		row54(["flavor-vanilla"], "Liked"),
+	];
+
+	const navCatalogRow = (
+		id: string,
+		distillery: string,
+		expression: string,
+		verdict: "Disliked" | "Fine" | "Liked" | "Loved",
+		flavor_tags: readonly string[],
+	): CatalogRawRow => ({
+		id,
+		type: "scotch",
+		distillery,
+		expression,
+		name_override: null,
+		origin: "Islay",
+		verdict,
+		logged_at: "2026-07-30T12:00:00.000Z",
+		activity_at: "2026-09-08T03:00:00.000Z",
+		notes: null,
+		flavor_tags: [...flavor_tags],
+	});
+
+	// The catalog half of the seeded corpus: the SAME ten pours as NAV_ROWS
+	// (hand-aligned; the equality oracle is the hand-authored supporting id set,
+	// never a production helper). Names/notes/origins stay clean of the word
+	// "fruit" so the cooperating label geography holds exactly.
+	const NAV_CATALOG_ROWS: readonly CatalogRawRow[] = [
+		navCatalogRow("e1", "Ardbeg", "Wee Beastie", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e2", "Glenmorangie", "The Original", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e3", "Springbank", "10", "Loved", ["flavor-tropical"]),
+		navCatalogRow("e4", "Highland Park", "12", "Liked", ["flavor-tropical"]),
+		navCatalogRow("e5", "Talisker", "10", "Loved", ["flavor-dried-fruit"]),
+		navCatalogRow("e6", "Lagavulin", "16", "Loved", ["flavor-smoke"]),
+		navCatalogRow("e7", "Ardbeg", "Uigeadail", "Liked", ["flavor-smoke"]),
+		navCatalogRow("e8", "Caol Ila", "12", "Fine", ["flavor-smoke"]),
+		navCatalogRow("e9", "Glenfiddich", "15", "Fine", ["flavor-vanilla"]),
+		navCatalogRow("e10", "Balvenie", "DoubleWood", "Liked", ["flavor-vanilla"]),
+	];
+
+	const projectNavRows = (rows: readonly CatalogRawRow[]) =>
+		rows.map((row) => {
+			const displayName = [row.distillery, row.expression].filter(Boolean).join(" ");
+			return {
+				id: row.id,
+				displayName,
+				meta: ["Scotch", row.origin].filter(Boolean).join(" · "),
+				verdict: row.verdict,
+				verdictIcon:
+					row.verdict === "Loved"
+						? "⭐"
+						: row.verdict === "Liked"
+							? "👍"
+							: row.verdict === "Fine"
+								? "😐"
+								: "👎",
+				accessibilityLabel: displayName,
+			};
+		});
+
+	/** Null-guarded lookup (5.3 precedent): a missing container must fail the arm,
+	 *  never satisfy a probe vacuously. */
+	function requireTestNode(testID: string): TreeNode {
+		const node = findTestNode(view!.toJSON(), testID);
+		if (!node) throw new Error(`the ${testID} container must exist`);
+		return node;
+	}
+
+	function selectedChipNames54(): string[] {
+		return ["Filter: All"].filter(
+			(name) => screen.getByRole("button", { name }).props.accessibilityState?.selected === true,
+		);
+	}
+
+	function landedCatalogIds(): string[] {
+		const list = view!.UNSAFE_getByType(FlatList as never).props as {
+			data: Array<{ id: string }>;
+		};
+		return list.data.map((row) => row.id);
+	}
+
+	let view: ReturnType<typeof render> | undefined;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockDerivePalate.mockImplementation(realDerivePalate);
+		mockReadPalateRows.mockResolvedValue(NAV_ROWS);
+		mockReadCatalogRows.mockResolvedValue(NAV_CATALOG_ROWS);
+		mockProjectCatalogRows.mockImplementation(async (rows) =>
+			projectNavRows(rows as readonly CatalogRawRow[]),
+		);
+	});
+
+	test("5.4-COMP-001 C01-1 [P0] tapping a claimAllowed family claim row pushes /(tabs)/catalog with NO params — RED: no tap affordance exists", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// Fixture truth guard: the Smoke & Earth row is a claimAllowed NON-leaning
+		// claim row (the leaning Fruit headline is C01-4's arm).
+		expect(screen.getByText(CLAIM_SMOKE)).toBeTruthy();
+		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-001 C01-1b [P1] the non-cooperative family landing is honestly empty — tapping the Smoke & Earth claim row lands the frozen no-results state (the composed family label matches no display fact; w1 remediation: the recorded general-corpus limitation is observable in evidence for the very claim row the fixture renders, never silently treated as exact)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(CLAIM_SMOKE)).toBeTruthy();
+		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// Family "Smoke & Earth" composes the query verbatim; no display fact
+		// contains it (the tag label is "Smoke"), so the honest landing is the
+		// frozen no-results state — the recorded limitation, not exactness.
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe(CLAIM_SMOKE_FAMILY_QUERY);
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		expect(landedCatalogIds()).toEqual([]);
+		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
+	});
+
+	test("5.4-COMP-001 C01-1 [P0] the tap composes the HELD subsection label verbatim during an async recompute and the landing shows it — RED: no affordance, no consumption", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// Defer the second recompute; the previous result stays rendered display-only.
+		let resolveSecond!: (rows: readonly PalateRawRow[]) => void;
+		mockReadPalateRows.mockImplementationOnce(
+			() => new Promise<readonly PalateRawRow[]>((resolve) => (resolveSecond = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
+		// Tap the HELD Fruit claim row while the recompute is pending.
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		// Resolve into the swapped corpus: a mid-recompute re-derivation would
+		// compose "Smoke & Earth" — the landed query must stay the HELD label.
+		await act(async () => resolveSecond(SWAPPED_ROWS));
+		await waitFor(() => expect(mockDerivePalate).toHaveBeenCalledTimes(2));
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		const field = screen.getByPlaceholderText(strings.catalogSearchPlaceholder);
+		expect((field.props.value as string) ?? "").toBe("Fruit");
+	});
+
+	test("5.4-COMP-001 C01-4 [P0] the rendered headline claim is tappable with the SAME composition — the tap writes {queryText: leaning family, verdict: null} and the landing filters exactly the leaning family's supporting set with the chip assigned All (w1 remediation: the landing-composition half is pinned, mirroring the held-label arm)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(HEADLINE_FRUIT)).toBeTruthy();
+		fireEvent.press(screen.getByText(HEADLINE_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		// w1 remediation (headline-tap-composition-unpinned): the composition half.
+		// The landed query must be the LEANING FAMILY LABEL — never the composed
+		// headline sentence — so the landing filters exactly the leaning family's
+		// supporting n-set with the chip assigned All. Plant proof (w1
+		// falsifiability, recorded + reverted): with the headline onPress composing
+		// the sentence itself, this arm FAILS on the landed field while the
+		// push-only half above stays green.
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe("Fruit");
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS);
+	});
+
+	test("5.4-REM-001 T01-1 [P0] BOTH claim tap targets meet the platform minimum touch target — the family claim row and the headline host each carry minHeight = platformConstants.tapTarget (44pt/48dp, the catalog-row precedent; w1 remediation: the bare-Pressable hosts rendered at the child Text's bare line box, below the floor every other tappable surface enforces)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// The serialized host style is the toJSON-layout pin (RNTL runs no layout
+		// pass; the 4.1-C02 catalog-row precedent pins the same floor the same way
+		// through the same platformConstants source).
+		const tapTargetFloor =
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+		const claimHost = requireTestNode("palate-claim-Fruit");
+		const headlineHost = requireTestNode("palate-headline-claim");
+		expect(flattenedStyleOf(claimHost).minHeight).toBe(tapTargetFloor);
+		expect(flattenedStyleOf(headlineHost).minHeight).toBe(tapTargetFloor);
+		// The composed text/styles ride the child Text unchanged (typography and
+		// spacing preserved; only the HOST gains the floor).
+		expect(screen.getByText(CLAIM_FRUIT)).toBeTruthy();
+		expect(screen.getByText(HEADLINE_FRUIT)).toBeTruthy();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-001 C01-4 [P0] a leaning WITHOUT its claimAllowed subsection renders NO headline and NO affordance — a headline tap there would invent a claim (guard: passes while nothing is tappable)", async () => {
+		mockReadPalateRows.mockResolvedValue(BELOW_FLOOR_ROWS);
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(/Your palate leans/)).toBeNull();
+		expect(screen.queryByText(CLAIM_FRUIT)).toBeNull();
+		expect(view.UNSAFE_queryAllByType(Pressable as never)).toHaveLength(0);
+		expect(pressabilityViolations(view.toJSON())).toEqual([]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-1 [P0] intensity answered-count rows carry NO pressable/handler and NO router push, and no filter axis is fabricated for them — REAL-TREE teeth (w1 remediation: dispatch-real behavioral press + button census replace the synthetic planted-teeth arms whose matched shapes real rendered output cannot contain)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(INTENSITY_ROW_54)).toBeTruthy();
+		const sweetDryTally = requireTestNode("palate-axis-sweetDry");
+		expect(pressabilityViolations(sweetDryTally)).toEqual([]);
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		// REAL-TREE teeth (w1 remediation): the serialized-handler probe cannot see
+		// a composite Pressable (toJSON serializes host nodes only, and RN 0.86.2
+		// Pressable never forwards onPress to its host), so the prohibition rides
+		// dispatch-real behavior + serialized semantics:
+		//   - fireEvent.press on the row is a SILENT no-op while nothing is
+		//     tappable — zero router pushes AND ZERO claim-intent envelope writes;
+		//   - the tallies census carries ZERO button roles (the 5.2 re-pin proves
+		//     the census sees serialized accessibilityRole on real hosts).
+		// Plant proof (w1 falsifiability, recorded + reverted): with a real
+		// Pressable wired around this row the dispatch pushes /(tabs)/catalog, the
+		// envelope holds the payload, and the census counts 1 — while the old
+		// type/onPress probe stayed green (89/89 at the planted run).
+		takeClaimIntent(); // drain any stale intent from an earlier arm (last-write-wins cell)
+		fireEvent.press(screen.getByText(INTENSITY_ROW_54));
+		expect(__control.calls).toEqual([]);
+		expect(takeClaimIntent()).toBeNull();
+		expect(countRolesIn(requireTestNode("palate-tallies"), "button")).toBe(0);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-2 [P0] below-floor demoted family labels and all other body content expose no tap affordance — REAL-TREE teeth (w1 remediation: dispatch-real behavioral press + button census replace the synthetic planted-teeth arms)", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		const demoted = requireTestNode(`palate-family-${BELOW_FLOOR_FAMILY}`);
+		expect(collectTexts(demoted)).toContain(BELOW_FLOOR_FAMILY);
+		expect(pressabilityViolations(demoted)).toEqual([]);
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		// REAL-TREE teeth (w1 remediation): same dispatch-real + census halves as
+		// C03-1 — a tap on the demoted label is a silent no-op with zero envelope
+		// writes, and neither the demoted container nor the tallies carries a
+		// button role.
+		takeClaimIntent(); // drain any stale intent from an earlier arm
+		fireEvent.press(screen.getByText(BELOW_FLOOR_FAMILY));
+		expect(__control.calls).toEqual([]);
+		expect(takeClaimIntent()).toBeNull();
+		expect(countRolesIn(demoted, "button")).toBe(0);
+		expect(countRolesIn(requireTestNode("palate-tallies"), "button")).toBe(0);
+		expect(screen.getByText(NAV_CONTEXT)).toBeTruthy();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.4-COMP-003 C03-3 [P0] SANCTIONED RE-PIN (explicit 5.4 reason, 4.7→4.8 precedent): claim rows and the headline NOW carry the tap affordance while intensity rows, below-floor labels, and other body content keep the no-tap/no-push prohibition byte-intact — RED: the affordance half fails", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// 5.3's display-only pin is re-pinned for the claim surfaces only: the claim
+		// row and the headline carry the affordance (RED today).
+		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		// The prohibition stays byte-intact everywhere else.
+		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
+		const demoted = requireTestNode(`palate-family-${BELOW_FLOOR_FAMILY}`);
+		expect(pressabilityViolations(demoted)).toEqual([]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("E5-JOURNEY-001 J01-1 [P0] composed hop: seeded pours → palate claim tap → filtered catalog — RED: the hop cannot complete before the affordance and consumption point exist", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(CLAIM_FRUIT)).toBeTruthy();
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+		__control.reset();
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe("Fruit");
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS);
+	});
+
+	test("E5-JOURNEY-001 J01-2 [P0] composed round trip: filtered catalog → Entry Detail → back preserves the landed state — RED: the hop cannot complete", async () => {
+		view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+		// Scaffold correction (recorded; the arm was RED at the tap assertion above,
+		// so this sequencing was never exercised): the composed journey ACCUMULATES
+		// router calls across the hop — the arm's own expectation pins BOTH the
+		// palate tap's catalog push and the row doorway's entry push, so the
+		// palate-phase calls must NOT be reset here.
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// The landed doorway: rows open Entry Detail normally (ID-only, no params).
+		fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+		expect(__control.calls).toEqual([
+			{ method: "push", args: ["/(tabs)/catalog"] },
+			{ method: "push", args: ["/entry/e1"] },
+		]);
+		// Back/return focus → the re-read fires under stale suppression; the landed
+		// query and filter survive the round trip (FR-16).
+		let resolveReturn!: (rows: readonly CatalogRawRow[]) => void;
+		mockReadCatalogRows.mockImplementationOnce(
+			() => new Promise<readonly CatalogRawRow[]>((resolve) => (resolveReturn = resolve)),
+		);
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(
+			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
+		).toBe("Fruit");
+		expect(selectedChipNames54()).toEqual(["Filter: All"]);
+		await act(async () => resolveReturn(NAV_CATALOG_ROWS));
+		await waitFor(() => expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS));
 	});
 });

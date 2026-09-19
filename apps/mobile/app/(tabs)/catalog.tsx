@@ -15,6 +15,7 @@ import {
 	TextInput,
 	View,
 } from "react-native";
+import { takeClaimIntent } from "../../src/data/catalog-claim-intent.ts";
 import {
 	CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION,
 	seedCatalogPerformanceCorpus,
@@ -314,6 +315,28 @@ export default function CatalogScreen() {
 
 	useFocusEffect(
 		useCallback(() => {
+			// Story 5.4 — the SINGLE consumption point for the palate claim intent.
+			// The cell is a transient process-local delivery envelope, NOT filter
+			// state: it is drained exactly once per landing (mount/focus, the 4.4
+			// focus-re-read precedent), a present payload enters the EXISTING
+			// page-local query state through the SAME truncation path user typing
+			// rides, and the captured scroll offset is zeroed (newest-explicit-
+			// action wins, tab-top-scroll precedent). w1 remediation: the payload's
+			// verdict is a REQUIRED always-null ASSIGNMENT — the landing composes
+			// the chip as All (verdictFilter := null), never leave-untouched, so a
+			// retained chip cannot intersect the claim's supporting n-set (the
+			// landed set is exactly the family's supporting n-set, k-of-n
+			// verifiable). The cell has NO post-landing authority and dies with the
+			// process, so FR-16 relaunch-starts-empty holds by construction.
+			// Authorized trials always run from the default state (T9): the payload
+			// is drained but never applied while performance params are on the
+			// route.
+			const claimIntent = takeClaimIntent();
+			if (claimIntent !== null && !performanceParamsActiveRef.current) {
+				onSearchTextChange(claimIntent.queryText);
+				setVerdictFilter(null);
+				scrollOffsetRef.current = 0;
+			}
 			// The debug-device seeder increments this generation to re-read on the
 			// already-focused route after its one queued transaction commits.
 			void seedGeneration;
@@ -334,7 +357,7 @@ export default function CatalogScreen() {
 				readGenerationRef.current += 1;
 				tabTopScrollRegistry.unregisterTabTopScroll("catalog");
 			};
-		}, [executeRead, seedGeneration]),
+		}, [executeRead, onSearchTextChange, seedGeneration]),
 	);
 
 	const target = (Platform.constants as { Model?: string }).Model ?? "";
