@@ -16,6 +16,7 @@ import {
 	Text,
 } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import { flavorOptions } from "../../src/data/flavor-options.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -2048,6 +2049,36 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 	});
 
+	test("5.4-COMP-001 C01-6 [P0] claim landing ASSIGNS the verdict filter to All — the payload's required null verdict is an assignment composing the landed state, never leave-untouched: a retained Loved chip (FR-16 session continuity) must not survive a claim landing (w1 remediation: the drain previously overwrote only the query, so the landed set was the Loved k-subset instead of the family's supporting n-set)", async () => {
+		view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
+		// Retain a non-All chip exactly as FR-16 session continuity retains it
+		// (the tab screen stays mounted; the chip is page-local state).
+		fireEvent.press(screen.getByRole("button", { name: "Filter: Loved" }));
+		expect(
+			screen.getByRole("button", { name: "Filter: Loved" }).props.accessibilityState?.selected,
+		).toBe(true);
+		// The retained chip filters to the Loved k-subset across the WHOLE batch
+		// (e6 is Loved too — flavor-smoke; only non-Loved rows are hidden).
+		expect(listIds()).toEqual(["e1", "e2", "e3", "e5", "e6"]);
+		// A claim tap lands: the drain overwrites the query AND ASSIGNS the chip
+		// to All — the landed set is the family's SUPPORTING n-set (k-of-n
+		// verifiable), never the k-subset intersection.
+		const intent = requireClaimIntent("5.4-C01-6");
+		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
+		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
+		expect(listIds()).toContain("e4");
+		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
+		expect((field().props.value as string) ?? "").toBe("Fruit");
+		// The consume-once cell is empty after the landing (no post-landing
+		// authority — the C01-2 contract half rides the same drain).
+		expect(intent.takeClaimIntent()).toBeNull();
+	});
+
 	test("5.4-COMP-001 C01-3 [P0] SEEDED-CORPUS EQUALITY: the landed set equals the family's supporting set exactly (k-of-n verifiable, chip stays All); the general-corpus limitation stays an explicitly recorded deviation — RED: no consumption point exists", async () => {
 		const intent = requireClaimIntent("5.4-C01-3");
 		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
@@ -2065,6 +2096,14 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		// Fruit-family member whose label lacks the word — a single-substring
 		// needle cannot express family membership, so the landed set MISSES it.
 		// The deviation is real and stays explicitly recorded, never relabeled.
+		// w1 remediation premise guard (citrus-limitation-arm-premise-unguarded):
+		// this half evidences the deviation ONLY while its fixture premise holds —
+		// flavor-citrus resolves to the Fruit family under the bundled lexicon and
+		// its label case-folded lacks the word — so a lexicon remap FAILS this arm
+		// instead of silently voiding it (the assertions below hold regardless).
+		const citrusTag = flavorOptions.options.find((tag) => tag.id === "flavor-citrus");
+		expect(citrusTag?.family).toBe("Fruit");
+		expect((citrusTag?.label ?? "").toLowerCase()).not.toContain("fruit");
 		mockReadCatalogRows.mockResolvedValue(NAV_ROWS_54_WITH_CITRUS);
 		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
 		view = render(<Catalog />);

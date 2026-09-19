@@ -9,8 +9,10 @@
 // from a rejected write.
 
 /** The delivery payload a palate claim tap composes: the tapped claim's family
- * label verbatim; the verdict is always null — the landed chip stays All (the
- * evidence set is the family's supporting n-set, never the Loved k-subset). */
+ * label verbatim; the verdict is always null — the Catalog landing ASSIGNS the
+ * chip to All (verdictFilter := null; w1 remediation: a required always-null
+ * assignment composing the landed state, never leave-untouched — a retained
+ * chip must not intersect the family's supporting n-set). */
 export type ClaimIntentPayload = Readonly<{
 	queryText: string;
 	verdict: null;

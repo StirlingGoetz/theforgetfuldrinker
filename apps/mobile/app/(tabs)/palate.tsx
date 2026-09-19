@@ -1,4 +1,4 @@
-import { colors, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import {
 	derivePalate,
 	type PalateEntryInput,
@@ -7,7 +7,7 @@ import {
 import { CtaButton, QuietError } from "@forgetfuldrinker/ui-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { setClaimIntent } from "../../src/data/catalog-claim-intent.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
@@ -428,6 +428,7 @@ function PalateClaimsBody({
 					testID="palate-headline-claim"
 					accessibilityRole="button"
 					accessibilityLabel={headlineClaim}
+					style={styles.claimTouchTarget}
 					onPress={() => {
 						if (leaning !== null) onClaimPress(leaning);
 					}}
@@ -455,6 +456,7 @@ function PalateClaimsBody({
 									testID={`palate-claim-${subsection.family}`}
 									accessibilityRole="button"
 									accessibilityLabel={claimText}
+									style={styles.claimTouchTarget}
 									onPress={() => onClaimPress(subsection.family)}
 								>
 									<Text accessible={false} style={[styles.claim, styles.textPrimary]}>
@@ -534,6 +536,19 @@ const styles = StyleSheet.create({
 		fontSize: typeScale["text-lg"],
 		fontWeight: "600",
 		marginTop: spacing["space-sm"],
+	},
+	// Story 5.4 w1 remediation: the two claim Pressables (family claim row +
+	// leaning headline) are the page's only tappable surfaces — they carry the
+	// platform minimum touch target (44pt/48dp, platformConstants.tapTarget —
+	// the codebase's only sanctioned raw dp/pt source; catalog-row precedent)
+	// so the bare-Pressable line box never drops below the floor. The composed
+	// claim text/styles ride the child Text unchanged; only the host gains the
+	// floor with content centering.
+	claimTouchTarget: {
+		minHeight:
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp,
+		alignItems: "center",
+		justifyContent: "center",
 	},
 	meta: {
 		fontSize: typeScale["text-sm"],
