@@ -280,3 +280,77 @@ test("Story 5.3 CPIN-2: consumed endpoint cells stay untouched; the new cells ca
 // errors, so localization stays additive by construction (never a runtime miss).
 const unknownKeyProbe: StringKey = "err.key.that.does.not.exist";
 void unknownKeyProbe;
+
+// Story 5.5 ATDD RED scaffold (test-design-story-5-5 §CPIN-1/CPIN-2; story
+// Task 5): the two additive milestone-suggestion cells are the DEV-phase copy
+// and do not exist yet — CPIN-1 REDs on the missing byte-exact cells (the
+// values are discovered by VALUE, so a missing cell is an expected-vs-received
+// count failure, never an import/compile failure).
+test("Story 5.5 CPIN-1: the one-time milestone suggestion cells are seeded BYTE-EXACT exactly once (FR-34; UX-DR6) — RED: the two frozen cells do not exist yet", () => {
+	const values = ALL_VALUES();
+	const requiredVerbatim = ["Your palate is taking shape — protect it", "Set up automatic backups"];
+	let pinned = 0;
+	for (const verbatim of requiredVerbatim) {
+		const hits = values.filter((v) => v === verbatim);
+		assert.equal(
+			hits.length,
+			1,
+			`frozen milestone cell must exist BYTE-EXACT exactly once (never re-added, never duplicated): ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	// UX-DR6 byte-freeze detail: the headline composes the U+2014 em dash, and
+	// both cells carry no digit tokens (the dedicated copy-threshold gate
+	// semantics — Unicode digit-TOKEN units).
+	const headline = values.find((v) => v === requiredVerbatim[0]);
+	assert.ok(headline !== undefined, "the frozen headline cell exists byte-exact");
+	assert.ok(headline.includes("—"), "the headline composes the U+2014 em dash byte-exactly");
+	for (const verbatim of requiredVerbatim) {
+		const value = values.find((v) => v === verbatim);
+		assert.ok(value !== undefined, `frozen milestone cell missing: ${JSON.stringify(verbatim)}`);
+		assert.ok(
+			!/\p{N}/u.test(value),
+			`milestone cell carries no digit tokens: ${JSON.stringify(value)}`,
+		);
+	}
+	console.log(
+		`[strings] 5.5 milestone suggestion pins: ${pinned}/${requiredVerbatim.length} verbatim cells present`,
+	);
+});
+
+test("Story 5.5 CPIN-2: the consumed failure-arm cells stay byte-exact and are never reworded or reused by the suggestion; the new cells are distinct additions after the palate block", () => {
+	// Consumed, never re-added/reworded: the read-failure arm the suggestion
+	// must never overlay keeps its frozen pair byte-exact under its keys.
+	const consumedCells = [
+		["errorStoreRead", "Couldn't load your record."],
+		["errorStoreReadAction", "Try again"],
+	] as const;
+	for (const [key, verbatim] of consumedCells) {
+		const typedKey: StringKey = key;
+		assert.equal(
+			strings[typedKey],
+			verbatim,
+			`consumed cell "${key}" stays byte-exact, never reworded by the suggestion work`,
+		);
+	}
+	// The new cells are DISTINCT additions: neither frozen suggestion copy
+	// aliases a consumed cell's value (one code per surface, NFR-9), and each
+	// appears exactly once across the whole table (CPIN-1's exactly-once half,
+	// re-pinned here against accidental duplication).
+	const values = ALL_VALUES();
+	const suggestionCells = ["Your palate is taking shape — protect it", "Set up automatic backups"];
+	for (const verbatim of suggestionCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the suggestion cell is a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+		assert.ok(
+			!consumedCells.some(([, consumed]) => consumed === verbatim),
+			`the suggestion must never alias the consumed failure-arm copy: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	console.log(
+		"[strings] 5.5 consumed failure-arm cells + distinct additive suggestion cells verified",
+	);
+});

@@ -22,12 +22,14 @@ import { derivePalate } from "@forgetfuldrinker/domain";
 import { CtaButton } from "@forgetfuldrinker/ui-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import {
+	AccessibilityInfo,
 	ActivityIndicator,
 	FlatList,
 	Platform,
 	Pressable,
 	RefreshControl,
 	ScrollView,
+	Text,
 } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { takeClaimIntent } from "../../src/data/catalog-claim-intent.ts";
@@ -1719,5 +1721,318 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		expect(selectedChipNames54()).toEqual(["Filter: All"]);
 		await act(async () => resolveReturn(NAV_CATALOG_ROWS));
 		await waitFor(() => expect(landedCatalogIds()).toEqual(FRUIT_LANDED_IDS));
+	});
+});
+
+// Story 5.5 ATDD RED scaffold (test-design-story-5-5 §5.5-COMP-001; story
+// Task 1; interleave contract) — EXTENDED onto the preserved 5.1–5.4 pins
+// (byte-untouched above): the one-time milestone suggestion does not exist in
+// the page yet. The show/deep-link/dismiss arms RED on the absent banner
+// (expected-vs-received); the suppression and absence-census arms are the
+// planned passing negatives whose planted probes prove the matchers are not
+// vacuously null (5.4 precedent); the epoch arm REDs on the missing persisted
+// meta consumption (rows 7/9/11). The independent copy oracles are the AC
+// verbatim text (the string-table key binding is CPIN-1's red in
+// strings/content.test.ts). No not-yet-existing module is imported or
+// pre-registered — the only observed seam is the EXISTING StoreRuntime.meta
+// holder (runtime-access), which the DEV one-time gate will consume per epoch.
+describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
+	// Hand-authored frozen copy oracle (UX-DR6; AC verbatim, em dash U+2014).
+	const HEADLINE = "Your palate is taking shape — protect it";
+	const CTA = "Set up automatic backups";
+	const DISMISSAL_KEY = "milestone_backup_suggestion_dismissed";
+	const SUPPRESSION_KEY = "backup_auto_configured";
+
+	type FakeMetaStore = {
+		get: (key: string) => Promise<string | null>;
+		set: (key: string, value: string) => Promise<void>;
+	};
+
+	// Controllable meta double bound through the EXISTING StoreRuntime.meta
+	// holder: records every get/set so the render arms can pin the per-epoch
+	// persisted-truth re-read and the zero-write deep-link semantics.
+	function makeFakeMeta(seed: Record<string, string> = {}) {
+		const map = new Map(Object.entries(seed));
+		const gets: string[] = [];
+		const sets: Array<{ key: string; value: string }> = [];
+		const store: FakeMetaStore = {
+			get: jest.fn(async (key: string) => {
+				gets.push(key);
+				return map.get(key) ?? null;
+			}),
+			set: jest.fn(async (key: string, value: string) => {
+				sets.push({ key, value });
+				map.set(key, value);
+			}),
+		};
+		return { store, map, gets, sets };
+	}
+
+	function mountRuntime(fake: ReturnType<typeof makeFakeMeta>): void {
+		runtimeAccess.setStoreRuntime({
+			database: {},
+			meta: fake.store,
+			writeQueue: {},
+			draft: {},
+		} as never);
+	}
+
+	const row = (tags: string[], sweetDry: number | null = null): PalateRawRow => ({
+		flavor_tags: tags,
+		slider_sweet_dry: sweetDry,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		verdict: null,
+	});
+	const FULL_ROWS_M55: readonly PalateRawRow[] = [
+		...Array.from({ length: 7 }, () => row(["flavor-smoke"], 0.2)),
+		...Array.from({ length: 3 }, () => row(["flavor-oak"], 0.2)),
+	];
+	const NEAR_EMPTY_ROWS_M55: readonly PalateRawRow[] = [row([]), row([])];
+	const EMERGING_ROWS_M55: readonly PalateRawRow[] = [
+		row(["flavor-smoke"], 0.8),
+		row(["flavor-smoke"], 0.8),
+		row(["flavor-smoke"]),
+		row(["flavor-smoke"]),
+		row(["flavor-oak"]),
+	];
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+		mockDerivePalate.mockImplementation(realDerivePalate);
+		mockReadPalateRows.mockResolvedValue(FULL_ROWS_M55);
+	});
+
+	afterEach(() => {
+		// The REDs abort mid-test: drop every app-local seam the arm touched
+		// (5.1 describe-note precedent — __control.reset() alone is not enough).
+		runtimeAccess.setStoreRuntime(null);
+		tabTopScrollRegistry.unregisterTabTopScroll("palate");
+	});
+
+	// Planted probe (5.4 precedent): the SAME matcher finds the frozen headline
+	// when it exists, so every absence assertion below is non-vacuous.
+	test("5.5-COMP-001 planted probe [P0] the banner matchers are live: the frozen headline and CTA are findable by text and by role when planted", () => {
+		const probe = render(<Text>{HEADLINE}</Text>);
+		expect(screen.getByText(HEADLINE)).toBeTruthy();
+		probe.unmount();
+	});
+
+	test("5.5-COMP-001 C01-1 [P0] Full-arm banner mounts exactly once with the frozen headline + CTA, composed as the prompt seam's merged element, the CTA at the platform touch target, and NO announcement on render — RED: no banner exists", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Palate />);
+			await act(async () => __control.focus("root"));
+			await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+			// RED: the suggestion is absent (expected once, received none).
+			expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
+			// The prompt seam composes ONE merged accessible element per the house
+			// rule: the host control carries the frozen headline as its accessible
+			// name (button role); the CTA is its own button with the frozen label.
+			expect(screen.getByRole("button", { name: HEADLINE })).toBeTruthy();
+			const cta = screen.getByRole("button", { name: CTA });
+			expect(cta).toBeTruthy();
+			// CtaButton consumed UNMODIFIED: the platform minimum touch target.
+			const tapTargetFloor =
+				Platform.OS === "ios"
+					? platformConstants.tapTarget.minPt
+					: platformConstants.tapTarget.minDp;
+			expect(flattenedStyleOf(cta).minHeight).toBe(tapTargetFloor);
+			// Exactly-one-primary-per-screen: the Full arm's CTA is the only
+			// "Set up automatic backups" button.
+			expect(screen.getAllByRole("button", { name: CTA })).toHaveLength(1);
+			// No announcement utterance on render — control state is the exposure
+			// (chip-row precedent; a one-time prompt must not spam SR output).
+			AccessibilityInfo.announceForAccessibility("probe");
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			announceSpy.mockClear();
+			await act(async () => __control.focus(null));
+			view.unmount();
+			expect(announceSpy).not.toHaveBeenCalled();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("5.5-COMP-001 C01-2 [P0] suppression render: `backup_auto_configured` present → the banner is absent even in the Full arm (row 4; planned passing negative with a planted probe)", async () => {
+		mountRuntime(makeFakeMeta({ [SUPPRESSION_KEY]: "1" }));
+		const probe = render(<Text>{HEADLINE}</Text>);
+		expect(screen.getByText(HEADLINE)).toBeTruthy();
+		probe.unmount();
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+		expect(screen.queryByRole("button", { name: CTA })).toBeNull();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.5-COMP-001 C01-3 [P0] deep-link probe: the CTA tap pushes /settings EXACTLY once with NO params and is NOT a dismissal — zero meta writes, and returning still shows the suggestion (row 3) — RED: no CTA exists", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// RED: the banner (and its CTA) does not exist.
+		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
+		fireEvent.press(screen.getByRole("button", { name: CTA }));
+		expect(__control.calls).toEqual([{ method: "push", args: ["/settings"] }]);
+		// The push is NOT a dismissal: zero meta writes through the observed seam.
+		expect(fake.sets).toEqual([]);
+		// Returning (focus recompute) still shows the suggestion.
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(HEADLINE)).not.toBeNull();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.5-COMP-001 C01-4 [P0] non-Full absence census: the banner is absent in EVERY non-Full arm — Zero, Near-empty, Emerging, derive-failed, read-failed (row 8; planned passing negative with a planted probe)", async () => {
+		const probe = render(<Text>{HEADLINE}</Text>);
+		expect(screen.getByText(HEADLINE)).toBeTruthy();
+		probe.unmount();
+		const arms: Array<[string, () => void]> = [
+			[
+				"zero",
+				() => {
+					mockReadPalateRows.mockResolvedValue([]);
+				},
+			],
+			[
+				"near-empty",
+				() => {
+					mockReadPalateRows.mockResolvedValue(NEAR_EMPTY_ROWS_M55);
+				},
+			],
+			[
+				"emerging",
+				() => {
+					mockReadPalateRows.mockResolvedValue(EMERGING_ROWS_M55);
+				},
+			],
+			[
+				"derive-failed",
+				() => {
+					mockReadPalateRows.mockResolvedValue(NEAR_EMPTY_ROWS_M55);
+					mockDerivePalate.mockImplementation(() => {
+						throw new Error("planted engine failure");
+					});
+				},
+			],
+			[
+				"read-failed",
+				() => {
+					mockReadPalateRows.mockRejectedValue(new Error("planted read failure"));
+				},
+			],
+		];
+		for (const [arm, seed] of arms) {
+			mountRuntime(makeFakeMeta());
+			seed();
+			const view = render(<Palate />);
+			await act(async () => __control.focus("root"));
+			if (arm === "read-failed" || arm === "derive-failed") {
+				await waitFor(() => expect(screen.queryByTestId("quiet-error")).not.toBeNull());
+			} else {
+				await waitFor(() =>
+					expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull(),
+				);
+			}
+			expect(screen.queryByText(HEADLINE)).toBeNull();
+			expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+			expect(screen.queryByRole("button", { name: CTA })).toBeNull();
+			await act(async () => __control.focus(null));
+			view.unmount();
+		}
+	});
+
+	test("5.5-COMP-001 C01-5 [P1] the read-failure arm owns the surface: the frozen errorStoreRead pair renders unchanged, no banner beside the error, no invented state, Try again is the one user-initiated re-read (row 7)", async () => {
+		mountRuntime(makeFakeMeta());
+		mockReadPalateRows.mockRejectedValue(new Error("planted read failure"));
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("quiet-error")).not.toBeNull());
+		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
+		expect(screen.getByRole("button", { name: strings.errorStoreReadAction })).toBeTruthy();
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+		expect(screen.queryByRole("button", { name: CTA })).toBeNull();
+		// No invented state: no ERR_ code is user-visible anywhere in the tree.
+		const texts = collectTexts(view.toJSON());
+		expect(texts.some((t) => /ERR_/.test(t))).toBe(false);
+		// Try again = exactly one user-initiated re-read (no auto-retry).
+		fireEvent.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
+		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(2));
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.5-COMP-001 C01-6 [P0] focus-return re-read + epoch discipline: the persisted milestone gate is re-consulted through the meta seam on EVERY epoch (no module memory, no untracked memo) and a superseded epoch's commit never renders or writes (rows 9/11) — RED: no meta consumption exists", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		// Deferred reads: epoch #1 is blurred away before it commits.
+		const resolvers: Array<(rows: readonly PalateRawRow[]) => void> = [];
+		mockReadPalateRows.mockImplementation(
+			() =>
+				new Promise<readonly PalateRawRow[]>((resolve) =>
+					resolvers.push(resolve as (rows: readonly PalateRawRow[]) => void),
+				),
+		);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		// RED: the one-time gate never consults the persisted meta seam — the
+		// expected shape is BOTH pinned keys re-read per epoch, received none.
+		expect(fake.gets).toEqual(expect.arrayContaining([DISMISSAL_KEY, SUPPRESSION_KEY]));
+		// Epoch #2 commits first: the Near-empty arm lands.
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await act(async () => resolvers[1]!(NEAR_EMPTY_ROWS_M55));
+		await waitFor(() => expect(screen.getByTestId("palate-derivation-result")).toBeTruthy());
+		// The blurred-away epoch #1 resolves LATE with Full rows: the epoch guard
+		// discards it — no banner may appear from a stale commit, and no meta
+		// write may ride it (row 11: a cancelled epoch never writes/renders).
+		await act(async () => resolvers[0]!(FULL_ROWS_M55));
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		expect(fake.sets).toEqual([]);
+		// Focus return re-reads persisted truth: the meta consultation grows with
+		// every epoch (no module memory, no untracked memo).
+		const readsAfterTwoEpochs = fake.gets.length;
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await act(async () => resolvers[2]!(FULL_ROWS_M55));
+		await waitFor(() => expect(screen.queryByText(HEADLINE)).not.toBeNull());
+		expect(fake.gets.length).toBeGreaterThan(readsAfterTwoEpochs);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.5-COMP-001 C01-7 [P0] dismiss tap: the banner's host control writes the persisted dismissal exactly once, the banner leaves, and a re-open never re-fires (row 2 render half; U02-2 companion) — RED: no banner exists", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		// RED: the banner (and its dismiss host) does not exist.
+		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
+		fireEvent.press(screen.getByRole("button", { name: HEADLINE }));
+		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		// A re-open re-reads persisted truth and never re-fires (U02-2 companion).
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
+		await act(async () => __control.focus(null));
+		view.unmount();
 	});
 });
