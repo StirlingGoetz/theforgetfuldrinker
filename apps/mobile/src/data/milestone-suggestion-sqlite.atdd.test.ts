@@ -266,11 +266,21 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			seedFullViewEntries(db);
 			seedMetaRow(db, DISMISSAL_KEY, SENTINEL);
 			await fullDecisionOver(db);
-			const { meta } = metaOver(db);
+			const { meta, sets } = metaOver(db);
 			const gate = await mod.readMilestoneGate(meta);
 			assert.ok(
 				gate.ok && gate.dismissedValue === SENTINEL,
 				"the restored flag reads as stored truth",
+			);
+			// 5.5 REMEDIATION WAVE 1 (testquality finding 5.5.readgate-write-observation-gap,
+			// explicit reason): the recording seam is observed on the POPULATED-read
+			// quadrant too — a read over populated meta attempts no write of either
+			// key ("5.5 never writes backup_auto_configured" + row 7 "a read never
+			// invents a dismissal").
+			assert.deepEqual(
+				sets,
+				[],
+				"the populated-meta gate read stays write-silent (zero sets observed)",
 			);
 			assert.equal(
 				mod.decideMilestoneSuggestion({
@@ -280,7 +290,11 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 					suppressedValue: gate.ok ? gate.suppressedValue : null,
 				}),
 				"hidden-dismissed",
-				"the record-owned flag traveled with the snapshot: the suggestion never re-fires after a restore",
+				// 5.5 REMEDIATION WAVE 1 (migration finding u02-3-message-overclaims-travel,
+				// explicit reason): the message names the restore-shaped META state only —
+				// snapshot composition/serialization is 7.2's obligation (the honest
+				// scoping the suite header already states).
+				"restore-shaped meta state (7.2 composes the snapshot): the persisted dismissal suppresses after restore — the suggestion never re-fires",
 			);
 		} finally {
 			db.close();
@@ -318,9 +332,17 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			seedFullViewEntries(db);
 			seedMetaRow(db, SUPPRESSION_KEY, SENTINEL);
 			await fullDecisionOver(db);
-			const { meta } = metaOver(db);
+			const { meta, sets } = metaOver(db);
 			const s0 = await mod.readMilestoneGate(meta);
 			assert.ok(s0.ok && s0.suppressedValue === SENTINEL, "the device-local suppression key reads");
+			// 5.5 REMEDIATION WAVE 1 (testquality finding 5.5.readgate-write-observation-gap,
+			// explicit reason): the populated S0 read stays write-silent — no write
+			// of either key rides a read (row 7: a read never invents a dismissal).
+			assert.deepEqual(
+				sets,
+				[],
+				"the populated S0 gate read stays write-silent (zero sets observed)",
+			);
 			assert.equal(
 				mod.decideMilestoneSuggestion({
 					readOk: s0.ok,
@@ -334,6 +356,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			seedMetaRow(db, DISMISSAL_KEY, SENTINEL);
 			const s1 = await mod.readMilestoneGate(meta);
 			assert.ok(s1.ok, "the S1 re-read succeeds");
+			// 5.5 REMEDIATION WAVE 1 (same finding): the S1 re-read over the
+			// now-fully-populated meta stays write-silent as well.
+			assert.deepEqual(
+				sets,
+				[],
+				"the populated S1 re-read stays write-silent (zero sets observed)",
+			);
 			assert.equal(
 				mod.decideMilestoneSuggestion({
 					readOk: s1.ok,

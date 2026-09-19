@@ -171,6 +171,12 @@ interface PalateEvidence {
 
 const EMPTY_EVIDENCE: PalateEvidence = { families: [], intensity: [] };
 
+// 5.5 remediation wave 1: the dismiss host's accessible name composes the two
+// frozen string-table cells (headline + permanent-dismissal disclosure) at
+// module scope — frozen cells only, no inline copy — so the SR name discloses
+// the one-time consequence while the visible headline child stays byte-frozen.
+const MILESTONE_DISMISS_SR_NAME = `${strings.milestoneSuggestionHeadline}. ${strings.milestoneSuggestionDismissAction}`;
+
 /**
  * The page's display-only unit: the ok decision plus its display-only evidence
  * and the 5.5 milestone gate read (the persisted-truth meta read of THIS
@@ -209,6 +215,10 @@ export default function PalateScreen() {
 		// epoch stale suppression as the derivation (rows 7/11 — a superseded
 		// epoch never renders and never writes; a failed read resolves to the
 		// safe unavailable arm inside the module and never invents a dismissal).
+		// The commit path holds TWO awaits — the palate rows, then the meta gate
+		// — and EACH await is followed by its own epoch re-guard: a superseded
+		// epoch's late gate resolution (the gate read can settle after the rows
+		// guard under store contention) commits nothing (5.5 remediation wave 1).
 		const runtime = getStoreRuntime();
 		const gatePromise =
 			runtime === null
@@ -218,6 +228,7 @@ export default function PalateScreen() {
 			const rows = await readPalateRows(query);
 			if (epochRef.current !== epoch) return;
 			const gate: MilestoneGateRead = gatePromise === null ? { ok: false } : await gatePromise;
+			if (epochRef.current !== epoch) return;
 			const lovedCount = rows.filter((row) => row.verdict === "Loved").length;
 			let decision: PalateStateDecision;
 			// Evidence data rides the held display-only unit additively (the 5.2
@@ -406,11 +417,16 @@ export default function PalateScreen() {
 								// (exactly-one-primary-per-screen — the Full arm renders no other
 								// CTA) consumed UNMODIFIED at the platform touch target. No
 								// announcement on render — control state is the exposure.
+								// 5.5 remediation wave 1: the host's sole activation PERMANENTLY
+								// dismisses the one-time suggestion, so its accessible name
+								// composes the frozen headline with the additive SR disclosure
+								// cell — assistive technology hears the irreversible consequence
+								// (the visible headline child stays byte-frozen, accessible={false}).
 								<>
 									<Pressable
 										testID="palate-milestone-suggestion"
 										accessibilityRole="button"
-										accessibilityLabel={strings.milestoneSuggestionHeadline}
+										accessibilityLabel={MILESTONE_DISMISS_SR_NAME}
 										style={styles.milestoneBanner}
 										onPress={dismissMilestoneSuggestion}
 									>

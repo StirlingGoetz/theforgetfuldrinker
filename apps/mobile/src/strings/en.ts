@@ -167,17 +167,21 @@ export const strings = {
 	palateFamilyFractionTemplate: "{Tag} — {k} of {n} Loved",
 	palateIntensityAnsweredTemplate: "You lean {pole} over {pole} ({k} of {n} answered)",
 
-	// Story 5.5 (FR-34/NFR-2; UX-DR6) — the one-time milestone suggestion's two
+	// Story 5.5 (FR-34/NFR-2; UX-DR6) — the one-time milestone suggestion's
 	// frozen cells, ADDITIVE after the 5.3 claim-row block. BYTE-FROZEN verbatim
 	// (pinned in strings/content.test.ts CPIN-1): the headline composes the
-	// U+2014 em dash; neither cell carries a digit token (the dedicated
-	// check-palate-copy-thresholds.sh semantics). These two cells ARE the
+	// U+2014 em dash; no cell carries a digit token (the dedicated
+	// check-palate-copy-thresholds.sh semantics). The headline + CTA pair IS the
 	// zero-nag gate's single sanctioned proactive-prompt surface — the registry
-	// in scripts/gates/lib/check-zero-nag-prompts.mjs binds them by name, and a
+	// in scripts/gates/lib/check-zero-nag-prompts.mjs binds it by name, and a
 	// future proactive surface must be registered there explicitly or the gate
-	// fails closed.
+	// fails closed. 5.5 remediation wave 1 adds the third, SR-ONLY cell: the
+	// dismiss host's accessible name composes headline + disclosure so the
+	// permanent one-time consequence is disclosed to assistive technology (the
+	// visible headline copy stays byte-frozen; this cell never renders).
 	milestoneSuggestionHeadline: "Your palate is taking shape — protect it",
 	milestoneSuggestionCtaLabel: "Set up automatic backups",
+	milestoneSuggestionDismissAction: "Dismisses this suggestion permanently",
 
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
