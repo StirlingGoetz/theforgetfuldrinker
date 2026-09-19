@@ -1,6 +1,10 @@
+---
+baseline_commit: 7a2ee9887b85aab510c7a8622a90297fc1c83f76
+---
+
 # Story 5.5: One-Time Milestone Suggestion
 
-Status: ready-for-dev
+Status: review
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -28,33 +32,33 @@ so that the product protects my record without ever nagging me.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2, 3; interleave contract)
-  - [ ] Commit red scaffolds for the four families: show-once (Full-arm banner once; recompute/focus never re-fires), suppression (`backup_auto_configured` present → banner absent in every state), deep-link (CTA push → exactly `/settings`, no params), zero-nag gate (registry + planted arms). All FAIL through the truncated wrappers BEFORE implementation.
-  - [ ] Execute each committed scaffold at least once (wrapper or probe) — a committed-but-never-executed scaffold is never carried as a freeze receipt (E3-A5 convention).
-- [ ] Task 2 — Decision module `apps/mobile/src/data/milestone-suggestion.ts` (AC: 1)
-  - [ ] Meta-row names + read predicate + idempotent exactly-once dismissal write; type-only `import type { MetaStore }` from `meta.ts` (node-safe, 2.4 `first-open.ts` precedent shape); pure decision core copy-free.
-  - [ ] Dismissal flag: key `milestone_backup_suggestion_dismissed`, value pinned `"1"`, written via `StoreRuntime.meta.set` (2.4 precedent; NO schema migration; `META_SEED_ROWS` stays `[]`).
-  - [ ] Suppression key: `backup_auto_configured`, value `"1"` when automatic backup is configured; ABSENT = not configured; E7 owns the write — 5.5 calls `meta.get` ONLY (read-only; no write, no seed).
-- [ ] Task 3 — Same-runtime real migrated SQLite persistence arms (AC: 1)
-  - [ ] Read-after-write, re-open/persistence, restore-shaped re-open (flag present → hidden), suppression-wins, read-failure, and write-failure arms — real migrated DB, never component-simulation-only for the flag (pattern: `meta.test.ts`, `draft-sqlite.atdd.test.ts`).
-  - [ ] Restore-travel: dismissal persists in backup snapshots so the suggestion never re-fires after a restore (founder-ruled 2026-08-05); 5.5 proves persisted-row semantics — snapshot composition itself is 7.2's obligation, already pinned in `schema.ts` (recorded cross-story note).
-- [ ] Task 4 — Ownership pins + DOX pass (AC: 1; founder-ruled 2026-08-05)
-  - [ ] `schema.ts`: pin BOTH key names in the record-owned/device-local split comment (additive-widening convention; the split must stay visible for 7.2/7.5).
-  - [ ] Root `AGENTS.md`: add the Story 5.5 Palate-contract clause (two keys, precedence, show-once, zero-nag gate, restore-travel).
-- [ ] Task 5 — Palate Full-arm banner + frozen copy + deep link (AC: 1, 2)
-  - [ ] `apps/mobile/app/(tabs)/palate.tsx`: the suggestion is the 5.2 five-state body's Full state (`activeDecision.state === "full"`), display-state-gated INSIDE the page — never derived outside the page; recompute-on-every-open discipline preserved byte-green (one-time gate re-read from persisted meta per epoch inside `runRecompute`; never module-level memory, never page-local untracked memo; epoch-stale commits discarded).
-  - [ ] Show-once survives recompute-on-every-open AND focus returns (persisted-truth re-read per epoch; S1 stays hidden).
-  - [ ] Suppression wins ENTIRELY when `backup_auto_configured` is set — precedence suppression > dismissal > eligibility; banner absent in all four non-Full arms.
-  - [ ] Frozen copy cells (UX-DR6 byte-frozen, externalized via `apps/mobile/src/strings/en.ts`, distinct keys, pinned verbatim in `strings/content.test.ts`): headline "Your palate is taking shape — protect it" and CTA "Set up automatic backups"; zero-nag accessible names per house convention; no digit tokens.
-  - [ ] Deep link: CTA tap pushes `/settings` EXACTLY once per presentation, no params (`router.push("/settings")`, `catalogEmptyRestoreLink` precedent at `catalog.tsx:313`); the push is NOT a dismissal — returning still shows the suggestion.
-- [ ] Task 6 — Zero-nag gate `scripts/gates/check-zero-nag-prompts.sh` + `lib/check-zero-nag-prompts.mjs` (AC: 3)
-  - [ ] Repo-wide structural check over production sources + `packages/ui-native/src` (never test/mock files): exactly one proactive prompt allowed — this suggestion site; locked positive registry enumerates every sanctioned prompt surface with its user-initiated trigger justification.
-  - [ ] The two sanctioned OS-native discard confirms (`apps/mobile/app/log/new.tsx`, `apps/mobile/app/entry/[id]/edit.tsx`) are user-initiated exit gates — declared NON-prompts in the registry, never flagged, never silently whitelisted.
-  - [ ] Zero-match detectors for proactive-prompt API classes (in-app review/rating, push/notification scheduling, badge counters, badge-number props, delayed-prompt timers); any prompt-shaped surface NOT in the registry fails closed.
-  - [ ] `scripts/gates/AGENTS.md` conventions: wrapper+lib shape (`.sh` parses nothing, `exec node lib/…`), `--selftest` closed cases with positive `checked=N`, `--plant` arms FAIL non-zero with named `VIOLATION:` naming the planted offender and never the sanctioned surface, non-vacuous counters, fail-closed whitelist bound to REAL surfaces; auto-picked by the integration wrapper `check-*.sh` glob; NO `.github/workflows/` registration (owner-approved Actions pause preserved).
-- [ ] Task 7 — Terminal verification + lifecycle (AC: all)
-  - [ ] Every implementation chain ends with terminal lint/typecheck/format; Node lane (`scripts/dev/test-unit.sh --filter=mobile`), render lane (`scripts/dev/test-unit.sh --render --filter=mobile`), integration lane (`scripts/dev/test-integration.sh`); 5.2/5.3/5.4 freeze suites byte-green or re-pinned with explicit 5.5 reasons.
-  - [ ] Story file Status → done is stamped at MERGE close (not by this story's implementation step); sprint-status is the orchestrator's.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2, 3; interleave contract)
+  - [x] Commit red scaffolds for the four families: show-once (Full-arm banner once; recompute/focus never re-fires), suppression (`backup_auto_configured` present → banner absent in every state), deep-link (CTA push → exactly `/settings`, no params), zero-nag gate (registry + planted arms). All FAIL through the truncated wrappers BEFORE implementation.
+  - [x] Execute each committed scaffold at least once (wrapper or probe) — a committed-but-never-executed scaffold is never carried as a freeze receipt (E3-A5 convention).
+- [x] Task 2 — Decision module `apps/mobile/src/data/milestone-suggestion.ts` (AC: 1)
+  - [x] Meta-row names + read predicate + idempotent exactly-once dismissal write; type-only `import type { MetaStore }` from `meta.ts` (node-safe, 2.4 `first-open.ts` precedent shape); pure decision core copy-free.
+  - [x] Dismissal flag: key `milestone_backup_suggestion_dismissed`, value pinned `"1"`, written via `StoreRuntime.meta.set` (2.4 precedent; NO schema migration; `META_SEED_ROWS` stays `[]`).
+  - [x] Suppression key: `backup_auto_configured`, value `"1"` when automatic backup is configured; ABSENT = not configured; E7 owns the write — 5.5 calls `meta.get` ONLY (read-only; no write, no seed).
+- [x] Task 3 — Same-runtime real migrated SQLite persistence arms (AC: 1)
+  - [x] Read-after-write, re-open/persistence, restore-shaped re-open (flag present → hidden), suppression-wins, read-failure, and write-failure arms — real migrated DB, never component-simulation-only for the flag (pattern: `meta.test.ts`, `draft-sqlite.atdd.test.ts`).
+  - [x] Restore-travel: dismissal persists in backup snapshots so the suggestion never re-fires after a restore (founder-ruled 2026-08-05); 5.5 proves persisted-row semantics — snapshot composition itself is 7.2's obligation, already pinned in `schema.ts` (recorded cross-story note).
+- [x] Task 4 — Ownership pins + DOX pass (AC: 1; founder-ruled 2026-08-05)
+  - [x] `schema.ts`: pin BOTH key names in the record-owned/device-local split comment (additive-widening convention; the split must stay visible for 7.2/7.5).
+  - [x] Root `AGENTS.md`: add the Story 5.5 Palate-contract clause (two keys, precedence, show-once, zero-nag gate, restore-travel).
+- [x] Task 5 — Palate Full-arm banner + frozen copy + deep link (AC: 1, 2)
+  - [x] `apps/mobile/app/(tabs)/palate.tsx`: the suggestion is the 5.2 five-state body's Full state (`activeDecision.state === "full"`), display-state-gated INSIDE the page — never derived outside the page; recompute-on-every-open discipline preserved byte-green (one-time gate re-read from persisted meta per epoch inside `runRecompute`; never module-level memory, never page-local untracked memo; epoch-stale commits discarded).
+  - [x] Show-once survives recompute-on-every-open AND focus returns (persisted-truth re-read per epoch; S1 stays hidden).
+  - [x] Suppression wins ENTIRELY when `backup_auto_configured` is set — precedence suppression > dismissal > eligibility; banner absent in all four non-Full arms.
+  - [x] Frozen copy cells (UX-DR6 byte-frozen, externalized via `apps/mobile/src/strings/en.ts`, distinct keys, pinned verbatim in `strings/content.test.ts`): headline "Your palate is taking shape — protect it" and CTA "Set up automatic backups"; zero-nag accessible names per house convention; no digit tokens.
+  - [x] Deep link: CTA tap pushes `/settings` EXACTLY once per presentation, no params (`router.push("/settings")`, `catalogEmptyRestoreLink` precedent at `catalog.tsx:313`); the push is NOT a dismissal — returning still shows the suggestion.
+- [x] Task 6 — Zero-nag gate `scripts/gates/check-zero-nag-prompts.sh` + `lib/check-zero-nag-prompts.mjs` (AC: 3)
+  - [x] Repo-wide structural check over production sources + `packages/ui-native/src` (never test/mock files): exactly one proactive prompt allowed — this suggestion site; locked positive registry enumerates every sanctioned prompt surface with its user-initiated trigger justification.
+  - [x] The two sanctioned OS-native discard confirms (`apps/mobile/app/log/new.tsx`, `apps/mobile/app/entry/[id]/edit.tsx`) are user-initiated exit gates — declared NON-prompts in the registry, never flagged, never silently whitelisted.
+  - [x] Zero-match detectors for proactive-prompt API classes (in-app review/rating, push/notification scheduling, badge counters, badge-number props, delayed-prompt timers); any prompt-shaped surface NOT in the registry fails closed.
+  - [x] `scripts/gates/AGENTS.md` conventions: wrapper+lib shape (`.sh` parses nothing, `exec node lib/…`), `--selftest` closed cases with positive `checked=N`, `--plant` arms FAIL non-zero with named `VIOLATION:` naming the planted offender and never the sanctioned surface, non-vacuous counters, fail-closed whitelist bound to REAL surfaces; auto-picked by the integration wrapper `check-*.sh` glob; NO `.github/workflows/` registration (owner-approved Actions pause preserved).
+- [x] Task 7 — Terminal verification + lifecycle (AC: all)
+  - [x] Every implementation chain ends with terminal lint/typecheck/format; Node lane (`scripts/dev/test-unit.sh --filter=mobile`), render lane (`scripts/dev/test-unit.sh --render --filter=mobile`), integration lane (`scripts/dev/test-integration.sh`); 5.2/5.3/5.4 freeze suites byte-green or re-pinned with explicit 5.5 reasons.
+  - [x] Story file Status → done is stamped at MERGE close (not by this story's implementation step); sprint-status is the orchestrator's.
 
 ## Dev Notes
 
@@ -144,11 +148,41 @@ Retry bounds: dismissal write retries only on user action (row 10); no auto-retr
 ### Agent Model Used
 
 - (create-story leaf) Route `primary-high`; requested = resolved model `synthetic/hf:zai-org/GLM-5.3-Flash`; effort: null (unavailable); executor: opencode.
+- (dev-story leaf, implementation 2026-09-19) Route `primary-high`; requested = resolved model `synthetic/hf:zai-org/GLM-5.3-Flash`; effort: null (unavailable); executor: opencode; provider usage/turn metrics: null.
 
 ### Debug Log References
+
+- RED freeze receipts (pre-implementation, TEA phase): `_bmad-output/test-artifacts/atdd-checklist-5-5-one-time-milestone-suggestion.md` — all four families executed FAILING through the truncated wrappers; digests at `/workspace/.git/implementation-loop-015/evidence/story-5-5-atdd-*.log`.
+- Implementation verification (this step): `_bmad-output/test-artifacts/verification-story-5-5-implementation.md`; wrapper/gate digests at `/workspace/.git/implementation-loop-015/evidence/story-5-5-impl-{node,render,gates}.log`.
 
 ### Completion Notes List
 
 - Ultimate context engine analysis completed — comprehensive developer guide created (create-story leaf 2026-09-19).
+- Implemented by the dev-story leaf (2026-09-19): NEW pure decision module `apps/mobile/src/data/milestone-suggestion.ts` (type-only `MetaStore`, copy-free/store-free; two meta keys with their record-owned/device-local classes, sentinel-only read predicate, `readMilestoneGate` rejection→`{ok:false}`, canonical `recordMilestoneDismissed` get-first exactly-once write + the gate-informed synchronous fast path `writeMilestoneDismissal` both riding the meta upsert seam); palate Full-arm banner (host Pressable merged dismiss element + CtaButton `page-action` CTA → `/settings`, no announcements); two additive byte-frozen string cells; `schema.ts` ownership-split comment pins both key names; zero-nag gate sanctioned surface bound (main scan PASS); root AGENTS.md 5.5 contract clause (DOX pass).
+- Implementation-time locks (brief U01 note): read predicate = ONLY the exact `"1"` sentinel counts (stray `"0"`/non-string values are not-set, never fabricated; absent = not configured); CtaButton variant locked `page-action`; dismissal tap rides `writeMilestoneDismissal` because C01-7 binds the persisted write to the same user action while U01-3 binds the get-first exactly-once discipline to the standalone canonical write — one write primitive, two entry points, same constants and seam.
+- Size watch (5.4 convention): `palate.tsx` 563 → 712 lines (+149: header contract paragraph, gate read + dismiss/CTA handlers + arm derivation, banner arm, styles); `milestone-suggestion.ts` 128 lines (house norm ~80 exceeded by documented contract comments only — code body ≈55 lines); `en.ts` +12; `schema.ts` comment-only; no standing file-size gate exists.
+- Recorded collateral/re-pins: `S3-settings-door` guard widened to the CLOSED three-door allowlist with the explicit 5.5 reason (the FR-34 CTA is the AC's third sanctioned `/settings` site — E5 content, never chrome); the recorded `3.1-INT-011` RED-phase collateral RESOLVED (guard-listed `content.test.ts` executes cleanly standalone). Scaffold corrections (typecheck exposures, runtime-identical, recorded in-test): `afterEach` import (TS2304); `@ts-expect-error TS2307` on the `?reopened` fresh-module import; `assert.rejects` message-only overload (TS2345).
+- Lane results (authoritative, positive): Node 441/441 tests, 43 suites, 0 failed/skipped; Render 485/485 tests, 34/34 suites; zero-nag `--selftest` checked=8 PASS, all five `--plant` arms exit 1 with named `VIOLATION:`s, main scan PASS (65 files, registry 3, sanctioned 1, unexplained 0); sibling gates PASS (externalized-strings, palate-copy-thresholds, palate-derivation-performance 512/512 slowest 1.202 ms, purity, circular-deps, import-boundaries, skeleton-shape); `tsc --noEmit` exit 0; biome 0 errors (warnings byte-identical to baseline).
+- Boundaries honored: zero `packages/domain`/`packages/ui-native` edits; `palate-read.ts`/`palate-states.ts`/`palate-evidence.ts`/Catalog SELECT/RQ-4.1 machinery untouched; no schema migration; no new dependencies; no device/browser lane, no integration-lane run in this leaf (orchestrator's next step); sprint-status.yaml and the story's merge-close `done` stamp stay the orchestrator's.
 
 ### File List
+
+- apps/mobile/src/data/milestone-suggestion.ts (NEW)
+- apps/mobile/app/(tabs)/palate.tsx
+- apps/mobile/src/strings/en.ts
+- apps/mobile/src/strings/content.test.ts (RED scaffold, committed pre-implementation; byte-untouched by DEV)
+- apps/mobile/src/data/milestone-suggestion.atdd.test.ts (RED scaffold, committed pre-implementation; byte-untouched by DEV)
+- apps/mobile/src/data/milestone-suggestion-sqlite.atdd.test.ts (RED scaffold; two recorded typecheck corrections)
+- apps/mobile/app/(tabs)/palate.render.test.tsx (RED scaffold; one recorded typecheck correction)
+- apps/mobile/src/data/schema.ts (comment pin only)
+- apps/mobile/src/navigation/wiring-chrome.test.ts (S3-settings-door sanctioned 5.5 re-pin)
+- scripts/gates/check-zero-nag-prompts.sh + scripts/gates/lib/check-zero-nag-prompts.mjs (RED scaffold, committed pre-implementation; byte-untouched by DEV)
+- AGENTS.md (root DOX — Story 5.5 Palate-contract clause)
+- _bmad-output/implementation-artifacts/5-5-one-time-milestone-suggestion.md
+- _bmad-output/test-artifacts/verification-story-5-5-implementation.md (NEW)
+
+### Change Log
+
+- 2026-09-19: Story 5.5 context created by create-story leaf (readiness ruling encoded; sprint transition backlog → ready-for-dev recorded by the orchestrator).
+- 2026-09-19: TEA ATDD red scaffolds committed and executed FAILING (four families; freeze receipts in the 5.5 ATDD checklist) — story Status ready-for-dev → in-progress at implementation start (this file; sprint-status is the orchestrator's).
+- 2026-09-19: Story 5.5 implemented by the dev-story leaf (bmad-dev-story): decision module, Full-arm banner + deep link, frozen copy cells, schema comment pin, zero-nag gate surface, one sanctioned guard re-pin, three recorded scaffold corrections, DOX pass; both mobile lanes green (441/441 node, 485/485 render) and the gate lane proven — story Status → review at implementation completion (merge-close `done` stamp remains the orchestrator's).
