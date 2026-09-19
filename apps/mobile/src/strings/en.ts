@@ -122,8 +122,7 @@ export const strings = {
 	settingsPlaceholderBody: "Your settings live here.",
 
 	// Story 4.6 handoff-destination stub bodies (T7/T8; DEV-final one-liners
-	// under the same voice rules — settingsPlaceholderBody precedent): E6
-	// replaces the share body.
+	// under the same voice rules — settingsPlaceholderBody precedent).
 	// 4.7 TOMBSTONE (decision recorded in the story file + root AGENTS.md): the
 	// edit stub's production consumer ENDED with 4.7's verified body
 	// replacement (the real read-gated edit form). The cell is RETAINED as the
@@ -132,6 +131,13 @@ export const strings = {
 	// be re-adopted. Byte-exact value unchanged (entryDetailPlaceholderBody's
 	// 4.6 tombstone posture).
 	entryEditPlaceholderBody: "Editing this entry is on the way.",
+	// 6.1 TOMBSTONE (decision recorded in the story file + root AGENTS.md): the
+	// share stub's production consumer ENDED with 6.1's verified body
+	// replacement (the read-gated three-target share body). The cell is
+	// RETAINED as the anti-regression oracle for the retired stub body (the
+	// render suites assert it never renders again); it has ZERO production
+	// consumers and must never be re-adopted. Byte-exact value unchanged
+	// (entryDetailPlaceholderBody's 4.6 tombstone posture).
 	entrySharePlaceholderBody: "Sharing this entry is on the way.",
 
 	// Story 5.2 (FR-30/FR-31; UX-DR6) — the seven frozen palate framing cells plus
@@ -182,6 +188,19 @@ export const strings = {
 	milestoneSuggestionHeadline: "Your palate is taking shape — protect it",
 	milestoneSuggestionCtaLabel: "Set up automatic backups",
 	milestoneSuggestionDismissAction: "Dismisses this suggestion permanently",
+
+	// Story 6.1 (FR-35/FR-36; UX-DR6/DR9) — the share flow's three radio target
+	// labels in FR-36 order (Tell a friend · Ask AI · find similar · Ask AI ·
+	// buy this bottle) plus the unnamed/buy-disabled inline reason. BYTE-FROZEN
+	// verbatim (pinned in strings/content.test.ts CPIN-1): NFR-9 one code per
+	// surface (distinct additive keys, each byte-unique across the whole
+	// table), no digit tokens. The recompose payload TEXT is 6.2's
+	// (packages/domain composer); the compose-failure pair below stays
+	// reserved for 6.4 and is never consumed by the 6.1 body.
+	shareTargetFriend: "Tell a friend",
+	shareTargetAiFindSimilar: "Ask AI · find similar",
+	shareTargetAiBuy: "Ask AI · buy this bottle",
+	shareBuyNeedsNameReason: "needs a logged name",
 
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —

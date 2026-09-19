@@ -33,7 +33,7 @@ type TargetAvailability = { available: boolean; reasonKey?: string };
 
 type ShareDecisionsModule = {
 	SHARE_TARGET_ORDER: readonly ShareTargetId[];
-	isEntryUnnamed: (snapshot: Record<string, unknown>) => boolean;
+	entryIsUnnamed: (snapshot: Record<string, unknown>) => boolean;
 	decideTargetAvailability: (
 		snapshot: Record<string, unknown>,
 	) => Record<ShareTargetId, TargetAvailability>;
@@ -149,7 +149,7 @@ async function requireShareDecisionsModule61(caseId: string): Promise<ShareDecis
 		null,
 		`${caseId} RED: the share decision module (share-decisions.ts) is not implemented — the real-shape arms cannot decide through the production seam`,
 	);
-	assert.equal(typeof mod?.isEntryUnnamed, "function", `${caseId} RED: isEntryUnnamed is absent`);
+	assert.equal(typeof mod?.entryIsUnnamed, "function", `${caseId} RED: entryIsUnnamed is absent`);
 	assert.equal(
 		typeof mod?.decideTargetAvailability,
 		"function",
@@ -166,7 +166,7 @@ describe("share-decisions over real migrated SQLite (6.1-I01)", () => {
 		const row = await readEntryRow(query, FIXT_ID_NAMED_61);
 		assert.notEqual(row, null, "the seeded named row reads back through the shipped seam");
 		const mod = await requireShareDecisionsModule61("6.1-I01-1");
-		assert.equal(mod.isEntryUnnamed(row!.data), false, "the named row is named");
+		assert.equal(mod.entryIsUnnamed(row!.data), false, "the named row is named");
 		const availability = mod.decideTargetAvailability(row!.data);
 		assert.equal(availability["ai-buy"].available, true, "buy is available for the named row");
 	});
@@ -183,7 +183,7 @@ describe("share-decisions over real migrated SQLite (6.1-I01)", () => {
 		const row = await readEntryRow(query, FIXT_ID_UNNAMED_61);
 		assert.notEqual(row, null, "the seeded unnamed row reads back through the shipped seam");
 		const mod = await requireShareDecisionsModule61("6.1-I01-2");
-		assert.equal(mod.isEntryUnnamed(row!.data), true, "the all-facts-NULL row is unnamed");
+		assert.equal(mod.entryIsUnnamed(row!.data), true, "the all-facts-NULL row is unnamed");
 		const availability = mod.decideTargetAvailability(row!.data);
 		assert.equal(availability["ai-buy"].available, false, "buy is disabled for the unnamed row");
 		assert.equal(
@@ -209,7 +209,7 @@ describe("share-decisions over real migrated SQLite (6.1-I01)", () => {
 		assert.equal(row!.data.distillery, "\t");
 		const mod = await requireShareDecisionsModule61("6.1-I01-3");
 		assert.equal(
-			mod.isEntryUnnamed(row!.data),
+			mod.entryIsUnnamed(row!.data),
 			true,
 			"stored whitespace identity facts are NOT naming facts (trimmed non-blank = present)",
 		);
@@ -251,11 +251,7 @@ describe("share-decisions over real migrated SQLite (6.1-I01)", () => {
 		}
 		// Selectivity control: the readable seeded row still passes the boundary.
 		const readable = await readEntryRow(query, FIXT_ID_NAMED_61);
-		assert.notEqual(
-			readable,
-			null,
-			"the readable control row reads back through the shipped seam",
-		);
+		assert.notEqual(readable, null, "the readable control row reads back through the shipped seam");
 		assert.equal(
 			readableOracle61(readable!.data),
 			true,
@@ -285,7 +281,7 @@ describe("share-decisions over real migrated SQLite (6.1-I01)", () => {
 			const row = await readEntryRow(query, id);
 			assert.notEqual(row, null);
 			const mod = await requireShareDecisionsModule61("6.1-I01-5");
-			mod.isEntryUnnamed(row!.data);
+			mod.entryIsUnnamed(row!.data);
 			mod.decideTargetAvailability(row!.data);
 		}
 		assert.deepEqual(

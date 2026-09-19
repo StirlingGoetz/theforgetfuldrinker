@@ -13,7 +13,7 @@
 //   - SHARE_TARGET_ORDER = ["friend", "ai-find-similar", "ai-buy"] — the FR-36
 //     radio order (Tell a friend · Ask AI · find similar · Ask AI · buy this
 //     bottle).
-//   - isEntryUnnamed(snapshot): unnamed = NO name_override AND NO distillery
+//   - entryIsUnnamed(snapshot): unnamed = NO name_override AND NO distillery
 //     AND NO expression (trimmed non-blank string = present; null/undefined/
 //     omitted = absent — ARCHITECTURE §9 OQ-9); the derived `Untitled {Type}`
 //     fallback NEVER qualifies (the predicate reads the three STORED facts
@@ -48,7 +48,7 @@ type TargetAvailability = { available: boolean; reasonKey?: string };
 
 type ShareDecisionsModule = {
 	SHARE_TARGET_ORDER: readonly ShareTargetId[];
-	isEntryUnnamed: (snapshot: Record<string, unknown>) => boolean;
+	entryIsUnnamed: (snapshot: Record<string, unknown>) => boolean;
 	decideTargetAvailability: (
 		snapshot: Record<string, unknown>,
 	) => Record<ShareTargetId, TargetAvailability>;
@@ -105,7 +105,7 @@ async function requireShareDecisionsModule(caseId: string): Promise<ShareDecisio
 		true,
 		`${caseId} RED: SHARE_TARGET_ORDER is absent`,
 	);
-	assert.equal(typeof mod?.isEntryUnnamed, "function", `${caseId} RED: isEntryUnnamed is absent`);
+	assert.equal(typeof mod?.entryIsUnnamed, "function", `${caseId} RED: entryIsUnnamed is absent`);
 	assert.equal(
 		typeof mod?.decideTargetAvailability,
 		"function",
@@ -149,6 +149,22 @@ function unnamedOracle61(snapshot: Record<string, unknown>): boolean {
 	return true;
 }
 
+/**
+ * DEV scaffold-oracle correction (recorded in the atdd checklist corrections
+ * log — the 4.6 scaffold-oracle-defect class, never silent): the rich base
+ * fixture carries all three naming facts, so absence/whitespace arms must
+ * compose over a FACT-STRIPPED base or the other two present facts name the
+ * entry and the arm asserts the wrong class. Returns the base snapshot with
+ * the three identity facts omitted, then applies the caller's variant.
+ */
+function absentSnapshot61(variant: Record<string, unknown> = {}): Record<string, unknown> {
+	const snapshot = snapshot61();
+	for (const fact of ["name_override", "distillery", "expression"] as const) {
+		delete snapshot[fact];
+	}
+	return { ...snapshot, ...variant };
+}
+
 function sortedKeys(value: Record<string, unknown>): string[] {
 	return Object.keys(value).sort();
 }
@@ -172,7 +188,7 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 				`oracle sanity: the matrix row must be named (${JSON.stringify(facts)})`,
 			);
 			assert.equal(
-				mod.isEntryUnnamed(snapshot),
+				mod.entryIsUnnamed(snapshot),
 				false,
 				`a present naming fact must name the entry: ${JSON.stringify(facts)}`,
 			);
@@ -194,9 +210,14 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		];
 		let checked = 0;
 		for (const variant of absentVariants) {
-			const snapshot = snapshot61(variant);
+			const snapshot = absentSnapshot61(variant);
 			assert.equal(
-				mod.isEntryUnnamed(snapshot),
+				unnamedOracle61(snapshot),
+				true,
+				`oracle sanity: the absence variant is unnamed (${JSON.stringify(variant)})`,
+			);
+			assert.equal(
+				mod.entryIsUnnamed(snapshot),
 				true,
 				`absent facts leave the entry unnamed: ${JSON.stringify(variant)}`,
 			);
@@ -211,9 +232,14 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		let checked = 0;
 		for (const fact of ["name_override", "distillery", "expression"] as const) {
 			for (const value of whitespaceValues) {
-				const snapshot = snapshot61({ [fact]: value });
+				const snapshot = absentSnapshot61({ [fact]: value });
 				assert.equal(
-					mod.isEntryUnnamed(snapshot),
+					unnamedOracle61(snapshot),
+					true,
+					`oracle sanity: the whitespace-only shape is unnamed (${fact}=${JSON.stringify(value)})`,
+				);
+				assert.equal(
+					mod.entryIsUnnamed(snapshot),
 					true,
 					`a whitespace-only ${fact} is NOT a naming fact: ${JSON.stringify(value)}`,
 				);
@@ -236,7 +262,7 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		const derivedWouldBe = `Untitled ${snapshot.type}`;
 		assert.ok(derivedWouldBe.trim().length > 0, "oracle sanity: the fallback is nonblank");
 		assert.equal(
-			mod.isEntryUnnamed(snapshot),
+			mod.entryIsUnnamed(snapshot),
 			true,
 			"the `Untitled {Type}` fallback never qualifies as a naming fact (OQ-9)",
 		);
@@ -248,7 +274,7 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		let checked = 0;
 		for (const malformed of malformedSnapshots) {
 			assert.throws(
-				() => mod.isEntryUnnamed(malformed as never),
+				() => mod.entryIsUnnamed(malformed as never),
 				TypeError,
 				`a non-object snapshot must fail closed: ${JSON.stringify(malformed)}`,
 			);
@@ -262,14 +288,14 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		];
 		for (const fact of malformedFacts) {
 			assert.throws(
-				() => mod.isEntryUnnamed(snapshot61(fact)),
+				() => mod.entryIsUnnamed(snapshot61(fact)),
 				TypeError,
 				`a non-string fact value must fail closed: ${JSON.stringify(fact)}`,
 			);
 			checked += 1;
 		}
 		// null facts stay legitimate (the absent class, never malformed).
-		assert.equal(typeof mod.isEntryUnnamed(snapshot61({ name_override: null })), "boolean");
+		assert.equal(typeof mod.entryIsUnnamed(snapshot61({ name_override: null })), "boolean");
 		assert.equal(checked, 9, "non-vacuity: every malformed shape exercised");
 	});
 
@@ -277,8 +303,8 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		const mod = await requireShareDecisionsModule("6.1-U01-6");
 		const snapshot = snapshot61({ name_override: "  ", distillery: null });
 		const before = JSON.stringify(snapshot);
-		const first = mod.isEntryUnnamed(snapshot);
-		const second = mod.isEntryUnnamed(snapshot);
+		const first = mod.entryIsUnnamed(snapshot);
+		const second = mod.entryIsUnnamed(snapshot);
 		assert.equal(first, second, "deterministic: same input, same classification");
 		assert.equal(JSON.stringify(snapshot), before, "the snapshot is never mutated");
 	});

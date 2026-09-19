@@ -44,31 +44,31 @@ so that what I send always starts from the real record and never from memory.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Commit red scaffolds for the four families — entry-point integrity, read-only, default-target, disabled-reason — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt).
-- [ ] Task 2 — Read-only re-read body over the preserved 4.6 stub chrome (AC: 1)
-  - [ ] Replace the stub body in `apps/mobile/app/entry/[id]/share.tsx`; KEEP the back-only `DrillInHeader` chrome titled by the SAME frozen `entryDetailShareLabel` cell the detail action bar uses (chrome preserved, not rebuilt; outside `(tabs)`).
-  - [ ] Entry ID from route params ONLY; one fresh read per landing (mount/param-change) through `readEntryRow(createStoreQuery(), id)` with `cancelled` stale suppression — NO focus-return re-read (4.7 precedent; FR-35's return-from-Edit recompose is 6.2's obligation — recorded boundary).
-  - [ ] Readability gate with the exact 4.7 shapes (nonblank `type`, verdict inside the locked vocabulary, parseable `logged_at`); missing (`null`), rejected, and unreadable rows funnel to the 4.6 full-page `QuietError` (`errorEntryNotFound`/`errorEntryNotFoundAction` → `router.back()`; `ERR_ENTRY_NOT_FOUND` never rendered); monotonic page-local `firstReadLanded` gate keeps pre-commit bare chrome only.
-- [ ] Task 3 — Three page-local radio target rows (AC: 2)
-  - [ ] UX-DR9 page-local radio rows (never promoted to `packages/ui-native` on first use), FR-36 order: Tell a friend · Ask AI · find similar · Ask AI · buy this bottle.
-  - [ ] Tell a friend pre-selected on EVERY open — page-local state initialized to the default at every mount; no target memory (no persistence, no route param, no module memory, no serializer).
-  - [ ] A target switch updates the selection and triggers the instant LOCAL recompose through the seam (Task 4) — synchronous, no store access, no network, no spinner, no async wait.
-  - [ ] Platform minimum touch targets (44pt/48dp, catalog-row precedent); single-select semantics with control-state exposure on the chip precedent (no announcement utterance on switch — the preview is 6.3's).
-- [ ] Task 4 — Unnamed/buy-disabled decision + the recomposition seam (AC: 2; Dev Notes §Boundary)
-  - [ ] Pure/copy-free/store-free decision module (Node-lane, house norm — `edit-form-decisions.ts`/`milestone-suggestion.ts` shape): unnamed = no `name_override` AND no `distillery` AND no `expression` (trimmed nonblank = present); the derived `Untitled {Type}` fallback NEVER qualifies (ARCHITECTURE §9 OQ-9); buy disabled with the frozen reason when unnamed; friend + find-similar available; find-similar's allowed inputs = type/origin/tags (FR-36 as adjudicated at readiness).
-  - [ ] The recomposition seam: a page-local composition seam fired at open (for the default target) AND on every target switch, consuming ONLY the re-read entry snapshot + the selected target; its TEXT is 6.2's locked-template composer (`packages/domain`, AD-9) — 6.1 never authors payload text, never imports a composer, never renders payload content (the preview bubble is 6.3's).
-  - [ ] Recompose-from-snapshot-only structure: no edit-carry state exists at this seam — the structural reset-on-switch contract that 6.3's session-local editor must ride (edits never carry across a target switch).
-- [ ] Task 5 — Frozen copy + tombstone (AC: 2; readiness gate 8)
-  - [ ] Additive `en.ts` cells (suggested key names; TEXT byte-frozen): `shareTargetFriend` "Tell a friend", `shareTargetAiFindSimilar` "Ask AI · find similar", `shareTargetAiBuy` "Ask AI · buy this bottle", `shareBuyNeedsNameReason` "needs a logged name" — distinct keys (NFR-9), pinned verbatim in `strings/content.test.ts`, no digit tokens.
-  - [ ] `entrySharePlaceholderBody` TOMBSTONED at 6.1 (production consumers end with the body replacement; zero consumers; retained only as a never-renders anti-regression oracle, never re-adopted — the 4.6/4.7 tombstone precedent); the 4.6-C05 pins in `apps/mobile/app/entry/[id]/share.render.test.tsx` re-pinned with explicit 6.1 reasons.
-- [ ] Task 6 — Read-only + zero-telemetry + entry-point negatives (AC: 1, 2)
-  - [ ] Negative probes: zero store writes anywhere in the flow (no write-seam engagement; leaving the flow leaves the entry byte-identical — FR-35); zero telemetry including no analytics on target choice (constitution zero-telemetry; PRD §4.6; NFR-13; no analytics/telemetry imports).
-  - [ ] Entry-point integrity: the share route is reachable ONLY through the detail action bar's ID-only push (verified single production push site); no other production source pushes or navigates the route; the page consumes the route param only (no props, no passed-in data, no serialization).
-- [ ] Task 7 — Terminal verification + lifecycle (AC: all)
-  - [ ] Terminal lint/typecheck/format per implementation chain; Node lane (`scripts/dev/test-unit.sh --filter=mobile`) and render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) green with positive authoritative totals (exit-zero zero-work is never accepted); 4.6/4.7 freeze suites byte-green or re-pinned with explicit 6.1 reasons; integration lane green.
-  - [ ] No device/browser lane in this story; native assistive-technology traversal and representative-ARM evidence stay pending/no-claim.
-  - [ ] Story file Status → done is stamped at MERGE close (not by the implementation step); sprint-status transitions after ready-for-dev are the orchestrator's.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Commit red scaffolds for the four families — entry-point integrity, read-only, default-target, disabled-reason — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt). (TEA leaf; receipts in `atdd-checklist-6-1-…` Runs 1–2 + `atdd-red-evidence-6-1/` digests.)
+- [x] Task 2 — Read-only re-read body over the preserved 4.6 stub chrome (AC: 1)
+  - [x] Replace the stub body in `apps/mobile/app/entry/[id]/share.tsx`; KEEP the back-only `DrillInHeader` chrome titled by the SAME frozen `entryDetailShareLabel` cell the detail action bar uses (chrome preserved, not rebuilt; outside `(tabs)`).
+  - [x] Entry ID from route params ONLY; one fresh read per landing (mount/param-change) through `readEntryRow(createStoreQuery(), id)` with `cancelled` stale suppression — NO focus-return re-read (4.7 precedent; FR-35's return-from-Edit recompose is 6.2's obligation — recorded boundary).
+  - [x] Readability gate with the exact 4.7 shapes (nonblank `type`, verdict inside the locked vocabulary, parseable `logged_at`); missing (`null`), rejected, and unreadable rows funnel to the 4.6 full-page `QuietError` (`errorEntryNotFound`/`errorEntryNotFoundAction` → `router.back()`; `ERR_ENTRY_NOT_FOUND` never rendered); monotonic page-local `firstReadLanded` gate keeps pre-commit bare chrome only.
+- [x] Task 3 — Three page-local radio target rows (AC: 2)
+  - [x] UX-DR9 page-local radio rows (never promoted to `packages/ui-native` on first use), FR-36 order: Tell a friend · Ask AI · find similar · Ask AI · buy this bottle.
+  - [x] Tell a friend pre-selected on EVERY open — page-local state initialized to the default at every mount; no target memory (no persistence, no route param, no module memory, no serializer).
+  - [x] A target switch updates the selection and triggers the instant LOCAL recompose through the seam (Task 4) — synchronous, no store access, no network, no spinner, no async wait.
+  - [x] Platform minimum touch targets (44pt/48dp, catalog-row precedent); single-select semantics with control-state exposure on the chip precedent (no announcement utterance on switch — the preview is 6.3's).
+- [x] Task 4 — Unnamed/buy-disabled decision + the recomposition seam (AC: 2; Dev Notes §Boundary)
+  - [x] Pure/copy-free/store-free decision module (Node-lane, house norm — `edit-form-decisions.ts`/`milestone-suggestion.ts` shape): unnamed = no `name_override` AND no `distillery` AND no `expression` (trimmed nonblank = present); the derived `Untitled {Type}` fallback NEVER qualifies (ARCHITECTURE §9 OQ-9); buy disabled with the frozen reason when unnamed; friend + find-similar available; find-similar's allowed inputs = type/origin/tags (FR-36 as adjudicated at readiness).
+  - [x] The recomposition seam: a page-local composition seam fired at open (for the default target) AND on every target switch, consuming ONLY the re-read entry snapshot + the selected target; its TEXT is 6.2's locked-template composer (`packages/domain`, AD-9) — 6.1 never authors payload text, never imports a composer, never renders payload content (the preview bubble is 6.3's).
+  - [x] Recompose-from-snapshot-only structure: no edit-carry state exists at this seam — the structural reset-on-switch contract that 6.3's session-local editor must ride (edits never carry across a target switch).
+- [x] Task 5 — Frozen copy + tombstone (AC: 2; readiness gate 8)
+  - [x] Additive `en.ts` cells (suggested key names; TEXT byte-frozen): `shareTargetFriend` "Tell a friend", `shareTargetAiFindSimilar` "Ask AI · find similar", `shareTargetAiBuy` "Ask AI · buy this bottle", `shareBuyNeedsNameReason` "needs a logged name" — distinct keys (NFR-9), pinned verbatim in `strings/content.test.ts`, no digit tokens.
+  - [x] `entrySharePlaceholderBody` TOMBSTONED at 6.1 (production consumers end with the body replacement; zero consumers; retained only as a never-renders anti-regression oracle, never re-adopted — the 4.6/4.7 tombstone precedent); the 4.6-C05 pins in `apps/mobile/app/entry/[id]/share.render.test.tsx` re-pinned with explicit 6.1 reasons.
+- [x] Task 6 — Read-only + zero-telemetry + entry-point negatives (AC: 1, 2)
+  - [x] Negative probes: zero store writes anywhere in the flow (no write-seam engagement; leaving the flow leaves the entry byte-identical — FR-35); zero telemetry including no analytics on target choice (constitution zero-telemetry; PRD §4.6; NFR-13; no analytics/telemetry imports).
+  - [x] Entry-point integrity: the share route is reachable ONLY through the detail action bar's ID-only push (verified single production push site); no other production source pushes or navigates the route; the page consumes the route param only (no props, no passed-in data, no serialization).
+- [x] Task 7 — Terminal verification + lifecycle (AC: all)
+  - [x] Terminal lint/typecheck/format per implementation chain; Node lane (`scripts/dev/test-unit.sh --filter=mobile`) and render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) green with positive authoritative totals (exit-zero zero-work is never accepted); 4.6/4.7 freeze suites byte-green or re-pinned with explicit 6.1 reasons; integration lane green. (Full unit lane 558/558 and `turbo run lint typecheck` 13/13 also green; record: `verification-story-6-1-implementation.md`.)
+  - [x] No device/browser lane in this story; native assistive-technology traversal and representative-ARM evidence stay pending/no-claim.
+  - [x] Story file Status → done is stamped at MERGE close (not by the implementation step); sprint-status transitions after ready-for-dev are the orchestrator's. (Status left `ready-for-dev` here.)
 
 ## Dev Notes
 
@@ -160,8 +160,34 @@ so that what I send always starts from the real record and never from memory.
 
 ### Agent Model Used
 
+`synthetic/hf:zai-org/GLM-5.3-Flash` (route primary-high, executor opencode, effort null; requested = resolved).
+
 ### Debug Log References
+
+- RED receipts (TEA, pre-implementation): `_bmad-output/test-artifacts/atdd-red-evidence-6-1/` (`node-red.md`, `render-red.md` + on-disk raw logs).
+- Implementation digests: `/workspace/.git/implementation-loop-015/evidence/story-6-1-impl-{node,render,unit-full,lint-typecheck,integration}.log` + `story-6-1-impl-render-red-iteration.log` (the VERBOSE first render run whose tail exposed the C01-5 scanner finding).
+- Verification record: `_bmad-output/test-artifacts/verification-story-6-1-implementation.md`.
 
 ### Completion Notes List
 
+- Implementation is exactly Tasks 2–6' minimal surface: the new pure decision module (`share-decisions.ts`), the verified share body over the byte-identical 4.6 stub chrome, the four additive frozen cells + the `entrySharePlaceholderBody` 6.1 tombstone comment, the C02-6 DEV-phase seam-spy injection, and the RPIN-1 re-pin of `4.6-C05` (explicit reason recorded in-test; chrome clause byte-identical, stub body clauses retired to the bare-chrome + tombstone contract).
+- DEV re-pin (sanctioned explicit rename): the scaffold-suggested `isEntryUnnamed` tripped the pinned C01-5 zero-instrumentation scanner (a banned token embedded in the name); the export is `entryIsUnnamed` in the module and both Node scaffolds — semantics byte-identical (checklist corrections log item 6).
+- Scaffold-oracle corrections (DEV-phase; checklist corrections log item 5): U01-2/U01-3 composed their absence/whitespace arms over the RICH base fixture (masked at RED by the missing-module loader assertion); fixed with the shared `absentSnapshot61` helper + added oracle-sanity asserts — nothing weakened.
+- Locked at implementation (recorded per the brief): a NEW LANDING (param-change re-read) resets the selection to Tell a friend and recomposes ("pre-selected on EVERY open" = every landing); a re-tap of the selected row keeps the selection and recomposes deterministically; a disabled target never takes the press; the unreachable post-commit `snapshot === null` state renders bare chrome (never-blank rule).
+- Size-watch (readiness gate 10 baseline): `share.tsx` 34 → 264 (+230, slightly above the +150–220 estimate — the body carries the readability gate, the radio rows with merged-element semantics, the seam, and all three arms; no standing file-size gate); `en.ts` 343 → 362; `share.render.test.tsx` 748 → 776; NEW `share-decisions.ts` 173; scaffolds `share-decisions.atdd.test.ts` 464 → 490, `share-decisions-sqlite.atdd.test.ts` 297 → 293.
+- Lane results (positive authoritative totals; digests in the evidence store): Node 463/463 · render 503/503 (34 suites) · full unit 558/558 · `turbo run lint typecheck` 13/13 · integration PASS (including the RG-3 sibling gates green untouched). E2E not applicable (no device/browser lane in 6.1; native AT/spoken-output/ARM evidence stays pending/no-claim).
+- Environment note: the fresh worktree lacked the gitignored BMAD generated state (`.opencode/commands`, `.agents/skills`); the first integration run failed at `test-bmad-toolchain.sh` on exactly that gap. Materialized from the canonical main checkout and pin-verified by `install-bmad.sh verify` (owner script, verify-first); the recorded green integration run follows. No tracked file changed because of it.
+- RED-era `3.1-INT-011` collateral RESOLVED (the guard-listed `content.test.ts` now executes cleanly standalone with the four cells landed).
+
 ### File List
+
+- `apps/mobile/src/data/share-decisions.ts` (NEW — the pure/copy-free/store-free decision module)
+- `apps/mobile/app/entry/[id]/share.tsx` (stub body replaced by the verified share body; 4.6 chrome preserved)
+- `apps/mobile/src/strings/en.ts` (additive Story 6.1 cells + the 6.1 tombstone comment)
+- `apps/mobile/app/entry/[id]/share.render.test.tsx` (C02-6 seam-spy injection + extension; RPIN-1 re-pin; RED framing retired)
+- `apps/mobile/src/data/share-decisions.atdd.test.ts` (sanctioned rename + U01-2/U01-3 oracle correction)
+- `apps/mobile/src/data/share-decisions-sqlite.atdd.test.ts` (sanctioned rename)
+- `_bmad-output/implementation-artifacts/6-1-share-entry-point-three-targets.md` (Tasks/Dev Agent Record/File List)
+- `_bmad-output/test-artifacts/atdd-checklist-6-1-share-entry-point-three-targets.md` (corrections log items 5–6)
+- `_bmad-output/test-artifacts/verification-story-6-1-implementation.md` (NEW — the implementation verification record)
+- `AGENTS.md` (DOX pass: the new Share flow contract section)
