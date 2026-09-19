@@ -537,6 +537,12 @@ function plantedArm(kind) {
 	// with a named VIOLATION naming the planted offender and never the
 	// sanctioned surface. The arm IS the red demonstration: exit non-zero.
 	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `zero-nag-gate-plant-${kind}-`));
+	// 5.5 REMEDIATION WAVE 1 (testquality finding 5.5.gate-plant-scratch-leak,
+	// explicit reason): process.exit never runs finally blocks, so every
+	// terminal exit inside the try must clean the scratch root FIRST — a
+	// planted arm may never leak its mkdtemp root under os.tmpdir(). The
+	// finally below remains for thrown-scan paths.
+	const cleanupScratch = () => fs.rmSync(scratch, { recursive: true, force: true });
 	try {
 		let root;
 		let offenderNeedle;
@@ -571,6 +577,7 @@ function plantedArm(kind) {
 			offenderNeedle = "palate.tsx";
 		} else {
 			console.log("VIOLATION: --plant expects review, badge, timer, copy, or drop-sanctioned");
+			cleanupScratch();
 			process.exit(1);
 		}
 		const violations = [];
@@ -586,9 +593,11 @@ function plantedArm(kind) {
 			console.log(
 				`VIOLATION: planted ${kind} arm did not fail with the right named violation — the gate is broken`,
 			);
+			cleanupScratch();
 			process.exit(1);
 		}
 		// The arm IS the red demonstration: it exits non-zero with the named VIOLATION.
+		cleanupScratch();
 		process.exit(1);
 	} finally {
 		fs.rmSync(scratch, { recursive: true, force: true });

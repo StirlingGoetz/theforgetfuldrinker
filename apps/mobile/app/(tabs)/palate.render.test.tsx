@@ -1740,6 +1740,13 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 	// Hand-authored frozen copy oracle (UX-DR6; AC verbatim, em dash U+2014).
 	const HEADLINE = "Your palate is taking shape — protect it";
 	const CTA = "Set up automatic backups";
+	// 5.5 REMEDIATION WAVE 1 (access finding 5.5-access-dismiss-host-action-undisclosed,
+	// explicit re-pin reason on every host name lookup): the dismiss host's sole
+	// activation permanently dismisses the one-time suggestion, so its accessible
+	// name composes the frozen headline with the additive SR disclosure cell —
+	// the composed string is built from the SAME two string-table cells the page
+	// composes (HEADLINE pins the first half byte-exact per CPIN-1).
+	const HOST_SR_NAME = `${strings.milestoneSuggestionHeadline}. ${strings.milestoneSuggestionDismissAction}`;
 	const DISMISSAL_KEY = "milestone_backup_suggestion_dismissed";
 	const SUPPRESSION_KEY = "backup_auto_configured";
 
@@ -1835,7 +1842,11 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 			// The prompt seam composes ONE merged accessible element per the house
 			// rule: the host control carries the frozen headline as its accessible
 			// name (button role); the CTA is its own button with the frozen label.
-			expect(screen.getByRole("button", { name: HEADLINE })).toBeTruthy();
+			// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the host's SR name is
+			// now the action-composed disclosure (permanent one-time consequence),
+			// not the bare headline.
+			const host = screen.getByRole("button", { name: HOST_SR_NAME });
+			expect(host).toBeTruthy();
 			const cta = screen.getByRole("button", { name: CTA });
 			expect(cta).toBeTruthy();
 			// CtaButton consumed UNMODIFIED: the platform minimum touch target.
@@ -1844,6 +1855,12 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 					? platformConstants.tapTarget.minPt
 					: platformConstants.tapTarget.minDp;
 			expect(flattenedStyleOf(cta).minHeight).toBe(tapTargetFloor);
+			// 5.5 REMEDIATION WAVE 1 (access finding 5.5-access-host-touch-target-unpinned,
+			// explicit reason): the page-owned dismiss host carries the SAME platform
+			// floor via styles.milestoneBanner — pinned here so a dropped minHeight on
+			// the accidental-dismiss surface can never stay green (the CTA pin above
+			// is the in-suite precedent).
+			expect(flattenedStyleOf(host).minHeight).toBe(tapTargetFloor);
 			// Exactly-one-primary-per-screen: the Full arm's CTA is the only
 			// "Set up automatic backups" button.
 			expect(screen.getAllByRole("button", { name: CTA })).toHaveLength(1);
@@ -1869,7 +1886,9 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		expect(screen.queryByText(HEADLINE)).toBeNull();
-		expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the absent host is
+		// looked up by its action-composed SR name, not the bare headline.
+		expect(screen.queryByRole("button", { name: HOST_SR_NAME })).toBeNull();
 		expect(screen.queryByRole("button", { name: CTA })).toBeNull();
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1948,7 +1967,9 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 				);
 			}
 			expect(screen.queryByText(HEADLINE)).toBeNull();
-			expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+			// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the absent host is
+			// looked up by its action-composed SR name, not the bare headline.
+			expect(screen.queryByRole("button", { name: HOST_SR_NAME })).toBeNull();
 			expect(screen.queryByRole("button", { name: CTA })).toBeNull();
 			await act(async () => __control.focus(null));
 			view.unmount();
@@ -1964,7 +1985,9 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
 		expect(screen.getByRole("button", { name: strings.errorStoreReadAction })).toBeTruthy();
 		expect(screen.queryByText(HEADLINE)).toBeNull();
-		expect(screen.queryByRole("button", { name: HEADLINE })).toBeNull();
+		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the absent host is
+		// looked up by its action-composed SR name, not the bare headline.
+		expect(screen.queryByRole("button", { name: HOST_SR_NAME })).toBeNull();
 		expect(screen.queryByRole("button", { name: CTA })).toBeNull();
 		// No invented state: no ERR_ code is user-visible anywhere in the tree.
 		const texts = collectTexts(view.toJSON());
@@ -2023,7 +2046,10 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		// RED: the banner (and its dismiss host) does not exist.
 		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
-		fireEvent.press(screen.getByRole("button", { name: HEADLINE }));
+		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the pressed host is
+		// looked up by its action-composed SR name — the same name a screen
+		// reader activates — not the bare headline.
+		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
 		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
 		expect(screen.queryByText(HEADLINE)).toBeNull();
 		// A re-open re-reads persisted truth and never re-fires (U02-2 companion).
@@ -2057,19 +2083,128 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 			fake.sets.push({ key, value });
 			throw new Error("planted dismissal write failure");
 		};
-		fireEvent.press(screen.getByRole("button", { name: HEADLINE }));
+		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the pressed host is
+		// looked up by its action-composed SR name, not the bare headline.
+		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
 		// The optimistic hide is synchronous...
 		expect(screen.queryByText(HEADLINE)).toBeNull();
 		// ...and the rejection reverts it while the epoch is still current.
 		await act(async () => {});
 		expect(screen.queryByText(HEADLINE)).not.toBeNull();
-		expect(screen.getByRole("button", { name: HEADLINE })).toBeTruthy();
+		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the reverted host is
+		// looked up by its action-composed SR name, not the bare headline.
+		expect(screen.getByRole("button", { name: HOST_SR_NAME })).toBeTruthy();
 		// The failed write left the flag ABSENT — persisted truth untouched.
 		expect(fake.map.has(DISMISSAL_KEY)).toBe(false);
 		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
 		// No auto-retry (NFR-2): the attempt count never grows on its own.
 		await act(async () => {});
 		expect(fake.sets).toHaveLength(1);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	// 5.5 REMEDIATION WAVE 1 addendum (explicit reason, never a silent
+	// extension): C01-6's epoch arm defers the ROWS read while the meta gate
+	// resolves synchronously — the gate-await commit window (the second await
+	// the 5.5 gate read inserted after the rows guard) had no automated proof.
+	// C01-9 parks an epoch ON the gate await, supersedes it, and lets the late
+	// gate resolution race a committed newer epoch (the code/secrecy packet's
+	// stale-epoch-gate-commit-window proving check; red-by-removal recorded:
+	// with the post-gate-await re-guard removed the stale commit re-renders the
+	// banner over the newer epoch's arm and this probe fails).
+	test("5.5-COMP-001 C01-9 [P0] 5.5 remediation wave 1 — the commit path re-guards the epoch after the GATE await: a superseded epoch's late gate resolution commits NOTHING (no stale banner, no clobbered display state, zero meta writes) (rows 9/11 two-await/two-guard shape)", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		// Epoch 1 resolves its rows fast but parks on the gate read: the FIRST
+		// dismissal-key get is deferred; every later get rides the normal map.
+		mockReadPalateRows.mockResolvedValueOnce(FULL_ROWS_M55);
+		mockReadPalateRows.mockResolvedValueOnce(NEAR_EMPTY_ROWS_M55);
+		let releaseEpoch1Gate!: (value: string | null) => void;
+		let epoch1GateDeferred = false;
+		const innerGet = fake.store.get;
+		fake.store.get = (key: string) => {
+			if (key === DISMISSAL_KEY && !epoch1GateDeferred) {
+				epoch1GateDeferred = true;
+				return new Promise<string | null>((resolve) => (releaseEpoch1Gate = resolve));
+			}
+			return innerGet(key);
+		};
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		// Epoch 1 passed its rows guard and is parked on `await gatePromise`.
+		expect(epoch1GateDeferred).toBe(true);
+		expect(screen.queryByTestId("palate-derivation-result")).toBeNull();
+		// A superseding focus-away/focus-back epoch starts and COMMITS: epoch 2
+		// reads the gate synchronously and lands the Near-empty arm.
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		// The stale epoch's gate resolution lands LATE: the re-guard after the
+		// gate await must discard the whole commit.
+		await act(async () => {
+			releaseEpoch1Gate!(null);
+		});
+		// The banner stays epoch-2 truth (Near-empty: no banner), the held
+		// derivation result was never clobbered, and the stale epoch wrote
+		// nothing (row 11: a cancelled epoch never renders and never writes).
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		expect(screen.queryByRole("button", { name: HOST_SR_NAME })).toBeNull();
+		expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull();
+		expect(fake.sets).toEqual([]);
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	// 5.5 REMEDIATION WAVE 1 addendum (explicit reason, never a silent
+	// extension): the row-11 WRITE half — C01-6 proves the derivation/commit
+	// epoch arm and C01-8 the write failure while the epoch is CURRENT, but no
+	// automated arm superseded an epoch between the dismissal tap and the
+	// write settling (the page contract's documented guard branch at the
+	// dismissal catch). C01-10 is the defense-in-depth pin: a counterfactual
+	// removal of the epoch guard produces no observable display divergence
+	// today (the newer epoch re-derives pending from persisted truth), so this
+	// probe pins the branch's OBSERVABLE contract — the newer epoch's display
+	// state is neither reverted nor re-hidden and the write attempt is never
+	// duplicated.
+	test("5.5-COMP-001 C01-10 [P1] 5.5 remediation wave 1 — the stale dismissal-write catch neither reverts nor re-hides the newer epoch's display state and never duplicates the write (row 11 write half; C01-6/C01-8 companions)", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
+		// Plant the DEFERRED write rejection: the attempt is recorded, the set
+		// promise stays pending until released.
+		let rejectWrite!: (reason?: unknown) => void;
+		fake.store.set = (key: string, value: string) => {
+			fake.sets.push({ key, value });
+			return new Promise<void>((_resolve, reject) => {
+				rejectWrite = reject;
+			});
+		};
+		// The tap: the optimistic hide plus the in-flight dismissal write.
+		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
+		expect(screen.queryByText(HEADLINE)).toBeNull();
+		// A newer epoch starts and COMMITS from the PRE-write persisted truth
+		// (the flag is still absent): the banner re-shows — the newer epoch's
+		// display state.
+		await act(async () => __control.focus(null));
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByText(HEADLINE)).not.toBeNull());
+		// NOW the stale rejection settles into the epoch-1 catch.
+		await act(async () => {
+			rejectWrite!(new Error("planted dismissal write failure"));
+		});
+		// The stale catch neither reverts nor re-hides the newer epoch's display
+		// state: the banner stays exactly as the newer epoch committed it.
+		expect(screen.queryByText(HEADLINE)).not.toBeNull();
+		expect(screen.getByRole("button", { name: HOST_SR_NAME })).toBeTruthy();
+		// No duplicate write: exactly ONE dismissal attempt rode the one tap.
+		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
+		// The failed write left the flag ABSENT — persisted truth untouched.
+		expect(fake.map.has(DISMISSAL_KEY)).toBe(false);
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});

@@ -282,13 +282,17 @@ const unknownKeyProbe: StringKey = "err.key.that.does.not.exist";
 void unknownKeyProbe;
 
 // Story 5.5 ATDD RED scaffold (test-design-story-5-5 §CPIN-1/CPIN-2; story
-// Task 5): the two additive milestone-suggestion cells are the DEV-phase copy
-// and do not exist yet — CPIN-1 REDs on the missing byte-exact cells (the
-// values are discovered by VALUE, so a missing cell is an expected-vs-received
-// count failure, never an import/compile failure).
-test("Story 5.5 CPIN-1: the one-time milestone suggestion cells are seeded BYTE-EXACT exactly once (FR-34; UX-DR6) — RED: the two frozen cells do not exist yet", () => {
+// Task 5): the additive milestone-suggestion cells are the DEV-phase copy
+// and did not exist at scaffold time — CPIN-1 REDed on the missing byte-exact
+// cells (the values are discovered by VALUE, so a missing cell is an
+// expected-vs-received count failure, never an import/compile failure).
+test("Story 5.5 CPIN-1: the one-time milestone suggestion cells are seeded BYTE-EXACT exactly once (FR-34; UX-DR6) — 5.5 REMEDIATION W1 re-pin (explicit reason): the dismiss host's SR accessible name must disclose the permanent one-time consequence, so the additive third cell `milestoneSuggestionDismissAction` joins the two frozen prompt cells (three verbatim cells now)", () => {
 	const values = ALL_VALUES();
-	const requiredVerbatim = ["Your palate is taking shape — protect it", "Set up automatic backups"];
+	const requiredVerbatim = [
+		"Your palate is taking shape — protect it",
+		"Set up automatic backups",
+		"Dismisses this suggestion permanently",
+	];
 	let pinned = 0;
 	for (const verbatim of requiredVerbatim) {
 		const hits = values.filter((v) => v === verbatim);

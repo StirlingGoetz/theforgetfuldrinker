@@ -20,8 +20,15 @@
 // dismissal WRITE failure propagates to the caller (the suggestion stays
 // visible; retry only via further user action — no auto-retry, NFR-2). The
 // write rides StoreRuntime.meta — the direct PK upsert seam, NEVER the FIFO
-// writeQueue (entry/draft-job machinery) — and is exactly-once: a present
-// marker is never re-written; a stray value normalizes to the pinned sentinel.
+// writeQueue (entry/draft-job machinery). Exactly-once is enforced on the
+// canonical `recordMilestoneDismissed` entry point (a present marker is never
+// re-written; a stray value normalizes to the pinned sentinel); the exported
+// fast path `writeMilestoneDismissal` is the GATE-INFORMED page write — the
+// banner is reachable only in the committed "show" arm, which already
+// established the marker's absence, so it performs the direct sentinel upsert
+// without its own get-first guard (5.5 remediation wave 1: the contract text
+// is scoped to the split entry points; NO get-first guard is added to the
+// fast path).
 // No schema migration: consumer keys are runtime-created, META_SEED_ROWS
 // stays [] (R-012).
 import type { MetaStore } from "./meta.ts";

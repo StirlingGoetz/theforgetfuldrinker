@@ -65,6 +65,22 @@ test("A2-schema: meta ownership comment block present at the schema source (reco
 	const deviceLocalAt = source.indexOf("Device-local");
 	const dismissalKeyAt = source.indexOf("milestone_backup_suggestion_dismissed");
 	const suppressionKeyAt = source.indexOf("backup_auto_configured");
+	// 5.5 REMEDIATION WAVE 1 (testquality finding 5.5.schema-pin-first-occurrence,
+	// explicit reason): the placement pin below is sound only while each key
+	// name occurs EXACTLY ONCE in the schema source — a duplicate echoed into
+	// the wrong ownership half would leave indexOf pointing at the first,
+	// correctly-placed occurrence and stay green. Assert the uniqueness premise
+	// BEFORE the placement checks.
+	assert.equal(
+		dismissalKeyAt,
+		source.lastIndexOf("milestone_backup_suggestion_dismissed"),
+		"the record-owned key name occurs exactly once (a duplicate would weaken the class split 7.2/7.5 compose on)",
+	);
+	assert.equal(
+		suppressionKeyAt,
+		source.lastIndexOf("backup_auto_configured"),
+		"the device-local key name occurs exactly once (a duplicate would weaken the class split 7.2/7.5 compose on)",
+	);
 	assert.ok(
 		recordOwnedAt !== -1 && deviceLocalAt !== -1,
 		"both split halves are present and indexable for the key-name placement pin",
