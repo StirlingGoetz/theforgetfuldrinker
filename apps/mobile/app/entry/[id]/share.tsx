@@ -1,33 +1,263 @@
-import { colors } from "@forgetfuldrinker/design-tokens";
-import { DrillInHeader } from "@forgetfuldrinker/ui-native";
-import { router } from "expo-router";
-import { Text, View } from "react-native";
-
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { VERDICTS } from "@forgetfuldrinker/domain";
+import { DrillInHeader, QuietError } from "@forgetfuldrinker/ui-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { readEntryRow } from "../../../src/data/entry-read.ts";
+import { createStoreQuery } from "../../../src/data/runtime-access.ts";
+import {
+	decideTargetAvailability,
+	projectShareInputs,
+	SHARE_TARGET_ORDER,
+	type ShareTargetId,
+} from "../../../src/data/share-decisions.ts";
 import { strings } from "../../../src/strings/en.ts";
 
-// Story 4.6 (FR-21; T7) — the /share placeholder stub, reached ONLY through the
-// detail action bar's entry-ID-only push (AD-13): the ID arrives as the [id]
-// ROUTE PARAM and the stub reads NOTHING (no props, no store access — E6
-// replaces the body and owns the share flow then). Chrome: EXACTLY ONE leading
-// back exit; the title reuses the SAME frozen action-label cell the action bar
-// uses (one concept, one key — settings precedent). Body: the string-keyed
-// DEV-final placeholder line (settingsPlaceholderBody precedent), token-only
-// styling. Lives outside the (tabs) group — home chrome never renders here.
-export default function EntryShareStubScreen() {
+// Story 6.1 (FR-35/FR-36; ARCHITECTURE §9; UX-DR9) — the verified share body
+// over the PRESERVED 4.6 stub chrome (back-only DrillInHeader titled by the
+// SAME frozen entryDetailShareLabel cell the detail action bar uses; outside
+// (tabs)). The route consumes the [id] ROUTE PARAM only — no props, no
+// passed-in data (FR-35: never trusts passed-in data) — and re-reads from the
+// store through the production `readEntryRow` seam: one fresh read per landing
+// (mount/param-change) with `cancelled` stale suppression, deliberately WITHOUT
+// a focus-return re-read (the 4.7 discipline; FR-35's return-from-Edit
+// recompose is 6.2's recorded boundary). The flow is READ-ONLY with ZERO
+// instrumentation: no write queue, no draft, no meta engagement anywhere, and
+// no record of any kind — including none of the target choice (NFR-13).
+//
+// Error funnel (the 4.6 precedent): missing (`null`), rejected (a rejected
+// statement IS the not-found shape at this seam), and unreadable rows (the
+// 4.7 readability shapes) commit the ONE full-page Quiet Error
+// (errorEntryNotFound/errorEntryNotFoundAction → router.back();
+// ERR_ENTRY_NOT_FOUND never rendered); the monotonic firstReadLanded gate
+// keeps pre-commit bare chrome only. The pre-provisioned compose-failure pair
+// stays 6.4's — never consumed here.
+//
+// Three page-local radio rows in FR-36 order (UX-DR9 — never promoted to
+// packages/ui-native on first use), Tell a friend pre-selected on EVERY open
+// (page-local state initialized to the default at every landing — no target
+// memory of any kind), single-select control-state exposure on the chip
+// precedent (no announcement utterance on switch — the preview is 6.3's), and
+// platform minimum touch targets. The recomposition seam is synchronous and
+// page-local: it fires at open (default target) and on every switch, consuming
+// ONLY the re-read snapshot + the selected target through the pure decision
+// module; its TEXT is 6.2's locked-template composer (packages/domain, AD-9)
+// and no payload renders at 6.1 (the preview bubble is 6.3's). Because the
+// seam recomposes from the snapshot alone — no edit-carry state exists —
+// nothing can carry across a target switch (the structural reset contract
+// 6.3's session-local editor must ride).
+
+/**
+ * The readable-row gate (the exact 4.7 shapes): nonblank type, a verdict
+ * inside the locked vocabulary, and a parseable logged_at. Malformed
+ * optionals never block readability; they stay stored truth for the seam.
+ */
+function isReadableStoredRow(data: Record<string, unknown>): boolean {
+	if (typeof data.type !== "string" || data.type.trim().length === 0) return false;
+	if (typeof data.verdict !== "string" || !(VERDICTS as readonly string[]).includes(data.verdict))
+		return false;
+	if (typeof data.logged_at !== "string") return false;
+	return Number.isFinite(new Date(data.logged_at).getTime());
+}
+
+/** The FR-36 target labels, consumed from the additive frozen cells. */
+const TARGET_LABELS: Record<ShareTargetId, string> = {
+	friend: strings.shareTargetFriend,
+	"ai-find-similar": strings.shareTargetAiFindSimilar,
+	"ai-buy": strings.shareTargetAiBuy,
+};
+
+const DEFAULT_SHARE_TARGET: ShareTargetId = SHARE_TARGET_ORDER[0];
+
+const tapTargetMin =
+	Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+
+const styles = StyleSheet.create({
+	body: {
+		flex: 1,
+		paddingHorizontal: spacing["space-md"],
+		paddingTop: spacing["space-md"],
+		gap: spacing["space-sm"],
+	},
+	targetRow: {
+		minWidth: tapTargetMin,
+		minHeight: tapTargetMin,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: spacing["space-sm"],
+		paddingHorizontal: spacing["space-md"],
+		paddingVertical: spacing["space-sm"],
+		borderRadius: spacing["space-xs"],
+	},
+	targetRowSelected: {
+		backgroundColor: colors.bgSurface,
+	},
+	targetLabel: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	targetReason: {
+		color: colors.textMuted,
+		fontSize: typeScale["text-sm"],
+	},
+});
+
+export default function EntryShareScreen() {
+	// The doorway single input is typed at the param (the [id] route param is a
+	// required string; the undefined guard below stays a safety net, never a
+	// contract).
+	const { id } = useLocalSearchParams<{ id: string }>();
+	const [firstReadLanded, setFirstReadLanded] = useState(false);
+	const [readFailed, setReadFailed] = useState(false);
+	// The re-read snapshot lives only in page-local state (session memory);
+	// the selected target resets to the default at EVERY landing and the
+	// recompose output is display-only — nothing persists, nothing crosses a
+	// screen boundary, and every value dies with the screen.
+	const [snapshot, setSnapshot] = useState<Record<string, unknown> | null>(null);
+	const [selectedTarget, setSelectedTarget] = useState<ShareTargetId>(DEFAULT_SHARE_TARGET);
+	const [recomposedInputs, setRecomposedInputs] = useState<Record<string, unknown> | null>(null);
+
+	// The recomposition seam: a synchronous page-local transition over the pure
+	// decision module — never a store read, never a network call, never an
+	// async wait inside recompose. 6.1 renders NO payload output (the preview
+	// bubble is 6.3's); the output lives only in display state.
+	const recompose = useCallback((source: Record<string, unknown>, target: ShareTargetId) => {
+		setRecomposedInputs(projectShareInputs(source, target));
+	}, []);
+
+	// One fresh read per landing (mount/param-change) with `cancelled` stale
+	// suppression — deliberately NOT useFocusEffect: a focus return is NOT a
+	// landing (the 4.7 discipline; 6.2 owns the return-from-Edit recompose).
+	useEffect(() => {
+		if (id === undefined) return;
+		let cancelled = false;
+		void readEntryRow(createStoreQuery(), id).then(
+			(row) => {
+				if (cancelled) return;
+				if (row !== null && isReadableStoredRow(row.data)) {
+					// A new landing is a NEW open: the default target is
+					// pre-selected again (no target memory) and the seam fires
+					// for it at open, from THIS re-read snapshot.
+					setSnapshot(row.data);
+					setReadFailed(false);
+					setFirstReadLanded(true);
+					setSelectedTarget(DEFAULT_SHARE_TARGET);
+					recompose(row.data, DEFAULT_SHARE_TARGET);
+				} else {
+					// Missing/rejected/unreadable: the 4.6 full-page error arm —
+					// stale truth drops (never rendered beside the error).
+					setSnapshot(null);
+					setReadFailed(true);
+					setFirstReadLanded(true);
+				}
+			},
+			() => {
+				// A rejected statement is the not-found shape at this seam —
+				// the screen owns the rendering: the full-page Quiet Error.
+				if (cancelled) return;
+				setSnapshot(null);
+				setReadFailed(true);
+				setFirstReadLanded(true);
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [id, recompose]);
+
+	// A target switch updates the selection and triggers the instant LOCAL
+	// recompose from the CURRENT re-read snapshot alone. A disabled target
+	// (the unnamed buy row) never takes the press; a re-tap keeps the
+	// selection (radio semantics — control state is the only exposure).
+	const selectTarget = useCallback(
+		(target: ShareTargetId) => {
+			if (snapshot === null) return;
+			if (!decideTargetAvailability(snapshot)[target].available) return;
+			setSelectedTarget(target);
+			recompose(snapshot, target);
+		},
+		[snapshot, recompose],
+	);
+
+	const chrome = (
+		<DrillInHeader
+			exit={{
+				kind: "back",
+				accessibilityLabel: strings.backActionLabel,
+				onPress: () => router.back(),
+			}}
+			title={strings.entryDetailShareLabel}
+		/>
+	);
+
+	// Pre-first-commit: bare chrome ONLY (the monotonic gate fences the
+	// uninitialized state — no body paint; the gate never resets).
+	if (!firstReadLanded) {
+		return <View className="flex-1 bg-bg-base">{chrome}</View>;
+	}
+
+	// The 4.6 full-page error arm: the committed error state is the page's
+	// ONLY content (frozen message + Back; the internal ERR_ENTRY_NOT_FOUND
+	// code never renders; no body furniture).
+	if (readFailed) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				{chrome}
+				<QuietError
+					variant="full-page"
+					message={strings.errorEntryNotFound}
+					action={{
+						label: strings.errorEntryNotFoundAction,
+						onPress: () => router.back(),
+					}}
+				/>
+			</View>
+		);
+	}
+
+	// Unreachable in practice (firstReadLanded only commits with a readable
+	// snapshot) — the bare-chrome fallthrough keeps the never-blank rule.
+	if (snapshot === null) {
+		return <View className="flex-1 bg-bg-base">{chrome}</View>;
+	}
+
+	const availability = decideTargetAvailability(snapshot);
+	// The recompose output is display-only state at 6.1 (the 6.3 preview owns
+	// rendering it); holding the value keeps the seam's commit explicit.
+	void recomposedInputs;
+
 	return (
 		<View className="flex-1 bg-bg-base">
-			<DrillInHeader
-				exit={{
-					kind: "back",
-					accessibilityLabel: strings.backActionLabel,
-					onPress: () => router.back(),
-				}}
-				title={strings.entryDetailShareLabel}
-			/>
-			<View className="flex-1 items-center justify-center">
-				<Text className="text-base" style={{ color: colors.textPrimary }}>
-					{strings.entrySharePlaceholderBody}
-				</Text>
+			{chrome}
+			<View style={styles.body}>
+				{SHARE_TARGET_ORDER.map((target) => {
+					const decision = availability[target];
+					const selected = target === selectedTarget;
+					return (
+						<Pressable
+							key={target}
+							testID={`share-target-${target}`}
+							accessible={true}
+							accessibilityRole="radio"
+							accessibilityLabel={TARGET_LABELS[target]}
+							accessibilityState={{ selected, disabled: !decision.available }}
+							disabled={!decision.available}
+							onPress={() => selectTarget(target)}
+							style={selected ? [styles.targetRow, styles.targetRowSelected] : styles.targetRow}
+						>
+							<Text accessible={false} style={styles.targetLabel}>
+								{TARGET_LABELS[target]}
+							</Text>
+							{decision.reasonKey === undefined ? null : (
+								<Text accessible={false} style={styles.targetReason}>
+									{strings[decision.reasonKey]}
+								</Text>
+							)}
+						</Pressable>
+					);
+				})}
 			</View>
 		</View>
 	);

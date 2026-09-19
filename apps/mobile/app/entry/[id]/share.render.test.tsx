@@ -2,20 +2,19 @@
 //
 // ATDD Story 4.6 — C05 (4.6-COMP-001 handoff destination; T7): the /share
 // placeholder stub (E6 replaces the body; 4.7 owns /edit's counterpart).
-// Created at scaffold time per the brief's step-5 dispatch: the route module
-// does not exist yet, so the arm below fails on the NAMED module-absence
-// oracle (the 4.5 loadProjectionModule precedent — dynamic import, never a
-// load crash); the behavioral green runs land with DEV Task 3.
+// 6.1 RPIN-1 re-pin (explicit reason, recorded below the describe): Story 6.1
+// replaced the stub body with the verified share body, so the C05 body
+// clauses retired to the tombstone/bare-chrome contract while the chrome
+// clause stays byte-identical.
 //
 // Destination contract under proof (AD-13 ID-only crossing): ID from ROUTE
 // PARAMS ONLY (no props, no store read), back-only DrillInHeader chrome with
 // EXACTLY ONE exit (exit label backActionLabel; title reuses the frozen
-// action-label cell — the settings precedent: one concept, one key), the
-// string-keyed placeholder body (DEV-final one-liner under the voice rules,
-// settingsPlaceholderBody precedent — NOT founder-frozen: the suite pins
-// string-table MEMBERSHIP, never invented copy), token-only styling, ≥44pt/48dp
-// back target, no params mutation, no destination logic. The share FLOW itself
-// (the sheet, the compose, E6's surface) is out of this story entirely.
+// action-label cell — the settings precedent: one concept, one key),
+// token-only styling, ≥44pt/48dp back target, no params mutation, no
+// destination logic beyond the gated back exits. The share flow's send
+// mechanics (the sheet, the compose) stay out of 6.1 entirely (6.2/6.3/6.4
+// own them); the 6.1 body owns the read-gated three-target radio flow.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,28 +33,37 @@ import { strings } from "../../../src/strings/en.ts";
 import EntryShare61 from "./share.tsx";
 
 // Story 6.1 seam doubles (the 4.7/5.1 harness pattern): the read seam is
-// mocked at the SAME specifier the route imports, so post-DEV the same arms
-// exercise the real page over the mocked seam. Pre-DEV the stub imports
-// neither seam — the doubles stay untouched and the behavioral REDs fire on
-// the named absence.
+// mocked at the SAME specifier the route imports, so the arms exercise the
+// real page over the mocked seam — one fresh read per landing, zero-write
+// traversal, and the radio-row matrix below.
 jest.mock("../../../src/data/entry-read.ts", () => ({
 	readEntryRow: jest.fn(async () => null),
 }));
 
-// Story 6.1 C02-6 seam spy — RECORDED DEV-PHASE INJECTION (the 5.1
-// derivation-spy precedent): the recompose-observation mock
-// (`jest.mock("../../../src/data/share-decisions.ts", () => ({
-//   ...jest.requireActual("../../../src/data/share-decisions.ts"),
-//   projectShareInputs: jest.fn(actual.projectShareInputs),
-// }))`) lands WITH the module in DEV Tasks 4–5 — a jest.mock of a
+// Story 6.1 C02-6 seam spy — the RECORDED DEV-PHASE INJECTION landed (the 5.1
+// derivation-spy precedent): the recompose-observation mock wraps the REAL
+// `projectShareInputs` (requireActual spread) so the arm pins the seam's
+// open/switch invocations and (snapshot, target) inputs over the locked
+// contract without forking the decision module. A pre-registered mock of a
 // not-yet-existing module cannot be registered (jest resolves the specifier
-// eagerly, so a pre-registered mock is a suite-load failure, the forbidden RED
-// class). At RED the arm rides ONLY existing seams and REDs on the missing
-// flow; post-DEV the same arm asserts the spy's open/switch invocations.
+// eagerly — the recorded scaffold correction), so this mock landed WITH the
+// module in DEV Tasks 4–5, exactly as recorded at RED.
+jest.mock("../../../src/data/share-decisions.ts", () => ({
+	...jest.requireActual<typeof import("../../../src/data/share-decisions.ts")>(
+		"../../../src/data/share-decisions.ts",
+	),
+	projectShareInputs: jest.fn(
+		jest.requireActual<typeof import("../../../src/data/share-decisions.ts")>(
+			"../../../src/data/share-decisions.ts",
+		).projectShareInputs,
+	),
+}));
 
 import { readEntryRow } from "../../../src/data/entry-read.ts";
+import { projectShareInputs } from "../../../src/data/share-decisions.ts";
 
 const mockRead61 = jest.mocked(readEntryRow);
+const mockProjectShareInputs61 = jest.mocked(projectShareInputs);
 
 // Frozen action-label copy (PRD FR-22 block; 2.2 spec §7). Story 4.6 wave-1
 // remediation (tq46.string-cell-binding-unpinned): the typed cell exists —
@@ -91,18 +99,30 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 	return [];
 }
 
-describe("C05 stub destination: /entry/[id]/share (unit-level)", () => {
-	test("4.6-C05 [P1] the share stub exists with params-only input, back-only chrome, the frozen action-label title, and a string-keyed placeholder body (E6 owns the body)", async () => {
+describe("C05 destination: /entry/[id]/share (unit-level) — 6.1 RPIN-1 re-pin", () => {
+	// 4.6-C05 re-pinned at 6.1 (RPIN-1; EXPLICIT reason, never silently
+	// relaxed): Story 6.1 replaced the 4.6 placeholder STUB BODY with the
+	// verified share body (read-gated three-target radio flow), so the stub's
+	// body clauses are retired — `entrySharePlaceholderBody` is TOMBSTONED
+	// (zero production consumers; retained only as the never-renders
+	// anti-regression oracle, dedicated arm C02-9) and pre-first-commit the
+	// verified body paints NOTHING (the monotonic firstReadLanded bare-chrome
+	// gate, C02-2). The CHROME clause stays byte-identical with the 4.6 stub
+	// chrome: back-only DrillInHeader, EXACTLY ONE exit, no tab/global chrome,
+	// exit label = backActionLabel at the platform minimum target, title =
+	// the SAME frozen entryDetailShareLabel cell the detail action bar uses,
+	// params-only input, zero destination logic.
+	test("4.6-C05 [P1] the share route exists with params-only input, back-only chrome, the frozen action-label title, and no body paint pre-commit (6.1 RPIN-1 re-pin: the stub body was replaced; the placeholder is tombstoned)", () => {
 		// NAMED module-absence oracle (never a load crash): null means exactly
 		// "the named route module does not exist" (see loadStubModule above).
 		const mod = loadStubModule();
 		expect(mod).not.toBeNull();
-		const Stub = mod!.default as ComponentType;
+		const ShareRoute = mod!.default as ComponentType;
 		// ID from ROUTE PARAMS ONLY: the component receives NO props — the mock's
 		// params channel is the sole input (the destination reads nothing else).
 		const id = "FIXT-ENTRY-0001";
 		__control.setParams({ id });
-		render(<Stub />);
+		render(<ShareRoute />);
 		// Back-only chrome: EXACTLY ONE leading exit, no tab/global chrome.
 		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
@@ -123,24 +143,24 @@ describe("C05 stub destination: /entry/[id]/share (unit-level)", () => {
 			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
 		).toBe(true);
 		// The title reuses the SAME frozen action-label cell (one concept, one
-		// key — settings precedent); byte-exact.
+		// key — settings precedent); byte-exact in every arm (the chrome is
+		// preserved, not rebuilt).
 		expect(screen.getByTestId("drill-in-header-title").props.children).toBe(FROZEN_TITLE);
-		// The placeholder body is a string-table cell (string-keyed copy — never
-		// an invented literal in the route; DEV-final wording under the voice
-		// rules) and never the raw id (params-only input, no destination logic).
-		// The chrome's "←" glyph and the title are DS/consumed cells, not body copy.
+		// RPIN-1 body clauses (explicit 6.1 reasons): pre-first-commit the
+		// verified body paints NOTHING (bare chrome — no placeholder, no target
+		// rows), the tombstoned placeholder cell never renders, and the raw id
+		// never reaches any painted text (params-only input, no destination
+		// logic — FR-35's re-read owns the body).
+		expect(screen.queryByText(strings.entrySharePlaceholderBody)).toBeNull();
+		expect(screen.queryByTestId("share-target-friend")).toBeNull();
 		const bodyTexts = screen
 			.UNSAFE_getAllByType(Text as never)
 			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
 			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
-		expect(bodyTexts.length).toBeGreaterThan(0);
-		// Story 4.6 wave-1 remediation (tq46.string-cell-binding-unpinned): the
-		// typed placeholder cell exists — body membership binds to the NAMED
-		// key (the stub's sole body copy), not the whole-table census.
-		expect([...new Set(bodyTexts)]).toEqual([strings.entrySharePlaceholderBody]);
+		expect(bodyTexts).toEqual([]);
 		expect(bodyTexts.join(" ")).not.toContain(id);
-		// No destination logic: the stub records zero router pushes/navigations
-		// (the share flow itself is E6's — the stub is a placeholder).
+		// No destination logic: zero router pushes/navigations (the share flow
+		// exits only through the back chrome and the error action's back).
 		expect(
 			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
 		).toHaveLength(0);
@@ -148,26 +168,25 @@ describe("C05 stub destination: /entry/[id]/share (unit-level)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Story 6.1 ATDD RED scaffolds — "Share Entry Point & Three Targets" (C01/C02;
-// test-design-story-6-1 §6.1-COMP-001/002; story Task 1; interleave contract).
-// Authored against the CONTRACTED 6.1 behavior while the route still renders
-// the 4.6 placeholder stub: every behavioral arm fails on the NAMED absence —
-// no re-read, no radio rows, no default-selection contract, no recompose
-// trigger, no gated error surface — never on import/compile/skip/zero-work.
+// Story 6.1 share body — C01/C02 (test-design-story-6-1 §6.1-COMP-001/002).
+// Authored as the ATDD RED scaffolds against the CONTRACTED 6.1 behavior while
+// the route still rendered the 4.6 placeholder stub (11 behavioral REDs
+// recorded in atdd-red-evidence-6-1/render-red.md); the DEV implementation
+// landed with the suites byte-green — every arm below now pins the verified
+// body, with the RED-era framing retired to this note (IDs unchanged).
 // Planned-passing negatives ride planted-probe teeth (the 5.4/5.5 precedent):
 // a deliberately planted engagement must be CAUGHT, proving the probes are not
-// vacuously green. The 4.6-C05 stub pins above are preserved byte-identical;
-// their explicit 6.1 re-pins (RPIN-1) are the DEV-phase obligation once the
-// body replacement lands.
+// vacuously green.
 // ---------------------------------------------------------------------------
 
 const FIXT_ID_61 = "FIXT-ENTRY-6101";
 const FIXT_ID_61_SECOND = "FIXT-ENTRY-6102";
 const PLANTED_PASSED_IN_DATA_61 = "PASSED-IN-DATA-61";
 
-// Frozen-copy oracle at RED: the four additive cells (story Task 5) do not
-// exist yet — the suite reads them through a defensive table lookup so the
-// named CPIN-1 RED lives in the strings suite, never a load failure here.
+// Frozen-copy oracle (CPIN-1): the four additive cells are read through a
+// defensive table lookup so the named missing-cell RED lived in the strings
+// suite, never a load failure here; with the cells landed the lookups resolve
+// byte-exact and this suite consumes them as-is.
 const STRING_TABLE_61 = strings as unknown as Record<string, string | undefined>;
 const FRIEND_LABEL_61 = STRING_TABLE_61.shareTargetFriend;
 const FIND_SIMILAR_LABEL_61 = STRING_TABLE_61.shareTargetAiFindSimilar;
@@ -275,10 +294,13 @@ function onPressNodes61(root: {
 		.map((node) => ({ testID: node.props.testID, label: node.props.accessibilityLabel }));
 }
 
-describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds)", () => {
+describe("Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)", () => {
 	beforeEach(() => {
 		mockRead61.mockReset();
 		mockRead61.mockImplementation(async () => null);
+		// The C02-6 seam spy keeps its wrapped real implementation across tests
+		// (clearAllMocks discipline — only the recorded calls reset).
+		mockProjectShareInputs61.mockClear();
 		__control.reset();
 		runtimeAccess.setStoreRuntime(null);
 	});
@@ -348,14 +370,14 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 
 	// C01-2 — route-param-only consumption (FR-35 "never trusts passed-in
 	// data"): the [id] route param is the only entry identity input; no props
-	// accepted (rendered with zero props), no passed-in data consumed. RED:
-	// the stub never re-reads through the seam.
-	test("6.1-COMP-001 C01-2 [P1] route-param-only consumption: the body renders from ITS re-read snapshot, the read double receives exactly (query, id), and a planted passed-in param never reaches the body — RED: the stub never re-reads", async () => {
+	// accepted (rendered with zero props), no passed-in data consumed. The
+	// body renders from ITS re-read snapshot through the production seam.
+	test("6.1-COMP-001 C01-2 [P1] route-param-only consumption: the body renders from ITS re-read snapshot, the read double receives exactly (query, id), and a planted passed-in param never reaches the body", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61, planted_payload: PLANTED_PASSED_IN_DATA_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: 0 calls — the 4.6 stub reads nothing (the named absence).
+		// The body re-reads through the seam on landing.
 		expect(mockRead61.mock.calls.length).toBeGreaterThan(0);
 		// The read received EXACTLY (query, id) — the route param and nothing else.
 		const firstCall = mockRead61.mock.calls[0]!;
@@ -372,13 +394,11 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 	// C01-3 — the re-read discipline: ONE fresh read per landing
 	// (mount/param-change) with cancelled stale suppression, NO focus-return
 	// re-read (4.7 precedent; FR-35's return-from-Edit recompose is 6.2's).
-	// RED: the stub never reads.
-	test("6.1-COMP-001 C01-3 [P1] re-read seam: exactly one fresh read per landing through readEntryRow(createStoreQuery(), id), a param-change re-read, and NO focus-return re-read — RED: the stub never reads", async () => {
+	test("6.1-COMP-001 C01-3 [P1] re-read seam: exactly one fresh read per landing through readEntryRow(createStoreQuery(), id), a param-change re-read, and NO focus-return re-read", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: 0 calls — the named absence.
 		expect(mockRead61).toHaveBeenCalledTimes(1);
 		expect(mockRead61.mock.calls[0]).toHaveLength(2);
 		// A param change is a NEW landing: one fresh re-read.
@@ -397,9 +417,9 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 
 	// C01-4 — the read-only invariant (E6-R03): across open → target switches
 	// → exit the write-queue/draft/meta doubles record ZERO engagement.
-	// Planted-probe teeth first (a planted engagement IS caught), then the RED
-	// flow arm (no target rows exist to traverse).
-	test("6.1-COMP-001 C01-4 [P1] zero-write invariant: open → target switches → exit record ZERO write-queue/draft/meta engagement (planted-probe teeth) — RED: no target rows exist to traverse", async () => {
+	// Planted-probe teeth first (a planted engagement IS caught), then the
+	// flow traversal over the landed target rows.
+	test("6.1-COMP-001 C01-4 [P1] zero-write invariant: open → target switches → exit record ZERO write-queue/draft/meta engagement (planted-probe teeth)", async () => {
 		const spies = seedRuntimeSpy61();
 		// Teeth: the doubles genuinely record engagement.
 		spies.writeEnqueue("planted-write");
@@ -419,8 +439,6 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the share body renders no target rows — the traversal cannot
-		// exist yet (the named absence).
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
 		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
 		fireEvent.press(screen.getByTestId("share-target-friend"));
@@ -433,8 +451,8 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 	// C01-5 — zero telemetry (NFR-13/PRD §4.6): no analytics/telemetry import
 	// anywhere in the share page + its data modules (static, compile-time), no
 	// instrumentation call on open or on any target switch (behavioural).
-	// GREEN-NOW static half with planted teeth; RED behavioural arm.
-	test("6.1-COMP-001 C01-5 [P1] zero telemetry: no analytics/telemetry import in the share page + its data modules (planted-teeth static scan) and no instrumentation on open or switch — RED: no target rows exist to exercise", async () => {
+	// Static half with planted teeth; behavioural traversal over the landed rows.
+	test("6.1-COMP-001 C01-5 [P1] zero telemetry: no analytics/telemetry import in the share page + its data modules (planted-teeth static scan) and no instrumentation on open or switch", async () => {
 		const appRoot = join(__dirname, "..", "..", "..");
 		const dataDir = join(appRoot, "src", "data");
 		const telemetryPattern =
@@ -462,18 +480,19 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (RED scaffolds
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the share body renders no target rows — no switch can be
-		// exercised yet (the named absence).
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
 		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
 		expectZeroWriteEngagement61(spies);
 	});
 });
 
-describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
+describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 	beforeEach(() => {
 		mockRead61.mockReset();
 		mockRead61.mockImplementation(async () => null);
+		// The C02-6 seam spy keeps its wrapped real implementation across tests
+		// (clearAllMocks discipline — only the recorded calls reset).
+		mockProjectShareInputs61.mockClear();
 		__control.reset();
 		runtimeAccess.setStoreRuntime(null);
 	});
@@ -504,31 +523,29 @@ describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
 	});
 
 	// C02-2 — firstReadLanded bare chrome: pre-first-commit the page is bare
-	// chrome ONLY (no body paint from uninitialized state). RED: the stub
-	// paints the placeholder body with no read gate at all.
-	test("6.1-COMP-002 C02-2 [P1] firstReadLanded bare chrome: pre-first-commit the page is bare chrome only (no body paint) — RED: the stub paints the placeholder body ungated", async () => {
+	// chrome ONLY (no body paint from uninitialized state); the gate never
+	// resets. Post-commit the body owns the paint.
+	test("6.1-COMP-002 C02-2 [P1] firstReadLanded bare chrome: pre-first-commit the page is bare chrome only (no body paint; no placeholder, no target rows)", async () => {
 		mockRead61.mockImplementation(() => new Promise<never>(() => undefined));
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the placeholder body paints before any read commit.
+		// The tombstoned placeholder body paints before any read commit — never.
 		expect(screen.queryByText(strings.entrySharePlaceholderBody)).toBeNull();
-		// Post-DEV half: no target rows paint pre-commit either.
+		// No target rows paint pre-commit either.
 		expect(screen.queryByTestId("share-target-friend")).toBeNull();
 	});
 
 	// C02-3 — error funnels (E6-R07): missing, rejected, and unreadable
 	// re-reads ALL funnel to the SAME full-page QuietError
 	// (errorEntryNotFound/errorEntryNotFoundAction → router.back();
-	// ERR_ENTRY_NOT_FOUND never rendered). RED: the stub never reads, so no
-	// error arm can commit.
-	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, and unreadable re-reads all commit the SAME full-page QuietError as the ONLY content — RED: the stub never reads", async () => {
+	// ERR_ENTRY_NOT_FOUND never rendered).
+	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, and unreadable re-reads all commit the SAME full-page QuietError as the ONLY content", async () => {
 		// Arm 1 — missing (null).
 		mockRead61.mockResolvedValue(null);
 		__control.setParams({ id: FIXT_ID_61 });
 		const missing = render(<EntryShare61 />);
 		await flushRead61();
-		// RED: quiet-error absent — the stub paints the placeholder instead.
 		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
 		expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
 		missing.unmount();
@@ -558,14 +575,13 @@ describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
 
 	// C02-4 — the three page-local radio rows (UX-DR9; FR-36 order;
 	// single-select; control-state exposure; no announcement on switch;
-	// 44pt/48dp targets). RED: no rows exist.
-	test("6.1-COMP-002 C02-4 [P1] three radio rows in FR-36 order with single-select control-state exposure, no announcement on switch, and platform minimum touch targets — RED: no rows exist", async () => {
+	// 44pt/48dp targets).
+	test("6.1-COMP-002 C02-4 [P1] three radio rows in FR-36 order with single-select control-state exposure, no announcement on switch, and platform minimum touch targets", async () => {
 		const announceSpy = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the three target rows are absent (the named absence).
 		const rows = screen.getAllByTestId(/^share-target-/);
 		expect(rows).toHaveLength(3);
 		// FR-36 order + frozen labels as the rows' accessible names.
@@ -603,14 +619,12 @@ describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
 
 	// C02-5 — default-target every open (no target memory of any kind): Tell a
 	// friend pre-selected on EVERY open; a remount resets to Tell a friend;
-	// the persistence import-census negative rides planted teeth. RED: no
-	// selected row exists.
-	test("6.1-COMP-002 C02-5 [P1] default-target every open: Tell a friend pre-selected on EVERY open and a remount resets to it; no persistence/route-param/module-memo target memory (import-census negative) — RED: no selected row exists", async () => {
+	// the persistence import-census negative rides planted teeth.
+	test("6.1-COMP-002 C02-5 [P1] default-target every open: Tell a friend pre-selected on EVERY open and a remount resets to it; no persistence/route-param/module-memo target memory (import-census negative)", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
 		const first = render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the friend row is absent — no default-selection contract exists.
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
 		expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
 			selected: true,
@@ -639,31 +653,47 @@ describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
 
 	// C02-6 — recompose trigger: the seam fires at open (default target) AND
 	// on every switch, synchronously and locally. Observation seam: the
-	// RECORDED DEV-phase injection (see the C02-6 note above the describes).
-	// RED: no target rows exist, so no trigger can fire.
-	test("6.1-COMP-002 C02-6 [P1] recompose trigger: the seam fires at open (default target) and on every switch with (snapshot, target) — synchronous, no store access, no spinner — RED: no target rows exist to trigger", async () => {
+	// DEV-phase injection landed above (the 5.1 derivation-spy precedent).
+	test("6.1-COMP-002 C02-6 [P1] recompose trigger: the seam fires at open (default target) and on every switch with (snapshot, target) — synchronous, no store access, no spinner", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the share body renders no target rows — the trigger cannot
-		// exist yet (the named absence).
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
-		// Post-DEV (the DEV-phase seam-spy injection): the spy records the
-		// invocation and its inputs at open (default target) and on every
-		// switch; no spinner ever paints (the recompose is synchronous).
+		// AT OPEN: exactly one seam invocation for the default target.
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(1);
+		expect(mockProjectShareInputs61.mock.calls[0]).toHaveLength(2);
+		expect(mockProjectShareInputs61.mock.calls[0]![1]).toBe("friend");
+		// The seam consumed the RE-READ snapshot (the committed row's stored
+		// data), never a passed-in payload or a projection output.
+		expect(mockProjectShareInputs61.mock.calls[0]![0]).toMatchObject({ distillery: "Ardbeg" });
+		// ON EVERY SWITCH: the SAME re-read snapshot recomposes for the tapped
+		// target — the structural reset (no edit-carry input exists at the seam).
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(2);
+		expect(mockProjectShareInputs61.mock.calls[1]![1]).toBe("ai-find-similar");
+		expect(mockProjectShareInputs61.mock.calls[1]![0]).toBe(
+			mockProjectShareInputs61.mock.calls[0]![0],
+		);
+		fireEvent.press(screen.getByTestId("share-target-friend"));
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(3);
+		expect(mockProjectShareInputs61.mock.calls[2]![1]).toBe("friend");
+		expect(mockProjectShareInputs61.mock.calls[2]![0]).toBe(
+			mockProjectShareInputs61.mock.calls[0]![0],
+		);
+		// Synchronous and local: no spinner ever paints (the recompose is a
+		// synchronous page-local transition — no store access, no network).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
 	});
 
 	// C02-7 — disabled buy row (E6-R10): unnamed entry → the buy row renders
 	// DISABLED (never hidden) with the frozen reason "needs a logged name";
-	// friend + find-similar remain enabled. RED: no rows exist.
-	test("6.1-COMP-002 C02-7 [P1] disabled buy row: unnamed → the buy row renders DISABLED with the frozen reason, friend and find-similar stay enabled; named → buy enabled — RED: no rows exist", async () => {
+	// friend + find-similar remain enabled.
+	test("6.1-COMP-002 C02-7 [P1] disabled buy row: unnamed → the buy row renders DISABLED with the frozen reason, friend and find-similar stay enabled; named → buy enabled", async () => {
 		mockRead61.mockResolvedValue(row61({ ...UNNAMED_61 }));
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the buy row is absent (the named absence).
 		expect(screen.queryByTestId("share-target-ai-buy")).not.toBeNull();
 		// Disabled, never hidden — the row carries the disabled state + reason.
 		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState).toMatchObject({
@@ -714,14 +744,12 @@ describe("Story 6.1 share: body render matrix (RED scaffolds)", () => {
 	});
 
 	// C02-9 — tombstone: the placeholder body never renders once the verified
-	// body lands. RED: the stub still renders it (the body replacement is DEV
-	// Task 2's).
-	test("6.1-COMP-002 C02-9 [P1] tombstone: entrySharePlaceholderBody never renders (retained only as a never-renders anti-regression oracle) — RED: the stub still renders it", async () => {
+	// body landed (retained only as a never-renders anti-regression oracle).
+	test("6.1-COMP-002 C02-9 [P1] tombstone: entrySharePlaceholderBody never renders (retained only as a never-renders anti-regression oracle)", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
 		render(<EntryShare61 />);
 		await flushRead61();
-		// RED: the placeholder body still paints.
 		expect(screen.queryByText(strings.entrySharePlaceholderBody)).toBeNull();
 	});
 
