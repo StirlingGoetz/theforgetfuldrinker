@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { strings } from "./en.ts";
@@ -357,4 +359,100 @@ test("Story 5.5 CPIN-2: the consumed failure-arm cells stay byte-exact and are n
 	console.log(
 		"[strings] 5.5 consumed failure-arm cells + distinct additive suggestion cells verified",
 	);
+});
+
+// Story 6.1 ATDD RED scaffold (test-design-story-6-1 §CPIN-1/CPIN-2; story
+// Task 1; interleave contract): the four additive share cells (story Task 5
+// suggested key names; exact names locked at implementation) do not exist yet
+// — CPIN-1 REDs on the named missing-cell assertion (the defensive table
+// lookup keeps the suite loadable; never an import failure). CPIN-2 is the
+// green-now consumption guard: consumed cells stay byte-exact and the
+// pre-provisioned 6.4 error pair stays UNCONSUMED by the share page.
+
+test("Story 6.1 CPIN-1: the four additive share cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-36; NFR-9) — RED: the cells do not exist yet", () => {
+	// Defensive table lookup: the additive keys are absent until DEV Task 5
+	// lands them — the named RED fires here, never as a load failure.
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [
+		["shareTargetFriend", "Tell a friend"],
+		["shareTargetAiFindSimilar", "Ask AI · find similar"],
+		["shareTargetAiBuy", "Ask AI · buy this bottle"],
+		["shareBuyNeedsNameReason", "needs a logged name"],
+	] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`6.1 CPIN-1 RED: the frozen cell "${key}" is absent from the seeded table — DEV Task 5 adds the additive cells (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 4, "non-vacuity: all four additive cells pinned");
+	// NFR-9 one code per surface: each cell is a DISTINCT single addition
+	// (byte-unique across the whole table, never aliasing a consumed cell).
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the share cell is a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	for (const [, verbatim] of requiredCells) {
+		assert.doesNotMatch(
+			verbatim,
+			/\p{Nd}/u,
+			`the share copy carries no digit tokens: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	console.log(`[strings] 6.1 share pins: ${pinned}/${requiredCells.length} verbatim cells present`);
+});
+
+test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED by the share page", () => {
+	// Consumed, never re-added/reworded: the chrome title, the back exit, and
+	// the 6.1-owned full-page error pair keep their frozen bytes under their
+	// keys (the funnel target; C02-3 renders exactly this pair).
+	const consumedCells = [
+		["entryDetailShareLabel", "Share"],
+		["backActionLabel", "Back"],
+		["errorEntryNotFound", "This entry can't be found."],
+		["errorEntryNotFoundAction", "Back"],
+	] as const;
+	for (const [key, verbatim] of consumedCells) {
+		const typedKey: StringKey = key;
+		assert.equal(
+			strings[typedKey],
+			verbatim,
+			`consumed cell "${key}" stays byte-exact, never reworded by the share work`,
+		);
+	}
+	// The R07 negative: the pre-provisioned ERR_SHARE_COMPOSE_FAILED pair
+	// (reserved for 6.4) remains seeded but is UNCONSUMED by the share page —
+	// no import, no render, no early steal of 6.4's honest-failure design.
+	const composePair = [
+		["errorShareCompose", "This entry can't be read."],
+		["errorShareComposeAction", "Back to entry"],
+	] as const;
+	for (const [key, verbatim] of composePair) {
+		const typedKey: StringKey = key;
+		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+	}
+	const sharePage = readFileSync(
+		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
+		"utf8",
+	);
+	for (const [key] of composePair) {
+		assert.ok(
+			!sharePage.includes(key),
+			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+		);
+	}
+	console.log("[strings] 6.1 consumed cells + unconsumed 6.4 pair verified");
 });
