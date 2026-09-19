@@ -232,6 +232,22 @@ const UNNAMED_61 = {
 	expression: null,
 } as const;
 
+// The param-change companion fixture (C02-5b; automation-expansion addition —
+// explicit reason recorded in the test): a second NAMED entry whose stored
+// shape differs from the first (distinguishable distillery), so the
+// new-landing recompose proves it consumed the NEW re-read snapshot, never
+// the first landing's snapshot reference.
+function secondRow61(): EntryRow {
+	return {
+		id: FIXT_ID_61_SECOND,
+		data: {
+			...row61().data,
+			name_override: "Second Pour",
+			distillery: "Lagavulin",
+		},
+	};
+}
+
 async function flushRead61(): Promise<void> {
 	await act(async () => {
 		await Promise.resolve();
@@ -684,6 +700,57 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		// Synchronous and local: no spinner ever paints (the recompose is a
 		// synchronous page-local transition — no store access, no network).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+	});
+
+	// C02-5b — the param-change landing arm of "pre-selected on EVERY open"
+	// (automation-expansion addition; EXPLICIT reason, never a silent
+	// extension): the locked implementation semantics read "every open" as
+	// every LANDING — mount AND param-change re-read (the DEV-phase correction
+	// 2 lock) — but the planned cases pinned only the remount arm (C02-5) and
+	// the re-read CALL (C01-3). The param-change arm — the selection RESETS to
+	// Tell a friend and the seam RECOMPOSES consuming the NEW snapshot — had
+	// no executable assertion. This companion pins it; no existing pin is
+	// touched (the 5.5 C01-8 precedent for sanctioned post-plan case IDs).
+	test("6.1-COMP-002 C02-5b [P1] a param-change landing is a NEW open: the selection resets to Tell a friend and the seam recomposes consuming the NEW re-read snapshot — no target memory across a param-change landing", async () => {
+		mockRead61.mockImplementation(async (_query, id) =>
+			id === FIXT_ID_61 ? row61() : secondRow61(),
+		);
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		// Baseline: the default target is selected at the first landing.
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
+			selected: true,
+		});
+		// Move the selection away from the default (find-similar): the seam
+		// recomposes for it (open + switch = two recorded calls so far).
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		expect(
+			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
+		).toMatchObject({ selected: true });
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(2);
+		// A param change is a NEW landing: one fresh re-read for the new id...
+		__control.setParams({ id: FIXT_ID_61_SECOND });
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(2);
+		expect(mockRead61.mock.calls[1]![1]).toBe(FIXT_ID_61_SECOND);
+		// ...the selection RESETS to Tell a friend (the pre-switch selection
+		// never survives a new landing — no target memory of any kind)...
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
+			selected: true,
+		});
+		expect(
+			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
+		).toMatchObject({ selected: false });
+		// ...and the seam recomposes for the DEFAULT target consuming the NEW
+		// snapshot (a different object carrying the second entry's stored
+		// shape — the structural reset rides every landing, not only mounts).
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(3);
+		expect(mockProjectShareInputs61.mock.calls[2]![1]).toBe("friend");
+		expect(mockProjectShareInputs61.mock.calls[2]![0]).toMatchObject({ distillery: "Lagavulin" });
+		expect(mockProjectShareInputs61.mock.calls[2]![0]).not.toBe(
+			mockProjectShareInputs61.mock.calls[0]![0],
+		);
 	});
 
 	// C02-7 — disabled buy row (E6-R10): unnamed entry → the buy row renders
