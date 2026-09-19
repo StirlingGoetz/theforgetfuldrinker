@@ -266,6 +266,18 @@ story_location: /workspace/_bmad-output/implementation-artifacts
 # Native assistive-technology, representative ARM, and RQ-4.1 remain pending/no-claim; merge
 # does not authorize publication. Epic 4 remains in-progress (4.4-4.8 backlog).
 
+# GATE NOTE (post-merge addendum, 2026-09-19): the E2E smoke conditions named at the Story 5.4
+# and 5.5 merges (smoke deferred PRECONDITION-MISSING on the owner-side AVD "Running main" JS-boot
+# stall) are DISCHARGED on merged main 5c3e953 after the founder's AVD cold boot: Metro restored
+# from the repo root (devtools libglib loader defect reproduced and confirmed non-fatal), toolchain
+# re-provisioned per the build-session strategy (Temurin-channel JDK 17, SDK 36 + build-tools
+# 36.0.0, maestro 2.10.0), the dev APK rebuilt from main (sha256 5652eb51…), and the C1 shell flow
+# GREEN — maestro rc=0, 7/7 asserted strings, COLD_START_TO_INTERACTIVE_MS=2056 (x86_64 diagnostic
+# counter; not release qualification). Evidence: implementation-loop-015 evidence/
+# epic5-postmerge-smoke-evidence.json + epic5-postmerge-smoke-c1.log. RQ-4.1, representative ARM,
+# and native AT remain pending/no-claim; publish stays fail-closed. Story records are NOT rewritten:
+# the PRECONDITION-MISSING entries remain true for their merge instants; this addendum closes them.
+
 development_status:
   epic-1: done
   1-1-repository-initialization-secret-pii-hygiene-gates: done
