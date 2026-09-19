@@ -1,6 +1,10 @@
+---
+baseline_commit: f044d82fbb10b0eb251ed5d2cde9f287d589d78d
+---
+
 # Story 5.4: Claim-to-Catalog Navigation
 
-Status: ready-for-dev
+Status: in-progress
 
 <!-- Ultimate context engine analysis completed - comprehensive developer guide created -->
 
