@@ -40,6 +40,8 @@
 //     6.3's session-local editor must ride.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 
 type ShareTargetId = "friend" | "ai-find-similar" | "ai-buy";
@@ -170,17 +172,24 @@ function sortedKeys(value: Record<string, unknown>): string[] {
 }
 
 describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
-	test("6.1-UNIT-001 U01-1 [P1] naming truth table: each single nonblank fact names the entry — name_override, distillery, expression, and all three together (row-oracle over the three-fact matrix)", async () => {
+	test("6.1-UNIT-001 U01-1 [P1] naming truth table over the FACT-STRIPPED base: each single nonblank fact names the entry — name_override, distillery, expression, all three together, and one real fact over whitespace-only others (6.1 w1 remediation u01-1-rich-base-masking: no row rides the rich base, so every row isolates its naming fact — row-oracle semantics kept)", async () => {
 		const mod = await requireShareDecisionsModule("6.1-U01-1");
 		const matrix: Array<Record<string, unknown>> = [
 			{ name_override: "The Last Pour" },
 			{ distillery: "Ardbeg" },
 			{ expression: "Uigeadail" },
 			{ name_override: "The Last Pour", distillery: "Ardbeg", expression: "Uigeadail" },
+			// One REAL fact + whitespace-only others: presence beats present-but-
+			// whitespace absence, and no OTHER fact can mask the classification.
+			{ name_override: "The Last Pour", distillery: "  ", expression: "\t" },
 		];
 		let checked = 0;
 		for (const facts of matrix) {
-			const snapshot = snapshot61({ ...facts });
+			// 6.1 w1 remediation: the rows compose over the fact-stripped base
+			// (the rich base carries all three facts, so a spread row could never
+			// isolate a single naming fact — the killer mutant consults only one
+			// fact and must fail THIS matrix, not pass it).
+			const snapshot = absentSnapshot61({ ...facts });
 			// The story-pinned oracle: any nonblank stored fact = named.
 			assert.equal(
 				unnamedOracle61(snapshot),
@@ -194,7 +203,7 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 			);
 			checked += 1;
 		}
-		assert.equal(checked, 4, "non-vacuity: the full three-fact matrix was exercised");
+		assert.equal(checked, 5, "non-vacuity: the full fact-stripped matrix was exercised");
 	});
 
 	test("6.1-UNIT-001 U01-2 [P1] unnamed when all three identity facts are absent (null, undefined, omitted) — absence is never naming", async () => {
@@ -307,6 +316,40 @@ describe("share-decisions: unnamed predicate (6.1-UNIT-001)", () => {
 		const second = mod.entryIsUnnamed(snapshot);
 		assert.equal(first, second, "deterministic: same input, same classification");
 		assert.equal(JSON.stringify(snapshot), before, "the snapshot is never mutated");
+	});
+
+	// 6.1 remediation wave 1 (u01-6-purity-clause-narrowed — the sanctioned
+	// census, preferred over a recorded narrowing): the module's purity clause
+	// is provable at the source level — ZERO runtime value imports; a type-only
+	// import stays admissible (the milestone-suggestion.ts house shape).
+	test("6.1-UNIT-001 U01-7 [P1] purity source census: the decision module declares NO runtime value import (type-only imports at most) — plain-Node, store-free/RN-free/IO-free by construction", async () => {
+		const source = readFileSync(join(import.meta.dirname, "share-decisions.ts"), "utf8");
+		const importLines = source
+			.split("\n")
+			.map((line) => line.trim())
+			.filter((line) => /^import\b/.test(line));
+		const runtimeImports = importLines.filter((line) => !/^import\s+type\b/.test(line));
+		// Census teeth: the matcher genuinely recognizes a runtime value import
+		// (and admits the type-only shape it is supposed to tolerate).
+		assert.deepEqual(
+			["import { spawn } from 'node:child_process';"].filter(
+				(line) => !/^import\s+type\b/.test(line.trim()),
+			),
+			["import { spawn } from 'node:child_process';"],
+			"teeth: a planted value import is recognized as runtime",
+		);
+		assert.deepEqual(
+			["import type { MetaStore } from './first-open.ts';"].filter(
+				(line) => !/^import\s+type\b/.test(line.trim()),
+			),
+			[],
+			"teeth: a type-only import is admitted (not runtime)",
+		);
+		assert.deepEqual(
+			runtimeImports,
+			[],
+			`the decision module must declare no runtime value import (found: ${JSON.stringify(runtimeImports)})`,
+		);
 	});
 });
 

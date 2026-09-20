@@ -555,38 +555,85 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 	// C02-3 — error funnels (E6-R07): missing, rejected, and unreadable
 	// re-reads ALL funnel to the SAME full-page QuietError
 	// (errorEntryNotFound/errorEntryNotFoundAction → router.back();
-	// ERR_ENTRY_NOT_FOUND never rendered).
-	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, and unreadable re-reads all commit the SAME full-page QuietError as the ONLY content", async () => {
-		// Arm 1 — missing (null).
-		mockRead61.mockResolvedValue(null);
-		__control.setParams({ id: FIXT_ID_61 });
-		const missing = render(<EntryShare61 />);
-		await flushRead61();
-		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
-		expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
-		missing.unmount();
-		// Arm 2 — rejected (the read throws; a rejected statement IS the
-		// not-found shape at this seam, the 4.7 precedent).
-		mockRead61.mockRejectedValue(new Error("6.1 harness: read rejection"));
-		const rejected = render(<EntryShare61 />);
-		await flushRead61();
-		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
-		expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
-		rejected.unmount();
-		// Arm 3 — unreadable stored shapes (the 4.7 readability class).
-		for (const unreadable of [
-			{ type: "" },
-			{ verdict: "Transcendent" },
-			{ logged_at: "not-a-timestamp" },
-		]) {
-			mockRead61.mockResolvedValue(row61({ ...unreadable }));
-			const unreadableArm = render(<EntryShare61 />);
+	// ERR_ENTRY_NOT_FOUND never rendered). 6.1 w1 remediation
+	// (c02-3-funnel-claims-unasserted): every arm now PROVES the claims it
+	// names — the exclusivity census (the error state is the page's ONLY
+	// content), the never-rendered internal code, and the recovery action's
+	// exactly-one-back routing; plus the fail-closed module-error arm
+	// (share-page-uncaught-fact-typeerror rider).
+	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, unreadable, and fail-closed-module-error re-reads all commit the SAME full-page QuietError as the ONLY content — exclusivity census, ERR code never rendered, the action routes exactly one back", async () => {
+		const arms: Array<[string, () => void]> = [
+			["missing", () => mockRead61.mockResolvedValue(null)],
+			["rejected", () => mockRead61.mockRejectedValue(new Error("6.1 harness: read rejection"))],
+			["unreadable-blank-type", () => mockRead61.mockResolvedValue(row61({ type: "" }))],
+			[
+				"unreadable-foreign-verdict",
+				() => mockRead61.mockResolvedValue(row61({ verdict: "Transcendent" })),
+			],
+			[
+				"unreadable-unparseable-logged-at",
+				() => mockRead61.mockResolvedValue(row61({ logged_at: "not-a-timestamp" })),
+			],
+			[
+				// 6.1 w1 remediation (share-page-uncaught-fact-typeerror): the 4.7
+				// readability gate ADMITS a non-string stored identity fact; the
+				// fail-closed decision module raises TypeError on it at the read
+				// commit — the page must funnel it into the SAME error arm,
+				// never crash and never render a partial body.
+				"fail-closed-module-error",
+				() => mockRead61.mockResolvedValue(row61({ distillery: 42 })),
+			],
+		];
+		let checked = 0;
+		const checkedArms: string[] = [];
+		for (const [name, seed] of arms) {
+			seed();
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
 			await flushRead61();
+			// The committed error arm renders.
 			expect(screen.queryByTestId("quiet-error")).not.toBeNull();
 			expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
-			unreadableArm.unmount();
+			// Exclusivity census (per arm): NO target rows, NO body furniture —
+			// the painted texts are exactly the chrome title + the error pair,
+			// and the pressables are exactly the chrome exit + the error action.
+			for (const target of TARGET_TEST_IDS_61) {
+				expect(screen.queryByTestId(target)).toBeNull();
+			}
+			const bodyTexts = screen
+				.UNSAFE_getAllByType(Text as never)
+				.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
+				.filter((value: string) => value !== strings.entryDetailShareLabel && value !== "←");
+			expect([...bodyTexts].sort()).toEqual(
+				[strings.errorEntryNotFound, strings.errorEntryNotFoundAction].sort(),
+			);
+			const pressables = onPressNodes61(screen.root);
+			expect(pressables).toHaveLength(2);
+			expect(pressables.some((node) => node.label === strings.backActionLabel)).toBe(true);
+			expect(pressables.some((node) => node.label === strings.errorEntryNotFoundAction)).toBe(true);
+			// The internal code is never rendered (NFR-9) — no ERR_ code reaches
+			// any painted text anywhere on the page.
+			expect(screen.queryByText("ERR_ENTRY_NOT_FOUND")).toBeNull();
+			for (const text of bodyTexts) {
+				expect(text.startsWith("ERR_")).toBe(false);
+			}
+			// The recovery action routes EXACTLY once back (never push/navigate)
+			// — the previously comment-only claim is now a pinned behavior. The
+			// press is scoped to the QuietError subtree: the frozen action label
+			// ("Back") is byte-identical with the chrome exit's backActionLabel,
+			// so the page-level role query is ambiguous by design; inside the
+			// error surface the action is the ONLY button.
+			const callsBefore = __control.calls.length;
+			const errorAction = within(screen.getByTestId("quiet-error")).getByRole("button");
+			expect(errorAction.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
+			fireEvent.press(errorAction);
+			expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
+			arm.unmount();
+			checked += 1;
+			checkedArms.push(name);
 		}
-		// The recovery action routes back exactly once per arm (router.back()).
+		expect(checked).toBe(arms.length);
+		expect(checkedArms).toEqual(arms.map(([armName]) => armName));
 	});
 
 	// C02-4 — the three page-local radio rows (UX-DR9; FR-36 order;
@@ -611,6 +658,13 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			expect(row.props.accessibilityRole).toBe("radio");
 		}
 		expect(rows[0]!.props.accessibilityState).toMatchObject({ selected: true });
+		// 6.1 w1 remediation (c02-7 named-control rider): the NAMED buy row is
+		// ENABLED — disabled:false is pinned here over the named fixture. The
+		// exact-name pins below bind the NAMED state (named rows stay
+		// reason-free); the DISABLED row's composed accessible name
+		// (label, reason — both frozen cells verbatim) is pinned at C02-7
+		// (6.1 w1 remediation a11y-buy-reason-not-exposed).
+		expect(rows[2]!.props.accessibilityState).toMatchObject({ disabled: false });
 		// Platform minimum touch targets on every row.
 		for (const row of rows) {
 			const dimensions = styleLayers61(row.props.style);
@@ -631,6 +685,37 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		});
 		// No announcement utterance on switch — control state is the exposure.
 		expect(announceSpy).not.toHaveBeenCalled();
+	});
+
+	// C02-2b — 6.1 remediation wave 1 (c02-2-gate-never-resets-unproven;
+	// sanctioned post-plan case-ID precedent C02-5b, explicit reason recorded):
+	// the bare-chrome gate is MONOTONIC — a param-change landing whose re-read
+	// is still pending must HOLD the previous committed body, never revert to
+	// bare chrome (the 4.4/5.2 hold precedent, now pinned for the share page).
+	test("6.1-COMP-002 C02-2b [P1] the firstReadLanded gate never resets mid-param-change: with the new landing's re-read still pending, the previous committed body holds (no bare-chrome reversion)", async () => {
+		mockRead61.mockImplementation((_query, id) =>
+			id === FIXT_ID_61
+				? Promise.resolve(row61())
+				: (new Promise<never>(() => undefined) as Promise<EntryRow | null>),
+		);
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
+		expect(mockRead61).toHaveBeenCalledTimes(1);
+		// The param change starts a NEW landing whose re-read never resolves...
+		__control.setParams({ id: FIXT_ID_61_SECOND });
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(2);
+		expect(mockRead61.mock.calls[1]![1]).toBe(FIXT_ID_61_SECOND);
+		// ...and the previous body HOLDS — the monotonic gate never resets
+		// (no bare-chrome reversion mid-landing), the held selection included.
+		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
+			selected: true,
+		});
+		// The pending landing fires no recompose (nothing commits).
+		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(1);
 	});
 
 	// C02-5 — default-target every open (no target memory of any kind): Tell a
@@ -755,11 +840,15 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 
 	// C02-7 — disabled buy row (E6-R10): unnamed entry → the buy row renders
 	// DISABLED (never hidden) with the frozen reason "needs a logged name";
-	// friend + find-similar remain enabled.
-	test("6.1-COMP-002 C02-7 [P1] disabled buy row: unnamed → the buy row renders DISABLED with the frozen reason, friend and find-similar stay enabled; named → buy enabled", async () => {
+	// friend + find-similar remain enabled. 6.1 w1 remediation
+	// (a11y-buy-reason-not-exposed + c02-7-named-control-existential-only):
+	// the reason rides an ACCESSIBLE channel (the host's composed accessible
+	// name carries BOTH frozen cells verbatim) and the named-entry control is
+	// an ISOLATED tree that pins enabled+reason-free semantics.
+	test("6.1-COMP-002 C02-7 [P1] disabled buy row: unnamed → the buy row renders DISABLED with the frozen reason composed into the host's accessible name, friend and find-similar stay enabled and reason-free; named (isolated tree) → buy enabled and reason-free", async () => {
 		mockRead61.mockResolvedValue(row61({ ...UNNAMED_61 }));
 		__control.setParams({ id: FIXT_ID_61 });
-		render(<EntryShare61 />);
+		const unnamed = render(<EntryShare61 />);
 		await flushRead61();
 		expect(screen.queryByTestId("share-target-ai-buy")).not.toBeNull();
 		// Disabled, never hidden — the row carries the disabled state + reason.
@@ -768,17 +857,46 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			selected: false,
 		});
 		expect(screen.queryByText(BUY_REASON_61 as string)).not.toBeNull();
-		// The other two targets remain available.
+		// 6.1 w1 remediation (a11y-buy-reason-not-exposed): the host's
+		// accessible name composes BOTH frozen cells verbatim (label, reason —
+		// punctuation-only join, no new copy cell, no rewording), so the
+		// disabled buy row's reason is never invisible to assistive technology;
+		// the visible reason Text stays accessible={false} (merged-element
+		// house rule). Native AT traversal stays pending/no-claim.
+		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityLabel).toBe(
+			`${BUY_LABEL_61}, ${BUY_REASON_61}`,
+		);
+		// The other two targets remain available AND reason-free (named rows /
+		// available rows never compose the reason into their accessible name).
 		expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
 			disabled: false,
 		});
 		expect(
 			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
 		).toMatchObject({ disabled: false });
-		// Named-entry control: the buy row is enabled and reason-free.
+		expect(screen.getByTestId("share-target-friend").props.accessibilityLabel).toBe(
+			FRIEND_LABEL_61,
+		);
+		expect(screen.getByTestId("share-target-ai-find-similar").props.accessibilityLabel).toBe(
+			FIND_SIMILAR_LABEL_61,
+		);
+		// Named-entry control — 6.1 w1 remediation
+		// (c02-7-named-control-existential-only): the named tree is ISOLATED
+		// (the unnamed tree is unmounted first, so no query can match the old
+		// disabled row) and pins the enabled semantics that falsify a
+		// hardcoded-disabled buy row: disabled:false + selected:false, the bare
+		// label accessible name, and NO reason text anywhere.
+		unnamed.unmount();
+		mockRead61.mockResolvedValue(row61());
 		const named = render(<EntryShare61 />);
 		await flushRead61();
-		expect(screen.getAllByTestId("share-target-ai-buy").length).toBeGreaterThanOrEqual(1);
+		const namedBuy = screen.getByTestId("share-target-ai-buy");
+		expect(namedBuy.props.accessibilityState).toMatchObject({
+			disabled: false,
+			selected: false,
+		});
+		expect(namedBuy.props.accessibilityLabel).toBe(BUY_LABEL_61);
+		expect(screen.queryByText(BUY_REASON_61 as string)).toBeNull();
 		named.unmount();
 	});
 

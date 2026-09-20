@@ -11,6 +11,7 @@ import {
 	projectShareInputs,
 	SHARE_TARGET_ORDER,
 	type ShareTargetId,
+	type TargetAvailability,
 } from "../../../src/data/share-decisions.ts";
 import { strings } from "../../../src/strings/en.ts";
 
@@ -27,8 +28,10 @@ import { strings } from "../../../src/strings/en.ts";
 // no record of any kind — including none of the target choice (NFR-13).
 //
 // Error funnel (the 4.6 precedent): missing (`null`), rejected (a rejected
-// statement IS the not-found shape at this seam), and unreadable rows (the
-// 4.7 readability shapes) commit the ONE full-page Quiet Error
+// statement IS the not-found shape at this seam), unreadable rows (the
+// 4.7 readability shapes), AND a fail-closed decision-module TypeError on a
+// stored non-string identity fact (6.1 remediation wave 1: page-level catch,
+// the 5.2 conformant-catcher precedent) commit the ONE full-page Quiet Error
 // (errorEntryNotFound/errorEntryNotFoundAction → router.back();
 // ERR_ENTRY_NOT_FOUND never rendered); the monotonic firstReadLanded gate
 // keeps pre-commit bare chrome only. The pre-provisioned compose-failure pair
@@ -118,6 +121,19 @@ export default function EntryShareScreen() {
 	const [snapshot, setSnapshot] = useState<Record<string, unknown> | null>(null);
 	const [selectedTarget, setSelectedTarget] = useState<ShareTargetId>(DEFAULT_SHARE_TARGET);
 	const [recomposedInputs, setRecomposedInputs] = useState<Record<string, unknown> | null>(null);
+	// The availability decision is COMPUTED AT COMMIT (from the snapshot alone)
+	// and held as display state — never a render-time module call. 6.1
+	// remediation wave 1 (share-page-uncaught-fact-typeerror): the fail-closed
+	// decision module raises TypeError on a non-string stored identity fact
+	// (the 4.7 readability gate admits it), so every module call site lives
+	// inside a page-level catch that funnels into the SAME 4.6 error arm —
+	// never a crash at render, never a partial body (the 5.2
+	// conformant-catcher precedent; the module's fail-closed contract itself
+	// stays untouched).
+	const [availability, setAvailability] = useState<Record<
+		ShareTargetId,
+		TargetAvailability
+	> | null>(null);
 
 	// The recomposition seam: a synchronous page-local transition over the pure
 	// decision module — never a store read, never a network call, never an
@@ -130,6 +146,17 @@ export default function EntryShareScreen() {
 	// One fresh read per landing (mount/param-change) with `cancelled` stale
 	// suppression — deliberately NOT useFocusEffect: a focus return is NOT a
 	// landing (the 4.7 discipline; 6.2 owns the return-from-Edit recompose).
+	// 6.1 remediation wave 1: the fail-closed decision module's TypeError on a
+	// readable-shaped row carrying a non-string stored identity fact is
+	// page-caught HERE (the read-commit call sites) and funnels into the SAME
+	// 4.6 full-page error arm — the module's fail-closed contract stays
+	// untouched, the page never crashes and never renders a partial body.
+	const commitReadFailure = useCallback(() => {
+		setSnapshot(null);
+		setAvailability(null);
+		setReadFailed(true);
+		setFirstReadLanded(true);
+	}, []);
 	useEffect(() => {
 		if (id === undefined) return;
 		let cancelled = false;
@@ -139,46 +166,59 @@ export default function EntryShareScreen() {
 				if (row !== null && isReadableStoredRow(row.data)) {
 					// A new landing is a NEW open: the default target is
 					// pre-selected again (no target memory) and the seam fires
-					// for it at open, from THIS re-read snapshot.
-					setSnapshot(row.data);
-					setReadFailed(false);
-					setFirstReadLanded(true);
-					setSelectedTarget(DEFAULT_SHARE_TARGET);
-					recompose(row.data, DEFAULT_SHARE_TARGET);
+					// for it at open, from THIS re-read snapshot. The commit is
+					// atomic: any fail-closed module TypeError leaves the
+					// previous truth dropped and the error arm committed.
+					try {
+						setSelectedTarget(DEFAULT_SHARE_TARGET);
+						setAvailability(decideTargetAvailability(row.data));
+						recompose(row.data, DEFAULT_SHARE_TARGET);
+						setSnapshot(row.data);
+						setReadFailed(false);
+						setFirstReadLanded(true);
+					} catch (error) {
+						if (!(error instanceof TypeError)) throw error;
+						commitReadFailure();
+					}
 				} else {
 					// Missing/rejected/unreadable: the 4.6 full-page error arm —
 					// stale truth drops (never rendered beside the error).
-					setSnapshot(null);
-					setReadFailed(true);
-					setFirstReadLanded(true);
+					commitReadFailure();
 				}
 			},
 			() => {
 				// A rejected statement is the not-found shape at this seam —
 				// the screen owns the rendering: the full-page Quiet Error.
 				if (cancelled) return;
-				setSnapshot(null);
-				setReadFailed(true);
-				setFirstReadLanded(true);
+				commitReadFailure();
 			},
 		);
 		return () => {
 			cancelled = true;
 		};
-	}, [id, recompose]);
+	}, [id, recompose, commitReadFailure]);
 
 	// A target switch updates the selection and triggers the instant LOCAL
 	// recompose from the CURRENT re-read snapshot alone. A disabled target
 	// (the unnamed buy row) never takes the press; a re-tap keeps the
-	// selection (radio semantics — control state is the only exposure).
+	// selection (radio semantics — control state is the only exposure). The
+	// availability decision is the commit-time computed state (the snapshot
+	// cannot change between commit and switch); a fail-closed module TypeError
+	// at the switch seam funnels into the same 4.6 error arm.
 	const selectTarget = useCallback(
 		(target: ShareTargetId) => {
-			if (snapshot === null) return;
-			if (!decideTargetAvailability(snapshot)[target].available) return;
+			if (snapshot === null || availability === null) return;
+			if (!availability[target].available) return;
+			try {
+				recompose(snapshot, target);
+			} catch (error) {
+				if (!(error instanceof TypeError)) throw error;
+				commitReadFailure();
+				return;
+			}
 			setSelectedTarget(target);
-			recompose(snapshot, target);
 		},
-		[snapshot, recompose],
+		[snapshot, availability, recompose, commitReadFailure],
 	);
 
 	const chrome = (
@@ -218,12 +258,12 @@ export default function EntryShareScreen() {
 	}
 
 	// Unreachable in practice (firstReadLanded only commits with a readable
-	// snapshot) — the bare-chrome fallthrough keeps the never-blank rule.
-	if (snapshot === null) {
+	// snapshot AND its computed availability) — the bare-chrome fallthrough
+	// keeps the never-blank rule.
+	if (snapshot === null || availability === null) {
 		return <View className="flex-1 bg-bg-base">{chrome}</View>;
 	}
 
-	const availability = decideTargetAvailability(snapshot);
 	// The recompose output is display-only state at 6.1 (the 6.3 preview owns
 	// rendering it); holding the value keeps the seam's commit explicit.
 	void recomposedInputs;
@@ -235,13 +275,23 @@ export default function EntryShareScreen() {
 				{SHARE_TARGET_ORDER.map((target) => {
 					const decision = availability[target];
 					const selected = target === selectedTarget;
+					// The host's accessible name is composed from the FROZEN CELLS
+					// ONLY: the target label alone for available rows; label +
+					// reason for the disabled buy row (6.1 remediation wave 1 —
+					// the disabled row's reason rides an accessible channel; the
+					// join is punctuation-only, no new copy cell, no rewording).
+					// Named rows stay reason-free.
+					const targetAccessibleName =
+						decision.reasonKey === undefined
+							? TARGET_LABELS[target]
+							: `${TARGET_LABELS[target]}, ${strings[decision.reasonKey]}`;
 					return (
 						<Pressable
 							key={target}
 							testID={`share-target-${target}`}
 							accessible={true}
 							accessibilityRole="radio"
-							accessibilityLabel={TARGET_LABELS[target]}
+							accessibilityLabel={targetAccessibleName}
 							accessibilityState={{ selected, disabled: !decision.available }}
 							disabled={!decision.available}
 							onPress={() => selectTarget(target)}
