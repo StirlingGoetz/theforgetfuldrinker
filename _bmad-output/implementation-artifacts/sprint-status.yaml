@@ -328,8 +328,8 @@ development_status:
   6-3-preview-is-the-promise: done
   6-4-share-mechanics-compose-failure-handling: done
   epic-6-retrospective: optional
-  epic-7: backlog
-  7-1-backup-engine-one-time-setup: backlog
+  epic-7: in-progress
+  7-1-backup-engine-one-time-setup: ready-for-dev
   7-2-automatic-snapshot-after-every-save: backlog
   7-3-change-folder-plain-file-format: backlog
   7-4-manual-export: backlog
