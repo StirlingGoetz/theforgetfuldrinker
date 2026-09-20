@@ -35,6 +35,7 @@ import {
 	AccessibilityInfo,
 	ActivityIndicator,
 	RefreshControl,
+	Share,
 	Text,
 	TextInput,
 } from "react-native";
@@ -2573,5 +2574,512 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			expect(editorState.selected).toBeUndefined();
 			expect(editorState.checked).toBeUndefined();
 		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// ATDD Story 6.4 — the three BINDING interleave red families (epics.md L1235;
+// brief §ATDD handoff, render lane). The landed body is the verified 6.3
+// body: no send control, no OS-sheet seam, no compose-failure arm — and the
+// page-level catch funnels EVERY fail-closed TypeError (including the
+// compose-stage class) into the ONE entry-not-found arm (the 6.1 w1
+// conformant-catcher disposition; DEV re-pins it under the sanctioned
+// inventory with explicit 6.4 reasons). RED reasons are BEHAVIORAL:
+//   · sheet-only-path (C01-1/C01-3/C01-6 + C04-1): RED at the MISSING send
+//     control — no ActionBar action exists to tap, so the sheet seam is
+//     never invoked.
+//   · dismissal-not-error (C01-5 + C02-1…C02-3): RED at the same missing
+//     control — no sheet invocation exists whose promise could resolve
+//     dismissedAction or reject, so the calm arms cannot be exercised.
+//   · compose-failure (C03-1…C03-6): RED at the compose-stage class (the
+//     non-string stored identity fact the composition-adjacent decision
+//     module rejects fail-closed) still landing on the entry-not-found arm,
+//     so the SEEDED errorShareCompose/errorShareComposeAction pair never
+//     renders.
+// The OS sheet itself is the runtime boundary (native presentation, target
+// picking, outcome reporting — pending/no-claim): the seam is proven ONLY at
+// the mocked core-Share double (D1; RN 0.86.2 ShareStatic verified against
+// the installed declarations). The DEV leaf replaces nothing in these
+// assertions — scaffold corrections are recorded in the ledger, never
+// silent. The remaining planned 6.4 cases (C01-2/C01-4, C04-2…C04-4, and the
+// Node lanes U01/CPIN/V01/R01) are DEV-phase work, NOT pre-created here.
+// ---------------------------------------------------------------------------
+
+// The ONE additive user-facing cell is DEV-final (`shareSendLabel` is the
+// story-spec suggestion — the BYTES bind at RED): the label pins the epics'
+// verbatim "Share…" bytes (the ellipsis is U+2026; DEV byte-pins the typed
+// cell at implementation). The icon is NOT a new cell: the UX spec's reuse
+// directive binds it to the EXISTING strings.entryDetailShareIcon ("↑") —
+// consumed, never re-added.
+const SEND_LABEL_BYTES_64 = "Share…";
+
+/** The 6.4 send control: the onPress host whose accessible name composes BOTH frozen bytes. */
+function findSendControl64(): Instance63 | null {
+	const matches = screen.root.findAll((node) => {
+		const props = (node as { props?: Record<string, unknown> }).props;
+		if (props === undefined || props === null || props.onPress === undefined) return false;
+		const label = props.accessibilityLabel;
+		return (
+			typeof label === "string" &&
+			label.includes(strings.entryDetailShareIcon) &&
+			label.includes(SEND_LABEL_BYTES_64)
+		);
+	});
+	return matches.length > 0 ? matches[0]! : null;
+}
+
+/** The live core-Share seam spy, looked up per test (never a stale capture). */
+function sheetShare64() {
+	return jest.mocked(Share.share);
+}
+
+describe("share: send mechanics — sheet-only path (6.4-COMP-001 + 6.4-COMP-004 C04-1 red scaffold)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		// The seam double ALWAYS resolves by default so a landed send handler
+		// can never hang or reject by accident; each outcome arm overrides.
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// C01-1 — the send control renders as the bottom ActionBar's single
+	// full-width action: icon bytes (entryDetailShareIcon) + label bytes
+	// (Share…) composed on the ONE merged-element host (the component's own
+	// rule — the icon/label children are never separately traversable).
+	test("6.4-COMP-001 C01-1 [P1] the send control renders as the bottom ActionBar's single full-width action — icon + label bytes composed on the merged-element host — RED: no send control exists in the landed 6.3 body", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const control = findSendControl64();
+		// RED: the 6.3 body owns no send path — the control is absent.
+		expect(control).not.toBeNull();
+		const host = control as Instance63;
+		const label = host.props.accessibilityLabel as string;
+		expect(label.includes(strings.entryDetailShareIcon)).toBe(true);
+		expect(label.includes(SEND_LABEL_BYTES_64)).toBe(true);
+		// Exactly ONE node carries the composed bytes (merged-element host).
+		const carriers = screen.root.findAll((node) => {
+			const props = (node as { props?: Record<string, unknown> }).props;
+			return (
+				props !== undefined &&
+				props !== null &&
+				typeof props.accessibilityLabel === "string" &&
+				(props.accessibilityLabel as string).includes(SEND_LABEL_BYTES_64)
+			);
+		});
+		expect(carriers).toHaveLength(1);
+	});
+
+	// C01-3 — sheet-only-path: the send tap records EXACTLY ONE Share.share
+	// call with content EXACTLY {message: held value} — byte-identical to the
+	// compose spy's recorded REAL output (preview↔held↔sheet over the SAME
+	// value; the 6.3 hand-off completed). The send never re-runs the seam and
+	// never re-composes (D4).
+	test("6.4-COMP-001 C01-3 [P1] the send tap records EXACTLY ONE Share.share call with content EXACTLY {message: held value} — byte-identical to the compose spy's recorded return, no re-compose, no seam re-run — RED: no send control exists", async () => {
+		const sheetShare = sheetShare64();
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const held = lastComposeReturn63();
+		expect(held).not.toBeNull();
+		const held64 = held as string;
+		// The bubble renders the SAME value (preview↔held, 6.3 byte-identity).
+		requirePayloadCarrier63(held64);
+		const composeCallsBefore = mockCompose62.mock.calls.length;
+		const seamCallsBefore = mockProjectShareInputs61.mock.calls.length;
+		const control = findSendControl64();
+		// RED: the 6.3 body owns no send path — the control is absent.
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(sheetShare).toHaveBeenCalledTimes(1);
+		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
+		// EXACT shape — no url (no link generation, C04-1), no invented
+		// title/subject/dialogTitle/excludedActivityTypes (D1/D7).
+		expect(Object.keys(content).sort()).toEqual(["message"]);
+		// Byte-identity: the sheet receives the held value verbatim.
+		expect(content.message).toBe(held64);
+		// The send never re-runs the seam, never re-composes.
+		expect(mockCompose62.mock.calls).toHaveLength(composeCallsBefore);
+		expect(mockProjectShareInputs61.mock.calls).toHaveLength(seamCallsBefore);
+	});
+
+	// C01-6 — sent-value guard (D4): with the edit hold OPEN, the sheet still
+	// receives the held COMMITTED value (never the live draft) and the
+	// editing session survives behind the sheet.
+	test("6.4-COMP-001 C01-6 [P1] sent-value guard: with the edit hold open the sheet still receives the held committed value (never the live draft) and the editing session survives behind the sheet — RED: no send control exists", async () => {
+		const sheetShare = sheetShare64();
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const held = lastComposeReturn63();
+		expect(held).not.toBeNull();
+		const held64 = held as string;
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		const control = findSendControl64();
+		// RED: the 6.3 body owns no send path — the control is absent.
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(sheetShare).toHaveBeenCalledTimes(1);
+		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
+		// The HELD committed value — never the live draft bytes.
+		expect(content.message).toBe(held64);
+		// The editing session survives behind the sheet, draft untouched.
+		const editorsAfter = editorNodes63();
+		expect(editorsAfter.length).toBeGreaterThan(0);
+		expect(editorsAfter[0]!.props.value).toBe(EDIT_MARKER_B_63);
+	});
+
+	// C04-1 — no link generation (FR-39; D7): the recorded Share content
+	// object carries NO url field ever — asserted on the exact recorded call.
+	test("6.4-COMP-004 C04-1 [P1] no link generation: the recorded Share content object carries NO url field ever — RED: no send control exists", async () => {
+		const sheetShare = sheetShare64();
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const control = findSendControl64();
+		// RED: the 6.3 body owns no send path — the control is absent.
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(sheetShare).toHaveBeenCalledTimes(1);
+		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
+		expect("url" in content).toBe(false);
+	});
+});
+
+describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// C01-5 — BOTH calm outcomes (dismissedAction AND a rejected sheet
+	// promise): zero navigation, zero error surface, zero announcement (D2 —
+	// no ERR code exists for the send path; the Android always-sharedAction
+	// platform quirk is recorded, the app stays calm in every case).
+	test("6.4-COMP-001 C01-5 [P1] both calm outcomes (dismissedAction + rejected promise): zero navigation, zero error surface, zero announcement — RED: no sheet invocation exists to resolve or reject", async () => {
+		const sheetShare = sheetShare64();
+		for (const outcome of ["dismissed", "rejected"] as const) {
+			if (outcome === "dismissed") {
+				sheetShare.mockResolvedValue({ action: "dismissedAction" });
+			} else {
+				sheetShare.mockRejectedValueOnce(new Error("os-owned sheet outcome"));
+			}
+			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+			announce.mockClear();
+			mockRead61.mockResolvedValue(row61());
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			const callsBefore = __control.calls.length;
+			const control = findSendControl64();
+			// RED: no sheet invocation exists whose promise could settle.
+			expect(control).not.toBeNull();
+			fireEvent.press(control as Instance63);
+			await flushRead61();
+			// Zero navigation of ANY kind.
+			expect(__control.calls.slice(callsBefore)).toHaveLength(0);
+			// Zero announcement; zero error surface.
+			expect(announce).not.toHaveBeenCalled();
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			arm.unmount();
+		}
+	});
+
+	// C02-1 — dismissedAction preserves the compose state INTACT (held value,
+	// target selection, edit mode) with ZERO error surface (D2/UX-DR8).
+	test("6.4-COMP-002 C02-1 [P1] dismissedAction preserves the compose state intact — held value still the preview carrier, target selection kept, the edit hold survives with its draft — and zero error surface — RED: no sheet invocation exists", async () => {
+		const sheetShare = sheetShare64();
+		sheetShare.mockResolvedValue({ action: "dismissedAction" });
+		// Arm A (edit hold closed): the held value stays the single preview
+		// carrier and the default target stays selected.
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const armA = render(<EntryShare61 />);
+		await flushRead61();
+		const held = lastComposeReturn63();
+		expect(held).not.toBeNull();
+		const held64 = held as string;
+		const controlA = findSendControl64();
+		// RED: no sheet invocation exists whose promise could settle.
+		expect(controlA).not.toBeNull();
+		const callsBeforeA = __control.calls.length;
+		fireEvent.press(controlA as Instance63);
+		await flushRead61();
+		expect(__control.calls.slice(callsBeforeA)).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByText(strings.errorShareCompose)).toBeNull();
+		requirePayloadCarrier63(held64);
+		const rows = screen.getAllByTestId(/^share-target-/);
+		expect(rows).toHaveLength(3);
+		expect(rows[0]!.props.accessibilityState).toMatchObject({ selected: true });
+		armA.unmount();
+		// Arm B (edit hold OPEN): the editing session survives behind the
+		// sheet with its live draft untouched (D2 — compose state preserved).
+		__control.setParams({ id: FIXT_ID_61 });
+		const armB = render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		const controlB = findSendControl64();
+		expect(controlB).not.toBeNull();
+		const callsBeforeB = __control.calls.length;
+		fireEvent.press(controlB as Instance63);
+		await flushRead61();
+		expect(__control.calls.slice(callsBeforeB)).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		const editorsAfter = editorNodes63();
+		expect(editorsAfter.length).toBeGreaterThan(0);
+		expect(editorsAfter[0]!.props.value).toBe(EDIT_MARKER_B_63);
+		armB.unmount();
+	});
+
+	// C02-2 — a REJECTED sheet promise takes the IDENTICAL calm arm (D2).
+	test("6.4-COMP-002 C02-2 [P1] a rejected sheet promise takes the identical calm arm — stay on the page, compose state intact, zero error surface — RED: no sheet invocation exists", async () => {
+		const sheetShare = sheetShare64();
+		sheetShare.mockRejectedValueOnce(new Error("os-owned sheet outcome"));
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const held = lastComposeReturn63();
+		expect(held).not.toBeNull();
+		const held64 = held as string;
+		const control = findSendControl64();
+		// RED: no sheet invocation exists whose promise could settle.
+		expect(control).not.toBeNull();
+		const callsBefore = __control.calls.length;
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(__control.calls.slice(callsBefore)).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByText(strings.errorShareCompose)).toBeNull();
+		requirePayloadCarrier63(held64);
+		arm.unmount();
+	});
+
+	// C02-3 — the AD-9 negative: no ERR code, no error surface, no retry
+	// affordance exists for the send path in any reachable arm; the page's
+	// pressables stay {chrome exit + 3 radio rows + the edit toggle + the ONE
+	// send control}.
+	test("6.4-COMP-002 C02-3 [P1] negative: no ERR code, error surface, or retry affordance exists for the send path — the pressable census stays pre-existing controls + the one send control — RED: no send control exists", async () => {
+		const sheetShare = sheetShare64();
+		sheetShare.mockResolvedValue({ action: "dismissedAction" });
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const control = findSendControl64();
+		// RED: no sheet invocation exists whose promise could settle.
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		const pressables = onPressNodes61(screen.root);
+		expect(pressables).toHaveLength(6);
+		expect(pressables.some((node) => node.label === strings.backActionLabel)).toBe(true);
+		for (const text of previewTexts63()) {
+			expect(text.startsWith("ERR_")).toBe(false);
+		}
+	});
+});
+
+describe("share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// The COMPOSE-stage corpus: the composition-ADJACENT decision module
+	// (decideTargetAvailability → entryIsUnnamed) rejects a non-string stored
+	// identity fact fail-closed at the read commit — the D6 compose-stage
+	// class (the same fixture class the 6.1 funnel matrix exercises; DEV
+	// re-pins that pin to the compose-failure arm under the sanctioned
+	// inventory).
+	function composeStageRow64(): EntryRow {
+		return row61({ distillery: 42 });
+	}
+
+	// C03-1 — a COMPOSE-stage TypeError renders the full-page QuietError with
+	// the SEEDED pair verbatim ("This entry can't be read." + "Back to
+	// entry"); the committed error state is the page's ONLY content; the
+	// action routes exactly one back.
+	test("6.4-COMP-003 C03-1 [P1] a COMPOSE-stage TypeError renders the full-page QuietError with the seeded pair verbatim as the page's ONLY content, the action routing exactly one back — RED: the compose-stage class still funnels to the entry-not-found arm", async () => {
+		mockRead61.mockResolvedValue(composeStageRow64());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		// The error arm committed (today: the ONE shared funnel arm).
+		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+		// RED: the SEEDED pair never renders — the entry-not-found copy does.
+		expect(screen.queryByText(strings.errorShareCompose)).not.toBeNull();
+		expect(screen.queryByText(strings.errorShareComposeAction)).not.toBeNull();
+		// The committed error state is the page's ONLY content.
+		expect([...previewTexts63()].sort()).toEqual(
+			[strings.errorShareCompose, strings.errorShareComposeAction].sort(),
+		);
+		// The recovery action routes EXACTLY once back (never push/navigate).
+		const callsBefore = __control.calls.length;
+		const errorAction = within(screen.getByTestId("quiet-error")).getByRole("button");
+		expect(errorAction.props.accessibilityLabel).toBe(strings.errorShareComposeAction);
+		fireEvent.press(errorAction);
+		expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
+		arm.unmount();
+	});
+
+	// C03-2 — the internal code is never rendered (NFR-9): neither
+	// ERR_SHARE_COMPOSE_FAILED nor ERR_ENTRY_NOT_FOUND reaches any painted
+	// text on the compose-failure arm.
+	test("6.4-COMP-003 C03-2 [P1] ERR_SHARE_COMPOSE_FAILED and ERR_ENTRY_NOT_FOUND are never rendered on the compose-failure arm (code non-rendering negative)", async () => {
+		mockRead61.mockResolvedValue(composeStageRow64());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+		expect(screen.queryByText("ERR_SHARE_COMPOSE_FAILED")).toBeNull();
+		expect(screen.queryByText("ERR_ENTRY_NOT_FOUND")).toBeNull();
+		for (const text of previewTexts63()) {
+			expect(text.startsWith("ERR_")).toBe(false);
+		}
+		arm.unmount();
+	});
+
+	// C03-3 — re-partition negative direction A: READ-stage failures (missing
+	// null row / unreadable row) NEVER render the compose-failure copy — they
+	// keep the UNCHANGED errorEntryNotFound arm byte-green.
+	test("6.4-COMP-003 C03-3 [P1] re-partition negative direction A: READ-stage failures keep the UNCHANGED errorEntryNotFound arm and never render the compose-failure copy", async () => {
+		const arms: Array<[string, () => void]> = [
+			["missing-null-row", () => mockRead61.mockResolvedValue(null)],
+			["unreadable-row", () => mockRead61.mockResolvedValue(row61({ verdict: "Transcendent" }))],
+		];
+		for (const [name, seed] of arms) {
+			seed();
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+			expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
+			expect(screen.queryByText(strings.errorShareCompose)).toBeNull();
+			expect(screen.queryByText(strings.errorShareComposeAction)).toBeNull();
+			arm.unmount();
+		}
+	});
+
+	// C03-4 — re-partition negative direction B: a COMPOSE-stage TypeError
+	// NEVER renders the entry-not-found copy (the classes must not share an
+	// arm — NFR-9 one code per surface).
+	test("6.4-COMP-003 C03-4 [P1] re-partition negative direction B: a COMPOSE-stage TypeError NEVER renders the entry-not-found copy — RED: the classes still share one arm", async () => {
+		mockRead61.mockResolvedValue(composeStageRow64());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		// RED: the compose-stage class lands on the entry-not-found arm today.
+		expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+		expect(screen.queryByText(strings.errorEntryNotFoundAction)).toBeNull();
+		expect(screen.queryByText(strings.errorShareCompose)).not.toBeNull();
+		arm.unmount();
+	});
+
+	// C03-5 — nothing sent, nothing lost: the compose-failure arm carries
+	// ZERO sheet engagement and ZERO write-seam engagement (the flow was
+	// read-only all along — D6/D8).
+	test("6.4-COMP-003 C03-5 [P1] nothing sent, nothing lost: the compose-failure arm carries zero sheet engagement and zero write-seam engagement — RED: the compose-failure arm does not exist yet", async () => {
+		const sheetShare = sheetShare64();
+		const spies = seedRuntimeSpy61();
+		mockRead61.mockResolvedValue(composeStageRow64());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		expect(sheetShare).not.toHaveBeenCalled();
+		expectZeroWriteEngagement61(spies);
+		// The arm under proof is the COMPOSE-failure arm — it must exist to
+		// carry the zero-engagement proof.
+		// RED: the seeded pair never renders today.
+		expect(screen.queryByText(strings.errorShareCompose)).not.toBeNull();
+		arm.unmount();
+	});
+
+	// C03-6 — chrome preservation (E6-R08): the monotonic bare-chrome gate
+	// and the DrillInHeader chrome hold across BOTH error arms; the committed
+	// error state is the page's ONLY content on the compose-failure arm.
+	test("6.4-COMP-003 C03-6 [P1] chrome preservation: the bare-chrome pre-commit gate holds and the DrillInHeader chrome stays across the compose-failure arm with the error state as the ONLY content — RED: the compose-failure arm does not exist yet", async () => {
+		// Bare-chrome pre-commit (the gate's byte-green half, inherited by both
+		// arms): a pending read paints chrome ONLY.
+		mockRead61.mockImplementation(() => new Promise<never>(() => undefined));
+		__control.setParams({ id: FIXT_ID_61 });
+		const pending = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.queryByTestId("share-target-friend")).toBeNull();
+		pending.unmount();
+		// The compose-failure arm: chrome preserved, ONLY content.
+		mockRead61.mockReset();
+		mockRead61.mockResolvedValue(composeStageRow64());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.getByTestId("drill-in-header-title").props.children).toBe(
+			strings.entryDetailShareLabel,
+		);
+		// RED: the seeded pair never renders today.
+		expect([...previewTexts63()].sort()).toEqual(
+			[strings.errorShareCompose, strings.errorShareComposeAction].sort(),
+		);
+		arm.unmount();
 	});
 });
