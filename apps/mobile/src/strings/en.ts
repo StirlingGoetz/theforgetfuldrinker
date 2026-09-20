@@ -253,6 +253,18 @@ export const strings = {
 	sharePreviewEditIcon: "✎",
 	sharePreviewEditLabel: "Edit",
 
+	// Story 6.4 (FR-39; UX-DR6/DR9) — the send control's ONE additive cell: the
+	// bottom ActionBar action's visible label, byte-frozen to the epics'/UX
+	// spec's verbatim "Share…" bytes (the ellipsis is the exact U+2026
+	// codepoint, verified against the pinned epics bytes at implementation).
+	// The icon is NOT a new cell: the UX spec's reuse directive binds it to the
+	// EXISTING entryDetailShareIcon "↑" cell — consumed, never re-added
+	// (byte-identical values across distinct keys are the sanctioned
+	// catalogEmptyLogCta precedent; NFR-9 binds one code per surface, not byte
+	// coincidence). BYTE-FROZEN verbatim (pinned in strings/content.test.ts
+	// 6.4 CPIN-6.4a); no digit tokens.
+	shareSendLabel: "Share…",
+
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
 	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with

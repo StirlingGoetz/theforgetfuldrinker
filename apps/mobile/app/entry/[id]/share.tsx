@@ -1,9 +1,9 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
-import { DrillInHeader, QuietError } from "@forgetfuldrinker/ui-native";
+import { ActionBar, DrillInHeader, QuietError } from "@forgetfuldrinker/ui-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { composeLoggedDatePart } from "../../../src/data/entry-detail-projection.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
@@ -17,6 +17,12 @@ import {
 	type ShareTargetId,
 	type TargetAvailability,
 } from "../../../src/data/share-decisions.ts";
+import {
+	resolveShareErrorArm,
+	resolveShareSendOutcome,
+	type ShareErrorArm,
+	type ShareFailureStage,
+} from "../../../src/data/share-send-decisions.ts";
 import { strings } from "../../../src/strings/en.ts";
 
 // Story 6.1 (FR-35/FR-36; ARCHITECTURE §9; UX-DR9) — the verified share body
@@ -31,15 +37,18 @@ import { strings } from "../../../src/strings/en.ts";
 // instrumentation: no write queue, no draft, no meta engagement anywhere, and
 // no record of any kind — including none of the target choice (NFR-13).
 //
-// Error funnel (the 4.6 precedent): missing (`null`), rejected (a rejected
-// statement IS the not-found shape at this seam), unreadable rows (the
-// 4.7 readability shapes), AND a fail-closed decision-module TypeError on a
-// stored non-string identity fact (6.1 remediation wave 1: page-level catch,
-// the 5.2 conformant-catcher precedent) commit the ONE full-page Quiet Error
+// Error funnel (the 4.6 precedent, re-partitioned by Story 6.4 D6): missing
+// (`null`), rejected (a rejected statement IS the not-found shape at this
+// seam), and unreadable rows (the 4.7 readability shapes) — the READ-stage
+// classes — commit the UNCHANGED full-page Quiet Error
 // (errorEntryNotFound/errorEntryNotFoundAction → router.back();
-// ERR_ENTRY_NOT_FOUND never rendered); the monotonic firstReadLanded gate
-// keeps pre-commit bare chrome only. The pre-provisioned compose-failure pair
-// stays 6.4's — never consumed here.
+// ERR_ENTRY_NOT_FOUND never rendered), while the COMPOSITION-path fail-closed
+// TypeErrors (composeSharePayload plus the composition-adjacent
+// projectShareInputs/decideTargetAvailability) commit the compose-failed arm
+// consuming the SEEDED errorShareCompose/errorShareComposeAction pair
+// verbatim; the monotonic firstReadLanded gate keeps pre-commit bare chrome
+// only. The stage split is resolved through the pure decision module
+// (share-send-decisions.ts) — never guessed at the render.
 //
 // Three page-local radio rows in FR-36 order (UX-DR9 — never promoted to
 // packages/ui-native on first use), Tell a friend pre-selected on EVERY open
@@ -53,8 +62,10 @@ import { strings } from "../../../src/strings/en.ts";
 // packages/domain composer (Story 6.2: same triggers, both calls joined) —
 // the composed string is held as page-local display-only state and NEVER
 // rendered at 6.2 (the preview bubble is 6.3's); a composer fail-closed
-// TypeError rides the EXISTING page-level catch into the 4.6 error arm (D9 —
-// the pre-provisioned compose-failure pair stays 6.4's, never consumed).
+// TypeError rides the EXISTING page-level catch into the compose-failed arm
+// (Story 6.4 D6 — the seeded pair is now CONSUMED by this page; 6.2 D9's
+// no-re-partition clause and the 6.1 w1 single-funnel disposition are
+// superseded by the epics' FR-40 with explicit 6.4 reasons).
 // Because the seam recomposes from the snapshot alone — no edit-carry state
 // exists — nothing can carry across a target switch (the structural reset
 // contract 6.3's session-local editor must ride).
@@ -146,6 +157,16 @@ const DEFAULT_SHARE_TARGET: ShareTargetId = SHARE_TARGET_ORDER[0];
 const PREVIEW_EDIT_ACCESSIBLE_NAME = `${strings.sharePreviewEditIcon} ${strings.sharePreviewEditLabel}`;
 
 /**
+ * Story 6.4 — the send control's composed accessible name (D5): the icon byte
+ * rides the EXISTING frozen `entryDetailShareIcon` cell (the UX spec's reuse
+ * directive — consumed, never re-added) and the label byte the ONE additive
+ * `shareSendLabel` cell, composed on the ONE merged-element ActionBar host.
+ * Built from FROZEN CELLS ONLY and reaching JSX through an identifier — the
+ * composed-copy channel the externalized-strings gate requires.
+ */
+const SHARE_SEND_ACCESSIBLE_NAME = `${strings.entryDetailShareIcon} ${strings.shareSendLabel}`;
+
+/**
  * The Spirit Type label projection injected into the composer (the detail
  * read-view precedent: known ids map to their consumed cells, unknown
  * nonblank types ride verbatim, `other` is the consumed `catalogTypeOther`).
@@ -165,6 +186,40 @@ const SHARE_TYPE_LABELS: Record<string, string> = {
 
 /** Parsed once, synchronously; the bundled lexicon's id → label projection. */
 const FLAVOR_LABEL_BY_ID = new Map(flavorOptions.options.map((tag) => [tag.id, tag.label]));
+
+/**
+ * Carried advisory (a) — resolver-closure identity pinning: the composer's
+ * four injected resolvers must NOT churn identities across recompose calls.
+ * The three data-independent resolvers are MODULE-LEVEL constants (one
+ * function object each, for the process lifetime); the type-aware origin
+ * resolver is keyed by the row's stored type through a single-slot memo (the
+ * only input it closes over), so recomposes over the same snapshot — a target
+ * switch, the D10 focus-return — reuse the SAME function identities. This is
+ * a pure memoization of display resolvers: it records NO payload, NO send,
+ * and NO user data beyond the type label already held in the page-local
+ * snapshot (the zero-instrumentation invariant is untouched; the W01-2
+ * module-memory ban covers composed PAYLOAD caches, which this is not).
+ */
+const SHARE_TYPE_LABEL_FOR = (stored: unknown) =>
+	typeof stored === "string"
+		? Object.hasOwn(SHARE_TYPE_LABELS, stored)
+			? SHARE_TYPE_LABELS[stored]
+			: stored
+		: "";
+
+const SHARE_FLAVOR_LABEL_FOR = (tag: unknown): string | null =>
+	typeof tag === "string" ? (FLAVOR_LABEL_BY_ID.get(tag) ?? null) : null;
+
+let cachedOriginLabelType: string | null = null;
+let cachedOriginLabelFor: ((stored: unknown) => string | null) | null = null;
+function shareOriginLabelResolverFor(type: string): (stored: unknown) => string | null {
+	if (cachedOriginLabelType !== type || cachedOriginLabelFor === null) {
+		cachedOriginLabelType = type;
+		cachedOriginLabelFor = (stored: unknown) =>
+			typeof stored === "string" ? getOriginDisplayLabel(type, stored) : null;
+	}
+	return cachedOriginLabelFor;
+}
 
 /**
  * The composer's injected options (Story 6.2 D8): EVERY user-facing byte is
@@ -199,17 +254,10 @@ function sharePayloadOptionsFor(data: Record<string, unknown>) {
 		logIntensityFull: strings.logIntensityFull,
 		logIntensitySmooth: strings.logIntensitySmooth,
 		logIntensityPunchy: strings.logIntensityPunchy,
-		typeLabelFor: (stored: unknown) =>
-			typeof stored === "string"
-				? Object.hasOwn(SHARE_TYPE_LABELS, stored)
-					? SHARE_TYPE_LABELS[stored]
-					: stored
-				: "",
-		originLabelFor: (stored: unknown) =>
-			typeof stored === "string" ? getOriginDisplayLabel(type, stored) : null,
-		flavorLabelFor: (tag: unknown) =>
-			typeof tag === "string" ? (FLAVOR_LABEL_BY_ID.get(tag) ?? null) : null,
-		dateFor: (iso: unknown) => composeLoggedDatePart(iso),
+		typeLabelFor: SHARE_TYPE_LABEL_FOR,
+		originLabelFor: shareOriginLabelResolverFor(type),
+		flavorLabelFor: SHARE_FLAVOR_LABEL_FOR,
+		dateFor: composeLoggedDatePart,
 	};
 }
 
@@ -313,9 +361,24 @@ export default function EntryShareScreen() {
 	// The doorway single input is typed at the param (the [id] route param is a
 	// required string; the undefined guard below stays a safety net, never a
 	// contract).
+	//
+	// Carried advisory (b) — guard disposition 1 of 2 (recorded at 6.4): the
+	// `id === undefined` safety net is KEPT as load-bearing. `useLocalSearchParams`
+	// types the param as a string, but the runtime shape of a malformed or
+	// hand-crafted navigation is not a contract the page owns; without the
+	// guard an undefined id would flow into `readEntryRow(createStoreQuery(),
+	// id)` below (and the focus-return ref path), violating the never-crash
+	// rule. The guard's pinned behavior: a paramless mount stays bare chrome
+	// (the monotonic gate) and never reaches the store seam — pinned by the
+	// 6.4 render arm (share.render.test.tsx, the guard-disposition census).
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const [firstReadLanded, setFirstReadLanded] = useState(false);
-	const [readFailed, setReadFailed] = useState(false);
+	// Story 6.4 (D6) — the funnel re-partition: the single boolean error state
+	// becomes the TWO-ARM stage split resolved through the pure decision module
+	// (`resolveShareErrorArm`). `null` = no failure; "entry-not-found" = the
+	// UNCHANGED 4.6 read-stage arm; "compose-failed" = the NEW compose-stage
+	// arm consuming the seeded errorShareCompose/errorShareComposeAction pair.
+	const [errorArm, setErrorArm] = useState<ShareErrorArm | null>(null);
 	// The re-read snapshot lives only in page-local state (session memory);
 	// the selected target resets to the default at EVERY landing and the
 	// recompose output is display-only — nothing persists, nothing crosses a
@@ -354,7 +417,7 @@ export default function EntryShareScreen() {
 	// remediation wave 1 (share-page-uncaught-fact-typeerror): the fail-closed
 	// decision module raises TypeError on a non-string stored identity fact
 	// (the 4.7 readability gate admits it), so every module call site lives
-	// inside a page-level catch that funnels into the SAME 4.6 error arm —
+	// inside a page-level catch that commits the D6 compose-failed arm —
 	// never a crash at render, never a partial body (the 5.2
 	// conformant-catcher precedent; the module's fail-closed contract itself
 	// stays untouched).
@@ -369,8 +432,8 @@ export default function EntryShareScreen() {
 	// an async wait inside recompose. 6.2 renders NO payload output (the
 	// preview bubble is 6.3's); the TEXT lives only in display state. A
 	// fail-closed composer TypeError propagates to the caller's existing
-	// page-level catch (the 4.6 error arm — D9); neither state commits on a
-	// throw.
+	// page-level catch, which commits the compose-failed arm (6.4 D6); neither
+	// state commits on a throw.
 	const recompose = useCallback((source: Record<string, unknown>, target: ShareTargetId) => {
 		const inputs = projectShareInputs(source, target);
 		const payload = composeSharePayload(source, target, sharePayloadOptionsFor(source));
@@ -394,24 +457,30 @@ export default function EntryShareScreen() {
 	// landing (the 4.7 discipline; 6.2 owns the return-from-Edit recompose).
 	// 6.1 remediation wave 1: the fail-closed decision module's TypeError on a
 	// readable-shaped row carrying a non-string stored identity fact is
-	// page-caught HERE (the read-commit call sites) and funnels into the SAME
-	// 4.6 full-page error arm — the module's fail-closed contract stays
-	// untouched, the page never crashes and never renders a partial body.
-	const commitReadFailure = useCallback(() => {
+	// page-caught HERE (the read-commit call sites). Story 6.4 (D6) re-partitions
+	// the funnel: the DIRECT failure callers below (missing/rejected/unreadable
+	// — the read-stage classes) commit the UNCHANGED entry-not-found arm, while
+	// the two page-level catches (the composition path's fail-closed TypeErrors)
+	// commit the compose-failed arm — the stage travels as an explicit argument
+	// through the pure decision module, never guessed at the render.
+	const commitReadFailure = useCallback((stage: ShareFailureStage) => {
 		setSnapshot(null);
 		setAvailability(null);
-		setReadFailed(true);
+		setErrorArm(resolveShareErrorArm(stage));
 		setFirstReadLanded(true);
 	}, []);
 
 	// The shared read→gate→commit: a readable row commits availability (always
 	// recomputed at commit — never at render), the recompose for the resolved
-	// target, the snapshot, and the monotonic first-read gate; a fail-closed
-	// module/composer TypeError funnels into the SAME 4.6 error arm (6.1 w1
-	// conformant-catcher precedent). `resetTarget` distinguishes the two
-	// callers: a LANDING resets the selection to the default target (no target
-	// memory across opens); a focus RETURN recomposes for the HELD target (D10
-	// — the default-target reset stays an OPEN semantic).
+	// target, the snapshot, and the monotonic first-read gate. Story 6.4 (D6):
+	// a fail-closed COMPOSITION-path TypeError (decideTargetAvailability/
+	// projectShareInputs/composeSharePayload — the classes that validate the
+	// same stored facts the composer reads) commits the compose-failed arm
+	// (the seeded pair); the READ-stage classes (missing/rejected/unreadable)
+	// keep the UNCHANGED entry-not-found arm. `resetTarget` distinguishes the
+	// two callers: a LANDING resets the selection to the default target (no
+	// target memory across opens); a focus RETURN recomposes for the HELD
+	// target (D10 — the default-target reset stays an OPEN semantic).
 	const applyReadableRow = useCallback(
 		(data: Record<string, unknown>, resetTarget: boolean) => {
 			try {
@@ -423,11 +492,13 @@ export default function EntryShareScreen() {
 				setAvailability(decideTargetAvailability(data));
 				recompose(data, target);
 				setSnapshot(data);
-				setReadFailed(false);
+				setErrorArm(null);
 				setFirstReadLanded(true);
 			} catch (error) {
 				if (!(error instanceof TypeError)) throw error;
-				commitReadFailure();
+				// The COMPOSE-stage class (D6): the entry was readable — its
+				// stored facts cannot be trusted to compose from.
+				commitReadFailure("compose");
 			}
 		},
 		[recompose, commitReadFailure],
@@ -443,20 +514,22 @@ export default function EntryShareScreen() {
 					// A new landing is a NEW open: the default target is
 					// pre-selected again (no target memory) and the seam fires
 					// for it at open, from THIS re-read snapshot. The commit is
-					// atomic: any fail-closed module/composer TypeError leaves
-					// the previous truth dropped and the error arm committed.
+					// atomic: any fail-closed composition TypeError leaves the
+					// previous truth dropped and the compose-failed arm
+					// committed (6.4 D6).
 					applyReadableRow(row.data, true);
 				} else {
-					// Missing/rejected/unreadable: the 4.6 full-page error arm —
-					// stale truth drops (never rendered beside the error).
-					commitReadFailure();
+					// Missing/unreadable: the READ-stage class (D6) — the
+					// UNCHANGED 4.6 full-page error arm; stale truth drops
+					// (never rendered beside the error).
+					commitReadFailure("read");
 				}
 			},
 			() => {
 				// A rejected statement is the not-found shape at this seam —
-				// the screen owns the rendering: the full-page Quiet Error.
+				// the READ-stage class (D6): the full-page Quiet Error.
 				if (cancelled) return;
-				commitReadFailure();
+				commitReadFailure("read");
 			},
 		);
 		return () => {
@@ -489,12 +562,12 @@ export default function EntryShareScreen() {
 					if (row !== null && isReadableStoredRow(row.data)) {
 						applyReadableRow(row.data, false);
 					} else {
-						commitReadFailure();
+						commitReadFailure("read");
 					}
 				},
 				() => {
 					if (cancelled) return;
-					commitReadFailure();
+					commitReadFailure("read");
 				},
 			);
 			return () => {
@@ -508,8 +581,9 @@ export default function EntryShareScreen() {
 	// (the unnamed buy row) never takes the press; a re-tap keeps the
 	// selection (radio semantics — control state is the only exposure). The
 	// availability decision is the commit-time computed state (the snapshot
-	// cannot change between commit and switch); a fail-closed module TypeError
-	// at the switch seam funnels into the same 4.6 error arm.
+	// cannot change between commit and switch); a fail-closed COMPOSITION-path
+	// TypeError at the switch seam commits the compose-failed arm (6.4 D6 —
+	// the recompose validates the same stored facts the composer reads).
 	const selectTarget = useCallback(
 		(target: ShareTargetId) => {
 			if (snapshot === null || availability === null) return;
@@ -518,7 +592,7 @@ export default function EntryShareScreen() {
 				recompose(snapshot, target);
 			} catch (error) {
 				if (!(error instanceof TypeError)) throw error;
-				commitReadFailure();
+				commitReadFailure("compose");
 				return;
 			}
 			setSelectedTarget(target);
@@ -558,6 +632,50 @@ export default function EntryShareScreen() {
 		}
 	}, [previewEditing, previewDraft, previewOverride, composedPayload]);
 
+	// Story 6.4 (FR-39; D1/D2/D4) — the send step: the OS share sheet invoked
+	// through React Native's core `Share` module is the ONLY send path and the
+	// final target picker. The content object is EXACTLY
+	// `{ message: <held preview value> }` — no `url` (the no-link-generation
+	// negative is structural), no invented title/subject/dialogTitle/
+	// excludedActivityTypes; the sheet receives the SINGLE page-local held
+	// value `previewOverride ?? composedPayload` VERBATIM (the 6.3
+	// no-transformation contract completed: preview↔held↔sheet over the SAME
+	// string; never the live edit draft, never a re-composition — the seam is
+	// never re-run). The control is NEVER disabled (D3): a composed payload
+	// always exists where the control renders — the seam commits before the
+	// body does.
+	//
+	// Outcome semantics (D2, resolved through the pure decision module): a
+	// `sharedAction` result routes EXACTLY one `router.back()` to Entry Detail
+	// (the push origin; the parent 4.6 focus re-read IS the confirmation — no
+	// toast, no announcement); `dismissedAction`, a REJECTED sheet promise, or
+	// a resolved shape the fail-closed outcome decision rejects all take the
+	// SAME calm arm — stay on the share page with the compose state intact and
+	// ZERO error surface (UX-DR8: canceled OS sheets are never errors; AD-9:
+	// no ERR code exists for the send path, so a send-path rejection can never
+	// become the compose-failure error either). PLATFORM QUIRK (RN 0.86.2,
+	// recorded): Android's promise always resolves `sharedAction` — the app's
+	// contract stays calm in every case; the platform owns the sheet's action
+	// reporting; device-level confirmation stays pending/no-claim. Zero
+	// instrumentation: nothing records the send or its outcome.
+	const sendSharePayload = useCallback(() => {
+		const heldValue = previewOverride ?? composedPayload ?? "";
+		void Share.share({ message: heldValue })
+			.then((result) => {
+				if (resolveShareSendOutcome(result?.action) === "navigate-back") {
+					router.back();
+				}
+				// "stay-calm" falls through: the compose state is untouched.
+			})
+			.catch(() => {
+				// The calm terminal arm (D2/UX-DR8/AD-9): a rejected sheet
+				// promise — or a resolved shape the fail-closed outcome decision
+				// rejects — stays here with ZERO error surface and zero
+				// navigation. The module's recorded rejection outcome is
+				// stay-calm; no retry affordance, no ERR code, no announcement.
+			});
+	}, [previewOverride, composedPayload]);
+
 	const chrome = (
 		<DrillInHeader
 			exit={{
@@ -575,10 +693,15 @@ export default function EntryShareScreen() {
 		return <View className="flex-1 bg-bg-base">{chrome}</View>;
 	}
 
-	// The 4.6 full-page error arm: the committed error state is the page's
-	// ONLY content (frozen message + Back; the internal ERR_ENTRY_NOT_FOUND
-	// code never renders; no body furniture).
-	if (readFailed) {
+	// Story 6.4 (D6) — the TWO-ARM error split, both the same full-page
+	// QuietError pattern (UX-DR8) with a router.back() recovery action and the
+	// committed error state as the page's ONLY content (no action bar, no body
+	// furniture; the internal ERR_* codes never render).
+	//
+	// Arm 1 — READ-stage failures (missing `null`, rejected statement,
+	// unreadable row at the 4.7 readability gate): the UNCHANGED 4.6
+	// entry-not-found arm, byte-identical.
+	if (errorArm === "entry-not-found") {
 		return (
 			<View className="flex-1 bg-bg-base">
 				{chrome}
@@ -594,9 +717,42 @@ export default function EntryShareScreen() {
 		);
 	}
 
+	// Arm 2 — COMPOSE-stage failures (the fail-closed TypeErrors the
+	// composition path raises: composeSharePayload plus the
+	// composition-adjacent projectShareInputs/decideTargetAvailability): the
+	// NEW arm consuming the SEEDED pair verbatim ("This entry can't be read."
+	// + "Back to entry" — copy freeze; never re-added or reworded). Nothing
+	// was sent and nothing was lost — the flow was read-only all along.
+	if (errorArm === "compose-failed") {
+		return (
+			<View className="flex-1 bg-bg-base">
+				{chrome}
+				<QuietError
+					variant="full-page"
+					message={strings.errorShareCompose}
+					action={{
+						label: strings.errorShareComposeAction,
+						onPress: () => router.back(),
+					}}
+				/>
+			</View>
+		);
+	}
+
 	// Unreachable in practice (firstReadLanded only commits with a readable
 	// snapshot AND its computed availability) — the bare-chrome fallthrough
 	// keeps the never-blank rule.
+	//
+	// Carried advisory (b) — guard disposition 2 of 2 (recorded at 6.4): the
+	// `snapshot === null || availability === null` fallthrough is KEPT as
+	// load-bearing for the never-blank invariant. It is UNREACHABLE through
+	// every flow the page owns today (a failed commit always sets an error
+	// arm, and a successful commit always sets both values), but it is the
+	// belt-and-braces defense that keeps a future commit-path mistake from
+	// painting a blank page or a crash: the page degrades to bare chrome.
+	// The dispatch named ONE guard; the 6.2/6.3 records carry TWO — the count
+	// discrepancy is recorded in the story record and this second site's
+	// disposition is recorded-only (verify-as-load-bearing), per the brief.
 	if (snapshot === null || availability === null) {
 		return <View className="flex-1 bg-bg-base">{chrome}</View>;
 	}
@@ -715,6 +871,33 @@ export default function EntryShareScreen() {
 					</Pressable>
 				) : null}
 			</View>
+			{/* Story 6.4 (FR-39; D5) — the pinned bottom send control: the DS
+			ActionBar consumed UNMODIFIED (the 4.6 detail-page precedent; the
+			bar's bottom edge IS the container's bottom edge — the body View
+			stays flex: 1), carrying ONE single full-width action with icon +
+			label. "Calm, not primary-filled" is the component's own construction
+			(there is no primary variant to misuse). The icon is the EXISTING
+			`entryDetailShareIcon` "↑" byte (the UX spec's reuse directive); the
+			label is the ONE additive `shareSendLabel` cell — different bytes from
+			the detail page's "Share" cell, NFR-9 one code per surface. The host
+			is the ONLY accessible element carrying the composed frozen-cell name
+			(component's merged-element rule; icon/label children are
+			accessible={false}). NEVER disabled (D3): no disabled state exists in
+			any reachable render — a composed payload always exists where the
+			control renders. A user-initiated ACTION, never a proactive prompt
+			(never registered with the zero-nag gate); no announcement on render,
+			send, or dismissal (control state + navigation are the exposure). */}
+			<ActionBar
+				actions={[
+					{
+						key: "share-send",
+						label: strings.shareSendLabel,
+						icon: strings.entryDetailShareIcon,
+						accessibilityLabel: SHARE_SEND_ACCESSIBLE_NAME,
+						onPress: sendSharePayload,
+					},
+				]}
+			/>
 		</View>
 	);
 }

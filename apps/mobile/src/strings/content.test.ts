@@ -415,7 +415,7 @@ test("Story 6.1 CPIN-1: the four additive share cells are seeded BYTE-EXACT, dis
 	console.log(`[strings] 6.1 share pins: ${pinned}/${requiredCells.length} verbatim cells present`);
 });
 
-test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED by the share page", () => {
+test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin)", () => {
 	// Consumed, never re-added/reworded: the chrome title, the back exit, and
 	// the 6.1-owned full-page error pair keep their frozen bytes under their
 	// keys (the funnel target; C02-3 renders exactly this pair).
@@ -433,16 +433,19 @@ test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the pre-pro
 			`consumed cell "${key}" stays byte-exact, never reworded by the share work`,
 		);
 	}
-	// The R07 negative: the pre-provisioned ERR_SHARE_COMPOSE_FAILED pair
-	// (reserved for 6.4) remains seeded but is UNCONSUMED by the share page —
-	// no import, no render, no early steal of 6.4's honest-failure design.
+	// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+	// reserved ERR_SHARE_COMPOSE_FAILED pair is now CONSUMED by the share
+	// page's compose-failed arm — Story 6.4's own AC (the epics' FR-40),
+	// superseding the 6.1 w1 single-funnel disposition and 6.2 D9's
+	// no-re-partition clause. The pair's byte-pin assertions stay
+	// byte-identical; only the consumption clause flips.
 	const composePair = [
 		["errorShareCompose", "This entry can't be read."],
 		["errorShareComposeAction", "Back to entry"],
 	] as const;
 	for (const [key, verbatim] of composePair) {
 		const typedKey: StringKey = key;
-		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+		assert.equal(strings[typedKey], verbatim, `the seeded pair cell "${key}" stays byte-exact`);
 	}
 	const sharePage = readFileSync(
 		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
@@ -450,11 +453,11 @@ test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the pre-pro
 	);
 	for (const [key] of composePair) {
 		assert.ok(
-			!sharePage.includes(key),
-			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+			sharePage.includes(key),
+			`the share page's compose-failed arm must consume the seeded compose-failure cell "${key}" (6.4 owns it)`,
 		);
 	}
-	console.log("[strings] 6.1 consumed cells + unconsumed 6.4 pair verified");
+	console.log("[strings] 6.1 consumed cells + consumed 6.4 pair verified");
 });
 
 // Story 6.2 ATDD RED scaffold (test-design-story-6-2 §L1b CPIN-1/CPIN-2;
@@ -531,7 +534,7 @@ test("Story 6.2 CPIN-1: the 18 additive payload-template cells are seeded BYTE-E
 	console.log(`[strings] 6.2 pins: ${pinned}/${requiredCells.length} verbatim cells present`);
 });
 
-test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED by the share page", () => {
+test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin)", () => {
 	// Consumed, never re-added/re-cased: the six logIntensity endpoint words
 	// (the D7 pole fills), the type labels + catalogTypeOther (the D3
 	// guaranteed type fill), and the 6.1 share target/reason cells.
@@ -557,17 +560,18 @@ test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the 
 			`consumed cell "${key}" stays byte-exact, never reworded by the payload-composition work`,
 		);
 	}
-	// The 6.1 CPIN-2 negative, extended: the reserved 6.4 pair stays seeded,
-	// byte-exact, and UNCONSUMED by the share page (no import, no render —
-	// compose-failure is 6.4's; a composer TypeError rides the existing
-	// page-level catch into the 4.6 error arm, D9).
+	// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+	// reserved 6.4 pair stays seeded and byte-exact, and is now CONSUMED by
+	// the share page's compose-failed arm (no import omission, no render
+	// omission — compose-failure is 6.4's OWN AC; the 6.2 D9
+	// no-re-partition clause is superseded by the epics' FR-40).
 	const composePair = [
 		["errorShareCompose", "This entry can't be read."],
 		["errorShareComposeAction", "Back to entry"],
 	] as const;
 	for (const [key, verbatim] of composePair) {
 		const typedKey: StringKey = key;
-		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+		assert.equal(strings[typedKey], verbatim, `the seeded pair cell "${key}" stays byte-exact`);
 	}
 	const sharePage = readFileSync(
 		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
@@ -575,11 +579,11 @@ test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the 
 	);
 	for (const [key] of composePair) {
 		assert.ok(
-			!sharePage.includes(key),
-			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+			sharePage.includes(key),
+			`the share page's compose-failed arm must consume the seeded compose-failure cell "${key}" (6.4 owns it)`,
 		);
 	}
-	console.log("[strings] 6.2 consumed cells + unconsumed 6.4 pair verified");
+	console.log("[strings] 6.2 consumed cells + consumed 6.4 pair verified");
 });
 
 // Story 6.3 ATDD RED scaffold (test-design-story-6-3 §L1b CPIN-6.3a/6.3b;
@@ -669,7 +673,7 @@ test("Story 6.3 CPIN-6.3a: the three additive preview cells are seeded BYTE-EXAC
 	console.log(`[strings] 6.3 pins: ${pinned}/${requiredCells.length} verbatim cells present`);
 });
 
-test("Story 6.3 CPIN-6.3b: the preview cells are consumed by the share page and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED (continuity — the 6.2 CPIN-2 negative extended additively, never weakened) — RED: the cells do not exist yet", () => {
+test("Story 6.3 CPIN-6.3b: the preview cells are consumed by the share page and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin — the continuation clause flips, the consumption pins stay)", () => {
 	const sharePage = readFileSync(
 		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
 		"utf8",
@@ -677,26 +681,98 @@ test("Story 6.3 CPIN-6.3b: the preview cells are consumed by the share page and 
 	// The three preview cells are consumed by the share page (the key names
 	// ride the page source; the BYTES bind and are byte-pinned by CPIN-6.3a).
 	for (const key of ["sharePreviewLabel", "sharePreviewEditIcon", "sharePreviewEditLabel"]) {
-		assert.ok(
-			sharePage.includes(key),
-			`6.3 CPIN-6.3b RED: the share page does not consume the preview cell "${key}" yet — DEV Tasks 2–3 add the additive cells and render them`,
-		);
+		assert.ok(sharePage.includes(key), `the share page must consume the preview cell "${key}"`);
 	}
-	// The 6.4 compose-failure pair stays seeded byte-exact and UNCONSUMED by
-	// the share page (send mechanics/failure handling are 6.4's; a composer
-	// fail-closed TypeError rides the existing page-level catch into the 4.6
-	// error arm, D9).
+	// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+	// 6.3 block carried the 6.1/6.2 unconsumed negative "extended additively";
+	// Story 6.4's own AC (the epics' FR-40) consumes the pair through the
+	// compose-failed arm, so the continuation clause flips with the same
+	// explicit reason. The pair's byte-pin assertions stay byte-identical.
 	const composePair = [
 		["errorShareCompose", "This entry can't be read."],
 		["errorShareComposeAction", "Back to entry"],
 	] as const;
 	for (const [key, verbatim] of composePair) {
 		const typedKey: StringKey = key;
-		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+		assert.equal(strings[typedKey], verbatim, `the seeded pair cell "${key}" stays byte-exact`);
 		assert.ok(
-			!sharePage.includes(key),
-			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+			sharePage.includes(key),
+			`the share page's compose-failed arm must consume the seeded compose-failure cell "${key}" (6.4 owns it)`,
 		);
 	}
-	console.log("[strings] 6.3 preview cells consumed + unconsumed 6.4 pair continuity verified");
+	console.log("[strings] 6.3 preview cells consumed + consumed 6.4 pair continuity verified");
+});
+
+// Story 6.4 DEV block (test-design-story-6-4 §L1b 6.4-NODE-001 CPIN-6.4a/6.4b;
+// story Task 2; E6-R05 byte-pin floor): the ONE additive send cell is
+// byte-frozen to the epics'/UX spec's verbatim "Share…" bytes (the ellipsis
+// verified as U+2026 against the pinned epics bytes at implementation); the
+// icon is NOT a new cell — the UX spec's reuse directive binds it to the
+// EXISTING entryDetailShareIcon "↑" cell (consumed, never re-added; the
+// byte-identical-values-across-distinct-keys precedent is catalogEmptyLogCta
+// / sharePreviewEdit*). CPIN-6.4b is the consumed-cells continuity: the send
+// cell is consumed by the page, the compose-failure pair stays consumed by
+// the compose-failed arm, and the icon stays consumed-not-re-added.
+
+test("Story 6.4 CPIN-6.4a: the additive send cell is seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-39; NFR-9)", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [["shareSendLabel", "Share…"]] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 1, "non-vacuity: the additive send cell pinned");
+	// The ellipsis is the EXACT pinned codepoint U+2026 (the epics' verbatim
+	// bytes — never a three-period ASCII stand-in).
+	assert.equal(
+		(table.shareSendLabel as string).codePointAt(5),
+		0x2026,
+		"the send label's ellipsis is the exact U+2026 codepoint",
+	);
+	// NFR-9 one code per surface: the send label is a distinct single addition
+	// (the detail page's "Share" label cell is NOT reused — different bytes).
+	const values = ALL_VALUES();
+	assert.equal(
+		values.filter((v) => v === "Share…").length,
+		1,
+		`the send label is a distinct single addition: ${JSON.stringify("Share…")}`,
+	);
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	assert.doesNotMatch("Share…", /\p{Nd}/u, "the send copy carries no digit tokens");
+	console.log("[strings] 6.4 pins: 1/1 verbatim cell present (U+2026 verified)");
+});
+
+test("Story 6.4 CPIN-6.4b: the send cell and the compose-failure pair are consumed by the share page (continuity)", () => {
+	const sharePage = readFileSync(
+		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
+		"utf8",
+	);
+	// The send cell is consumed by the page (the key rides the page source;
+	// the BYTES bind and are byte-pinned by CPIN-6.4a).
+	assert.ok(
+		sharePage.includes("shareSendLabel"),
+		"the share page must consume the send cell shareSendLabel",
+	);
+	// The icon byte is CONSUMED, never re-added: the page rides the EXISTING
+	// entryDetailShareIcon cell (the UX spec's reuse directive).
+	assert.ok(
+		sharePage.includes("entryDetailShareIcon"),
+		"the share page must consume the existing entryDetailShareIcon icon cell",
+	);
+	// The compose-failure pair stays consumed by the compose-failed arm (the
+	// 6.4 re-pin continuity; byte-pinned above and in the 6.1/6.2/6.3 blocks).
+	for (const key of ["errorShareCompose", "errorShareComposeAction"]) {
+		assert.ok(sharePage.includes(key), `the share page's compose-failed arm must consume "${key}"`);
+	}
+	console.log("[strings] 6.4 consumed cells continuity verified");
 });

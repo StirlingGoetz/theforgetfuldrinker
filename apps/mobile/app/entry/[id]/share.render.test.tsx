@@ -585,9 +585,18 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 	// (c02-3-funnel-claims-unasserted): every arm now PROVES the claims it
 	// names — the exclusivity census (the error state is the page's ONLY
 	// content), the never-rendered internal code, and the recovery action's
-	// exactly-one-back routing; plus the fail-closed module-error arm
-	// (share-page-uncaught-fact-typeerror rider).
-	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, unreadable, and fail-closed-module-error re-reads all commit the SAME full-page QuietError as the ONLY content — exclusivity census, ERR code never rendered, the action routes exactly one back", async () => {
+	// exactly-one-back routing.
+	//
+	// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+	// w1 "fail-closed-module-error" arm (a non-string stored identity fact —
+	// `distillery: 42`) LEAVES this read-stage matrix. Story 6.4's D6
+	// re-partition (the epics' FR-40, superseding the 6.1 w1 single-funnel
+	// disposition and 6.2 D9's no-re-partition clause) routes that
+	// COMPOSITION-path class to the NEW compose-failed arm; the class is
+	// pinned there by the 6.4-COMP-003 arms (C03-1/C03-4 exercise the exact
+	// same fixture class through decideTargetAvailability). The five
+	// READ-stage arms below stay byte-identical.
+	test("6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, and unreadable re-reads all commit the SAME full-page QuietError as the ONLY content — exclusivity census, ERR code never rendered, the action routes exactly one back", async () => {
 		const arms: Array<[string, () => void]> = [
 			["missing", () => mockRead61.mockResolvedValue(null)],
 			["rejected", () => mockRead61.mockRejectedValue(new Error("6.1 harness: read rejection"))],
@@ -599,15 +608,6 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			[
 				"unreadable-unparseable-logged-at",
 				() => mockRead61.mockResolvedValue(row61({ logged_at: "not-a-timestamp" })),
-			],
-			[
-				// 6.1 w1 remediation (share-page-uncaught-fact-typeerror): the 4.7
-				// readability gate ADMITS a non-string stored identity fact; the
-				// fail-closed decision module raises TypeError on it at the read
-				// commit — the page must funnel it into the SAME error arm,
-				// never crash and never render a partial body.
-				"fail-closed-module-error",
-				() => mockRead61.mockResolvedValue(row61({ distillery: 42 })),
 			],
 		];
 		let checked = 0;
@@ -948,23 +948,37 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		// intact.
 		const isEditToggle63 = (label: unknown): boolean =>
 			typeof label === "string" && label.includes("✎") && label.includes("Edit");
-		// Census: every onPress node is the chrome exit, a target row, or the
-		// admitted edit toggle.
+		// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// AC-owned send control (6.4-COMP-001 C01-1; FR-39) is the ONE further
+		// admitted onPress/button-role class — the bottom ActionBar's
+		// merged-element host identified by its composed frozen-cell accessible
+		// name ("↑" + "Share…"; consumed entryDetailShareIcon + additive
+		// shareSendLabel). Every OTHER new onPress/button-role node still
+		// fails; the census's anti-invention intent is intact.
+		const isSendControl64 = (label: unknown): boolean =>
+			typeof label === "string" && label.includes("↑") && label.includes("Share…");
+		// Census: every onPress node is the chrome exit, a target row, the
+		// admitted edit toggle, or the admitted send control.
 		for (const node of pressables) {
 			const isChromeExit = node.label === strings.backActionLabel;
 			const isTargetRow =
 				typeof node.testID === "string" && node.testID.startsWith("share-target-");
-			expect(isChromeExit || isTargetRow || isEditToggle63(node.label)).toBe(true);
+			expect(
+				isChromeExit || isTargetRow || isEditToggle63(node.label) || isSendControl64(node.label),
+			).toBe(true);
 		}
 		// Button roles belong to the chrome exit plus the SAME single admitted
 		// toggle (the toggle is a button-role merged element per C02-1 and the
 		// DrillInHeader-exit house precedent — the census tooth's intent, no
 		// unaccounted button-role controls, is preserved by the explicit
-		// admission; every other button-role node still fails).
+		// admission; every other button-role node still fails). The 6.4 send
+		// control joins the admission per the re-pin above.
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
 			const label = button.props.accessibilityLabel;
-			expect(label === strings.backActionLabel || isEditToggle63(label)).toBe(true);
+			expect(
+				label === strings.backActionLabel || isEditToggle63(label) || isSendControl64(label),
+			).toBe(true);
 		}
 	});
 
@@ -1327,21 +1341,39 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		// the two admissions cannot alias).
 		const isEditToggle63 = (label: unknown): boolean =>
 			typeof label === "string" && label.includes("✎") && label.includes("Edit");
+		// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// AC-owned send control (6.4-COMP-001 C01-1; FR-39) is the ONE further
+		// admitted onPress/button-role class — the bottom ActionBar's
+		// merged-element host identified by its composed frozen-cell accessible
+		// name ("↑" + "Share…"). Never disabled (D3) means it renders on the
+		// UNNAMED arm too, so this unnamed census admits it explicitly. Every
+		// OTHER new onPress/button-role node still fails.
+		const isSendControl64 = (label: unknown): boolean =>
+			typeof label === "string" && label.includes("↑") && label.includes("Share…");
 		for (const node of pressables) {
 			const isChromeExit = node.label === strings.backActionLabel;
 			const isTargetRow =
 				typeof node.testID === "string" && node.testID.startsWith("share-target-");
 			const isNoteControl = node.label === NOTE_BYTES_62;
-			expect(isChromeExit || isTargetRow || isNoteControl || isEditToggle63(node.label)).toBe(true);
+			expect(
+				isChromeExit ||
+					isTargetRow ||
+					isNoteControl ||
+					isEditToggle63(node.label) ||
+					isSendControl64(node.label),
+			).toBe(true);
 		}
 		// Button roles belong to the chrome exit plus the SAME single admitted
 		// toggle (button role per C02-1 and the DrillInHeader-exit house
 		// precedent — the tooth's intent, no unaccounted button-role controls,
-		// is preserved by the explicit admission).
+		// is preserved by the explicit admission). The 6.4 send control joins
+		// the admission per the re-pin above.
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
 			const label = button.props.accessibilityLabel;
-			expect(label === strings.backActionLabel || isEditToggle63(label)).toBe(true);
+			expect(
+				label === strings.backActionLabel || isEditToggle63(label) || isSendControl64(label),
+			).toBe(true);
 		}
 	});
 
@@ -1520,15 +1552,18 @@ const EDIT_MARKER_H_63 = "6.3-EDIT-MARKER-H";
 const ZERO_WIDTH_ONLY_ARMS_63 = ["\u200B", "\u2060"] as const;
 const WHITESPACE_ONLY_63 = "   \n\t  ";
 
-// The 6.4 boundary negatives' forbidden markers (no OS-sheet invocation seam,
-// no Share… action, the pre-provisioned compose-failure pair stays
-// UNCONSUMED, ERR_SHARE_SEND_FAILED never exists — AD-9).
-const FORBIDDEN_SHEET_MARKERS_63 = [
+// The 6.4 SANCTIONED RE-PIN of the boundary negatives (explicit reason,
+// recorded — never silent): the sheet-invocation seam (`Share.share`) and the
+// compose-failure pair's consumption are now Story 6.4's OWN ACs (epics.md
+// L1237–1249), so those markers LEAVE the forbidden list — the seam's shape
+// and the pair's bytes are pinned positively by the 6.4 arms + CPIN-6.4b.
+// What STAYS forbidden forever: the `expo-sharing` module (D1 — not installed;
+// its file-URI API would force a write surface), any custom `ShareSheet`
+// component (the OS sheet is the only send path), and the token
+// ERR_SHARE_SEND_FAILED (AD-9 — the code must never exist).
+const NEVER_ADOPT_SHEET_MARKERS_64 = [
 	"expo-sharing",
-	"Share.share",
 	"ShareSheet",
-	"errorShareCompose",
-	"errorShareComposeAction",
 	"ERR_SHARE_SEND_FAILED",
 ] as const;
 
@@ -1701,9 +1736,16 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 	// rendered carrier following the seam's recorded return across a target
 	// switch. The sheet-invocation half is 6.4's over the SAME value (recorded
 	// boundary); the static negatives pin that NO sheet seam exists at 6.3.
-	test("6.3-COMP-001 C01-3 [P1] the payload-VARIABLE pin: the preview renders the single page-local held value 6.4 will hand to the OS sheet (no fork; the carrier follows the seam across a switch) and no sheet seam exists at 6.3 — RED: no preview renders", async () => {
+	test("6.3-COMP-001 C01-3 [P1] the payload-VARIABLE pin: the preview renders the single page-local held value 6.4 will hand to the OS sheet (no fork; the carrier follows the seam across a switch) and no never-adopt sheet alternative exists at 6.4 — RED: no preview renders", async () => {
+		// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// static negative's original forbidden list included `Share.share` and
+		// the compose-failure pair markers; both are now Story 6.4's OWN ACs
+		// (the OS-sheet seam + the consumed seeded pair), so the list shrinks
+		// to the never-adopt sheet alternatives (NEVER_ADOPT_SHEET_MARKERS_64)
+		// and this arm keeps pinning exactly that. The assertion's shape is
+		// unchanged; only the marker set is re-pinned.
 		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
-		for (const marker of FORBIDDEN_SHEET_MARKERS_63) {
+		for (const marker of NEVER_ADOPT_SHEET_MARKERS_64) {
 			expect(shareSource.includes(marker)).toBe(false);
 		}
 		mockRead61.mockResolvedValue(row61());
@@ -2012,6 +2054,13 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			// Silence: no announcement, no error surface, no invented copy.
 			expect(announceSpy).not.toHaveBeenCalled();
 			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent):
+			// Story 6.4's AC-owned send control (the bottom ActionBar action,
+			// FR-39/D5) renders its icon + label bytes on EVERY found-row body,
+			// so the body-text census admits EXACTLY those two frozen cells
+			// (consumed entryDetailShareIcon + additive shareSendLabel) beyond
+			// the 6.3 set. Every OTHER text still fails; the census tooth's
+			// anti-invention intent is intact.
 			expect([...previewTexts63()].sort()).toEqual(
 				[
 					FRIEND_LABEL_61,
@@ -2020,6 +2069,8 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 					PREVIEW_LABEL_BYTES_63,
 					EDIT_ICON_BYTES_63,
 					EDIT_LABEL_BYTES_63,
+					strings.entryDetailShareIcon,
+					strings.shareSendLabel,
 					payload63,
 				].sort(),
 			);
@@ -2429,12 +2480,26 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			label.includes(EDIT_ICON_BYTES_63) &&
 			label.includes(EDIT_LABEL_BYTES_63);
 		expect(pressables.some((node) => isEditToggle(node.label))).toBe(true);
+		// 6.4 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// AC-owned send control (6.4-COMP-001 C01-1; FR-39) is the ONE further
+		// admitted onPress/button-role class — the bottom ActionBar's
+		// merged-element host identified by its composed frozen-cell accessible
+		// name ("↑" + "Share…"). Every OTHER new onPress/button-role node still
+		// fails.
+		const isSendControl64 = (label: unknown): boolean =>
+			typeof label === "string" && label.includes("↑") && label.includes("Share…");
 		for (const node of pressables) {
 			const isChromeExit = node.label === strings.backActionLabel;
 			const isTargetRow =
 				typeof node.testID === "string" && node.testID.startsWith("share-target-");
 			const isNoteControl = node.label === NOTE_BYTES_62;
-			expect(isChromeExit || isTargetRow || isNoteControl || isEditToggle(node.label)).toBe(true);
+			expect(
+				isChromeExit ||
+					isTargetRow ||
+					isNoteControl ||
+					isEditToggle(node.label) ||
+					isSendControl64(node.label),
+			).toBe(true);
 		}
 		// 6.3 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
 		// the scaffolded "button roles stay chrome-exit-only" tooth is
@@ -2444,12 +2509,13 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		// intent — no UNACCOUNTED button-role controls — is preserved: the
 		// admission is exactly the toggle (composed frozen-cell name; the
 		// onPress census above already admits it), and every OTHER
-		// button-role node must still be the chrome exit.
+		// button-role node must still be the chrome exit. The 6.4 send control
+		// joins the admission per the re-pin above.
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
 			const label = button.props.accessibilityLabel;
 			const isChromeExit = label === strings.backActionLabel;
-			expect(isChromeExit || isEditToggle(label)).toBe(true);
+			expect(isChromeExit || isEditToggle(label) || isSendControl64(label)).toBe(true);
 		}
 	});
 
@@ -2502,12 +2568,18 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		expectZeroWriteEngagement61(spies);
 	});
 
-	// C03-5 — 6.4 boundary negatives: no OS-sheet invocation seam, no Share…
-	// action, the compose-failure pair stays UNCONSUMED by the page, and the
-	// page's push sites stay {the sparse-note edit push}.
-	test("6.3-COMP-003 C03-5 [P1] 6.4 boundary negatives: no OS-sheet invocation, no Share… action, the compose-failure pair stays unconsumed, and the push sites stay {sparse-note edit}", async () => {
+	// C03-5 — 6.4 boundary negatives, SANCTIONED RE-PIN (explicit reason,
+	// recorded — never silent): the sheet invocation and the Share… action are
+	// now the story's OWN ACs (epics.md L1237–1249), so the static negative
+	// keeps only the never-adopt sheet alternatives; the compose-failure pair
+	// is CONSUMED by the page (pinned positively by CPIN-6.4b + the 6.4 C03
+	// arms). The push-site census is re-pinned to the 6.4 reality without
+	// weakening the no-new-push intent: the send path navigates by
+	// `router.back()` (never a push), so the page's push sites stay EXACTLY
+	// {the sparse-note edit push}.
+	test("6.3-COMP-003 C03-5 [P1] 6.4 boundary negatives (re-pinned): no never-adopt sheet alternative, the push sites stay {sparse-note edit}, and the full edit journey records zero router pushes/navigations", async () => {
 		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
-		for (const marker of FORBIDDEN_SHEET_MARKERS_63) {
+		for (const marker of NEVER_ADOPT_SHEET_MARKERS_64) {
 			expect(shareSource.includes(marker)).toBe(false);
 		}
 		// Exactly ONE push site (the sparse-note's Edit push); no Share…
@@ -2670,17 +2742,21 @@ describe("share: send mechanics — sheet-only path (6.4-COMP-001 + 6.4-COMP-004
 		const label = host.props.accessibilityLabel as string;
 		expect(label.includes(strings.entryDetailShareIcon)).toBe(true);
 		expect(label.includes(SEND_LABEL_BYTES_64)).toBe(true);
-		// Exactly ONE node carries the composed bytes (merged-element host).
-		const carriers = screen.root.findAll((node) => {
-			const props = (node as { props?: Record<string, unknown> }).props;
-			return (
-				props !== undefined &&
-				props !== null &&
-				typeof props.accessibilityLabel === "string" &&
-				(props.accessibilityLabel as string).includes(SEND_LABEL_BYTES_64)
-			);
-		});
-		expect(carriers).toHaveLength(1);
+		// Exactly ONE merged-element host carries the composed bytes.
+		// 6.4 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
+		// the scaffolded raw-tree carrier census (root.findAll over
+		// accessibilityLabel) is unsatisfiable against the REAL DS component's
+		// construction: RN 0.86.2's Pressable propagates the accessibility
+		// props to its host View, so the raw tree carries the composed name on
+		// the composite Pressable, its inner Pressable instance, AND the host
+		// View (verified by a deleted diagnostic probe — three nodes, one
+		// testID). The census's intent — ONE merged accessibility element
+		// carrying the name, never separately traversable duplicates — is
+		// pinned by the accessibility-tree census instead (the 4.8 Save
+		// button-role precedent): exactly ONE button-role node answers to the
+		// composed name.
+		const composedName64 = `${strings.entryDetailShareIcon} ${strings.shareSendLabel}`;
+		expect(screen.queryAllByRole("button", { name: composedName64 })).toHaveLength(1);
 	});
 
 	// C01-3 — sheet-only-path: the send tap records EXACTLY ONE Share.share
@@ -3081,5 +3157,381 @@ describe("share: compose-failure arm + funnel re-partition (6.4-COMP-003 red sca
 			[strings.errorShareCompose, strings.errorShareComposeAction].sort(),
 		);
 		arm.unmount();
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 6.4 DEV arms — the planned cases the TEA scaffold left to DEV (brief
+// §Planned test inventory: C01-2/C01-4, C04-2…C04-4, R01, plus the carried
+// guard-disposition pins). ADDITIVE ONLY: every scaffold assertion above is
+// preserved exactly as authored (the sanctioned re-pins carry their explicit
+// 6.4 reasons in place). The OS sheet stays the runtime boundary: every arm
+// rides the mocked core-Share seam double (D1) — never the native sheet.
+// ---------------------------------------------------------------------------
+
+describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2/C01-4 DEV arms)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	/** D3's structural guarantee, asserted per arm: no disabled state exists. */
+	function expectNeverDisabled64(control: Instance63): void {
+		const props = control.props as Record<string, unknown>;
+		expect(props.disabled).toBeUndefined();
+		const state = props.accessibilityState as Record<string, unknown> | undefined;
+		if (state !== undefined && state !== null) {
+			expect(state.disabled).toBeFalsy();
+		}
+	}
+
+	// C01-2 — never-disabled census: `accessibilityState.disabled` falsy and
+	// the `disabled` prop absent in EVERY reachable found-row arm (named,
+	// post-switch, unnamed, edit-open — D3's structural guarantee).
+	test("6.4-COMP-001 C01-2 [P1] the send control is NEVER disabled — no disabled state in any reachable found-row arm (named, post-switch, unnamed, edit-open)", async () => {
+		// Named row.
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const named = render(<EntryShare61 />);
+		await flushRead61();
+		let control = findSendControl64();
+		expect(control).not.toBeNull();
+		expectNeverDisabled64(control as Instance63);
+		// Post-switch (the same body, another reachable render).
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await flushRead61();
+		control = findSendControl64();
+		expect(control).not.toBeNull();
+		expectNeverDisabled64(control as Instance63);
+		named.unmount();
+		// Unnamed row (the buy target disables — the send control never does).
+		mockRead61.mockResolvedValue(row61(UNNAMED_61));
+		__control.setParams({ id: FIXT_ID_61 });
+		const unnamed = render(<EntryShare61 />);
+		await flushRead61();
+		control = findSendControl64();
+		expect(control).not.toBeNull();
+		expectNeverDisabled64(control as Instance63);
+		// Edit mode open.
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		control = findSendControl64();
+		expect(control).not.toBeNull();
+		expectNeverDisabled64(control as Instance63);
+		unnamed.unmount();
+	});
+
+	// C01-4 — a completed send returns to Entry Detail with EXACTLY one
+	// router.back(); zero toast primitives, zero announcement (D2 — the return
+	// IS the confirmation).
+	test("6.4-COMP-001 C01-4 [P1] a completed send returns to Entry Detail with EXACTLY one router.back() — zero announcement, zero loading/toast furniture", async () => {
+		const sheetShare = sheetShare64();
+		sheetShare.mockResolvedValue({ action: "sharedAction" });
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+		announce.mockClear();
+		const callsBefore = __control.calls.length;
+		const control = findSendControl64();
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		// EXACTLY one back-navigation (never push/navigate).
+		expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
+		// Zero announcement; the house no-loading/no-toast furniture census.
+		expect(announce).not.toHaveBeenCalled();
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
+		arm.unmount();
+	});
+});
+
+describe("share: negative inventory (6.4-COMP-004 C04-2…C04-4 DEV arms)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// C04-2 — zero web-preview/link surfaces (static census, compile-time
+	// evidence): the page source carries no WebView/link/clipboard token, and
+	// no new route module exists beside the page (the sheet is not a route).
+	test("6.4-COMP-004 C04-2 [P1] zero web-preview/link surfaces: no WebView/Linking/navigator.share/Clipboard token in the page source and no new share route module exists", () => {
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		for (const banned of [
+			"WebView",
+			"Linking",
+			"navigator.share",
+			"Clipboard",
+			"expo-sharing",
+			"ShareSheet",
+		]) {
+			expect(shareSource.includes(banned)).toBe(false);
+		}
+		const siblings = readdirSync(__dirname)
+			.filter((name) => name.startsWith("share"))
+			.sort();
+		expect(siblings).toEqual(["share.render.test.tsx", "share.tsx"]);
+	});
+
+	// C04-3 — zero share history: the send adds ZERO instrumentation — the
+	// write-seam spies stay silent across a send outcome, and the page source
+	// carries no storage/serializer token (the zero-instrumentation invariant
+	// extended to send outcomes).
+	test("6.4-COMP-004 C04-3 [P1] zero share history: the write-seam spies stay silent across a send outcome and the page source carries no storage/serializer token", async () => {
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		for (const banned of ["AsyncStorage", "MMKV", "localStorage", "SharedPreferences"]) {
+			expect(shareSource.includes(banned)).toBe(false);
+		}
+		const spies = seedRuntimeSpy61();
+		const sheetShare = sheetShare64();
+		sheetShare.mockResolvedValue({ action: "dismissedAction" });
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const control = findSendControl64();
+		expect(control).not.toBeNull();
+		fireEvent.press(control as Instance63);
+		await flushRead61();
+		expect(sheetShare).toHaveBeenCalledTimes(1);
+		expectZeroWriteEngagement61(spies);
+		arm.unmount();
+	});
+
+	// C04-4 — zero inbound share-intent handling + the button-role census
+	// admitting ONLY the pre-existing controls plus the ONE send control (no
+	// in-app copy button — the OS sheet owns copying).
+	test("6.4-COMP-004 C04-4 [P1] zero inbound receiving and the button-role census stays {chrome exit, edit toggle, send control} — no in-app copy button", async () => {
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		for (const banned of ["Linking.addEventListener", "getInitialURL", "ShareIntent"]) {
+			expect(shareSource.includes(banned)).toBe(false);
+		}
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const buttons = screen.queryAllByRole("button");
+		const labels = buttons.map((button) => button.props.accessibilityLabel);
+		expect(labels).toHaveLength(3);
+		expect(labels).toContain(strings.backActionLabel);
+		expect(
+			labels.some(
+				(label) => typeof label === "string" && label.includes("✎") && label.includes("Edit"),
+			),
+		).toBe(true);
+		expect(
+			labels.some(
+				(label) => typeof label === "string" && label.includes("↑") && label.includes("Share…"),
+			),
+		).toBe(true);
+	});
+});
+
+describe("share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// R01-1 — identity stability: the options builder's four resolver
+	// identities are NOT churned across recomposes. The three data-independent
+	// resolvers are module-level constants; the type-aware origin resolver is
+	// memoized per stored type (single slot) — so EVERY recorded composer call
+	// observes the SAME function identities while the row's stored type is
+	// unchanged (target switches, the D10 focus-return re-read).
+	test("6.4 R01-1 [P1] resolver-closure identity stability: the four injected resolver identities are stable across target-switch and focus-return recomposes (advisory a)", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(mockCompose62.mock.calls.length).toBeGreaterThan(0);
+		// A target switch recomposes over the SAME snapshot.
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await flushRead61();
+		// A genuine focus return re-reads and recomposes (first focus is the
+		// guard's no-op; the D10 path owns every later focus).
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		const calls = mockCompose62.mock.calls;
+		expect(calls.length).toBeGreaterThanOrEqual(3);
+		const first = calls[0]![2] as Record<string, unknown>;
+		for (const call of calls) {
+			const options = call[2] as Record<string, unknown>;
+			expect(options.typeLabelFor).toBe(first.typeLabelFor);
+			expect(options.flavorLabelFor).toBe(first.flavorLabelFor);
+			expect(options.dateFor).toBe(first.dateFor);
+			expect(options.originLabelFor).toBe(first.originLabelFor);
+		}
+		// Byte-parity continuity (the W01-R census neighborhood): the injected
+		// option VALUES stay the frozen cells across every recorded call.
+		for (const call of calls) {
+			const options = call[2] as Record<string, unknown>;
+			expect(options.shareFriendIntroLoved).toBe(strings.shareFriendIntroLoved);
+			expect(options.shareFindSimilarTemplate).toBe(strings.shareFindSimilarTemplate);
+		}
+	});
+
+	// R01-2 — typeLabelFor teeth against the REAL composer: an unknown
+	// nonblank type rides verbatim; `other` resolves to the consumed
+	// catalogTypeOther cell.
+	test("6.4 R01-2 [P1] typeLabelFor teeth: unknown nonblank type verbatim; other resolves to the catalogTypeOther cell (real composer)", async () => {
+		mockRead61.mockResolvedValue(row61({ type: "Mezcal Joven" }));
+		__control.setParams({ id: FIXT_ID_61 });
+		const unknownArm = render(<EntryShare61 />);
+		await flushRead61();
+		const unknownPayload = lastComposeReturn63();
+		expect(unknownPayload).not.toBeNull();
+		expect(unknownPayload).toContain("Mezcal Joven");
+		unknownArm.unmount();
+		mockRead61.mockResolvedValue(row61({ type: "other" }));
+		__control.setParams({ id: FIXT_ID_61 });
+		const otherArm = render(<EntryShare61 />);
+		await flushRead61();
+		const otherPayload = lastComposeReturn63();
+		expect(otherPayload).not.toBeNull();
+		expect(otherPayload).toContain(strings.catalogTypeOther);
+		otherArm.unmount();
+	});
+
+	// R01-3 — originLabelFor teeth: an unlisted (retired) origin id rides
+	// verbatim via getOriginDisplayLabel; a null origin contributes nothing
+	// (the category fill degrades to the type label alone).
+	test("6.4 R01-3 [P1] originLabelFor teeth: unlisted origin id verbatim; null origin degrades the category to the type label alone (real composer)", async () => {
+		mockRead61.mockResolvedValue(row61({ origin: "nowhere-at-all" }));
+		__control.setParams({ id: FIXT_ID_61 });
+		const retiredArm = render(<EntryShare61 />);
+		await flushRead61();
+		const retiredPayload = lastComposeReturn63();
+		expect(retiredPayload).not.toBeNull();
+		expect(retiredPayload).toContain("nowhere-at-all Scotch");
+		retiredArm.unmount();
+		mockRead61.mockResolvedValue(row61({ origin: null }));
+		__control.setParams({ id: FIXT_ID_61 });
+		const nullArm = render(<EntryShare61 />);
+		await flushRead61();
+		const nullPayload = lastComposeReturn63();
+		expect(nullPayload).not.toBeNull();
+		expect(nullPayload).toContain("I loved this Scotch:");
+		nullArm.unmount();
+	});
+
+	// R01-4 — flavorLabelFor teeth: an unresolvable tag id contributes
+	// NOTHING while the resolvable tags still fill (the stored-order
+	// membership semantics).
+	test("6.4 R01-4 [P1] flavorLabelFor teeth: an unresolvable tag id contributes nothing; resolvable tags still fill (real composer)", async () => {
+		mockRead61.mockResolvedValue(
+			row61({ flavor_tags: JSON.stringify(["flavor-smoke", "ghost-tag"]) }),
+		);
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		expect(payload).toContain("Smoke");
+		expect(payload).not.toContain("ghost-tag");
+		arm.unmount();
+	});
+
+	// R01-5 — dateFor teeth: the unnamed friend intro carries the locked UTC
+	// day + short month + full year composition. The negative leg (an
+	// unparseable logged_at reaching the composer) is UNREACHABLE through the
+	// page — the 4.7 readability gate rejects it at the read stage (recorded
+	// disposition, never a silent gap): the gate's rejection is pinned by the
+	// 6.1 C02-3 unreadable-unparseable-logged-at arm.
+	test("6.4 R01-5 [P1] dateFor teeth: the unnamed friend intro carries the locked UTC date composition (real composer)", async () => {
+		mockRead61.mockResolvedValue(row61(UNNAMED_61));
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		expect(payload).toContain("30 Jul 2026");
+		arm.unmount();
+	});
+});
+
+describe("share: carried guard dispositions (advisory b DEV arms)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// Guard disposition 1 of 2 (recorded at 6.4): the `id === undefined`
+	// safety net is KEPT as load-bearing — its pinned behavior is that a
+	// paramless mount stays bare chrome, never reaches the store seam, and
+	// never crashes. Guard disposition 2 of 2 (the unreachable
+	// snapshot/availability fallthrough) is recorded-only per the brief (the
+	// dispatch named one guard; the records carry two — the discrepancy is
+	// recorded in the story record).
+	test("6.4 guard-1 [P1] a paramless mount stays bare chrome, never reaches the store seam, and never crashes (the id === undefined safety net is load-bearing)", async () => {
+		const readCallsBefore = mockRead61.mock.calls.length;
+		__control.setParams({});
+		render(<EntryShare61 />);
+		await flushRead61();
+		// Bare chrome: the monotonic gate fences the uninitialized state.
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.queryByTestId("share-target-friend")).toBeNull();
+		expect(screen.queryByTestId("drill-in-header-title")).not.toBeNull();
+		// The store seam was never reached.
+		expect(mockRead61.mock.calls.length).toBe(readCallsBefore);
 	});
 });
