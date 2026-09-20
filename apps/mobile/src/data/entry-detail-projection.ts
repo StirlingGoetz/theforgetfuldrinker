@@ -124,6 +124,23 @@ function parseFlavorLabels(
 }
 
 /**
+ * Story 6.2 additive export (D5): the locked date-part composition behind the
+ * injected template — UTC day + short month + full year (e.g. "30 Jul 2026").
+ * A non-string or unparseable logged_at cannot render the locked format — the
+ * caller receives null. The share payload composer's `{date}` fill consumes
+ * THIS exact composition through the page-injected `dateFor` resolver (never
+ * a fork, never local time, never the catalog day+month form, never relative).
+ */
+export function composeLoggedDatePart(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const date = new Date(value);
+	if (!Number.isFinite(date.getTime())) return null;
+	const month = SHORT_MONTHS[date.getUTCMonth()];
+	if (month === undefined) return null;
+	return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()}`;
+}
+
+/**
  * The locked composition behind the injected template: UTC day + short month +
  * full year. A non-string or unparseable logged_at cannot render the locked
  * format — the caller receives null (the unreadable-row shape).
@@ -132,13 +149,8 @@ function composeLoggedLabel(value: unknown, loggedTemplate: string): string | nu
 	if (typeof loggedTemplate !== "string" || !loggedTemplate.includes("{date}")) {
 		throw new TypeError("Entry detail loggedTemplate must contain the {date} token");
 	}
-	if (typeof value !== "string") return null;
-	const date = new Date(value);
-	if (!Number.isFinite(date.getTime())) return null;
-	const month = SHORT_MONTHS[date.getUTCMonth()];
-	if (month === undefined) return null;
-	const composed = `${date.getUTCDate()} ${month} ${date.getUTCFullYear()}`;
-	return loggedTemplate.split("{date}").join(composed);
+	const composed = composeLoggedDatePart(value);
+	return composed === null ? null : loggedTemplate.split("{date}").join(composed);
 }
 
 /**

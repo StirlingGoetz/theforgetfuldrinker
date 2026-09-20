@@ -35,5 +35,9 @@ export type {
 	PalateIntensityInput,
 } from "./palate.ts";
 export { derivePalate, PALATE_INTENSITY_AXES } from "./palate.ts";
+// Story 6.2 (FR-37; AD-9): the pure locked-template share payload composer —
+// additive public-entry export only; purity rules live in share-payload.ts.
+export type { SharePayloadOptions, SharePayloadTarget } from "./share-payload.ts";
+export { composeSharePayload } from "./share-payload.ts";
 export type { Verdict } from "./verdict.ts";
 export { VERDICTS } from "./verdict.ts";
