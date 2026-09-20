@@ -325,7 +325,7 @@ development_status:
   epic-6: in-progress
   6-1-share-entry-point-three-targets: done
   6-2-locked-payload-composition: done
-  6-3-preview-is-the-promise: ready-for-dev
+  6-3-preview-is-the-promise: done
   6-4-share-mechanics-compose-failure-handling: backlog
   epic-6-retrospective: optional
   epic-7: backlog

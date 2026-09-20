@@ -1,6 +1,6 @@
 # Story 6.3: Preview-Is-the-Promise
 
-Status: ready-for-dev
+Status: done
 
 *Created by the canonical `bmad-create-story` leaf at worktree `/workspace/.worktrees/agent-6-3-preview-is-the-promise-20260920` (branch `agent/6-3-preview-is-the-promise-20260920`), base HEAD `911c7c9a3b2164c326e6a01b1f1d28939f60fd12` (= main/origin/main = post-6.2 merge bookkeeping). Executor route: opencode, model `synthetic/hf:zai-org/GLM-5.3-Flash`, effort null (frozen; policy 2026-09-15).*
 
