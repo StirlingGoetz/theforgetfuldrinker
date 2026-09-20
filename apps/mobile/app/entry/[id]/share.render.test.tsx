@@ -1503,6 +1503,7 @@ const EDIT_MARKER_C_63 = "6.3-EDIT-MARKER-C";
 const EDIT_MARKER_D_63 = "6.3-EDIT-MARKER-D";
 const EDIT_MARKER_E_63 = "6.3-EDIT-MARKER-E";
 const EDIT_MARKER_F_63 = "6.3-EDIT-MARKER-F";
+const EDIT_MARKER_G_63 = "6.3-EDIT-MARKER-G";
 const WHITESPACE_ONLY_63 = "   \n\t  ";
 
 // The 6.4 boundary negatives' forbidden markers (no OS-sheet invocation seam,
@@ -2020,6 +2021,108 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		requirePayloadCarrier63(recomposed as string);
 		expect(editorNodes63().length).toBe(0);
 		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(row61().data, "ai-find-similar");
+	});
+
+	// C02-5c — AUTOMATION EXPANSION (sanctioned post-plan case-ID precedent:
+	// 6.1-C02-2b/6.1-C02-5b, 6.2-C01-3a/3b, 4.2-C01b; recorded, explicit
+	// reason — never silent, no duplicate coverage). The landed discard arms
+	// C02-5/6/7 all COMMIT the edit first (toggle off with non-whitespace
+	// text) before triggering the arm, so the transition table's "any →"
+	// rows are proven only from the committed-edit state: the
+	// `setPreviewEditing(false)` / `setPreviewDraft(null)` legs of the D3
+	// reset inside the recompose commit have NO executable tooth. Removing
+	// exactly those two lines from `recompose` leaves every landed 6.3 test
+	// green while a seam commit during an open editing session traps the user
+	// in the editor with the un-committed draft — violating AC clause (e)
+	// "edits held session-local and discarded on exit" and the D3 contract
+	// ("the held edit resets"; the hold is override + editing + draft by the
+	// page's own definition). This arm drives all three same-instance arms
+	// (target switch, param-change landing, focus return) with the editor
+	// OPEN and a NON-whitespace draft held: the editor must unmount, the
+	// un-committed draft must never become the send value or reach the seam,
+	// and the preview must be the composer's output for the current
+	// (snapshot, target).
+	test("6.3-COMP-002 C02-5c [P1] the discard arms bind the WHOLE edit hold: a seam commit while editing — target switch, param-change landing, focus return — unmounts the editor, discards the un-committed draft (never the send value), and the preview recomposes (automation expansion)", async () => {
+		const assertArm63 = (expectedArgs: readonly [unknown, unknown]) => {
+			// The editing/draft reset teeth: the editor unmounts on the seam
+			// commit even though the commit happened mid-edit.
+			expect(editorNodes63().length).toBe(0);
+			// The next preview is the composer's output for the current
+			// (snapshot, target) — the byte-identity carrier, not the draft.
+			const recomposed = lastComposeReturn63();
+			expect(recomposed).not.toBeNull();
+			expect(recomposed).not.toBe(EDIT_MARKER_G_63);
+			requirePayloadCarrier63(recomposed as string);
+			// The un-committed draft never became the send value and is never
+			// invented at render: no rendered node carries it.
+			expect(previewTexts63().some((text) => text.includes(EDIT_MARKER_G_63))).toBe(false);
+			// The draft never fed the seam (D3 identity: (snapshot, target)
+			// inputs only).
+			const recordedSeamArgs = JSON.stringify([
+				mockProjectShareInputs61.mock.calls,
+				mockCompose62.mock.calls,
+			]);
+			expect(recordedSeamArgs).not.toContain(EDIT_MARKER_G_63);
+			expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(...expectedArgs);
+		};
+
+		// Arm (a) target switch mid-edit: the draft is discarded, NOT
+		// committed — the preview recomposes for the new target.
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const armA = render(<EntryShare61 />);
+		await flushRead61();
+		let toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		expect(editorNodes63().length).toBeGreaterThan(0);
+		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		assertArm63([row61().data, "ai-find-similar"]);
+		armA.unmount();
+		__control.reset();
+
+		// Arm (b) param-change landing mid-edit: a NEW open resets to the
+		// default target and the composed payload — the draft is discarded.
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const armB = render(<EntryShare61 />);
+		await flushRead61();
+		toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		expect(editorNodes63().length).toBeGreaterThan(0);
+		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
+		mockRead61.mockResolvedValue(secondRow61());
+		__control.setParams({ id: FIXT_ID_61_SECOND });
+		await flushRead61();
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState.selected).toBe(true);
+		assertArm63([secondRow61().data, "friend"]);
+		armB.unmount();
+		__control.reset();
+
+		// Arm (c) focus-return commit mid-edit (D10): the return recomposes
+		// for the HELD target — the draft is discarded. The focus dance
+		// mirrors C02-7's model.
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const armC = render(<EntryShare61 />);
+		await flushRead61();
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		expect(editorNodes63().length).toBeGreaterThan(0);
+		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		assertArm63([row61().data, "ai-find-similar"]);
+		armC.unmount();
+		__control.reset();
 	});
 
 	// C02-8 — discard arm (d) screen exit (✕ / OS back / unmount): the
