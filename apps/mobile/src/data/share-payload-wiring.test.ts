@@ -14,7 +14,7 @@ import { describe, test } from "node:test";
 import { composeSharePayload } from "@forgetfuldrinker/domain";
 
 import { strings } from "../strings/en.ts";
-import { entryIsUnnamed } from "./share-decisions.ts";
+import { decideTargetAvailability, entryIsUnnamed } from "./share-decisions.ts";
 
 const SHARE_PAGE_PATH = join(import.meta.dirname, "../../app/entry/[id]/share.tsx");
 
@@ -203,5 +203,113 @@ describe("share payload wiring and hold (6.2 W01)", () => {
 		}
 		assert.equal(named + unnamed, 64, "non-vacuity: the complete 4×4×4 corpus ran");
 		assert.ok(named > 0 && unnamed > 0, "both classification arms are exercised");
+	});
+
+	test("W01-4 buy/unnamed seam parity (automation expansion): the composer's ai-buy TypeError agrees with decideTargetAvailability's disabled state over the same fixture corpus — and friend/find-similar compose exactly when available", () => {
+		// The composer boundary pins buy as "named only — a null identity →
+		// TypeError, mirroring the disabled seam"; decideTargetAvailability
+		// gates the SAME class on the locked OQ-9 predicate. The two modules
+		// derive namedness INDEPENDENTLY (domain deriveEntryIdentity vs the app
+		// predicate), so the mirror relationship is a real drift class: if
+		// either side ever diverges, the page would offer an enabled buy row
+		// whose compose throws into the 4.6 error arm (or silently hide a
+		// composable target). This arm pins the parity over the same 4×4×4
+		// fact corpus W01-3 uses, plus the fail-closed boundary (a non-string
+		// fact makes BOTH modules raise TypeError).
+		const parityOptions = {
+			shareFriendIntroLoved: strings.shareFriendIntroLoved,
+			shareFriendIntroLiked: strings.shareFriendIntroLiked,
+			shareFriendIntroFine: strings.shareFriendIntroFine,
+			shareFriendIntroDisliked: strings.shareFriendIntroDisliked,
+			shareFriendIntroLovedUnnamed: strings.shareFriendIntroLovedUnnamed,
+			shareFriendIntroLikedUnnamed: strings.shareFriendIntroLikedUnnamed,
+			shareFriendIntroFineUnnamed: strings.shareFriendIntroFineUnnamed,
+			shareFriendIntroDislikedUnnamed: strings.shareFriendIntroDislikedUnnamed,
+			shareFriendTagsTwo: strings.shareFriendTagsTwo,
+			shareFriendTagsThree: strings.shareFriendTagsThree,
+			shareFriendIntensityTwo: strings.shareFriendIntensityTwo,
+			shareFriendIntensityThree: strings.shareFriendIntensityThree,
+			shareFriendExperienceBoth: strings.shareFriendExperienceBoth,
+			shareFriendExperienceTagsOnly: strings.shareFriendExperienceTagsOnly,
+			shareFriendExperienceIntensityOnly: strings.shareFriendExperienceIntensityOnly,
+			shareFindSimilarTemplate: strings.shareFindSimilarTemplate,
+			shareBuyTemplate: strings.shareBuyTemplate,
+			logIntensitySweet: strings.logIntensitySweet,
+			logIntensityDry: strings.logIntensityDry,
+			logIntensityLight: strings.logIntensityLight,
+			logIntensityFull: strings.logIntensityFull,
+			logIntensitySmooth: strings.logIntensitySmooth,
+			logIntensityPunchy: strings.logIntensityPunchy,
+			typeLabelFor: (stored: unknown) => (typeof stored === "string" ? stored : ""),
+			originLabelFor: (stored: unknown) =>
+				typeof stored === "string" && stored.trim().length > 0 ? stored : null,
+			flavorLabelFor: () => null,
+			dateFor: (iso: unknown) => (iso === "2026-07-30T23:30:00.000Z" ? "30 Jul 2026" : null),
+		};
+		const composeOrThrow = (
+			snapshot: Record<string, unknown>,
+			target: "friend" | "ai-find-similar" | "ai-buy",
+		): boolean => {
+			try {
+				composeSharePayload(snapshot, target, parityOptions);
+				return false;
+			} catch (error) {
+				if (!(error instanceof TypeError)) throw error;
+				return true;
+			}
+		};
+		const baseSnapshot = {
+			type: "scotch",
+			origin: null,
+			flavor_tags: null,
+			verdict: "Loved",
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			logged_at: "2026-07-30T23:30:00.000Z",
+		};
+		const factValues = [null, "", "  ", "Ardbeg"] as const;
+		let buyNamed = 0;
+		let buyDisabled = 0;
+		for (const nameOverride of factValues) {
+			for (const distillery of factValues) {
+				for (const expression of factValues) {
+					const snapshot = { ...baseSnapshot, name_override: nameOverride, distillery, expression };
+					const availability = decideTargetAvailability(snapshot);
+					for (const target of ["friend", "ai-find-similar", "ai-buy"] as const) {
+						assert.equal(
+							composeOrThrow(snapshot, target),
+							!availability[target].available,
+							`seam parity failed for ${target} with ${JSON.stringify({ nameOverride, distillery, expression })}`,
+						);
+					}
+					if (availability["ai-buy"].available) buyNamed += 1;
+					else buyDisabled += 1;
+				}
+			}
+		}
+		assert.equal(buyNamed + buyDisabled, 64, "non-vacuity: the complete 4×4×4 corpus ran");
+		assert.ok(
+			buyNamed > 0 && buyDisabled > 0,
+			"both buy arms are exercised (named composes; unnamed disabled AND TypeError)",
+		);
+		// The fail-closed boundary rides the SAME parity: a non-string stored
+		// identity fact makes BOTH modules raise TypeError (the 6.1 w1
+		// fail-closed class) — the page never faces a half-failed seam.
+		for (const field of ["name_override", "distillery", "expression"] as const) {
+			const snapshot = { ...baseSnapshot, [field]: 42 };
+			assert.throws(
+				() => decideTargetAvailability(snapshot),
+				TypeError,
+				`decideTargetAvailability must fail closed on a non-string ${field}`,
+			);
+			for (const target of ["friend", "ai-find-similar", "ai-buy"] as const) {
+				assert.throws(
+					() => composeSharePayload(snapshot, target, parityOptions),
+					TypeError,
+					`the composer must fail closed on a non-string ${field} for ${target}`,
+				);
+			}
+		}
 	});
 });
