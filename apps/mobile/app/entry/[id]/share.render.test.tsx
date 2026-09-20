@@ -1504,6 +1504,19 @@ const EDIT_MARKER_D_63 = "6.3-EDIT-MARKER-D";
 const EDIT_MARKER_E_63 = "6.3-EDIT-MARKER-E";
 const EDIT_MARKER_F_63 = "6.3-EDIT-MARKER-F";
 const EDIT_MARKER_G_63 = "6.3-EDIT-MARKER-G";
+// Remediation wave 1 (c02-3-commit-verbatim-tooth-gap): a PADDED
+// non-whitespace marker — every landed commit marker is padding-free, so a
+// commit-time trim mutation is invisible to the suite. The padded bytes pin
+// the D2 "committed verbatim (no trim/normalization)" invariant.
+const EDIT_MARKER_PADDED_63 = `  ${EDIT_MARKER_B_63}  `;
+// Remediation wave 1 (c02-2-reentry-prefill-override-leg-unpinned): a commit
+// marker for the re-entry prefill arm — distinct from the C02-3/C02-5
+// markers so neither mutation probe's red-set can collide with another arm.
+const EDIT_MARKER_H_63 = "6.3-EDIT-MARKER-H";
+// Remediation wave 1 (6-3-w1-low-01-whitespace-only-zero-width-chars
+// advisory): zero-width/invisible Unicode Cf FORMAT characters — NOT
+// whitespace to String.prototype.trim() — composed of ONLY such characters.
+const ZERO_WIDTH_ONLY_ARMS_63 = ["\u200B", "\u2060"] as const;
 const WHITESPACE_ONLY_63 = "   \n\t  ";
 
 // The 6.4 boundary negatives' forbidden markers (no OS-sheet invocation seam,
@@ -1609,6 +1622,16 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 	// never stubbed), with the no-transformation negative: containment implies
 	// equality, so no trim/normalization/prefix/append can hide (D6 — payload
 	// text only).
+	//
+	// CLAUSE-ALLOCATION NOTE (remediation wave 1, c1-clause-allocation-nuance;
+	// documentation only — no copy or behavior change): AC clause (b)'s
+	// "byte-identical to the payload handed to the OS share sheet" decomposes
+	// across the 6.3-side contract arms — C01-1 (open-mount byte-identity),
+	// C01-3 (the payload-VARIABLE pin: the carrier follows the seam across a
+	// switch), C01-4 (single-pass-fill honesty) — the preview↔held-value
+	// identity. The sheet half (held-value↔OS-sheet identity) is 6.4's
+	// recorded hand-off over the SAME value (D1); the static negatives here
+	// pin only that no sheet seam exists at 6.3.
 	test("6.3-COMP-001 C01-1 [P1] the preview bubble renders the held composed payload verbatim after the radio rows — byte-exact (including newlines) against the compose spy's recorded return, no trim/normalization/append — RED: the 6.2 body renders no payload bytes", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
@@ -1862,6 +1885,86 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
 	});
 
+	// C02-3a — REMEDIATION WAVE 1 (c02-3-commit-verbatim-tooth-gap;
+	// sanctioned post-plan case-ID precedent: C02-5c, 6.2-C01-3a/3b, 4.2-C01b;
+	// recorded, explicit reason — never silent, no duplicate coverage). Every
+	// landed C02-3-family commit marker is padding-free, so a commit-time
+	// mutation `setPreviewOverride(draft.trim())` survives the whole suite —
+	// the D2 invariant "a non-whitespace toggle-off commits THE EDITED VALUE
+	// verbatim (no trim/normalization)" has no executable tooth. This arm
+	// commits a PADDED non-whitespace marker and requires the EDITED bytes
+	// VERBATIM — padding included — as the single byte-identity carrier, and
+	// the trimmed variant appears as no carrier.
+	test("6.3-COMP-002 C02-3a [P1] a padded non-whitespace edit commits VERBATIM — the padded bytes (leading/trailing spaces included) are the held preview + send value, never trimmed — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const seamCallsBefore = {
+			project: mockProjectShareInputs61.mock.calls.length,
+			compose: mockCompose62.mock.calls.length,
+		};
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_PADDED_63);
+		// Toggle-off commits: back to the read-only preview on the EDITED
+		// value — the padded bytes verbatim, single carrier, no editor.
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		expect(editorNodes63().length).toBe(0);
+		requirePayloadCarrier63(EDIT_MARKER_PADDED_63);
+		// The commit is never transformed: the trimmed variant is not a
+		// carrier either (trim/normalization at commit time is a violation).
+		for (const text of previewTexts63()) {
+			expect(text).not.toBe(EDIT_MARKER_PADDED_63.trim());
+		}
+		// The seam was NOT re-run by the commit (the hold never feeds it).
+		expect(mockProjectShareInputs61.mock.calls.length).toBe(seamCallsBefore.project);
+		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
+	});
+
+	// C02-3b — REMEDIATION WAVE 1 (c02-2-reentry-prefill-override-leg-unpinned;
+	// sanctioned post-plan case-ID precedent: C02-5c, 6.2-C01-3a/3b, 4.2-C01b;
+	// recorded, explicit reason — never silent, no duplicate coverage). The
+	// prefill site's override leg (`previewOverride ?? composedPayload`) has
+	// no executable tooth: every landed arm enters edit exactly once (the
+	// override is never set at prefill time), so a mutation
+	// `setPreviewDraft(composedPayload ?? "")` survives the suite and a
+	// re-entered editor regresses to the composed payload. This arm commits a
+	// non-whitespace edit, then RE-ENTERS edit and requires the editor to be
+	// prefilled with the COMMITTED OVERRIDE (D1/D2 — the current held value),
+	// never a regression to the composed payload.
+	test("6.3-COMP-002 C02-3b [P1] re-entering edit after a committed non-whitespace edit prefills the editor with the COMMITTED OVERRIDE — the held value, never a regression to the composed payload — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_H_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		// The commit landed: the held override is the preview + send value.
+		expect(editorNodes63().length).toBe(0);
+		requirePayloadCarrier63(EDIT_MARKER_H_63);
+		// Re-entering edit prefills with the COMMITTED OVERRIDE — the current
+		// held value, never a regression to the composed payload.
+		const toggleReenter = findEditToggle63();
+		expect(toggleReenter).not.toBeNull();
+		fireEvent.press(toggleReenter as Instance63);
+		const editorReentered = editorNodes63();
+		expect(editorReentered.length).toBeGreaterThan(0);
+		expect(editorReentered[0]!.props.value).toBe(EDIT_MARKER_H_63);
+	});
+
 	// C02-4 — whitespace-only quiet revert at edit-mode exit (D4): trim
 	// removes every character (empty string included) → the held edit is
 	// discarded, the composed payload is restored, SILENT (no announcement,
@@ -1923,6 +2026,58 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			checkedArms.push(armText === "" ? "empty" : "whitespace-only");
 		}
 		expect(checkedArms).toEqual(["empty", "whitespace-only"]);
+	});
+
+	// C02-4b — REMEDIATION WAVE 1 (6-3-w1-low-01-whitespace-only-zero-width-chars,
+	// advisory fix; sanctioned post-plan case-ID precedent: C02-5c,
+	// 6.2-C01-3a/3b, 4.2-C01b; recorded, explicit reason — never silent). D4's
+	// "trim removes every character" predicate read String.prototype.trim()
+	// alone, but zero-width/invisible Unicode Cf FORMAT characters (e.g. U+200B
+	// ZERO WIDTH SPACE, U+2060 WORD JOINER) are NOT whitespace to trim() — an
+	// edit composed ONLY of them passed the non-whitespace branch and committed
+	// as the held send value (invisible bytes shipping as the "exact" preview).
+	// This arm proves a Cf-only edit now quietly reverts like any other
+	// whitespace-only value: silent, no error surface, never the send value.
+	test("6.3-COMP-002 C02-4b [P1] an edit of ONLY zero-width/invisible Cf format characters (U+200B ZERO WIDTH SPACE, U+2060 WORD JOINER) is whitespace-only at edit-mode exit — it quietly reverts to the composed payload, silent, never the send value", async () => {
+		const checkedArms: string[] = [];
+		for (const armText of ZERO_WIDTH_ONLY_ARMS_63) {
+			const announceSpy = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+			mockRead61.mockResolvedValue(row61());
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			const payload = lastComposeReturn63();
+			expect(payload).not.toBeNull();
+			const payload63 = payload as string;
+			const toggle = findEditToggle63();
+			expect(toggle).not.toBeNull();
+			fireEvent.press(toggle as Instance63);
+			const editors = editorNodes63();
+			expect(editors.length).toBeGreaterThan(0);
+			// Mid-typing the zero-width edit is held live (never hijacked).
+			fireEvent.changeText(editors[0] as Instance63, armText);
+			const editorMid = editorNodes63();
+			expect(editorMid.length).toBeGreaterThan(0);
+			expect(editorMid[0]!.props.value).toBe(armText);
+			// Edit-mode exit: the quiet revert to the composed payload.
+			const toggleOff = findEditToggle63();
+			expect(toggleOff).not.toBeNull();
+			fireEvent.press(toggleOff as Instance63);
+			expect(editorNodes63().length).toBe(0);
+			requirePayloadCarrier63(payload63);
+			// The Cf-only edit never became the send value: no rendered node
+			// carries it (or its trim) in any form.
+			for (const text of previewTexts63()) {
+				expect(text).not.toBe(armText);
+				expect(text).not.toBe(armText.trim());
+			}
+			// Silence: no announcement, no error surface (D4).
+			expect(announceSpy).not.toHaveBeenCalled();
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			arm.unmount();
+			checkedArms.push(armText === "\u200B" ? "U+200B-only" : "U+2060-only");
+		}
+		expect(checkedArms).toEqual(["U+200B-only", "U+2060-only"]);
 	});
 
 	// C02-5 — discard arm (a) target switch (D3): the held edit is discarded

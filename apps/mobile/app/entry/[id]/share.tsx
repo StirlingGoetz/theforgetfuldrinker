@@ -107,6 +107,27 @@ function isReadableStoredRow(data: Record<string, unknown>): boolean {
 	return Number.isFinite(new Date(data.logged_at).getTime());
 }
 
+/**
+ * Remediation wave 1 (6-3-w1-low-01-whitespace-only-zero-width-chars,
+ * advisory fix): D4's "trim removes every character" predicate read
+ * String.prototype.trim() alone, but Unicode Cf FORMAT characters — the
+ * zero-width/invisible class (U+200B ZERO WIDTH SPACE, U+2060 WORD JOINER,
+ * U+FEFF, the LRM/RLM/BiDi controls, …) — are NOT whitespace to trim(), so
+ * an edit composed ONLY of them passed the non-whitespace branch and
+ * committed as the held send value: invisible bytes shipping as the
+ * "EXACTLY WHAT SENDS" preview. The whitespace-only classification strips
+ * Cf before the trim test (full Unicode Cf property set); a Cf character
+ * ADDED TO real content still commits that content verbatim — the commit
+ * itself is never transformed (D2; the predicate classifies, it never
+ * edits).
+ */
+const WHITESPACE_ONLY_CF_PATTERN =
+	/[\u00AD\u0600-\u0605\u061C\u06DD\u070F\u0890-\u0891\u08E2\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB\u{110BD}\u{110CD}\u{13430}-\u{1343F}\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{E0001}\u{E0020}-\u{E007F}]/gu;
+
+function isWhitespaceOnlyPreviewDraft(draft: string): boolean {
+	return draft.replace(WHITESPACE_ONLY_CF_PATTERN, "").trim().length === 0;
+}
+
 /** The FR-36 target labels, consumed from the additive frozen cells. */
 const TARGET_LABELS: Record<ShareTargetId, string> = {
 	friend: strings.shareTargetFriend,
@@ -512,14 +533,15 @@ export default function EntryShareScreen() {
 	// payload); the live text is display state and never feeds the seam. At
 	// edit-mode exit a NON-whitespace value commits verbatim as the held
 	// preview + send value (no seam re-run); a whitespace-only value (trim
-	// removes every character, empty included) quietly reverts to the composed
+	// removes every character — Unicode Cf format characters stripped first,
+	// remediation wave 1 — empty included) quietly reverts to the composed
 	// payload — SILENT (no announcement, no error surface, no copy; D4). The
 	// toggle is synchronous and page-local; no announcement on mode change
 	// (control state is the exposure).
 	const togglePreviewEdit = useCallback(() => {
 		if (previewEditing) {
 			const draft = previewDraft ?? "";
-			if (draft.trim().length === 0) {
+			if (isWhitespaceOnlyPreviewDraft(draft)) {
 				// Quiet revert (D4): the held edit is discarded and the
 				// composed payload is restored — never the send value.
 				setPreviewOverride(null);
