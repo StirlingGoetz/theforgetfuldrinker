@@ -31,7 +31,13 @@ declare const __hoistFreeze62: unique symbol;
 import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
-import { AccessibilityInfo, ActivityIndicator, RefreshControl, Text } from "react-native";
+import {
+	AccessibilityInfo,
+	ActivityIndicator,
+	RefreshControl,
+	Text,
+	TextInput,
+} from "react-native";
 
 import { __control } from "../../../src/__mocks__/expo-router.ts";
 import type { StoreRuntime } from "../../../src/data/connection.ts";
@@ -1129,8 +1135,9 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 	// return re-read commits a now-named snapshot -> note disappears, buy
 	// unlocks, and the composed-TEXT step recomposes for the HELD target,
 	// observed via the requireActual-wrapped composer spy (real composer
-	// runs). The composed string stays display-only held state — zero payload
-	// bytes render at 6.2 (the preview bubble is 6.3's).
+	// runs). The composed string's rendering contract is the 6.3 SANCTIONED
+	// RE-PIN below (the zero-payload-bytes negative became the byte-identity
+	// positive — the preview bubble renders the held payload).
 	test("6.2-COMP-001 C01-4 [P1] return-from-Edit recompose: the re-read commits a now-named snapshot, the note disappears, buy unlocks, and the composer recomposes for the HELD target — RED: none of this exists", async () => {
 		const namedRow = row61();
 		mockRead61.mockResolvedValueOnce(unnamedRow62());
@@ -1168,26 +1175,30 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 			"ai-find-similar",
 			expect.any(Object),
 		);
-		// zero payload bytes in the tree at 6.2 (display-only hold, never
-		// rendered) — remediation c01-4-payload-absence-prefix-census: the
-		// exact negative over the composer's OWN recorded return, never a
-		// prefix denylist — the full payload AND its first line appear in no
-		// rendered Text child, covering every verdict/target regardless of
-		// the held target.
-		const bodyTexts = screen
-			.UNSAFE_getAllByType(Text as never)
-			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
-			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
+		// 6.3 SANCTIONED RE-PIN (the story's ONE sanctioned 6.2-pin collision;
+		// explicit reason recorded at scaffold time — every other 6.1/6.2 pin
+		// stays byte-green): the 6.2-era "zero payload bytes in the tree"
+		// negative (remediation c01-4-payload-absence-prefix-census) is
+		// superseded by Story 6.3's preview bubble, which legitimately renders
+		// the held payload. The negative's INTENT — the payload rides the held
+		// state, never invented or transformed at render — is preserved by
+		// flipping it to the byte-identity positive (6.3-COMP-001 C01-1; D1):
+		// SOME rendered Text child carries the composer's OWN recorded return
+		// byte-exactly (\n included), and containment implies equality, so no
+		// trim/normalization/prefix/append and no label/control-byte
+		// concatenation (D6) can hide behind a substring match. At RED (the
+		// 6.2 body: no bubble) this arm fails on the missing preview bytes —
+		// the required red evidence, not a defect.
 		const composeReturns = mockCompose62.mock.results.filter((r) => r.type === "return");
 		expect(composeReturns.length).toBeGreaterThan(0);
 		const payload62 = composeReturns[composeReturns.length - 1]!.value as string;
 		expect(typeof payload62).toBe("string");
 		expect(payload62.length).toBeGreaterThan(0);
-		const payloadFirstLine62 = payload62.split("\n")[0] as string;
-		for (const text of bodyTexts) {
-			expect(text.includes(payload62)).toBe(false);
-			expect(text.includes(payloadFirstLine62)).toBe(false);
-		}
+		const renderedTexts62 = screen
+			.UNSAFE_getAllByType(Text as never)
+			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
+			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
+		expect(renderedTexts62).toContain(payload62);
 	});
 
 	// C01-5 — NFR-8 vocabulary parity: the verdict word recorded from the
@@ -1427,5 +1438,791 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 			checkedArms.push(name);
 		}
 		expect(checkedArms).toEqual(arms.map(([armName]) => armName));
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 6.3 ATDD RED scaffold — 6.3-COMP-001/002/003 preview bubble +
+// session-local edit + whitespace revert (test-design-story-6-3 §L2; the
+// binding interleave contract, epics.md L1216). ADDITIVE ONLY: every 6.1/6.2
+// pin above stays byte-green except the SINGLE sanctioned 6.2-COMP-001 C01-4
+// re-pin (edited in place above with its explicit 6.3 reason — the
+// zero-payload-bytes negative became the byte-identity positive).
+//
+// RED reason (behavioral): the page body is the verified 6.2 body — no
+// preview bubble, no "EXACTLY WHAT SENDS:" label, no ✎ Edit control, no edit
+// mode, no multiline input exists. The arms go green only after DEV Tasks
+// 3–5 land. Import/compile/skip/zero-work failures are never RED evidence.
+//
+// Byte-literal pins (the NOTE_BYTES_62 precedent — robust to DEV's final key
+// naming; the KEY names are pinned in the CPIN block): "EXACTLY WHAT SENDS:"
+// is FOUNDER-FROZEN verbatim (FR-38; the trailing colon is part of the frozen
+// bytes); "✎"/"Edit" are the AC-grounded control bytes (distinct keys, never
+// reused from the detail page's entryDetailEditIcon/entryDetailEditLabel).
+//
+// The byte-identity contract rides the EXISTING requireActual-wrapped compose
+// spy (mockCompose62 — the real composer, never stubbed); the recompose-seam
+// spy (mockProjectShareInputs61) and the read seam (mockRead61) are the
+// locked 6.1/6.2 doubles reused, never re-registered. Fixtures ride the
+// shared 6.1/6.2 corpus (row61/secondRow61).
+// ---------------------------------------------------------------------------
+
+const PREVIEW_LABEL_BYTES_63 = "EXACTLY WHAT SENDS:";
+const EDIT_ICON_BYTES_63 = "✎";
+const EDIT_LABEL_BYTES_63 = "Edit";
+const EDIT_MARKER_A_63 = "6.3-EDIT-MARKER-A";
+const EDIT_MARKER_B_63 = "6.3-EDIT-MARKER-B";
+const EDIT_MARKER_C_63 = "6.3-EDIT-MARKER-C";
+const EDIT_MARKER_D_63 = "6.3-EDIT-MARKER-D";
+const EDIT_MARKER_E_63 = "6.3-EDIT-MARKER-E";
+const EDIT_MARKER_F_63 = "6.3-EDIT-MARKER-F";
+const WHITESPACE_ONLY_63 = "   \n\t  ";
+
+// The 6.4 boundary negatives' forbidden markers (no OS-sheet invocation seam,
+// no Share… action, the pre-provisioned compose-failure pair stays
+// UNCONSUMED, ERR_SHARE_SEND_FAILED never exists — AD-9).
+const FORBIDDEN_SHEET_MARKERS_63 = [
+	"expo-sharing",
+	"Share.share",
+	"ShareSheet",
+	"errorShareCompose",
+	"errorShareComposeAction",
+	"ERR_SHARE_SEND_FAILED",
+] as const;
+
+// The render instance type, derived from the harness's own render result (the
+// ReactTestInstance type is not a direct dependency of the app — derived, not
+// imported).
+type Instance63 = ReturnType<typeof render>["root"];
+
+/** Rendered Text string children minus the chrome title/exit bytes. */
+function previewTexts63(): string[] {
+	return screen
+		.UNSAFE_getAllByType(Text as never)
+		.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
+		.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
+}
+
+/** The page-local multiline editor (the 4.7 notes precedent) — empty at RED. */
+function editorNodes63(): Instance63[] {
+	return screen.UNSAFE_getAllByType(TextInput as never) as unknown as Instance63[];
+}
+
+/** The ✎ Edit toggle: the onPress node whose accessible name composes BOTH frozen control bytes. */
+function findEditToggle63(): Instance63 | null {
+	const matches = screen.root.findAll((node) => {
+		const props = (node as { props?: Record<string, unknown> }).props;
+		if (props === undefined || props === null || props.onPress === undefined) return false;
+		const label = props.accessibilityLabel;
+		return (
+			typeof label === "string" &&
+			label.includes(EDIT_ICON_BYTES_63) &&
+			label.includes(EDIT_LABEL_BYTES_63)
+		);
+	});
+	return matches.length > 0 ? matches[0]! : null;
+}
+
+/** The composer spy's most recent recorded return (the REAL composer's output). */
+function lastComposeReturn63(): string | null {
+	const returns = mockCompose62.mock.results.filter((r) => r.type === "return");
+	if (returns.length === 0) return null;
+	const value = returns[returns.length - 1]!.value;
+	return typeof value === "string" ? value : null;
+}
+
+/** First tree-walk index whose props satisfy the predicate (-1 when absent). */
+function treeOrderIndex63(predicate: (props: Record<string, unknown>) => boolean): number {
+	const ordered = screen.root.findAll(() => true) as Array<{ props?: Record<string, unknown> }>;
+	for (let index = 0; index < ordered.length; index += 1) {
+		const props = ordered[index]?.props;
+		if (props !== undefined && props !== null && predicate(props)) return index;
+	}
+	return -1;
+}
+
+/** The byte-identity carrier: exactly ONE rendered text node equals the payload byte-exact. */
+function requirePayloadCarrier63(payload: string): void {
+	const carriers = previewTexts63().filter((text) => text === payload);
+	expect(carriers).toHaveLength(1);
+}
+
+describe("share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// C01-1 — the bubble renders the held composed payload verbatim AFTER the
+	// radio rows (D5) and the rendered payload bytes are byte-exact (including
+	// \n) equal to the compose spy's recorded return (the REAL composer —
+	// never stubbed), with the no-transformation negative: containment implies
+	// equality, so no trim/normalization/prefix/append can hide (D6 — payload
+	// text only).
+	test("6.3-COMP-001 C01-1 [P1] the preview bubble renders the held composed payload verbatim after the radio rows — byte-exact (including newlines) against the compose spy's recorded return, no trim/normalization/append — RED: the 6.2 body renders no payload bytes", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		const payload63 = payload as string;
+		// The founder-frozen label renders (display furniture — D6).
+		expect(screen.queryByText(PREVIEW_LABEL_BYTES_63)).not.toBeNull();
+		// Byte-identity: exactly ONE rendered text node equals the payload.
+		requirePayloadCarrier63(payload63);
+		// No-transformation negative: any node containing the payload IS the
+		// payload (nothing appended, nothing prefixed).
+		for (const text of previewTexts63()) {
+			if (text.includes(payload63)) expect(text).toBe(payload63);
+		}
+		// D5 placement: the payload node sits AFTER every radio row in the
+		// tree-walk order.
+		const payloadNodeIndex = treeOrderIndex63(
+			(props) => typeof props.children === "string" && props.children === payload63,
+		);
+		const lastRadioIndex = Math.max(
+			...TARGET_TEST_IDS_61.map((testID) => treeOrderIndex63((props) => props.testID === testID)),
+		);
+		expect(lastRadioIndex).toBeGreaterThan(-1);
+		expect(payloadNodeIndex).toBeGreaterThan(lastRadioIndex);
+	});
+
+	// C01-2 — the label and the ✎ Edit control are page chrome, NEVER payload
+	// bytes (D6): no rendered node carries the payload with anything attached,
+	// and the spy wraps the REAL composer (requireActual — never stubbed):
+	// replaying the page's own recorded (snapshot, target, options) call
+	// through the real module reproduces the recorded bytes.
+	test("6.3-COMP-001 C01-2 [P1] the founder-frozen label is display furniture outside the payload — label/control bytes excluded from the comparison, and the compose spy wraps the REAL composer — RED: no label, no preview", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		const payload63 = payload as string;
+		expect(screen.queryByText(PREVIEW_LABEL_BYTES_63)).not.toBeNull();
+		requirePayloadCarrier63(payload63);
+		// The furniture bytes never ride the payload: a node containing the
+		// payload IS the payload, and it carries no label bytes.
+		for (const text of previewTexts63()) {
+			if (text.includes(payload63)) {
+				expect(text).toBe(payload63);
+				expect(text.includes(PREVIEW_LABEL_BYTES_63)).toBe(false);
+			}
+		}
+		// Real-composer pin: the recorded return equals the REAL module's
+		// output for the page's own recorded call (a stub cannot reproduce it).
+		const lastCall = mockCompose62.mock.calls[mockCompose62.mock.calls.length - 1];
+		expect(lastCall).toBeDefined();
+		const realCompose = jest.requireActual<typeof import("@forgetfuldrinker/domain")>(
+			"@forgetfuldrinker/domain",
+		).composeSharePayload;
+		expect(realCompose(lastCall![0], lastCall![1], lastCall![2])).toBe(payload63);
+	});
+
+	// C01-3 — the payload-VARIABLE pin (D1): the single page-local held value
+	// the preview renders is the same value 6.4 will hand to the OS sheet —
+	// one string, zero transformation, no forked preview state — proven by the
+	// rendered carrier following the seam's recorded return across a target
+	// switch. The sheet-invocation half is 6.4's over the SAME value (recorded
+	// boundary); the static negatives pin that NO sheet seam exists at 6.3.
+	test("6.3-COMP-001 C01-3 [P1] the payload-VARIABLE pin: the preview renders the single page-local held value 6.4 will hand to the OS sheet (no fork; the carrier follows the seam across a switch) and no sheet seam exists at 6.3 — RED: no preview renders", async () => {
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		for (const marker of FORBIDDEN_SHEET_MARKERS_63) {
+			expect(shareSource.includes(marker)).toBe(false);
+		}
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		requirePayloadCarrier63(payload as string);
+		// A target switch moves the SINGLE held value: the carrier follows the
+		// seam's NEW recorded return (no forked preview state, no second
+		// composition path).
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		const nextPayload = lastComposeReturn63();
+		expect(nextPayload).not.toBeNull();
+		expect(nextPayload).not.toBe(payload);
+		requirePayloadCarrier63(nextPayload as string);
+		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(row61().data, "ai-find-similar");
+	});
+
+	// C01-4 — single-pass-fill honesty (the 6.2 w1 residual): a stored
+	// token-shaped byte sequence rides the payload byte-verbatim — the render
+	// never re-escapes or re-interprets it (the preview renders the composed
+	// output verbatim, never a second pass over inserted fills).
+	test("6.3-COMP-001 C01-4 [P1] single-pass-fill honesty: a stored token-shaped byte sequence renders byte-verbatim in the preview — RED: no preview renders", async () => {
+		const tokenRow = row61({
+			name_override: "Name with {category} and {identity} bytes",
+		});
+		mockRead61.mockResolvedValue(tokenRow);
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		const payload63 = payload as string;
+		// Non-vacuity: the composer's single-pass fill keeps the stored token
+		// bytes verbatim in the composed output itself.
+		expect(payload63.includes("{category}")).toBe(true);
+		expect(payload63.includes("{identity}")).toBe(true);
+		// The preview renders that output byte-verbatim (no re-escaping, no
+		// re-interpretation).
+		requirePayloadCarrier63(payload63);
+	});
+
+	// C02-1 — the ✎ Edit toggle is a page-local merged-element control: button
+	// role, the host carries the composed accessible name from the frozen
+	// control bytes, the children are accessible={false} and never separately
+	// traversable, platform minimum touch target, and NO announcement on mode
+	// change (control state is the exposure; D2 — entry and exit are the same
+	// control).
+	test("6.3-COMP-002 C02-1 [P1] the ✎ Edit toggle is a page-local merged-element control — button role, composed accessible name, inaccessible children, platform minimum target, no announcement on mode change — RED: no toggle exists", async () => {
+		const announceSpy = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		const toggleNode = toggle as Instance63;
+		expect(toggleNode.props.accessibilityRole).toBe("button");
+		// Platform minimum touch target (the 6.1 row precedent).
+		const dimensions = styleLayers61(toggleNode.props.style);
+		expect(
+			dimensions.some((layer) => typeof layer.minWidth === "number" && layer.minWidth >= 44),
+		).toBe(true);
+		expect(
+			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
+		).toBe(true);
+		// Merged-element house rule: the host is the ONLY accessible element;
+		// the icon/label children are accessible={false} (never separately
+		// traversable).
+		const children = toggleNode.findAll(() => true).filter((child) => child !== toggleNode);
+		const carriers = children.filter((child) => child.props.accessible !== undefined);
+		expect(carriers.length).toBeGreaterThan(0);
+		for (const child of carriers) {
+			expect(child.props.accessible).toBe(false);
+		}
+		// Entering AND exiting edit announce nothing (D2: same control).
+		fireEvent.press(toggleNode);
+		const toggleAgain = findEditToggle63();
+		expect(toggleAgain).not.toBeNull();
+		fireEvent.press(toggleAgain as Instance63);
+		expect(announceSpy).not.toHaveBeenCalled();
+	});
+
+	// C02-2 — entering edit renders the page-local multiline TextInput
+	// prefilled with the CURRENT payload value; the live text IS the preview
+	// (the stale composed payload text unmounts) and text changes never feed
+	// the seam (C03-2's identity).
+	test("6.3-COMP-002 C02-2 [P1] entering edit renders the page-local multiline TextInput prefilled with the current payload; the live text IS the preview and text changes never feed the seam — RED: no toggle, no editor", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const payload = lastComposeReturn63();
+		expect(payload).not.toBeNull();
+		const payload63 = payload as string;
+		const seamCallsBefore = {
+			project: mockProjectShareInputs61.mock.calls.length,
+			compose: mockCompose62.mock.calls.length,
+		};
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		// The editor: page-local multiline TextInput prefilled with the
+		// current payload value (the 4.7 notes precedent; no DS text-field —
+		// UX-DR9).
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		expect(editors[0]!.props.multiline).toBe(true);
+		expect(editors[0]!.props.value).toBe(payload63);
+		// The live text IS the preview: typing holds page-local and the stale
+		// composed payload text unmounts (the editor re-queried after the
+		// re-render so the controlled value is the committed truth).
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_A_63);
+		const editorAfter = editorNodes63();
+		expect(editorAfter.length).toBeGreaterThan(0);
+		expect(editorAfter[0]!.props.value).toBe(EDIT_MARKER_A_63);
+		expect(previewTexts63().includes(payload63)).toBe(false);
+		// Text changes never feed the seam (the hold is display state).
+		expect(mockProjectShareInputs61.mock.calls.length).toBe(seamCallsBefore.project);
+		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
+		expect(JSON.stringify(mockProjectShareInputs61.mock.calls)).not.toContain(EDIT_MARKER_A_63);
+		expect(JSON.stringify(mockCompose62.mock.calls)).not.toContain(EDIT_MARKER_A_63);
+	});
+
+	// C02-3 — toggle-off with NON-whitespace text commits the edit as the
+	// held preview + send value (D2/AD-9 post-edit binding); the byte-identity
+	// contract re-proves on the edited value and the seam is NOT re-run (the
+	// hold never feeds the seam; no recompose on commit).
+	test("6.3-COMP-002 C02-3 [P1] toggle-off with non-whitespace text commits the edit as the held preview + send value — byte-identity re-proves on the edited value, the seam is not re-run — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const seamCallsBefore = {
+			project: mockProjectShareInputs61.mock.calls.length,
+			compose: mockCompose62.mock.calls.length,
+		};
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		// Toggle-off commits: back to the read-only preview on the EDITED
+		// value — byte-exact, single carrier, no editor.
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		expect(editorNodes63().length).toBe(0);
+		requirePayloadCarrier63(EDIT_MARKER_B_63);
+		// The seam was NOT re-run by the commit (the hold never feeds it).
+		expect(mockProjectShareInputs61.mock.calls.length).toBe(seamCallsBefore.project);
+		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
+	});
+
+	// C02-4 — whitespace-only quiet revert at edit-mode exit (D4): trim
+	// removes every character (empty string included) → the held edit is
+	// discarded, the composed payload is restored, SILENT (no announcement,
+	// no error surface, no invented copy); mid-typing whitespace never
+	// hijacks live editing; a whitespace-only value never becomes the send
+	// value.
+	test("6.3-COMP-002 C02-4 [P1] whitespace-only quiet revert at edit-mode exit — empty and whitespace-only arms revert silently to the composed payload, mid-typing whitespace never hijacks live editing — RED: no toggle", async () => {
+		const arms = ["", WHITESPACE_ONLY_63];
+		const checkedArms: string[] = [];
+		for (const armText of arms) {
+			const announceSpy = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+			mockRead61.mockResolvedValue(row61());
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			const payload = lastComposeReturn63();
+			expect(payload).not.toBeNull();
+			const payload63 = payload as string;
+			const toggle = findEditToggle63();
+			expect(toggle).not.toBeNull();
+			fireEvent.press(toggle as Instance63);
+			const editors = editorNodes63();
+			expect(editors.length).toBeGreaterThan(0);
+			// Mid-typing whitespace never hijacks live editing: the editor
+			// holds the whitespace and the composed payload is NOT forced
+			// back while editing (re-queried after the re-render).
+			fireEvent.changeText(editors[0] as Instance63, armText);
+			const editorMid = editorNodes63();
+			expect(editorMid.length).toBeGreaterThan(0);
+			expect(editorMid[0]!.props.value).toBe(armText);
+			expect(previewTexts63().includes(payload63)).toBe(false);
+			// Edit-mode exit: the quiet revert to the composed payload.
+			const toggleOff = findEditToggle63();
+			expect(toggleOff).not.toBeNull();
+			fireEvent.press(toggleOff as Instance63);
+			expect(editorNodes63().length).toBe(0);
+			requirePayloadCarrier63(payload63);
+			// A whitespace-only value never became the send value: no rendered
+			// node equals the whitespace (or its trim).
+			for (const text of previewTexts63()) {
+				expect(text).not.toBe(armText);
+				expect(text).not.toBe(armText.trim());
+			}
+			// Silence: no announcement, no error surface, no invented copy.
+			expect(announceSpy).not.toHaveBeenCalled();
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			expect([...previewTexts63()].sort()).toEqual(
+				[
+					FRIEND_LABEL_61,
+					FIND_SIMILAR_LABEL_61,
+					BUY_LABEL_61,
+					PREVIEW_LABEL_BYTES_63,
+					EDIT_ICON_BYTES_63,
+					EDIT_LABEL_BYTES_63,
+					payload63,
+				].sort(),
+			);
+			arm.unmount();
+			checkedArms.push(armText === "" ? "empty" : "whitespace-only");
+		}
+		expect(checkedArms).toEqual(["empty", "whitespace-only"]);
+	});
+
+	// C02-5 — discard arm (a) target switch (D3): the held edit is discarded
+	// and the preview recomposes for the NEW target from the snapshot alone —
+	// edits NEVER carry across a target switch (the 6.1 structural reset).
+	test("6.3-COMP-002 C02-5 [P1] discard arm (a) target switch: the edit is discarded and the preview recomposes for the new target from the snapshot alone — edits never carry — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_C_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		requirePayloadCarrier63(EDIT_MARKER_C_63);
+		// The switch discards the edit: the carrier is the seam's NEW
+		// recorded return for the new target, never the held edit.
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		const recomposed = lastComposeReturn63();
+		expect(recomposed).not.toBeNull();
+		expect(recomposed).not.toBe(EDIT_MARKER_C_63);
+		requirePayloadCarrier63(recomposed as string);
+		expect(editorNodes63().length).toBe(0);
+		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(row61().data, "ai-find-similar");
+	});
+
+	// C02-6 — discard arm (b) landing/param-change commit (D3): a NEW open
+	// resets to the default target and the composed payload — the edit is
+	// discarded (the default-target reset stays an OPEN semantic).
+	test("6.3-COMP-002 C02-6 [P1] discard arm (b) landing/param-change commit: a NEW open resets to the default target and the composed payload — the edit is discarded — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_D_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		requirePayloadCarrier63(EDIT_MARKER_D_63);
+		// A param-change landing is a NEW open: default target, composed
+		// payload for the NEW snapshot, edit discarded.
+		mockRead61.mockResolvedValue(secondRow61());
+		__control.setParams({ id: FIXT_ID_61_SECOND });
+		await flushRead61();
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState.selected).toBe(true);
+		const recomposed = lastComposeReturn63();
+		expect(recomposed).not.toBeNull();
+		expect(recomposed).not.toBe(EDIT_MARKER_D_63);
+		requirePayloadCarrier63(recomposed as string);
+		expect(editorNodes63().length).toBe(0);
+		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(secondRow61().data, "friend");
+	});
+
+	// C02-7 — discard arm (c) focus-return commit (D10): the return re-read
+	// commits and recomposes for the HELD target — the edit is discarded (the
+	// session left the screen). The focus dance mirrors C01-3a's model.
+	test("6.3-COMP-002 C02-7 [P1] discard arm (c) focus-return commit: the return recomposes for the HELD target and discards the edit — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		// Hold a non-default target, then the first-focus guard's no-op.
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		// Enter edit and commit a non-whitespace edit.
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_E_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		requirePayloadCarrier63(EDIT_MARKER_E_63);
+		// The genuine focus return: recomposed for the HELD target, edit
+		// discarded.
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		const recomposed = lastComposeReturn63();
+		expect(recomposed).not.toBeNull();
+		expect(recomposed).not.toBe(EDIT_MARKER_E_63);
+		requirePayloadCarrier63(recomposed as string);
+		expect(editorNodes63().length).toBe(0);
+		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(row61().data, "ai-find-similar");
+	});
+
+	// C02-8 — discard arm (d) screen exit (✕ / OS back / unmount): the
+	// session-local state is destroyed — a fresh mount starts from the
+	// composed payload with the edit gone, and the whole journey records
+	// ZERO write-seam engagement (the read-only invariant).
+	test("6.3-COMP-002 C02-8 [P1] discard arm (d) screen exit: the session-local edit state is destroyed — a fresh mount starts from the composed payload with zero write-seam engagement across the whole journey — RED: no toggle", async () => {
+		const spies = seedRuntimeSpy61();
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_F_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		requirePayloadCarrier63(EDIT_MARKER_F_63);
+		// Screen exit: the session dies by construction; a fresh mount starts
+		// from the composed payload (no edit carry across ANY boundary).
+		arm.unmount();
+		render(<EntryShare61 />);
+		await flushRead61();
+		const freshPayload = lastComposeReturn63();
+		expect(freshPayload).not.toBeNull();
+		requirePayloadCarrier63(freshPayload as string);
+		expect(previewTexts63().includes(EDIT_MARKER_F_63)).toBe(false);
+		expect(editorNodes63().length).toBe(0);
+		// Zero write-queue/draft/meta engagement across the whole journey.
+		expectZeroWriteEngagement61(spies);
+	});
+
+	// C03-1 — the bubble is page-local (UX-DR9): the share page's ui-native
+	// import set gains NO new DS component and the ui-native component
+	// directory gains no preview/bubble/editor module; the editor is the
+	// react-native TextInput host primitive.
+	test("6.3-COMP-003 C03-1 [P1] the bubble is page-local (UX-DR9): no new DS component anywhere and the editor is the host TextInput primitive — RED: no editor exists", async () => {
+		// Static half: the page's ui-native import set stays EXACTLY
+		// {DrillInHeader, QuietError} and the DS directory gains no preview
+		// module.
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		const uiNativeImport = shareSource
+			.split("\n")
+			.find((line) => line.includes('@forgetfuldrinker/ui-native"'));
+		expect(uiNativeImport).toBeDefined();
+		expect((uiNativeImport as string).includes("DrillInHeader")).toBe(true);
+		expect((uiNativeImport as string).includes("QuietError")).toBe(true);
+		const uiNativeComponentsDir = join(
+			__dirname,
+			"..",
+			"..",
+			"..",
+			"..",
+			"packages",
+			"ui-native",
+			"src",
+			"components",
+		);
+		const componentFiles = readdirSync(uiNativeComponentsDir, { withFileTypes: true })
+			.filter((entry) => entry.isFile())
+			.map((entry) => entry.name);
+		expect(componentFiles.length).toBeGreaterThan(0);
+		for (const name of componentFiles) {
+			expect(/preview|bubble|editor/i.test(name)).toBe(false);
+		}
+		// Render half: the editor is the react-native TextInput host
+		// primitive (found by TYPE, never a composite DS component).
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		expect(editorNodes63().length).toBeGreaterThan(0);
+	});
+
+	// C03-2 — the edit hold NEVER feeds the seam (D3 identity): every
+	// recompose call consumes (snapshot, target) — never the held edit — and
+	// edit interactions (text change, commit, revert) never re-run the seam.
+	test("6.3-COMP-003 C03-2 [P1] the edit hold never feeds the seam: the recompose inputs stay (snapshot, target) and edit interactions never re-run it — RED: no toggle", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const seamCallsBefore = {
+			project: mockProjectShareInputs61.mock.calls.length,
+			compose: mockCompose62.mock.calls.length,
+		};
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		// Re-enter and exit through the whitespace-revert path too.
+		const toggleIn = findEditToggle63();
+		expect(toggleIn).not.toBeNull();
+		fireEvent.press(toggleIn as Instance63);
+		const editorsAgain = editorNodes63();
+		expect(editorsAgain.length).toBeGreaterThan(0);
+		fireEvent.changeText(editorsAgain[0] as Instance63, WHITESPACE_ONLY_63);
+		const toggleOffAgain = findEditToggle63();
+		expect(toggleOffAgain).not.toBeNull();
+		fireEvent.press(toggleOffAgain as Instance63);
+		// The seam NEVER saw the held edit and NEVER re-ran.
+		expect(mockProjectShareInputs61.mock.calls.length).toBe(seamCallsBefore.project);
+		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
+		const recordedSeamArgs = JSON.stringify([
+			mockProjectShareInputs61.mock.calls,
+			mockCompose62.mock.calls,
+		]);
+		expect(recordedSeamArgs).not.toContain(EDIT_MARKER_B_63);
+		expect(mockProjectShareInputs61).toHaveBeenLastCalledWith(row61().data, "friend");
+	});
+
+	// C03-3 — census extension with the explicit 6.3 reason (the AC-owned
+	// control): the ✎ Edit toggle is the ONLY admitted new onPress class,
+	// present in every readable arm; every OTHER new onPress node still fails
+	// and button roles stay chrome-exit-only. (The landed 6.1 C02-8 / 6.2
+	// C01-6 census arms are re-pinned by DEV with recorded reasons when the
+	// toggle lands — never silently.)
+	test("6.3-COMP-003 C03-3 [P1] census extension: the ✎ Edit toggle is the ONLY admitted new control — every other new onPress node fails, button roles stay chrome-exit-only — RED: the toggle does not exist", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const pressables = onPressNodes61(screen.root);
+		// The toggle is present (merged-element host; the composed accessible
+		// name carries both frozen control bytes — a DEV rename is a
+		// sanctioned explicit re-pin).
+		const isEditToggle = (label: unknown): boolean =>
+			typeof label === "string" &&
+			label.includes(EDIT_ICON_BYTES_63) &&
+			label.includes(EDIT_LABEL_BYTES_63);
+		expect(pressables.some((node) => isEditToggle(node.label))).toBe(true);
+		for (const node of pressables) {
+			const isChromeExit = node.label === strings.backActionLabel;
+			const isTargetRow =
+				typeof node.testID === "string" && node.testID.startsWith("share-target-");
+			const isNoteControl = node.label === NOTE_BYTES_62;
+			expect(isChromeExit || isTargetRow || isNoteControl || isEditToggle(node.label)).toBe(true);
+		}
+		// Button roles still belong to the chrome exit only.
+		const buttons = screen.queryAllByRole("button");
+		for (const button of buttons) {
+			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
+		}
+	});
+
+	// C03-4 — read-only invariant probes stay green across the FULL edit
+	// journey: zero write-queue/draft/meta engagement, zero telemetry, and no
+	// loading/skeleton/toast vocabulary anywhere (the 6.1 C01/C02-10 shapes).
+	test("6.3-COMP-003 C03-4 [P1] read-only invariant probes stay green across the full edit journey — zero write-queue/draft/meta engagement, no spinner/skeleton/toast — RED: the journey cannot start (no toggle)", async () => {
+		const spies = seedRuntimeSpy61();
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		const arm = render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		// Whitespace arm through the revert path.
+		const toggleIn = findEditToggle63();
+		expect(toggleIn).not.toBeNull();
+		fireEvent.press(toggleIn as Instance63);
+		const editorsAgain = editorNodes63();
+		expect(editorsAgain.length).toBeGreaterThan(0);
+		fireEvent.changeText(editorsAgain[0] as Instance63, WHITESPACE_ONLY_63);
+		const toggleOffAgain = findEditToggle63();
+		expect(toggleOffAgain).not.toBeNull();
+		fireEvent.press(toggleOffAgain as Instance63);
+		arm.unmount();
+		// Zero write-seam engagement across open → edit → commit → revert →
+		// exit.
+		expectZeroWriteEngagement61(spies);
+		// No loading state, no skeleton, no pull-to-refresh, no toast.
+		expect(screen.UNSAFE_getAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.UNSAFE_getAllByType(RefreshControl as never)).toHaveLength(0);
+	});
+
+	// C03-5 — 6.4 boundary negatives: no OS-sheet invocation seam, no Share…
+	// action, the compose-failure pair stays UNCONSUMED by the page, and the
+	// page's push sites stay {the sparse-note edit push}.
+	test("6.3-COMP-003 C03-5 [P1] 6.4 boundary negatives: no OS-sheet invocation, no Share… action, the compose-failure pair stays unconsumed, and the push sites stay {sparse-note edit}", async () => {
+		const shareSource = readFileSync(join(__dirname, "share.tsx"), "utf8");
+		for (const marker of FORBIDDEN_SHEET_MARKERS_63) {
+			expect(shareSource.includes(marker)).toBe(false);
+		}
+		// Exactly ONE push site (the sparse-note's Edit push); no Share…
+		// action and no sheet hand-off exists at 6.3 (6.4 owns send mechanics).
+		const pushSites = shareSource.split("router.push").length - 1;
+		expect(pushSites).toBe(1);
+		// Behavioural half: the full edit journey records ZERO router
+		// pushes/navigations for a NAMED entry (the note never renders).
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		const toggleOff = findEditToggle63();
+		expect(toggleOff).not.toBeNull();
+		fireEvent.press(toggleOff as Instance63);
+		expect(
+			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
+		).toHaveLength(0);
+	});
+
+	// C03-6 — a11y editor semantics: the multiline editor carries an
+	// accessible name that is externalized-or-derived from frozen cells
+	// (never inline copy — the exact cell plan is DEV-owned at implementation;
+	// a DEV-invented new cell is a recorded correction), OS font scaling is
+	// never disabled, and the editor announces no selection state.
+	test("6.3-COMP-003 C03-6 [P1] a11y editor semantics: an externalized-or-derived accessible name, OS font scaling never disabled, no selection state on the editor — RED: no editor exists", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_61 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const toggle = findEditToggle63();
+		expect(toggle).not.toBeNull();
+		fireEvent.press(toggle as Instance63);
+		const editors = editorNodes63();
+		expect(editors.length).toBeGreaterThan(0);
+		const editor = editors[0]!;
+		expect(editor.props.multiline).toBe(true);
+		// The accessible name is externalized-or-derived from frozen cells:
+		// a string-table value or a composition carrying the frozen control
+		// bytes — never an invented inline literal.
+		const editorLabel = editor.props.accessibilityLabel;
+		expect(typeof editorLabel).toBe("string");
+		const label63 = editorLabel as string;
+		expect(label63.length).toBeGreaterThan(0);
+		const tableValues = new Set(
+			Object.values(strings).filter((value): value is string => typeof value === "string"),
+		);
+		expect(
+			tableValues.has(label63) ||
+				(label63.includes(EDIT_ICON_BYTES_63) && label63.includes(EDIT_LABEL_BYTES_63)),
+		).toBe(true);
+		// OS font scaling never disabled.
+		expect(editor.props.allowFontScaling).not.toBe(false);
+		// The editor announces no selection/checked state beyond control
+		// semantics.
+		const editorState = editor.props.accessibilityState as Record<string, unknown> | undefined;
+		if (editorState !== undefined && editorState !== null) {
+			expect(editorState.selected).toBeUndefined();
+			expect(editorState.checked).toBeUndefined();
+		}
 	});
 });
