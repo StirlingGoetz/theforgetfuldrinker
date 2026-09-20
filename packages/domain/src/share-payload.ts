@@ -30,6 +30,9 @@
 //     (the page's disabled state is the seam; D9 fail-closed).
 //   - `{category}` = the resolved origin label (absent when the resolver
 //     returns null — D6b) + the resolved type label, space-joined.
+//   - Template fills are SINGLE-PASS (one scan substitutes every structural
+//     token; inserted values are never rescanned): stored user text that
+//     itself contains token-shaped bytes stays byte-verbatim in the payload.
 //   - Malformed OPTIONAL stored fields degrade to absent silently (D9):
 //     unparseable/non-array tag JSON with non-string elements → no tags;
 //     non-finite/out-of-range slider values → that axis absent; a blank or
@@ -242,9 +245,23 @@ function composeCategory(data: Record<string, unknown>, options: SharePayloadOpt
 	return originFill === null ? typeLabel : `${originFill} ${typeLabel}`;
 }
 
-/** Metacharacter-safe token fill: replaces EVERY occurrence literally. */
-function fillToken(template: string, token: string, value: string): string {
-	return template.split(token).join(value);
+/**
+ * Single-pass template fill (remediation 6-2-buy-identity-token-collision):
+ * ONE scan substitutes every structural token occurrence from the fills map,
+ * and inserted fill values are NEVER rescanned — so a caller-owned/stored
+ * user-text fill that itself contains later-token bytes (e.g. a
+ * `name_override` or a verbatim unknown type carrying the literal text
+ * "{category}") stays byte-verbatim in the composed payload, and no later
+ * fill pass can rewrite bytes inside an earlier-inserted value.
+ * Metacharacter-safe: the replacer's return rides the output literally (the
+ * 3.7-U10 house rule). A template token with no fill entry stays literal.
+ */
+const TEMPLATE_TOKEN = /\{[A-Za-z_]+\}/g;
+
+function fillTemplateOnce(template: string, fills: Record<string, string>): string {
+	return template.replace(TEMPLATE_TOKEN, (token) =>
+		Object.hasOwn(fills, token) ? (fills[token] as string) : token,
+	);
 }
 
 /**
@@ -349,17 +366,18 @@ function composeExperienceLine(
 	options: SharePayloadOptions,
 ): string | null {
 	if (tagsPhrase !== null && poleFragment !== null) {
-		return fillToken(
-			fillToken(options.shareFriendExperienceBoth, "{tags}", tagsPhrase),
-			"{intensity}",
-			poleFragment,
-		);
+		return fillTemplateOnce(options.shareFriendExperienceBoth, {
+			"{tags}": tagsPhrase,
+			"{intensity}": poleFragment,
+		});
 	}
 	if (tagsPhrase !== null) {
-		return fillToken(options.shareFriendExperienceTagsOnly, "{tags}", tagsPhrase);
+		return fillTemplateOnce(options.shareFriendExperienceTagsOnly, { "{tags}": tagsPhrase });
 	}
 	if (poleFragment !== null) {
-		return fillToken(options.shareFriendExperienceIntensityOnly, "{intensity}", poleFragment);
+		return fillTemplateOnce(options.shareFriendExperienceIntensityOnly, {
+			"{intensity}": poleFragment,
+		});
 	}
 	return null;
 }
@@ -385,15 +403,18 @@ function composeFriend(data: Record<string, unknown>, options: SharePayloadOptio
 	const identity = composeIdentity(data);
 	const lines: string[] = [];
 	if (identity !== null) {
-		lines.push(fillToken(options[FRIEND_INTRO_CELLS[verdict]] as string, "{category}", category));
+		lines.push(
+			fillTemplateOnce(options[FRIEND_INTRO_CELLS[verdict]] as string, {
+				"{category}": category,
+			}),
+		);
 		lines.push(identity);
 	} else {
 		lines.push(
-			fillToken(
-				fillToken(options[FRIEND_INTRO_UNNAMED_CELLS[verdict]] as string, "{category}", category),
-				"{date}",
-				requireInjectedDate(data, options),
-			),
+			fillTemplateOnce(options[FRIEND_INTRO_UNNAMED_CELLS[verdict]] as string, {
+				"{category}": category,
+				"{date}": requireInjectedDate(data, options),
+			}),
 		);
 	}
 	const experience = composeExperienceLine(
@@ -419,22 +440,36 @@ function composeFindSimilar(data: Record<string, unknown>, options: SharePayload
 	const tagsPhrase = composeTagPhrase(data, options);
 	const poleFragment = named ? composePoleFragment(composePoles(data, options), options) : null;
 
-	let out = options.shareFindSimilarTemplate;
-	out = fillToken(out, "{type}", options.typeLabelFor(data.type));
-	out = fillToken(out, "{verdict}", verdict);
-	out = fillToken(out, "{category}", category);
-	const joined = "{tags}, {intensity}";
+	// The omission rules operate on the RAW template bytes BEFORE any fill
+	// (each absent fragment drops itself AND the separator bytes that exist
+	// solely to join it); the remaining structural tokens then fill in ONE
+	// pass, so verbatim stored bytes inside any fill value (an unknown type or
+	// origin riding through) can never be rewritten by a later pass (the
+	// token-collision class, remediation 6-2-buy-identity-token-collision).
+	let prepared = options.shareFindSimilarTemplate;
+	const fills: Record<string, string> = {
+		"{type}": options.typeLabelFor(data.type),
+		"{verdict}": verdict,
+		"{category}": category,
+	};
 	if (tagsPhrase !== null && poleFragment !== null) {
-		out = fillToken(out, joined, `${tagsPhrase}, ${poleFragment}`);
+		fills["{tags}"] = tagsPhrase;
+		fills["{intensity}"] = poleFragment;
 	} else if (tagsPhrase !== null) {
-		out = fillToken(out, joined, tagsPhrase);
+		fills["{tags}"] = tagsPhrase;
+		prepared = prepared.replace(", {intensity}", "");
 	} else if (poleFragment !== null) {
-		out = fillToken(out, joined, poleFragment);
+		fills["{intensity}"] = poleFragment;
+		prepared = prepared.replace("{tags}, ", "");
 	} else {
-		out = out.replace(" — {tags}, {intensity}", "");
+		prepared = prepared.replace(" — {tags}, {intensity}", "");
 	}
-	out = identity === null ? out.replace("{identity} ", "") : fillToken(out, "{identity}", identity);
-	return out;
+	if (identity === null) {
+		prepared = prepared.replace("{identity} ", "");
+	} else {
+		fills["{identity}"] = identity;
+	}
+	return fillTemplateOnce(prepared, fills);
 }
 
 /** Buy is named only: an unnamed buy call is structurally invalid (D9). */
@@ -444,11 +479,13 @@ function composeBuy(data: Record<string, unknown>, options: SharePayloadOptions)
 		throw new TypeError("share-payload: the ai-buy target requires a named entry");
 	}
 	const category = composeCategory(data, options);
-	return fillToken(
-		fillToken(options.shareBuyTemplate, "{identity}", identity),
-		"{category}",
-		category,
-	);
+	// ONE single-pass fill: the caller-owned identity text is never rescanned,
+	// so a stored name carrying token-shaped bytes (e.g. "{category}") stays
+	// byte-verbatim (remediation 6-2-buy-identity-token-collision).
+	return fillTemplateOnce(options.shareBuyTemplate, {
+		"{category}": category,
+		"{identity}": identity,
+	});
 }
 
 /**

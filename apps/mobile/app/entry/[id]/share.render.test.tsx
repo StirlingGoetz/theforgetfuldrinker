@@ -1168,14 +1168,25 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 			"ai-find-similar",
 			expect.any(Object),
 		);
-		// zero payload bytes in the tree at 6.2 (display-only hold, never rendered)
+		// zero payload bytes in the tree at 6.2 (display-only hold, never
+		// rendered) — remediation c01-4-payload-absence-prefix-census: the
+		// exact negative over the composer's OWN recorded return, never a
+		// prefix denylist — the full payload AND its first line appear in no
+		// rendered Text child, covering every verdict/target regardless of
+		// the held target.
 		const bodyTexts = screen
 			.UNSAFE_getAllByType(Text as never)
 			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
 			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
+		const composeReturns = mockCompose62.mock.results.filter((r) => r.type === "return");
+		expect(composeReturns.length).toBeGreaterThan(0);
+		const payload62 = composeReturns[composeReturns.length - 1]!.value as string;
+		expect(typeof payload62).toBe("string");
+		expect(payload62.length).toBeGreaterThan(0);
+		const payloadFirstLine62 = payload62.split("\n")[0] as string;
 		for (const text of bodyTexts) {
-			expect(text.startsWith("Find me ")).toBe(false);
-			expect(text.startsWith("I loved this ") || text.startsWith("I liked this ")).toBe(false);
+			expect(text.includes(payload62)).toBe(false);
+			expect(text.includes(payloadFirstLine62)).toBe(false);
 		}
 	});
 
@@ -1204,6 +1215,66 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		// wording (the intro word tracks the stored verdict, never another
 		// verdict's), judged case-insensitively for the friend shape.
 		expect(payload.toLowerCase()).toContain(stored.toLowerCase());
+	});
+
+	// W01 byte-parity census (remediation w01-wiring-census-textual-only): the
+	// W01-1 Node-lane census proves only that the option-cell KEY NAMES appear
+	// in share.tsx — a swapped cell VALUE or a miswired resolver passed every
+	// lane while production payload bytes drifted from the founder-frozen
+	// template bytes. The requireActual-wrapped composer spy records the
+	// page's REAL injected options argument; this arm byte-compares it
+	// against the frozen string-table cells for EVERY target the page
+	// composes (friend · find-similar · buy).
+	test("6.2-COMP-001 W01-R [P1] composer options wiring byte-parity: every recorded composer call receives the injected options object byte-identical to the frozen cells", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		// traverse all three targets so the byte-compare covers the REAL
+		// production mapping (the options object is rebuilt per compose call)
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		fireEvent.press(screen.getByTestId("share-target-ai-buy"));
+		expect(mockCompose62.mock.calls.length).toBeGreaterThanOrEqual(3);
+		const recordedTargets = [
+			...new Set(mockCompose62.mock.calls.map((call) => call[1] as string)),
+		].sort();
+		expect(recordedTargets).toEqual(["ai-buy", "ai-find-similar", "friend"]);
+		const frozenCells = {
+			shareFriendIntroLoved: strings.shareFriendIntroLoved,
+			shareFriendIntroLiked: strings.shareFriendIntroLiked,
+			shareFriendIntroFine: strings.shareFriendIntroFine,
+			shareFriendIntroDisliked: strings.shareFriendIntroDisliked,
+			shareFriendIntroLovedUnnamed: strings.shareFriendIntroLovedUnnamed,
+			shareFriendIntroLikedUnnamed: strings.shareFriendIntroLikedUnnamed,
+			shareFriendIntroFineUnnamed: strings.shareFriendIntroFineUnnamed,
+			shareFriendIntroDislikedUnnamed: strings.shareFriendIntroDislikedUnnamed,
+			shareFriendTagsTwo: strings.shareFriendTagsTwo,
+			shareFriendTagsThree: strings.shareFriendTagsThree,
+			shareFriendIntensityTwo: strings.shareFriendIntensityTwo,
+			shareFriendIntensityThree: strings.shareFriendIntensityThree,
+			shareFriendExperienceBoth: strings.shareFriendExperienceBoth,
+			shareFriendExperienceTagsOnly: strings.shareFriendExperienceTagsOnly,
+			shareFriendExperienceIntensityOnly: strings.shareFriendExperienceIntensityOnly,
+			shareFindSimilarTemplate: strings.shareFindSimilarTemplate,
+			shareBuyTemplate: strings.shareBuyTemplate,
+			logIntensitySweet: strings.logIntensitySweet,
+			logIntensityDry: strings.logIntensityDry,
+			logIntensityLight: strings.logIntensityLight,
+			logIntensityFull: strings.logIntensityFull,
+			logIntensitySmooth: strings.logIntensitySmooth,
+			logIntensityPunchy: strings.logIntensityPunchy,
+		};
+		const resolverNames = ["dateFor", "flavorLabelFor", "originLabelFor", "typeLabelFor"];
+		const cellNames = Object.keys(frozenCells);
+		for (const call of mockCompose62.mock.calls) {
+			const injectedOptions = call[2] as Record<string, unknown>;
+			expect(injectedOptions).toMatchObject(frozenCells);
+			for (const resolverName of resolverNames) {
+				expect(typeof injectedOptions[resolverName]).toBe("function");
+			}
+			// completeness census: EXACTLY the 23 injected cells + 4 resolvers
+			expect(Object.keys(injectedOptions).sort()).toEqual([...cellNames, ...resolverNames].sort());
+		}
 	});
 
 	// C01-6 — C02-8 census extension (recorded, explicit 6.2 reason — AC-owned
