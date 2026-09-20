@@ -41,27 +41,27 @@ TEA ATDD red-phase scaffolds before DEV — template-output, forbidden-content, 
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Commit red scaffolds for the three families — template-output (6.2-UNIT-001/002), forbidden-content (6.2-UNIT-003), sparse-degradation (6.2-UNIT-004 + 6.2-COMP-001) — and observe each FAILING through the truncated wrappers BEFORE the composer is written; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt). (TEA leaf; receipts in the story's atdd evidence artifacts.)
-- [ ] Task 2 — Domain composer `packages/domain/src/share-payload.ts` (AC: 1, 2; D1–D9)
-  - [ ] Pure, copy-free, store-free, RN-free, IO-free, deterministic `composeSharePayload(snapshot, target, options) → string`; in-package imports only (`./verdict.ts`, `./entry-name.ts`); additive public-entry export through `packages/domain/src/index.ts`; `scripts/gates/check-purity.sh` stays green.
-  - [ ] Implement the friend/find-similar/buy composition rules, fragment-omission contract, malformed-optional policy, and fail-closed boundary exactly as pinned in Dev Notes (§Payload anatomy, §Composer boundary).
-- [ ] Task 3 — Additive seam exports, no forks (AC: 1; D2, D5)
-  - [ ] `packages/domain/src/entry-name.ts`: additive identity-only export (override → facts-join → null; NO fallback arm, no typeLabel requirement); refactor `deriveEntryName` to consume it with byte-identical behavior (existing `entry-name.test.ts` + app `entry-name.atdd.test.ts` stay green).
-  - [ ] `apps/mobile/src/data/entry-detail-projection.ts`: additive export of the locked UTC day + short month + full year date-part composition; refactor `composeLoggedLabel` to consume it with byte-identical behavior (existing suites stay green).
-- [ ] Task 4 — Additive frozen cells + CPIN byte-pins (AC: 1, 2; D8)
-  - [ ] Land the 18 additive cells in `apps/mobile/src/strings/en.ts` (exact bytes from Dev Notes §Frozen-copy inventory) and the 6.2 CPIN block in `apps/mobile/src/strings/content.test.ts` (byte-exact, distinct, exactly once, no digit tokens; consumed-cells guard for `logIntensity*`/`logType*`/`catalogTypeOther`).
-- [ ] Task 5 — share.tsx body extension (AC: 1, 2; D1, D10)
-  - [ ] Extend the recompose callback: at the SAME triggers (open for the default target + every switch) call `projectShareInputs` UNCHANGED (byte-green, C02-6 stays green) AND `composeSharePayload(snapshot, target, injected options)`; hold the composed string as page-local display-only state (NOT rendered — the preview bubble is 6.3's); a composer `TypeError` funnels through the EXISTING page-level catch into the 4.6 error arm.
-  - [ ] Sparse-name note: rendered exactly when `entryIsUnnamed(snapshot)` (the locked OQ-9 predicate consumed directly — no fork), frozen `shareSparseNameNote` text, page-local merged-element Pressable pushing `/entry/${encodeURIComponent(id)}/edit` (the EXISTING route, no params); NOT a proactive prompt — never enters the zero-nag registry; run `bash scripts/gates/check-zero-nag-prompts.sh` and record green.
-  - [ ] Return-from-Edit recompose: add the focus-return re-read path (D10) — landing-class re-read on every focus return with `cancelled` stale suppression, held-target recompose (no target reset), availability recomputed at commit, same error funnel; re-pin `6.1-COMP-001 C01-3` (which pins NO focus-return re-read) with an explicit 6.2 reason.
-- [ ] Task 6 — Test lanes (AC: 1, 2)
-  - [ ] Domain unit lane (`scripts/dev/test-unit.sh --filter=domain`): NEW `packages/domain/src/share-payload.test.ts` covering 6.2-UNIT-001…005 — the full four-verdict × named/unnamed matrix, ≤3-tag experience lines, answered-slider-pole-only corpora (incl. exactly-0.5 poleless), degenerate verdict-only entries, absent-part omission bytes, malformed-input `TypeError` corpus, purity (same-in/same-out, mutates nothing, imports nothing), unnamed-classification parity with the app `entryIsUnnamed` over a fixture corpus.
-  - [ ] Render lane (`scripts/dev/test-unit.sh --render --filter=mobile`): sparse-name flow — note rendering exactly when unnamed (and its disappearance after the return re-read commits a named snapshot), Edit-link push target, return-recompose (re-read + recompose for the held target, no target reset), 6.1 pins byte-green except the sanctioned C01-3 re-pin.
-  - [ ] Mobile Node lane: extend/share-side app-decision coverage for the injected-options wiring and the composed-state hold (no store/RN claims).
-- [ ] Task 7 — Verification + closeout (all ACs)
-  - [ ] `scripts/dev/test-unit.sh --filter=domain`, `--render --filter=mobile`, full unit lane; `bash scripts/gates/check-purity.sh`; `bash scripts/gates/check-externalized-strings.sh`; `bash scripts/gates/check-zero-nag-prompts.sh`; integration wrapper green; NO device/browser lane; NO workflow registration; RQ-4.1 untouched.
-  - [ ] DOX pass: extend the root AGENTS.md Share flow contract with the landed 6.2 payload-composition contract (composer seam, frozen cells, note/Edit/return rules); remove stale text; report any doc intentionally left unchanged.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Commit red scaffolds for the three families — template-output (6.2-UNIT-001/002), forbidden-content (6.2-UNIT-003), sparse-degradation (6.2-UNIT-004 + 6.2-COMP-001) — and observe each FAILING through the truncated wrappers BEFORE the composer is written; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt). (TEA leaf; receipts in the story's atdd evidence artifacts.)
+- [x] Task 2 — Domain composer `packages/domain/src/share-payload.ts` (AC: 1, 2; D1–D9)
+  - [x] Pure, copy-free, store-free, RN-free, IO-free, deterministic `composeSharePayload(snapshot, target, options) → string`; in-package imports only (`./verdict.ts`, `./entry-name.ts`); additive public-entry export through `packages/domain/src/index.ts`; `scripts/gates/check-purity.sh` stays green.
+  - [x] Implement the friend/find-similar/buy composition rules, fragment-omission contract, malformed-optional policy, and fail-closed boundary exactly as pinned in Dev Notes (§Payload anatomy, §Composer boundary).
+- [x] Task 3 — Additive seam exports, no forks (AC: 1; D2, D5)
+  - [x] `packages/domain/src/entry-name.ts`: additive identity-only export (override → facts-join → null; NO fallback arm, no typeLabel requirement); refactor `deriveEntryName` to consume it with byte-identical behavior (existing `entry-name.test.ts` + app `entry-name.atdd.test.ts` stay green).
+  - [x] `apps/mobile/src/data/entry-detail-projection.ts`: additive export of the locked UTC day + short month + full year date-part composition; refactor `composeLoggedLabel` to consume it with byte-identical behavior (existing suites stay green).
+- [x] Task 4 — Additive frozen cells + CPIN byte-pins (AC: 1, 2; D8)
+  - [x] Land the 18 additive cells in `apps/mobile/src/strings/en.ts` (exact bytes from Dev Notes §Frozen-copy inventory) and the 6.2 CPIN block in `apps/mobile/src/strings/content.test.ts` (byte-exact, distinct, exactly once, no digit tokens; consumed-cells guard for `logIntensity*`/`logType*`/`catalogTypeOther`).
+- [x] Task 5 — share.tsx body extension (AC: 1, 2; D1, D10)
+  - [x] Extend the recompose callback: at the SAME triggers (open for the default target + every switch) call `projectShareInputs` UNCHANGED (byte-green, C02-6 stays green) AND `composeSharePayload(snapshot, target, injected options)`; hold the composed string as page-local display-only state (NOT rendered — the preview bubble is 6.3's); a composer `TypeError` funnels through the EXISTING page-level catch into the 4.6 error arm.
+  - [x] Sparse-name note: rendered exactly when `entryIsUnnamed(snapshot)` (the locked OQ-9 predicate consumed directly — no fork), frozen `shareSparseNameNote` text, page-local merged-element Pressable pushing `/entry/${encodeURIComponent(id)}/edit` (the EXISTING route, no params); NOT a proactive prompt — never enters the zero-nag registry; run `bash scripts/gates/check-zero-nag-prompts.sh` and record green.
+  - [x] Return-from-Edit recompose: add the focus-return re-read path (D10) — landing-class re-read on every focus return with `cancelled` stale suppression, held-target recompose (no target reset), availability recomputed at commit, same error funnel; re-pin `6.1-COMP-001 C01-3` (which pins NO focus-return re-read) with an explicit 6.2 reason.
+- [x] Task 6 — Test lanes (AC: 1, 2)
+  - [x] Domain unit lane (`scripts/dev/test-unit.sh --filter=domain`): NEW `packages/domain/src/share-payload.test.ts` covering 6.2-UNIT-001…005 — the full four-verdict × named/unnamed matrix, ≤3-tag experience lines, answered-slider-pole-only corpora (incl. exactly-0.5 poleless), degenerate verdict-only entries, absent-part omission bytes, malformed-input `TypeError` corpus, purity (same-in/same-out, mutates nothing, imports nothing), unnamed-classification parity with the app `entryIsUnnamed` over a fixture corpus.
+  - [x] Render lane (`scripts/dev/test-unit.sh --render --filter=mobile`): sparse-name flow — note rendering exactly when unnamed (and its disappearance after the return re-read commits a named snapshot), Edit-link push target, return-recompose (re-read + recompose for the held target, no target reset), 6.1 pins byte-green except the sanctioned C01-3 re-pin.
+  - [x] Mobile Node lane: extend/share-side app-decision coverage for the injected-options wiring and the composed-state hold (no store/RN claims).
+- [x] Task 7 — Verification + closeout (all ACs)
+  - [x] `scripts/dev/test-unit.sh --filter=domain`, `--render --filter=mobile`, full unit lane; `bash scripts/gates/check-purity.sh`; `bash scripts/gates/check-externalized-strings.sh`; `bash scripts/gates/check-zero-nag-prompts.sh`; integration wrapper green; NO device/browser lane; NO workflow registration; RQ-4.1 untouched.
+  - [x] DOX pass: extend the root AGENTS.md Share flow contract with the landed 6.2 payload-composition contract (composer seam, frozen cells, note/Edit/return rules); remove stale text; report any doc intentionally left unchanged.
 
 ## Dev Notes
 
@@ -113,7 +113,8 @@ Line assembly joins payload lines with `\n`. All fill values are trimmed-where-d
 - Named fills: `{type}` = type label as-is (D4); `{verdict}` = the stored locked verdict word verbatim (NFR-8 — e.g. "Loved", "Fine"; capitalized as stored, never re-cased); `{identity}` = D2; `{category}` = as friend; `{tags}` = the tag phrase; `{intensity}` = the pole fragment.
 - Pinned omission rules (each absent fragment drops itself AND the separator bytes that exist solely to join it): `{tags}` absent → drop `{tags}, ` (token + trailing joiner); `{intensity}` absent → drop `, {intensity}`; both absent → drop ` — {tags}, {intensity}` entirely; `{identity}` absent → drop `{identity} ` (token + the single space before `(`).
 - UNNAMED composition (D1 adjudication): `{identity}` AND `{intensity}` are NEVER composed (type/origin/tags alone); tags still fill.
-- Examples — named: `Find me other Scotchs similar to one I Loved: Ardbeg 10 (Islay single malt) — Peat and smoke, Sweet. Suggest bottles with a one-line reason each.` · unnamed with tags: `Find me other Scotchs similar to one I Liked: (Islay single malt) — Peat. Suggest bottles with a one-line reason each.` · verdict-only: `Find me other Others similar to one I Fine: (Other). Suggest bottles with a one-line reason each.`
+- Examples — named: `Find me other Scotchs similar to one I Loved: Ardbeg 10 (Islay Scotch) — Peat and smoke, Sweet. Suggest bottles with a one-line reason each.` · unnamed with tags: `Find me other Scotchs similar to one I Liked: (Islay Scotch) — Peat. Suggest bottles with a one-line reason each.` · verdict-only: `Find me other Others similar to one I Fine: (Other). Suggest bottles with a one-line reason each.`
+  - U02-2 correction (2026-09-20, DEV leaf per the orchestrator ruling): the first two examples' `{category}` bytes were corrected from "Islay single malt" to "Islay Scotch" — under the binding D4/D6 one-fill rule (`{category}` = `{origin} {type}`, one type-label fill), no single fixture can pair `{type}`="Scotch(s)" with `{category}`="Islay single malt"; the scaffolds pin the rule-conformant bytes and no frozen template byte contains "single malt". Recorded in `_bmad-output/test-artifacts/atdd-checklist-6-2-locked-payload-composition.md`.
 
 **Buy (target `ai-buy`)** — named only (the page's disabled state gates it; an unnamed buy call is structurally invalid → `TypeError`):
 `Find the best current price for {identity} ({category}) from reputable online shops. Only include results showing the bottle in stock at the quoted price — exclude listings where the price changes on the product page or stock isn't real. Report shop, price, and stock status.`
@@ -191,8 +192,35 @@ Cells 1–4, 16, 17, 18 are source-verbatim (FR-37/extract-scenarios L83–88/PR
 
 ### Agent Model Used
 
+synthetic/hf:zai-org/GLM-5.3-Flash (route primary-high, effort null; executor opencode; frozen per policy 2026-09-15)
+
 ### Debug Log References
+
+- Per-lane digests: `/workspace/.git/implementation-loop-015/evidence/story-6-2-impl-{domain,render,mobile-node,unit-full,integration,lint-typecheck}.log` (+ `-verbose` render escalation during the SC-04/SC-05 diagnosis); environment identity `9181185f97a57b3ecb2d77294292172890b7082018c104b480b36abcc61ae0dc` (canonical string in `story-6-2-env-identity.txt`).
+- TEA red receipts (untouched): `_bmad-output/test-artifacts/atdd-red-evidence-6-2/`.
 
 ### Completion Notes List
 
+- Landed exactly Tasks 2–7 over the frozen base `17a04ce7b7795014157c326dbdf3d54d2627103c`; Task 1 (TEA) was already complete.
+- Size watch (actual vs the creation estimate): `share-payload.ts` NEW 476 lines (est. 220–300 — the fail-closed boundary + fill mechanics account for the growth; still one pure module); `share-payload.test.ts` 823→1049 (+226: DEV U05-1/2/4 additions + recorded correction comments); `share.tsx` 314→524 (+210 vs est. +90–140 — the injected-options builder + D10 path; no chrome change); `en.ts` 362→397 (+35 vs est. +45–60); `content.test.ts` 583 UNCHANGED (the CPIN scaffold already carried the pins); `share.render.test.tsx` 1200→1237 (+37, corrections comments + assertions only); `entry-name.ts` 33→50; `index.ts` 39→43; `index.test.ts` 76→84; `entry-detail-projection.ts` 196→208; `share-payload-wiring.test.ts` NEW 207; `share-decisions.ts` UNCHANGED (byte-green).
+- Lane results (positive authoritative totals): domain 67/67 · mobile Node 469/469 · render 511/511 (34 suites) · full unit 589/589 · lint/typecheck 13/13 · integration PASS · purity/externalized-strings/zero-nag gates PASS. No device/browser lane (not-applicable — no E2E arm in the story's test design).
+- Scaffold corrections SC-01…SC-05 + the U02-2 story-example correction are recorded in `_bmad-output/test-artifacts/atdd-checklist-6-2-locked-payload-composition.md` (never silent); no scaffold assertion weakened — each correction preserves the arm's intent and conforms it to the binding D1–D10/OQ-9 rules.
+- Locked implementation decisions: composer options validated fail-closed UPFRONT (all 17 cells + 6 endpoint words + 4 resolvers — a superset of D9's per-target minimum, exercised by U05-3b); the unnamed friend arm treats a null/blank `dateFor` return as the D5 structurally-invalid-call TypeError; find-similar omissions compose via the combined `{tags}, {intensity}` token before identity fill; buy fails closed on `identity === null` (the disabled seam's mirror); the page builds the options per snapshot (the app's origin resolver is type-aware) and holds the composed TEXT as page-local display-only state (`void composedPayload`, never rendered); the D10 focus path rides a stable-identity callback (current id via ref) so param changes never re-fire it; the note control carries `accessibilityRole="link"` (button roles stay chrome-exit-only per C01-6/C02-8).
+- Worktree environment materialization (record-only, untracked/ignored): the integration wrapper's BMAD toolchain arm requires the installer-generated `.opencode/commands/` + `.agents/skills` at the repo root it runs from; both are gitignored generated state absent from fresh linked worktrees — materialized byte-identically from the main worktree (no tracked change; documented in the integration digest).
+- U02-2 ruling applied: the story file's two find-similar example `{category}` bytes corrected to "Islay Scotch" with an inline note (corrections log item 1).
+
 ### File List
+
+- packages/domain/src/share-payload.ts (NEW)
+- packages/domain/src/share-payload.test.ts (scaffold corrections SC-01…03 + DEV U05-1/2/4 additions)
+- packages/domain/src/entry-name.ts (additive identity-only export; byte-identical deriveEntryName refactor)
+- packages/domain/src/index.ts (additive public-entry export)
+- packages/domain/src/index.test.ts (additive-by-design census extension)
+- apps/mobile/src/data/entry-detail-projection.ts (additive composeLoggedDatePart export; byte-identical composeLoggedLabel refactor)
+- apps/mobile/src/strings/en.ts (18 additive frozen cells)
+- apps/mobile/app/entry/[id]/share.tsx (body extension: composer call, sparse-name note/Edit, D10 return recompose)
+- apps/mobile/app/entry/[id]/share.render.test.tsx (sanctioned C01-3 re-pin comment; SC-04/SC-05 corrections)
+- apps/mobile/src/data/share-payload-wiring.test.ts (NEW — W01-1/2/3)
+- _bmad-output/implementation-artifacts/6-2-locked-payload-composition.md (U02-2 correction + task/record updates)
+- _bmad-output/test-artifacts/atdd-checklist-6-2-locked-payload-composition.md (NEW — corrections log + receipts)
+- AGENTS.md (DOX pass: Share flow contract extended to the landed 6.2 state)
