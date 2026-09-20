@@ -26,8 +26,8 @@
 // byte-exact. Flagged for the story orchestrator: resolving the two example
 // bytes against the category rule is a founder-level template ruling (UX-DR6).
 
-import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 type ComposerFn = (...args: unknown[]) => unknown;
@@ -91,8 +91,18 @@ const FLAVOR_LABELS: Record<string, string> = {
 };
 
 const SHORT_MONTHS = [
-	"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
 ];
 
 function options(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -179,9 +189,7 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 		);
 		for (const absent of [null, "", "   ", 42, undefined]) {
 			assert.equal(
-				(compose(snap({ ...base, origin: absent }), "friend", options()) as string).split(
-					"\n",
-				)[0],
+				(compose(snap({ ...base, origin: absent }), "friend", options()) as string).split("\n")[0],
 				"I loved this single malt:",
 				`origin ${JSON.stringify(absent)} must be omitted from {category}`,
 			);
@@ -192,13 +200,21 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 		const compose = await loadComposer();
 		// override wins even with facts present
 		assert.equal(
-			(compose(snap({ name_override: "The Last Pour", distillery: "Ardbeg", expression: "10" }), "friend", options()) as string).split("\n")[1],
+			(
+				compose(
+					snap({ name_override: "The Last Pour", distillery: "Ardbeg", expression: "10" }),
+					"friend",
+					options(),
+				) as string
+			).split("\n")[1],
 			"The Last Pour",
 			"name_override has top precedence",
 		);
 		// facts-join {Distillery} {Expression}
 		assert.equal(
-			(compose(snap({ distillery: "Ardbeg", expression: "10" }), "friend", options()) as string).split("\n")[1],
+			(
+				compose(snap({ distillery: "Ardbeg", expression: "10" }), "friend", options()) as string
+			).split("\n")[1],
 			"Ardbeg 10",
 			"facts-join joins trimmed distillery + expression with a space",
 		);
@@ -213,7 +229,9 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 		);
 		// facts are trimmed; whitespace-only is absence
 		assert.equal(
-			(compose(snap({ distillery: "  Ardbeg  ", expression: "  " }), "friend", options()) as string).split("\n")[1],
+			(
+				compose(snap({ distillery: "  Ardbeg  ", expression: "  " }), "friend", options()) as string
+			).split("\n")[1],
 			"Ardbeg",
 		);
 	});
@@ -227,11 +245,7 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 			Disliked: "I disliked this Islay single malt, logged 30 Jul 2026.",
 		};
 		for (const verdict of VERDICT_LOOP) {
-			const out = compose(
-				snap({ verdict, origin: "islay" }),
-				"friend",
-				options(),
-			) as string;
+			const out = compose(snap({ verdict, origin: "islay" }), "friend", options()) as string;
 			assert.equal(out.split("\n")[0], expected[verdict], `unnamed intro for ${verdict}`);
 			assert.equal(out.split("\n").length, 1, "no identity line when unnamed (no tags/poles)");
 		}
@@ -250,7 +264,11 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 				"friend",
 				options(),
 			) as string;
-		assert.equal(friendOf(JSON.stringify(["flavor-peat"])), "I loved this single malt:\nOwner Name\nPeat.", "1 tag -> bare word");
+		assert.equal(
+			friendOf(JSON.stringify(["flavor-peat"])),
+			"I loved this single malt:\nOwner Name\nPeat.",
+			"1 tag -> bare word",
+		);
 		assert.equal(
 			friendOf(JSON.stringify(["flavor-peat", "flavor-smoke"])),
 			"I loved this single malt:\nOwner Name\nPeat and smoke.",
@@ -281,11 +299,7 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 	test("U01-6 pole fragment: fixed axis order, consumed endpoint words, cells 11-12; null/0/0.5/out-of-range/NaN arms (D7/D9)", async () => {
 		const compose = await loadComposer();
 		const friendOf = (sliders: Record<string, unknown>) =>
-			compose(
-				snap({ name_override: "Owner Name", ...sliders }),
-				"friend",
-				options(),
-			) as string;
+			compose(snap({ name_override: "Owner Name", ...sliders }), "friend", options()) as string;
 		assert.equal(
 			friendOf({ slider_sweet_dry: 0.25, slider_light_full: 0.75, slider_smooth_punchy: 0.1 }),
 			"I loved this single malt:\nOwner Name\nSweet, Full, Smooth.",
@@ -296,26 +310,51 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 			"I loved this single malt:\nOwner Name\nSweet, Full.",
 			"2 poles -> cell 11",
 		);
-		assert.equal(friendOf({ slider_light_full: 0.25 }), "I loved this single malt:\nOwner Name\nLight.", "1 pole -> bare word");
-		assert.equal(friendOf({ slider_sweet_dry: 0 }), "I loved this single malt:\nOwner Name\nSweet.", "stored 0 is a value, not unset (low pole)");
-		assert.equal(friendOf({ slider_light_full: 1 }), "I loved this single malt:\nOwner Name\nFull.", "stored 1 is the high pole");
-		assert.equal(friendOf({ slider_sweet_dry: 0.5 }), "I loved this single malt:\nOwner Name", "exactly 0.5 is answered-but-poleless -> contributes nothing (line omitted)");
+		assert.equal(
+			friendOf({ slider_light_full: 0.25 }),
+			"I loved this single malt:\nOwner Name\nLight.",
+			"1 pole -> bare word",
+		);
+		assert.equal(
+			friendOf({ slider_sweet_dry: 0 }),
+			"I loved this single malt:\nOwner Name\nSweet.",
+			"stored 0 is a value, not unset (low pole)",
+		);
+		assert.equal(
+			friendOf({ slider_light_full: 1 }),
+			"I loved this single malt:\nOwner Name\nFull.",
+			"stored 1 is the high pole",
+		);
+		assert.equal(
+			friendOf({ slider_sweet_dry: 0.5 }),
+			"I loved this single malt:\nOwner Name",
+			"exactly 0.5 is answered-but-poleless -> contributes nothing (line omitted)",
+		);
 		assert.equal(
 			friendOf({ slider_sweet_dry: 0.5, slider_light_full: 0.8 }),
 			"I loved this single malt:\nOwner Name\nFull.",
 			"0.5 axis contributes nothing while other axes still fill",
 		);
-		assert.equal(friendOf({ slider_sweet_dry: 1.5 }), "I loved this single malt:\nOwner Name", "out-of-range axis absent (D9)");
-		assert.equal(friendOf({ slider_light_full: Number.NaN }), "I loved this single malt:\nOwner Name", "NaN axis absent (D9)");
-		assert.equal(friendOf({ slider_sweet_dry: null }), "I loved this single malt:\nOwner Name", "explicit null is unset");
+		assert.equal(
+			friendOf({ slider_sweet_dry: 1.5 }),
+			"I loved this single malt:\nOwner Name",
+			"out-of-range axis absent (D9)",
+		);
+		assert.equal(
+			friendOf({ slider_light_full: Number.NaN }),
+			"I loved this single malt:\nOwner Name",
+			"NaN axis absent (D9)",
+		);
+		assert.equal(
+			friendOf({ slider_sweet_dry: null }),
+			"I loved this single malt:\nOwner Name",
+			"explicit null is unset",
+		);
 	});
 
 	test("U01-7 experience line shapes (cells 13-15); whole line omitted when neither tags nor poles exist", async () => {
 		const compose = await loadComposer();
-		const out = (
-			tags: unknown,
-			sliders: Record<string, unknown>,
-		) =>
+		const out = (tags: unknown, sliders: Record<string, unknown>) =>
 			compose(
 				snap({ name_override: "Owner Name", flavor_tags: tags, ...sliders }),
 				"friend",
@@ -421,15 +460,23 @@ describe("share-payload: AI templates (6.2-UNIT-002 red scaffold)", () => {
 		);
 		// {verdict} is the stored locked word verbatim (NFR-8): "Fine" stays "Fine".
 		assert.ok(
-			(compose(snap({ verdict: "Fine", name_override: "Ardbeg 10" }), "ai-find-similar", options()) as string).includes(
-				"similar to one I Fine:",
-			),
+			(
+				compose(
+					snap({ verdict: "Fine", name_override: "Ardbeg 10" }),
+					"ai-find-similar",
+					options(),
+				) as string
+			).includes("similar to one I Fine:"),
 			"{verdict} fill is the stored word verbatim",
 		);
 		assert.ok(
-			!(compose(snap({ verdict: "Fine", name_override: "Ardbeg 10" }), "ai-find-similar", options()) as string).includes(
-				"one I fine",
-			),
+			!(
+				compose(
+					snap({ verdict: "Fine", name_override: "Ardbeg 10" }),
+					"ai-find-similar",
+					options(),
+				) as string
+			).includes("one I fine"),
 			"{verdict} is never re-cased",
 		);
 	});
@@ -459,7 +506,11 @@ describe("share-payload: AI templates (6.2-UNIT-002 red scaffold)", () => {
 		);
 		// unnamed: {identity} AND {intensity} never composed (D1); {identity} absent drops "{identity} "
 		const unnamed = (overrides: Record<string, unknown>) =>
-			compose(snap({ type: "scotch", origin: "islay", ...overrides }), "ai-find-similar", options()) as string;
+			compose(
+				snap({ type: "scotch", origin: "islay", ...overrides }),
+				"ai-find-similar",
+				options(),
+			) as string;
 		assert.equal(
 			unnamed({ flavor_tags: JSON.stringify(["flavor-peat"]) }),
 			"Find me other Scotchs similar to one I Loved: (Islay Scotch) — Peat. Suggest bottles with a one-line reason each.",
@@ -511,10 +562,22 @@ describe("share-payload: AI templates (6.2-UNIT-002 red scaffold)", () => {
 			TypeError,
 			"buy is named-only: an unnamed buy call is structurally invalid (D9)",
 		);
+		// 6.2 scaffold correction SC-01 (recorded in the atdd-checklist-6-2
+		// corrections log, never silent): the original fixture carried
+		// distillery "Ardbeg" — a PRESENT fact under OQ-9 — while the arm's own
+		// message describes "no identity facts at all"; the sibling arms U02-4
+		// and U03-1 prove that single-fact (name_override-only) buy calls
+		// compose. The corrected fixture expresses the message (whitespace-only
+		// facts are absence per OQ-9); the TypeError expectation is unchanged.
 		assert.throws(
-			() => compose(snap({ distillery: "Ardbeg" }), "ai-buy", options()),
+			() =>
+				compose(
+					snap({ name_override: "   ", distillery: "  ", expression: "\t" }),
+					"ai-buy",
+					options(),
+				),
 			TypeError,
-			"buy with no identity facts at all is still unnamed (OQ-9: all three facts absent)",
+			"buy with no identity facts at all is still unnamed (OQ-9: all three facts absent; whitespace-only facts are absence)",
 		);
 	});
 
@@ -600,9 +663,17 @@ describe("share-payload: forbidden content (6.2-UNIT-003 red scaffold, E6-R01 sc
 		for (const verdict of VERDICT_LOOP) {
 			const payloads = [
 				compose(poisonedSnap({ verdict }), "friend", options()),
-				compose(poisonedSnap({ verdict, name_override: null, distillery: null, expression: null }), "friend", options()),
+				compose(
+					poisonedSnap({ verdict, name_override: null, distillery: null, expression: null }),
+					"friend",
+					options(),
+				),
 				compose(poisonedSnap({ verdict }), "ai-find-similar", options()),
-				compose(poisonedSnap({ verdict, name_override: null, distillery: null, expression: null }), "ai-find-similar", options()),
+				compose(
+					poisonedSnap({ verdict, name_override: null, distillery: null, expression: null }),
+					"ai-find-similar",
+					options(),
+				),
 				compose(poisonedSnap({ verdict }), "ai-buy", options()),
 			] as string[];
 			for (const payload of payloads) {
@@ -616,7 +687,12 @@ describe("share-payload: forbidden content (6.2-UNIT-003 red scaffold, E6-R01 sc
 		// (decideTargetAvailability -> entryIsUnnamed), consumed by the page —
 		// never forked into the composer or the tests.
 		assert.throws(
-			() => compose(poisonedSnap({ name_override: null, distillery: null, expression: null }), "ai-buy", options()),
+			() =>
+				compose(
+					poisonedSnap({ name_override: null, distillery: null, expression: null }),
+					"ai-buy",
+					options(),
+				),
 			TypeError,
 		);
 	});
@@ -653,8 +729,15 @@ describe("share-payload: forbidden content (6.2-UNIT-003 red scaffold, E6-R01 sc
 
 	test("U03-3 planted-teeth negative: a marker injected through an options cell MUST surface and be CAUGHT (the corpus observes output bytes)", async () => {
 		const compose = await loadComposer();
+		// 6.2 scaffold correction SC-02 (recorded in the atdd-checklist-6-2
+		// corrections log, never silent): the planted poison bytes must carry a
+		// MARKERS-class byte or the tooth can never fire (the original
+		// "LEAK-MARKER-CELL"/"LEAK-MARKER-TAG" bytes intersect no marker class).
+		// The corrected poison rides a marker-class byte inside the injected
+		// cell/resolver bytes; the arm's intent (an options-channel leak MUST
+		// reach the output and FAIL the marker-absence gate) is unchanged.
 		const poisonedOptions = options({
-			shareFriendIntroLoved: "I loved this {category}: LEAK-MARKER-CELL",
+			shareFriendIntroLoved: "I loved this {category}: LEAK-MARKER-CELL http://teeth.example",
 		});
 		const out = compose(poisonedSnap({ verdict: "Loved" }), "friend", poisonedOptions) as string;
 		assert.ok(out.includes("LEAK-MARKER-CELL"), "the poisoned cell byte must reach the output");
@@ -665,7 +748,7 @@ describe("share-payload: forbidden content (6.2-UNIT-003 red scaffold, E6-R01 sc
 		);
 		// second tooth via a resolver: a poisoned tag label must surface and be caught
 		const poisonedResolver = options({
-			flavorLabelFor: () => "LEAK-MARKER-TAG",
+			flavorLabelFor: () => "LEAK-MARKER-TAG www.teeth.example",
 		});
 		const out2 = compose(poisonedSnap({ verdict: "Liked" }), "friend", poisonedResolver) as string;
 		assert.ok(out2.includes("LEAK-MARKER-TAG"));
@@ -710,14 +793,22 @@ describe("share-payload: forbidden content (6.2-UNIT-003 red scaffold, E6-R01 sc
 describe("share-payload: sparse degradation (6.2-UNIT-004 red scaffold)", () => {
 	test("U04-1 verdict-only friend: {category} is the type label alone, NO generic word invented (D3)", async () => {
 		const compose = await loadComposer();
+		// 6.2 scaffold correction SC-03 (recorded in the atdd-checklist-6-2
+		// corrections log, never silent): a degenerate verdict-only entry is
+		// UNNAMED (all three identity facts absent), so D5's per-verdict
+		// date-join intro applies — the sibling arm U01-4 pins exactly that
+		// shape for unnamed friends. The original expected bytes
+		// ("I loved this Other:") omitted the date join. The corrected bytes
+		// keep the arm's intent (the {category} type fill "Other", no generic
+		// word invented) and conform to the frozen cells 5/8.
 		assert.equal(
 			compose(snap({ verdict: "Loved", type: "other" }), "friend", options()),
-			"I loved this Other:",
-			"degenerate verdict-only entry composes the guaranteed type fill — no generic arm, no invented copy",
+			"I loved this Other, logged 30 Jul 2026.",
+			"degenerate verdict-only entry composes the guaranteed type fill — no generic arm, no invented copy (unnamed date-join per D5)",
 		);
 		assert.equal(
 			compose(snap({ verdict: "Disliked", type: "other" }), "friend", options()),
-			"I disliked this Other:",
+			"I disliked this Other, logged 30 Jul 2026.",
 		);
 	});
 
@@ -732,11 +823,19 @@ describe("share-payload: sparse degradation (6.2-UNIT-004 red scaffold)", () => 
 	test("U04-3 sparse arms: tags-only / poles-only / origin-absent compose with absent parts omitted, never invented", async () => {
 		const compose = await loadComposer();
 		assert.equal(
-			compose(snap({ name_override: "Owner Name", flavor_tags: JSON.stringify(["flavor-peat"]) }), "friend", options()),
+			compose(
+				snap({ name_override: "Owner Name", flavor_tags: JSON.stringify(["flavor-peat"]) }),
+				"friend",
+				options(),
+			),
 			"I loved this single malt:\nOwner Name\nPeat.",
 		);
 		assert.equal(
-			compose(snap({ name_override: "Owner Name", slider_smooth_punchy: 0.9 }), "friend", options()),
+			compose(
+				snap({ name_override: "Owner Name", slider_smooth_punchy: 0.9 }),
+				"friend",
+				options(),
+			),
 			"I loved this single malt:\nOwner Name\nPunchy.",
 		);
 		// unnamed + no experience at all -> single-line intro only
@@ -746,7 +845,15 @@ describe("share-payload: sparse degradation (6.2-UNIT-004 red scaffold)", () => 
 		);
 		// find-similar tags-alone degradation with unknown type verbatim
 		assert.equal(
-			compose(snap({ verdict: "Liked", type: "mystery spirit", flavor_tags: JSON.stringify(["flavor-vanilla"]) }), "ai-find-similar", options()),
+			compose(
+				snap({
+					verdict: "Liked",
+					type: "mystery spirit",
+					flavor_tags: JSON.stringify(["flavor-vanilla"]),
+				}),
+				"ai-find-similar",
+				options(),
+			),
 			"Find me other mystery spirits similar to one I Liked: (mystery spirit) — Vanilla. Suggest bottles with a one-line reason each.",
 		);
 	});
@@ -787,13 +894,25 @@ describe("share-payload: fail-closed boundary (6.2-UNIT-005 scaffold subset, D9)
 	test("U05-3a structurally invalid calls raise TypeError: non-object snapshot / unknown target / blank-or-non-string type / verdict outside VERDICTS", async () => {
 		const compose = await loadComposer();
 		for (const bad of [null, undefined, 42, "row", []]) {
-			assert.throws(() => compose(bad, "friend", options()), TypeError, `snapshot ${JSON.stringify(bad)} must fail closed`);
+			assert.throws(
+				() => compose(bad, "friend", options()),
+				TypeError,
+				`snapshot ${JSON.stringify(bad)} must fail closed`,
+			);
 		}
 		for (const target of ["buddy", "ai", "", null, 42]) {
-			assert.throws(() => compose(snap({ name_override: "Owner Name" }), target as string, options()), TypeError, `unknown target ${JSON.stringify(target)} must fail closed`);
+			assert.throws(
+				() => compose(snap({ name_override: "Owner Name" }), target as string, options()),
+				TypeError,
+				`unknown target ${JSON.stringify(target)} must fail closed`,
+			);
 		}
 		for (const type of ["", "   ", null, 42, undefined]) {
-			assert.throws(() => compose(snap({ type }), "friend", options()), TypeError, `blank/non-string type ${JSON.stringify(type)} must fail closed (D3)`);
+			assert.throws(
+				() => compose(snap({ type }), "friend", options()),
+				TypeError,
+				`blank/non-string type ${JSON.stringify(type)} must fail closed (D3)`,
+			);
 		}
 		for (const verdict of ["loved", "LOVED", "Great", "", null, 42]) {
 			assert.throws(
@@ -808,16 +927,123 @@ describe("share-payload: fail-closed boundary (6.2-UNIT-005 scaffold subset, D9)
 		const compose = await loadComposer();
 		const missingCell = options();
 		delete (missingCell as Record<string, unknown>).shareFriendIntroLoved;
-		assert.throws(() => compose(snap({ name_override: "Owner Name" }), "friend", missingCell), TypeError, "missing template cell must fail closed");
+		assert.throws(
+			() => compose(snap({ name_override: "Owner Name" }), "friend", missingCell),
+			TypeError,
+			"missing template cell must fail closed",
+		);
 		const badCell = options({ shareBuyTemplate: 42 });
-		assert.throws(() => compose(snap({ name_override: "Owner Name" }), "ai-buy", badCell), TypeError, "non-string template cell must fail closed");
+		assert.throws(
+			() => compose(snap({ name_override: "Owner Name" }), "ai-buy", badCell),
+			TypeError,
+			"non-string template cell must fail closed",
+		);
 		const badResolver = options({ flavorLabelFor: 42 });
-		assert.throws(() => compose(snap({ name_override: "Owner Name" }), "friend", badResolver), TypeError, "non-function resolver must fail closed");
+		assert.throws(
+			() => compose(snap({ name_override: "Owner Name" }), "friend", badResolver),
+			TypeError,
+			"non-function resolver must fail closed",
+		);
 		const badDate = options({ dateFor: () => null });
 		assert.throws(
 			() => compose(snap({}), "friend", badDate),
 			TypeError,
 			"dateFor returning null in the unnamed friend arm is a structurally invalid call (D5)",
 		);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 6.2-UNIT-005 DEV additions (story Task 6 — the scaffold owns U05-3; these
+// arms land WITH the composer per the brief and never weaken a scaffold
+// assertion): U05-1 determinism, U05-2 input immutability, U05-4 import/
+// purity census + public-entry-export-only pin.
+// ---------------------------------------------------------------------------
+describe("share-payload: purity and fail-closed boundary (6.2-UNIT-005 DEV additions)", () => {
+	function deepFreeze<T>(value: T): T {
+		if (value !== null && typeof value === "object") {
+			for (const key of Object.keys(value as object)) {
+				deepFreeze((value as Record<string, unknown>)[key]);
+			}
+			Object.freeze(value);
+		}
+		return value;
+	}
+
+	test("U05-1 determinism: same-in/same-out forever across repeated and structurally-equal calls", async () => {
+		const compose = await loadComposer();
+		const named = snap({
+			verdict: "Loved",
+			origin: "islay",
+			name_override: "Ardbeg 10",
+			flavor_tags: JSON.stringify(["flavor-peat", "flavor-smoke"]),
+			slider_sweet_dry: 0.25,
+			slider_light_full: 0.75,
+		});
+		const first = compose(named, "friend", options()) as string;
+		assert.equal(
+			compose(named, "friend", options()),
+			first,
+			"the same objects compose identically",
+		);
+		assert.equal(
+			compose(snap(JSON.parse(JSON.stringify(named))), "friend", options()),
+			first,
+			"structurally-equal fresh inputs compose identically",
+		);
+		assert.equal(
+			compose(named, "ai-find-similar", options()),
+			compose(snap(JSON.parse(JSON.stringify(named))), "ai-find-similar", options()),
+			"determinism holds across targets",
+		);
+	});
+
+	test("U05-2 input immutability: a deeply frozen snapshot + options compose successfully and stay structurally unchanged", async () => {
+		const compose = await loadComposer();
+		const frozenSnapshot = deepFreeze(
+			snap({
+				verdict: "Liked",
+				origin: "speyside",
+				name_override: "Owner Name",
+				flavor_tags: JSON.stringify(["flavor-peat"]),
+				slider_light_full: 0.8,
+			}),
+		);
+		const frozenOptions = deepFreeze(options());
+		const beforeSnapshot = JSON.stringify(frozenSnapshot);
+		const beforeOptions = JSON.stringify(frozenOptions, (_key, value) =>
+			typeof value === "function" ? "fn" : value,
+		);
+		const out = compose(frozenSnapshot, "friend", frozenOptions) as string;
+		assert.ok(typeof out === "string" && out.length > 0, "frozen inputs still compose");
+		assert.equal(
+			JSON.stringify(frozenSnapshot),
+			beforeSnapshot,
+			"the snapshot was never mutated (a mutation attempt would throw on frozen data)",
+		);
+		assert.equal(
+			JSON.stringify(frozenOptions, (_key, value) => (typeof value === "function" ? "fn" : value)),
+			beforeOptions,
+			"the injected options were never mutated",
+		);
+	});
+
+	test("U05-4 import/purity census: no runtime/network/token-only-banned imports in the composer source; the public entry is the only in-package consumer", async () => {
+		const composerPath = new URL("./share-payload.ts", import.meta.url);
+		const source = readFileSync(composerPath, "utf8");
+		const banned =
+			/(react|react-native|expo-|from\s+["']expo["']|node:|require\(|fetch\(|XMLHttpRequest|setTimeout|setInterval|Date\.now|Math\.random|process\.)/i;
+		assert.ok(!banned.test(source), "the composer source stays store-free/RN-free/IO-free (AD-9)");
+		// Public-entry-export-only pin (AD-9): inside packages/domain only the
+		// public entry consumes the composer module.
+		const srcDir = new URL("./", import.meta.url);
+		const entries = readdirSync(srcDir).filter((name) => /\.ts$/.test(name));
+		let consumers = 0;
+		for (const name of entries) {
+			if (name === "share-payload.test.ts") continue;
+			const text = readFileSync(new URL(name, srcDir), "utf8");
+			if (/(?:from|import)\s+["']\.\/share-payload(?:\.ts)?["']/.test(text)) consumers += 1;
+		}
+		assert.equal(consumers, 1, "exactly one in-package consumer: the public entry (index.ts)");
 	});
 });

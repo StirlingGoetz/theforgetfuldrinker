@@ -202,6 +202,41 @@ export const strings = {
 	shareTargetAiBuy: "Ask AI · buy this bottle",
 	shareBuyNeedsNameReason: "needs a logged name",
 
+	// Story 6.2 (FR-37; UX-DR6) — the 18 frozen payload-template cells: the four
+	// per-verdict friend intros, the four per-verdict unnamed date-join intros
+	// (D5), the tag-phrase/intensity-fragment/experience shape cells shared by
+	// the friend and find-similar fills (cells 9–15), the two AI templates with
+	// their verbatim anti-fraud instructions (source-verbatim per FR-37), and
+	// the sparse-name note (the page's Edit affordance). BYTE-FROZEN verbatim
+	// (pinned in strings/content.test.ts 6.2 CPIN-1): NFR-9 one code per
+	// surface, each byte-unique across the whole table, no digit tokens. The
+	// composer in packages/domain is COPY-FREE — these cells ride the page's
+	// injected options; the intensity endpoint words, type labels, and the 6.1
+	// target cells above are CONSUMED, never re-added or re-cased. The
+	// compose-failure pair below stays reserved for 6.4 and is never consumed
+	// by the 6.2 body (a composer fail-closed TypeError rides the existing
+	// page-level catch into the 4.6 error arm).
+	shareFriendIntroLoved: "I loved this {category}:",
+	shareFriendIntroLiked: "I liked this {category}:",
+	shareFriendIntroFine: "This {category} was fine:",
+	shareFriendIntroDisliked: "I disliked this {category}:",
+	shareFriendIntroLovedUnnamed: "I loved this {category}, logged {date}.",
+	shareFriendIntroLikedUnnamed: "I liked this {category}, logged {date}.",
+	shareFriendIntroFineUnnamed: "This {category} was fine, logged {date}.",
+	shareFriendIntroDislikedUnnamed: "I disliked this {category}, logged {date}.",
+	shareFriendTagsTwo: "{tag} and {tag}",
+	shareFriendTagsThree: "{tag}, {tag} and {tag}",
+	shareFriendIntensityTwo: "{pole}, {pole}",
+	shareFriendIntensityThree: "{pole}, {pole}, {pole}",
+	shareFriendExperienceBoth: "{tags} — {intensity}.",
+	shareFriendExperienceTagsOnly: "{tags}.",
+	shareFriendExperienceIntensityOnly: "{intensity}.",
+	shareFindSimilarTemplate:
+		"Find me other {type}s similar to one I {verdict}: {identity} ({category}) — {tags}, {intensity}. Suggest bottles with a one-line reason each.",
+	shareBuyTemplate:
+		"Find the best current price for {identity} ({category}) from reputable online shops. Only include results showing the bottle in stock at the quoted price — exclude listings where the price changes on the product page or stock isn't real. Report shop, price, and stock status.",
+	shareSparseNameNote: "No name logged yet — add one in Edit for a findable share.",
+
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
 	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with

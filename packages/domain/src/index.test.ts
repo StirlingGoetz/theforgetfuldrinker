@@ -31,6 +31,7 @@ test("3.7-U08 [P0] public entry export surface extends additively-by-design (3.7
 		"PACKAGE_NAME",
 		"VERDICTS",
 		"classifyOsOutcome",
+		"composeSharePayload",
 		"deriveEntryName",
 		// Story 5.1 (FR-29): the pure palate derivation engine's additive runtime exports —
 		// the locked structured-claims function + the locked three-axis iteration constant.
@@ -47,6 +48,13 @@ test("3.7-U08 [P0] public entry export surface extends additively-by-design (3.7
 		typeof (domainEntry as unknown as Record<string, unknown>).deriveEntryName,
 		"function",
 		"deriveEntryName is a runtime public function; its input type remains erased",
+	);
+	// Story 6.2 (FR-37): the locked-template share payload composer joins the
+	// public entry additively (recorded extension of this census, never silent).
+	assert.equal(
+		typeof (domainEntry as unknown as Record<string, unknown>).composeSharePayload,
+		"function",
+		"composeSharePayload is a runtime public function; its input types remain erased",
 	);
 	assert.equal(typeof domainEntry.classifyOsOutcome, "function", "classifier seam is a function");
 	assert.deepEqual(
@@ -71,6 +79,6 @@ test("3.7-U08 [P0] public entry export surface extends additively-by-design (3.7
 		checked += 1;
 	}
 	console.log(
-		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier + 1 naming function + 1 derivation function + 1 derivation axis constant = ${keys.length} runtime exports`,
+		`[domain] public entry exact: 1 placeholder const + 1 verdict tuple + ${checked}/8 locked codes (incl. the D-25-3 extension) + 1 classifier + 1 naming function + 1 derivation function + 1 derivation axis constant + 1 share payload composer = ${keys.length} runtime exports`,
 	);
 });
