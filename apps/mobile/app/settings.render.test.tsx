@@ -11,9 +11,22 @@
 // RED at baseline 8f218cb: app/settings.tsx absent — ERR_MODULE_NOT_FOUND names
 // the route module.
 
-import { describe, expect, test } from "@jest/globals";
-import { render, screen } from "@testing-library/react-native";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, ActivityIndicator, Text, View } from "react-native";
 
+import { __control } from "../src/__mocks__/expo-router.ts";
+import * as runtimeAccess from "../src/data/runtime-access.ts";
+import type { SnapshotWriteResult } from "../src/services/backup/atomicity.ts";
+import { createFolderPickerPort } from "../src/services/backup/platform.ts";
+import type { FolderPickerOutcome } from "../src/services/backup/ports.ts";
+import { createSnapshotWriterQueue } from "../src/services/backup/queue.ts";
+import { runRoundTripProof } from "../src/services/backup/round-trip.ts";
+import {
+	decideSetupOutcome,
+	type SetupAttempt,
+	type SetupDecision,
+} from "../src/services/backup/setup-decisions.ts";
 import { strings } from "../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
@@ -27,5 +40,506 @@ describe("S2-drillin chrome: settings (unit-level)", () => {
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();
 		expect(screen.queryByText(strings.settingsPlaceholderBody)).toBeTruthy();
+	});
+});
+
+// ============================================================================
+// Story 7.1 ATDD RED scaffold — test-design-story-7-1 §7.1-COMP-001/§7.1-COMP-002:
+// the binding interleave families "permission-persistence" (C02-1/2/3) and
+// "failure/cancel" (C01-5/C01-6) plus the dispatch-extended "State A→B surface"
+// (C01-1..4/7/8) (story Task 1). The REDs are BEHAVIORAL against the landed 32-line
+// placeholder body: no section-2 content exists (the State A copy + tombstone
+// census fail against the real received bytes), no picker seam is consumed
+// (C01-2/C01-6), no failure panel exists (C01-5), no State B composition exists
+// (C02). An import, compile, skip, or zero-work failure is never an acceptable
+// RED. The DEV leaf replaces the `src/services/backup` stubs and fills the
+// settings body — it never extends this scaffold silently (scaffold corrections
+// carry recorded reasons).
+//
+// The service seams are mocked at the SAME specifiers the DEV page will consume;
+// the stub modules exist at scaffold time so the mock registration is valid (the
+// 6.1 recorded precedent: a pre-registered mock of a NOT-YET-EXISTING module
+// cannot be registered — jest resolves the specifier eagerly — but these stubs
+// exist). The meta seam rides the EXISTING `StoreRuntime.meta` holder (the 5.5
+// fake-meta precedent — the real migrated-SQLite arm is 7.1-I01, the DEV leaf's
+// lane). Frozen copy is asserted as the page-spec 5.1 LITERAL bytes: the en.ts
+// additive cells do not exist at scaffold time (this scaffold task must not touch
+// en.ts/content.test.ts); the DEV leaf swaps these literals to the frozen cells
+// when the additive cells land, with a recorded correction.
+// ============================================================================
+
+jest.mock("../src/services/backup/platform.ts", () => ({
+	createFolderPickerPort: jest.fn(),
+}));
+
+jest.mock("../src/services/backup/queue.ts", () => ({
+	createSnapshotWriterQueue: jest.fn(),
+}));
+
+jest.mock("../src/services/backup/round-trip.ts", () => ({
+	runRoundTripProof: jest.fn(),
+}));
+
+jest.mock("../src/services/backup/setup-decisions.ts", () => ({
+	decideSetupOutcome: jest.fn(),
+}));
+
+const mockCreateFolderPickerPort = jest.mocked(createFolderPickerPort);
+const mockCreateSnapshotWriterQueue = jest.mocked(createSnapshotWriterQueue);
+const mockRunRoundTripProof = jest.mocked(runRoundTripProof);
+const mockDecideSetupOutcome = jest.mocked(decideSetupOutcome);
+
+// Frozen State A/B/E/failure copy bytes (page-spec 5.1 copy table L250–262; the
+// suggested en.ts cells bind at DEV Task 6 — never reworded, never shared, NFR-9).
+const SECTION_LABEL = "AUTOMATIC BACKUP";
+const HEADLINE = "Protect your record";
+const BODY_COPY =
+	"Back up automatically after every pour you log. Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.";
+const CHOOSE_CTA = "Choose a backup folder";
+const STATUS_TITLE = "✓ Backed up";
+const FAILURE_REASON = "Couldn't use that folder. It may be read-only or unavailable.";
+
+// Out-of-scope controls (OBJ-5.1-06/07/08/09) that must NEVER render at 7.1.
+const OUT_OF_SCOPE_LABELS = [
+	"Change folder",
+	"Export a copy now",
+	"Restore from backup",
+	"EXPORT / RESTORE",
+] as const;
+
+// Suggested device-local meta keys (story spec; pinned in the schema.ts
+// ownership-split comment at DEV — this scaffold asserts behavior through the
+// observed seam, not the key bytes).
+const KEY_FOLDER_REFERENCE = "backup_folder_reference";
+const KEY_LAST_TIMESTAMP = "backup_last_timestamp";
+const KEY_AUTO_CONFIGURED = "backup_auto_configured";
+
+const REFERENCE_DISPLAY_NAME = "Backups";
+const COMMITTED_TIMESTAMP = "2026-09-20T12:00:00.000Z";
+// The stored device-local reference encoding is DEV-final; this suggested JSON
+// shape rides the exact-shape contract (platform discriminator + uri + display
+// name) and is corrected with a recorded reason if DEV encodes differently.
+const STORED_REFERENCE_JSON = JSON.stringify({
+	platform: "android-saf",
+	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
+	displayName: REFERENCE_DISPLAY_NAME,
+});
+
+const PICKED_REFERENCE = {
+	platform: "android-saf",
+	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
+	displayName: REFERENCE_DISPLAY_NAME,
+} as const;
+
+type FakeMetaStore = {
+	get: (key: string) => Promise<string | null>;
+	set: (key: string, value: string) => Promise<void>;
+};
+
+// Controllable meta double bound through the EXISTING StoreRuntime.meta holder
+// (the 5.5 render-harness precedent): records every get/set so the arms can pin
+// the persisted-truth reads and the zero-write silence contracts.
+function makeFakeMeta(seed: Record<string, string> = {}) {
+	const map = new Map(Object.entries(seed));
+	const gets: string[] = [];
+	const sets: Array<{ key: string; value: string }> = [];
+	const store: FakeMetaStore = {
+		get: jest.fn(async (key: string) => {
+			gets.push(key);
+			return map.get(key) ?? null;
+		}),
+		set: jest.fn(async (key: string, value: string) => {
+			sets.push({ key, value });
+			map.set(key, value);
+		}),
+	};
+	return { store, map, gets, sets };
+}
+
+function mountRuntime(fake: ReturnType<typeof makeFakeMeta>): void {
+	runtimeAccess.setStoreRuntime({
+		database: {},
+		meta: fake.store,
+		writeQueue: {},
+		draft: {},
+	} as never);
+}
+
+function deferredOutcome<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((res) => {
+		resolve = res;
+	});
+	return { promise, resolve };
+}
+
+/** Arms the picker port seam with a SEQUENCE of outcomes (one per invocation). */
+function armPickerSequence(outcomes: Promise<FolderPickerOutcome>[]): void {
+	let index = 0;
+	mockCreateFolderPickerPort.mockImplementation(() => ({
+		pickFolder: () => {
+			const next = outcomes[index] ?? Promise.resolve<FolderPickerOutcome>({ granted: false });
+			index += 1;
+			return next;
+		},
+	}));
+}
+
+function armHappyPathDoubles(): void {
+	armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+	mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
+	mockCreateSnapshotWriterQueue.mockReturnValue({
+		enqueue: jest.fn(
+			async (): Promise<SnapshotWriteResult> => ({
+				status: "committed",
+				timestamp: COMMITTED_TIMESTAMP,
+			}),
+		),
+	});
+	mockDecideSetupOutcome.mockImplementation(
+		(_attempt: SetupAttempt): SetupDecision => ({
+			arm: "configured",
+			timestamp: COMMITTED_TIMESTAMP,
+		}),
+	);
+}
+
+function armFailedPathDoubles(): void {
+	armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+	mockRunRoundTripProof.mockResolvedValue({
+		status: "failed",
+		failedStep: "write",
+		cause: "write-failed",
+	});
+	mockDecideSetupOutcome.mockImplementation(
+		(_attempt: SetupAttempt): SetupDecision => ({
+			arm: "failed",
+			reasonKey: "settingsBackupFailureReason",
+			autoRetry: false,
+		}),
+	);
+}
+
+beforeEach(() => {
+	// Clear calls ONLY (the 5.5 harness precedent — resetAllMocks would wipe the
+	// safe-area mock implementations jest.setup.ts installs and crash every render
+	// with an undefined insets.top). Every flow test arms exactly the doubles its
+	// planned path needs; no double implementation is relied on across tests.
+	jest.clearAllMocks();
+	__control.reset();
+});
+
+afterEach(() => {
+	// The REDs abort mid-test: drop every app-local seam the arm touched (5.1
+	// describe-note precedent — __control.reset() alone is not enough).
+	runtimeAccess.setStoreRuntime(null);
+	__control.reset();
+});
+
+describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", () => {
+	test("7.1-COMP-001 C01-1 [P0] State A renders section 2 ONLY — frozen section label, headline, body copy, the DS page-action primary; DrillInHeader chrome byte-green; the settingsPlaceholderBody tombstone never renders — RED: no section-2 body exists", () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		// RED: the placeholder body is the only content — the frozen State A copy is
+		// absent (expected the frozen bytes, received null).
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(HEADLINE)).not.toBeNull();
+		expect(screen.queryByText(BODY_COPY)).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: CHOOSE_CTA })).toHaveLength(1);
+		// The 2.4 chrome clause stays byte-green with the body replacement.
+		expect(screen.queryByTestId("drill-in-header")).not.toBeNull();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		// The tombstone oracle: the placeholder body NEVER renders once the body lands
+		// (RED today: the placeholder IS the body — received a Text fiber, expected null).
+		expect(screen.queryByText(strings.settingsPlaceholderBody)).toBeNull();
+		view.unmount();
+	});
+
+	test("7.1-COMP-001 C01-2 [P0] the cta tap invokes the picker EXACTLY once at the mocked FolderPickerPort render seam — RED: no CTA exists to press", async () => {
+		mountRuntime(makeFakeMeta());
+		const pickFolder = jest.fn(
+			async (): Promise<FolderPickerOutcome> => ({
+				granted: true,
+				reference: PICKED_REFERENCE,
+			}),
+		);
+		mockCreateFolderPickerPort.mockReturnValue({ pickFolder });
+		const view = render(<Settings />);
+		// RED: unable to find the "Choose a backup folder" button (the placeholder
+		// body renders no section-2 control).
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expect(pickFolder).toHaveBeenCalledTimes(1);
+		expect(mockCreateFolderPickerPort).toHaveBeenCalledTimes(1);
+		view.unmount();
+	});
+
+	test("7.1-COMP-001 C01-3 [P0] granted → the proof/snapshot orchestration runs → State B status row (✓ + last-backup with the REAL committed timestamp + folder line truncated with ellipsis), ONE SR announcement, ✓ + word never alone — RED: no orchestration, no status row", async () => {
+		mountRuntime(makeFakeMeta());
+		armHappyPathDoubles();
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			// RED: unable to find the CTA — the orchestration cannot even start.
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			// State B: the status row renders the REAL committed timestamp — the one
+			// the doubles committed, never invented (the relative-date composition is
+			// 7.1-NODE-002's lane; this pin is the timestamp it composes FROM).
+			expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+			expect(screen.queryByText(/^Last backup: .+, 12:00$/)).not.toBeNull();
+			const folderLine = screen.getByText(`Folder: ${REFERENCE_DISPLAY_NAME}`);
+			expect(folderLine.props.numberOfLines).toBe(1);
+			// ONE SR announcement for the whole row; ✓ never carries meaning alone
+			// (the composed utterance carries the word).
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			expect(utterance).toContain("Backed up");
+			// The committed result the queue double resolved is the displayed truth.
+			const queue = mockCreateSnapshotWriterQueue.mock.results.at(-1)?.value;
+			const committed = await (queue as { enqueue: () => Promise<SnapshotWriteResult> }).enqueue();
+			expect(committed).toEqual({ status: "committed", timestamp: COMMITTED_TIMESTAMP });
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.1-COMP-001 C01-4 [P0] State E: the invoked button shows the spinner REPLACING the label while the proof/snapshot runs (section 2's ONLY loading state; single-operation semantics) — RED: no flow exists", async () => {
+		mountRuntime(makeFakeMeta());
+		const gate = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([gate.promise]);
+		const view = render(<Settings />);
+		// RED: unable to find the CTA — no State E flow exists.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The spinner REPLACES the label (never rendered beside it) and is section 2's
+		// ONLY loading state.
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		expect(screen.queryByText(CHOOSE_CTA)).toBeNull();
+		gate.resolve({ granted: false });
+		await act(async () => {});
+		view.unmount();
+	});
+
+	test("7.1-COMP-001 C01-5 [P0] failed setup → the inline ERR_BACKUP_FAILED panel with the frozen reason verbatim, the button stays live (never disabled), manual retry, NO auto-retry, NO toast; ERR_BACKUP_FAILED itself never rendered — RED: no failure panel exists", async () => {
+		// Planted probe (5.5 precedent): the reason matcher is live when the bytes
+		// exist, so the panel-absence assertion below is never vacuous.
+		const probe = render(<Text>{FAILURE_REASON}</Text>);
+		expect(screen.getByText(FAILURE_REASON)).toBeTruthy();
+		probe.unmount();
+
+		mountRuntime(makeFakeMeta());
+		armFailedPathDoubles();
+		const view = render(<Settings />);
+		// RED: unable to find the CTA — the failure path cannot even start.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The inline panel carries the frozen reason VERBATIM.
+		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
+		// The button stays live for MANUAL retry — never disabled, never auto-retried.
+		const button = screen.getByRole("button", { name: CHOOSE_CTA });
+		expect(button.props.disabled ?? false).toBe(false);
+		// No toast anywhere; the code itself is never rendered — only the frozen bytes.
+		expect(screen.queryByText(/ERR_BACKUP_FAILED/)).toBeNull();
+		// A proof failure never reaches the queue: nothing was enqueued.
+		expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+		view.unmount();
+	});
+
+	test("7.1-COMP-001 C01-6 [P0] canceled picker → silent no-op: zero navigation, zero error/message surface, zero announcement, zero state change, nothing enqueued (UX-DR8) — RED: no CTA exists to tap", async () => {
+		// Planted probe: the failure-reason matcher is live (the silence census below
+		// is never vacuous).
+		const probe = render(<Text>{FAILURE_REASON}</Text>);
+		expect(screen.getByText(FAILURE_REASON)).toBeTruthy();
+		probe.unmount();
+
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		armPickerSequence([Promise.resolve({ granted: false })]);
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			// RED: unable to find the CTA — the cancel path cannot even start.
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			// Silent no-op: zero navigation…
+			expect(__control.calls).toEqual([]);
+			// …zero error/message surface…
+			expect(screen.queryByText(FAILURE_REASON)).toBeNull();
+			// …zero announcement…
+			expect(announceSpy).not.toHaveBeenCalled();
+			// …zero state change (State A intact, status row absent)…
+			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+			expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+			// …and nothing enqueued: the queue seam is never constructed or driven,
+			// and the meta seam records zero writes.
+			expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+			expect(fake.sets).toEqual([]);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent", async () => {
+		// Planted probe: every out-of-scope matcher is live when its bytes exist (the
+		// negatives below are never vacuous).
+		// render() mounts ONE element node (a bare array child is a type error) — the
+		// probe wraps the planted labels in a View instead of a fragment.
+		const probe = render(
+			<View>
+				{OUT_OF_SCOPE_LABELS.map((label) => (
+					<Text key={label}>{label}</Text>
+				))}
+			</View>,
+		);
+		for (const label of OUT_OF_SCOPE_LABELS) {
+			expect(screen.getByText(label)).toBeTruthy();
+		}
+		probe.unmount();
+
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			// The two-sided "Section 2 ONLY" anchor: State A's frozen section label IS
+			// present — RED: the anchor is absent against the placeholder body.
+			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+			// NO out-of-scope control renders: change-folder (7.3), export (7.4),
+			// restore (7.5), the section-3 label (7.6).
+			for (const label of OUT_OF_SCOPE_LABELS) {
+				expect(screen.queryByText(label)).toBeNull();
+				expect(screen.queryByRole("button", { name: label })).toBeNull();
+			}
+			// NO save-hook/enqueue-on-render: mounting the page never constructs or
+			// drives the snapshot queue (7.2 owns post-save automation).
+			expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+			// Zero-nag unchanged: nothing announces on mount (the setup control is a
+			// user-initiated action, never a proactive prompt).
+			expect(announceSpy).not.toHaveBeenCalled();
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.1-COMP-001 C01-8 [P0] epoch/`cancelled` suppression: a user-initiated retry during an in-flight setup rides the epoch pattern; leaving the page does NOT cancel the engine run; a superseded epoch's late commit changes nothing visible — RED: no flow exists", async () => {
+		mountRuntime(makeFakeMeta());
+		const firstAttempt = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([firstAttempt.promise, Promise.resolve({ granted: false })]);
+		armHappyPathDoubles();
+		const view = render(<Settings />);
+		// RED: unable to find the CTA — no in-flight epoch can exist.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		// The user retries while attempt 1 is in flight (the button stays live).
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		// Attempt 2 lands canceled (the silent no-op) — State A.
+		await act(async () => {});
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		// Attempt 1's late FULL commit is superseded: nothing visible changes.
+		firstAttempt.resolve({ granted: true, reference: PICKED_REFERENCE });
+		await act(async () => {});
+		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		// Leaving the page mid-setup does NOT cancel the engine run: the unmount is
+		// clean, and the fresh mount renders honest State A (nothing fabricated).
+		view.unmount();
+		const remount = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		remount.unmount();
+	});
+});
+
+describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)", () => {
+	test("7.1-COMP-002 C02-1 [P0] relaunch re-open composes State B from the persisted folder reference + committed timestamp ONLY (a fresh mount reads meta, never module memory) — RED: no State B composition exists", async () => {
+		const fake = makeFakeMeta({
+			[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+			[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+			[KEY_AUTO_CONFIGURED]: "1",
+		});
+		mountRuntime(fake);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: no status row exists (expected the State B row, received null).
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		expect(screen.queryByText(`Folder: ${REFERENCE_DISPLAY_NAME}`)).not.toBeNull();
+		// A fresh mount (the relaunch) re-reads persisted truth — module memory would
+		// not re-consult the meta seam.
+		const getsBeforeRelaunch = fake.gets.length;
+		view.unmount();
+		const remount = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		expect(fake.gets.length).toBeGreaterThan(getsBeforeRelaunch);
+		remount.unmount();
+	});
+
+	test("7.1-COMP-002 C02-2 [P0] absent/stray/malformed reference or timestamp NEVER fabricates State B — honest State A (exact-shape counting; a reference present without a timestamp re-opens State A) — RED: no State A body exists", async () => {
+		// Planted probe: the status-title matcher is live when the bytes exist.
+		const probe = render(<Text>{STATUS_TITLE}</Text>);
+		expect(screen.getByText(STATUS_TITLE)).toBeTruthy();
+		probe.unmount();
+
+		const arms: Array<[string, Record<string, string>]> = [
+			["absent both", {}],
+			["reference without timestamp", { [KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON }],
+			["timestamp without reference", { [KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP }],
+			[
+				"stray reference json",
+				{ [KEY_FOLDER_REFERENCE]: "not-json", [KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP },
+			],
+			[
+				"stray reference shape",
+				{
+					[KEY_FOLDER_REFERENCE]: JSON.stringify({ platform: "windows-explorer" }),
+					[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				},
+			],
+			[
+				"malformed timestamp",
+				{ [KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON, [KEY_LAST_TIMESTAMP]: "yesterday" },
+			],
+		];
+		for (const [, seed] of arms) {
+			mountRuntime(makeFakeMeta(seed));
+			const view = render(<Settings />);
+			await act(async () => {});
+			// Honest State A: the section-2 body renders; the status row NEVER appears
+			// (RED: expected the frozen section label, received null).
+			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+			expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+			view.unmount();
+			runtimeAccess.setStoreRuntime(null);
+		}
+	});
+
+	test("7.1-COMP-002 C02-3 [P0] a committed setup failure never survives a relaunch as configured (no backup_auto_configured write on failure — the observed meta seam proves it) — RED: no failure flow exists", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		armFailedPathDoubles();
+		const view = render(<Settings />);
+		// RED: unable to find the CTA — the failure path cannot even start.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The failure surface rendered: the frozen reason, the live button.
+		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
+		// Relaunch over the SAME persisted reality: the failure wrote NOTHING — no
+		// configured flag, no reference, no timestamp — so the relaunch is honest
+		// State A (the real migrated-SQLite arm is 7.1-I01's lane).
+		view.unmount();
+		const remount = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(fake.sets).toEqual([]);
+		remount.unmount();
 	});
 });
