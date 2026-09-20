@@ -2949,6 +2949,44 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		expect(editorsAfter.length).toBeGreaterThan(0);
 		expect(editorsAfter[0]!.props.value).toBe(EDIT_MARKER_B_63);
 		armB.unmount();
+		// Arm C (automation expansion, recorded reason: the planned C02-1
+		// preservation classes instantiated in their NON-trivial states — a
+		// COMMITTED preview override and a SWITCHED target must both survive
+		// a dismissedAction; D2 "compose state preserved intact"). The switch
+		// happens FIRST (the structural reset discards the edit hold on every
+		// seam commit), then the edit commits the override; the dismissal
+		// must leave both untouched.
+		__control.setParams({ id: FIXT_ID_61 });
+		const armC = render(<EntryShare61 />);
+		await flushRead61();
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await flushRead61();
+		const toggleC = findEditToggle63();
+		expect(toggleC).not.toBeNull();
+		fireEvent.press(toggleC as Instance63);
+		const editorsC = editorNodes63();
+		expect(editorsC.length).toBeGreaterThan(0);
+		fireEvent.changeText(editorsC[0] as Instance63, EDIT_MARKER_B_63);
+		const toggleOffC = findEditToggle63();
+		expect(toggleOffC).not.toBeNull();
+		fireEvent.press(toggleOffC as Instance63);
+		// The override committed as the held preview + send value.
+		requirePayloadCarrier63(EDIT_MARKER_B_63);
+		const controlC = findSendControl64();
+		expect(controlC).not.toBeNull();
+		const callsBeforeC = __control.calls.length;
+		fireEvent.press(controlC as Instance63);
+		await flushRead61();
+		// Zero navigation, zero error surface — the calm arm.
+		expect(__control.calls.slice(callsBeforeC)).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		// The committed override is STILL the held preview carrier...
+		requirePayloadCarrier63(EDIT_MARKER_B_63);
+		// ...and the switched target selection survives.
+		expect(
+			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
+		).toMatchObject({ selected: true });
+		armC.unmount();
 	});
 
 	// C02-2 — a REJECTED sheet promise takes the IDENTICAL calm arm (D2).
@@ -2974,6 +3012,53 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		expect(screen.queryByText(strings.errorShareCompose)).toBeNull();
 		requirePayloadCarrier63(held64);
 		arm.unmount();
+	});
+
+	// C02-2b (automation expansion, recorded reason — post-plan case ID per
+	// the sanctioned 6.1 C02-2b/C02-5b precedent): D2's THIRD calm input
+	// class — a sheet promise that RESOLVES with a shape the fail-closed
+	// outcome decision rejects (an unrecognized action literal, or a null
+	// result whose `action` access is undefined) — takes the SAME calm arm:
+	// resolveShareSendOutcome's TypeError routes into the page's send-path
+	// catch, so the page stays with zero navigation, zero error surface,
+	// compose state intact, and zero announcement (a send-path shape
+	// rejection can never become the compose-failure error — AD-9; the
+	// Android always-sharedAction quirk makes this class platform-reachable
+	// in principle, so the calm routing is pinned).
+	test("6.4-COMP-002 C02-2b [P1] a RESOLVED sheet shape the fail-closed outcome decision rejects (unknown action literal / null result) takes the SAME calm arm — zero navigation, zero error surface, compose state intact, zero announcement", async () => {
+		const sheetShare = sheetShare64();
+		for (const shape of [{ action: "unknown-future-action" }, null] as Array<unknown>) {
+			sheetShare.mockResolvedValue(shape as never);
+			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+			announce.mockClear();
+			mockRead61.mockResolvedValue(row61());
+			__control.setParams({ id: FIXT_ID_61 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			const held = lastComposeReturn63();
+			expect(held).not.toBeNull();
+			const held64 = held as string;
+			const control = findSendControl64();
+			expect(control).not.toBeNull();
+			const callsBefore = __control.calls.length;
+			fireEvent.press(control as Instance63);
+			await flushRead61();
+			// Zero navigation of ANY kind; zero announcement; zero error
+			// surface of EITHER arm (a shape rejection never steals the
+			// compose-failure arm).
+			expect(__control.calls.slice(callsBefore)).toHaveLength(0);
+			expect(announce).not.toHaveBeenCalled();
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			expect(screen.queryByText(strings.errorEntryNotFound)).toBeNull();
+			expect(screen.queryByText(strings.errorShareCompose)).toBeNull();
+			// The compose state is intact: the held value stays the preview
+			// carrier and the default target stays selected.
+			requirePayloadCarrier63(held64);
+			expect(
+				screen.getByTestId("share-target-friend").props.accessibilityState,
+			).toMatchObject({ selected: true });
+			arm.unmount();
+		}
 	});
 
 	// C02-3 — the AD-9 negative: no ERR code, no error surface, no retry
@@ -3216,6 +3301,19 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		control = findSendControl64();
 		expect(control).not.toBeNull();
 		expectNeverDisabled64(control as Instance63);
+		// The target matrix's third reachable leg (automation expansion,
+		// recorded reason: the planned C01-2 census names the TARGET matrix —
+		// D3's invariance is pinned across ALL THREE targets, never
+		// find-similar alone; the named buy target is selectable, so this arm
+		// is reachable).
+		fireEvent.press(screen.getByTestId("share-target-ai-buy"));
+		await flushRead61();
+		control = findSendControl64();
+		expect(control).not.toBeNull();
+		expectNeverDisabled64(control as Instance63);
+		expect(
+			screen.getByTestId("share-target-ai-buy").props.accessibilityState,
+		).toMatchObject({ selected: true });
 		named.unmount();
 		// Unnamed row (the buy target disables — the send control never does).
 		mockRead61.mockResolvedValue(row61(UNNAMED_61));
