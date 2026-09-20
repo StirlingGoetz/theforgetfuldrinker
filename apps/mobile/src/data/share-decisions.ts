@@ -39,8 +39,13 @@ export const SHARE_TARGET_ORDER = ["friend", "ai-find-similar", "ai-buy"] as con
 
 export type ShareTargetId = (typeof SHARE_TARGET_ORDER)[number];
 
-/** The additive frozen reason cell (the KEY reference; the bytes live in en.ts). */
-export const SHARE_BUY_REASON_KEY = "shareBuyNeedsNameReason";
+/**
+ * The additive frozen reason cell (the KEY reference; the bytes live in en.ts).
+ * Module-LOCAL by design (6.1 remediation wave 1 — surplus export demotion):
+ * no consumer ever needed the key itself, only the typed `reasonKey` field
+ * travels on the availability decision.
+ */
+const SHARE_BUY_REASON_KEY = "shareBuyNeedsNameReason";
 
 export interface TargetAvailability {
 	available: boolean;
