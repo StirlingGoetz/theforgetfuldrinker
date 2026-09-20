@@ -323,3 +323,80 @@ describe("share payload wiring and hold (6.2 W01)", () => {
 		}
 	});
 });
+
+// Story 6.4 (carried advisory a — resolver-closure identity pinning; story
+// gate 7a; test-design-story-6-4 §L1b 6.4-NODE-003 R01, Node-lane pin
+// extension under the recorded alternative shape): the resolver closures stay
+// page-local (the W01-1 census pins the builder in share.tsx), so the
+// identity-stability contract is pinned here as a SOURCE census — the three
+// data-independent resolvers are module-level constants and the type-aware
+// origin resolver is memoized per stored type — while the per-call RESOLUTION
+// teeth ride the render lane's real-composer arms (R01-2…R01-5). No store/RN
+// claims: compile-time evidence only.
+
+describe("share resolver-closure identity pins (6.4 R01-1, carried advisory a)", () => {
+	test("R01-1 the options builder does not churn resolver identities: the three data-independent resolvers are module-level constants and the origin resolver is memoized per stored type", () => {
+		const source = readFileSync(SHARE_PAGE_PATH, "utf8");
+		// The three data-independent resolvers live at MODULE scope (one
+		// function object each, for the process lifetime — never a per-call
+		// closure inside the builder).
+		assert.match(
+			source,
+			/const SHARE_TYPE_LABEL_FOR = \(stored: unknown\) =>/,
+			"typeLabelFor must be a module-level constant (identity-stable across recomposes)",
+		);
+		assert.match(
+			source,
+			/const SHARE_FLAVOR_LABEL_FOR = \(tag: unknown\): string \| null =>/,
+			"flavorLabelFor must be a module-level constant (identity-stable across recomposes)",
+		);
+		assert.match(
+			source,
+			/typeLabelFor: SHARE_TYPE_LABEL_FOR,/,
+			"the builder must inject the module-level typeLabelFor constant",
+		);
+		assert.match(
+			source,
+			/flavorLabelFor: SHARE_FLAVOR_LABEL_FOR,/,
+			"the builder must inject the module-level flavorLabelFor constant",
+		);
+		assert.match(
+			source,
+			/dateFor: composeLoggedDatePart,/,
+			"dateFor must be the direct composeLoggedDatePart reference (identity-stable, zero wrapper churn)",
+		);
+		// The type-aware origin resolver is memoized per stored type (single
+		// slot): recomposes over the same snapshot reuse the SAME identity.
+		assert.match(
+			source,
+			/function shareOriginLabelResolverFor\(type: string\)/,
+			"the origin resolver must be built through the type-keyed memo factory",
+		);
+		assert.match(
+			source,
+			/originLabelFor: shareOriginLabelResolverFor\(type\),/,
+			"the builder must inject the memoized origin resolver",
+		);
+		// The memo is a pure display-resolver memoization: it records no
+		// payload, no send, and no composed state (the W01-2 module-memory ban
+		// covers composed PAYLOAD caches — this is not one).
+		assert.ok(
+			!source.includes("composedPayloadCache"),
+			"no composed-payload cache may exist (the hold dies with the screen)",
+		);
+		// The builder must NOT create per-call closures for the three
+		// data-independent resolvers (the churn class the advisory names).
+		assert.ok(
+			!/typeLabelFor: \(stored: unknown\) =>/.test(source),
+			"typeLabelFor must not be re-created per call",
+		);
+		assert.ok(
+			!/flavorLabelFor: \(tag: unknown\) =>/.test(source),
+			"flavorLabelFor must not be re-created per call",
+		);
+		assert.ok(
+			!/dateFor: \(iso: unknown\) =>/.test(source),
+			"dateFor must not be re-created per call",
+		);
+	});
+});
