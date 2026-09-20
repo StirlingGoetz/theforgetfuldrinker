@@ -581,3 +581,94 @@ test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the 
 	}
 	console.log("[strings] 6.2 consumed cells + unconsumed 6.4 pair verified");
 });
+
+// Story 6.3 ATDD RED scaffold (test-design-story-6-3 §L1b CPIN-6.3a/6.3b;
+// story Task 2; E6-R05 byte-pin floor; the sanctioned pre-implementation
+// phase — NOT one of the three binding interleave families). The three
+// additive preview cells (story spec §Tasks/Task 2; FR-38; readiness gate 8)
+// do not exist yet — CPIN-6.3a REDs on the named missing-cell assertion via
+// the defensive table lookup (the 6.1/6.2 CPIN pattern; never a load
+// failure). `sharePreviewLabel` "EXACTLY WHAT SENDS:" is FOUNDER-FROZEN
+// verbatim (copy freeze — changing it is a founder-level decision, forbidden
+// at story level); the trailing colon is part of the frozen bytes. The
+// ✎/Edit control bytes are AC-grounded and ride DISTINCT keys — never
+// reused or reworded from the detail page's entryDetailEditIcon /
+// entryDetailEditLabel. CPIN-6.3b is the consumed-cells continuity: the new
+// cells are consumed by the share page and the pre-provisioned 6.4
+// compose-failure pair stays UNCONSUMED (the 6.2 CPIN-2 negative extended
+// additively, never weakened).
+
+test("Story 6.3 CPIN-6.3a: the three additive preview cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-38; founder-frozen label) — RED: the cells do not exist yet", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [
+		["sharePreviewLabel", "EXACTLY WHAT SENDS:"],
+		["sharePreviewEditIcon", "✎"],
+		["sharePreviewEditLabel", "Edit"],
+	] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`6.3 CPIN-6.3a RED: the frozen cell "${key}" is absent from the seeded table — DEV Task 2 adds the additive cells (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 3, "non-vacuity: all 3 additive preview cells pinned");
+	// NFR-9 one code per surface: each cell is a DISTINCT single addition
+	// (byte-unique across the whole table, never aliasing a consumed cell).
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the 6.3 cell is a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	for (const [, verbatim] of requiredCells) {
+		assert.doesNotMatch(
+			verbatim,
+			/\p{Nd}/u,
+			`the 6.3 copy carries no digit tokens: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	console.log(`[strings] 6.3 pins: ${pinned}/${requiredCells.length} verbatim cells present`);
+});
+
+test("Story 6.3 CPIN-6.3b: the preview cells are consumed by the share page and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED (continuity — the 6.2 CPIN-2 negative extended additively, never weakened) — RED: the cells do not exist yet", () => {
+	const sharePage = readFileSync(
+		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
+		"utf8",
+	);
+	// The three preview cells are consumed by the share page (the key names
+	// ride the page source; the BYTES bind and are byte-pinned by CPIN-6.3a).
+	for (const key of ["sharePreviewLabel", "sharePreviewEditIcon", "sharePreviewEditLabel"]) {
+		assert.ok(
+			sharePage.includes(key),
+			`6.3 CPIN-6.3b RED: the share page does not consume the preview cell "${key}" yet — DEV Tasks 2–3 add the additive cells and render them`,
+		);
+	}
+	// The 6.4 compose-failure pair stays seeded byte-exact and UNCONSUMED by
+	// the share page (send mechanics/failure handling are 6.4's; a composer
+	// fail-closed TypeError rides the existing page-level catch into the 4.6
+	// error arm, D9).
+	const composePair = [
+		["errorShareCompose", "This entry can't be read."],
+		["errorShareComposeAction", "Back to entry"],
+	] as const;
+	for (const [key, verbatim] of composePair) {
+		const typedKey: StringKey = key;
+		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+		assert.ok(
+			!sharePage.includes(key),
+			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+		);
+	}
+	console.log("[strings] 6.3 preview cells consumed + unconsumed 6.4 pair continuity verified");
+});
