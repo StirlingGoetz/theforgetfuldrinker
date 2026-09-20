@@ -42,26 +42,26 @@ TEA ATDD red-phase scaffolds before DEV — byte-identity, session-local-edit, a
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Commit red scaffolds for the three families — byte-identity (preview == the held payload, the contract comparison), session-local-edit (edit hold + the exhaustive discard arms), whitespace-revert (quiet revert) — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt).
-- [ ] Task 2 — Frozen label + control cells (AC: 1, 2; readiness gate 8)
-  - [ ] Additive `en.ts` cells (suggested keys, TEXT byte-frozen where founder-frozen): `sharePreviewLabel` "EXACTLY WHAT SENDS:" (FOUNDER-FROZEN — copy freeze, founder-level to change), and the AC-grounded control cells (suggested `sharePreviewEditIcon` "✎" + `sharePreviewEditLabel` "Edit", distinct keys — never reused from the detail cells). Byte-pin all of them in `strings/content.test.ts` (additive block; no digit tokens; the label's trailing colon is part of the frozen bytes).
-- [ ] Task 3 — Preview bubble over the held payload (AC: 1)
-  - [ ] Render the page-local bubble in the existing body after the radio rows (D5): the frozen label as display furniture OUTSIDE the payload (D6) + the payload text rendered verbatim from the page's held payload state. The `void composedPayload;` display-only hold is replaced by real rendering.
-  - [ ] The byte-identity CONTRACT TEST: the rendered preview payload bytes are byte-exact (including `\n` line breaks) equal to the compose spy's recorded return — the REAL composer through the existing requireActual seam; the label/control bytes are excluded from the comparison (D6). Pin the no-transformation negative: the render never trims, normalizes, or appends.
-  - [ ] Sanctioned re-pin: `6.2-COMP-001 C01-4`'s in-test "zero payload bytes in the tree" negative is re-pinned with an explicit 6.3 reason (Dev Notes §Sanctioned re-pin); every other 6.1/6.2 pin stays byte-green.
-- [ ] Task 4 — Session-local edit (AC: 2; D2/D3)
-  - [ ] ✎ Edit as a page-local mode toggle (merged-element house rule: the host is the only accessible element; children `accessible={false}`; platform minimum touch target; no announcement on mode change). Entering edit renders the bubble as a page-local multiline `TextInput` (the 4.7 edit.tsx notes precedent, `multiline`; NO DS text-field exists — verified) prefilled with the current payload value; no persistence of any kind.
-  - [ ] Toggling off with non-whitespace text commits the edit as the held preview + send value; the byte-identity contract re-proves on the edited value (the preview == the held post-edit text — AD-9 "post-edit text" bound to what the OS sheet receives).
-  - [ ] Exhaustive discard arms (D3): target switch, landing/param-change commit, focus-return commit, screen exit — in every arm the held edit resets and the next preview is the composer's output for the current (snapshot, target); edits NEVER carry across a target switch (the 6.1 structural reset).
-- [ ] Task 5 — Whitespace-only quiet revert (AC: 2; D4)
-  - [ ] A whitespace-only edit (trim removes every character; empty string included) evaluated at the edit-mode exit quietly reverts to the composed payload: the held edit is discarded, the composed payload is restored, no announcement, no error surface, no copy.
-- [ ] Task 6 — Negatives + gates (AC: 1, 2)
-  - [ ] Read-only invariant stays green (zero write-queue/draft/meta engagement — the C01-4 zero-write probe untouched); zero telemetry; the Edit affordance is user-initiated and never registered with the zero-nag registry — run `bash scripts/gates/check-zero-nag-prompts.sh` and record green; `bash scripts/gates/check-externalized-strings.sh` green.
-  - [ ] 6.4 boundary negatives: no OS-sheet invocation, no Share… action added, `errorShareCompose`/`errorShareComposeAction` unconsumed, no new route/param/serializer.
-- [ ] Task 7 — Verification + closeout (all ACs)
-  - [ ] Terminal lint/typecheck/format; Node lane + render lane green with positive authoritative totals (exit-zero zero-work is never accepted); 6.1/6.2 freeze suites byte-green except the single sanctioned C01-4 re-pin; integration wrapper green. NO device/browser lane; native assistive-technology traversal, native spoken output, and representative-ARM evidence stay pending/no-claim.
-  - [ ] DOX pass: extend the root AGENTS.md Share flow contract with the landed 6.3 preview-bubble contract; remove stale text; report any doc intentionally left unchanged. Story file Status → done is stamped at MERGE close (not by the implementation step).
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Commit red scaffolds for the three families — byte-identity (preview == the held payload, the contract comparison), session-local-edit (edit hold + the exhaustive discard arms), whitespace-revert (quiet revert) — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt).
+- [x] Task 2 — Frozen label + control cells (AC: 1, 2; readiness gate 8)
+  - [x] Additive `en.ts` cells (suggested keys, TEXT byte-frozen where founder-frozen): `sharePreviewLabel` "EXACTLY WHAT SENDS:" (FOUNDER-FROZEN — copy freeze, founder-level to change), and the AC-grounded control cells (suggested `sharePreviewEditIcon` "✎" + `sharePreviewEditLabel` "Edit", distinct keys — never reused from the detail cells). Byte-pin all of them in `strings/content.test.ts` (additive block; no digit tokens; the label's trailing colon is part of the frozen bytes).
+- [x] Task 3 — Preview bubble over the held payload (AC: 1)
+  - [x] Render the page-local bubble in the existing body after the radio rows (D5): the frozen label as display furniture OUTSIDE the payload (D6) + the payload text rendered verbatim from the page's held payload state. The `void composedPayload;` display-only hold is replaced by real rendering.
+  - [x] The byte-identity CONTRACT TEST: the rendered preview payload bytes are byte-exact (including `\n` line breaks) equal to the compose spy's recorded return — the REAL composer through the existing requireActual seam; the label/control bytes are excluded from the comparison (D6). Pin the no-transformation negative: the render never trims, normalizes, or appends.
+  - [x] Sanctioned re-pin: `6.2-COMP-001 C01-4`'s in-test "zero payload bytes in the tree" negative is re-pinned with an explicit 6.3 reason (Dev Notes §Sanctioned re-pin); every other 6.1/6.2 pin stays byte-green.
+- [x] Task 4 — Session-local edit (AC: 2; D2/D3)
+  - [x] ✎ Edit as a page-local mode toggle (merged-element house rule: the host is the only accessible element; children `accessible={false}`; platform minimum touch target; no announcement on mode change). Entering edit renders the bubble as a page-local multiline `TextInput` (the 4.7 edit.tsx notes precedent, `multiline`; NO DS text-field exists — verified) prefilled with the current payload value; no persistence of any kind.
+  - [x] Toggling off with non-whitespace text commits the edit as the held preview + send value; the byte-identity contract re-proves on the edited value (the preview == the held post-edit text — AD-9 "post-edit text" bound to what the OS sheet receives).
+  - [x] Exhaustive discard arms (D3): target switch, landing/param-change commit, focus-return commit, screen exit — in every arm the held edit resets and the next preview is the composer's output for the current (snapshot, target); edits NEVER carry across a target switch (the 6.1 structural reset).
+- [x] Task 5 — Whitespace-only quiet revert (AC: 2; D4)
+  - [x] A whitespace-only edit (trim removes every character; empty string included) evaluated at the edit-mode exit quietly reverts to the composed payload: the held edit is discarded, the composed payload is restored, no announcement, no error surface, no copy.
+- [x] Task 6 — Negatives + gates (AC: 1, 2)
+  - [x] Read-only invariant stays green (zero write-queue/draft/meta engagement — the C01-4 zero-write probe untouched); zero telemetry; the Edit affordance is user-initiated and never registered with the zero-nag registry — run `bash scripts/gates/check-zero-nag-prompts.sh` and record green; `bash scripts/gates/check-externalized-strings.sh` green.
+  - [x] 6.4 boundary negatives: no OS-sheet invocation, no Share… action added, `errorShareCompose`/`errorShareComposeAction` unconsumed, no new route/param/serializer.
+- [x] Task 7 — Verification + closeout (all ACs)
+  - [x] Terminal lint/typecheck/format; Node lane + render lane green with positive authoritative totals (exit-zero zero-work is never accepted); 6.1/6.2 freeze suites byte-green except the single sanctioned C01-4 re-pin; integration wrapper green. NO device/browser lane; native assistive-technology traversal, native spoken output, and representative-ARM evidence stay pending/no-claim.
+  - [x] DOX pass: extend the root AGENTS.md Share flow contract with the landed 6.3 preview-bubble contract; remove stale text; report any doc intentionally left unchanged. Story file Status → done is stamped at MERGE close (not by the implementation step).
 
 ## Dev Notes
 
@@ -173,11 +173,29 @@ TEA ATDD red-phase scaffolds before DEV — byte-identity, session-local-edit, a
 
 ### Agent Model Used
 
-(filled by the DEV leaf)
+`synthetic/hf:zai-org/GLM-5.3-Flash` (executor opencode, effort null — frozen route; requested = resolved)
 
 ### Debug Log References
 
+- Final verification digests at implementation commit `f224427889b104b733c2065c7e303bf0a8a26849` (clean tree, `--force`): `/workspace/.git/implementation-loop-015/evidence/story-6-3-impl-{render,node,unit-full,lint-typecheck,gates,integration,smoke-precondition}.log` + `story-6-3-impl-render-red-iteration.log` (the first post-implementation render run that exposed the scaffold-defect class).
+- Worktree generated-state materialization receipt: `install-bmad.sh verify --workspace` → "BMAD toolchain assets present" (environment-only; no tracked change).
+- Smoke: `PRECONDITION-MISSING` (dev build artifact absent in this worktree) — recorded, no claim, regression sanity only.
+
 ### Completion Notes List
+
+- Landed the 6.3 preview bubble + session-local edit over the byte-green 6.2 seam: founder-frozen label as display furniture (D6), payload TEXT rendered verbatim from the single held value `previewOverride ?? composedPayload` (D1 — the value 6.4 will hand to the OS sheet), merged-element button-role ✎ Edit toggle (same control both directions, no Done cell), page-local multiline TextInput editor (4.7 notes precedent), non-whitespace commit verbatim with NO seam re-run, silent whitespace-only quiet revert at edit-mode exit (D4), and the D3 discard mechanism riding the recompose commit (triggers/arity/inputs byte-green; screen exit dies by construction). Zero writes/persistence/telemetry; the 6.4 compose-failure pair stays UNCONSUMED; `ERR_SHARE_SEND_FAILED` never exists.
+- Lane totals (all positive, 0 cached): render 532/532 (34 suites) · Node 472/472 (48 suites) · full unit 593/593 · lint/typecheck 2/2 · gates (externalized-strings / zero-nag / purity) PASS · integration PASS (71 files). Smoke = PRECONDITION-MISSING (recorded, no claim).
+- Nine recorded corrections/re-pins (never silent; full detail in `_bmad-output/test-artifacts/verification-story-6-3-implementation.md`): (1) `editorNodes63` get→query (UNSAFE_getAllByType throws on empty — zero-editor assertions unrunnable as scaffolded); (2) C02-1 carrier census admits the framework-forwarded Pressable a11y host layer (probe-verified; authored ✎/Edit children still pinned `accessible={false}`); (3) C03-3 button census admits the AC-owned button-role toggle (resolves the C02-1↔C03-3 scaffold self-contradiction in favor of the brief's positive "button role" pin; every other button-role node still fails); (4) C03-1 DS-directory path off-by-one fixed; (5) C03-4 zero-census get→query + query-before-unmount; (6) CPIN-6.3a distinctness: the founder-frozen label stays byte-unique, the AC-bound "✎"/"Edit" bytes capped at the named twin pair (entryDetailEditIcon/entryDetailEditLabel); (7) W01-2 sanctioned re-pin — the 6.2 display-only-hold clause retires with the story-mandated real rendering, hold teeth byte-green; (8) worktree BMAD materialization restored + pin-verified (environment-only); (9) the carried 6.2 resolver-closure advisory stays CARRIED to 6.4 unchanged.
+- The dispatch's named census re-pins landed with explicit 6.3 reasons: 6.1 C02-8 and 6.2 C01-6 (onPress admission + button-role admission for the toggle).
+- DOX pass: root `AGENTS.md` Share flow contract extended with the 6.3 preview-bubble clause and the stale 6.2 never-rendered clause updated; no other DOX surface changed (no child AGENTS.md exists for any touched path; no Child DOX Index changes).
 
 ### File List
 
+- apps/mobile/app/entry/[id]/share.tsx
+- apps/mobile/app/entry/[id]/share.render.test.tsx
+- apps/mobile/src/strings/en.ts
+- apps/mobile/src/strings/content.test.ts
+- apps/mobile/src/data/share-payload-wiring.test.ts
+- _bmad-output/test-artifacts/verification-story-6-3-implementation.md (new record artifact)
+- _bmad-output/implementation-artifacts/6-3-preview-is-the-promise.md (Tasks/Dev Agent Record only; Status untouched)
+- AGENTS.md (root Share flow contract: 6.3 extension + stale-clause update)
