@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-19T21:38Z
+# last_updated: 2026-09-20T01:56Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-19T21:38Z
+last_updated: 2026-09-20T01:56Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -324,7 +324,7 @@ development_status:
   epic-5-retrospective: optional
   epic-6: in-progress
   6-1-share-entry-point-three-targets: done
-  6-2-locked-payload-composition: backlog
+  6-2-locked-payload-composition: ready-for-dev
   6-3-preview-is-the-promise: backlog
   6-4-share-mechanics-compose-failure-handling: backlog
   epic-6-retrospective: optional
