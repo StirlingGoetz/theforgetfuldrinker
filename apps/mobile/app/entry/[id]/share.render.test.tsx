@@ -21,6 +21,12 @@ import { join } from "node:path";
 
 import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+// Compile-time-stripped statement: freezes the import order against biome
+// organizeImports — the MOCKED @forgetfuldrinker/domain import below must stay
+// AFTER @jest/globals (jest-hoist rule: the mock factory runs at the mocked
+// import's require, so `jest` must already be initialized; AGENTS.md convention).
+declare const __hoistFreeze62: unique symbol;
+import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
 import { AccessibilityInfo, ActivityIndicator, RefreshControl, Text } from "react-native";
@@ -60,10 +66,11 @@ jest.mock("../../../src/data/share-decisions.ts", () => ({
 }));
 
 import { readEntryRow } from "../../../src/data/entry-read.ts";
-import { projectShareInputs } from "../../../src/data/share-decisions.ts";
+import { entryIsUnnamed, projectShareInputs } from "../../../src/data/share-decisions.ts";
 
 const mockRead61 = jest.mocked(readEntryRow);
 const mockProjectShareInputs61 = jest.mocked(projectShareInputs);
+const mockCompose62 = jest.mocked(composeSharePayload);
 
 // Frozen action-label copy (PRD FR-22 block; 2.2 spec §7). Story 4.6 wave-1
 // remediation (tq46.string-cell-binding-unpinned): the typed cell exists —
@@ -956,6 +963,238 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			expect(text.toLowerCase()).not.toContain("loading");
 			expect(text.toLowerCase()).not.toContain("skeleton");
 			expect(text.toLowerCase()).not.toContain("toast");
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 6.2 ATDD RED scaffold — 6.2-COMP-001 sparse-name flow (test-design-
+// story-6-2 §L2; interleave contract). ADDITIVE ONLY: every 6.1 pin above is
+// untouched — the single sanctioned C01-3 re-pin (D10's focus-return re-read
+// supersedes 6.1's no-focus-return clause) is DEV's to land with an explicit
+// 6.2 reason; this scaffold asserts the NEW behavior in NEW arms.
+//
+// RED reason (behavioral): the page body is the verified 6.1 body — no
+// sparse-name note, no Edit push, no focus-return re-read, no composed-TEXT
+// step exists. The arms go green only after DEV Tasks 2+5 both land.
+//
+// The compose-TEXT observer is a second requireActual-wrapped spy over the
+// public-entry `composeSharePayload` export (the C02-6 seam-spy precedent;
+// brief §3). At RED the export does not exist, so the spy wraps undefined —
+// `jest.fn(undefined)` records nothing and the arms RED on the page's
+// behavior; once DEV lands the export the spy wraps the REAL composer
+// (never stubbed). `@forgetfuldrinker/domain` import order is frozen above
+// with a compile-time-stripped statement (jest-hoist rule).
+// ---------------------------------------------------------------------------
+jest.mock("@forgetfuldrinker/domain", () => {
+	const actual =
+		jest.requireActual<Record<string, unknown>>("@forgetfuldrinker/domain");
+	return {
+		...actual,
+		composeSharePayload: jest.fn(
+			actual.composeSharePayload as
+				| ((...args: unknown[]) => unknown)
+				| undefined,
+		),
+	};
+});
+
+const FIXT_ID_62 = "FIXT-ENTRY-6201";
+const FIXT_ID_62_SECOND = "FIXT-ENTRY-6202";
+// Frozen cell 18 bytes (story spec §Frozen-copy inventory; the string-table
+// key name is DEV-final — the BYTES bind, so the arm pins the literal).
+const NOTE_BYTES_62 = "No name logged yet — add one in Edit for a findable share.";
+
+const unnamedRow62 = (overrides: Record<string, unknown> = {}): EntryRow =>
+	row61({ name_override: null, distillery: null, expression: null, ...overrides });
+
+describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)", () => {
+	beforeEach(() => {
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+		mockProjectShareInputs61.mockClear();
+		mockCompose62.mockClear();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		runtimeAccess.setStoreRuntime(null);
+		mockRead61.mockReset();
+		mockRead61.mockImplementation(async () => null);
+	});
+
+	// C01-1 — note gating EXACTLY on the locked OQ-9 predicate, consumed from
+	// the REAL module (the share-decisions mock is a requireActual spread, so
+	// entryIsUnnamed here is the production predicate — no forked definition).
+	test("6.2-COMP-001 C01-1 [P1] sparse-name note renders exactly when the locked entryIsUnnamed predicate says unnamed — RED: the 6.1 body renders no note in any state", async () => {
+		// named (override present) -> note absent, predicate says named
+		expect(entryIsUnnamed(row61().data)).toBe(false);
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_62 });
+		const named = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.queryByText(NOTE_BYTES_62)).toBeNull();
+		named.unmount();
+
+		// all three facts absent -> note present, predicate says unnamed
+		expect(entryIsUnnamed(unnamedRow62().data)).toBe(true);
+		mockRead61.mockResolvedValue(unnamedRow62());
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_62 });
+		const unnamed = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.getByText(NOTE_BYTES_62)).toBeTruthy();
+		unnamed.unmount();
+
+		// whitespace-only facts are ABSENCE (trimmed non-blank = present) — the
+		// gate must agree with the real predicate, never a shorthand fork.
+		const wsData = { name_override: "  ", distillery: null, expression: " \t " };
+		expect(entryIsUnnamed(row61(wsData).data)).toBe(true);
+		mockRead61.mockResolvedValue(row61(wsData));
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_62 });
+		const ws = render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.getByText(NOTE_BYTES_62)).toBeTruthy();
+		ws.unmount();
+	});
+
+	// C01-2 — the note is the Edit control: merged-element host pressing
+	// through to EXACTLY /entry/{enc}/edit, no params, and it renders
+	// silently (zero-nag posture — no announcement on render).
+	test("6.2-COMP-001 C01-2 [P1] the sparse-name note bytes render and its Edit control pushes exactly /entry/{enc}/edit with no params — RED: no note, no push", async () => {
+		mockRead61.mockResolvedValue(unnamedRow62());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const note = screen.getByText(NOTE_BYTES_62);
+		fireEvent.press(note);
+		const pushes = __control.calls.filter((call) => call.method === "push");
+		expect(pushes).toHaveLength(1);
+		expect(pushes[0]!.args).toHaveLength(1);
+		expect(pushes[0]!.args[0]).toBe(`/entry/${encodeURIComponent(FIXT_ID_62)}/edit`);
+	});
+
+	// C01-3 — RED (6.2 reason, recorded at scaffold time): D10 adds a
+	// landing-class focus-return re-read (first-focus no-op guard; the landing
+	// effect owns mount), so a genuine focus RETURN re-reads through the SAME
+	// read->gate->commit with `cancelled` suppression. The sanctioned re-pin
+	// of 6.1-COMP-001 C01-3's no-focus-return clause is DEV's; this arm only
+	// asserts the NEW behavior. Also pins: held target survives a focus
+	// return (no-default-reset-on-focus) and a param-change landing still
+	// resets to the default target.
+	test("6.2-COMP-001 C01-3 [P1] focus-return re-read: a genuine focus return re-reads (first-focus guard), the held target survives it, and a param-change landing still resets — RED: the 6.1 body never re-reads on focus", async () => {
+		mockRead61.mockResolvedValue(unnamedRow62());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(1);
+		// hold a non-default target
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		// first focus (the mock-model initial focus) is the guard's no-op
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(1);
+		// a genuine focus return IS a landing-class re-read (D10)
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(2);
+		expect(mockRead61.mock.calls[1]![1]).toBe(FIXT_ID_62);
+		// the HELD target survives the focus return (no-default-reset-on-focus)
+		expect(screen.getByTestId("share-target-ai-find-similar").props.accessibilityState.selected).toBe(true);
+		// a param-change landing is still a NEW open: default target resets
+		__control.setParams({ id: FIXT_ID_62_SECOND });
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(3);
+		expect(screen.getByTestId("share-target-friend").props.accessibilityState.selected).toBe(true);
+	});
+
+	// C01-4 — return-recompose end-to-end: unnamed -> note visible -> the
+	// return re-read commits a now-named snapshot -> note disappears, buy
+	// unlocks, and the composed-TEXT step recomposes for the HELD target,
+	// observed via the requireActual-wrapped composer spy (real composer
+	// runs). The composed string stays display-only held state — zero payload
+	// bytes render at 6.2 (the preview bubble is 6.3's).
+	test("6.2-COMP-001 C01-4 [P1] return-from-Edit recompose: the re-read commits a now-named snapshot, the note disappears, buy unlocks, and the composer recomposes for the HELD target — RED: none of this exists", async () => {
+		const namedRow = row61();
+		mockRead61.mockResolvedValueOnce(unnamedRow62());
+		mockRead61.mockResolvedValue(namedRow);
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(screen.getByText(NOTE_BYTES_62)).toBeTruthy();
+		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState.disabled).toBe(true);
+		// hold find-similar, then return from Edit
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root"));
+		await flushRead61();
+		// the now-named commit removes the note and unlocks buy
+		expect(screen.queryByText(NOTE_BYTES_62)).toBeNull();
+		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState.disabled).toBe(false);
+		// the composed-TEXT step rode the SAME seam for the HELD target
+		expect(mockCompose62).toHaveBeenCalled();
+		expect(mockCompose62).toHaveBeenLastCalledWith(namedRow.data, "ai-find-similar", expect.any(Object));
+		// zero payload bytes in the tree at 6.2 (display-only hold, never rendered)
+		const bodyTexts = screen
+			.UNSAFE_getAllByType(Text as never)
+			.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
+			.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
+		for (const text of bodyTexts) {
+			expect(text.startsWith("Find me ")).toBe(false);
+			expect(text.startsWith("I loved this ") || text.startsWith("I liked this ")).toBe(false);
+		}
+	});
+
+	// C01-5 — NFR-8 vocabulary parity: the verdict word recorded from the
+	// composer's output is the stored locked word verbatim, never re-cased.
+	test("6.2-COMP-001 C01-5 [P1] NFR-8 vocabulary parity: the composed payload carries the stored locked verdict word verbatim — RED: the compose step never runs", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(mockCompose62).toHaveBeenCalled();
+		const returns = mockCompose62.mock.results.filter((r) => r.type === "return");
+		expect(returns.length).toBeGreaterThan(0);
+		const payload = returns[returns.length - 1]!.value as string;
+		expect(typeof payload).toBe("string");
+		const stored = row61().data.verdict as string;
+		expect(VERDICTS as readonly string[]).toContain(stored);
+		expect(payload).toContain(stored);
+	});
+
+	// C01-6 — C02-8 census extension (recorded, explicit 6.2 reason — AC-owned
+	// control): the sparse-name Edit Pressable is admitted to the onPress
+	// census as exactly ONE additional class, present ONLY when unnamed;
+	// every OTHER new onPress node still fails, and button roles stay
+	// chrome-exit-only.
+	test("6.2-COMP-001 C01-6 [P1] census extension: the note's Edit control is the one admitted additional pressable (unnamed only) — RED: the control does not exist", async () => {
+		mockRead61.mockResolvedValue(unnamedRow62());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		const pressables = onPressNodes61(screen.root);
+		// the note control is present (merged-element host; the accessible
+		// name carries the frozen note bytes — DEV-owned composition, a rename
+		// is a sanctioned explicit re-pin)
+		expect(pressables.some((node) => node.label === NOTE_BYTES_62)).toBe(true);
+		for (const node of pressables) {
+			const isChromeExit = node.label === strings.backActionLabel;
+			const isTargetRow =
+				typeof node.testID === "string" && node.testID.startsWith("share-target-");
+			const isNoteControl = node.label === NOTE_BYTES_62;
+			expect(isChromeExit || isTargetRow || isNoteControl).toBe(true);
+		}
+		// button roles still belong to the chrome exit only
+		const buttons = screen.queryAllByRole("button");
+		for (const button of buttons) {
+			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
 		}
 	});
 });

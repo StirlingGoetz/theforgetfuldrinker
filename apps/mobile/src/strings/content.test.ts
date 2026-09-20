@@ -456,3 +456,128 @@ test("Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the pre-pro
 	}
 	console.log("[strings] 6.1 consumed cells + unconsumed 6.4 pair verified");
 });
+
+// Story 6.2 ATDD RED scaffold (test-design-story-6-2 §L1b CPIN-1/CPIN-2;
+// story Task 4; E6-R05 byte-pin floor). The 18 additive payload-template cells
+// (story spec §Frozen-copy inventory — EXACT bytes binding; suggested key
+// names, final at implementation) do not exist yet — CPIN-1 REDs on the named
+// missing-cell assertion via the defensive table lookup (the 6.1 CPIN
+// pattern; never a load failure). Byte-exact + distinct + exactly-once +
+// no-digit-token, mirroring content.test.ts's 6.1 block. CPIN-2 is the
+// consumed-cells guard plus the 6.1 CPIN-2 negative extended: the
+// pre-provisioned 6.4 compose-failure pair stays UNCONSUMED by the share page.
+
+test("Story 6.2 CPIN-1: the 18 additive payload-template cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-37; NFR-9) — RED: the cells do not exist yet", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [
+		["shareFriendIntroLoved", "I loved this {category}:"],
+		["shareFriendIntroLiked", "I liked this {category}:"],
+		["shareFriendIntroFine", "This {category} was fine:"],
+		["shareFriendIntroDisliked", "I disliked this {category}:"],
+		["shareFriendIntroLovedUnnamed", "I loved this {category}, logged {date}."],
+		["shareFriendIntroLikedUnnamed", "I liked this {category}, logged {date}."],
+		["shareFriendIntroFineUnnamed", "This {category} was fine, logged {date}."],
+		["shareFriendIntroDislikedUnnamed", "I disliked this {category}, logged {date}."],
+		["shareFriendTagsTwo", "{tag} and {tag}"],
+		["shareFriendTagsThree", "{tag}, {tag} and {tag}"],
+		["shareFriendIntensityTwo", "{pole}, {pole}"],
+		["shareFriendIntensityThree", "{pole}, {pole}, {pole}"],
+		["shareFriendExperienceBoth", "{tags} — {intensity}."],
+		["shareFriendExperienceTagsOnly", "{tags}."],
+		["shareFriendExperienceIntensityOnly", "{intensity}."],
+		[
+			"shareFindSimilarTemplate",
+			"Find me other {type}s similar to one I {verdict}: {identity} ({category}) — {tags}, {intensity}. Suggest bottles with a one-line reason each.",
+		],
+		[
+			"shareBuyTemplate",
+			"Find the best current price for {identity} ({category}) from reputable online shops. Only include results showing the bottle in stock at the quoted price — exclude listings where the price changes on the product page or stock isn't real. Report shop, price, and stock status.",
+		],
+		["shareSparseNameNote", "No name logged yet — add one in Edit for a findable share."],
+	] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`6.2 CPIN-1 RED: the frozen cell "${key}" is absent from the seeded table — DEV Task 4 adds the additive cells (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 18, "non-vacuity: all 18 additive cells pinned");
+	// NFR-9 one code per surface: each cell is a DISTINCT single addition
+	// (byte-unique across the whole table, never aliasing a consumed cell).
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the 6.2 cell is a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	for (const [, verbatim] of requiredCells) {
+		assert.doesNotMatch(
+			verbatim,
+			/\p{Nd}/u,
+			`the 6.2 copy carries no digit tokens: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	console.log(`[strings] 6.2 pins: ${pinned}/${requiredCells.length} verbatim cells present`);
+});
+
+test("Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the pre-provisioned 6.4 compose-failure pair stays UNCONSUMED by the share page", () => {
+	// Consumed, never re-added/re-cased: the six logIntensity endpoint words
+	// (the D7 pole fills), the type labels + catalogTypeOther (the D3
+	// guaranteed type fill), and the 6.1 share target/reason cells.
+	const consumedCells = [
+		["logIntensitySweet", "Sweet"],
+		["logIntensityDry", "Dry"],
+		["logIntensityLight", "Light"],
+		["logIntensityFull", "Full"],
+		["logIntensitySmooth", "Smooth"],
+		["logIntensityPunchy", "Punchy"],
+		["logTypeScotch", "Scotch"],
+		["catalogTypeOther", "Other"],
+		["shareTargetFriend", "Tell a friend"],
+		["shareTargetAiFindSimilar", "Ask AI · find similar"],
+		["shareTargetAiBuy", "Ask AI · buy this bottle"],
+		["shareBuyNeedsNameReason", "needs a logged name"],
+	] as const;
+	for (const [key, verbatim] of consumedCells) {
+		const typedKey: StringKey = key;
+		assert.equal(
+			strings[typedKey],
+			verbatim,
+			`consumed cell "${key}" stays byte-exact, never reworded by the payload-composition work`,
+		);
+	}
+	// The 6.1 CPIN-2 negative, extended: the reserved 6.4 pair stays seeded,
+	// byte-exact, and UNCONSUMED by the share page (no import, no render —
+	// compose-failure is 6.4's; a composer TypeError rides the existing
+	// page-level catch into the 4.6 error arm, D9).
+	const composePair = [
+		["errorShareCompose", "This entry can't be read."],
+		["errorShareComposeAction", "Back to entry"],
+	] as const;
+	for (const [key, verbatim] of composePair) {
+		const typedKey: StringKey = key;
+		assert.equal(strings[typedKey], verbatim, `the reserved pair cell "${key}" stays byte-exact`);
+	}
+	const sharePage = readFileSync(
+		join(import.meta.dirname, "../../app/entry/[id]/share.tsx"),
+		"utf8",
+	);
+	for (const [key] of composePair) {
+		assert.ok(
+			!sharePage.includes(key),
+			`the share page must NOT consume the reserved compose-failure cell "${key}" until 6.4 owns it`,
+		);
+	}
+	console.log("[strings] 6.2 consumed cells + unconsumed 6.4 pair verified");
+});
