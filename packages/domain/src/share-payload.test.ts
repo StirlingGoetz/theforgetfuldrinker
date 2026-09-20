@@ -325,6 +325,21 @@ describe("share-payload: friend artifact (6.2-UNIT-001 red scaffold)", () => {
 			"I loved this single malt:\nOwner Name\nFull.",
 			"stored 1 is the high pole",
 		);
+		// Remediation u01-dry-pole-word-unasserted: the sweet_dry HIGH side
+		// (>0.5 → logIntensityDry "Dry") was never asserted in any lane (every
+		// corpus sweet_dry input was ≤0.5, malformed, or null), so a mutant
+		// emitting the wrong high word survived every suite. Full-payload
+		// byte pins for the high-side pole:
+		assert.equal(
+			friendOf({ slider_sweet_dry: 0.75 }),
+			"I loved this single malt:\nOwner Name\nDry.",
+			"high-side sweet_dry pole (>0.5) is the Dry endpoint word (D7)",
+		);
+		assert.equal(
+			friendOf({ slider_sweet_dry: 1 }),
+			"I loved this single malt:\nOwner Name\nDry.",
+			"stored 1 is the sweet_dry high pole (Dry)",
+		);
 		assert.equal(
 			friendOf({ slider_sweet_dry: 0.5 }),
 			"I loved this single malt:\nOwner Name",
@@ -521,9 +536,19 @@ describe("share-payload: AI templates (6.2-UNIT-002 red scaffold)", () => {
 			"Find me other Scotchs similar to one I Loved: (Islay Scotch). Suggest bottles with a one-line reason each.",
 		);
 		// unnamed with answered sliders STILL drops the intensity fragment (D1)
-		assert.ok(
-			!unnamed({ slider_sweet_dry: 0.25 }).includes("Sweet"),
-			"unnamed find-similar never fills {intensity}, even with answered poles",
+		// — remediation u02-2-unnamed-poles-substring-negative: the oracle is
+		// the byte-exact FULL payload (identity AND intensity fragments
+		// dropped), never a substring-only negative; a light_full-answered arm
+		// covers the second axis.
+		assert.equal(
+			unnamed({ slider_sweet_dry: 0.25 }),
+			"Find me other Scotchs similar to one I Loved: (Islay Scotch). Suggest bottles with a one-line reason each.",
+			"unnamed find-similar never fills {intensity}, even with answered poles (full payload byte-exact)",
+		);
+		assert.equal(
+			unnamed({ slider_light_full: 0.8 }),
+			"Find me other Scotchs similar to one I Loved: (Islay Scotch). Suggest bottles with a one-line reason each.",
+			"light_full-answered arm: the intensity fragment stays dropped for the unnamed class",
 		);
 		// verdict-only degradation: the story-pinned example IS self-consistent -> byte-exact
 		assert.equal(
@@ -601,6 +626,68 @@ describe("share-payload: AI templates (6.2-UNIT-002 red scaffold)", () => {
 				);
 			}
 		}
+	});
+
+	test("U02-5 stored user text rides verbatim: no later fill pass rewrites bytes inside an earlier-inserted fill value (remediation 6-2-buy-identity-token-collision)", async () => {
+		const compose = await loadComposer();
+		// (a) buy: the stored name_override carries the literal text
+		// "{category}" (storable through ordinary 2.3/4.7 input). The category
+		// fill must never rewrite bytes inside the identity fill — the
+		// user's own words compose verbatim (FR-37/NFR-10 locked-template byte
+		// integrity + the composer's fill contract).
+		assert.equal(
+			compose(
+				snap({
+					verdict: "Loved",
+					type: "scotch",
+					origin: null,
+					name_override: "Ardbeg {category} 10",
+				}),
+				"ai-buy",
+				options(),
+			),
+			"Find the best current price for Ardbeg {category} 10 (Scotch) from reputable online shops. Only include results showing the bottle in stock at the quoted price — exclude listings where the price changes on the product page or stock isn't real. Report shop, price, and stock status.",
+			"the stored identity's token-shaped bytes stay verbatim; {category} fills only the template's own token",
+		);
+		// (b) find-similar: a stored UNKNOWN type rides verbatim (D6/D3) —
+		// later-token bytes inside it must not corrupt the {type}/{verdict}/
+		// {category} fills on a second pass.
+		assert.equal(
+			compose(
+				snap({
+					verdict: "Loved",
+					type: "mystery {identity} {verdict} blend",
+					origin: null,
+					name_override: "Ardbeg 10",
+				}),
+				"ai-find-similar",
+				options(),
+			),
+			"Find me other mystery {identity} {verdict} blends similar to one I Loved: Ardbeg 10 (mystery {identity} {verdict} blend). Suggest bottles with a one-line reason each.",
+			"the stored type's token-shaped bytes stay verbatim in {type} and {category}",
+		);
+		// (b-sibling) a stored unknown ORIGIN rides verbatim too (D6b).
+		assert.equal(
+			compose(
+				snap({
+					verdict: "Liked",
+					type: "scotch",
+					origin: "region {identity}",
+					name_override: "Ardbeg 10",
+				}),
+				"ai-find-similar",
+				options(),
+			),
+			"Find me other Scotchs similar to one I Liked: Ardbeg 10 (region {identity} Scotch). Suggest bottles with a one-line reason each.",
+			"the stored origin's token-shaped bytes stay verbatim inside {category}",
+		);
+		// (b-sibling) the unnamed-friend {date} fill: a stored unknown type
+		// embedding "{date}" must not be rewritten by the date fill.
+		assert.equal(
+			compose(snap({ verdict: "Loved", type: "odd {date} pour" }), "friend", options()),
+			"I loved this odd {date} pour, logged 30 Jul 2026.",
+			"the unnamed-friend date fill never rewrites bytes inside the category fill",
+		);
 	});
 });
 
