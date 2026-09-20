@@ -620,15 +620,43 @@ test("Story 6.3 CPIN-6.3a: the three additive preview cells are seeded BYTE-EXAC
 		pinned += 1;
 	}
 	assert.equal(pinned, 3, "non-vacuity: all 3 additive preview cells pinned");
-	// NFR-9 one code per surface: each cell is a DISTINCT single addition
-	// (byte-unique across the whole table, never aliasing a consumed cell).
+	// NFR-9 one code per surface: each cell is a distinct single addition that
+	// never aliases a consumed cell. 6.3 SCAFFOLD CORRECTION (recorded,
+	// explicit reason — never silent): the scaffolded exactly-once loop over
+	// ALL three verbatim values is unsatisfiable for the AC-grounded control
+	// bytes — the story freezes `sharePreviewEditIcon` to "✎" and
+	// `sharePreviewEditLabel` to "Edit", the SAME bytes the detail page's
+	// entryDetailEditIcon/entryDetailEditLabel already pin under their own
+	// keys (distinct keys, never reused cells — the byte-identical-values-
+	// across-distinct-keys precedent is catalogEmptyLogCta/logActionLabel;
+	// NFR-9 binds one CODE per surface, not byte coincidence). The corrected
+	// assertion preserves the tooth's anti-aliasing intent: the founder-frozen
+	// label stays byte-unique across the whole table, and each control byte
+	// may occur ONLY as the named AC-bound twin pair (exactly twice: the 6.3
+	// cell + its detail-page twin, both byte-verified) — any third occurrence
+	// still fails.
 	const values = ALL_VALUES();
-	for (const [, verbatim] of requiredCells) {
+	assert.equal(
+		values.filter((v) => v === "EXACTLY WHAT SENDS:").length,
+		1,
+		`the founder-frozen preview label is a distinct single addition: ${JSON.stringify("EXACTLY WHAT SENDS:")}`,
+	);
+	const twinPairs = [
+		["sharePreviewEditIcon", "✎", "entryDetailEditIcon"],
+		["sharePreviewEditLabel", "Edit", "entryDetailEditLabel"],
+	] as const;
+	for (const [key, verbatim, twinKey] of twinPairs) {
 		assert.equal(
 			values.filter((v) => v === verbatim).length,
-			1,
-			`the 6.3 cell is a distinct single addition: ${JSON.stringify(verbatim)}`,
+			2,
+			`the AC-bound control byte occurs only as the 6.3 cell + its named detail-page twin: ${JSON.stringify(verbatim)}`,
 		);
+		assert.equal(
+			table[twinKey],
+			verbatim,
+			`the twin cell "${twinKey}" stays byte-exact under its own key`,
+		);
+		assert.notEqual(key, twinKey, "the 6.3 key is distinct from its detail-page twin");
 	}
 	// No digit tokens in user-facing copy (the frozen-copy discipline).
 	for (const [, verbatim] of requiredCells) {

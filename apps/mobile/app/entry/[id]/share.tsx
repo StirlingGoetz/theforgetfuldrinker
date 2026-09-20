@@ -3,7 +3,7 @@ import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
 import { DrillInHeader, QuietError } from "@forgetfuldrinker/ui-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { composeLoggedDatePart } from "../../../src/data/entry-detail-projection.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
@@ -72,6 +72,27 @@ import { strings } from "../../../src/strings/en.ts";
 // default-target reset stays an OPEN semantic; a param-change landing still
 // resets; a superseded or failed re-read commits nothing new / the 4.6 error
 // arm respectively).
+//
+// Story 6.3 additions (FR-38; UX-DR9): the preview bubble renders over the
+// EXISTING seam commits — no new trigger, no new composition input. The
+// founder-frozen "EXACTLY WHAT SENDS:" label and the ✎ Edit control are page
+// chrome, NEVER payload bytes (D6); the payload TEXT renders the single
+// page-local held value verbatim (no trim, no normalization, no prefix/
+// suffix — the no-transformation contract), which is the same value the
+// 6.4 send step will hand to the OS sheet. The ✎ Edit control is a
+// merged-element page-local mode toggle (entry and exit — the same control,
+// the same frozen bytes; no Done cell invented): entering edit swaps the
+// bubble for a page-local multiline TextInput prefilled with the current
+// held value (the 4.7 notes precedent; no DS text-field exists — UX-DR9);
+// the live text IS the preview and NEVER feeds the seam. A toggle-off with
+// non-whitespace text commits the edit as the held preview + send value
+// WITHOUT re-running the seam; a whitespace-only value quietly reverts to
+// the composed payload at edit-mode exit — silent (no announcement, no
+// error surface, no copy). The session-local edit hold is DISPLAY state:
+// zero persistence of any kind, and every seam commit is a discard arm
+// (D3 — target switch, landing/param-change commit, focus-return commit;
+// screen exit dies by construction) — the held edit resets and the next
+// preview is the composer's output for the current (snapshot, target).
 
 /**
  * The readable-row gate (the exact 4.7 shapes): nonblank type, a verdict
@@ -94,6 +115,14 @@ const TARGET_LABELS: Record<ShareTargetId, string> = {
 };
 
 const DEFAULT_SHARE_TARGET: ShareTargetId = SHARE_TARGET_ORDER[0];
+
+/**
+ * The ✎ Edit toggle's composed accessible name (and the multiline editor's):
+ * built from the FROZEN CELLS ONLY and reaching JSX through an identifier —
+ * the 6.1 target-row precedent the externalized-strings gate's named-prop
+ * channel requires for composed accessibility copy.
+ */
+const PREVIEW_EDIT_ACCESSIBLE_NAME = `${strings.sharePreviewEditIcon} ${strings.sharePreviewEditLabel}`;
 
 /**
  * The Spirit Type label projection injected into the composer (the detail
@@ -208,6 +237,55 @@ const styles = StyleSheet.create({
 		color: colors.textMuted,
 		fontSize: typeScale["text-sm"],
 	},
+	// Story 6.3 — the preview bubble (token-only styling; one scroll container
+	// unchanged): the label is muted furniture, the payload text renders
+	// verbatim, the multiline editor mirrors the 4.7 notes field precedent,
+	// and the ✎ Edit toggle carries the platform minimum touch target.
+	previewBubble: {
+		gap: spacing["space-2xs"],
+		paddingVertical: spacing["space-2xs"],
+	},
+	previewLabel: {
+		color: colors.textMuted,
+		fontSize: typeScale["text-sm"],
+	},
+	previewText: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	previewEditorField: {
+		minHeight: tapTargetMin,
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: 1,
+		borderRadius: spacing["space-xs"],
+		paddingHorizontal: spacing["space-sm"],
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	previewEditorMultiline: {
+		textAlignVertical: "top",
+		paddingVertical: spacing["space-2xs"],
+	},
+	previewEditToggle: {
+		minWidth: tapTargetMin,
+		minHeight: tapTargetMin,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: spacing["space-2xs"],
+		paddingHorizontal: spacing["space-md"],
+		paddingVertical: spacing["space-sm"],
+		borderRadius: spacing["space-xs"],
+		alignSelf: "flex-start",
+	},
+	previewEditIcon: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
+	previewEditLabel: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+	},
 });
 
 export default function EntryShareScreen() {
@@ -228,6 +306,17 @@ export default function EntryShareScreen() {
 	// display-only state — never rendered at 6.2 (the preview bubble is 6.3's),
 	// never persisted, never carried across a screen boundary.
 	const [composedPayload, setComposedPayload] = useState<string | null>(null);
+	// Story 6.3 — the session-local preview edit hold (all DISPLAY state; zero
+	// persistence of any kind): `previewOverride` is the committed
+	// non-whitespace edit that becomes the held preview + send value (D2 —
+	// byte-identity binds it exactly like the composed payload); it is cleared
+	// by every seam commit (D3's discard arms) and by the whitespace-only
+	// quiet revert (D4). `previewEditing` is the ✎ Edit mode toggle (the SAME
+	// control enters and exits — no Done cell exists) and `previewDraft` is
+	// the live multiline editor text, which NEVER feeds the seam.
+	const [previewEditing, setPreviewEditing] = useState(false);
+	const [previewDraft, setPreviewDraft] = useState<string | null>(null);
+	const [previewOverride, setPreviewOverride] = useState<string | null>(null);
 	// The HELD selected target, mirrored into a ref so the focus-return commit
 	// (D10) can recompose for the target the user actually holds without
 	// re-running the seam on every render.
@@ -266,6 +355,17 @@ export default function EntryShareScreen() {
 		const payload = composeSharePayload(source, target, sharePayloadOptionsFor(source));
 		setRecomposedInputs(inputs);
 		setComposedPayload(payload);
+		// Story 6.3 (D3) — every seam commit IS a discard arm: the held edit
+		// resets and the next preview is the composer's output for the current
+		// (snapshot, target). This covers the target switch (the 6.1 structural
+		// reset — edits never carry), the landing/param-change commit (a NEW
+		// open) and the focus-return commit (the session left the screen); the
+		// screen exit dies by construction. The seam's triggers, arity and
+		// (snapshot, target) inputs are UNCHANGED — the edit hold never feeds
+		// it; this is the display-state side of the same commit.
+		setPreviewOverride(null);
+		setPreviewEditing(false);
+		setPreviewDraft(null);
 	}, []);
 
 	// One fresh read per landing (mount/param-change) with `cancelled` stale
@@ -406,6 +506,36 @@ export default function EntryShareScreen() {
 		[snapshot, availability, recompose, commitReadFailure],
 	);
 
+	// Story 6.3 — the ✎ Edit mode toggle (D2/D4): the SAME control enters and
+	// exits edit mode; entering prefills the multiline editor with the CURRENT
+	// held value (the committed override when one exists, else the composed
+	// payload); the live text is display state and never feeds the seam. At
+	// edit-mode exit a NON-whitespace value commits verbatim as the held
+	// preview + send value (no seam re-run); a whitespace-only value (trim
+	// removes every character, empty included) quietly reverts to the composed
+	// payload — SILENT (no announcement, no error surface, no copy; D4). The
+	// toggle is synchronous and page-local; no announcement on mode change
+	// (control state is the exposure).
+	const togglePreviewEdit = useCallback(() => {
+		if (previewEditing) {
+			const draft = previewDraft ?? "";
+			if (draft.trim().length === 0) {
+				// Quiet revert (D4): the held edit is discarded and the
+				// composed payload is restored — never the send value.
+				setPreviewOverride(null);
+			} else {
+				// Non-whitespace commit (D2): the edited value verbatim —
+				// no trim, no normalization (the no-transformation contract).
+				setPreviewOverride(draft);
+			}
+			setPreviewDraft(null);
+			setPreviewEditing(false);
+		} else {
+			setPreviewDraft(previewOverride ?? composedPayload ?? "");
+			setPreviewEditing(true);
+		}
+	}, [previewEditing, previewDraft, previewOverride, composedPayload]);
+
 	const chrome = (
 		<DrillInHeader
 			exit={{
@@ -449,12 +579,13 @@ export default function EntryShareScreen() {
 		return <View className="flex-1 bg-bg-base">{chrome}</View>;
 	}
 
-	// The recompose output is display-only state at 6.2 (the 6.3 preview owns
-	// rendering it); holding the values keeps the seam's commit explicit. The
-	// composed TEXT is never rendered at 6.2 — a zero-payload-bytes-in-tree
-	// negative pins that (6.2-COMP-001 C01-4).
+	// Story 6.3 — the held preview value: the committed non-whitespace edit
+	// when one exists, else the composed payload — the SINGLE page-local value
+	// the bubble renders verbatim and the 6.4 send step will hand to the OS
+	// sheet (D1). The label and the ✎ Edit control are page chrome, NEVER
+	// payload bytes (D6). `recomposedInputs` stays held display state.
 	void recomposedInputs;
-	void composedPayload;
+	const previewValue = previewOverride ?? composedPayload ?? "";
 
 	return (
 		<View className="flex-1 bg-bg-base">
@@ -496,6 +627,49 @@ export default function EntryShareScreen() {
 						</Pressable>
 					);
 				})}
+				{/* Story 6.3 — the preview bubble (D5/D6), after the radio rows:
+				the founder-frozen label is display furniture OUTSIDE the payload,
+				and the payload TEXT renders the held preview value VERBATIM
+				(including line breaks — no trim, no normalization, no prefix/
+				suffix). In edit mode the bubble IS the page-local multiline
+				editor: the live text is the preview and the stale payload text
+				unmounts. The merged-element ✎ Edit toggle rides the
+				DrillInHeader-exit house precedent: the host is the ONLY
+				accessible element carrying the composed frozen-cell name, the
+				icon/label children are accessible={false} and never separately
+				traversable, platform minimum touch target, and NO announcement
+				on mode change (control state is the exposure). An inline
+				session-local affordance, NOT a proactive prompt (never
+				registered with the zero-nag gate). */}
+				<View style={styles.previewBubble}>
+					<Text style={styles.previewLabel}>{strings.sharePreviewLabel}</Text>
+					{previewEditing ? (
+						<TextInput
+							accessibilityLabel={PREVIEW_EDIT_ACCESSIBLE_NAME}
+							multiline
+							onChangeText={setPreviewDraft}
+							style={[styles.previewEditorField, styles.previewEditorMultiline]}
+							value={previewDraft ?? ""}
+						/>
+					) : (
+						<Text style={styles.previewText}>{previewValue}</Text>
+					)}
+					<Pressable
+						testID="share-preview-edit"
+						accessible={true}
+						accessibilityRole="button"
+						accessibilityLabel={PREVIEW_EDIT_ACCESSIBLE_NAME}
+						onPress={togglePreviewEdit}
+						style={styles.previewEditToggle}
+					>
+						<Text accessible={false} style={styles.previewEditIcon}>
+							{strings.sharePreviewEditIcon}
+						</Text>
+						<Text accessible={false} style={styles.previewEditLabel}>
+							{strings.sharePreviewEditLabel}
+						</Text>
+					</Pressable>
+				</View>
 				{/* Story 6.2 D10 — the sparse-name note: rendered exactly when the
 				locked OQ-9 predicate says unnamed (consumed DIRECTLY — no fork).
 				An inline entry-state affordance, NOT a proactive prompt (never

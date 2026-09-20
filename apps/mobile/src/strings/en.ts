@@ -237,6 +237,22 @@ export const strings = {
 		"Find the best current price for {identity} ({category}) from reputable online shops. Only include results showing the bottle in stock at the quoted price — exclude listings where the price changes on the product page or stock isn't real. Report shop, price, and stock status.",
 	shareSparseNameNote: "No name logged yet — add one in Edit for a findable share.",
 
+	// Story 6.3 (FR-38; UX-DR9) — the preview bubble's additive cells: the
+	// FOUNDER-FROZEN verbatim label (the trailing colon is part of the frozen
+	// bytes — changing it is a founder-level decision, forbidden at story
+	// level) and the AC-grounded ✎/Edit control bytes riding DISTINCT keys
+	// (never reused or reworded from the detail page's entryDetailEditIcon /
+	// entryDetailEditLabel; byte-identical values across distinct keys are the
+	// sanctioned catalogEmptyLogCta precedent — NFR-9 binds one code per
+	// surface, not byte coincidence). BYTE-FROZEN verbatim (pinned in
+	// strings/content.test.ts 6.3 CPIN-6.3a); no digit tokens. No other
+	// user-facing copy exists in 6.3: the whitespace-only revert is silent
+	// (no announcement, no error surface) and no Done/confirm cell is invented
+	// (the ✎ Edit control is the mode toggle in BOTH directions).
+	sharePreviewLabel: "EXACTLY WHAT SENDS:",
+	sharePreviewEditIcon: "✎",
+	sharePreviewEditLabel: "Edit",
+
 	// Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec) — the edit form's additive
 	// cells: the four section labels 2.2 never shows (one key per control —
 	// A11Y-3.2-01; values are the 2.3 contract, byte-parity by construction with

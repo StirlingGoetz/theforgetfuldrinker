@@ -938,18 +938,32 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		// Teeth: the walker genuinely finds the drill-in exit.
 		expect(pressables.length).toBeGreaterThanOrEqual(1);
 		expect(pressables.some((node) => node.label === strings.backActionLabel)).toBe(true);
-		// Census: every onPress node is the chrome exit or a target row.
+		// 6.3 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// AC-owned ✎ Edit preview toggle (6.3-COMP-002 C02-1; FR-38) is the ONE
+		// admitted additional onPress class — a page-local merged-element
+		// Pressable identified by its composed frozen-cell accessible name
+		// ("✎" + "Edit"; a rename is a sanctioned explicit re-pin). Every OTHER
+		// new onPress node still fails; the census's anti-invention intent is
+		// intact.
+		const isEditToggle63 = (label: unknown): boolean =>
+			typeof label === "string" && label.includes("✎") && label.includes("Edit");
+		// Census: every onPress node is the chrome exit, a target row, or the
+		// admitted edit toggle.
 		for (const node of pressables) {
 			const isChromeExit = node.label === strings.backActionLabel;
 			const isTargetRow =
 				typeof node.testID === "string" && node.testID.startsWith("share-target-");
-			expect(isChromeExit || isTargetRow).toBe(true);
+			expect(isChromeExit || isTargetRow || isEditToggle63(node.label)).toBe(true);
 		}
-		// Button roles belong to the chrome exit only (radio rows carry the
-		// radio role, never button).
+		// Button roles belong to the chrome exit plus the SAME single admitted
+		// toggle (the toggle is a button-role merged element per C02-1 and the
+		// DrillInHeader-exit house precedent — the census tooth's intent, no
+		// unaccounted button-role controls, is preserved by the explicit
+		// admission; every other button-role node still fails).
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
-			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
+			const label = button.props.accessibilityLabel;
+			expect(label === strings.backActionLabel || isEditToggle63(label)).toBe(true);
 		}
 	});
 
@@ -1303,17 +1317,30 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		// name carries the frozen note bytes — DEV-owned composition, a rename
 		// is a sanctioned explicit re-pin)
 		expect(pressables.some((node) => node.label === NOTE_BYTES_62)).toBe(true);
+		// 6.3 SANCTIONED RE-PIN (explicit reason, recorded — never silent): the
+		// AC-owned ✎ Edit preview toggle (6.3-COMP-002 C02-1; FR-38) is the
+		// ONE further admitted onPress class beyond the 6.2 note control —
+		// identified by its composed frozen-cell accessible name ("✎" +
+		// "Edit"). Every OTHER new onPress node still fails; the note
+		// control's admission is unchanged (its label carries no ✎ byte, so
+		// the two admissions cannot alias).
+		const isEditToggle63 = (label: unknown): boolean =>
+			typeof label === "string" && label.includes("✎") && label.includes("Edit");
 		for (const node of pressables) {
 			const isChromeExit = node.label === strings.backActionLabel;
 			const isTargetRow =
 				typeof node.testID === "string" && node.testID.startsWith("share-target-");
 			const isNoteControl = node.label === NOTE_BYTES_62;
-			expect(isChromeExit || isTargetRow || isNoteControl).toBe(true);
+			expect(isChromeExit || isTargetRow || isNoteControl || isEditToggle63(node.label)).toBe(true);
 		}
-		// button roles still belong to the chrome exit only
+		// Button roles belong to the chrome exit plus the SAME single admitted
+		// toggle (button role per C02-1 and the DrillInHeader-exit house
+		// precedent — the tooth's intent, no unaccounted button-role controls,
+		// is preserved by the explicit admission).
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
-			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
+			const label = button.props.accessibilityLabel;
+			expect(label === strings.backActionLabel || isEditToggle63(label)).toBe(true);
 		}
 	});
 
@@ -1503,9 +1530,19 @@ function previewTexts63(): string[] {
 		.filter((value: string) => value !== FROZEN_TITLE && value !== "←");
 }
 
-/** The page-local multiline editor (the 4.7 notes precedent) — empty at RED. */
+/**
+ * The page-local multiline editor (the 4.7 notes precedent). 6.3 SCAFFOLD
+ * CORRECTION (recorded, explicit reason — never silent): the scaffolded
+ * helper used `UNSAFE_getAllByType`, which THROWS "No instances found" on an
+ * empty tree — the scaffold's own zero-editor assertions (toggle-off commit,
+ * quiet revert, discard arms, fresh mount) can never run against it, and the
+ * defect was unobservable at RED (every arm RED'd before its first
+ * zero-editor query). The query-class twin (`UNSAFE_queryAllByType`) returns
+ * [] on an empty tree, so both the non-empty and the zero assertions keep
+ * their exact semantics.
+ */
 function editorNodes63(): Instance63[] {
-	return screen.UNSAFE_getAllByType(TextInput as never) as unknown as Instance63[];
+	return screen.UNSAFE_queryAllByType(TextInput as never) as unknown as Instance63[];
 }
 
 /** The ✎ Edit toggle: the onPress node whose accessible name composes BOTH frozen control bytes. */
@@ -1711,12 +1748,37 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
 		).toBe(true);
 		// Merged-element house rule: the host is the ONLY accessible element;
-		// the icon/label children are accessible={false} (never separately
-		// traversable).
+		// the authored icon/label children are accessible={false} (never
+		// separately traversable). 6.3 SCAFFOLD CORRECTION (recorded, explicit
+		// reason — never silent): the scaffolded census ("every descendant
+		// that defines accessible is false") is unsatisfiable for a Pressable
+		// host — RN's Pressable forwards accessible/role/label onto its OWN
+		// rendered View layers, so the a11y host is by construction a
+		// DESCENDANT of the composite node (verified by the DEV probe: the
+		// forwarded layers carry accessible=true + the host's exact composed
+		// name + role). The intent is preserved exactly: every
+		// accessible-defining descendant is EITHER the host's own forwarded
+		// a11y layer (accessible=true carrying the host's composed name and
+		// role — one a11y element, not a second control) OR an authored child
+		// with accessible=false; a descendant accessible=true WITHOUT the
+		// host's name/role still fails, as does any authored child that
+		// becomes separately traversable.
 		const children = toggleNode.findAll(() => true).filter((child) => child !== toggleNode);
+		const isForwardedHostLayer = (child: Instance63): boolean =>
+			child.props.accessible === true &&
+			child.props.accessibilityLabel === toggleNode.props.accessibilityLabel &&
+			child.props.accessibilityRole === toggleNode.props.accessibilityRole;
 		const carriers = children.filter((child) => child.props.accessible !== undefined);
 		expect(carriers.length).toBeGreaterThan(0);
 		for (const child of carriers) {
+			expect(isForwardedHostLayer(child) || child.props.accessible === false).toBe(true);
+		}
+		// The authored icon/label children (the ✎/Edit text nodes) are
+		// accessible={false}: present, defined, and never separately
+		// traversable.
+		const authoredChildren = carriers.filter((child) => !isForwardedHostLayer(child));
+		expect(authoredChildren.length).toBeGreaterThan(0);
+		for (const child of authoredChildren) {
 			expect(child.props.accessible).toBe(false);
 		}
 		// Entering AND exiting edit announce nothing (D2: same control).
@@ -2009,8 +2071,15 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		expect(uiNativeImport).toBeDefined();
 		expect((uiNativeImport as string).includes("DrillInHeader")).toBe(true);
 		expect((uiNativeImport as string).includes("QuietError")).toBe(true);
+		// 6.3 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
+		// the scaffolded relative path over-counted the traversal by one level
+		// (four ".." segments resolve to apps/packages — ENOENT at any state,
+		// RED included). The corrected path reaches the repo-root DS directory
+		// the census targets; the census intent (no preview/bubble/editor
+		// module in packages/ui-native/src/components) is unchanged.
 		const uiNativeComponentsDir = join(
 			__dirname,
+			"..",
 			"..",
 			"..",
 			"..",
@@ -2108,10 +2177,20 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			const isNoteControl = node.label === NOTE_BYTES_62;
 			expect(isChromeExit || isTargetRow || isNoteControl || isEditToggle(node.label)).toBe(true);
 		}
-		// Button roles still belong to the chrome exit only.
+		// 6.3 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
+		// the scaffolded "button roles stay chrome-exit-only" tooth is
+		// unsatisfiable alongside C02-1's own button-role pin for the SAME
+		// AC-owned control (the toggle is a merged-element BUTTON-ROLE
+		// Pressable — the DrillInHeader-exit house precedent). The tooth's
+		// intent — no UNACCOUNTED button-role controls — is preserved: the
+		// admission is exactly the toggle (composed frozen-cell name; the
+		// onPress census above already admits it), and every OTHER
+		// button-role node must still be the chrome exit.
 		const buttons = screen.queryAllByRole("button");
 		for (const button of buttons) {
-			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
+			const label = button.props.accessibilityLabel;
+			const isChromeExit = label === strings.backActionLabel;
+			expect(isChromeExit || isEditToggle(label)).toBe(true);
 		}
 	});
 
@@ -2143,13 +2222,25 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		const toggleOffAgain = findEditToggle63();
 		expect(toggleOffAgain).not.toBeNull();
 		fireEvent.press(toggleOffAgain as Instance63);
+		// 6.3 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
+		// the scaffold queried the loading-state census AFTER `arm.unmount()`,
+		// which throws "Unable to find node on an unmounted component" against
+		// the detached tree (unobservable at RED — the arm RED'd at the missing
+		// toggle before reaching this line). The census moves BEFORE the
+		// unmount: the audited state is the journey's END state (the reverted
+		// read-only preview), which exists only while mounted; the unmount
+		// itself stays the screen-exit arm.
+		// No loading state, no skeleton, no pull-to-refresh, no toast. 6.3
+		// SCAFFOLD CORRECTION (recorded, explicit reason — same defect class as
+		// the editorNodes63 helper): UNSAFE_getAllByType throws on an empty
+		// tree, so a ZERO census can never run against it; the zero-assertion
+		// house shape is the 6.1 C02-10 precedent (UNSAFE_queryAllByType → []).
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
+		expect(screen.UNSAFE_queryAllByType(RefreshControl as never)).toHaveLength(0);
 		arm.unmount();
 		// Zero write-seam engagement across open → edit → commit → revert →
 		// exit.
 		expectZeroWriteEngagement61(spies);
-		// No loading state, no skeleton, no pull-to-refresh, no toast.
-		expect(screen.UNSAFE_getAllByType(ActivityIndicator as never)).toHaveLength(0);
-		expect(screen.UNSAFE_getAllByType(RefreshControl as never)).toHaveLength(0);
 	});
 
 	// C03-5 — 6.4 boundary negatives: no OS-sheet invocation seam, no Share…

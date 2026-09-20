@@ -103,10 +103,20 @@ describe("share payload wiring and hold (6.2 W01)", () => {
 			/const \[composedPayload, setComposedPayload\] = useState<string \| null>\(null\);/,
 			"the composed TEXT is held as page-local state",
 		);
+		// 6.3 SANCTIONED RE-PIN (explicit reason, recorded — never silent):
+		// Story 6.3's preview bubble REPLACES the 6.2 display-only hold (the
+		// story-mandated change: the `void composedPayload;` region becomes
+		// real rendering), so the never-rendered clause retires. The hold
+		// rule's remaining teeth stay byte-identical below (page-local state,
+		// no persistence/serialization, no module memory, the single
+		// param-less Edit push), and the composed TEXT still reaches the UI
+		// through the SINGLE held value the 6.3 byte-identity contract pins
+		// (render lane C01-1…C01-4: the bubble renders it verbatim — the same
+		// value 6.4 will hand to the OS sheet).
 		assert.match(
 			source,
-			/void composedPayload;/,
-			"the composed TEXT stays display-only held state (never rendered at 6.2 — the preview bubble is 6.3's)",
+			/const previewValue = previewOverride \?\? composedPayload \?\? "";/,
+			"the composed TEXT feeds the 6.3 preview bubble through the single held preview value",
 		);
 		for (const banned of [
 			"AsyncStorage",
