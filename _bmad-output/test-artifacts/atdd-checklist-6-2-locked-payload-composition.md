@@ -28,3 +28,21 @@ Red receipts: `_bmad-output/test-artifacts/atdd-red-evidence-6-2/` (TEA, untouch
 | Lint/typecheck | `pnpm exec turbo run lint typecheck` | 13/13 tasks |
 
 Device/browser lane: not-applicable (no E2E arm in this story's test design; no device/browser surface).
+
+## Automation expansion (story 6.2) — 2026-09-20 (one-pass rule; TEA leaf at frozen HEAD `21a5260b…`)
+
+Story spec sha256 recomputed at this run: `a5687aebeb46f470ac823fd9623ea3ef8fa92f600adbac8ceeaebb728e5c3d3e` (current; changed from the dispatched `89486973…` by the recorded U02-2 example correction + Dev Agent Record). Brief/epic hashes unchanged and verified.
+
+Gap matrix (planned rows × asserted behaviors vs the executed inventory; verified before this pass: domain 67/67 · mobile Node 469/469 · render 511/511):
+
+- **6.2-UNIT-001 U01-1…8 — COVERED:** `packages/domain/src/share-payload.test.ts` (friend-artifact describe; incl. U01-4's unnamed-friend unparseable-date TypeError).
+- **6.2-UNIT-002 U02-1…4 — COVERED:** same file (AI-templates describe); the unnamed find-similar degradation is proven (unnamed-with-tags byte-exact, unnamed-no-fragments, unnamed-with-answered-sliders still drops `{intensity}`, verdict-only example) — candidate class (c) verified present, no addition.
+- **6.2-UNIT-003 U03-1…4 — COVERED:** same file (forbidden-content describe; 20-payload poisoned matrix, source-allowlist census, planted teeth, malformed-optional immunity).
+- **6.2-UNIT-004 U04-1…4 — COVERED:** same file (sparse-degradation describe).
+- **6.2-UNIT-005 U05-1…4 — COVERED:** U05-3a/b (fail-closed corpus) + DEV additions U05-1 (determinism: repeated + structurally-equal + cross-target), U05-2 (input immutability via the deep-freeze probe — the executable form of the 6.1 w1 aliased-snapshot record obligation at the composer seam), U05-4 (purity census) — candidate classes (a)/(b) verified present, no addition (a second mutable-snapshot clone-diff probe would duplicate the invariant the frozen probe already proves).
+- **Buy-disabled/unnamed seam parity (candidate class (d)) — GAP:** the composer's ai-buy TypeError and `decideTargetAvailability`'s disabled state were each proven on their own side (domain U02-3; 6.1-UNIT-002) with NO cross-module executable parity. **ADDED W01-4** (`apps/mobile/src/data/share-payload-wiring.test.ts`, mobile Node): the 4×4×4 fact corpus asserts `compose(t) throws ⟺ !availability[t].available` for all three targets, plus the fail-closed boundary (a non-string stored fact makes BOTH modules raise `TypeError`); non-vacuity 64 rows + both buy arms exercised.
+- **6.2-COMP-001 C01-1…6 — COVERED:** `apps/mobile/app/entry/[id]/share.render.test.tsx` (note gating/bytes/push; held-target + param-change-reset; return-recompose end-to-end incl. note disappearance, buy unlock, zero payload bytes; NFR-8 parity; census extension) — candidate class (e) verified present, no addition.
+- **C01-3 planned sub-arms not landed by the scaffold — GAP ×2:** (i) the focus-return `cancelled` stale suppression (superseded commit drops; deferred-promise control) and (ii) a failed/unreadable focus-return re-read committing the SAME 4.6 error arm (C02-3 pins the landing path only). **ADDED C01-3a/C01-3b** (render; C01-3b drives rejected + unreadable-verdict + unreadable-type arms through a genuine focus return; per-arm mock-clear so counts stay authoritative).
+- **E6-REG-001 fence — NOT-AUTOMATABLE-HERE:** DEV/closeout ownership (gates + freeze suites at closeout), outside this leaf's surface.
+
+Lanes re-run on the final state (fresh forced execution, positive authoritative totals): mobile Node **470/470** (48 suites; +1 W01-4) · render **513/513** (34 suites; +2 C01-3a/b). Domain lane untouched (no domain file changed). No production source edited; no scaffold assertion touched (additive tests only, each carrying an explicit automation-expansion reason); tsc clean, biome clean (zero new findings). Per-lane digests: `/workspace/.git/implementation-loop-015/evidence/story-6-2-auto-{mobile-node,render}.log` + environment identity `story-6-2-auto-env-identity.txt`.

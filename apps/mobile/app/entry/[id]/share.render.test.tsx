@@ -1234,4 +1234,127 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 			expect(button.props.accessibilityLabel).toBe(strings.backActionLabel);
 		}
 	});
+
+	// C01-3a — automation expansion (story 6.2 one-pass rule): the planned
+	// C01-3 `cancelled` suppression clause the scaffold left unpinned. D10's
+	// focus-return path runs the SAME read→gate→commit with per-run
+	// `cancelled` suppression — a superseded read commits NOTHING. The probe
+	// holds BOTH genuine-return reads unresolved (deferred promises), lets
+	// the LATER return commit first, then resolves the superseded one late:
+	// its late commit must drop (no recompose, no state change, no error
+	// arm). The first commit proves the deferred machinery is not inert.
+	test("6.2-COMP-001 C01-3a [P1] focus-return stale suppression: a superseded focus-return re-read commits NOTHING after a later return already committed (deferred-promise control; automation expansion)", async () => {
+		mockRead61.mockResolvedValue(row61());
+		__control.setParams({ id: FIXT_ID_62 });
+		render(<EntryShare61 />);
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(1);
+		// hold a non-default target so the held-target recompose is observable
+		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await act(async () => __control.focus("root")); // first focus: the guard's no-op
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(1);
+		// two genuine focus returns; BOTH reads are held unresolved (deferred)
+		const resolvers: Array<(row: EntryRow | null) => void> = [];
+		mockRead61.mockImplementation(
+			() =>
+				new Promise<EntryRow | null>((resolve) => {
+					resolvers.push(resolve);
+				}),
+		);
+		__control.focus(null);
+		await flushRead61();
+		await act(async () => __control.focus("root")); // return #1 → read #2 (deferred)
+		await flushRead61();
+		__control.focus(null); // blur cancels return #1's pending read (cleanup)
+		await flushRead61();
+		await act(async () => __control.focus("root")); // return #2 → read #3 (deferred)
+		await flushRead61();
+		expect(mockRead61).toHaveBeenCalledTimes(3);
+		expect(resolvers).toHaveLength(2);
+		// the LATER return commits first: a now-different named snapshot,
+		// recomposed for the HELD target (the machinery is not inert)
+		resolvers[1]!(secondRow61());
+		await flushRead61();
+		expect(mockCompose62).toHaveBeenLastCalledWith(
+			secondRow61().data,
+			"ai-find-similar",
+			expect.any(Object),
+		);
+		const callsAfterCommit = mockCompose62.mock.calls.length;
+		// the SUPERSEDED read (return #1) resolves late with a distinguishable
+		// snapshot: its commit must drop — no recompose, no state change
+		resolvers[0]!(row61({ name_override: "Stale Pour", distillery: "Stale Distillery" }));
+		await flushRead61();
+		expect(mockCompose62.mock.calls.length).toBe(callsAfterCommit);
+		expect(mockCompose62).toHaveBeenLastCalledWith(
+			secondRow61().data,
+			"ai-find-similar",
+			expect.any(Object),
+		);
+		// the committed truth holds: no error arm, buy stays unlocked, no note
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState.disabled).toBe(false);
+		expect(screen.queryByText(NOTE_BYTES_62)).toBeNull();
+	});
+
+	// C01-3b — automation expansion (story 6.2 one-pass rule): the planned
+	// C01-3 failed-re-read clause the scaffold left unpinned. D10: "a
+	// failed/unreadable re-read commits the SAME 4.6 error arm (stale truth
+	// drops)". C02-3 pins the LANDING path's funnels; these arms drive a
+	// genuine focus RETURN through the same read→gate→commit with the failure
+	// seeded on the return's read only.
+	test("6.2-COMP-001 C01-3b [P1] a failed/unreadable focus-return re-read commits the SAME 4.6 error arm — rejected and unreadable arms through a genuine focus return (automation expansion)", async () => {
+		const arms: Array<[string, () => void]> = [
+			[
+				"rejected",
+				() =>
+					mockRead61.mockRejectedValueOnce(new Error("6.2 harness: focus-return read rejection")),
+			],
+			[
+				"unreadable-foreign-verdict",
+				() => mockRead61.mockResolvedValueOnce(row61({ verdict: "Transcendent" })),
+			],
+			["unreadable-blank-type", () => mockRead61.mockResolvedValueOnce(row61({ type: "" }))],
+		];
+		const checkedArms: string[] = [];
+		for (const [name, seed] of arms) {
+			mockRead61.mockClear(); // per-arm call history (the arms share the mock)
+			mockRead61.mockResolvedValue(row61());
+			__control.setParams({ id: FIXT_ID_62 });
+			const arm = render(<EntryShare61 />);
+			await flushRead61();
+			// the landing committed the readable row: no error arm, body present
+			expect(screen.queryByTestId("quiet-error")).toBeNull();
+			expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
+			await act(async () => __control.focus("root")); // first focus: the guard's no-op
+			await flushRead61();
+			seed(); // the NEXT read — the genuine focus return — fails
+			__control.focus(null);
+			await flushRead61();
+			await act(async () => __control.focus("root")); // genuine return: the failing re-read
+			await flushRead61();
+			expect(mockRead61).toHaveBeenCalledTimes(2);
+			// the SAME full-page QuietError as the ONLY content (C02-3 oracle)
+			expect(screen.queryByTestId("quiet-error")).not.toBeNull();
+			expect(screen.queryByText(strings.errorEntryNotFound)).not.toBeNull();
+			for (const target of TARGET_TEST_IDS_61) {
+				expect(screen.queryByTestId(target)).toBeNull();
+			}
+			const bodyTexts = screen
+				.UNSAFE_getAllByType(Text as never)
+				.flatMap((node: { props: { children?: unknown } }) => stringChildren(node))
+				.filter((value: string) => value !== strings.entryDetailShareLabel && value !== "←");
+			expect([...bodyTexts].sort()).toEqual(
+				[strings.errorEntryNotFound, strings.errorEntryNotFoundAction].sort(),
+			);
+			expect(screen.queryByText("ERR_ENTRY_NOT_FOUND")).toBeNull();
+			for (const text of bodyTexts) {
+				expect(text.startsWith("ERR_")).toBe(false);
+			}
+			arm.unmount();
+			checkedArms.push(name);
+		}
+		expect(checkedArms).toEqual(arms.map(([armName]) => armName));
+	});
 });
