@@ -19,7 +19,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 // Compile-time-stripped statement: freezes the import order against biome
@@ -3054,9 +3053,9 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 			// The compose state is intact: the held value stays the preview
 			// carrier and the default target stays selected.
 			requirePayloadCarrier63(held64);
-			expect(
-				screen.getByTestId("share-target-friend").props.accessibilityState,
-			).toMatchObject({ selected: true });
+			expect(screen.getByTestId("share-target-friend").props.accessibilityState).toMatchObject({
+				selected: true,
+			});
 			arm.unmount();
 		}
 	});
@@ -3168,7 +3167,7 @@ describe("share: compose-failure arm + funnel re-partition (6.4-COMP-003 red sca
 			["missing-null-row", () => mockRead61.mockResolvedValue(null)],
 			["unreadable-row", () => mockRead61.mockResolvedValue(row61({ verdict: "Transcendent" }))],
 		];
-		for (const [name, seed] of arms) {
+		for (const [, seed] of arms) {
 			seed();
 			__control.setParams({ id: FIXT_ID_61 });
 			const arm = render(<EntryShare61 />);
@@ -3311,9 +3310,9 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		control = findSendControl64();
 		expect(control).not.toBeNull();
 		expectNeverDisabled64(control as Instance63);
-		expect(
-			screen.getByTestId("share-target-ai-buy").props.accessibilityState,
-		).toMatchObject({ selected: true });
+		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState).toMatchObject({
+			selected: true,
+		});
 		named.unmount();
 		// Unnamed row (the buy target disables — the send control never does).
 		mockRead61.mockResolvedValue(row61(UNNAMED_61));
