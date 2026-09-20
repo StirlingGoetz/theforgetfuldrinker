@@ -1,6 +1,6 @@
 # Story 6.4: Share Mechanics & Compose-Failure Handling
 
-Status: ready-for-dev
+Status: done
 
 *Created by the canonical `bmad-create-story` leaf at worktree `/workspace/.worktrees/agent-6-4-share-mechanics-compose-failure-20260920` (branch `agent/6-4-share-mechanics-compose-failure-20260920`), base HEAD `7bd1730b96d3c8d815efd21472ddebd1381d1f5d` (= main/origin/main; the dispatch-pinned selection SHA). Executor route: opencode, model `synthetic/hf:zai-org/GLM-5.3-Flash`, effort null (frozen; policy 2026-09-15). Epics identity pinned at selection SHA `7bd1730b` — the Story 6.4 section below is verbatim from the worktree copy at that SHA (sha256 `fd3a510b…` whole-file).*
 
@@ -206,4 +206,23 @@ TEA ATDD red-phase scaffolds before DEV — sheet-only-path, dismissal-not-error
 
 ### Completion Notes List
 
+- FR-39/FR-40 landed additively over the locked 6.1–6.3 seams (zero `packages/domain`/`packages/ui-native` edits, zero new deps): pinned bottom `ActionBar` send control (`shareSendLabel` "Share…", U+2026; never disabled), RN core `Share.share({message})` with the held value verbatim (`previewOverride ?? composedPayload`), outcome arms via `apps/mobile/src/data/share-send-decisions.ts` (`sharedAction` → exactly one `router.back()`, no toast/announcement; `dismissedAction`/rejection/fail-closed-rejected shapes → calm stay, compose state preserved), and the D6 funnel re-partition: read-stage failures keep the byte-unchanged `errorEntryNotFound` arm, compose-stage failures consume the seeded `errorShareCompose`/`errorShareComposeAction` pair verbatim on the same full-page QuietError.
+- Funnel reconciliation (readiness): the compose-failure AC maps to a NEW distinct arm consuming the seeded pair (6.2/6.3 left it unconsumed for this story) riding the established full-page QuietError pattern — recorded in the story record and AGENTS.md 6.4 bullet with explicit reasons.
+- Negative inventory structural: `{message}`-only content object (no url/title/subject), button-role census admits exactly chrome exit + ✎ Edit toggle + ONE send control, zero writes/instrumentation/persistence, `ERR_SHARE_SEND_FAILED` asserted absent from production and every vocabulary export (V01, eight-code locked set incl. the flagged D-25-3 member — no ninth).
+- Carried 6.3 advisories dispositioned in-surface: resolver-closure identity pinning (module-level constants + type-keyed origin memo; R01 teeth) and the latent guards (`id === undefined` kept load-bearing via paramless-mount arm; unreachable fallthrough kept as never-blank belt-and-braces — the dispatch named one guard, records carry two; count discrepancy recorded).
+- Review waves: w1 five slots (test-quality 4 LOW, code-acceptance 2 LOW, traceability clean 31/31, risk-shared-api 1 LOW, risk-accessibility clean) — 7 LOW non-blocking record-hygiene advisories, 0 obligations; w2 delta re-review (test-quality + traceability) clean after remediation wave 1. One traceability formatting replacement + one review-resume (execution loss, no packet) were consumed in w1; no malformed packet persisted.
+- Remediation wave 1: close-gate biome error (format + unused symbols in the automation expansion's render-test lines) fixed at b529d9f (removals + pure reflow, zero assertion changes; totals identical 562/480); do-not-merge ruling recorded, then full gate green and accept ruling (2 rulings total, 1 remediation wave — in bounds).
+- Deviations recorded: V01 eight-code vocabulary pin; C01-1 a11y-tree census correction; render-lane growth vs brief plan (~3.5× planned lines); BMAD toolchain integration arm needed ignored-state provisioning in the worktree (`.opencode/commands`, `.agents/skills` — gitignored environment state; candidate tree untouched).
+- Validation: full gate green at candidate b529d9f (turbo 19/19, unit 601/601, integration 74 PASS, e2e smoke C1 7/7 cold-start 3939 ms; APK via CI-canonical `expo prebuild --no-install` + `gradlew assembleDebug` at the candidate) and again post-merge on main at d6ef7ca (cold-start 3845 ms). Native device sheet UX, native AT traversal, native spoken output, and representative-ARM evidence stay pending/no-claim per the brief's exclusions.
+
 ### File List
+
+- apps/mobile/app/entry/[id]/share.tsx (send control + sheet seam + outcome arms + two-arm funnel)
+- apps/mobile/src/data/share-send-decisions.ts (+ co-located suite; pure/copy-free/store-free)
+- apps/mobile/app/entry/[id]/share.render.test.tsx (ATDD scaffolds + DEV arms + automation gap closure + wave-1 mechanical fix)
+- apps/mobile/src/data/share-payload-wiring.test.ts (R01 resolver-identity census)
+- apps/mobile/src/strings/en.ts (one additive cell `shareSendLabel`)
+- apps/mobile/src/strings/content.test.ts (CPIN-6.4a/b + re-pins)
+- AGENTS.md (6.4 contract bullet; stale UNCONSUMED clauses re-pinned)
+- _bmad-output/implementation-artifacts/6-4-share-mechanics-compose-failure-handling.md; sprint-status.yaml (backlog → ready-for-dev → done; epic-6 → done)
+- _bmad-output/test-artifacts/test-design/test-design-story-6-4-share-mechanics-compose-failure-handling.md (story brief)
