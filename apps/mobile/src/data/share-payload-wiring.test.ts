@@ -1,0 +1,207 @@
+// Story 6.2 (test-design-story-6-2 §L1b supporting W01; story Task 6) — the
+// mobile Node lane's share-side app-decision coverage for the payload
+// composition wiring. No store/RN claims: the wiring and hold rules are
+// compile-time/source-census evidence (the CPIN-2 house precedent reads
+// production sources), and the parity corpus runs BOTH pure modules in plain
+// Node. `share-decisions.ts` and `share-decisions.atdd.test.ts` stay
+// byte-green — this suite consumes the locked seam, never forks it.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+
+import { composeSharePayload } from "@forgetfuldrinker/domain";
+
+import { strings } from "../strings/en.ts";
+import { entryIsUnnamed } from "./share-decisions.ts";
+
+const SHARE_PAGE_PATH = join(import.meta.dirname, "../../app/entry/[id]/share.tsx");
+
+/** The 17 frozen payload-template cells the page must inject into the composer. */
+const PAYLOAD_CELL_KEYS = [
+	"shareFriendIntroLoved",
+	"shareFriendIntroLiked",
+	"shareFriendIntroFine",
+	"shareFriendIntroDisliked",
+	"shareFriendIntroLovedUnnamed",
+	"shareFriendIntroLikedUnnamed",
+	"shareFriendIntroFineUnnamed",
+	"shareFriendIntroDislikedUnnamed",
+	"shareFriendTagsTwo",
+	"shareFriendTagsThree",
+	"shareFriendIntensityTwo",
+	"shareFriendIntensityThree",
+	"shareFriendExperienceBoth",
+	"shareFriendExperienceTagsOnly",
+	"shareFriendExperienceIntensityOnly",
+	"shareFindSimilarTemplate",
+	"shareBuyTemplate",
+] as const;
+
+/** The six consumed intensity endpoint words the page must inject (D7). */
+const ENDPOINT_WORD_KEYS = [
+	"logIntensitySweet",
+	"logIntensityDry",
+	"logIntensityLight",
+	"logIntensityFull",
+	"logIntensitySmooth",
+	"logIntensityPunchy",
+] as const;
+
+/** The four caller-owned resolvers the page must inject (D8). */
+const RESOLVER_KEYS = ["typeLabelFor", "originLabelFor", "flavorLabelFor", "dateFor"] as const;
+
+describe("share payload wiring and hold (6.2 W01)", () => {
+	test("W01-1 the page's injected-options wiring supplies all 18 frozen cells + the six endpoint words + the four resolvers through the public entry (zero copy literals in the composer)", () => {
+		const source = readFileSync(SHARE_PAGE_PATH, "utf8");
+		// The composer rides the PUBLIC ENTRY (AD-9) — never a deep module path.
+		assert.match(
+			source,
+			/import\s*\{[^}]*composeSharePayload[^}]*\}\s*from\s*"@forgetfuldrinker\/domain"/,
+			"the page composes through the @forgetfuldrinker/domain public entry",
+		);
+		assert.ok(
+			!source.includes("share-payload"),
+			"the page never deep-imports the composer module (public-entry-only pin)",
+		);
+		let wired = 0;
+		for (const key of [...PAYLOAD_CELL_KEYS, "shareSparseNameNote" as const]) {
+			assert.ok(
+				source.includes(`strings.${key}`),
+				`the page wiring must reference the frozen cell "${key}" (17 composer cells + the page's own note cell)`,
+			);
+			wired += 1;
+		}
+		for (const key of ENDPOINT_WORD_KEYS) {
+			assert.ok(
+				source.includes(`strings.${key}`),
+				`the page wiring must inject the consumed endpoint word "${key}"`,
+			);
+			wired += 1;
+		}
+		assert.equal(wired, 24, "non-vacuity: 17 payload cells + the note cell + 6 endpoint words");
+		for (const key of RESOLVER_KEYS) {
+			assert.ok(source.includes(`${key}:`), `the page wiring must inject the "${key}" resolver`);
+		}
+		// Zero copy literals in the composer (D8): the composer's user-facing
+		// bytes are exactly the injected cells — the app lane re-proves the
+		// table source carries no payload-template literals outside en.ts by
+		// asserting the page never inlines template wording.
+		for (const banned of ["Find me other", "Find the best current price", "I loved this "]) {
+			assert.ok(
+				!source.includes(banned),
+				`the page must never inline template wording ("${banned}") — every byte rides the frozen cells`,
+			);
+		}
+	});
+
+	test("W01-2 the composed-state hold rule: page-local display-only state, never rendered at 6.2, no persistence/serializer/module memory", () => {
+		const source = readFileSync(SHARE_PAGE_PATH, "utf8");
+		assert.match(
+			source,
+			/const \[composedPayload, setComposedPayload\] = useState<string \| null>\(null\);/,
+			"the composed TEXT is held as page-local state",
+		);
+		assert.match(
+			source,
+			/void composedPayload;/,
+			"the composed TEXT stays display-only held state (never rendered at 6.2 — the preview bubble is 6.3's)",
+		);
+		for (const banned of [
+			"AsyncStorage",
+			"MMKV",
+			"localStorage",
+			"SharedPreferences",
+			"JSON.stringify(composedPayload",
+		]) {
+			assert.ok(
+				!source.includes(banned),
+				`the composed state must never be persisted or serialized ("${banned}")`,
+			);
+		}
+		// The hold dies with the screen: no module-level memo/cache exists.
+		assert.ok(
+			!/const composedPayloadCache|useRef<Record<string, string>>/.test(source),
+			"no module-level or cross-mount cache of composed payloads",
+		);
+		// The composed value never rides navigation: exactly one push exists in
+		// the page (the sparse-name Edit push), carrying no payload bytes.
+		const pushes = source.match(/router\.push\(/g) ?? [];
+		assert.equal(pushes.length, 1, "the page's only push is the sparse-name Edit control");
+		assert.match(
+			source,
+			/router\.push\(`\/entry\/\$\{encodeURIComponent\(id \?\? ""\)\}\/edit`\)/,
+			"the Edit push targets the EXISTING edit route with no params",
+		);
+	});
+
+	test("W01-3 unnamed-classification parity: the composer's named/unnamed classification agrees with the locked entryIsUnnamed predicate over a fixture corpus", () => {
+		const parityOptions = {
+			shareFriendIntroLoved: strings.shareFriendIntroLoved,
+			shareFriendIntroLiked: strings.shareFriendIntroLiked,
+			shareFriendIntroFine: strings.shareFriendIntroFine,
+			shareFriendIntroDisliked: strings.shareFriendIntroDisliked,
+			shareFriendIntroLovedUnnamed: strings.shareFriendIntroLovedUnnamed,
+			shareFriendIntroLikedUnnamed: strings.shareFriendIntroLikedUnnamed,
+			shareFriendIntroFineUnnamed: strings.shareFriendIntroFineUnnamed,
+			shareFriendIntroDislikedUnnamed: strings.shareFriendIntroDislikedUnnamed,
+			shareFriendTagsTwo: strings.shareFriendTagsTwo,
+			shareFriendTagsThree: strings.shareFriendTagsThree,
+			shareFriendIntensityTwo: strings.shareFriendIntensityTwo,
+			shareFriendIntensityThree: strings.shareFriendIntensityThree,
+			shareFriendExperienceBoth: strings.shareFriendExperienceBoth,
+			shareFriendExperienceTagsOnly: strings.shareFriendExperienceTagsOnly,
+			shareFriendExperienceIntensityOnly: strings.shareFriendExperienceIntensityOnly,
+			shareFindSimilarTemplate: strings.shareFindSimilarTemplate,
+			shareBuyTemplate: strings.shareBuyTemplate,
+			logIntensitySweet: strings.logIntensitySweet,
+			logIntensityDry: strings.logIntensityDry,
+			logIntensityLight: strings.logIntensityLight,
+			logIntensityFull: strings.logIntensityFull,
+			logIntensitySmooth: strings.logIntensitySmooth,
+			logIntensityPunchy: strings.logIntensityPunchy,
+			typeLabelFor: (stored: unknown) => (typeof stored === "string" ? stored : ""),
+			originLabelFor: (stored: unknown) =>
+				typeof stored === "string" && stored.trim().length > 0 ? stored : null,
+			flavorLabelFor: () => null,
+			dateFor: (iso: unknown) => (iso === "2026-07-30T23:30:00.000Z" ? "30 Jul 2026" : null),
+		};
+		const factValues = [null, "", "  ", "Ardbeg"] as const;
+		let named = 0;
+		let unnamed = 0;
+		for (const nameOverride of factValues) {
+			for (const distillery of factValues) {
+				for (const expression of factValues) {
+					const snapshot = {
+						type: "scotch",
+						name_override: nameOverride,
+						distillery,
+						expression,
+						origin: null,
+						flavor_tags: null,
+						verdict: "Loved",
+						slider_sweet_dry: null,
+						slider_light_full: null,
+						slider_smooth_punchy: null,
+						logged_at: "2026-07-30T23:30:00.000Z",
+					};
+					const predicateSaysUnnamed = entryIsUnnamed(snapshot);
+					const payload = composeSharePayload(snapshot, "friend", parityOptions) as string;
+					// A named friend payload carries the identity line (two lines);
+					// an unnamed one degrades to the single date-join intro (D2/D5).
+					const composerSaysNamed = payload.split("\n").length === 2;
+					assert.equal(
+						composerSaysNamed,
+						!predicateSaysUnnamed,
+						`classification parity failed for ${JSON.stringify({ nameOverride, distillery, expression })}`,
+					);
+					if (composerSaysNamed) named += 1;
+					else unnamed += 1;
+				}
+			}
+		}
+		assert.equal(named + unnamed, 64, "non-vacuity: the complete 4×4×4 corpus ran");
+		assert.ok(named > 0 && unnamed > 0, "both classification arms are exercised");
+	});
+});

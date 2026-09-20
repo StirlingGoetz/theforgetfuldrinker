@@ -21,11 +21,13 @@ import { join } from "node:path";
 
 import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+
 // Compile-time-stripped statement: freezes the import order against biome
 // organizeImports — the MOCKED @forgetfuldrinker/domain import below must stay
 // AFTER @jest/globals (jest-hoist rule: the mock factory runs at the mocked
 // import's require, so `jest` must already be initialized; AGENTS.md convention).
 declare const __hoistFreeze62: unique symbol;
+
 import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
@@ -415,8 +417,16 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)
 	});
 
 	// C01-3 — the re-read discipline: ONE fresh read per landing
-	// (mount/param-change) with cancelled stale suppression, NO focus-return
-	// re-read (4.7 precedent; FR-35's return-from-Edit recompose is 6.2's).
+	// (mount/param-change) with cancelled stale suppression. 6.2 RE-PIN
+	// (sanctioned, explicit reason — D10): Story 6.2's return-from-Edit
+	// recompose ADDS a landing-class focus-return re-read on every GENUINE
+	// focus return (6.2-COMP-001 C01-3 owns that arm), superseding 6.1's
+	// blanket no-focus-return rule. This arm keeps its original assertions
+	// byte-identical and now pins the NARROWER truth that survives D10: a
+	// focus event that does not match the page's own focus context (the
+	// harness focuses the route name, not the bare-render "root" context) is
+	// NOT a focus return for this page — no re-read fires, and the D10
+	// return path is proven separately with the matching focus name.
 	test("6.1-COMP-001 C01-3 [P1] re-read seam: exactly one fresh read per landing through readEntryRow(createStoreQuery(), id), a param-change re-read, and NO focus-return re-read", async () => {
 		mockRead61.mockResolvedValue(row61());
 		__control.setParams({ id: FIXT_ID_61 });
@@ -429,7 +439,9 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)
 		await flushRead61();
 		expect(mockRead61).toHaveBeenCalledTimes(2);
 		expect(mockRead61.mock.calls[1]![1]).toBe(FIXT_ID_61_SECOND);
-		// A focus return is NOT a landing: no re-read (the 4.7 discipline).
+		// 6.2 re-pin: a focus event under a NON-MATCHING screen name is not a
+		// focus return for this page (the genuine-return re-read is D10's,
+		// pinned by 6.2-COMP-001 C01-3 with the matching focus name).
 		__control.focus("entry/[id]/share");
 		await flushRead61();
 		expect(mockRead61).toHaveBeenCalledTimes(2);
@@ -987,14 +999,11 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 // with a compile-time-stripped statement (jest-hoist rule).
 // ---------------------------------------------------------------------------
 jest.mock("@forgetfuldrinker/domain", () => {
-	const actual =
-		jest.requireActual<Record<string, unknown>>("@forgetfuldrinker/domain");
+	const actual = jest.requireActual<Record<string, unknown>>("@forgetfuldrinker/domain");
 	return {
 		...actual,
 		composeSharePayload: jest.fn(
-			actual.composeSharePayload as
-				| ((...args: unknown[]) => unknown)
-				| undefined,
+			actual.composeSharePayload as ((...args: unknown[]) => unknown) | undefined,
 		),
 	};
 });
@@ -1106,7 +1115,9 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		expect(mockRead61).toHaveBeenCalledTimes(2);
 		expect(mockRead61.mock.calls[1]![1]).toBe(FIXT_ID_62);
 		// the HELD target survives the focus return (no-default-reset-on-focus)
-		expect(screen.getByTestId("share-target-ai-find-similar").props.accessibilityState.selected).toBe(true);
+		expect(
+			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState.selected,
+		).toBe(true);
 		// a param-change landing is still a NEW open: default target resets
 		__control.setParams({ id: FIXT_ID_62_SECOND });
 		await flushRead61();
@@ -1129,8 +1140,20 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		await flushRead61();
 		expect(screen.getByText(NOTE_BYTES_62)).toBeTruthy();
 		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState.disabled).toBe(true);
-		// hold find-similar, then return from Edit
+		// hold find-similar, then return from Edit. 6.2 scaffold correction
+		// SC-05 (recorded in the atdd-checklist-6-2 corrections log, never
+		// silent): the mock model never focuses the bare-rendered screen at
+		// mount, so the simulated leave/return needs the mock-model INITIAL
+		// focus first (the D10 first-focus guard's no-op — exactly the C01-3
+		// model); without it, the focus(null) before the screen's FIRST focus
+		// run is a phantom blur no focus-event implementation can observe and
+		// the return re-read can never fire. In production the screen IS
+		// focused at mount, so the scenario is unchanged: leave (blur) →
+		// return (refocus) → the landing-class re-read for the HELD target.
+		// All behavioral assertions below are unchanged.
 		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await act(async () => __control.focus("root"));
+		await flushRead61();
 		__control.focus(null);
 		await flushRead61();
 		await act(async () => __control.focus("root"));
@@ -1140,7 +1163,11 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		expect(screen.getByTestId("share-target-ai-buy").props.accessibilityState.disabled).toBe(false);
 		// the composed-TEXT step rode the SAME seam for the HELD target
 		expect(mockCompose62).toHaveBeenCalled();
-		expect(mockCompose62).toHaveBeenLastCalledWith(namedRow.data, "ai-find-similar", expect.any(Object));
+		expect(mockCompose62).toHaveBeenLastCalledWith(
+			namedRow.data,
+			"ai-find-similar",
+			expect.any(Object),
+		);
 		// zero payload bytes in the tree at 6.2 (display-only hold, never rendered)
 		const bodyTexts = screen
 			.UNSAFE_getAllByType(Text as never)
@@ -1166,7 +1193,17 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		expect(typeof payload).toBe("string");
 		const stored = row61().data.verdict as string;
 		expect(VERDICTS as readonly string[]).toContain(stored);
-		expect(payload).toContain(stored);
+		// 6.2 scaffold correction SC-04 (recorded in the atdd-checklist-6-2
+		// corrections log, never silent): the default target is `friend`, whose
+		// frozen intro cells render the verdict word in the CELLS' OWN case
+		// ("I loved this …") — the verbatim stored word rides the
+		// find-similar/buy {verdict} fill, pinned byte-exactly by the domain
+		// lane (U02-1). The original `toContain(stored)` can never hold for a
+		// friend payload without re-casing the frozen cells. The parity arm
+		// keeps its intent — the composed payload carries the STORED verdict's
+		// wording (the intro word tracks the stored verdict, never another
+		// verdict's), judged case-insensitively for the friend shape.
+		expect(payload.toLowerCase()).toContain(stored.toLowerCase());
 	});
 
 	// C01-6 — C02-8 census extension (recorded, explicit 6.2 reason — AC-owned
