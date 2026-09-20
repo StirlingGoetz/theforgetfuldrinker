@@ -4,7 +4,7 @@ baseline_commit: 8fe6ad5b1c400d7b0d84c47220711ed5fa33acab
 
 # Story 6.1: Share Entry Point & Three Targets
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -193,3 +193,12 @@ so that what I send always starts from the real record and never from memory.
 - `_bmad-output/test-artifacts/verification-story-6-1-implementation.md` (NEW — the implementation verification record)
 - `AGENTS.md` (DOX pass: the new Share flow contract section)
 - Remediation wave 1 additions: `apps/mobile/app/entry/[id]/share.tsx` (composed accessible name + page-level fail-closed catch/commit-time availability), `apps/mobile/src/data/share-decisions.ts` (SHARE_BUY_REASON_KEY demoted to module-local), `apps/mobile/src/data/share-decisions.atdd.test.ts` (U01-1 fact-stripped rewrite + U01-7 census), `apps/mobile/app/entry/[id]/share.render.test.tsx` (C02-3 exclusivity/routing/fail-closed arms, C02-7 isolated named tree + composed-name pins, C02-2b gate-hold arm, C02-4 rider pin), `AGENTS.md` (Share flow contract w1 clauses), `_bmad-output/test-artifacts/atdd-checklist-6-1-share-entry-point-three-targets.md` (corrections log items 7–14), `_bmad-output/test-artifacts/verification-story-6-1-remediation-w1.md` (NEW), this story file (Dev Notes boundary + Dev Agent Record + File List).
+
+
+### Merge close record (2026-09-20)
+
+- Ruling 1 of 3: **ACCEPT** (fresh primary-medium judge leaf, `synthetic/hf:zai-org/GLM-5.3-Flash`; no installed `bmad-release-judge` skill — judge-brief-shape substitution recorded, Epic 5 precedent). Packet + CI observation: `.git/implementation-loop-015/evidence/story-6-1-finalize-packet.json`, `story-6-1-ci-observation.json` (Actions pause: `.github/workflows/` empty at candidate, 7 dormant definitions under `.github/workflows-disabled/`, expected-empty == observed-empty checks, empty-set protection proof per the 2026-09-06 rule). Six binding judge conditions honored in this close record and the archive.
+- Smoke-receipt correction of record (honesty obligation): the close-gate `close-smoke` receipt labeled an environment defect — maestro v2.10.0 IS installed at `/home/node/.maestro/bin/maestro`, absent from PATH only — as `not-applicable`/`PRECONDITION-MISSING`. That mislabel was invalid evidence and is superseded by receipt `close-smoke-corrected` (PASS, maestro rc=0, 7/7 asserted strings from `.maestro/shell-smoke.yaml`, COLD_START_TO_INTERACTIVE_MS=2646) at the same candidate HEAD `980c5a8`; both receipts retained as historical evidence (never collapsed into erasure). The first corrected-PATH attempt hit one transient cold-boot stall; a per-step diagnostic proved install/clear/resolve/start healthy and the documented house knob `SHELL_COLD_OPEN_ADB_BUDGET=120` was applied. Device contract held throughout (Pixel_9_Pro_XL_015 at emulator-5554, reverse 8081->8015, ownership probes, no shared-ADB lifecycle management).
+- Close gate at candidate `980c5a8`: turbo 19/19 - unit 559/559 - render 505/505 (34 suites) - integration 71/71 == 71 inventory - APK chain (prebuild + assembleDebug) - smoke PASS (corrected receipt). Development-integrity merge only — no release-qualification claim: RQ-4.1 and the fail-closed representative-ARM publish posture remain untouched and unconsumed.
+- Merge: PR #664 rebase-merged; landed `6f6210b8d2b6f26a7436a088079bcbaf974db180` on `main`; candidate tree == landed tree proven (`82bd6d3a...`). Post-merge full gate on `main` at landed: turbo 19/19 (0 cached) - unit 559/559 - render 505/505 (34 suites) - integration 71/71 == inventory - smoke PASS (7/7 strings, COLD_START_TO_INTERACTIVE_MS=2688; candidate APK reuse by proven tree identity, 4.7 precedent).
+- Residual advisory carried past merge (judge condition): `u01-7-teeth-matcher-unbound` (LOW, non-blocking, w2 test-quality) — planted-teeth probes should bind the same matcher artifact the production census scans; recorded here, never dropped with the review packets, never silently promoted to remediation. The projection-aliasing RECORD-ONLY obligation pointer (AGENTS.md Share flow contract) remains intact.
