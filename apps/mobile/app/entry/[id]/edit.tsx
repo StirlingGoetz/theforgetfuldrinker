@@ -23,6 +23,7 @@ import {
 	TextInput,
 	View,
 } from "react-native";
+import { createBackupSnapshotReader } from "../../../src/data/backup-read.ts";
 import {
 	decideFlavorTags,
 	decideSliderValue,
@@ -36,6 +37,14 @@ import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
+import {
+	createAutoSnapshotEnqueuer,
+	createPersistedReferenceFilePort,
+} from "../../../src/services/backup/auto-snapshot.ts";
+import {
+	readRecordOwnedSnapshotMeta,
+	serializeSnapshot,
+} from "../../../src/services/backup/serializer.ts";
 import { strings } from "../../../src/strings/en.ts";
 
 // Story 4.7 (FR-23/FR-24; 2.3 edit-entry spec §2–10) — the edit form body over
@@ -485,12 +494,27 @@ export default function EntryEditScreen() {
 	// singletons as the 3.9 capture save (AD-14: one long-lived connection,
 	// one single-writer queue) with ZERO DraftRuntime coupling; the
 	// composition-root failure channel stays silent, observed, counted.
+	// Story 7.2 (FR-42): this root is the 4.8 real-save hook's FIRST consumer —
+	// each committed real save (a zero-diff save is the harmless no-op and
+	// never emits) is handed to the backup enqueue adapter (THE process-level
+	// snapshot-writer instance; eligibility re-read from persisted meta AT the
+	// event). Strictly post-commit and fire-and-forget: the save path never
+	// awaits or fails because of backup work (FR-43); zero UI, zero copy.
 	useEffect(() => {
 		const runtime = getStoreRuntime();
 		if (!runtime) return;
+		const autoSnapshot = createAutoSnapshotEnqueuer({
+			meta: runtime.meta,
+			readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+			readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+			serialize: serializeSnapshot,
+			filePort: createPersistedReferenceFilePort(runtime.meta),
+			clock: () => new Date().toISOString(),
+		});
 		const updates = createEditUpdateRuntime({
 			database: runtime.database,
 			writeQueue: runtime.writeQueue,
+			onRealSave: autoSnapshot.onRealSave,
 		});
 		updates.setSaveErrorObserver(() => undefined);
 		updateRuntimeRef.current = updates;

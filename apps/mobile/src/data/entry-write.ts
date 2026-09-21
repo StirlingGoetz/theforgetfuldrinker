@@ -20,6 +20,16 @@
 // on this page; sliders stay NULL when unanswered (3.6); flavor tags are
 // closed-lexicon ids (3.1 CHECK shape); logged_at/activity_at are ISO 8601 UTC,
 // set together once at save (AD-12). Zod never blocks the save.
+//
+// Story 7.2 (FR-42): the ADDITIVE mirrored real-save emission seam — the
+// byte-equivalent sibling of the 4.8 `entry-update.ts` hook. Exactly ONE event
+// per COMMITTED real save (the capture save is always real: the verdict tap IS
+// the INSERT+DELETE commit), fired AFTER the transaction commits, strictly
+// fire-and-forget (an observer's own fault never rejects or delays the save),
+// and NEVER on a failure or either cancel window (pre-enqueue cancel, job-start
+// skip). The emission is a pure EMISSION seam — the backup automation (E7)
+// consumes it through the composition root; the save pipeline itself stays
+// byte-identical (the event rides the commit outcome, never the transaction).
 
 import type { Verdict } from "@forgetfuldrinker/domain";
 import type { DraftRuntime, DraftWriteDriver } from "./connection.ts";
@@ -113,6 +123,8 @@ export interface EntrySaveRuntime {
 	/** Composition-root failure channel, parity with the draft writes. */
 	setSaveErrorObserver(observer: ((error: unknown) => void) | null): void;
 	saveErrorCount(): number;
+	/** Exactly one increment per COMMITTED real save — never failure/cancel. */
+	realSaveEventCount(): number;
 }
 
 /** Per-attempt save controls (the Discard gate — no commit against an explicit Discard). */
@@ -148,16 +160,20 @@ export function createEntrySaveRuntime({
 	draft,
 	uuid,
 	now = () => new Date(),
+	onRealSave,
 }: {
 	database: DraftWriteDriver;
 	writeQueue: WriteQueue;
 	draft: DraftRuntime;
 	uuid: () => string | Promise<string>;
 	now?: () => Date;
+	/** The 7.2 mirrored real-save emission hook (the 4.8 `onRealSave` sibling). */
+	onRealSave?: () => void;
 }): EntrySaveRuntime {
 	let observer: ((error: unknown) => void) | null = null;
 	let saveErrors = 0;
 	let held: EntrySaveInput | null = null;
+	let realSaveEvents = 0;
 	const report = (error: unknown): void => {
 		saveErrors += 1;
 		try {
@@ -166,20 +182,31 @@ export function createEntrySaveRuntime({
 			// An observer's own fault never escapes the failure channel.
 		}
 	};
+	const emitRealSaveEvent = (): void => {
+		realSaveEvents += 1;
+		// Fire-and-forget (the 4.8 byte-equivalent emission shape): the event
+		// resolves off the save path and an observer's own fault never rejects
+		// or delays the committed save.
+		void Promise.resolve()
+			.then(() => {
+				onRealSave?.();
+			})
+			.catch(() => undefined);
+	};
 	const enqueueAtomicSave = async (
 		input: EntrySaveInput,
 		isCancelled?: (() => boolean) | undefined,
-	): Promise<void> => {
+	): Promise<"committed" | "cancelled"> => {
 		const id = await uuid();
 		// An explicit Discard during the mint window cancels the save
 		// pre-enqueue: the discard's own DELETE lands with nothing after it.
-		if (isCancelled?.()) return;
+		if (isCancelled?.()) return "cancelled";
 		const insert = buildEntryInsertStatement(input, now(), () => id);
 		const removeDraft = buildDraftDeleteStatement();
-		await writeQueue.enqueue(async () => {
+		return await writeQueue.enqueue(async (): Promise<"committed" | "cancelled"> => {
 			// An already-enqueued transaction that starts after an explicit
 			// Discard skips entirely: no commit-against-Discard.
-			if (isCancelled?.()) return;
+			if (isCancelled?.()) return "cancelled";
 			const exec = (sql: string, params: readonly unknown[]): Promise<unknown> =>
 				database.runAsync(sql, [...params] as never);
 			// The guarded window covers BEGIN → INSERT → DELETE → COMMIT; `open`
@@ -204,6 +231,7 @@ export function createEntrySaveRuntime({
 				}
 				throw error;
 			}
+			return "committed";
 		});
 	};
 	const attempt = async (
@@ -214,8 +242,9 @@ export function createEntrySaveRuntime({
 		// queued lands ahead of it; the cancelled pending payload never lands at
 		// all) and the saving session's scheduling/flush stay suppressed.
 		draft.suppressForSave();
+		let outcome: "committed" | "cancelled";
 		try {
-			await enqueueAtomicSave(input, options?.isCancelled);
+			outcome = await enqueueAtomicSave(input, options?.isCancelled);
 		} catch (error) {
 			// The session continues after a failed save: the draft row was never
 			// cleared, so re-arm persistence for the held form's edits.
@@ -225,6 +254,9 @@ export function createEntrySaveRuntime({
 			throw error;
 		}
 		held = null;
+		// Story 7.2: exactly one real-save event per COMMITTED save — both
+		// cancel windows (pre-enqueue, job-start skip) settle silently.
+		if (outcome === "committed") emitRealSaveEvent();
 	};
 	return {
 		async saveEntry(input, options) {
@@ -243,6 +275,9 @@ export function createEntrySaveRuntime({
 		},
 		saveErrorCount() {
 			return saveErrors;
+		},
+		realSaveEventCount() {
+			return realSaveEvents;
 		},
 	};
 }

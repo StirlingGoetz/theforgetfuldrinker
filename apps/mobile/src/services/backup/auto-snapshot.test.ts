@@ -284,8 +284,13 @@ function autoHarness(): AutoHarness {
 
 	const readEntries = async (): Promise<readonly unknown[]> => {
 		reads += 1;
-		if (readGate) await readGate;
+		// Scaffold-mechanics correction (recorded, never silent): the log
+		// records the entry count AT THE RUN'S READ INVOCATION (its run time) —
+		// the planned [1] / [1, 3] values are only meaningful then; gating
+		// BEFORE the log made the held run log nothing and the released run
+		// log the release-time state, contradicting the planned arm values.
 		readsLog.push(entries.length);
+		if (readGate) await readGate;
 		return entries.map((entry) => ({ ...entry }));
 	};
 
@@ -318,9 +323,14 @@ function autoHarness(): AutoHarness {
 		await new Promise((resolve) => setImmediate(resolve));
 	};
 	const settle = async (): Promise<void> => {
-		for (let index = 0; index < 60; index += 1) {
-			await new Promise((resolve) => setImmediate(resolve));
-		}
+		// Scaffold-mechanics correction (recorded, never silent): a fixed
+		// setImmediate spin grants the event loop no wall time for real-fs
+		// threadpool I/O, so the multi-run chains (hung-release + coalesced
+		// follow-up) raced the I/O clock and the follow-up's write/rename could
+		// land after the budget under load. The planned wall-time settle keeps
+		// the same intent — every in-flight chain has settled — without
+		// racing the I/O clock.
+		await new Promise((resolve) => setTimeout(resolve, 250));
 	};
 
 	const meta = metaDouble();

@@ -190,9 +190,14 @@ function sqliteHarness(): SqliteHarness {
 
 	const readEntries = async (): Promise<readonly unknown[]> => {
 		reads += 1;
-		if (readGate) await readGate;
+		// Scaffold-mechanics correction (recorded, never silent): the run reads
+		// its rows and logs the count AT ITS READ INVOCATION (its run time) —
+		// the planned [1] / [1, 3] values are only meaningful then; gating
+		// BEFORE the read made the held run log nothing and the released run
+		// log the release-time state, contradicting the planned arm values.
 		const rows = await realReader.readEntries();
 		readsLog.push(rows.length);
+		if (readGate) await readGate;
 		return rows;
 	};
 
@@ -243,9 +248,13 @@ function sqliteHarness(): SqliteHarness {
 		fileExists: async (name: string) => (await readdir(dir)).includes(name),
 		readSnapshot: async () => await readFile(join(dir, SNAPSHOT_FINAL_FILE_NAME), "utf8"),
 		settle: async () => {
-			for (let index = 0; index < 80; index += 1) {
-				await new Promise((resolve) => setImmediate(resolve));
-			}
+			// Scaffold-mechanics correction (recorded, never silent): a fixed
+			// setImmediate spin grants the event loop no wall time for real-fs
+			// threadpool I/O (snapshot write/rename) and sqlite work, so the
+			// multi-run chains raced the I/O clock under load. The planned
+			// wall-time settle keeps the same intent — every in-flight chain
+			// has settled — without racing the I/O clock.
+			await new Promise((resolve) => setTimeout(resolve, 250));
 		},
 		setClock: (iso: string) => {
 			clockIso = iso;
@@ -366,6 +375,13 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			await h.seedEligibility();
 			await h.meta.set(MILESTONE_KEY, "1");
 			for (const key of DEVICE_LOCAL_KEYS) {
+				// Scaffold-mechanics correction (recorded, never silent): the
+				// folder-reference row is the ELIGIBILITY input the automated
+				// path reads at the event — probing it with the leak value "1"
+				// would make this arm contradict G01-4's malformed-reference
+				// rule (zero enqueue). The key's device-local EXCLUSION is
+				// still asserted below: the payload loop covers all five keys.
+				if (key === REFERENCE_KEY) continue;
 				await h.meta.set(key, key === TIMESTAMP_KEY ? CLOCK : "1");
 			}
 			// A real in-flight draft singleton row exists before the save.

@@ -24,6 +24,7 @@ import {
 	View,
 } from "react-native";
 
+import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
 import {
@@ -57,6 +58,14 @@ import {
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import {
+	createAutoSnapshotEnqueuer,
+	createPersistedReferenceFilePort,
+} from "../../src/services/backup/auto-snapshot.ts";
+import {
+	readRecordOwnedSnapshotMeta,
+	serializeSnapshot,
+} from "../../src/services/backup/serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 
 const PRIMARY_TYPES = [
@@ -391,14 +400,29 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// runtime pieces (AD-14: one long-lived connection, one single-writer queue).
 	// The screen builds its save runtime beside the draft runtime; the
 	// composition-root failure channel stays silent, observed, counted.
+	// Story 7.2 (FR-42): the capture save is the FIRST wired real-save source —
+	// the mirrored 3.9 hook hands each committed save to the backup enqueue
+	// adapter (THE process-level snapshot-writer instance; eligibility re-read
+	// from persisted meta AT the event). The wiring is strictly post-commit and
+	// fire-and-forget: the save path never awaits or fails because of backup
+	// work (FR-43), and the automation renders nothing (zero UI, zero copy).
 	useEffect(() => {
 		const runtime = getStoreRuntime();
 		if (!runtime) return;
+		const autoSnapshot = createAutoSnapshotEnqueuer({
+			meta: runtime.meta,
+			readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+			readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+			serialize: serializeSnapshot,
+			filePort: createPersistedReferenceFilePort(runtime.meta),
+			clock: () => new Date().toISOString(),
+		});
 		const save = createEntrySaveRuntime({
 			database: runtime.database,
 			writeQueue: runtime.writeQueue,
 			draft: runtime.draft,
 			uuid: mintEntryUuidAsync,
+			onRealSave: autoSnapshot.onRealSave,
 		});
 		save.setSaveErrorObserver(() => undefined);
 		saveRuntimeRef.current = save;
