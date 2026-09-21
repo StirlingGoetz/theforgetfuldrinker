@@ -109,23 +109,21 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # Host-wiring knob (like $SHELL_COLD_OPEN_APK): override the adb-over-TCP contract socket
 # if the bridge endpoint differs; defaulted to the 1.3 devcontainer host bridge.
 SOCKET="${SHELL_COLD_OPEN_ADB_SOCKET:-tcp:host.docker.internal:5037}"
-SERIAL="emulator-5554"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
+LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
+. "$SCRIPT_DIR/lib/device-serial.sh"
 DEVICE_METRO_PORT="8081"
 HOST_METRO_PORT="8015"
 APK="${SHELL_COLD_OPEN_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${SHELL_COLD_OPEN_PKG:-com.forgetfuldrinker}"
 DEV_PREFS="shared_prefs/${PKG}_preferences.xml"
 METRO_HOST="localhost:8081"
-LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
 FLOW="$REPO_ROOT/.maestro/shell-smoke.yaml"      # TD-5 pinned name (DEV step-5 artifact)
 SCHEME="forgetfuldrinker"
 MAESTRO="${SHELL_COLD_OPEN_MAESTRO:-maestro}"
 MAESTRO_TIMEOUT="${SHELL_COLD_OPEN_MAESTRO_TIMEOUT:-1800}" # named per-run budget (a wedged device reds, never hangs the weekly step)
 BURN_IN=1
 SMOKE_ONLY=0
-export ADB_SERVER_SOCKET="$SOCKET"
-export ANDROID_SERIAL="$SERIAL"
 
 usage() { echo "usage: $0 [--smoke-only] [--burn-in N]   (default: C1/C2/C3; --smoke-only: C1)" >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -681,6 +679,15 @@ if [ "$SMOKE_ONLY" -eq 1 ] && [ "$PKG" != "com.forgetfuldrinker" ]; then
 	echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2
 	exit 1
 fi
+# Placement is resolved dynamically (serials move with AVD start order, founder-ruled
+# 2026-09-21) after the knob gates; ownership stays by AVD name and is re-proven
+# before every mutation.
+SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$LOCAL_ADB_PROBE")" || {
+	echo "PRECONDITION-MISSING: assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET" >&2
+	exit 1
+}
+export ADB_SERVER_SOCKET="$SOCKET"
+export ANDROID_SERIAL="$SERIAL"
 # Up-front precondition gate: a missing P1/P2 is the devcontainer red — fail fast,
 # printing each named precondition exactly once (no arm body ever runs vacuously).
 if ! preconditions_ok; then

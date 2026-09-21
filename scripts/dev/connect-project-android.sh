@@ -3,9 +3,11 @@
 # This script deliberately has no global adb server lifecycle command.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 readonly ADB_SOCKET="tcp:host.docker.internal:5037"
-readonly PROJECT_SERIAL="emulator-5554"
 readonly PROJECT_AVD="Pixel_9_Pro_XL_015"
+readonly ADB_PROBE="$SCRIPT_DIR/check-local-project-adb.py"
 readonly DEVICE_METRO_PORT="8081"
 readonly HOST_METRO_PORT="8015"
 
@@ -16,6 +18,19 @@ fail() {
 
 command -v adb >/dev/null 2>&1 || fail "adb client is unavailable"
 command -v curl >/dev/null 2>&1 || fail "curl is unavailable for the Metro readiness probe"
+command -v python3 >/dev/null 2>&1 || fail "python3 is unavailable for the AVD placement probe"
+
+if [ -n "${PROJECT_ANDROID_SERIAL:-}" ]; then
+  PROJECT_SERIAL="$PROJECT_ANDROID_SERIAL"
+else
+  socket_host="${ADB_SOCKET#tcp:}"
+  socket_host="${socket_host%%:*}"
+  socket_port="${ADB_SOCKET##*:}"
+  if ! PROJECT_SERIAL="$(python3 "$ADB_PROBE" --resolve "$PROJECT_AVD" \
+    --host "$socket_host" --port "$socket_port")"; then
+    fail "assigned AVD $PROJECT_AVD has no resolved emulator placement (check Android Studio)"
+  fi
+fi
 
 adb_project() {
   ADB_SERVER_SOCKET="$ADB_SOCKET" timeout 30 adb -s "$PROJECT_SERIAL" "$@"

@@ -37,9 +37,15 @@ run_selected() {
       echo "PRECONDITION-MISSING: local smoke package must be com.forgetfuldrinker; refusing device mutation" >&2
       return 1
     fi
-    if ! command -v python3 >/dev/null 2>&1 || ! python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" \
-      --host 127.0.0.1 --port 5037; then
-      echo "PRECONDITION-MISSING: local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 at emulator-5554" >&2
+    if ! command -v python3 >/dev/null 2>&1; then
+      echo "PRECONDITION-MISSING: python3 is unavailable for the AVD placement probe" >&2
+      return 1
+    fi
+    # Placement proof is dynamic (serials move with AVD start order, founder-ruled
+    # 2026-09-21): resolve the owned AVD on Maestro's fixed loopback bridge.
+    if ! placement="$(python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" \
+      --resolve "Pixel_9_Pro_XL_015" --host 127.0.0.1 --port 5037 2>&1)"; then
+      echo "PRECONDITION-MISSING: local Maestro ADB bridge does not expose Pixel_9_Pro_XL_015 (no resolved emulator placement): $placement" >&2
       return 1
     fi
   fi

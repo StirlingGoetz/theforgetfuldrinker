@@ -76,8 +76,14 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="tcp:host.docker.internal:5037"
-SERIAL="emulator-5554"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
+. "$SCRIPT_DIR/lib/device-serial.sh"
+# Placement is resolved dynamically (serials move with AVD start order, founder-ruled
+# 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
+SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$REPO_ROOT/scripts/dev/check-local-project-adb.py")" || {
+	echo "PRECONDITION-MISSING: assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET" >&2
+	exit 1
+}
 APK="${STORE_NATIVE_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${STORE_NATIVE_PKG:-com.forgetfuldrinker}"
 SEED_NEEDLE="${STORE_NATIVE_SEED_NEEDLE:-FD_L3_SEED_MARKER_FIXT01}"

@@ -103,7 +103,7 @@ Every step that cannot run inside the session that authored the change is listed
 
 ## 5. Host-side adb TCP listener steps (verbatim)
 
-The founder runs Android emulators via Android Studio on the Windows 11 host (founder-confirmed 2026-08-11). Containers share one host ADB server at `tcp:host.docker.internal:5037`; they do not own its lifecycle. Project 015 owns only `Pixel_9_Pro_XL_015` at `emulator-5554`, declared by `ANDROID_SERIAL` and `PROJECT_ANDROID_AVD` in `devcontainer.json`. Every project mutation validates both values and uses an explicit serial.
+The founder runs Android emulators via Android Studio on the Windows 11 host (founder-confirmed 2026-08-11). Containers share one host ADB server at `tcp:host.docker.internal:5037`; they do not own its lifecycle. Project 015 owns only the `Pixel_9_Pro_XL_015` AVD; `PROJECT_ANDROID_AVD` is the ownership identity in `devcontainer.json` and `ANDROID_SERIAL` records the preferred placement when free. Multiple host AVDs restart constantly and emulator serials move with AVD start order (founder-ruled 2026-09-21): automation resolves the owned AVD's current emulator placement dynamically on the contract socket (`scripts/dev/check-local-project-adb.py --resolve Pixel_9_Pro_XL_015`), targets that serial explicitly per call, and re-proves the AVD name before every mutation. A `PROJECT_ANDROID_SERIAL` session export pins a deliberate override; zero or ambiguous placements fail closed. Every project mutation validates the AVD identity and never manages the shared server lifecycle.
 
 On the Windows host (PowerShell), once per host session (or as a startup task):
 
@@ -141,8 +141,10 @@ assigned AVD running, establish the device route from the devcontainer:
 bash scripts/dev/connect-project-android.sh
 ```
 
-The connector first proves that `emulator-5554` is ready and reports
-`Pixel_9_Pro_XL_015`. Only then does it idempotently set and verify
+The connector first resolves the `Pixel_9_Pro_XL_015` placement dynamically
+(`emulator-5554` when free — serials move with AVD start order), then proves that
+the resolved serial is ready and reports `Pixel_9_Pro_XL_015`. Only then does it
+idempotently set and verify
 that Metro answers through host port 8015 and establishes
 `device tcp:8081 -> host tcp:8015`. A second AVD may remain connected; the
 connector never selects it, changes its reverse mappings, or restarts ADB.
@@ -176,7 +178,7 @@ running.
 
 ## 5b. Container-side local 127.0.0.1:5037 forwarder (required for local-loopback tools that ignore ADB_SERVER_SOCKET — e.g. the Maestro CLI)
 
-Local-loopback adb clients that dial 127.0.0.1:5037 and ignore `ADB_SERVER_SOCKET` (the Maestro CLI included — it cannot be pointed at `tcp:host.docker.internal:5037`) cannot reach the host adb server over the §5 bridge. The documented evidence path (docs/ci-cd.md, E2E-economics governance) is "Maestro via the ADB_SERVER_SOCKET bridge + 127.0.0.1:5037 forwarder". The forwarder is NOT present after a container rebuild — start the attached python3 forwarder (or `socat TCP-LISTEN:5037,fork,reuseaddr TCP:host.docker.internal:5037` if socat is installed; it is not in the image). Verify with `env -u ADB_SERVER_SOCKET adb -s emulator-5554 get-state`; every Maestro invocation also supplies `--device emulator-5554`.
+Local-loopback adb clients that dial 127.0.0.1:5037 and ignore `ADB_SERVER_SOCKET` (the Maestro CLI included — it cannot be pointed at `tcp:host.docker.internal:5037`) cannot reach the host adb server over the §5 bridge. The documented evidence path (docs/ci-cd.md, E2E-economics governance) is "Maestro via the ADB_SERVER_SOCKET bridge + 127.0.0.1:5037 forwarder". The forwarder is NOT present after a container rebuild — start the attached python3 forwarder (or `socat TCP-LISTEN:5037,fork,reuseaddr TCP:host.docker.internal:5037` if socat is installed; it is not in the image). Verify with `env -u ADB_SERVER_SOCKET adb -s "$(python3 scripts/dev/check-local-project-adb.py --resolve Pixel_9_Pro_XL_015)" get-state` (dynamic placement, founder-ruled 2026-09-21); every Maestro invocation also supplies `--device <the resolved owned serial>`.
 
 Gotchas recorded from the 2026-08-20 Story 2.4 post-merge capture session:
 
