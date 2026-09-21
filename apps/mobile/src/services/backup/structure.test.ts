@@ -108,6 +108,24 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 		);
 	});
 
+	test("7.1-STAT-001 ST1-5 [P1] remediation wave 1 census: the iOS picker conflation caveat is a platform.ts contract line; settings.tsx consumes THE process-level writer runtime (never a per-press queue factory) and runs the pre-existence ownership guard before the proof", () => {
+		const platform = fs.readFileSync(path.join(APP_DIR, "src/services/backup/platform.ts"), "utf8");
+		assert.ok(
+			platform.includes("RECORDED CAVEAT, device-pending"),
+			"the platform.ts iOS catch carries the recorded device-pending conflation caveat (e7-1)",
+		);
+		const settings = fs.readFileSync(path.join(APP_DIR, "app", "settings.tsx"), "utf8");
+		assert.ok(
+			settings.includes("getSnapshotWriterRuntime") &&
+				!settings.includes("createSnapshotWriterQueue"),
+			"the page enqueues into the process-level writer runtime, never a per-press queue instance (queue-singleton-concurrency)",
+		);
+		assert.ok(
+			settings.includes("verifySnapshotTargetOwnership"),
+			"the setup path runs the pre-existence ownership guard before any proof/snapshot write (sp-7-1)",
+		);
+	});
+
 	test("7.1-STAT-001 ST1-4 [P1] additive-only strings: the eight 7.1 cells exist, the tombstoned placeholder cell is retained, and the record-owned key set matches the 5.5 owner", () => {
 		const en = fs.readFileSync(path.join(APP_DIR, "src", "strings", "en.ts"), "utf8");
 		for (const key of [

@@ -115,3 +115,25 @@ export function serializeSnapshot(
 	};
 	return JSON.stringify(payload);
 }
+
+/**
+ * Remediation wave 1 (sp-7-1-foreign-file-overwrite): the ownership classifier
+ * for a file already occupying the final snapshot name. App-owned = the text
+ * parses as a JSON object whose `format` discriminator is EXACTLY the locked
+ * snapshot format id — the marker that makes the file a sanctioned replace
+ * target. Everything else (unparseable bytes, a non-object, a foreign format
+ * id) is NOT app-owned. Deliberately version-agnostic: version validation is
+ * 7.5's restore concern, and an older/newer app-owned snapshot is still the
+ * app's own artifact. Parse failures degrade to false — never thrown.
+ */
+export function isAppOwnedSnapshotText(text: string): boolean {
+	if (typeof text !== "string") return false;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text) as unknown;
+	} catch {
+		return false;
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
+	return (parsed as Record<string, unknown>).format === SNAPSHOT_FORMAT_ID;
+}

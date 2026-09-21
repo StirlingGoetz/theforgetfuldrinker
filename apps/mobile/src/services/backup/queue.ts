@@ -12,6 +12,20 @@
 // A pipeline THROW (the fatal process-death shape) rejects the run's callers
 // with the ORIGINAL error and still advances the queue so a queued follow-up is
 // never stranded.
+//
+// Remediation wave 1 (queue-singleton-concurrency / f1-parallel-snapshot-
+// writers / setup-retry-second-writer-path — one root cause, three findings):
+// the single-writer state machine is now `createSnapshotWriterCore`, whose
+// enqueue binds PORTS PER RUN (the state machine itself is instance-scoped,
+// but the ONE process-level instance lives in `writer-runtime.ts` — the
+// StoreRuntime/DraftRuntime runtime-accessor precedent — so T-Q1's "only one
+// run may exist" holds across the whole process, not merely within one
+// factory instance). `createSnapshotWriterQueue(ports)` is retained verbatim
+// as the single-ports wrapper over the SAME machine (the committed T-Q1…T-Q7
+// proofs ride it unchanged); a coalesced follow-up keeps the slot's own ports
+// (the "latest" property lives in the run-time read seam the ports carry, not
+// in the ports identity — every consumer resolves the same store/runtime
+// singletons).
 
 import {
 	runSnapshotWrite,
@@ -26,19 +40,29 @@ export interface SnapshotWriterQueue {
 	enqueue(request: SnapshotWriteRequest): Promise<SnapshotWriteResult>;
 }
 
+/**
+ * The process-level writer core (remediation wave 1): the T-Q1…T-Q7 state
+ * machine with ports bound per enqueue. 7.2/7.5 enqueue into and drain THE
+ * same instance obtained from `writer-runtime.ts` — never a fresh factory.
+ */
+export interface SnapshotWriterCore {
+	enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest): Promise<SnapshotWriteResult>;
+}
+
 type PendingRun = {
+	ports: SnapshotQueuePorts;
 	request: SnapshotWriteRequest;
 	resolvers: Array<(result: SnapshotWriteResult) => void>;
 	rejecters: Array<(error: unknown) => void>;
 };
 
-export function createSnapshotWriterQueue(ports: SnapshotQueuePorts): SnapshotWriterQueue {
+export function createSnapshotWriterCore(): SnapshotWriterCore {
 	let running = false;
 	let queued: PendingRun | null = null;
 
 	function startRun(slot: PendingRun): void {
 		running = true;
-		const run = runSnapshotWrite(ports, slot.request);
+		const run = runSnapshotWrite(slot.ports, slot.request);
 		// Every caller of THIS run — the original enqueuer plus any request that
 		// coalesced into it — settles with the run's outcome (coalescing-to-latest:
 		// the queued job read the store at ITS run time, so the outcome is the
@@ -61,16 +85,19 @@ export function createSnapshotWriterQueue(ports: SnapshotQueuePorts): SnapshotWr
 	}
 
 	return {
-		enqueue(request: SnapshotWriteRequest): Promise<SnapshotWriteResult> {
+		enqueue(
+			ports: SnapshotQueuePorts,
+			request: SnapshotWriteRequest,
+		): Promise<SnapshotWriteResult> {
 			return new Promise<SnapshotWriteResult>((resolve, reject) => {
 				if (!running) {
 					// T-Q1: idle → run on the first request; only one run may exist.
-					startRun({ request, resolvers: [resolve], rejecters: [reject] });
+					startRun({ ports, request, resolvers: [resolve], rejecters: [reject] });
 					return;
 				}
 				if (queued === null) {
 					// T-Q6: busy → exactly ONE queued follow-up.
-					queued = { request, resolvers: [resolve], rejecters: [reject] };
+					queued = { ports, request, resolvers: [resolve], rejecters: [reject] };
 					return;
 				}
 				// T-Q6: a request arriving while one is already queued COALESCES into
@@ -78,6 +105,16 @@ export function createSnapshotWriterQueue(ports: SnapshotQueuePorts): SnapshotWr
 				queued.resolvers.push(resolve);
 				queued.rejecters.push(reject);
 			});
+		},
+	};
+}
+
+/** The single-ports wrapper over the shared core (the committed T-Q seam shape). */
+export function createSnapshotWriterQueue(ports: SnapshotQueuePorts): SnapshotWriterQueue {
+	const core = createSnapshotWriterCore();
+	return {
+		enqueue(request: SnapshotWriteRequest): Promise<SnapshotWriteResult> {
+			return core.enqueue(ports, request);
 		},
 	};
 }

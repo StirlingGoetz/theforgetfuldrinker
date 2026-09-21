@@ -251,21 +251,58 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 		try {
 			// Order matters: the fault-injected run goes FIRST (clean meta), so the
 			// partial-truth assertion reads the failed attempt's own effects.
+			// Remediation wave 1: the fault rides the NEW reference→flag boundary
+			// (the wave-1 bookkeeping order is reference → flag → timestamp, so the
+			// old timestamp-first window this arm used to exercise is structurally
+			// gone — the upsert "between reference and flag" is the enumerated
+			// crash window now).
 			const { port: port2, dir: dir2 } = await realFolderPort();
 			try {
 				const failed = await runSnapshotWrite(
 					{ ...ports, filePort: port2 },
 					{ folderReference: WELL_FORMED_REFERENCE },
-					{ at: "after-bookkeeping-timestamp" },
+					{ at: "after-bookkeeping-reference" },
 				);
 				assert.equal(failed.status, "failed");
-				const partialRows = db.prepare('SELECT "key" FROM "meta" ORDER BY "key"').all() as Array<{
+				const partialRows = db
+					.prepare('SELECT "key", "value" FROM "meta" ORDER BY "key"')
+					.all() as Array<{
 					key: string;
+					value: string;
 				}>;
 				assert.deepEqual(
 					partialRows.map((row) => row.key),
-					[BACKUP_META_KEY_LAST_TIMESTAMP],
-					"the failed bookkeeping path leaves ONLY the timestamp row — no reference, no flag",
+					[BACKUP_META_KEY_FOLDER_REFERENCE],
+					"the failed bookkeeping path leaves ONLY the reference row — no flag, no timestamp",
+				);
+				assert.equal(
+					partialRows[0]?.value,
+					JSON.stringify(WELL_FORMED_REFERENCE),
+					"the reference row carries the attempt's exact persisted shape",
+				);
+				// The persisted triple over REAL rows derives the honest State A (the
+				// reference alone never fabricates State B)…
+				assert.deepEqual(
+					decideBackupSetupState(
+						await metaOver(db).get(BACKUP_META_KEY_FOLDER_REFERENCE),
+						await metaOver(db).get(BACKUP_META_KEY_LAST_TIMESTAMP),
+					),
+					{ arm: "state-a" },
+				);
+				// …and 5.5's suppression seam reads ONLY the absent flag over those
+				// rows: the milestone suggestion stays UNSUPPRESSED (never invented).
+				const gateAfterPartial = await readMilestoneGate(metaOver(db));
+				assert.equal(gateAfterPartial.ok, true);
+				if (!gateAfterPartial.ok) throw new Error("unreachable");
+				assert.equal(
+					decideMilestoneSuggestion({
+						readOk: gateAfterPartial.ok,
+						palateState: "full",
+						dismissedValue: gateAfterPartial.dismissedValue,
+						suppressedValue: gateAfterPartial.suppressedValue,
+					}),
+					"show",
+					"a reference without the configured flag never suppresses the milestone suggestion",
 				);
 			} finally {
 				await rm(dir2, { recursive: true, force: true });
@@ -303,12 +340,15 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 			assert.equal(rowCount.n, 3, "PK upserts overwrite — one row per key, never duplicated");
 			// A bookkeeping fault mid-way over REAL rows after a committed run adds
 			// nothing: the committed rows stay untouched by the failed attempt.
+			// Remediation wave 1: the fault rides the flag→timestamp boundary (the
+			// reference + flag are re-upserted with their identical committed
+			// values; the timestamp — LAST in the wave-1 order — is never reached).
 			const { port: port3, dir: dir3 } = await realFolderPort();
 			try {
 				const failedAgain = await runSnapshotWrite(
 					{ ...ports, filePort: port3 },
 					{ folderReference: WELL_FORMED_REFERENCE },
-					{ at: "after-bookkeeping-timestamp" },
+					{ at: "after-bookkeeping-flag" },
 				);
 				assert.equal(failedAgain.status, "failed");
 				const flagAfter = db
@@ -318,6 +358,36 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 					flagAfter === undefined ? null : flagAfter.value,
 					"1",
 					"the committed flag is untouched — the failed attempt adds nothing",
+				);
+				const timestampAfter = db
+					.prepare('SELECT "value" FROM "meta" WHERE "key" = ?')
+					.get(BACKUP_META_KEY_LAST_TIMESTAMP) as { value: string } | undefined;
+				assert.equal(
+					timestampAfter === undefined ? null : timestampAfter.value,
+					CLOCK_VALUE,
+					"the committed timestamp is untouched — the wave-1 order never refreshes it on a failed run",
+				);
+				// The previously-committed State B truth survives the failed attempt
+				// intact (self-healing already happened), and 5.5 stays suppressed
+				// over those rows (the flag's statement remains true).
+				assert.deepEqual(
+					decideBackupSetupState(
+						await metaOver(db).get(BACKUP_META_KEY_FOLDER_REFERENCE),
+						await metaOver(db).get(BACKUP_META_KEY_LAST_TIMESTAMP),
+					),
+					{ arm: "state-b", reference: WELL_FORMED_REFERENCE, timestamp: CLOCK_VALUE },
+				);
+				const gateAfterFailed = await readMilestoneGate(metaOver(db));
+				assert.equal(gateAfterFailed.ok, true);
+				if (!gateAfterFailed.ok) throw new Error("unreachable");
+				assert.equal(
+					decideMilestoneSuggestion({
+						readOk: gateAfterFailed.ok,
+						palateState: "full",
+						dismissedValue: gateAfterFailed.dismissedValue,
+						suppressedValue: gateAfterFailed.suppressedValue,
+					}),
+					"hidden-suppressed",
 				);
 			} finally {
 				await rm(dir3, { recursive: true, force: true });

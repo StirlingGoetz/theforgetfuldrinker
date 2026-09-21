@@ -31,6 +31,7 @@ import {
 	SCAFFOLD_MARKER_PREFIX,
 } from "./ports.ts";
 import { createSnapshotWriterQueue } from "./queue.ts";
+import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
 /**
  * Converts the scaffold marker into the case's expected-vs-received failure line
@@ -401,14 +402,17 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			h.releaseWrite();
 			const outcome = await pending;
 			assert.equal(outcome.status, "committed");
-			// The setup path's bookkeeping rows, in the pinned pipeline order:
-			// timestamp FIRST, then the folder reference, then the configured flag.
+			// The setup path's bookkeeping rows, in the REMEDIATION WAVE 1 pipeline
+			// order (re-pinned with the recorded tradeoff — the timestamp LAST so
+			// the reference+timestamp-without-flag State B window is structurally
+			// impossible): folder reference, then the configured flag, then the
+			// timestamp.
 			assert.deepEqual(
 				h.metaSets.map((row) => row.key),
-				["backup_last_timestamp", "backup_folder_reference", "backup_auto_configured"],
+				["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"],
 			);
-			assert.equal(h.metaSets[0]?.value, "2026-09-20T12:01:00.000Z");
-			assert.equal(h.metaSets[2]?.value, "1");
+			assert.equal(h.metaSets[1]?.value, "1");
+			assert.equal(h.metaSets[2]?.value, "2026-09-20T12:01:00.000Z");
 			// The timestamp value is the COMMITTED run's clock value — never invented.
 			assert.deepEqual(h.renames, [
 				{ from: SNAPSHOT_TEMP_FILE_NAME, to: SNAPSHOT_FINAL_FILE_NAME },
@@ -418,7 +422,7 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		}
 	});
 
-	test("7.1-UNIT-002 TQ5-1 [P0] failure at any step → failed-cleanup: temp deleted best-effort (a failed cleanup never masks the original error), snapshot ABSENT (never partial), timestamp NOT refreshed, NO configured flag on the setup path", async () => {
+	test("7.1-UNIT-002 TQ5-1 [P0] failure at the temp-write boundary (the row-5 pre-commit windows these arms cover — remediation wave 1 title tightened to the actual arms; the post-rename bookkeeping windows ride the recorded crash-window exception) → failed-cleanup: temp deleted best-effort (a failed cleanup never masks the original error), snapshot ABSENT (never partial), timestamp NOT refreshed, NO configured flag on the setup path", async () => {
 		// (a) The temp write fails after a torn partial payload: best-effort
 		// cleanup removes the temp; the previous snapshot survives; no meta writes.
 		const h = await makeGatedHarness();
@@ -530,8 +534,8 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			);
 			assert.deepEqual(
 				h.metaSets.map((row) => row.key),
-				["backup_last_timestamp", "backup_folder_reference", "backup_auto_configured"],
-				"only the COMMITTED queued run refreshed the bookkeeping (the failed run refreshed nothing)",
+				["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"],
+				"only the COMMITTED queued run refreshed the bookkeeping (the failed run refreshed nothing); wave-1 order: reference, flag, timestamp",
 			);
 		} finally {
 			await rm(h.dir, { recursive: true, force: true });
@@ -605,6 +609,123 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			assert.deepEqual(h.renames.length, 2);
 		} finally {
 			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("Story 7.1 remediation wave 1 — the process-level snapshot-writer runtime (queue-singleton-concurrency: the findings' two-instance probe becomes the global-singleton proof)", () => {
+	test("7.1-W1-RQ1 [P0] getSnapshotWriterRuntime() is THE one process-level writer: repeated access returns the same instance, and two setup flows enqueuing into it can never run two pipelines concurrently — the second flow waits for the first's pipeline to fully settle before its own ops begin (global T-Q1)", async () => {
+		setSnapshotWriterRuntime(null); // the test-lane reset seam (setStoreRuntime precedent)
+		try {
+			const first = getSnapshotWriterRuntime();
+			const second = getSnapshotWriterRuntime();
+			assert.equal(first, second, "the runtime accessor returns THE one instance");
+			assert.notEqual(first, undefined);
+
+			const dir = await mkdtemp(join(tmpdir(), "fd-backup-runtime-"));
+			const ops: Array<{ flow: string; op: string }> = [];
+			const metaSets: Array<{ flow: string; key: string }> = [];
+			const makeFlowPorts = (flow: string): SnapshotWritePorts => {
+				const filePort: FileSystemPort = {
+					async write(name, content) {
+						ops.push({ flow, op: `write:${name}` });
+						await writeFile(join(dir, name), content, "utf8");
+					},
+					async read(name) {
+						ops.push({ flow, op: `read:${name}` });
+						return await readFile(join(dir, name), "utf8");
+					},
+					async delete(name) {
+						ops.push({ flow, op: `delete:${name}` });
+						await rm(join(dir, name), { force: true });
+					},
+					async exists(name) {
+						ops.push({ flow, op: `exists:${name}` });
+						const names = await readdir(dir);
+						return names.includes(name);
+					},
+					async rename(fromName, toName) {
+						ops.push({ flow, op: `rename:${fromName}->${toName}` });
+						await rename(join(dir, fromName), join(dir, toName));
+					},
+				};
+				return {
+					readEntries: async () => {
+						ops.push({ flow, op: "read-entries" });
+						return [`entry-${flow.toLowerCase()}`];
+					},
+					serialize: (entries, exportedAt) => JSON.stringify({ entries, exportedAt }),
+					filePort,
+					meta: {
+						async set(key) {
+							metaSets.push({ flow, key });
+						},
+						async get() {
+							return null;
+						},
+					},
+					clock: () => CLOCK_VALUE,
+				};
+			};
+			try {
+				const runtime = getSnapshotWriterRuntime();
+				// Flow A's pipeline is held mid-run at its temp write (the staggered
+				// gate from the findings' two-instance probe — now proving the
+				// singleton PREVENTS the interleave instead of demonstrating it).
+				const gateA = makeDeferred();
+				const portsA = makeFlowPorts("A");
+				const gatedWrite = portsA.filePort.write;
+				portsA.filePort.write = async (name, content) => {
+					await gateA.promise; // stays reachable after release (the DEV-harness rule)
+					await gatedWrite(name, content);
+				};
+				const flowA = runtime.enqueue(portsA, { folderReference: WELL_FORMED_REFERENCE });
+				await flush();
+				// Flow B — a SECOND beginSetup flow with its OWN ports (its own picked
+				// folder binding, exactly the re-entry shape) — lands while A is
+				// mid-pipeline. The shared runtime must NOT start a second pipeline.
+				const flowB = runtime.enqueue(makeFlowPorts("B"), {
+					folderReference: WELL_FORMED_REFERENCE,
+				});
+				await flush();
+				assert.deepEqual(
+					ops.filter((entry) => entry.flow === "B"),
+					[],
+					"flow B wrote nothing while flow A's pipeline is in flight — one pipeline, globally",
+				);
+				// Release A; both flows settle FIFO (B rides the queued follow-up).
+				gateA.release();
+				const committedA = await flowA;
+				const committedB = await flowB;
+				assert.equal(committedA.status, "committed");
+				assert.equal(committedB.status, "committed");
+				// The op-log proves NO interleaving ever happened: every A op precedes
+				// every B op (the two-instance interleave from the findings is
+				// structurally impossible through the shared runtime).
+				const flowOf = ops.map((entry) => entry.flow);
+				const firstB = flowOf.indexOf("B");
+				assert.ok(firstB >= 0, "flow B eventually ran (the queued follow-up)");
+				assert.equal(
+					flowOf.slice(0, firstB).includes("B"),
+					false,
+					"zero B ops before A's pipeline fully settled",
+				);
+				assert.equal(
+					flowOf.slice(firstB).includes("A"),
+					false,
+					"zero A ops once B's pipeline began",
+				);
+				// The final file is a COMPLETE committed serialization (never torn).
+				const finalText = await readFile(join(dir, SNAPSHOT_FINAL_FILE_NAME), "utf8");
+				assert.deepEqual(JSON.parse(finalText), {
+					entries: ["entry-b"],
+					exportedAt: CLOCK_VALUE,
+				});
+			} finally {
+				await rm(dir, { recursive: true, force: true });
+			}
+		} finally {
+			setSnapshotWriterRuntime(null); // never leak the test instance across suites
 		}
 	});
 });

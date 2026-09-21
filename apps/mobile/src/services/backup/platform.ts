@@ -8,15 +8,22 @@
 // 57.0.2*/…): Android persisted read/write permission rides the LEGACY SAF API
 // `StorageAccessFramework.requestDirectoryPermissionsAsync(initialFileUrl?) →
 // { granted: false } | { granted: true; directoryUri }` (build/legacy/
-// FileSystem.d.ts L319); the modern `File`/`Directory` API preserves the
-// `content://` scheme in its constructor (build/File.types.d.ts L94) and
-// provides `Directory.createFile(name, mimeType)`, `File.write(content)` /
-// `text()` / `delete()` / `rename(newName)` / `exists` (build/internal/
-// NativeFileSystem.types.d.ts). The iOS candidate is the modern
-// `Directory.pickDirectoryAsync()`; its own declaration records that an iOS
-// picked directory grants read/write access for the CURRENT APP SESSION ONLY
-// (build/internal/NativeFileSystem.types.d.ts L98) and this SDK version ships
-// NO security-scoped-bookmark API — so the iOS reference stores the picked
+// FileSystem.d.ts L319); the modern `File`/`Directory` API is used over
+// `content://` URIs — remediation wave 1 re-citation (the api-claim gloss):
+// scheme preservation (`file://` OR `content://`) is documented for
+// `FileInfo.uri` — "the same as the `fileUri` input parameter and preserves its
+// scheme" (build/File.types.d.ts L94) — while the CONSTRUCTOR docs name only
+// `file:///` strings (build/Directory.d.ts L9/L27; build/internal/
+// NativeFileSystem.types.d.ts L12/L18), so constructor-level `content://`
+// behavior stays device-pending (the round-trip proof over the real port is
+// the runtime honesty mechanism; the persisted Android permission is exercised
+// on-device, pending/no-claim). The API provides `Directory.createFile(name,
+// mimeType)`, `File.write(content)` / `text()` / `delete()` / `rename(newName)`
+// / `exists` (build/internal/NativeFileSystem.types.d.ts). The iOS candidate is
+// the modern `Directory.pickDirectoryAsync()`; its own declaration records that
+// an iOS picked directory grants read/write access for the CURRENT APP SESSION
+// ONLY (build/internal/NativeFileSystem.types.d.ts L98) and this SDK version
+// ships NO security-scoped-bookmark API — so the iOS reference stores the picked
 // directory URI and OS-level relaunch persistence stays an explicit
 // pending/no-claim obligation (engine-proven: the persisted-reference contract
 // and the port seams; device-pending: SAF/bookmark lifetime, E7-R11).
@@ -83,7 +90,20 @@ async function pickIosFolder(): Promise<FolderPickerOutcome> {
 	try {
 		directory = await Directory.pickDirectoryAsync();
 	} catch {
-		// A canceled/dismissed picker is the silent no-op arm (UX-DR8).
+		// Remediation wave 1 (e7-1-ios-picker-rejection-conflated-cancel) —
+		// RECORDED CAVEAT, device-pending: this bare catch maps EVERY
+		// `pickDirectoryAsync` rejection to `{ granted: false }`, so a genuine
+		// iOS picker failure and a user cancel are indistinguishable below the
+		// FolderPickerPort seam — both land on the silent no-op arm. The
+		// installed expo-file-system@57.0.2 declarations document only the happy
+		// path for `pickDirectoryAsync` (build/internal/NativeFileSystem.types.d.ts
+		// L100-103) and provide NO cancel-vs-failure discrimination, so a
+		// passthrough heuristic would be invented rather than proven; the
+		// conflation is pinned-as-recorded by the wrapper lane
+		// (platform.render.test.tsx) and tracked in the story record's
+		// pending/no-claim list until device evidence can split the arms.
+		// (Android is unaffected: its picker rejection propagates to the page's
+		// honest failed arm.)
 		return { granted: false };
 	}
 	const displayName = deriveFolderDisplayName(directory.uri);
