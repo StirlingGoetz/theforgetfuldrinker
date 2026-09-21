@@ -307,4 +307,53 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 			await cleanup(harness.dir);
 		}
 	});
+
+	test("Story 7.1 DEV gap: the pipeline's first two catch arms — a REJECTING read seam (the production shape: a malformed stored row rejects the dedicated read) and a THROWING serializer — land the honest failed arm with ZERO file/meta side effects", async () => {
+		// (a) readEntries rejects → failedStep "read"; no temp, no final, no meta.
+		const h1 = await makeHarness();
+		try {
+			const ports: SnapshotWritePorts = {
+				...h1.ports,
+				readEntries: async () => {
+					throw new Error("injected read rejection");
+				},
+			};
+			const outcome = await plannedCall("7.1-gap-read-rejection", () =>
+				runSnapshotWrite(ports, setupRequest()),
+			);
+			assert.deepEqual<SnapshotWriteResult>(outcome, {
+				status: "failed",
+				failedStep: "read",
+				cause: "injected read rejection",
+			});
+			assert.deepEqual(h1.fileCalls, [], "no file operation of any kind on a read failure");
+			assert.deepEqual(await listNames(h1.dir), [], "no temp, no final");
+			assert.deepEqual(h1.metaSets, [], "no meta effect on a read failure");
+		} finally {
+			await cleanup(h1.dir);
+		}
+		// (b) serialize throws → failedStep "serialize"; no file write, no meta.
+		const h2 = await makeHarness();
+		try {
+			const ports: SnapshotWritePorts = {
+				...h2.ports,
+				serialize: () => {
+					throw new Error("injected serialize fault");
+				},
+			};
+			const outcome = await plannedCall("7.1-gap-serialize-throw", () =>
+				runSnapshotWrite(ports, setupRequest()),
+			);
+			assert.deepEqual<SnapshotWriteResult>(outcome, {
+				status: "failed",
+				failedStep: "serialize",
+				cause: "injected serialize fault",
+			});
+			assert.deepEqual(h2.fileCalls, [], "no file operation of any kind on a serialize failure");
+			assert.deepEqual(await listNames(h2.dir), [], "no temp, no final");
+			assert.deepEqual(h2.metaSets, [], "no meta effect on a serialize failure");
+		} finally {
+			await cleanup(h2.dir);
+		}
+	});
 });

@@ -187,14 +187,41 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 			null,
 			"out-of-range stored slider → absent, never thrown",
 		);
+		// DEV gap: NON-NUMERIC slider corruption (a string, NaN) normalizes to
+		// absent too — the read RESOLVES (never throws, never hands the engine a
+		// malformed value) exactly per the stored-truth defense.
+		const nonNumeric = createBackupSnapshotReader({
+			async queryRows(): Promise<readonly unknown[]> {
+				return [
+					{
+						...BASE_ROW_VALUES,
+						id: "e-slider-string",
+						slider_sweet_dry: "0.5",
+						slider_light_full: Number.NaN,
+					},
+				];
+			},
+		});
+		const nonNumericRows = await nonNumeric.readEntries();
+		const nonNumericRow = nonNumericRows[0];
+		assert.equal(nonNumericRow?.slider_sweet_dry, null, "string slider corruption → absent");
+		assert.equal(nonNumericRow?.slider_light_full, null, "NaN slider corruption → absent");
 		// Malformed rows REJECT the read at the boundary (the 4.1/4.2 convention —
 		// schema CHECK-gated in production, so the malformed shapes arrive at the
 		// boundary through the injected RowQuery double, never through seeded SQL).
-		const malformedCorpus: Array<Record<string, unknown>> = [
+		const malformedCorpus: Array<unknown> = [
 			{ ...BASE_ROW_VALUES, id: "e-bad-json", flavor_tags: "not-json" },
 			{ ...BASE_ROW_VALUES, id: "e-bad-verdict", verdict: "Mediocre" },
 			{ ...BASE_ROW_VALUES, id: "e-bad-type", type: "   " },
 			{ ...BASE_ROW_VALUES, id: "e-bad-date", logged_at: "yesterday" },
+			// DEV gap: the remaining implemented boundary arms — each REJECTS the read.
+			"not-an-object",
+			["an", "array"],
+			{ ...BASE_ROW_VALUES, id: "" },
+			{ ...BASE_ROW_VALUES, id: "e-bad-nullable", distillery: 5 },
+			{ ...BASE_ROW_VALUES, id: "e-bad-activity", activity_at: "not-a-date" },
+			{ ...BASE_ROW_VALUES, id: "e-bad-tags-type", flavor_tags: 5 },
+			{ ...BASE_ROW_VALUES, id: "e-bad-tag-element", flavor_tags: '["flavor-smoke", 5]' },
 		];
 		for (const [index, row] of malformedCorpus.entries()) {
 			const rejecting = createBackupSnapshotReader({
