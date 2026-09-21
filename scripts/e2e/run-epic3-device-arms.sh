@@ -58,7 +58,6 @@ export LC_ALL="${E3_DEVICE_LANG:-C.utf8}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="${E3_DEVICE_ADB_SOCKET:-tcp:host.docker.internal:5037}"
-SERIAL="emulator-5554"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
 DEVICE_METRO_PORT="8081"
 HOST_METRO_PORT="8015"
@@ -67,6 +66,13 @@ PKG="${E3_DEVICE_PKG:-com.forgetfuldrinker}"
 DEV_PREFS="shared_prefs/${PKG}_preferences.xml"
 METRO_HOST="localhost:8081"
 LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
+. "$SCRIPT_DIR/lib/device-serial.sh"
+# Placement is resolved dynamically (serials move with AVD start order, founder-ruled
+# 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
+SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$LOCAL_ADB_PROBE")" || {
+	echo "PRECONDITION-MISSING: assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET" >&2
+	exit 1
+}
 B01_FLOW="$REPO_ROOT/.maestro/epic3-capture-budget.yaml"
 J6_SETUP_FLOW="$REPO_ROOT/.maestro/epic3-draft-continuity-1-setup.yaml"
 J6_RESUME_FLOW="$REPO_ROOT/.maestro/epic3-draft-continuity-2-resume.yaml"

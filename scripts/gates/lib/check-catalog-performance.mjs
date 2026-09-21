@@ -153,9 +153,11 @@ function validate(receipt, requireNative = false) {
 	if (!/^[0-9a-f]{40}$/.test(receipt?.sourceHead ?? ""))
 		errors.push("sourceHead must be an exact 40-character commit hash");
 	if (receipt?.platform !== "android") errors.push("platform must equal android");
-	if (receipt?.target !== "Pixel_9_Pro_XL_015" || receipt?.serial !== "emulator-5554") {
-		errors.push("target/serial must prove Pixel_9_Pro_XL_015 at emulator-5554");
+	if (receipt?.target !== "Pixel_9_Pro_XL_015" || !/^emulator-(\d+|none)$/.test(receipt?.serial ?? "")) {
+		errors.push("target/serial must prove Pixel_9_Pro_XL_015 on a resolved emulator placement (serial moves with AVD start order; emulator-none only for PRECONDITION-MISSING)");
 	}
+	if (receipt?.serial === "emulator-none" && receipt?.status === "PASS")
+		errors.push("emulator-none cannot back a PASS receipt");
 	if (receipt?.budgetMs !== BUDGET_MS) errors.push(`budgetMs must equal ${BUDGET_MS}`);
 	if (!Array.isArray(receipt?.exclusions)) errors.push("exclusions must be an array");
 	else if (receipt.exclusions.length !== 0)

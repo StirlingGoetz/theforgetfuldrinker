@@ -41,32 +41,68 @@ def read_to_close(channel: socket.socket) -> str:
         chunks.append(chunk)
 
 
-def verify(host: str, port: int, serial: str, expected_avd: str) -> None:
+def list_ready_serials(host: str, port: int) -> list[str]:
     with socket.create_connection((host, port), timeout=2) as channel:
         send_request(channel, "host:devices-l")
         devices = read_length_payload(channel)
-    if not any(line.split()[:2] == [serial, "device"] for line in devices.splitlines()):
-        raise ConnectionError(f"{serial} is absent or not ready")
+    serials = []
+    for line in devices.splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and fields[1] == "device":
+            serials.append(fields[0])
+    return serials
 
+
+def read_avd(host: str, port: int, serial: str) -> str:
     with socket.create_connection((host, port), timeout=2) as channel:
         send_request(channel, f"host:transport:{serial}")
         send_request(channel, "shell:getprop ro.boot.qemu.avd_name")
-        actual_avd = read_to_close(channel).strip().replace("\r", "")
+        return read_to_close(channel).strip().replace("\r", "")
+
+
+def verify(host: str, port: int, serial: str, expected_avd: str) -> None:
+    if serial not in list_ready_serials(host, port):
+        raise ConnectionError(f"{serial} is absent or not ready")
+    actual_avd = read_avd(host, port, serial)
     if actual_avd != expected_avd:
         raise ConnectionError(
             f"{serial} reports AVD {actual_avd or 'unknown'!r}; expected {expected_avd!r}"
         )
 
 
+def resolve(host: str, port: int, expected_avd: str) -> str:
+    observed = []
+    matches = []
+    for serial in list_ready_serials(host, port):
+        actual_avd = read_avd(host, port, serial)
+        observed.append(f"{serial} reports AVD {actual_avd or 'unknown'!r}")
+        if actual_avd == expected_avd:
+            matches.append(serial)
+    if not matches:
+        detail = "; ".join(observed) if observed else "no emulator is ready"
+        raise ConnectionError(
+            f"no emulator placement resolves for {expected_avd!r} ({detail})"
+        )
+    if len(matches) > 1:
+        raise ConnectionError(
+            f"ambiguous emulator placement for {expected_avd!r}: {', '.join(matches)}"
+        )
+    return matches[0]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=5037)
+    parser.add_argument("--resolve", metavar="AVD")
     parser.add_argument("--serial", default="emulator-5554")
     parser.add_argument("--avd", default="Pixel_9_Pro_XL_015")
     args = parser.parse_args()
     try:
-        verify(args.host, args.port, args.serial, args.avd)
+        if args.resolve is not None:
+            print(resolve(args.host, args.port, args.resolve))
+        else:
+            verify(args.host, args.port, args.serial, args.avd)
     except (ConnectionError, OSError, ValueError) as error:
         print(f"local Maestro ADB ownership check failed: {error}", file=sys.stderr)
         return 1

@@ -14,7 +14,7 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 
 SOCKET="tcp:host.docker.internal:5037"
-SERIAL="emulator-5554"
+SERIAL=""
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
 
 # --- Static: adb binary installed and pinned ------------------------------------
@@ -60,12 +60,23 @@ if command -v adb >/dev/null 2>&1; then
   # export, another container's env) must never redirect the probe or green an
   # arm the contract socket can't satisfy.
   ambient="${ADB_SERVER_SOCKET:-}"
-  state="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb -s "$SERIAL" get-state 2>&1)" || true
-  if [ "$state" != "device" ]; then
+  # Placement is dynamic (serials move with AVD start order, founder-ruled
+  # 2026-09-21): resolve the owned AVD's current serial on the contract socket
+  # first; the readiness/identity probe then verifies that placement by name.
+  if SERIAL="$(python3 "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --resolve "$EXPECTED_AVD" \
+    --host host.docker.internal --port 5037 2>&1)"; then
+    : > /dev/null
+  else
+    FAILURES+=("assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET: $SERIAL — HOST PRECONDITION: enable the host listener and start the assigned AVD")
+    SERIAL=""
+  fi
+  state=""
+  [ -z "$SERIAL" ] || state="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb -s "$SERIAL" get-state 2>&1)" || true
+  if [ -z "$SERIAL" ] || [ "$state" != "device" ]; then
     ambient_note=""
     [ -n "$ambient" ] && [ "$ambient" != "$SOCKET" ] \
       && ambient_note=" (ambient ADB_SERVER_SOCKET=$ambient was overridden; the probe used the contract socket)"
-    FAILURES+=("assigned AVD $EXPECTED_AVD at $SERIAL is not ready on $SOCKET: ${state:-<empty>}$ambient_note — HOST PRECONDITION: enable the host listener and start the assigned AVD")
+    FAILURES+=("assigned AVD $EXPECTED_AVD at ${SERIAL:-<unresolved>} is not ready on $SOCKET: ${state:-<empty>}$ambient_note — HOST PRECONDITION: enable the host listener and start the assigned AVD")
   else
     actual_avd="$(ADB_SERVER_SOCKET="$SOCKET" timeout 15 adb -s "$SERIAL" shell getprop ro.boot.qemu.avd_name 2>&1 | tr -d '\r')" || true
     [ "$actual_avd" = "$EXPECTED_AVD" ] \

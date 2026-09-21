@@ -4,8 +4,17 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="${CATALOG_PERF_ADB_SOCKET:-tcp:host.docker.internal:5037}"
-SERIAL="emulator-5554"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
+. "$SCRIPT_DIR/lib/device-serial.sh"
+# Placement is resolved dynamically (serials move with AVD start order, founder-ruled
+# 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
+PLACEMENT_ERROR=""
+SERIAL="emulator-none"
+if SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$REPO_ROOT/scripts/dev/check-local-project-adb.py")"; then
+	:
+else
+	PLACEMENT_ERROR="assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET"
+fi
 PKG="com.forgetfuldrinker"
 APK="${CATALOG_PERF_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 MAESTRO="${CATALOG_PERF_MAESTRO:-maestro}"
@@ -22,16 +31,17 @@ adb_owned() { ADB_SERVER_SOCKET="$SOCKET" timeout "${ADB_OWNED_TIMEOUT_SECONDS:-
 
 write_pending() {
 	local reason="$1"
-	node - "$ARTIFACT" "$SOURCE_HEAD" "$reason" <<'EOF'
+	node - "$ARTIFACT" "$SOURCE_HEAD" "$reason" "$SERIAL" <<'EOF'
 const fs = require("node:fs");
-const [path, sourceHead, reason] = process.argv.slice(2);
-const receipt = { story: "4.1", sourceHead, status: "PRECONDITION-MISSING", target: "Pixel_9_Pro_XL_015", serial: "emulator-5554", platform: "android", corpusCount: 0, frameCount: 0, exclusions: [], frameDurationsMs: [], measuredMeanMs: null, budgetMs: 1000 / 60, observedPrerequisite: reason, command: "scripts/dev/test-e2e.sh catalog-performance", claim: "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim." };
+const [path, sourceHead, reason, serial] = process.argv.slice(2);
+const receipt = { story: "4.1", sourceHead, status: "PRECONDITION-MISSING", target: "Pixel_9_Pro_XL_015", serial, platform: "android", corpusCount: 0, frameCount: 0, exclusions: [], frameDurationsMs: [], measuredMeanMs: null, budgetMs: 1000 / 60, observedPrerequisite: reason, command: "scripts/dev/test-e2e.sh catalog-performance", claim: "No native scrolling, frame-rate, assistive-technology, or representative-ARM qualification claim." };
 fs.writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`);
 EOF
 }
 
 missing=""
-command -v adb >/dev/null 2>&1 || missing="adb client unavailable"
+[ -z "$PLACEMENT_ERROR" ] || missing="$PLACEMENT_ERROR"
+command -v adb >/dev/null 2>&1 || missing="${missing:+$missing; }adb client unavailable"
 command -v "$MAESTRO" >/dev/null 2>&1 || missing="${missing:+$missing; }Maestro unavailable"
 [ -f "$APK" ] || missing="${missing:+$missing; }debug APK absent at $APK"
 [ -f "$FLOW" ] || missing="${missing:+$missing; }flow absent at .maestro/catalog-performance.yaml"
@@ -79,9 +89,9 @@ for trial in 1 2 3; do
 	runs="$(node -e 'const runs=JSON.parse(process.argv[1]); const run=JSON.parse(process.argv[2]); runs.push(run); process.stdout.write(JSON.stringify(runs))' "$runs" "$parsed")"
 done
 
-node - "$ARTIFACT" "$SOURCE_HEAD" "$runs" <<'EOF'
+node - "$ARTIFACT" "$SOURCE_HEAD" "$runs" "$SERIAL" <<'EOF'
 const fs = require("node:fs");
-const [path, sourceHead, encodedRuns] = process.argv.slice(2);
+const [path, sourceHead, encodedRuns, serial] = process.argv.slice(2);
 const budgetMs = 1000 / 60;
 const runs = JSON.parse(encodedRuns).map((run, index) => {
   const mean = run.frameDurationsMs.reduce((sum, value) => sum + value, 0) / run.frameDurationsMs.length;
@@ -90,7 +100,7 @@ const runs = JSON.parse(encodedRuns).map((run, index) => {
 const frameDurationsMs = runs.flatMap((run) => run.frameDurationsMs);
 const measuredMeanMs = frameDurationsMs.reduce((sum, value) => sum + value, 0) / frameDurationsMs.length;
 const status = runs.every((run) => run.status === "PASS") && measuredMeanMs < budgetMs ? "PASS" : "FAIL";
-const receipt = { story: "4.1", sourceHead, status, target: "Pixel_9_Pro_XL_015", serial: "emulator-5554", platform: "android", corpusCount: 512, frameCount: frameDurationsMs.length, exclusions: [], frameDurationsMs, measuredMeanMs, budgetMs, runs, command: "scripts/dev/test-e2e.sh catalog-performance", claim: status === "PASS" ? "Native x86_64 development performance only; no representative-ARM or assistive-technology claim." : "No native 60 fps compliance claim." };
+const receipt = { story: "4.1", sourceHead, status, target: "Pixel_9_Pro_XL_015", serial, platform: "android", corpusCount: 512, frameCount: frameDurationsMs.length, exclusions: [], frameDurationsMs, measuredMeanMs, budgetMs, runs, command: "scripts/dev/test-e2e.sh catalog-performance", claim: status === "PASS" ? "Native x86_64 development performance only; no representative-ARM or assistive-technology claim." : "No native 60 fps compliance claim." };
 fs.writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`);
 EOF
 bash "$REPO_ROOT/scripts/gates/check-catalog-performance.sh" --require-native --receipt "$ARTIFACT" "$REPO_ROOT"

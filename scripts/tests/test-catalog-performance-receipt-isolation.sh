@@ -25,7 +25,7 @@ const put = (name, content, executable=false) => {
   if (executable) fs.chmodSync(target, 0o755);
 };
 try {
-  for (const rel of ['scripts/e2e/run-catalog-performance-arm.sh', 'scripts/e2e/lib/catalog-native-markers.sh']) {
+  for (const rel of ['scripts/e2e/run-catalog-performance-arm.sh', 'scripts/e2e/lib/catalog-native-markers.sh', 'scripts/e2e/lib/device-serial.sh', 'scripts/dev/check-local-project-adb.py']) {
     put(rel, fs.readFileSync(path.join(root,rel)));
   }
   put(retainedRel, retained);

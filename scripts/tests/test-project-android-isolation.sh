@@ -92,6 +92,29 @@ printf 'packager-status:running'
 FAKECURL
 chmod +x "$tmp/curl"
 
+cat >"$tmp/python3" <<'FAKEPYTHON'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FAKE_PYTHON_LOG:-/dev/null}"
+if [[ "$*" == *"check-local-project-adb.py"* ]]; then
+  if [[ "$*" == *"--resolve "* ]]; then
+    if [ "${FAKE_LOCAL_AVD:-Pixel_9_Pro_XL_015}" != "Pixel_9_Pro_XL_015" ]; then
+      echo "local Maestro ADB ownership check failed: no emulator placement resolves for 'Pixel_9_Pro_XL_015' (emulator-5554 reports AVD '${FAKE_LOCAL_AVD}')" >&2
+      exit 1
+    fi
+    printf '%s\n' emulator-5554
+    exit 0
+  fi
+  [[ "$*" == *"--host 127.0.0.1 --port 5037"* ]] || exit 97
+  if [ "${FAKE_LOCAL_AVD:-Pixel_9_Pro_XL_015}" != "Pixel_9_Pro_XL_015" ]; then
+    echo "local Maestro ADB ownership check failed: emulator-5554 reports AVD '${FAKE_LOCAL_AVD}'; expected 'Pixel_9_Pro_XL_015'" >&2
+    exit 1
+  fi
+  exit 0
+fi
+exec "$REAL_PYTHON" "$@"
+FAKEPYTHON
+chmod +x "$tmp/python3"
+
 run_connector() {
   : >"$tmp/identity-count"
   FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" FAKE_REQUIRE_SOCKET=1 FAKE_ADB_MODE="$1" FAKE_CURL_MODE="${2:-good}" PATH="$tmp:$PATH" \
@@ -106,8 +129,8 @@ else
     || FAILURES+=("success output does not identify the assigned AVD and serial")
   grep -qF -- '-s emulator-5554 reverse tcp:8081 tcp:8015' "$tmp/adb.log" \
     || FAILURES+=("connector did not establish the exact project Metro reverse")
-  grep -qF 'emulator-5556' "$tmp/adb.log" \
-    && FAILURES+=("connector touched the modeled foreign AVD emulator-5556")
+  grep -qF -- '-s emulator-5556' "$tmp/adb.log" \
+    && FAILURES+=("connector targeted the modeled foreign AVD emulator-5556")
 fi
 
 for mode in absent wrong query_fail; do
@@ -223,20 +246,103 @@ finish_local_probe || FAILURES+=("foreign raw-ADB parser fixture did not complet
 printf '%s' "$helper_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
   || FAILURES+=("raw-ADB ownership helper did not name the foreign fixture: $helper_out")
 
-cat >"$tmp/python3" <<'FAKEPYTHON'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >>"${FAKE_PYTHON_LOG:-/dev/null}"
-if [[ "$*" == *"check-local-project-adb.py"* ]]; then
-  [[ "$*" == *"--host 127.0.0.1 --port 5037"* ]] || exit 97
-  if [ "${FAKE_LOCAL_AVD:-Pixel_9_Pro_XL_015}" != "Pixel_9_Pro_XL_015" ]; then
-    echo "local Maestro ADB ownership check failed: emulator-5554 reports AVD '${FAKE_LOCAL_AVD}'; expected 'Pixel_9_Pro_XL_015'" >&2
-    exit 1
-  fi
-  exit 0
-fi
-exec "$REAL_PYTHON" "$@"
-FAKEPYTHON
-chmod +x "$tmp/python3"
+# Dynamic placement resolution (founder-ruled 2026-09-21): the parser resolves the
+# owned AVD's current serial from a coexisting raw-ADB devices listing — placement is
+# dynamic, ownership stays by AVD name, and zero or ambiguous placements fail closed.
+cat >"$tmp/fake-adb-resolver.py" <<'FAKERESOLVER'
+#!/usr/bin/env python3
+import socket
+import sys
+
+assignments, port_file = sys.argv[1], sys.argv[2]  # "serial=avd,serial=avd" in listing order
+
+def exact(channel, size):
+    chunks = []
+    while size:
+        chunk = channel.recv(size)
+        if not chunk:
+            raise RuntimeError("resolve client closed early")
+        chunks.append(chunk)
+        size -= len(chunk)
+    return b"".join(chunks)
+
+def request(channel):
+    size = int(exact(channel, 4), 16)
+    return exact(channel, size).decode()
+
+pairs = [pair.split("=", 1) for pair in assignments.split(",")]
+payload = "\n".join(f"{serial}\tdevice product:sdk model:project015" for serial, _ in pairs).encode() + b"\n"
+
+with socket.socket() as server:
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    with open(port_file, "w", encoding="utf-8") as handle:
+        handle.write(str(server.getsockname()[1]))
+    with server.accept()[0] as channel:
+        assert request(channel) == "host:devices-l"
+        channel.sendall(b"OKAY" + f"{len(payload):04x}".encode() + payload)
+    for serial, avd in pairs:
+        with server.accept()[0] as channel:
+            assert request(channel) == f"host:transport:{serial}"
+            channel.sendall(b"OKAY")
+            assert request(channel) == "shell:getprop ro.boot.qemu.avd_name"
+            channel.sendall(b"OKAY" + avd.encode() + b"\n")
+FAKERESOLVER
+
+start_resolver() {
+  rm -f "$tmp/resolver.port"
+  "$REAL_PYTHON" "$tmp/fake-adb-resolver.py" "$1" "$tmp/resolver.port" 2>"$tmp/resolver.err" &
+  RESOLVER_PID=$!
+  attempt=0
+  while [ ! -s "$tmp/resolver.port" ] && [ "$attempt" -lt 100 ]; do
+    /bin/sleep 0.01
+    attempt=$((attempt + 1))
+  done
+  [ -s "$tmp/resolver.port" ] || return 1
+  RESOLVER_PORT="$(cat "$tmp/resolver.port")"
+}
+
+finish_resolver() {
+  wait "$RESOLVER_PID"
+}
+
+start_resolver "emulator-5554=Pixel_9_Pro_XL_015,emulator-5556=Pixel_9_Pro_XL_010" \
+  || FAILURES+=("could not start the coexisting placement resolver fixture")
+resolved_serial="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --resolve Pixel_9_Pro_XL_015 \
+  --host 127.0.0.1 --port "$RESOLVER_PORT")" \
+  || FAILURES+=("placement resolver rejected the coexisting correct-AVD fixture")
+[ "$resolved_serial" = "emulator-5554" ] \
+  || FAILURES+=("placement resolver did not resolve the owned AVD to its current serial: $resolved_serial")
+finish_resolver || FAILURES+=("coexisting placement resolver fixture did not complete")
+
+start_resolver "emulator-5554=Pixel_9_Pro_XL_010,emulator-5556=Pixel_9_Pro_XL_015" \
+  || FAILURES+=("could not start the moved-placement resolver fixture")
+resolved_serial="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --resolve Pixel_9_Pro_XL_015 \
+  --host 127.0.0.1 --port "$RESOLVER_PORT")" \
+  || FAILURES+=("placement resolver rejected the moved correct-AVD placement")
+[ "$resolved_serial" = "emulator-5556" ] \
+  || FAILURES+=("placement resolver did not follow the owned AVD's moved serial: $resolved_serial")
+finish_resolver || FAILURES+=("moved-placement resolver fixture did not complete")
+
+start_resolver "emulator-5554=Pixel_9_Pro_XL_010,emulator-5556=Pixel_9_Pro_XL_011" \
+  || FAILURES+=("could not start the foreign-only placement resolver fixture")
+resolver_out="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --resolve Pixel_9_Pro_XL_015 \
+  --host 127.0.0.1 --port "$RESOLVER_PORT" 2>&1)" \
+  && FAILURES+=("placement resolver accepted a foreign-only coexistence")
+printf '%s' "$resolver_out" | grep -qF "reports AVD 'Pixel_9_Pro_XL_010'" \
+  || FAILURES+=("placement resolver did not name the observed foreign AVD: $resolver_out")
+finish_resolver || FAILURES+=("foreign-only placement resolver fixture did not complete")
+
+start_resolver "emulator-5554=Pixel_9_Pro_XL_015,emulator-5556=Pixel_9_Pro_XL_015" \
+  || FAILURES+=("could not start the ambiguous placement resolver fixture")
+resolver_out="$("$REAL_PYTHON" "$REPO_ROOT/scripts/dev/check-local-project-adb.py" --resolve Pixel_9_Pro_XL_015 \
+  --host 127.0.0.1 --port "$RESOLVER_PORT" 2>&1)" \
+  && FAILURES+=("placement resolver accepted an ambiguous placement")
+printf '%s' "$resolver_out" | grep -qF "ambiguous emulator placement" \
+  || FAILURES+=("placement resolver did not fail closed on ambiguity: $resolver_out")
+finish_resolver || FAILURES+=("ambiguous placement resolver fixture did not complete")
+
 
 for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   : >"$tmp/adb.log"
