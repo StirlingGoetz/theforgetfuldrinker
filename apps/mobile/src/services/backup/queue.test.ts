@@ -178,6 +178,7 @@ type GatedHarness = {
 	writeFault: Error | null;
 	deleteFaultOnce: Error | null;
 	renameFaultOnce: Error | null;
+	clockFaultOnce: Error | null;
 	renames: Array<{ from: string; to: string }>;
 	setCorpus: (entries: string[]) => void;
 	releaseRead: () => void;
@@ -198,6 +199,7 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 		writeFault: null,
 		deleteFaultOnce: null,
 		renameFaultOnce: null,
+		clockFaultOnce: null,
 		renames: [],
 		setCorpus(entries) {
 			corpus = entries;
@@ -271,6 +273,14 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 		filePort,
 		meta,
 		clock: () => {
+			if (h.clockFaultOnce) {
+				// The clock seam sits OUTSIDE every pipeline try/catch, so a throwing
+				// clock is the injected fatal process-death shape THROUGH the queue
+				// (every other port failure resolves to a failed result, never throws).
+				const fault = h.clockFaultOnce;
+				h.clockFaultOnce = null;
+				throw fault;
+			}
 			run += 1;
 			return `2026-09-20T12:0${run}:00.000Z`;
 		},
@@ -523,6 +533,76 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 				["backup_last_timestamp", "backup_folder_reference", "backup_auto_configured"],
 				"only the COMMITTED queued run refreshed the bookkeeping (the failed run refreshed nothing)",
 			);
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("Story 7.1 DEV gap: a pipeline THROW (the fatal process-death shape) rejects EVERY waiting caller with the ORIGINAL error — the queued caller AND the coalesced caller (the rejecter fan-out) — and the queue still advances so the follow-up is never stranded", async () => {
+		const h = await makeGatedHarness();
+		h.writeGate = makeDeferred();
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const first = queue.enqueue(REQUEST);
+			await flush();
+			const second = queue.enqueue(REQUEST); // → the ONE queued follow-up
+			const third = queue.enqueue(REQUEST); // → COALESCES into the queued slot
+			// Arm the fatal shape BEFORE the queued run starts: run 1's clock already
+			// fired (run 1 is gated at the temp write), so the fault lands on the
+			// queued run's clock call — a THROW, not a failed result.
+			h.clockFaultOnce = new Error("injected fatal clock fault");
+			// Attach rejection observers BEFORE releasing the gate: the queued run's
+			// throw must be observed by this test, never surface as an unhandled
+			// rejection while microtasks drain.
+			const observedFirst = first.then(
+				(value) => ({ ok: true as const, value }),
+				(error) => ({ ok: false as const, error }),
+			);
+			const observedSecond = second.then(
+				(value) => ({ ok: true as const, value }),
+				(error) => ({ ok: false as const, error }),
+			);
+			const observedThird = third.then(
+				(value) => ({ ok: true as const, value }),
+				(error) => ({ ok: false as const, error }),
+			);
+			h.releaseWrite();
+			const firstOutcome = await observedFirst;
+			assert.deepEqual(firstOutcome, {
+				ok: true,
+				value: { status: "committed", timestamp: "2026-09-20T12:01:00.000Z" },
+			});
+			// The queued run threw: BOTH waiting callers reject with the ORIGINAL
+			// error — the queued slot's caller AND the coalesced caller (the rejecter
+			// fan-out; a resolved failure would never reach this branch).
+			const secondOutcome = await observedSecond;
+			assert.equal(secondOutcome.ok, false, "the queued run's caller rejects");
+			assert.ok(
+				secondOutcome.ok === false &&
+					secondOutcome.error instanceof Error &&
+					secondOutcome.error.message === "injected fatal clock fault",
+				"the queued caller rejects with the ORIGINAL thrown error",
+			);
+			const thirdOutcome = await observedThird;
+			assert.equal(thirdOutcome.ok, false, "the COALESCED caller rejects");
+			assert.ok(
+				thirdOutcome.ok === false &&
+					thirdOutcome.error instanceof Error &&
+					thirdOutcome.error.message === "injected fatal clock fault",
+				"the coalesced caller rejects with the SAME original error",
+			);
+			// The queue advanced past the throw (never stranded): the next request
+			// RUNS and commits normally.
+			const fourth = queue.enqueue(REQUEST);
+			const committedFourth = await fourth;
+			assert.deepEqual(committedFourth, {
+				status: "committed",
+				timestamp: "2026-09-20T12:02:00.000Z",
+			});
+			// Exactly THREE runs total: run 1 (committed), the thrown queued run, and
+			// the post-throw run — the coalesced request never caused its own run.
+			assert.equal(h.readEntriesCalls, 3);
+			assert.deepEqual(h.renames.length, 2);
 		} finally {
 			await rm(h.dir, { recursive: true, force: true });
 		}

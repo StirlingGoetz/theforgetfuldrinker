@@ -120,6 +120,16 @@ describe("Story 7.1 snapshot serializer acceptance (7.1-UNIT-005)", () => {
 				`device-local key "${key}" must never travel`,
 			);
 		}
+		// DEV gap: a non-string meta VALUE can never travel either (the fail-closed
+		// value defense — a numeric flag is absence-shaped garbage, never bytes).
+		assert.throws(
+			() =>
+				serializeSnapshot([], EXPORTED_AT, {
+					milestone_backup_suggestion_dismissed: 1,
+				} as unknown as Record<string, string>),
+			TypeError,
+			"a non-string meta value must never travel",
+		);
 		// The pinned device-local exclusion set covers the 7.1 bookkeeping keys
 		// (the schema.ts ownership split).
 		for (const key of [
