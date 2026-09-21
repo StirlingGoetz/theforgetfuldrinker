@@ -19,7 +19,9 @@ import {
 	decideSetupOutcome,
 	SETUP_FAILURE_REASON_KEY,
 	type SetupAttempt,
+	type SetupBookkeepingStep,
 	type SetupDecision,
+	type SetupSnapshotStep,
 } from "./setup-decisions.ts";
 
 /**
@@ -181,5 +183,174 @@ describe("Story 7.1 setup decision arms acceptance (7.1-UNIT-004 ATDD RED scaffo
 		// honestly re-opens State A (the crash-window class).
 		assert.equal("timestamp" in failedBookkeeping, false);
 		assert.equal("timestamp" in absentBookkeeping, false);
+	});
+
+	// Story 7.1 DEV extension (test-design-story-7-1 §7.1-UNIT-004 S01-1/S01-6 —
+	// the DEV leaf's planned cases, authored with DEV Tasks 2–4): the honest
+	// all-or-nothing matrix and the malformed-input fail-closed corpus over the
+	// SAME pure module (no store, no RN, no IO, no copy).
+
+	describe("Story 7.1 setup decision all-or-nothing + fail-closed acceptance (7.1-UNIT-004 DEV)", () => {
+		test("7.1-UNIT-004 S01-1 [P0] the honest all-or-nothing matrix: configured ONLY when permission persisted + round-trip proven + first snapshot committed + ALL bookkeeping committed", () => {
+			const committedSnapshot: SetupSnapshotStep = {
+				committed: true,
+				timestamp: COMMITTED_TIMESTAMP,
+			};
+			const committedBookkeeping: SetupBookkeepingStep = { committed: true };
+			// The single configured arm: every leg present AND committed.
+			const configured = decideSetupOutcome(
+				attemptWith(grantedWellFormed, {
+					proof: PROVEN,
+					snapshot: committedSnapshot,
+					bookkeeping: committedBookkeeping,
+				}),
+			);
+			assert.deepEqual<SetupDecision>(configured, {
+				arm: "configured",
+				timestamp: COMMITTED_TIMESTAMP,
+			});
+			// EVERY one-leg-missing/failed combination lands on the SAME failed arm —
+			// the honest all-or-nothing has no partial-credit arms.
+			const oneLegDown: Array<[string, SetupAttempt]> = [
+				[
+					"proof absent",
+					attemptWith(grantedWellFormed, {
+						snapshot: committedSnapshot,
+						bookkeeping: committedBookkeeping,
+					}),
+				],
+				[
+					"proof failed",
+					attemptWith(grantedWellFormed, {
+						proof: { status: "failed", failedStep: "read", cause: "read-failed" },
+						snapshot: committedSnapshot,
+						bookkeeping: committedBookkeeping,
+					}),
+				],
+				[
+					"snapshot absent",
+					attemptWith(grantedWellFormed, { proof: PROVEN, bookkeeping: committedBookkeeping }),
+				],
+				[
+					"snapshot failed",
+					attemptWith(grantedWellFormed, {
+						proof: PROVEN,
+						snapshot: { committed: false },
+						bookkeeping: committedBookkeeping,
+					}),
+				],
+				[
+					"bookkeeping absent",
+					attemptWith(grantedWellFormed, { proof: PROVEN, snapshot: committedSnapshot }),
+				],
+				[
+					"bookkeeping failed",
+					attemptWith(grantedWellFormed, {
+						proof: PROVEN,
+						snapshot: committedSnapshot,
+						bookkeeping: { committed: false },
+					}),
+				],
+			];
+			for (const [label, attempt] of oneLegDown) {
+				const decision = decideSetupOutcome(attempt);
+				assert.deepEqual<SetupDecision>(
+					decision,
+					FAILED_ARM,
+					`the ${label} leg must fail the whole setup (all-or-nothing)`,
+				);
+				assert.equal(
+					"timestamp" in decision,
+					false,
+					`the ${label} leg never carries configured truth`,
+				);
+			}
+		});
+
+		test("7.1-UNIT-004 S01-6 [P0] decision purity + the malformed-input fail-closed corpus: structurally invalid attempt records raise TypeError — a guessed arm is never invented", () => {
+			// Purity: the decision consumes ONLY the attempt record (no seams, no IO,
+			// no copy) — the reason rides the frozen-cell REFERENCE.
+			assert.equal(SETUP_FAILURE_REASON_KEY, "settingsBackupFailureReason");
+			// The malformed-input corpus: every structurally invalid record fails
+			// closed with TypeError.
+			const malformed: Array<[string, unknown]> = [
+				["non-object attempt", null],
+				["array attempt", []],
+				["string attempt", "granted"],
+				["picker missing", { proof: null, snapshot: null, bookkeeping: null }],
+				[
+					"picker non-object",
+					{ picker: "granted", proof: null, snapshot: null, bookkeeping: null },
+				],
+				[
+					"granted non-boolean",
+					{ picker: { granted: "yes" }, proof: null, snapshot: null, bookkeeping: null },
+				],
+				[
+					"proof non-object",
+					{ picker: grantedWellFormed, proof: "proven", snapshot: null, bookkeeping: null },
+				],
+				[
+					"proof unknown status",
+					{
+						picker: grantedWellFormed,
+						proof: { status: "maybe" },
+						snapshot: null,
+						bookkeeping: null,
+					},
+				],
+				[
+					"snapshot non-object",
+					{ picker: grantedWellFormed, proof: PROVEN, snapshot: 7, bookkeeping: null },
+				],
+				[
+					"snapshot committed non-boolean",
+					{
+						picker: grantedWellFormed,
+						proof: PROVEN,
+						snapshot: { committed: "yes" },
+						bookkeeping: null,
+					},
+				],
+				[
+					"snapshot committed without timestamp",
+					{
+						picker: grantedWellFormed,
+						proof: PROVEN,
+						snapshot: { committed: true },
+						bookkeeping: null,
+					},
+				],
+				[
+					"bookkeeping non-object",
+					{ picker: grantedWellFormed, proof: PROVEN, snapshot: null, bookkeeping: [] },
+				],
+				[
+					"bookkeeping committed non-boolean",
+					{
+						picker: grantedWellFormed,
+						proof: PROVEN,
+						snapshot: null,
+						bookkeeping: { committed: 1 },
+					},
+				],
+			];
+			for (const [label, attempt] of malformed) {
+				assert.throws(
+					() => decideSetupOutcome(attempt as SetupAttempt),
+					TypeError,
+					`the ${label} record must fail closed`,
+				);
+			}
+			// The WELL-FORMED arms never throw for merely UNSET legs (null legs are the
+			// honest "never reached" record, not malformed input).
+			assert.deepEqual<SetupDecision>(
+				decideSetupOutcome(attemptWith(grantedWellFormed)),
+				FAILED_ARM,
+			);
+			assert.deepEqual<SetupDecision>(decideSetupOutcome(attemptWith({ granted: false })), {
+				arm: "canceled",
+			});
+		});
 	});
 });

@@ -776,3 +776,111 @@ test("Story 6.4 CPIN-6.4b: the send cell and the compose-failure pair are consum
 	}
 	console.log("[strings] 6.4 consumed cells continuity verified");
 });
+
+// Story 7.1 DEV block (test-design-story-7-1 §7.1-NODE-001 CPIN-7.1a/7.1b;
+// story Task 6; E7-R09 byte-pin floor): the EIGHT additive E7-owned cells are
+// byte-frozen to the page-spec 5.1 copy-table bytes (State A section label +
+// headline + body, the State A CTA, the State B status-row cells, and the
+// AC-frozen ERR_BACKUP_FAILED setup-failure reason). The em dash in the body is
+// U+2014; the ✓ glyph rides the status-title cell and never carries meaning
+// alone (the composed announcement carries the word). CPIN-7.1b is the
+// ownership-split header mapping amendment: ERR_BACKUP_FAILED resolves to the
+// NEW E7-owned settingsBackupFailureReason cell (never the shared 2.2 frozen
+// block), and the settings page consumes the cells.
+
+test("Story 7.1 CPIN-7.1a: the eight additive backup-setup cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-41; NFR-9)", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [
+		["settingsBackupSectionLabel", "AUTOMATIC BACKUP"],
+		["settingsBackupHeadline", "Protect your record"],
+		[
+			"settingsBackupBody",
+			"Back up automatically after every pour you log. Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.",
+		],
+		["settingsBackupChooseFolderCta", "Choose a backup folder"],
+		["settingsBackupStatusTitle", "✓ Backed up"],
+		["settingsBackupLastBackupTemplate", "Last backup: {relative date}, {time}"],
+		["settingsBackupFolderTemplate", "Folder: {name}"],
+		[
+			"settingsBackupFailureReason",
+			"Couldn't use that folder. It may be read-only or unavailable.",
+		],
+	] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 8, "non-vacuity: the eight additive backup-setup cells pinned");
+	// The body's dash is the EXACT pinned codepoint U+2014 (the page-spec bytes —
+	// never a hyphen or double-hyphen stand-in).
+	const body = table.settingsBackupBody as string;
+	assert.equal(
+		body.codePointAt(body.indexOf("—")),
+		0x2014,
+		"the body copy's dash is the exact U+2014 codepoint",
+	);
+	// NFR-9 one code per surface: every 7.1 value is a DISTINCT single addition.
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the frozen bytes are a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline; the
+	// relative timestamp composes from the stored instant, never a literal).
+	for (const [key] of requiredCells) {
+		assert.doesNotMatch(
+			table[key] as string,
+			/\p{Nd}/u,
+			`the cell "${key}" carries no digit tokens`,
+		);
+	}
+	console.log("[strings] 7.1 pins: 8/8 verbatim cells present (U+2014 verified)");
+});
+
+test("Story 7.1 CPIN-7.1b: the ownership-split header maps ERR_BACKUP_FAILED to the E7-owned cell and the settings page consumes the cells (continuity)", () => {
+	const enSource = readFileSync(join(import.meta.dirname, "en.ts"), "utf8");
+	// The header mapping amendment: ERR_BACKUP_FAILED resolves to the NEW
+	// E7-owned setup-panel cell (never the shared 2.2 frozen block).
+	assert.ok(
+		enSource.includes("ERR_BACKUP_FAILED → settingsBackupFailureReason"),
+		"the en.ts ownership-split header must map ERR_BACKUP_FAILED → settingsBackupFailureReason",
+	);
+	assert.ok(
+		!enSource.includes("ERR_BACKUP_FAILED → E7-owned setup panel, not seeded"),
+		"the stale not-seeded mapping text is replaced by the amendment",
+	);
+	// The settings page consumes the frozen cells (the BYTES bind via CPIN-7.1a).
+	const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
+	for (const key of [
+		"settingsBackupSectionLabel",
+		"settingsBackupHeadline",
+		"settingsBackupBody",
+		"settingsBackupChooseFolderCta",
+		"settingsBackupStatusTitle",
+		"settingsBackupLastBackupTemplate",
+		"settingsBackupFolderTemplate",
+		"settingsBackupFailureReason",
+	]) {
+		assert.ok(settingsPage.includes(key), `the settings page must consume "${key}"`);
+	}
+	// The tombstone posture: the placeholder cell stays seeded with ZERO
+	// production consumers (the render suites assert it never renders).
+	assert.ok(
+		enSource.includes("settingsPlaceholderBody:"),
+		"the tombstoned placeholder cell stays seeded (never-renders oracle)",
+	);
+	console.log("[strings] 7.1 header amendment + consumed cells continuity verified");
+});

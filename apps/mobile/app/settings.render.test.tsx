@@ -39,7 +39,13 @@ describe("S2-drillin chrome: settings (unit-level)", () => {
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
 		expect(screen.queryByTestId("global-header")).toBeNull();
-		expect(screen.queryByText(strings.settingsPlaceholderBody)).toBeTruthy();
+		// 7.1 SANCTIONED RE-PIN (the tombstone oracle; explicit reason): the
+		// placeholder body's production consumer ENDED with 7.1's verified State
+		// A→B body replacement — the cell is TOMBSTONED at 7.1 (the 4.6/4.7/6.1
+		// posture) and NEVER renders again; the chrome clause itself ( DrillInHeader
+		// back exit, one exit, no bars) stays byte-green above. Assertions are
+		// otherwise byte-identical to the executed RED freeze.
+		expect(screen.queryByText(strings.settingsPlaceholderBody)).toBeNull();
 	});
 });
 
@@ -70,6 +76,12 @@ describe("S2-drillin chrome: settings (unit-level)", () => {
 
 jest.mock("../src/services/backup/platform.ts", () => ({
 	createFolderPickerPort: jest.fn(),
+	// 7.1 DEV scaffold correction (recorded): the page binds the picked reference
+	// through the production binding's file-port factory, so the platform mock
+	// factory must expose the same specifier's full consumed surface. The bare
+	// jest.fn() returns undefined in arms that never arm it — harmless, because
+	// the mocked proof/queue doubles ignore their port arguments.
+	createFolderFilePort: jest.fn(),
 }));
 
 jest.mock("../src/services/backup/queue.ts", () => ({
@@ -540,6 +552,32 @@ describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)
 		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
 		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
 		expect(fake.sets).toEqual([]);
+		remount.unmount();
+	});
+
+	test("7.1-COMP-002 C02-4 [P0] State B after relaunch NEVER re-runs the round-trip probe — the persisted proof is State B's source (staleness is 7.2's signal; a dead folder re-opens honestly at 7.3/7.2 semantics, out of scope here)", async () => {
+		const fake = makeFakeMeta({
+			[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+			[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+			[KEY_AUTO_CONFIGURED]: "1",
+		});
+		mountRuntime(fake);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// State B composes from the persisted rows alone.
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		// The proof machinery is never invoked on the relaunch path: no picker, no
+		// round-trip probe, no queue.
+		expect(mockCreateFolderPickerPort).not.toHaveBeenCalled();
+		expect(mockRunRoundTripProof).not.toHaveBeenCalled();
+		expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+		// The relaunch (fresh mount) re-derives the SAME persisted State B — the
+		// proof stays uninvoked there too.
+		view.unmount();
+		const remount = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		expect(mockRunRoundTripProof).not.toHaveBeenCalled();
 		remount.unmount();
 	});
 });

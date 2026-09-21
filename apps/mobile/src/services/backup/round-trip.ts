@@ -1,19 +1,17 @@
-// Story 7.1 RED SCAFFOLD — the round-trip proof seam, intentionally NOT implemented.
-// Every invocation throws the fail-closed scaffold marker so the binding interleave
-// family "round-trip proof" (7.1-UNIT-001 U01-1…U01-6) fails BEHAVIORALLY with
-// expected-vs-received assertions — never an import/compile/skip/zero-work RED
-// (the 3.8 `draft-payload.ts` scaffold precedent). Story 7.1 DEV Task 2 REPLACES
-// this stub, never extends it; names are scaffold-suggested, final at implementation.
+// Story 7.1 (DEV Task 2) — the round-trip proof seam. Replaces the ATDD RED
+// scaffold stub (scaffold-correction convention: replaced, never extended).
 //
-// Planned contract (test-design-story-7-1 §7.1-UNIT-001; story AC clause (b)):
-// the proof writes a probe file into the granted folder, reads the bytes back,
-// verifies them, and deletes the probe — each step individually observed before the
-// next begins; ANY step failure (write / read-mismatch / read / delete) resolves the
-// honest failed arm and the probe temp file is deleted best-effort (never left
-// behind). The proof is re-runnable at EVERY acquisition (7.3 consumes it) and
-// deterministic: same folder state in, same outcome out.
+// Contract (test-design-story-7-1 §7.1-UNIT-001; story AC clause (b)): the proof
+// writes a probe file into the granted folder, reads the bytes back, verifies
+// them, and deletes the probe — each step individually observed before the next
+// begins; ANY step failure (write / read-mismatch / read / delete) resolves the
+// honest failed arm and the probe file is deleted best-effort (never left
+// behind; a failed cleanup never masks the original step failure). The proof is
+// re-runnable at EVERY acquisition (7.3 consumes it) and deterministic: same
+// folder state in, same outcome out. Pure engine code over the injected
+// FileSystemPort — no copy, no store, no IO of its own.
 
-import { type FileSystemPort, notImplemented } from "./ports.ts";
+import type { FileSystemPort } from "./ports.ts";
 
 /** The probe file the proof writes/reads/deletes inside the granted folder. */
 export const ROUND_TRIP_PROBE_FILE_NAME = "forgetfuldrinker-backup-proof.txt";
@@ -34,6 +32,41 @@ export type RoundTripProofResult =
 	| { status: "proven" }
 	| { status: "failed"; failedStep: RoundTripStep; cause: RoundTripFailureCause };
 
-export function runRoundTripProof(_filePort: FileSystemPort): Promise<RoundTripProofResult> {
-	notImplemented("runRoundTripProof");
+/** Best-effort probe cleanup: a failed cleanup never masks the original failure. */
+async function cleanupProbe(filePort: FileSystemPort): Promise<void> {
+	try {
+		await filePort.delete(ROUND_TRIP_PROBE_FILE_NAME);
+	} catch {
+		// Best-effort by contract (the 3.9 rollback discipline).
+	}
+}
+
+export async function runRoundTripProof(filePort: FileSystemPort): Promise<RoundTripProofResult> {
+	// Step 1 — write the probe, observed alone before anything reads it.
+	try {
+		await filePort.write(ROUND_TRIP_PROBE_FILE_NAME, ROUND_TRIP_PROBE_BYTES);
+	} catch {
+		await cleanupProbe(filePort);
+		return { status: "failed", failedStep: "write", cause: "write-failed" };
+	}
+	// Step 2 — read the bytes back and demand the exact written payload.
+	let read: string;
+	try {
+		read = await filePort.read(ROUND_TRIP_PROBE_FILE_NAME);
+	} catch {
+		await cleanupProbe(filePort);
+		return { status: "failed", failedStep: "read", cause: "read-failed" };
+	}
+	if (read !== ROUND_TRIP_PROBE_BYTES) {
+		await cleanupProbe(filePort);
+		return { status: "failed", failedStep: "read", cause: "content-mismatch" };
+	}
+	// Step 3 — delete the probe; the folder is left exactly as it was found.
+	try {
+		await filePort.delete(ROUND_TRIP_PROBE_FILE_NAME);
+	} catch {
+		await cleanupProbe(filePort);
+		return { status: "failed", failedStep: "delete", cause: "delete-failed" };
+	}
+	return { status: "proven" };
 }

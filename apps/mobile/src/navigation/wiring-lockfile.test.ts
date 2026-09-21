@@ -43,7 +43,16 @@ const REPO = join(import.meta.dirname, "../../../..");
 // The existing decode-uri-component patch is unchanged. Restricted acquisition
 // completed a frozen install with all 993 release-age checks and scripts disabled.
 // See security/dependency-change-gate3d.json for the bound baseline/delta proof.
-const BASELINE_LOCK_SHA256 = "20e64c61ffd49df59e5ad5bfd2d6ea1cd78a18008ddba186d16b9ab1b2a54768";
+// RE-BASELINED for Story 7.1 (recorded deviation, same house pattern): the
+// story's verified dependency decision promotes `expo-file-system@57.0.2` from
+// a locked transitive of expo@57.0.12 to a DIRECT apps/mobile dependency (the
+// one production backup platform binding). Proof per this arm's oracle rule:
+// `pnpm install` reuses the existing 57.0.2 resolution (no version or package
+// movement anywhere), `pnpm install --frozen-lockfile` is green "Already up to
+// date", and the complete baseline→HEAD lockfile diff is EXACTLY the one
+// mobile-importer hunk (+expo-file-system 57.0.2, 3 lines) — no other importer,
+// version, or package movement (R-011 watchpoint cleared).
+const BASELINE_LOCK_SHA256 = "499621d2c57c5f5559fe8c67aafde4b98269bbc4af1bc89aea0e79a6d5f40647";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

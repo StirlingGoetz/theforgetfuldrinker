@@ -16,7 +16,10 @@
 // ERR_ENTRY_NOT_FOUND → errorEntryNotFound(+Action), ERR_PALATE_DERIVE_FAILED →
 // errorPalateDerive(+Action), ERR_SHARE_COMPOSE_FAILED → errorShareCompose(+Action),
 // ERR_RESTORE_INVALID → errorRestoreInvalidSentence, ERR_STORE_READ_FAILED →
-// errorStoreRead(+Action). ERR_BACKUP_FAILED → E7-owned setup panel, not seeded.
+// errorStoreRead(+Action). ERR_BACKUP_FAILED → settingsBackupFailureReason (the
+// E7-owned setup panel — 7.1 externalizes its own copy through the NEW additive
+// E7-owned cells below, never the shared 2.2 frozen block; the panel cells were
+// deliberately not seeded).
 export const strings = {
 	// Migrated verbatim from apps/mobile/app/index.tsx (Story 1.2 scaffold title).
 	appTitle: "The Forgetful Drinker — placeholder",
@@ -119,6 +122,13 @@ export const strings = {
 	// it never renders again); it has ZERO production consumers and must never
 	// be re-adopted. Byte-exact value unchanged.
 	entryDetailPlaceholderBody: "This entry can't be found right now.",
+	// 7.1 TOMBSTONE (decision recorded in the story file + root AGENTS.md): the
+	// settings stub's production consumer ENDED with 7.1's verified body
+	// replacement (the State A→B backup setup body, section 2 only). The cell is
+	// RETAINED as the anti-regression oracle for the retired stub body (the
+	// render suites assert it never renders again); it has ZERO production
+	// consumers and must never be re-adopted. Byte-exact value unchanged
+	// (entryDetailPlaceholderBody's 4.6 tombstone posture).
 	settingsPlaceholderBody: "Your settings live here.",
 
 	// Story 4.6 handoff-destination stub bodies (T7/T8; DEV-final one-liners
@@ -419,6 +429,25 @@ export const strings = {
 	// cell above stays byte-identical (NFR-10); voice rules ×4 + content sweep auto-cover these keys.
 	errorTaxonomyLoad: "The app couldn't load its built-in reference data.",
 	errorTaxonomyLoadAction: "Try again",
+
+	// Story 7.1 (FR-41; E7-owned additive block — page-spec 5.1 copy table
+	// L250–262, TEXT byte-frozen): section 2 "Automatic Backup" State A copy,
+	// the State B status-row cells, and the AC-frozen ERR_BACKUP_FAILED setup
+	// failure reason. DISTINCT keys (NFR-9 — never reused/reworded from an
+	// existing cell); the setup panel is 7.1's ONLY user-visible backup-failure
+	// surface. ADDITIVE ONLY; byte-pinned in strings/content.test.ts
+	// (CPIN-7.1a/b). `settingsPlaceholderBody` is TOMBSTONED at 7.1 (the 4.6/4.7
+	// convention — retained as a never-renders anti-regression oracle, never
+	// re-adopted).
+	settingsBackupSectionLabel: "AUTOMATIC BACKUP",
+	settingsBackupHeadline: "Protect your record",
+	settingsBackupBody:
+		"Back up automatically after every pour you log. Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.",
+	settingsBackupChooseFolderCta: "Choose a backup folder",
+	settingsBackupStatusTitle: "✓ Backed up",
+	settingsBackupLastBackupTemplate: "Last backup: {relative date}, {time}",
+	settingsBackupFolderTemplate: "Folder: {name}",
+	settingsBackupFailureReason: "Couldn't use that folder. It may be read-only or unavailable.",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */

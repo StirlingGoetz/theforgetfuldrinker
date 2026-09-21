@@ -127,7 +127,19 @@ async function makeHarness(corpus: readonly unknown[] = ["entry-one"]): Promise<
 		meta,
 		clock: () => CLOCK_VALUE,
 	};
-	return { ports, dir, fileCalls, metaSets, readEntriesCalls };
+	// 7.1 DEV scaffold correction (recorded): the returned `readEntriesCalls` was
+	// a stale by-value snapshot (the closure mutated its local, the property
+	// stayed 0), so A01-3's live-counter assertion could never observe the
+	// run-time read. The getter preserves the assertion bytes exactly.
+	return {
+		ports,
+		dir,
+		fileCalls,
+		metaSets,
+		get readEntriesCalls() {
+			return readEntriesCalls;
+		},
+	};
 }
 
 /** The setup-path request: the bookkeeping writes reference + flag + timestamp. */

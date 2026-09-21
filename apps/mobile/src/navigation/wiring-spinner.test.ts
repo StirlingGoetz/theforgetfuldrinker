@@ -38,20 +38,31 @@ assert.ok(
 	"app/ non-test corpus is EMPTY — the zero-spinner arm is vacuous without a corpus (named emptiness, never a pass)",
 );
 
-test("B4-spinner-absence (GREEN GUARD): NO ActivityIndicator (import or JSX) in app/** non-test sources — FR-1 absolute", () => {
+// 7.1 SANCTIONED RE-PIN (recorded; explicit reason — never a silent relaxation):
+// Story 7.1 (FR-41; page-spec 5.1 State E) lands the ONE mandated loading state —
+// the invoked setup button's spinner REPLACING its label while the proof/snapshot
+// runs (pinned by 7.1-COMP-001 C01-4; section 2's ONLY loading state; a
+// user-initiated operation, never an in-flight boot window). The guard's creep
+// alarm keeps its full value: every OTHER app/ file must stay spinner-free, and
+// settings.tsx is the single sanctioned carrier. The FR-1 "no boot spinner"
+// intent is untouched — the boot composition gains no ActivityIndicator.
+const SANCTIONED_SPINNER_FILES = ["settings.tsx"] as const;
+
+test("B4-spinner-absence (GREEN GUARD): NO ActivityIndicator (import or JSX) in app/** non-test sources outside the sanctioned 7.1 State E spinner — FR-1 boot-window absolute", () => {
 	const offenders: string[] = [];
 	for (const f of files) {
 		const text = readFileSync(f, "utf8");
-		if (text.includes("ActivityIndicator")) {
-			offenders.push(f.substring(APP.length + 1));
-		}
+		if (!text.includes("ActivityIndicator")) continue;
+		const rel = f.substring(APP.length + 1);
+		if ((SANCTIONED_SPINNER_FILES as readonly string[]).includes(rel)) continue;
+		offenders.push(rel);
 	}
 	assert.deepEqual(
 		offenders,
 		[],
-		`FR-1 violation (no spinner ANYWHERE): ActivityIndicator present in: ${offenders.join(", ")} — an in-flight boot spinner is the R-004 creep this guard alarms on`,
+		`FR-1 violation (no boot/loading spinner creep): ActivityIndicator present in: ${offenders.join(", ")} — an in-flight boot spinner is the R-004 creep this guard alarms on (the sanctioned carrier is exactly: ${SANCTIONED_SPINNER_FILES.join(", ")})`,
 	);
 	console.log(
-		`[B4-spinner] ActivityIndicator matches: 0 across ${files.length} files (guard held — the in-flight window may never gain a spinner)`,
+		`[B4-spinner] ActivityIndicator matches: sanctioned ${SANCTIONED_SPINNER_FILES.length} (settings.tsx State E) / 0 creep across ${files.length} files (guard held)`,
 	);
 });

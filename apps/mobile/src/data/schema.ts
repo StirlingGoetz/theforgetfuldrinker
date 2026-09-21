@@ -15,7 +15,7 @@
 //     flag — key `milestone_backup_suggestion_dismissed`, value pinned "1"
 //     (5.5; runtime-created via the meta upsert seam) — never re-fires after
 //     restore.
-//   - Device-local (never travels): backup folder reference, last-backup timestamp, the automatic-backup-configured flag (key `backup_auto_configured`, value "1" when configured — E7 owns the write, 5.5 reads only, absent = not configured), taxonomy versions — key `taxonomy_versions` (2.5; runtime-created by the boot composition), first_open_done (key `first_open_done`, 2.4) — restore-onto-new-phone re-derives.
+//   - Device-local (never travels): backup folder reference (key `backup_folder_reference`, 7.1 — device-local JSON: platform discriminator + SAF URI / security-scoped bookmark + display name), last-backup timestamp (key `backup_last_timestamp`, 7.1 — ISO 8601 UTC, refreshed ONLY on a committed snapshot write; staleness is the signal), the automatic-backup-configured flag (key `backup_auto_configured`, value "1" when configured — E7 owns the write, 5.5 reads only, absent = not configured), taxonomy versions — key `taxonomy_versions` (2.5; runtime-created by the boot composition), first_open_done (key `first_open_done`, 2.4) — restore-onto-new-phone re-derives.
 // Ownership is by KEY NAMING; this story ships the table + seam ONLY and
 // pre-creates zero consumer key rows (META_SEED_ROWS = [], R-012).
 //

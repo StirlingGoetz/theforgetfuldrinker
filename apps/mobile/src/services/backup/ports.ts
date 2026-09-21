@@ -1,29 +1,28 @@
-// Story 7.1 RED SCAFFOLD — port interfaces + the shared scaffold marker, intentionally
-// NOT implemented. Exists only so the ATDD freeze suites (round-trip / setup-decisions /
-// queue / atomicity / the settings render harness) compile and fail BEHAVIORALLY on the
-// planned seams — an import or compile failure is never an acceptable RED (the 3.8
-// `draft-payload.ts` scaffold precedent). Story 7.1 DEV Tasks 2–5 REPLACE these stubs,
-// never extend them; interface/type names are scaffold-suggested and final at
-// implementation (behavior and bytes bind, the 5.4 scaffold precedent).
+// Story 7.1 (DEV Task 2) — the backup engine's port interfaces. Replaces the
+// ATDD RED scaffold stub (the scaffold-correction convention: replaced, never
+// extended; the committed freeze suites' `plannedCall` shims still import
+// SCAFFOLD_MARKER_PREFIX as their never-matching sentinel, so the constant is
+// retained verbatim — `notImplemented` is gone with the stubs it threw).
 //
-// Purity holds from scaffold time: nothing here imports Expo/RN/store — the Node lane
-// is the proof lane (7.1-STAT-001 ST1-2; the single production expo-file-system
-// binding is DEV Task 5's file, still absent at scaffold time).
+// Purity is the Node lane's proof lane (7.1-STAT-001 ST1-2): nothing here
+// imports Expo/RN/store — the ONE production expo-file-system binding is
+// `platform.ts` (DEV Task 5; 7.1-STAT-001 ST1-1 single-binding census).
 
+/**
+ * Retained sentinel from the ATDD RED scaffold: the committed freeze suites'
+ * `plannedCall` shims match errors against it to convert scaffold-marker
+ * failures into expected-vs-received REDs. Post-implementation no production
+ * path produces it, so the shim's marker branch is dead — the constant stays
+ * only so those suites keep loading byte-green.
+ */
 export const SCAFFOLD_MARKER_PREFIX = "NOT-IMPLEMENTED (Story 7.1 ATDD scaffold)";
-
-/** Throws the deliberate fail-closed scaffold marker on every planned-seam invocation. */
-export function notImplemented(what: string): never {
-	throw new Error(
-		`${SCAFFOLD_MARKER_PREFIX}: ${what} — Story 7.1 DEV replaces this RED scaffold stub, never extends it`,
-	);
-}
 
 /**
  * The persisted folder reference — the ONLY source of State B (S01-4 exact-shape
  * contract): a platform discriminator, the well-formed SAF URI / security-scoped
  * bookmark bytes, and the folder display name. Stored device-local as the
- * `backup_folder_reference` meta row (key names final at DEV).
+ * `backup_folder_reference` meta row (key names pinned in the schema.ts
+ * ownership-split comment).
  */
 export type BackupFolderReference = {
 	platform: "android-saf" | "ios-bookmark";
@@ -72,12 +71,37 @@ export interface SnapshotEntryReader {
 }
 
 /**
- * The deterministic snapshot serializer seam (the 7.1-UNIT-005 envelope contract is
- * DEV-owned; the pipeline consumes it injected so the Node lane stays the proof lane).
+ * The deterministic snapshot serializer seam. DEV correction (recorded): the
+ * envelope's `meta` field carries record-owned flags only, so the serializer
+ * receives the run-time record-owned meta record as its OPTIONAL third argument
+ * (a meta-less double stays a valid serializer — the committed queue/atomicity
+ * doubles call it with two arguments; V01-3 pins the meta contract).
  */
 export interface SnapshotSerializer {
-	serialize(entries: readonly unknown[], exportedAt: string): string;
+	serialize(
+		entries: readonly unknown[],
+		exportedAt: string,
+		recordMeta?: SnapshotRecordMeta,
+	): string;
 }
+
+/** Record-owned meta flags exactly as they travel inside the snapshot envelope. */
+export type SnapshotRecordMeta = Readonly<Record<string, string>>;
 
 /** Injected clock producing ISO 8601 UTC strings (deterministic in tests). */
 export type BackupClock = () => string;
+
+/**
+ * The exact-shape reference validation (S01-4; shared by the setup decision
+ * module and the persisted-state derivation so the page can never disagree
+ * with itself about what "persisted" means): a platform discriminator from the
+ * locked pair, a nonblank URI/bookmark, and a nonblank display name.
+ */
+export function isWellFormedFolderReference(value: unknown): value is BackupFolderReference {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+	const ref = value as Record<string, unknown>;
+	if (ref.platform !== "android-saf" && ref.platform !== "ios-bookmark") return false;
+	if (typeof ref.uri !== "string" || ref.uri.trim().length === 0) return false;
+	if (typeof ref.displayName !== "string" || ref.displayName.trim().length === 0) return false;
+	return true;
+}
