@@ -74,6 +74,9 @@ type PlannedAdapter = {
 		) => string;
 		filePort: FileSystemPort;
 		clock: () => string;
+		writeQueue: {
+			enqueue<T>(job: () => Promise<T>): Promise<T>;
+		};
 	}) => PlannedEnqueuer;
 };
 
@@ -130,7 +133,16 @@ interface SqliteHarness {
 	readsLog: () => number[];
 	holdReads: () => void;
 	releaseReads: () => void;
+	/** Remediation wave 1: gate the snapshot write (the in-flight run window without occupying the FIFO). */
+	holdWrites: () => void;
+	releaseWrites: () => void;
+	/** Remediation wave 1: gate the NEXT save COMMIT over the real DB (pause between INSERT and COMMIT). */
+	holdCommit: () => void;
+	/** Release the held COMMIT; `fail` throws instead of committing (the save job then ROLLBACKs). */
+	releaseCommit: (fail?: boolean) => void;
 	failWrites: (value: boolean) => void;
+	/** The store's single-writer FIFO (the SAME instance the save transactions ride). */
+	writeQueue: ReturnType<typeof createWriteQueue>;
 	filePort: FileSystemPort;
 	fileExists: (name: string) => Promise<boolean>;
 	readSnapshot: () => Promise<string>;
@@ -160,9 +172,22 @@ function sqliteHarness(): SqliteHarness {
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
 	});
 	const writeQueue = createWriteQueue();
+	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
 			if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) {
+				if (/^COMMIT$/i.test(sql)) {
+					// Capture the gate locally: releaseCommit() nulls the field
+					// before releasing, and the resumed continuation must still
+					// see this gate's fail flag.
+					const held = commitGate;
+					if (held) {
+						await held.promise;
+						if (held.fail) {
+							throw new Error("7.2 harness: COMMIT failure (injected, the job ROLLBACKs)");
+						}
+					}
+				}
 				db.exec(sql);
 				return undefined;
 			}
@@ -201,9 +226,12 @@ function sqliteHarness(): SqliteHarness {
 		return rows;
 	};
 
+	let writeGate: Promise<void> | null = null;
+	let releaseWrites: (() => void) | null = null;
 	const filePort: FileSystemPort = {
 		async write(name, content) {
 			if (failWrites) throw new Error("7.2 harness: destination write failure");
+			if (writeGate) await writeGate;
 			await writeFile(join(dir, name), content, "utf8");
 		},
 		async read(name) {
@@ -241,9 +269,38 @@ function sqliteHarness(): SqliteHarness {
 			readGate = null;
 			releaseReads = null;
 		},
+		holdWrites: () => {
+			let release!: () => void;
+			const promise = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			writeGate = promise;
+			releaseWrites = release;
+		},
+		releaseWrites: () => {
+			releaseWrites?.();
+			writeGate = null;
+			releaseWrites = null;
+		},
+		holdCommit: () => {
+			let release!: () => void;
+			const promise = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			commitGate = { promise, release, fail: false };
+		},
+		releaseCommit: (fail = false) => {
+			const held = commitGate;
+			commitGate = null;
+			if (held) {
+				held.fail = fail;
+				held.release();
+			}
+		},
 		failWrites: (value: boolean) => {
 			failWrites = value;
 		},
+		writeQueue,
 		filePort,
 		fileExists: async (name: string) => (await readdir(dir)).includes(name),
 		readSnapshot: async () => await readFile(join(dir, SNAPSHOT_FINAL_FILE_NAME), "utf8"),
@@ -292,6 +349,10 @@ function enqueuerOver(h: SqliteHarness, adapter: PlannedAdapter): PlannedEnqueue
 		serialize: serializeSnapshot,
 		filePort: h.filePort,
 		clock: () => CLOCK,
+		// Remediation wave 1: THE store FIFO the save transactions ride — the
+		// adapter's run-time read and bookkeeping upserts serialize against
+		// them on the real shared connection (the I01-6 proving arm).
+		writeQueue: h.writeQueue,
 	});
 }
 
@@ -427,7 +488,15 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			await h.seedEligibility();
 			const enqueuer = enqueuerOver(h, adapter);
 			const capture = h.captureRuntime(enqueuer.onRealSave);
-			h.holdReads();
+			// Scaffold-mechanics correction (remediation wave 1, recorded, never
+			// silent): the in-flight window is now held at the FILE-PORT WRITE,
+			// not the read seam — the queued run's read dispatches through the
+			// store's FIFO (the wave-1 serialization), so a held read would
+			// block the later saves' transactions on the same real connection
+			// and the arm would deadlock. The write hold creates the identical
+			// "run 1 in flight" coalescing window without occupying the FIFO.
+			// Every asserted value is unchanged.
+			h.holdWrites();
 			await capture.saveEntry(captureInput({ type: "scotch" }));
 			await h.settle();
 			await capture.saveEntry(captureInput({ type: "rum" }));
@@ -439,7 +508,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 				[1],
 				"one running pipeline; the later saves coalesced behind it",
 			);
-			h.releaseReads();
+			h.releaseWrites();
 			await h.settle();
 			assert.deepEqual(h.readsLog(), [1, 3], "exactly one queued follow-up re-read at run time");
 			const payload = JSON.parse(await h.readSnapshot()) as { entryCount: number };
@@ -512,6 +581,110 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 				(payload.entries as Array<Record<string, unknown>>).map((entry) => entry.id),
 				authoritative.map((row) => row.id),
 				"entries ride the dedicated seam's authoritative order (rum → rye → scotch by activity_at DESC)",
+			);
+		} finally {
+			h.cleanup();
+		}
+	});
+
+	test("7.2-I01 I01-6 [P0] REMEDIATION WAVE 1 proving arm over REAL migrated SQLite — same-connection interleave: pause a save between INSERT and COMMIT, fire the snapshot mid-window, force the COMMIT to fail (ROLLBACK), and the committed snapshot envelope contains NO row from the rolled-back transaction while the timestamp survives — the R2 run-time-truth property (review finding snapshot-read-interleaves-fifo-transaction)", async () => {
+		const adapter = await plannedAdapter();
+		const h = sqliteHarness();
+		try {
+			await h.seedEligibility();
+			const enqueuer = enqueuerOver(h, adapter);
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+
+			// Step 0 — a committed save establishes committed truth (1 real row).
+			await capture.saveEntry(captureInput({ type: "scotch" }));
+			await h.settle();
+			assert.equal(h.entryCount(), 1, "committed truth: one real row");
+
+			// Step 1 — hold the NEXT save's COMMIT: BEGIN→INSERT execute on the
+			// real connection (the row exists uncommitted), the transaction is
+			// OPEN, the save job is paused mid-window.
+			h.holdCommit();
+			const failingSave = capture.saveEntry(captureInput({ type: "rum" }));
+			await h.settle();
+			// Control (the hazard made real): a same-connection SELECT issued
+			// INSIDE the open transaction sees the uncommitted row — this is
+			// exactly what an unwired snapshot read would have serialized.
+			const midWindowCount = (
+				h.db.prepare("SELECT COUNT(*) AS n FROM entries").get() as { n: number }
+			).n;
+			assert.equal(
+				midWindowCount,
+				2,
+				"control: the uncommitted row IS visible on the shared connection mid-transaction (real SQLite same-connection semantics)",
+			);
+			assert.deepEqual(
+				h.readsLog(),
+				[1],
+				"no snapshot read has run since the gate — nothing has read mid-transaction yet",
+			);
+
+			// Step 2 — a real-save event arrives MID-WINDOW (the R2 rapid-save
+			// shape): the wave-1 FIFO dispatch holds the run's read behind the
+			// open transaction instead of reading inside it.
+			enqueuer.onRealSave();
+			await h.settle();
+			assert.deepEqual(
+				h.readsLog(),
+				[1],
+				"the mid-window run is enqueued but its FIFO read job has NOT dispatched — the read never ran inside the open transaction",
+			);
+
+			// Step 3 — force the COMMIT to fail: the save job ROLLBACKs (the
+			// uncommitted row ceases to exist), then the FIFO dispatches the
+			// waiting read job.
+			h.releaseCommit(true);
+			await assert.rejects(
+				failingSave,
+				/COMMIT failure/,
+				"the save's own COMMIT failure surfaces to the save caller — the snapshot machinery changed nothing about the save outcome",
+			);
+			await h.settle();
+			assert.equal(h.entryCount(), 1, "the ROLLBACK removed the uncommitted row (real)");
+			assert.deepEqual(
+				h.readsLog(),
+				[1, 1],
+				"the read log never recorded the mid-window count (2) — the run read COMMITTED state at its execution time",
+			);
+
+			// Step 4 — the committed snapshot envelope contains no phantom row.
+			const payload = JSON.parse(await h.readSnapshot()) as {
+				entryCount: number;
+				entries: Array<Record<string, unknown>>;
+			};
+			assert.equal(
+				payload.entryCount,
+				1,
+				"the committed snapshot serialized the POST-ROLLBACK committed truth",
+			);
+			assert.equal(
+				payload.entries.some((entry) => entry.type === "rum"),
+				false,
+				"no row from the rolled-back transaction in the committed backup — 7.5 restore would not resurrect it",
+			);
+			assert.equal(
+				(await h.meta.get(TIMESTAMP_KEY)) === CLOCK,
+				true,
+				"the timestamp bookkeeping survived the save's rollback — the upsert's FIFO dispatch kept it out of the open transaction",
+			);
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				0,
+				"the snapshot run itself succeeded (silent-count discipline intact)",
+			);
+
+			// Step 5 — retry-at-next-save stays intact over real rows.
+			await capture.saveEntry(captureInput({ type: "rye" }));
+			await h.settle();
+			const final = JSON.parse(await h.readSnapshot()) as { entryCount: number };
+			assert.equal(
+				final.entryCount,
+				h.entryCount(),
+				"the next real save re-entered via R1 and committed a full snapshot of the current catalog",
 			);
 		} finally {
 			h.cleanup();

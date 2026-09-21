@@ -19,6 +19,7 @@ import * as entryWrite from "../../src/data/entry-write.ts";
 import * as keyModule from "../../src/data/key.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../src/data/writer.ts";
+import * as autoSnapshotModule from "../../src/services/backup/auto-snapshot.ts";
 import {
 	getSnapshotWriterRuntime,
 	setSnapshotWriterRuntime,
@@ -57,6 +58,8 @@ function pinReduceMotion(enabled: boolean) {
 
 function seedRuntime(options: { metaGet?: () => Promise<string | null> } = {}): {
 	statements: Array<{ sql: string; params: unknown[] }>;
+	/** THE store FIFO the save runtime and the snapshot adapter both ride (remediation wave 1). */
+	writeQueue: ReturnType<typeof createWriteQueue>;
 } {
 	const statements: Array<{ sql: string; params: unknown[] }> = [];
 	const database = {
@@ -82,7 +85,7 @@ function seedRuntime(options: { metaGet?: () => Promise<string | null> } = {}): 
 		writeQueue,
 		draft,
 	} as unknown as StoreRuntime);
-	return { statements };
+	return { statements, writeQueue };
 }
 
 const navCalls = () =>
@@ -214,5 +217,31 @@ describe("Story 7.2 capture composition-root wiring + render silence (7.2-COMP-0
 		for (const push of pushes) {
 			expect(String(push.args[0])).not.toContain("settings");
 		}
+	});
+
+	test("7.2-COMP-001 W01-7 [P1] REMEDIATION WAVE 1 (review finding g01-6-wiring-factory-scan-gap) — root-level enqueuer building rides the seeded singletons: mounting with a seeded StoreRuntime builds the enqueue adapter over THE store FIFO (writeQueue) — the same instance the save runtime rides — and the snapshot-writer singleton identity is stable across the remount (the W01-5 arm class strengthened: a seeded runtime, an enqueuer-building mount, and a singleton re-assertion)", async () => {
+		setSnapshotWriterRuntime(null);
+		const before = getSnapshotWriterRuntime();
+		const factory = jest.spyOn(autoSnapshotModule, "createAutoSnapshotEnqueuer");
+		const harness = seedRuntime();
+		const first = render(<LogNew />);
+		await act(async () => {});
+		// The composition root BUILDS the enqueuer at mount (root-level
+		// enqueuer building — not just cleanup-does-not-tear-down).
+		expect(factory).toHaveBeenCalledTimes(1);
+		const options = factory.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
+		expect(options).toBeTruthy();
+		expect(options?.writeQueue).toBe(harness.writeQueue);
+		expect(getSnapshotWriterRuntime()).toBe(before);
+		first.unmount();
+		// The remounted root builds its own enqueuer over the SAME store FIFO
+		// and re-consumes THE same snapshot-writer singleton.
+		const second = render(<LogNew />);
+		await act(async () => {});
+		expect(factory).toHaveBeenCalledTimes(2);
+		const options2 = factory.mock.calls[1]?.[0] as Record<string, unknown> | undefined;
+		expect(options2?.writeQueue).toBe(harness.writeQueue);
+		expect(getSnapshotWriterRuntime()).toBe(before);
+		second.unmount();
 	});
 });

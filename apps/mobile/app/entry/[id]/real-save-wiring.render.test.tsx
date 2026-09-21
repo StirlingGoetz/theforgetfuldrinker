@@ -19,7 +19,11 @@ import type { EntryRow } from "../../../src/data/entry-read.ts";
 import * as entryUpdate from "../../../src/data/entry-update.ts";
 import * as runtimeAccess from "../../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../../src/data/writer.ts";
-import { setSnapshotWriterRuntime } from "../../../src/services/backup/writer-runtime.ts";
+import * as autoSnapshotModule from "../../../src/services/backup/auto-snapshot.ts";
+import {
+	getSnapshotWriterRuntime,
+	setSnapshotWriterRuntime,
+} from "../../../src/services/backup/writer-runtime.ts";
 import { strings } from "../../../src/strings/en.ts";
 
 // The seam double: the read lifecycle rides its recorded call shape.
@@ -68,6 +72,8 @@ function row72(overrides: Record<string, unknown> = {}): EntryRow {
 
 function seedStoreRuntime72(options: { metaGet?: () => Promise<string | null> } = {}): {
 	statements: Array<{ sql: string; params: unknown[] }>;
+	/** THE store FIFO the edit runtime and the snapshot adapter both ride (remediation wave 1). */
+	writeQueue: ReturnType<typeof createWriteQueue>;
 } {
 	const statements: Array<{ sql: string; params: unknown[] }> = [];
 	const database = {
@@ -93,7 +99,7 @@ function seedStoreRuntime72(options: { metaGet?: () => Promise<string | null> } 
 		writeQueue,
 		draft,
 	} as unknown as StoreRuntime);
-	return { statements };
+	return { statements, writeQueue };
 }
 
 async function flushRead(): Promise<void> {
@@ -210,5 +216,27 @@ describe("Story 7.2 edit composition-root wiring + render silence (7.2-COMP-001,
 			expect(screen.queryByText(surface)).toBeNull();
 		}
 		expect(alertSpy).not.toHaveBeenCalled();
+	});
+
+	test("7.2-COMP-001 W01-8 [P1] REMEDIATION WAVE 1 (review finding g01-6-wiring-factory-scan-gap, the edit-side sibling of the W01-5 class) — root-level enqueuer building rides the seeded singletons: mounting with a seeded StoreRuntime builds the enqueue adapter over THE store FIFO (writeQueue) — the same instance the edit runtime rides — and the snapshot-writer singleton identity is stable across the remount", async () => {
+		setSnapshotWriterRuntime(null);
+		const before = getSnapshotWriterRuntime();
+		const factory = jest.spyOn(autoSnapshotModule, "createAutoSnapshotEnqueuer");
+		const harness = seedStoreRuntime72();
+		const first = render(<EntryEdit72 />);
+		await act(async () => {});
+		expect(factory).toHaveBeenCalledTimes(1);
+		const options = factory.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
+		expect(options).toBeTruthy();
+		expect(options?.writeQueue).toBe(harness.writeQueue);
+		expect(getSnapshotWriterRuntime()).toBe(before);
+		first.unmount();
+		const second = render(<EntryEdit72 />);
+		await act(async () => {});
+		expect(factory).toHaveBeenCalledTimes(2);
+		const options2 = factory.mock.calls[1]?.[0] as Record<string, unknown> | undefined;
+		expect(options2?.writeQueue).toBe(harness.writeQueue);
+		expect(getSnapshotWriterRuntime()).toBe(before);
+		second.unmount();
 	});
 });
