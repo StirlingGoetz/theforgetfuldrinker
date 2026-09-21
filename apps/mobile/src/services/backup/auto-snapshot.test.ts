@@ -1,0 +1,1219 @@
+// Story 7.2 ATDD RED scaffold — 7.2-UNIT-002 (G01-1…6, eligibility gate + enqueue
+// adapter consumption shape), 7.2-UNIT-003 (C01-1…5, coalescing/serialization —
+// the SAME-BOOT singleton arm), 7.2-UNIT-004 (S01-1…5, failure-silent +
+// retry-at-next-save) and 7.2-UNIT-005's adapter half (N01-1…4, no-op exclusion +
+// timestamp truth).
+//
+// The planned 7.2 glue modules DO NOT exist yet (`./auto-backup-decisions.ts` —
+// the pure eligibility decision; `./auto-snapshot.ts` — the enqueue adapter), so
+// every arm below fails BEHAVIORALLY at the planned-module guard with a named
+// missing-export reason — never an import crash, skip, or zero-work failure. The
+// arm bodies encode the FULL planned contract so the DEV leaf (story Task 3)
+// satisfies them by implementing the modules; scaffold corrections are recorded,
+// never silent.
+//
+// SAME-BOOT DISCIPLINE (binding): fresh-snapshot-writer-per-test harnesses are
+// FORBIDDEN in this family — the arms compose ONE store runtime (the recording
+// double over one writeQueue + meta seam) and ride THE process-level writer
+// singleton (`getSnapshotWriterRuntime()`); the only lane reset is the existing
+// `setSnapshotWriterRuntime(null)` seam swap between scenarios. A second
+// composition-root effect cleanup does not tear the singleton down; simulated
+// remounts re-consume it. The queue is NOT the store's FIFO `writeQueue`; meta
+// bookkeeping rides direct PK upserts, never the FIFO. The T-Q1…T-Q7 spine
+// (queue.test.ts / atomicity.test.ts) is CONSUMED byte-green — never re-derived,
+// never re-pinned as failing here.
+
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, test } from "node:test";
+
+import { createDraftRuntime } from "../../data/connection.ts";
+import type { EditSaveDecisionInput, EditStoredRow } from "../../data/edit-form-decisions.ts";
+import { createEditUpdateRuntime } from "../../data/entry-update.ts";
+import { createEntrySaveRuntime, type EntrySaveInput } from "../../data/entry-write.ts";
+import { flavorOptions } from "../../data/flavor-options.ts";
+import { createWriteQueue } from "../../data/writer.ts";
+import type { SnapshotWritePorts, SnapshotWriteRequest } from "./atomicity.ts";
+import { SNAPSHOT_FINAL_FILE_NAME } from "./atomicity.ts";
+import type { BackupFolderReference, FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
+import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
+import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-runtime.ts";
+
+const CLOCK = "2026-09-21T12:00:00.000Z";
+const SAVE_AT = "2026-09-21T12:00:00.000Z";
+const SENTINEL_KEY = "backup_auto_configured";
+const REFERENCE_KEY = "backup_folder_reference";
+const TIMESTAMP_KEY = "backup_last_timestamp";
+
+const REFERENCE: BackupFolderReference = {
+	platform: "android-saf",
+	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
+	displayName: "Backups",
+};
+
+// ---------------------------------------------------------------------------
+// The planned 7.2 glue contract (documented here; module/file names are the
+// brief's suggestion, final at implementation — behavior is binding).
+//
+//   auto-backup-decisions.ts (pure / copy-free / store-free / RN-free):
+//     decideAutoSnapshotEligibility(read: { autoConfigured: string | null;
+//     folderReferenceText: string | null }): boolean — the exact-"1" sentinel
+//     AND a well-formed folder reference; absent/stray/malformed → false;
+//     malformed read records fail closed TypeError; deterministic; never
+//     mutates its input; eligibility is NEVER module memory.
+//
+//   auto-snapshot.ts (the enqueue adapter — the only piece touching runtime
+//   seams): createAutoSnapshotEnqueuer({ meta, readEntries, readRecordMeta,
+//   serialize, filePort, clock, onEnqueueFailure? }) → { onRealSave(): void;
+//   enqueueFailureCount(): number } — reads eligibility from persisted meta AT
+//   THE EVENT, then enqueues into THE getSnapshotWriterRuntime() process-level
+//   writer with ports bound per enqueue; NEVER a per-save
+//   createSnapshotWriterQueue/createSnapshotWriterCore; the enqueue outcome
+//   (rejection or failed result) is observed and counted silently and NEVER
+//   surfaces (FR-43).
+// ---------------------------------------------------------------------------
+
+type AutoSnapshotMetaRead = { autoConfigured: string | null; folderReferenceText: string | null };
+
+type PlannedDecisions = {
+	decideAutoSnapshotEligibility: (read: AutoSnapshotMetaRead) => boolean;
+};
+
+type PlannedEnqueuer = {
+	onRealSave: () => void;
+	enqueueFailureCount: () => number;
+};
+
+type PlannedAdapterOptions = {
+	meta: MetaBookkeepingPort;
+	readEntries: () => Promise<readonly unknown[]>;
+	readRecordMeta: () => Promise<Record<string, string>>;
+	serialize: (
+		entries: readonly unknown[],
+		exportedAt: string,
+		recordMeta?: Record<string, string>,
+	) => string;
+	filePort: FileSystemPort;
+	clock: () => string;
+	onEnqueueFailure?: (error: unknown) => void;
+};
+
+type PlannedAdapter = {
+	createAutoSnapshotEnqueuer: (options: PlannedAdapterOptions) => PlannedEnqueuer;
+};
+
+const DECISIONS_PATH = "./auto-backup-decisions.ts";
+const ADAPTER_PATH = "./auto-snapshot.ts";
+
+/**
+ * The planned-module guard: every arm fails HERE with the named missing-export
+ * reason until the DEV leaf lands the glue modules.
+ */
+async function plannedModules(): Promise<{ decisions: PlannedDecisions; adapter: PlannedAdapter }> {
+	const missing: string[] = [];
+	let decisions: PlannedDecisions | undefined;
+	let adapter: PlannedAdapter | undefined;
+	try {
+		decisions = (await import(DECISIONS_PATH)) as unknown as PlannedDecisions;
+	} catch {
+		missing.push(DECISIONS_PATH);
+	}
+	try {
+		adapter = (await import(ADAPTER_PATH)) as unknown as PlannedAdapter;
+	} catch {
+		missing.push(ADAPTER_PATH);
+	}
+	if (decisions === undefined || adapter === undefined) {
+		assert.fail(
+			`Story 7.2 RED (missing export): the planned 7.2 glue module(s) ` +
+				`${missing.length > 0 ? missing.join(" + ") : "(present but exports absent)"} ` +
+				`do not exist yet — the eligibility gate + enqueue adapter (Story 7.2 DEV ` +
+				`Task 3) are the RED surface; the save→enqueue automation cannot be ` +
+				`observed until they land.`,
+		);
+	}
+	return { decisions, adapter };
+}
+
+// ---------------------------------------------------------------------------
+// Harness doubles (injected meta/file/clock doubles per the brief; the file
+// port binds a REAL per-scenario temp folder — the 7.1 fixture precedent).
+// ---------------------------------------------------------------------------
+
+function metaDouble(seed: Record<string, string> = {}) {
+	const store = new Map<string, string>(Object.entries(seed));
+	const gets: string[] = [];
+	const sets: Array<{ key: string; value: string }> = [];
+	let failGets = false;
+	const port: MetaBookkeepingPort = {
+		async get(key: string) {
+			gets.push(key);
+			if (failGets) throw new Error("7.2 harness: meta read failure");
+			return store.get(key) ?? null;
+		},
+		async set(key: string, value: string) {
+			sets.push({ key, value });
+			store.set(key, value);
+		},
+	};
+	return {
+		port,
+		seed: (key: string, value: string) => {
+			store.set(key, value);
+		},
+		gets: () => [...gets],
+		sets: () => [...sets],
+		failGets: (value: boolean) => {
+			failGets = value;
+		},
+	};
+}
+
+interface EntryRecord {
+	id: string;
+	type: string;
+	notes: string | null;
+	logged_at: string;
+	activity_at: string;
+}
+
+interface DeferredGate {
+	promise: Promise<void>;
+	release: () => void;
+}
+
+function gate(): DeferredGate {
+	let release!: () => void;
+	const promise = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	return { promise, release };
+}
+
+interface AutoHarness {
+	dir: string;
+	cleanup: () => Promise<void>;
+	meta: ReturnType<typeof metaDouble>;
+	entries: EntryRecord[];
+	statements: Array<{ sql: string; params: unknown[] }>;
+	filePort: FileSystemPort;
+	readEntries: () => Promise<readonly unknown[]>;
+	reads: () => number;
+	readsLog: () => number[];
+	writes: () => number;
+	holdReads: () => void;
+	releaseReads: () => void;
+	holdWrites: () => void;
+	releaseWrites: () => void;
+	failWrites: (value: boolean) => void;
+	writeQueue: ReturnType<typeof createWriteQueue>;
+	database: { runAsync(sql: string, params: readonly unknown[]): Promise<unknown> };
+	draft: ReturnType<typeof createDraftRuntime>;
+	drain: () => Promise<void>;
+	settle: () => Promise<void>;
+	setClock: (iso: string) => void;
+	deps: (failures: unknown[]) => PlannedAdapterOptions;
+	editInput: (overrides?: {
+		id?: string | undefined;
+		notes?: string;
+		touched?: string[];
+	}) => EditSaveDecisionInput;
+	captureInput: (overrides?: { type?: string }) => EntrySaveInput;
+	editRuntime: (onRealSave: () => void) => ReturnType<typeof createEditUpdateRuntime>;
+	captureRuntime: (onRealSave: () => void) => ReturnType<typeof createEntrySaveRuntime>;
+}
+
+const starter = flavorOptions.starters[0]!;
+
+function autoHarness(): AutoHarness {
+	const entries: EntryRecord[] = [];
+	const statements: Array<{ sql: string; params: unknown[] }> = [];
+	let clockIso = SAVE_AT;
+	let reads = 0;
+	const readsLog: number[] = [];
+	let writes = 0;
+	let failWrites = false;
+	let readGate: Promise<void> | null = null;
+	let releaseReads: (() => void) | null = null;
+	let writeGate: Promise<void> | null = null;
+	let releaseWrites: (() => void) | null = null;
+
+	const database = {
+		async runAsync(sql: string, params: readonly unknown[]) {
+			statements.push({ sql, params: [...params] });
+			if (/^INSERT INTO "entries"/.test(sql)) {
+				const p = params as unknown[];
+				entries.push({
+					id: String(p[0]),
+					type: String(p[1]),
+					notes: null,
+					logged_at: String(p[13]),
+					activity_at: String(p[14]),
+				});
+				return undefined;
+			}
+			if (/^UPDATE "entries"/.test(sql)) {
+				const p = params as unknown[];
+				const id = String(p[p.length - 1]);
+				const target = entries.find((entry) => entry.id === id);
+				if (target) {
+					const setClause = sql.slice(sql.indexOf("SET") + 3, sql.indexOf("WHERE"));
+					const columns = [...setClause.matchAll(/"(\w+)" = \?/g)].map((match) => match[1]!);
+					const changed = columns.slice(0, -1); // the trailing activity_at rides params[len-2]
+					changed.forEach((column, index) => {
+						if (column === "notes") target.notes = p[index] as string | null;
+					});
+					target.activity_at = String(p[p.length - 2]);
+				}
+				return undefined;
+			}
+			return undefined; // BEGIN/COMMIT/ROLLBACK/DELETE FROM "draft" — recorded, no-op
+		},
+	};
+
+	const writeQueue = createWriteQueue();
+	const draft = createDraftRuntime({
+		database,
+		writeQueue,
+		setTimer: () => 1,
+		clearTimer: () => undefined,
+	});
+
+	const readEntries = async (): Promise<readonly unknown[]> => {
+		reads += 1;
+		if (readGate) await readGate;
+		readsLog.push(entries.length);
+		return entries.map((entry) => ({ ...entry }));
+	};
+
+	const dir = mkdtempSync(join(tmpdir(), "fd-backup-72-"));
+
+	const filePort: FileSystemPort = {
+		async write(name, content) {
+			writes += 1;
+			if (writeGate) await writeGate;
+			if (failWrites) throw new Error("7.2 harness: destination write failure");
+			await writeFile(join(dir, name), content, "utf8");
+		},
+		async read(name) {
+			return await readFile(join(dir, name), "utf8");
+		},
+		async delete(name) {
+			await rm(join(dir, name), { force: true });
+		},
+		async exists(name) {
+			const names = await readdir(dir);
+			return names.includes(name);
+		},
+		async rename(fromName, toName) {
+			await rename(join(dir, fromName), join(dir, toName));
+		},
+	};
+
+	const drain = async (): Promise<void> => {
+		await new Promise((resolve) => setImmediate(resolve));
+		await new Promise((resolve) => setImmediate(resolve));
+	};
+	const settle = async (): Promise<void> => {
+		for (let index = 0; index < 60; index += 1) {
+			await new Promise((resolve) => setImmediate(resolve));
+		}
+	};
+
+	const meta = metaDouble();
+
+	const editStored: EditStoredRow = {
+		type: "scotch",
+		distillery: "Ardbeg",
+		expression: "Uigeadail",
+		name_override: "The Last Pour",
+		origin: "islay",
+		flavor_tags: JSON.stringify([starter.id]),
+		slider_sweet_dry: 0.25,
+		slider_light_full: 0.75,
+		slider_smooth_punchy: 0,
+		verdict: "Loved",
+		notes: "Original note.",
+		price_paid: "£85",
+	};
+
+	let uuidSeq = 0;
+
+	const harness: AutoHarness = {
+		dir,
+		cleanup: async () => {
+			rmSync(dir, { recursive: true, force: true });
+		},
+		meta,
+		entries,
+		statements,
+		filePort,
+		readEntries,
+		reads: () => reads,
+		readsLog: () => [...readsLog],
+		writes: () => writes,
+		holdReads: () => {
+			const g = gate();
+			readGate = g.promise;
+			releaseReads = g.release;
+		},
+		releaseReads: () => {
+			releaseReads?.();
+			readGate = null;
+			releaseReads = null;
+		},
+		holdWrites: () => {
+			const g = gate();
+			writeGate = g.promise;
+			releaseWrites = g.release;
+		},
+		releaseWrites: () => {
+			releaseWrites?.();
+			writeGate = null;
+			releaseWrites = null;
+		},
+		failWrites: (value: boolean) => {
+			failWrites = value;
+		},
+		writeQueue,
+		database,
+		draft,
+		drain,
+		settle,
+		setClock: (iso: string) => {
+			clockIso = iso;
+		},
+		deps: (failures: unknown[]): PlannedAdapterOptions => ({
+			meta: meta.port,
+			readEntries,
+			readRecordMeta: () => readRecordOwnedSnapshotMeta(meta.port),
+			serialize: serializeSnapshot,
+			filePort,
+			clock: () => CLOCK,
+			onEnqueueFailure: (error: unknown) => {
+				failures.push(error);
+			},
+		}),
+		editInput: (overrides = {}) => ({
+			id: overrides.id ?? "fixt-72-edit",
+			form: {
+				verdict: editStored.verdict,
+				name: editStored.name_override ?? "",
+				type: editStored.type,
+				origin: editStored.origin,
+				distillery: editStored.distillery,
+				expression: editStored.expression,
+				flavorTags: [starter.id],
+				sliders: {
+					sweetDry: editStored.slider_sweet_dry,
+					lightFull: editStored.slider_light_full,
+					smoothPunchy: editStored.slider_smooth_punchy,
+				},
+				notes: editStored.notes,
+				pricePaid: editStored.price_paid,
+				...(overrides.notes === undefined ? {} : { notes: overrides.notes }),
+			},
+			touched: overrides.touched ?? ["notes"],
+			stored: editStored,
+			loadedName: editStored.name_override ?? "",
+		}),
+		captureInput: (overrides = {}) => ({
+			type: overrides.type ?? "scotch",
+			origin: "islay",
+			distillery: "Ardbeg",
+			expression: "Uigeadail",
+			flavorTags: [starter.id],
+			sliders: { sweetDry: 0, lightFull: 1, smoothPunchy: 0.5 },
+			verdict: "Liked",
+		}),
+		editRuntime: (onRealSave: () => void) =>
+			createEditUpdateRuntime({
+				database,
+				writeQueue,
+				now: () => new Date(clockIso),
+				onRealSave,
+			}),
+		captureRuntime: (onRealSave: () => void) =>
+			createEntrySaveRuntime({
+				database,
+				writeQueue,
+				draft,
+				uuid: () => `00000000-0000-4000-8000-${String(uuidSeq++).padStart(12, "0")}`,
+				now: () => new Date(clockIso),
+				onRealSave,
+			} as Parameters<typeof createEntrySaveRuntime>[0]),
+	};
+
+	return harness;
+}
+
+// ---------------------------------------------------------------------------
+// 7.2-UNIT-002 — eligibility gate + enqueue adapter consumption shape (G01).
+// ---------------------------------------------------------------------------
+
+describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () => {
+	beforeEach(() => {
+		// The ONLY sanctioned lane reset: the existing writer-runtime seam swap.
+		setSnapshotWriterRuntime(null);
+	});
+
+	test('7.2-UNIT-002 G01-1 [P0] configured backup (exact-"1" sentinel + well-formed reference, read AT the event) → a real save enqueues exactly ONE snapshot into THE singleton; the queued run reads the dedicated seam at run time and commits the full locked envelope — RED: the glue modules are absent', async () => {
+		const { decisions, adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			// Eligibility purity prelude (green once the decision module lands).
+			assert.equal(
+				decisions.decideAutoSnapshotEligibility({
+					autoConfigured: "1",
+					folderReferenceText: JSON.stringify(REFERENCE),
+				}),
+				true,
+				'the exact-"1" sentinel + well-formed reference are eligible',
+			);
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			await capture.saveEntry(h.captureInput());
+			await h.settle();
+			assert.equal(
+				h.meta.gets().includes(SENTINEL_KEY),
+				true,
+				"eligibility is read from persisted meta AT the event, never module memory",
+			);
+			assert.equal(h.reads(), 1, "exactly one enqueue → exactly one run-time read");
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				true,
+				"Story 7.2 RED: expected the snapshot to be written after the real save, received no file — the enqueue adapter is absent",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as Record<
+				string,
+				unknown
+			>;
+			assert.equal(payload.entryCount, h.entries.length, "full snapshot — the real row count");
+			assert.deepEqual(
+				(payload.entries as Array<Record<string, unknown>>).map((entry) => entry.id),
+				h.entries.map((entry) => entry.id),
+				"entries ride the dedicated read seam verbatim",
+			);
+			const timestampWrites = h.meta.sets().filter((set) => set.key === TIMESTAMP_KEY);
+			assert.equal(
+				timestampWrites.length,
+				1,
+				"backup_last_timestamp is refreshed exactly once, by the engine's committed-write bookkeeping",
+			);
+			assert.equal(timestampWrites[0]?.value, CLOCK);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-002 G01-2 [P0] absent/unconfigured backup → ZERO enqueue (silent, honest State A semantics) — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			await capture.saveEntry(h.captureInput());
+			await h.settle();
+			assert.equal(h.reads(), 0, "nothing enqueued without configuration");
+			assert.equal(h.writes(), 0, "no file operations at all");
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"no timestamp write without an eligible snapshot",
+			);
+			assert.equal(enqueuer.enqueueFailureCount(), 0, "a silent no-enqueue is not a failure");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test('7.2-UNIT-002 G01-3 [P0] a stray sentinel (≠ exactly "1") is not-set — never fabricated eligibility, zero enqueue — RED: the glue modules are absent', async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "true"); // stray value: not the exact "1" sentinel
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			enqueuer.onRealSave();
+			await h.settle();
+			assert.equal(h.reads(), 0, "a stray sentinel must never fabricate eligibility");
+			assert.equal(h.writes(), 0, "no enqueue work on a stray sentinel");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-002 G01-4 [P0] an unreadable/stray/malformed folder reference → zero enqueue — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		for (const referenceText of ["not-json", JSON.stringify({ platform: "android-saf" })]) {
+			const h = autoHarness();
+			try {
+				h.meta.seed(SENTINEL_KEY, "1");
+				h.meta.seed(REFERENCE_KEY, referenceText);
+				const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+				enqueuer.onRealSave();
+				await h.settle();
+				assert.equal(
+					h.reads(),
+					0,
+					`a malformed folder reference (${referenceText}) must never enqueue`,
+				);
+				assert.equal(h.writes(), 0, "no enqueue work on a malformed reference");
+			} finally {
+				await h.cleanup();
+			}
+		}
+	});
+
+	test("7.2-UNIT-002 G01-5 [P0] a meta READ failure is a silent no-enqueue; eligibility is re-read PER EVENT (never module memory) and the decision module is deterministic, input-immutability-proven and fail-closed — RED: the glue modules are absent", async () => {
+		const { decisions, adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const failures: unknown[] = [];
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+			h.meta.failGets(true);
+			enqueuer.onRealSave();
+			await h.settle();
+			assert.equal(h.reads(), 0, "a meta read failure resolves to the silent no-enqueue arm");
+			assert.equal(h.writes(), 0, "no enqueue work on a read failure");
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				0,
+				"a meta read failure is not an enqueue failure — it is honest State A",
+			);
+			// Eligibility is read PER EVENT: two events re-read persisted meta.
+			h.meta.failGets(false);
+			enqueuer.onRealSave();
+			await h.settle();
+			enqueuer.onRealSave();
+			await h.settle();
+			assert.equal(
+				h.meta.gets().filter((key) => key === SENTINEL_KEY).length,
+				2,
+				"each event re-reads the sentinel — never a cached/module-memory eligibility",
+			);
+			// Decision-module purity arms.
+			const read: AutoSnapshotMetaRead = {
+				autoConfigured: "1",
+				folderReferenceText: JSON.stringify(REFERENCE),
+			};
+			assert.equal(decisions.decideAutoSnapshotEligibility(read), true);
+			assert.equal(decisions.decideAutoSnapshotEligibility(read), true, "deterministic");
+			assert.deepEqual(
+				read,
+				{
+					autoConfigured: "1",
+					folderReferenceText: JSON.stringify(REFERENCE),
+				},
+				"the input record is never mutated",
+			);
+			assert.throws(
+				// Malformed read records fail closed (the 5.5 exact-sentinel house pattern).
+				() => decisions.decideAutoSnapshotEligibility(null as unknown as AutoSnapshotMetaRead),
+				TypeError,
+				"a malformed read record fails closed with TypeError",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			// Static half of the census: the adapter source never calls the factories.
+			const source = readFileSync(join(import.meta.dirname, "auto-snapshot.ts"), "utf8");
+			assert.doesNotMatch(
+				source,
+				/createSnapshotWriterQueue\s*\(|createSnapshotWriterCore\s*\(/,
+				"Story 7.2 RED: the adapter must consume getSnapshotWriterRuntime(), never a per-save factory",
+			);
+			// Behavioral half: seed THE singleton with a hung run in its OWN temp dir.
+			const hungDir = mkdtempSync(join(tmpdir(), "fd-backup-72-hung-"));
+			try {
+				const hungGate = gate();
+				const hungPorts: SnapshotWritePorts = {
+					readEntries: async () => {
+						await hungGate.promise;
+						return [];
+					},
+					serialize: (entries, exportedAt) => JSON.stringify({ entries, exportedAt }),
+					filePort: {
+						async write(name, content) {
+							await writeFile(join(hungDir, name), content, "utf8");
+						},
+						async read(name) {
+							return await readFile(join(hungDir, name), "utf8");
+						},
+						async delete(name) {
+							await rm(join(hungDir, name), { force: true });
+						},
+						async exists(name) {
+							return (await readdir(hungDir)).includes(name);
+						},
+						async rename(fromName, toName) {
+							await rename(join(hungDir, fromName), join(hungDir, toName));
+						},
+					},
+					meta: metaDouble().port,
+					clock: () => CLOCK,
+				};
+				void getSnapshotWriterRuntime().enqueue(hungPorts, {
+					folderReference: REFERENCE,
+				} satisfies SnapshotWriteRequest);
+				await h.drain();
+				h.meta.seed(SENTINEL_KEY, "1");
+				h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+				const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+				enqueuer.onRealSave();
+				await h.settle();
+				assert.equal(
+					h.reads(),
+					0,
+					"Story 7.2 RED: while THE singleton is busy, the adapter's request must COALESCE into it — a second pipeline would have run immediately (expected 0 reads, received >0)",
+				);
+				hungGate.release();
+				await h.settle();
+				assert.equal(
+					h.reads(),
+					1,
+					"the coalesced follow-up ran ON THE SINGLETON with the adapter's ports (the queued job read via the adapter's seam)",
+				);
+				assert.equal(
+					await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+					true,
+					"the follow-up committed the snapshot through the adapter's file port",
+				);
+			} finally {
+				await rm(hungDir, { recursive: true, force: true });
+			}
+		} finally {
+			await h.cleanup();
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 7.2-UNIT-003 — coalescing/serialization through the 7.2 path (C01). The
+// SAME-BOOT singleton arm: ONE store runtime + THE writer singleton across
+// simulated remounts and rapid saves; fresh-runtime harnesses forbidden.
+// ---------------------------------------------------------------------------
+
+describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-UNIT-003 C01 — same-boot singleton arm)", () => {
+	beforeEach(() => {
+		setSnapshotWriterRuntime(null);
+	});
+
+	test("7.2-UNIT-003 C01-1 [P0] same StoreRuntime + THE writer singleton across SIMULATED REMOUNTS: a second composition-root effect cleanup does not tear the singleton down; a remounted root re-consumes THE same writer — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			// Green prelude: the holder is THE process-level instance.
+			const before = getSnapshotWriterRuntime();
+			assert.equal(
+				getSnapshotWriterRuntime(),
+				before,
+				"the holder returns THE one writer (T-Q1's global uniqueness)",
+			);
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			// First mount: root A wires its own enqueuer over the same store pieces.
+			const enqueuerA = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const captureA = h.captureRuntime(enqueuerA.onRealSave);
+			h.holdReads();
+			await captureA.saveEntry(h.captureInput());
+			await h.drain();
+			assert.equal(h.reads(), 1, "mount A's committed save enqueued run 1 (held)");
+			// Simulated remount: root B is a NEW composition (new enqueuer, new save
+			// runtime) but consumes THE same StoreRuntime pieces and THE same writer.
+			const enqueuerB = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const captureB = h.captureRuntime(enqueuerB.onRealSave);
+			await captureB.saveEntry(h.captureInput());
+			await h.drain();
+			assert.equal(
+				h.reads(),
+				1,
+				"Story 7.2 RED: the remounted root's save must COALESCE into THE singleton — a fresh writer per mount would have started a second pipeline",
+			);
+			assert.equal(
+				getSnapshotWriterRuntime(),
+				before,
+				"the singleton survived the simulated remount (setSnapshotWriterRuntime(null) is the only lane reset)",
+			);
+			h.releaseReads();
+			await h.settle();
+			assert.equal(h.reads(), 2, "the coalesced follow-up ran once, on THE singleton");
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(payload.entryCount, 2, "both mounts' saves landed in the latest snapshot");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-003 C01-2 [P0] rapid consecutive real saves while a write runs → exactly ONE queued follow-up (≤1 asserted), coalescing-to-latest — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			h.holdReads();
+			for (const type of ["scotch", "rum", "rye"]) {
+				await capture.saveEntry(h.captureInput({ type }));
+				await h.drain();
+			}
+			assert.equal(
+				h.reads(),
+				1,
+				"Story 7.2 RED: three rapid saves with run 1 in flight must produce ONE running job + at most ONE queued follow-up — expected still 1 read, received a second pipeline",
+			);
+			h.releaseReads();
+			await h.settle();
+			assert.equal(
+				h.reads(),
+				2,
+				"exactly ONE queued follow-up ran for three rapid saves (the third coalesced into it)",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(payload.entryCount, 3, "the follow-up captured the LATEST state");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-003 C01-3 [P0] the queued follow-up reads CURRENT DB state at ITS execution time — post-enqueue store state is reflected, never a payload captured at enqueue — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			h.holdReads();
+			await capture.saveEntry(h.captureInput({ type: "scotch" }));
+			await h.drain();
+			// The store keeps moving AFTER run 1 started and AFTER save 2 enqueued.
+			await capture.saveEntry(h.captureInput({ type: "rum" }));
+			await h.drain();
+			await capture.saveEntry(h.captureInput({ type: "rye" }));
+			await h.drain();
+			assert.deepEqual(
+				h.readsLog(),
+				[1],
+				"run 1 read the store at ITS run time (1 entry); the follow-up has not run yet",
+			);
+			h.releaseReads();
+			await h.settle();
+			assert.deepEqual(
+				h.readsLog(),
+				[1, 3],
+				"Story 7.2 RED: the queued follow-up must re-read at ITS OWN run time and see the post-enqueue state (3 entries), never the enqueue-time payload (1 entry)",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(payload.entryCount, 3, "the committed snapshot holds the latest truth");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-003 C01-4 [P0] rapid saves NEVER interleave partial snapshots: no second pipeline, the final name never holds a partial file, every observed snapshot is a complete envelope — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			h.holdWrites();
+			await capture.saveEntry(h.captureInput({ type: "scotch" }));
+			await h.drain();
+			await capture.saveEntry(h.captureInput({ type: "rum" }));
+			await h.drain();
+			await capture.saveEntry(h.captureInput({ type: "rye" }));
+			await h.drain();
+			assert.equal(h.reads(), 1, "one running pipeline; saves 2–3 coalesced (≤1 queued)");
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				false,
+				"no final snapshot while the first write is still in flight — a reader never sees a partial file",
+			);
+			h.releaseWrites();
+			await h.settle();
+			assert.equal(h.reads(), 2, "the single queued follow-up ran after run 1 settled");
+			assert.deepEqual(
+				await readdir(h.dir),
+				[SNAPSHOT_FINAL_FILE_NAME],
+				"the temp file never survives the rename and no second temp interleaved",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				format: string;
+				version: number;
+				entryCount: number;
+			};
+			assert.equal(payload.format, "forgetfuldrinker-backup");
+			assert.equal(payload.version, 1);
+			assert.equal(payload.entryCount, 3, "the observed final file is a COMPLETE envelope");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-003 C01-5 [P0] cross-seam coalescing: an edit save while a capture snapshot runs (and vice versa) coalesces into the SAME queued job — one writer serves both seams — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			// Two composition roots, two enqueuer instances — THE one writer.
+			const enqueuerCapture = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const enqueuerEdit = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuerCapture.onRealSave);
+			const edits = h.editRuntime(enqueuerEdit.onRealSave);
+			h.holdReads();
+			await capture.saveEntry(h.captureInput({ type: "scotch" }));
+			await h.drain();
+			await edits.saveEdits(
+				h.editInput({ id: h.entries[0]?.id, notes: "Edited by the edit seam." }),
+			);
+			await h.drain();
+			await capture.saveEntry(h.captureInput({ type: "rum" }));
+			await h.drain();
+			assert.equal(
+				h.reads(),
+				1,
+				"Story 7.2 RED: the edit seam's snapshot request must coalesce into the SAME writer as the capture seam's — no second pipeline",
+			);
+			h.releaseReads();
+			await h.settle();
+			assert.equal(h.reads(), 2, "one queued follow-up served both seams");
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+				entries: Array<Record<string, unknown>>;
+			};
+			assert.equal(payload.entryCount, 2, "both seams' state is in the latest snapshot");
+			const edited = payload.entries.find((entry) => entry.id === h.entries[0]?.id) as
+				| Record<string, unknown>
+				| undefined;
+			assert.equal(
+				edited?.notes,
+				"Edited by the edit seam.",
+				"the edit seam's committed state is reflected (full-not-delta across seams)",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 7.2-UNIT-004 — failure-silent + retry-at-next-save (S01). FR-43: the save
+// always succeeds locally; post-setup failures surface NOTHING; the retry is
+// the NEXT real save's re-entry via R1 (never an inline retry).
+// ---------------------------------------------------------------------------
+
+describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () => {
+	beforeEach(() => {
+		setSnapshotWriterRuntime(null);
+	});
+
+	test("7.2-UNIT-004 S01-1 [P0] a failing backup destination (injected file-port fault): the save STILL resolves 'saved' byte-unchanged — the pipeline is never gated on backup state — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const edits = h.editRuntime(enqueuer.onRealSave);
+			h.failWrites(true);
+			const outcome = await edits.saveEdits(h.editInput({ notes: "Edited note." }));
+			await h.settle();
+			assert.equal(
+				outcome,
+				"saved",
+				"Story 7.2 RED: expected the save to resolve 'saved' regardless of backup health, received a save gated on the failing destination",
+			);
+			assert.ok(
+				h.statements.some((statement) => statement.sql === "COMMIT"),
+				"the store transaction committed",
+			);
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				false,
+				"the failed write left the snapshot ABSENT (never partial)",
+			);
+			assert.ok(
+				enqueuer.enqueueFailureCount() >= 1,
+				"the backup failure was observed and counted on the BACKUP side",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-004 S01-2 [P0] zero surfaces: the failed write is observed + counted silently on the BACKUP side, never on the save's error channel, and no new error code exists — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const failures: unknown[] = [];
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+			const edits = h.editRuntime(enqueuer.onRealSave);
+			h.failWrites(true);
+			await edits.saveEdits(h.editInput({ notes: "Edited note." }));
+			await h.settle();
+			assert.equal(
+				edits.saveErrorCount(),
+				0,
+				"the save's error channel never heard about the backup failure",
+			);
+			assert.equal(
+				failures.length,
+				1,
+				"the silent backup-side observer received exactly the one failure",
+			);
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				1,
+				"the silent counter incremented once for the failed run",
+			);
+			assert.ok(
+				!failures.some((failure) => String(failure).includes("ERR_BACKUP_FAILED")),
+				"no ERR code rides the automation path (NFR-9: ERR_BACKUP_FAILED's only surface remains 7.1's setup panel)",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-004 S01-3 [P0] the timestamp is NOT refreshed on failure (T-Q5 wave-1 order consumed) — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			h.failWrites(true);
+			await capture.saveEntry(h.captureInput());
+			await h.settle();
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"Story 7.2 RED: backup_last_timestamp must not be refreshed by a failed snapshot write",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-004 S01-4 [P0] retry-at-next-save: NO inline retry — the NEXT real save re-enters via R1 and its follow-up commits (the R3→R1 loop) — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const failures: unknown[] = [];
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			h.failWrites(true);
+			await capture.saveEntry(h.captureInput({ type: "scotch" }));
+			await h.settle();
+			assert.equal(enqueuer.enqueueFailureCount(), 1, "the first write failed silently");
+			assert.equal(h.reads(), 1, "one run happened");
+			h.failWrites(false);
+			await h.settle();
+			assert.equal(
+				h.reads(),
+				1,
+				"NO inline retry: nothing re-runs between the failure and the next save",
+			);
+			await capture.saveEntry(h.captureInput({ type: "rum" }));
+			await h.settle();
+			assert.equal(h.reads(), 2, "the next real save re-entered via R1");
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				1,
+				"the retry-at-next-save committed — no new failure",
+			);
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				true,
+				"the follow-up committed the snapshot",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(payload.entryCount, 2, "the committed snapshot is full-not-delta");
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY && set.value === CLOCK),
+				true,
+				"the committed write refreshed the timestamp",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-004 S01-5 [P0] silence is unconditional: with an unconfigured OR meta-read-failing gate and a failing destination, ZERO enqueue work happens and nothing surfaces — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		for (const mode of ["unconfigured", "read-failure"] as const) {
+			const h = autoHarness();
+			try {
+				if (mode === "unconfigured") {
+					// No meta rows at all.
+				} else {
+					h.meta.failGets(true);
+				}
+				h.failWrites(true);
+				const failures: unknown[] = [];
+				const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+				enqueuer.onRealSave();
+				await h.settle();
+				assert.equal(h.reads(), 0, `${mode}: no snapshot run started`);
+				assert.equal(h.writes(), 0, `${mode}: the failing destination was never touched`);
+				assert.equal(
+					enqueuer.enqueueFailureCount(),
+					0,
+					`${mode}: no enqueue happened, so no enqueue failure exists`,
+				);
+				assert.deepEqual(failures, [], `${mode}: nothing surfaced`);
+			} finally {
+				await h.cleanup();
+			}
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 7.2-UNIT-005 — no-op exclusion (R4; FR-25/AD-4) + timestamp truth (N01).
+// The emission-side negatives live in the entry-write/entry-update suites; the
+// adapter-side negatives (no eligibility read, no enqueue) live here.
+// ---------------------------------------------------------------------------
+
+describe("Story 7.2 no-op exclusion + timestamp truth (7.2-UNIT-005 N01, adapter half)", () => {
+	beforeEach(() => {
+		setSnapshotWriterRuntime(null);
+	});
+
+	test("7.2-UNIT-005 N01-1 [P0] a zero-diff edit save triggers NOTHING: no event, NO eligibility read, zero enqueue (FR-25/AD-4) — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const edits = h.editRuntime(enqueuer.onRealSave);
+			const outcome = await edits.saveEdits(h.editInput({ touched: ["notes"] }));
+			await h.settle();
+			assert.equal(outcome, "no-op");
+			assert.deepEqual(
+				h.meta.gets(),
+				[],
+				"Story 7.2 RED: the no-op save must not even read eligibility from meta",
+			);
+			assert.equal(h.reads(), 0, "no snapshot run for a no-op save");
+			assert.equal(h.writes(), 0, "no file operations for a no-op save");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-005 N01-2 [P0] capture is always-real (the verdict tap IS the save): every committed capture save enqueues when eligible — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			await capture.saveEntry(h.captureInput());
+			await h.settle();
+			assert.equal(h.reads(), 1, "Story 7.2 RED: the always-real capture save must enqueue");
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				true,
+				"the snapshot committed after the capture save",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-005 N01-3 [P0] Discard/cancel never commit → never emit → never enqueue: no eligibility read, no enqueue work — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			await capture.saveEntry(h.captureInput(), { isCancelled: () => true });
+			await h.settle();
+			assert.deepEqual(h.meta.gets(), [], "a cancelled save never reaches the eligibility gate");
+			assert.equal(h.reads(), 0, "nothing enqueued for a cancelled save");
+			assert.equal(h.writes(), 0, "no file operations for a cancelled save");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("7.2-UNIT-005 N01-4 [P0] backup_last_timestamp is refreshed ONLY on a committed snapshot write through the 7.2 path: a committed real save WITHOUT an eligible backup never touches it, and the store FIFO never sees a meta write — RED: the glue modules are absent", async () => {
+		const { adapter } = await plannedModules();
+		// (a) committed real save WITHOUT an eligible backup → no timestamp write.
+		const h1 = autoHarness();
+		try {
+			const enqueuer1 = adapter.createAutoSnapshotEnqueuer(h1.deps([]));
+			const capture1 = h1.captureRuntime(enqueuer1.onRealSave);
+			await capture1.saveEntry(h1.captureInput());
+			await h1.settle();
+			assert.equal(
+				h1.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"Story 7.2 RED: an ineligible real save must never touch backup_last_timestamp",
+			);
+		} finally {
+			await h1.cleanup();
+		}
+		// (b) eligible + committed run → the engine's bookkeeping writes it once.
+		const h2 = autoHarness();
+		try {
+			h2.meta.seed(SENTINEL_KEY, "1");
+			h2.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer2 = adapter.createAutoSnapshotEnqueuer(h2.deps([]));
+			const capture2 = h2.captureRuntime(enqueuer2.onRealSave);
+			await capture2.saveEntry(h2.captureInput());
+			await h2.settle();
+			const timestampWrites = h2.meta.sets().filter((set) => set.key === TIMESTAMP_KEY);
+			assert.equal(
+				timestampWrites.length,
+				1,
+				"exactly ONE timestamp write, by the engine's committed-write bookkeeping (T-Q4) — never a second writer",
+			);
+			assert.equal(timestampWrites[0]?.value, CLOCK);
+			assert.equal(
+				h2.statements.some((statement) => /"meta"/.test(statement.sql)),
+				false,
+				"meta bookkeeping never rode the store's FIFO writeQueue",
+			);
+		} finally {
+			await h2.cleanup();
+		}
+	});
+});
