@@ -147,3 +147,384 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 TQ3-1 ATDD RE
 		}
 	});
 });
+
+// Story 7.1 DEV extension (test-design-story-7-1 §7.1-UNIT-002 rows T-Q1, T-Q2,
+// T-Q4–T-Q7 — the DEV leaf's planned cases over the SAME shared spine; the
+// queue is NOT the store's FIFO `writeQueue` and meta bookkeeping NEVER rides
+// the FIFO). Gates ride deferred port steps so every interleaving is
+// deterministic; the corpus mutates BETWEEN enqueue and run to prove the
+// run-time-read discipline (never a payload captured at enqueue).
+
+import { serializeSnapshot } from "./serializer.ts";
+
+type Deferred = { promise: Promise<void>; release: () => void };
+
+function makeDeferred(): Deferred {
+	let release!: () => void;
+	const promise = new Promise<void>((res) => {
+		release = res;
+	});
+	return { promise, release };
+}
+
+type GatedHarness = {
+	ports: SnapshotWritePorts;
+	dir: string;
+	metaSets: Array<{ key: string; value: string }>;
+	writes: Array<{ name: string; content: string }>;
+	readEntriesCalls: number;
+	readGate: Deferred | null;
+	writeGate: Deferred | null;
+	writeFault: Error | null;
+	deleteFaultOnce: Error | null;
+	renameFaultOnce: Error | null;
+	renames: Array<{ from: string; to: string }>;
+	setCorpus: (entries: string[]) => void;
+	releaseRead: () => void;
+	releaseWrite: () => void;
+};
+
+async function makeGatedHarness(): Promise<GatedHarness> {
+	const dir = await mkdtemp(join(tmpdir(), "fd-backup-queue-dev-"));
+	let corpus: string[] = ["entry-one"];
+	let run = 0;
+	const h: GatedHarness = {
+		dir,
+		metaSets: [],
+		writes: [],
+		readEntriesCalls: 0,
+		readGate: null,
+		writeGate: null,
+		writeFault: null,
+		deleteFaultOnce: null,
+		renameFaultOnce: null,
+		renames: [],
+		setCorpus(entries) {
+			corpus = entries;
+		},
+		releaseRead() {
+			h.readGate?.release();
+		},
+		releaseWrite() {
+			h.writeGate?.release();
+		},
+		ports: null as unknown as SnapshotWritePorts,
+	};
+	const filePort: FileSystemPort = {
+		async write(name, content) {
+			h.writes.push({ name, content });
+			if (h.writeFault) {
+				// Torn-write simulation: partial bytes land, THEN the fault.
+				await writeFile(join(dir, name), content.slice(0, 4), "utf8");
+				throw h.writeFault;
+			}
+			if (h.writeGate) {
+				// The gate stays REACHABLE after consumption (a resolved promise awaits
+				// instantly), so releaseWrite() can never miss it.
+				await h.writeGate.promise;
+			}
+			await writeFile(join(dir, name), content, "utf8");
+		},
+		async read(name) {
+			return await readFile(join(dir, name), "utf8");
+		},
+		async delete(name) {
+			if (h.deleteFaultOnce) {
+				const fault = h.deleteFaultOnce;
+				h.deleteFaultOnce = null;
+				throw fault;
+			}
+			await rm(join(dir, name), { force: true });
+		},
+		async exists(name) {
+			const names = await readdir(dir);
+			return names.includes(name);
+		},
+		async rename(fromName, toName) {
+			if (h.renameFaultOnce) {
+				const fault = h.renameFaultOnce;
+				h.renameFaultOnce = null;
+				throw fault;
+			}
+			h.renames.push({ from: fromName, to: toName });
+			await rename(join(dir, fromName), join(dir, toName));
+		},
+	};
+	const meta: MetaBookkeepingPort = {
+		async set(key, value) {
+			h.metaSets.push({ key, value });
+		},
+		async get() {
+			return null;
+		},
+	};
+	h.ports = {
+		readEntries: async () => {
+			h.readEntriesCalls += 1;
+			if (h.readGate) {
+				// The gate stays REACHABLE after consumption (see the write gate).
+				await h.readGate.promise;
+			}
+			return [...corpus];
+		},
+		serialize: (entries, exportedAt) => JSON.stringify({ entries, exportedAt }),
+		filePort,
+		meta,
+		clock: () => {
+			run += 1;
+			return `2026-09-20T12:0${run}:00.000Z`;
+		},
+	};
+	return h;
+}
+
+async function flush(): Promise<void> {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+}
+
+const REQUEST = { folderReference: WELL_FORMED_REFERENCE };
+
+describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", () => {
+	test("7.1-UNIT-002 TQ1-1 [P0] idle → run on the first request; only ONE run may exist (the second request queues, never runs concurrently)", async () => {
+		const h = await makeGatedHarness();
+		h.writeGate = makeDeferred();
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const first = queue.enqueue(REQUEST);
+			await flush();
+			// The first request STARTED the run (the run-time read happened).
+			assert.equal(h.readEntriesCalls, 1, "idle → run on the first request");
+			// A second request while the writer runs NEVER starts a second run.
+			const second = queue.enqueue(REQUEST);
+			await flush();
+			assert.equal(h.readEntriesCalls, 1, "only one run may exist — the request queued");
+			h.releaseWrite();
+			const committedFirst = await first;
+			assert.deepEqual(committedFirst, {
+				status: "committed",
+				timestamp: "2026-09-20T12:01:00.000Z",
+			});
+			const committedSecond = await second;
+			assert.deepEqual(committedSecond, {
+				status: "committed",
+				timestamp: "2026-09-20T12:02:00.000Z",
+			});
+			assert.equal(h.readEntriesCalls, 2, "the queued follow-up ran after the first completed");
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ2-1 [P0] the DB is read AT RUN TIME (never a payload captured at enqueue) → serialized → temp file in the granted folder; meta untouched during the temp write", async () => {
+		const h = await makeGatedHarness();
+		h.readGate = makeDeferred();
+		h.writeGate = makeDeferred();
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const pending = queue.enqueue(REQUEST);
+			await flush();
+			assert.equal(h.readEntriesCalls, 1, "the run consults the read seam when it RUNS");
+			// The store state CHANGES after enqueue; the run must see the LATEST.
+			h.setCorpus(["fresh-post-enqueue-entry"]);
+			h.releaseRead();
+			await flush();
+			// The temp write holds (gated): the serialized payload is observable and
+			// meta is UNTOUCHED during the temp-write window.
+			assert.equal(h.writes.length, 1);
+			assert.equal(h.writes[0]?.name, SNAPSHOT_TEMP_FILE_NAME);
+			assert.ok(
+				h.writes[0]?.content.includes("fresh-post-enqueue-entry"),
+				"the serialization used the RUN-TIME read — never an enqueue-captured payload",
+			);
+			assert.deepEqual(h.metaSets, [], "meta is untouched during the temp write");
+			h.releaseWrite();
+			const outcome = await pending;
+			assert.deepEqual(outcome, { status: "committed", timestamp: "2026-09-20T12:01:00.000Z" });
+			const final = await readFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "utf8");
+			assert.ok(final.includes("fresh-post-enqueue-entry"));
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ2-2 [P0] the serialized JSON is the 7.1-UNIT-005 envelope contract", async () => {
+		const h = await makeGatedHarness();
+		h.ports = { ...h.ports, serialize: serializeSnapshot };
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const outcome = await queue.enqueue(REQUEST);
+			assert.deepEqual(outcome, { status: "committed", timestamp: "2026-09-20T12:01:00.000Z" });
+			const payload = JSON.parse(
+				await readFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "utf8"),
+			) as Record<string, unknown>;
+			assert.deepEqual(Object.keys(payload), [
+				"format",
+				"version",
+				"exportedAt",
+				"entryCount",
+				"entries",
+				"meta",
+			]);
+			assert.equal(payload.format, "forgetfuldrinker-backup");
+			assert.equal(payload.version, 1);
+			assert.equal(payload.exportedAt, "2026-09-20T12:01:00.000Z");
+			assert.equal(payload.entryCount, 1);
+			assert.deepEqual(payload.entries, ["entry-one"]);
+			assert.deepEqual(payload.meta, {});
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ4-1 [P0] committed → meta upserts ride the injected StoreRuntime.meta port DIRECTLY (never the FIFO writeQueue); the timestamp is refreshed ONLY on a real committed write", async () => {
+		const h = await makeGatedHarness();
+		h.writeGate = makeDeferred();
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const pending = queue.enqueue(REQUEST);
+			await flush();
+			// Before the commit: ZERO meta writes (a length check — deepEqual against
+			// the empty literal narrows the array type for the later reads).
+			assert.equal(h.metaSets.length, 0);
+			h.releaseWrite();
+			const outcome = await pending;
+			assert.equal(outcome.status, "committed");
+			// The setup path's bookkeeping rows, in the pinned pipeline order:
+			// timestamp FIRST, then the folder reference, then the configured flag.
+			assert.deepEqual(
+				h.metaSets.map((row) => row.key),
+				["backup_last_timestamp", "backup_folder_reference", "backup_auto_configured"],
+			);
+			assert.equal(h.metaSets[0]?.value, "2026-09-20T12:01:00.000Z");
+			assert.equal(h.metaSets[2]?.value, "1");
+			// The timestamp value is the COMMITTED run's clock value — never invented.
+			assert.deepEqual(h.renames, [
+				{ from: SNAPSHOT_TEMP_FILE_NAME, to: SNAPSHOT_FINAL_FILE_NAME },
+			]);
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ5-1 [P0] failure at any step → failed-cleanup: temp deleted best-effort (a failed cleanup never masks the original error), snapshot ABSENT (never partial), timestamp NOT refreshed, NO configured flag on the setup path", async () => {
+		// (a) The temp write fails after a torn partial payload: best-effort
+		// cleanup removes the temp; the previous snapshot survives; no meta writes.
+		const h = await makeGatedHarness();
+		h.writeFault = new Error("injected write fault (torn partial payload)");
+		try {
+			// Seed the previous snapshot directly.
+			await writeFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "previous-snapshot", "utf8");
+			const queue = createSnapshotWriterQueue(h.ports);
+			const outcome = await queue.enqueue(REQUEST);
+			assert.deepEqual(outcome, {
+				status: "failed",
+				failedStep: "temp-write",
+				cause: "injected write fault (torn partial payload)",
+			});
+			assert.deepEqual(await readdir(h.dir), [SNAPSHOT_FINAL_FILE_NAME]);
+			assert.equal(
+				await readFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "utf8"),
+				"previous-snapshot",
+			);
+			assert.deepEqual(h.metaSets, [], "no timestamp refresh, no configured flag on failure");
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+		// (b) The CLEANUP itself fails: the original error is never masked.
+		const h2 = await makeGatedHarness();
+		h2.writeFault = new Error("injected write fault");
+		h2.deleteFaultOnce = new Error("injected cleanup fault");
+		try {
+			const queue = createSnapshotWriterQueue(h2.ports);
+			const outcome = await queue.enqueue(REQUEST);
+			assert.deepEqual(outcome, {
+				status: "failed",
+				failedStep: "temp-write",
+				cause: "injected write fault",
+			});
+			assert.deepEqual(h2.metaSets, []);
+		} finally {
+			await rm(h2.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ6-1 [P0] busy → exactly ONE queued follow-up; a request arriving while one is already queued COALESCES into it (dropped — the queued job reads latest); the ≤1 bound asserted", async () => {
+		const h = await makeGatedHarness();
+		h.writeGate = makeDeferred();
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const first = queue.enqueue(REQUEST);
+			await flush();
+			const second = queue.enqueue(REQUEST); // → the ONE queued follow-up
+			const third = queue.enqueue(REQUEST); // → COALESCES into the queued slot
+			h.setCorpus(["latest-post-enqueue-entry"]);
+			h.releaseWrite();
+			const committedFirst = await first;
+			assert.deepEqual(committedFirst, {
+				status: "committed",
+				timestamp: "2026-09-20T12:01:00.000Z",
+			});
+			const committedSecond = await second;
+			const committedThird = await third;
+			// Both waiting callers settle with the QUEUED run's outcome.
+			assert.deepEqual(committedSecond, {
+				status: "committed",
+				timestamp: "2026-09-20T12:02:00.000Z",
+			});
+			assert.deepEqual(committedThird, committedSecond);
+			// ≤1 bound: exactly TWO runs total (the coalesced request caused NO run).
+			assert.equal(h.readEntriesCalls, 2);
+			assert.equal(h.renames.length, 2);
+			// The queued job read the LATEST store state at ITS run time.
+			const final = await readFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "utf8");
+			assert.ok(
+				final.includes("latest-post-enqueue-entry"),
+				"the queued run serialized the post-enqueue store state",
+			);
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+
+	test("7.1-UNIT-002 TQ7-1 [P0] the queued job runs FIFO after completion (committed OR failed-cleanup) and RE-READS the DB at run time (post-enqueue store state reflected)", async () => {
+		const h = await makeGatedHarness();
+		h.writeGate = makeDeferred();
+		h.renameFaultOnce = new Error("injected rename fault");
+		try {
+			const queue = createSnapshotWriterQueue(h.ports);
+			const first = queue.enqueue(REQUEST);
+			await flush();
+			const second = queue.enqueue(REQUEST);
+			h.setCorpus(["post-enqueue-state-entry"]);
+			h.releaseWrite();
+			// Run 1 lands on failed-cleanup at the rename (the fault fires once).
+			const failedFirst = await first;
+			assert.deepEqual(failedFirst, {
+				status: "failed",
+				failedStep: "rename",
+				cause: "injected rename fault",
+			});
+			// The queued follow-up ran FIFO and RE-READ the store at ITS run time.
+			const committedSecond = await second;
+			assert.deepEqual(committedSecond, {
+				status: "committed",
+				timestamp: "2026-09-20T12:02:00.000Z",
+			});
+			assert.equal(h.readEntriesCalls, 2);
+			const final = await readFile(join(h.dir, SNAPSHOT_FINAL_FILE_NAME), "utf8");
+			assert.ok(
+				final.includes("post-enqueue-state-entry"),
+				"the queued run serialized the post-enqueue store state",
+			);
+			assert.deepEqual(
+				h.metaSets.map((row) => row.key),
+				["backup_last_timestamp", "backup_folder_reference", "backup_auto_configured"],
+				"only the COMMITTED queued run refreshed the bookkeeping (the failed run refreshed nothing)",
+			);
+		} finally {
+			await rm(h.dir, { recursive: true, force: true });
+		}
+	});
+});

@@ -1,22 +1,24 @@
-// Story 7.1 RED SCAFFOLD — the serialized snapshot-writer queue, intentionally NOT
-// implemented. Every invocation throws the fail-closed scaffold marker so the
-// T-Q spine's scaffolded case (7.1-UNIT-002 TQ3-1 — the rename atomicity seam)
-// fails BEHAVIORALLY with expected-vs-received assertions — never an import/
-// compile/skip/zero-work RED (the 3.8 `draft-payload.ts` scaffold precedent).
-// Story 7.1 DEV Task 2 REPLACES this stub, never extends it; names are
-// scaffold-suggested, final at implementation.
+// Story 7.1 (DEV Task 2) — the serialized snapshot-writer queue. Replaces the
+// ATDD RED scaffold stub (scaffold-correction convention: replaced, never
+// extended).
 //
-// Planned contract (the story's COMMITTED state-transition table T-Q1…T-Q7 — the
-// binding before durability/concurrency ATDD; this scaffold pins ONLY row T-Q3,
-// the dispatch's bounded floor): the queue serializes FILESYSTEM snapshot writes —
-// ONE writer at a time, at most ONE queued follow-up, the queued job re-reads the
-// DB when it RUNS (coalescing to latest). The queue is NOT the store's FIFO
-// `writeQueue`, and meta bookkeeping NEVER rides the FIFO (direct
-// `StoreRuntime.meta` upserts). Rows T-Q1/T-Q2/T-Q4–T-Q7 are the DEV leaf's
-// planned cases (7.1-UNIT-002), not this scaffold's.
+// Contract (the story's COMMITTED state-transition table T-Q1…T-Q7 — the shared
+// Epic 7 concurrency spine, proven ONCE here over port doubles; 7.2/7.5 consume
+// it and never re-derive it): the queue serializes FILESYSTEM snapshot writes —
+// ONE writer at a time, at most ONE queued follow-up, the queued job re-reads
+// the DB when it RUNS (coalescing to latest — never a payload captured at
+// enqueue). The queue is NOT the store's FIFO `writeQueue`, and meta bookkeeping
+// NEVER rides the FIFO (direct `StoreRuntime.meta` upserts inside the pipeline).
+// A pipeline THROW (the fatal process-death shape) rejects the run's callers
+// with the ORIGINAL error and still advances the queue so a queued follow-up is
+// never stranded.
 
-import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } from "./atomicity.ts";
-import { notImplemented } from "./ports.ts";
+import {
+	runSnapshotWrite,
+	type SnapshotWritePorts,
+	type SnapshotWriteRequest,
+	type SnapshotWriteResult,
+} from "./atomicity.ts";
 
 export type SnapshotQueuePorts = SnapshotWritePorts;
 
@@ -24,6 +26,58 @@ export interface SnapshotWriterQueue {
 	enqueue(request: SnapshotWriteRequest): Promise<SnapshotWriteResult>;
 }
 
-export function createSnapshotWriterQueue(_ports: SnapshotQueuePorts): SnapshotWriterQueue {
-	notImplemented("createSnapshotWriterQueue");
+type PendingRun = {
+	request: SnapshotWriteRequest;
+	resolvers: Array<(result: SnapshotWriteResult) => void>;
+	rejecters: Array<(error: unknown) => void>;
+};
+
+export function createSnapshotWriterQueue(ports: SnapshotQueuePorts): SnapshotWriterQueue {
+	let running = false;
+	let queued: PendingRun | null = null;
+
+	function startRun(slot: PendingRun): void {
+		running = true;
+		const run = runSnapshotWrite(ports, slot.request);
+		// Every caller of THIS run — the original enqueuer plus any request that
+		// coalesced into it — settles with the run's outcome (coalescing-to-latest:
+		// the queued job read the store at ITS run time, so the outcome is the
+		// latest truth for every waiting caller).
+		run
+			.then(
+				(result) => {
+					for (const resolve of slot.resolvers) resolve(result);
+				},
+				(error) => {
+					for (const reject of slot.rejecters) reject(error);
+				},
+			)
+			.finally(() => {
+				running = false;
+				const next = queued;
+				queued = null;
+				if (next) startRun(next);
+			});
+	}
+
+	return {
+		enqueue(request: SnapshotWriteRequest): Promise<SnapshotWriteResult> {
+			return new Promise<SnapshotWriteResult>((resolve, reject) => {
+				if (!running) {
+					// T-Q1: idle → run on the first request; only one run may exist.
+					startRun({ request, resolvers: [resolve], rejecters: [reject] });
+					return;
+				}
+				if (queued === null) {
+					// T-Q6: busy → exactly ONE queued follow-up.
+					queued = { request, resolvers: [resolve], rejecters: [reject] };
+					return;
+				}
+				// T-Q6: a request arriving while one is already queued COALESCES into
+				// it (dropped — the queued job reads latest at its own run time).
+				queued.resolvers.push(resolve);
+				queued.rejecters.push(reject);
+			});
+		},
+	};
 }

@@ -80,29 +80,29 @@ The backup engine's serialized snapshot-writer queue (ARCHITECTURE §5.3): ONE w
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Commit red scaffolds for the three named families — permission-persistence, round-trip proof, failure/cancel — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt).
-- [ ] Task 2 — Backup engine core in `apps/mobile/src/services/backup/` (AC: 2)
-  - [ ] Pure/copy-free/store-free core modules (Node-lane testable, house style): snapshot serializer (deterministic snapshot JSON: `{ format: "forgetfuldrinker-backup", version: 1, exportedAt, entryCount, entries[], meta }` per ARCHITECTURE §5.8; `meta` = record-owned flags only), setup decision module (picker outcome + proof steps → configured / canceled / failed arms), round-trip proof planner.
-  - [ ] The serialized snapshot-writer queue per the state-transition table above: single writer, at most one queued follow-up, queued job re-reads at run, temp + rename atomicity, failed-cleanup with best-effort temp deletion, timestamp refresh only on commit. Injectable `FileSystemPort` (write/read/delete/exists/rename within the granted folder), injectable `FolderPickerPort` (persisted permission → reference | cancel), injectable clock — NO expo-file-system import in the core.
-  - [ ] Interruption safety: injected failure at each step boundary leaves no final file and cleans the temp (AC 2).
-- [ ] Task 3 — Read + bookkeeping seams (AC: 1; store-seam evidence above)
-  - [ ] NEW dedicated snapshot entry read seam under `apps/mobile/src/data/` (full stored truth, authoritative order, house boundary validation); the byte-frozen `CATALOG_SELECT` and the RQ-4.1 performance read stay untouched.
-  - [ ] Meta bookkeeping through `StoreRuntime.meta` direct PK upserts: `backup_folder_reference`, `backup_last_timestamp`, `backup_auto_configured` = "1" on setup success (the 5.5 suppression contract's writer); key names pinned in the schema.ts ownership-split comment; record-owned meta reader for the snapshot `meta` field.
-- [ ] Task 4 — Settings body fill: State A → State B (AC: 1)
-  - [ ] Replace the `settingsPlaceholderBody` stub body in `apps/mobile/app/settings.tsx` (2.4 `DrillInHeader` chrome preserved, outside `(tabs)`); render ONLY section 2 (Automatic Backup): State A = section label + headline + body copy + `Choose a backup folder` DS `cta-button` (page-action variant; exactly-one-primary rule); State B = the status row (✓ line + last-backup line + folder line, `Folder: {name}` truncated with ellipsis; spec: the status row reads as ONE announcement) ; the setup failure panel (inline `ERR_BACKUP_FAILED` panel with the frozen reason, button stays live); State E working state (spinner replaces the label on the invoked button while the proof/snapshot runs).
-  - [ ] Picker invocation → granted reference → round-trip proof (write → read → delete) → first full snapshot immediately → meta bookkeeping → State B with the real timestamp; canceled picker = silent no-op; every failure = the inline panel with the frozen reason; page display commits ride epoch/`cancelled` stale suppression.
-  - [ ] Relative-date composition for `Last backup: {relative date}, {time}` as a pure Node-lane decision module (stored ISO 8601 UTC + now → composed display; templates from the frozen cells; spec example "Last backup today, 21:14" anchors the wording; EN-only).
-- [ ] Task 5 — Platform binding (AC: 1; dependency decision above)
-  - [ ] Add `expo-file-system@57.0.2` as a DIRECT dependency of `apps/mobile` (already locked as a transitive — no lockfile drift); the production binding is the ONLY file importing expo-file-system: Android SAF `requestDirectoryPermissionsAsync` persisted permission + `content://` file operations; iOS file-provider directory pick/security-scoped bookmark per the verified export surface. Device-level SAF/bookmark behavior stays pending/no-claim.
-- [ ] Task 6 — Frozen copy + tombstone + header amendment (AC: 1; readiness gate 8)
-  - [ ] Additive `en.ts` cells (suggested keys; TEXT byte-frozen from page-spec 5.1): `settingsBackupSectionLabel`, `settingsBackupHeadline`, `settingsBackupBody`, `settingsBackupChooseFolderCta`, `settingsBackupStatusTitle`, `settingsBackupLastBackupTemplate`, `settingsBackupFolderTemplate`, `settingsBackupFailureReason` — distinct keys (NFR-9), pinned verbatim in `strings/content.test.ts`.
-  - [ ] Amend the en.ts ownership-split header mapping: `ERR_BACKUP_FAILED → settingsBackupFailureReason` (E7 externalizes its own copy through this scaffold — the cells are NEW E7-owned keys, never the shared 2.2 frozen block).
-  - [ ] `settingsPlaceholderBody` TOMBSTONED at 7.1 (production consumers end with the body replacement; zero consumers; retained only as a never-renders anti-regression oracle, never re-adopted).
-- [ ] Task 7 — Terminal verification + lifecycle (AC: all)
-  - [ ] Terminal lint/typecheck/format per implementation chain; Node lane (`scripts/dev/test-unit.sh --filter=mobile`) and render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) green with positive authoritative totals (exit-zero zero-work is never accepted); freeze suites byte-green or re-pinned with explicit 7.1 reasons; integration lane green.
-  - [ ] No device lane claimed: SAF picker round-trip, persisted-permission relaunch survival, and bookmark behavior stay pending/no-claim until device evidence; native assistive-technology traversal and representative-ARM evidence stay pending/no-claim.
-  - [ ] Story file Status → done is stamped at MERGE close (not by the implementation step); sprint-status transitions after ready-for-dev are the orchestrator's.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Commit red scaffolds for the three named families — permission-persistence, round-trip proof, failure/cancel — and observe each FAILING through the truncated wrappers BEFORE implementation; execute each ≥1 time (a committed-but-never-executed scaffold is never carried as a freeze receipt).
+- [x] Task 2 — Backup engine core in `apps/mobile/src/services/backup/` (AC: 2)
+  - [x] Pure/copy-free/store-free core modules (Node-lane testable, house style): snapshot serializer (deterministic snapshot JSON: `{ format: "forgetfuldrinker-backup", version: 1, exportedAt, entryCount, entries[], meta }` per ARCHITECTURE §5.8; `meta` = record-owned flags only), setup decision module (picker outcome + proof steps → configured / canceled / failed arms), round-trip proof planner.
+  - [x] The serialized snapshot-writer queue per the state-transition table above: single writer, at most one queued follow-up, queued job re-reads at run, temp + rename atomicity, failed-cleanup with best-effort temp deletion, timestamp refresh only on commit. Injectable `FileSystemPort` (write/read/delete/exists/rename within the granted folder), injectable `FolderPickerPort` (persisted permission → reference | cancel), injectable clock — NO expo-file-system import in the core.
+  - [x] Interruption safety: injected failure at each step boundary leaves no final file and cleans the temp (AC 2).
+- [x] Task 3 — Read + bookkeeping seams (AC: 1; store-seam evidence above)
+  - [x] NEW dedicated snapshot entry read seam under `apps/mobile/src/data/` (full stored truth, authoritative order, house boundary validation); the byte-frozen `CATALOG_SELECT` and the RQ-4.1 performance read stay untouched.
+  - [x] Meta bookkeeping through `StoreRuntime.meta` direct PK upserts: `backup_folder_reference`, `backup_last_timestamp`, `backup_auto_configured` = "1" on setup success (the 5.5 suppression contract's writer); key names pinned in the schema.ts ownership-split comment; record-owned meta reader for the snapshot `meta` field.
+- [x] Task 4 — Settings body fill: State A → State B (AC: 1)
+  - [x] Replace the `settingsPlaceholderBody` stub body in `apps/mobile/app/settings.tsx` (2.4 `DrillInHeader` chrome preserved, outside `(tabs)`); render ONLY section 2 (Automatic Backup): State A = section label + headline + body copy + `Choose a backup folder` DS `cta-button` (page-action variant; exactly-one-primary rule); State B = the status row (✓ line + last-backup line + folder line, `Folder: {name}` truncated with ellipsis; spec: the status row reads as ONE announcement) ; the setup failure panel (inline `ERR_BACKUP_FAILED` panel with the frozen reason, button stays live); State E working state (spinner replaces the label on the invoked button while the proof/snapshot runs).
+  - [x] Picker invocation → granted reference → round-trip proof (write → read → delete) → first full snapshot immediately → meta bookkeeping → State B with the real timestamp; canceled picker = silent no-op; every failure = the inline panel with the frozen reason; page display commits ride epoch/`cancelled` stale suppression.
+  - [x] Relative-date composition for `Last backup: {relative date}, {time}` as a pure Node-lane decision module (stored ISO 8601 UTC + now → composed display; templates from the frozen cells; spec example "Last backup today, 21:14" anchors the wording; EN-only).
+- [x] Task 5 — Platform binding (AC: 1; dependency decision above)
+  - [x] Add `expo-file-system@57.0.2` as a DIRECT dependency of `apps/mobile` (already locked as a transitive — no lockfile drift); the production binding is the ONLY file importing expo-file-system: Android SAF `requestDirectoryPermissionsAsync` persisted permission + `content://` file operations; iOS file-provider directory pick/security-scoped bookmark per the verified export surface. Device-level SAF/bookmark behavior stays pending/no-claim.
+- [x] Task 6 — Frozen copy + tombstone + header amendment (AC: 1; readiness gate 8)
+  - [x] Additive `en.ts` cells (suggested keys; TEXT byte-frozen from page-spec 5.1): `settingsBackupSectionLabel`, `settingsBackupHeadline`, `settingsBackupBody`, `settingsBackupChooseFolderCta`, `settingsBackupStatusTitle`, `settingsBackupLastBackupTemplate`, `settingsBackupFolderTemplate`, `settingsBackupFailureReason` — distinct keys (NFR-9), pinned verbatim in `strings/content.test.ts`.
+  - [x] Amend the en.ts ownership-split header mapping: `ERR_BACKUP_FAILED → settingsBackupFailureReason` (E7 externalizes its own copy through this scaffold — the cells are NEW E7-owned keys, never the shared 2.2 frozen block).
+  - [x] `settingsPlaceholderBody` TOMBSTONED at 7.1 (production consumers end with the body replacement; zero consumers; retained only as a never-renders anti-regression oracle, never re-adopted).
+- [x] Task 7 — Terminal verification + lifecycle (AC: all)
+  - [x] Terminal lint/typecheck/format per implementation chain; Node lane (`scripts/dev/test-unit.sh --filter=mobile`) and render lane (`scripts/dev/test-unit.sh --render --filter=mobile`) green with positive authoritative totals (exit-zero zero-work is never accepted); freeze suites byte-green or re-pinned with explicit 7.1 reasons; integration lane green. (Dispatch note: the integration/E2E lanes are the validation phase's — recorded as deferred there, not skipped here.)
+  - [x] No device lane claimed: SAF picker round-trip, persisted-permission relaunch survival, and bookmark behavior stay pending/no-claim until device evidence; native assistive-technology traversal and representative-ARM evidence stay pending/no-claim.
+  - [x] Story file Status → done is stamped at MERGE close (not by the implementation step); sprint-status transitions after ready-for-dev are the orchestrator's.
 
 ## Dev Notes
 
@@ -192,4 +192,57 @@ The backup engine's serialized snapshot-writer queue (ARCHITECTURE §5.3): ONE w
 
 ### Agent Model Used
 
-`synthetic/hf:zai-org/GLM-5.3-Flash` (creation task: story record + epic activation + readiness; route/effort/usage metrics unavailable → `null`).
+`synthetic/hf:zai-org/GLM-5.3-Flash` (creation task: story record + epic activation + readiness; route/effort/usage metrics unavailable → `null`). Implementation task (2026-09-20): same model route, fresh non-delegating task agent via `bmad-dev-story`; route/effort/usage metrics unavailable → `null`.
+
+### Implementation Plan
+
+- Engine first (Tasks 2–3), page/copy last (Tasks 4–6), one commit sequence on `agent/7-1-backup-engine-one-time-setup-20260920`. The committed RED scaffolds (16 executed behavioral REDs, `_bmad-output/test-artifacts/atdd-red-evidence-7-1/`) were REPLACED stub-by-stub; the planned DEV cases (S01-1/S01-6, TQ1/TQ2/TQ4–TQ7, V01, CPIN-7.1a/b, R01, I01, ST1, C02-4) were authored in the same pre-DEV phase the brief sanctions.
+- Layering: `services/backup` is pure/port-injected (Node-lane proof lane); `platform.ts` is the ONE expo-file-system binding (verified against the installed 57.0.2 d.ts per the Context-Resolution Hierarchy: legacy SAF `requestDirectoryPermissionsAsync` for the persisted Android permission; modern `File`/`Directory` over `content://` for the port; `Directory.pickDirectoryAsync()` as the iOS candidate with the recorded session-scoped caveat — no security-scoped-bookmark API exists in this SDK version, recorded honestly).
+- The settings page reads persisted meta on every fresh mount (never module memory), defaults to honest State A, and can only UPGRADE to a validated State B; the setup orchestration rides the epoch pattern with a try/catch that lands every unexpected failure on the ONE failed arm.
+
+### Completion Notes
+
+- All 10 gates' obligations implemented; AC coverage: (a) persisted permission → validated reference decision (S01-3/S01-4, C02-1..4), (b) round-trip proof (U01-1..6 over REAL temp folders), (c) first snapshot immediately via the serialized queue (TQ1-1..TQ7-1, I01-2), (d) State A→B with the real committed timestamp + ONE announcement (C01-3, R01-1..6), (e) inline frozen-reason panel + live button (C01-5, S01-3/S01-5), (f) canceled picker silent no-op (S01-2, C01-6), (g) temp+rename atomicity with interruption probes at every boundary (A01-1..A01-5, TQ3-1), (h) section-boundary fences (C01-7, ST1-1..4).
+- Verification at HEAD: mobile Node lane `scripts/dev/test-unit.sh --filter=mobile` → 526/526 pass (61 suites); mobile render lane `scripts/dev/test-unit.sh --render --filter=mobile` → 574/574 pass (34 suites); `pnpm --filter mobile typecheck` green; `pnpm install --frozen-lockfile` green ("Already up to date"); biome check clean on all touched paths; gates `check-externalized-strings.sh`, `check-zero-nag-prompts.sh`, `check-purity.sh`, `check-import-boundaries.sh`, `check-token-only-styling.sh`, `check-skeleton-shape.sh`, `check-network-ban.sh`, `check-no-secrets.sh`, `check-consistency.sh`, `check-circular-deps.sh` all PASS. Integration/E2E lanes deferred to the validation phase per the dispatch contract (recorded, not claimed).
+- Sanctioned freeze re-pins (explicit 7.1 reasons, never silent): `wiring-spinner.test.ts` B4-spinner-absence gains the ONE sanctioned carrier (`settings.tsx` State E invoked-button spinner, C01-4-mandated; every other app/ file must stay spinner-free); `wiring-lockfile.test.ts` X3 re-baselines the lockfile sha for the story's verified `expo-file-system@57.0.2` direct-add (importer-only hunk; frozen install + `--frozen-lockfile` green; no version/package movement anywhere). The schema.ts device-local registry line stays ONE line (B7/M4 needles) with the two new key names added.
+- Scaffold corrections (recorded, never silent): `ports.ts` — `SCAFFOLD_MARKER_PREFIX` retained verbatim (the committed freeze suites' `plannedCall` shims import it as their never-matching sentinel), `notImplemented` removed with the stubs it threw; `SnapshotSerializer.serialize` gains the OPTIONAL record-meta third argument (the envelope's meta field; the committed 2-arg doubles stay valid); `isWellFormedFolderReference` moved to `ports.ts` so the mocked `setup-decisions.ts` specifier cannot strip it from the page/persistence consumers. `atomicity.ts` — optional `readRecordMeta` port (run-time record-owned meta read; keeps every committed harness literal valid). `queue.ts` — a fatal (process-death) pipeline throw rejects the run's callers with the ORIGINAL error and still advances the queue. `atomicity.test.ts` — the harness's returned `readEntriesCalls` was a stale by-value snapshot (the closure mutated its local); replaced with a live getter preserving the assertion bytes exactly. `settings.render.test.tsx` — the platform mock factory gains `createFolderFilePort` (the page binds the picked reference through the production binding's file-port factory); the preserved chrome describe's placeholder assertion is re-pinned to the tombstone oracle with the explicit 7.1 reason (assertions otherwise byte-identical). Queue-test DEV harness gates stay REACHABLE after consumption (a resolved promise awaits instantly) so `releaseRead/releaseWrite` can never miss them.
+- Pending/no-claim (unchanged from the story record): on-device SAF picker round-trip, persisted-permission relaunch survival at the OS level, iOS bookmark behavior, native assistive-technology traversal, native spoken output, representative-ARM evidence. Engine-over-port and host-filesystem evidence is never relabelled as device evidence.
+
+### Debug Log
+
+- RED freeze receipts (pre-DEV, committed): `_bmad-output/test-artifacts/atdd-red-evidence-7-1/node-red.md` + `render-red.md` — 16 behavioral REDs observed through the truncated wrappers at scaffold HEAD; never carried committed-but-never-executed.
+- Implementation debug notes: the queue DEV harness's first draft nulled each deferred gate on consumption, so `releaseRead/releaseWrite` no-op'd and the suite hung — fixed by keeping consumed gates reachable (a resolved promise awaits instantly); the relative-date ISO re-check initially compared the dashed date part against an undashed composed key (always-false → honest null) — fixed to the dashed comparison; `backup-read.test.ts` boundary-corpus rows arrive through the injected RowQuery double (schema CHECKs make malformed seeded SQL impossible — the 4.1 convention); I01-2 orders the fault-injected run FIRST so the partial-truth assertion reads the failed attempt's own effects.
+
+### File List
+
+- `apps/mobile/package.json` (direct `expo-file-system@57.0.2`; lockfile importer recorded in `pnpm-lock.yaml`)
+- `apps/mobile/src/services/backup/ports.ts` (replaced)
+- `apps/mobile/src/services/backup/round-trip.ts` (replaced)
+- `apps/mobile/src/services/backup/atomicity.ts` (replaced)
+- `apps/mobile/src/services/backup/queue.ts` (replaced)
+- `apps/mobile/src/services/backup/setup-decisions.ts` (replaced)
+- `apps/mobile/src/services/backup/serializer.ts` (NEW)
+- `apps/mobile/src/services/backup/setup-state.ts` (NEW)
+- `apps/mobile/src/services/backup/platform.ts` (replaced — the ONE expo-file-system binding)
+- `apps/mobile/src/services/backup/round-trip.test.ts` (frozen suite, byte-green)
+- `apps/mobile/src/services/backup/setup-decisions.test.ts` (extended: S01-1, S01-6)
+- `apps/mobile/src/services/backup/atomicity.test.ts` (frozen suite; harness getter correction)
+- `apps/mobile/src/services/backup/queue.test.ts` (extended: TQ1/TQ2/TQ4–TQ7 DEV rows)
+- `apps/mobile/src/services/backup/serializer.test.ts` (NEW: V01-1..5)
+- `apps/mobile/src/services/backup/structure.test.ts` (NEW: ST1-1..4)
+- `apps/mobile/src/data/backup-read.ts` (NEW dedicated snapshot read seam)
+- `apps/mobile/src/data/backup-read.test.ts` (NEW: I01-1..4 real migrated SQLite)
+- `apps/mobile/src/data/backup-relative-date.ts` (NEW)
+- `apps/mobile/src/data/backup-relative-date.test.ts` (NEW: R01-1..6)
+- `apps/mobile/src/data/schema.ts` (ownership-split comment key-name pins only — no schema/migration change)
+- `apps/mobile/src/strings/en.ts` (8 additive cells + header mapping amendment + tombstone posture)
+- `apps/mobile/src/strings/content.test.ts` (CPIN-7.1a/b block)
+- `apps/mobile/app/settings.tsx` (State A→B body; chrome preserved)
+- `apps/mobile/app/settings.render.test.tsx` (C02-4 added; platform mock factory correction; chrome describe tombstone re-pin)
+- `apps/mobile/src/navigation/wiring-spinner.test.ts` (sanctioned 7.1 spinner-carrier re-pin)
+- `apps/mobile/src/navigation/wiring-lockfile.test.ts` (X3 lockfile re-baseline with proof)
+- `AGENTS.md` (backup engine & one-time setup contract section — DOX pass)
+
+### Change Log
+
+- 2026-09-20 — Story 7.1 implemented (DEV): backup engine (`services/backup`: ports/round-trip/atomicity/queue/setup-decisions/serializer/setup-state + the single expo-file-system platform binding), dedicated snapshot read seam + bookkeeping seams, settings State A→B body with the frozen copy block, `expo-file-system@57.0.2` direct dependency (lockfile importer-only), the 5.5 suppression-key writer on setup success, tombstone + header amendment, DEV planned cases + freeze re-pins, DOX contract section. All tasks/subtasks complete; verification receipts in Completion Notes.
