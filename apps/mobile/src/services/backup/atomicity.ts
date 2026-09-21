@@ -7,13 +7,28 @@
 // run-time DB read (injected read seam, never an enqueue-captured payload) →
 // serialize → temp file in the granted folder → RENAME into the final snapshot
 // name (the atomicity seam — no reader ever sees a partial snapshot) → meta
-// bookkeeping (timestamp upsert; the setup path additionally writes the folder
-// reference + the configured flag) — all through `StoreRuntime.meta` DIRECTLY,
-// never the FIFO `writeQueue`. The timestamp is refreshed ONLY on a real
-// committed write. Injected faults at each boundary fail the run into the honest
-// failed arm (best-effort temp cleanup, never masking the original error); a
-// FATAL fault simulates process death — it rethrows without any cleanup, leaving
-// ONLY the temp file, never the snapshot.
+// bookkeeping — all through `StoreRuntime.meta` DIRECTLY, never the FIFO
+// `writeQueue`. The timestamp is refreshed ONLY on a real committed write.
+// Injected faults at each boundary fail the run into the honest failed arm
+// (best-effort temp cleanup, never masking the original error); a FATAL fault
+// simulates process death — it rethrows without any cleanup, leaving ONLY the
+// temp file, never the snapshot.
+//
+// Remediation wave 1 (f2-flag-write-window-state-b) — bookkeeping ORDER
+// amended: reference → configured flag → timestamp (the timestamp LAST). The
+// original timestamp-first order had an unenumerated window where a meta.set
+// failure after the reference+timestamp upserts left State B truth on disk
+// with `backup_auto_configured` absent — the page would render "✓ Backed up"
+// while 5.5's suppression stayed unarmed (a permanent dishonest state: no
+// setup button renders in State B to heal it). The amended order makes that
+// window STRUCTURALLY IMPOSSIBLE — State B requires reference+timestamp and
+// the timestamp is written only after the flag — and the worst residual
+// window (reference+flag without a timestamp) is the conservative-safe
+// direction: honest State A with a live retry button, and a 5.5 suppression
+// flag whose statement is TRUE (the snapshot itself already committed). The
+// MetaStore seam has no multi-key transaction API (PK upserts only), so
+// ordering — not a transaction — is the honesty mechanism (the full tradeoff
+// analysis lives in the story record, remediation wave 1).
 //
 // DEV correction (recorded): the pipeline reads the record-owned meta flags at
 // run time through the OPTIONAL `readRecordMeta` port and hands them to the
@@ -55,7 +70,8 @@ export type SnapshotWriteBoundary =
 	| "after-serialize"
 	| "after-temp-write"
 	| "after-rename"
-	| "after-bookkeeping-timestamp";
+	| "after-bookkeeping-reference"
+	| "after-bookkeeping-flag";
 
 /**
  * Injected fault control. `fatal: true` simulates process death: the fault error
@@ -197,23 +213,63 @@ export async function runSnapshotWrite(
 	if (faultAfterRename) {
 		return { status: "failed", failedStep: "bookkeeping", cause: faultAfterRename.message };
 	}
-	// Bookkeeping — timestamp FIRST (A01-5's pinned order), then the setup path's
-	// reference + configured flag. Direct PK upserts; NEVER the FIFO writeQueue.
-	try {
-		await ports.meta.set(BACKUP_META_KEY_LAST_TIMESTAMP, exportedAt);
-		const fatalBookkeeping = fatalFault("after-bookkeeping-timestamp", injected);
-		if (fatalBookkeeping) throw fatalBookkeeping;
-		const faultAfterBookkeeping = faultAt("after-bookkeeping-timestamp", injected);
-		if (faultAfterBookkeeping) {
-			return { status: "failed", failedStep: "bookkeeping", cause: faultAfterBookkeeping.message };
-		}
-		if (request.folderReference !== null && request.folderReference !== undefined) {
+	// Bookkeeping — the remediation-wave-1 order: the setup path writes the
+	// folder reference, then the configured flag, and the timestamp LAST (the
+	// timestamp-first order is retired with the recorded tradeoff analysis —
+	// see the header). Direct PK upserts; NEVER the FIFO writeQueue. Each
+	// upsert rides its own mini try/catch (a real write failure lands the
+	// honest failed arm) with the fatal/fault boundary checks BETWEEN them,
+	// OUTSIDE any try scope — the sibling-boundary pattern, so a fatal fault
+	// at a bookkeeping boundary rethrows (the process-death shape) instead of
+	// being absorbed into a failed result (the absorbed-boundary advisory,
+	// fixed while restructuring this block in wave 1).
+	if (request.folderReference !== null && request.folderReference !== undefined) {
+		try {
 			await ports.meta.set(
 				BACKUP_META_KEY_FOLDER_REFERENCE,
 				JSON.stringify(request.folderReference),
 			);
-			await ports.meta.set(BACKUP_META_KEY_AUTO_CONFIGURED, "1");
+		} catch (error) {
+			await cleanupTemp(ports.filePort);
+			return {
+				status: "failed",
+				failedStep: "bookkeeping",
+				cause: error instanceof Error ? error.message : String(error),
+			};
 		}
+		const fatalReference = fatalFault("after-bookkeeping-reference", injected);
+		if (fatalReference) throw fatalReference;
+		const faultAfterReference = faultAt("after-bookkeeping-reference", injected);
+		if (faultAfterReference) {
+			return {
+				status: "failed",
+				failedStep: "bookkeeping",
+				cause: faultAfterReference.message,
+			};
+		}
+		try {
+			await ports.meta.set(BACKUP_META_KEY_AUTO_CONFIGURED, "1");
+		} catch (error) {
+			await cleanupTemp(ports.filePort);
+			return {
+				status: "failed",
+				failedStep: "bookkeeping",
+				cause: error instanceof Error ? error.message : String(error),
+			};
+		}
+		const fatalFlag = fatalFault("after-bookkeeping-flag", injected);
+		if (fatalFlag) throw fatalFlag;
+		const faultAfterFlag = faultAt("after-bookkeeping-flag", injected);
+		if (faultAfterFlag) {
+			return {
+				status: "failed",
+				failedStep: "bookkeeping",
+				cause: faultAfterFlag.message,
+			};
+		}
+	}
+	try {
+		await ports.meta.set(BACKUP_META_KEY_LAST_TIMESTAMP, exportedAt);
 	} catch (error) {
 		await cleanupTemp(ports.filePort);
 		return {

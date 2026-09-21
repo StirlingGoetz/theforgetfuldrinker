@@ -18,6 +18,7 @@ import { mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { decideMilestoneSuggestion } from "../../data/milestone-suggestion.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -34,6 +35,7 @@ import {
 	type MetaBookkeepingPort,
 	SCAFFOLD_MARKER_PREFIX,
 } from "./ports.ts";
+import { decideBackupSetupState } from "./setup-state.ts";
 
 /**
  * Converts the scaffold marker into the case's expected-vs-received failure line
@@ -274,10 +276,10 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 		}
 	});
 
-	test("7.1-UNIT-003 A01-5 [P0] bookkeeping fail mid-way (timestamp written without the reference / flag absent) → exact-shape honesty, never partial truth", async () => {
+	test("7.1-UNIT-003 A01-5 [P0] bookkeeping fail mid-way (reference written, flag pending — remediation wave 1 order) → exact-shape honesty, never partial truth; State A honestly re-opens; 5.5 stays UNSUPPRESSED", async () => {
 		const harness = await makeHarness();
 		try {
-			const faults = { at: "after-bookkeeping-timestamp" as const };
+			const faults = { at: "after-bookkeeping-reference" as const };
 			const outcome = await plannedCall("7.1-A01-5", () =>
 				runSnapshotWrite(harness.ports, setupRequest(), faults),
 			);
@@ -286,25 +288,137 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 				failedStep: "bookkeeping",
 				cause: faultError(faults.at).message,
 			});
-			// Exactly ONE meta write landed (the timestamp), and it carries the clock's
-			// committed value — the reference and configured flag are ABSENT.
+			// Exactly ONE meta write landed (the reference), and it carries the
+			// attempt's reference — the configured flag and the timestamp are
+			// ABSENT (the wave-1 order: reference → flag → timestamp, so a
+			// mid-bookkeeping failure can never leave the old timestamp-first
+			// window's reference+timestamp-without-flag State B lie).
 			assert.deepEqual(
 				harness.metaSets.map((row) => row.key),
-				[BACKUP_META_KEY_LAST_TIMESTAMP],
+				[BACKUP_META_KEY_FOLDER_REFERENCE],
 			);
-			assert.equal(harness.metaSets[0]?.value, CLOCK_VALUE);
-			assert.equal(
-				harness.metaSets.some((row) => row.key === BACKUP_META_KEY_FOLDER_REFERENCE),
-				false,
-			);
+			assert.equal(harness.metaSets[0]?.value, JSON.stringify(WELL_FORMED_REFERENCE));
 			assert.equal(
 				harness.metaSets.some((row) => row.key === BACKUP_META_KEY_AUTO_CONFIGURED),
 				false,
 			);
+			assert.equal(
+				harness.metaSets.some((row) => row.key === BACKUP_META_KEY_LAST_TIMESTAMP),
+				false,
+			);
 			// The rename already committed the snapshot file before the bookkeeping ran.
 			assert.deepEqual(await listNames(harness.dir), [SNAPSHOT_FINAL_FILE_NAME]);
+			// The persisted shape over these rows is honest State A (the reference
+			// alone never fabricates State B)…
+			assert.deepEqual(
+				decideBackupSetupState(
+					await harness.ports.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE),
+					await harness.ports.meta.get(BACKUP_META_KEY_LAST_TIMESTAMP),
+				),
+				{ arm: "state-a" },
+			);
+			// …and 5.5's suppression seam reads ONLY the absent flag: the milestone
+			// suggestion stays in its show arm (the setup did not complete — no
+			// suppression may be invented, and none was written).
+			assert.equal(
+				decideMilestoneSuggestion({
+					readOk: true,
+					palateState: "full",
+					dismissedValue: null,
+					suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
+				}),
+				"show",
+			);
 		} finally {
 			await cleanup(harness.dir);
+		}
+	});
+
+	test("7.1-UNIT-003 A01-6 [P0] bookkeeping fail between the flag and the timestamp (the wave-1 worst residual window) → honest State A with a live retry, and the 5.5 suppression the flag arms is the TRUE statement (the snapshot itself already committed)", async () => {
+		const harness = await makeHarness();
+		try {
+			const faults = { at: "after-bookkeeping-flag" as const };
+			const outcome = await plannedCall("7.1-A01-6", () =>
+				runSnapshotWrite(harness.ports, setupRequest(), faults),
+			);
+			assert.deepEqual<SnapshotWriteResult>(outcome, {
+				status: "failed",
+				failedStep: "bookkeeping",
+				cause: faultError(faults.at).message,
+			});
+			// Reference + flag landed; the timestamp (LAST in the wave-1 order) is
+			// ABSENT — "timestamp NOT refreshed on failure" now holds for every
+			// failed run, matching state-transition row 5's letter exactly.
+			assert.deepEqual(
+				harness.metaSets.map((row) => row.key),
+				[BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_AUTO_CONFIGURED],
+			);
+			assert.equal(harness.metaSets[0]?.value, JSON.stringify(WELL_FORMED_REFERENCE));
+			assert.equal(harness.metaSets[1]?.value, "1");
+			assert.deepEqual(await listNames(harness.dir), [SNAPSHOT_FINAL_FILE_NAME]);
+			// The persisted shape over these rows is STILL honest State A (the
+			// timestamp is required for State B) with the live retry button — the
+			// conservative-safe direction: nothing visible lies.
+			assert.deepEqual(
+				decideBackupSetupState(
+					await harness.ports.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE),
+					await harness.ports.meta.get(BACKUP_META_KEY_LAST_TIMESTAMP),
+				),
+				{ arm: "state-a" },
+			);
+			// 5.5's suppression reads the EXACT sentinel the run wrote: armed. The
+			// flag's statement is TRUE here (picker granted + proof proven +
+			// snapshot committed) — a suppressed one-time suggestion for a user
+			// who genuinely just configured backup is the benign failure
+			// direction, and a retry (or 7.2's automation) heals the timestamp.
+			assert.equal(
+				decideMilestoneSuggestion({
+					readOk: true,
+					palateState: "full",
+					dismissedValue: null,
+					suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
+				}),
+				"hidden-suppressed",
+			);
+		} finally {
+			await cleanup(harness.dir);
+		}
+	});
+
+	test("7.1-UNIT-003 A01-7 [P0] the death shape at the NEW bookkeeping boundaries (fatal, no cleanup — the absorbed-boundary advisory fixed while restructuring the block): a fatal fault at after-bookkeeping-reference/flag RETHROWS the original error, and the state is exactly the death shape (the writes that landed stay, nothing else runs)", async () => {
+		for (const at of ["after-bookkeeping-reference", "after-bookkeeping-flag"] as const) {
+			const harness = await makeHarness();
+			try {
+				let caught: unknown;
+				try {
+					await plannedCall(`7.1-A01-7-${at}`, () =>
+						runSnapshotWrite(harness.ports, setupRequest(), { at, fatal: true }),
+					);
+				} catch (error) {
+					caught = error;
+				}
+				assert.ok(
+					caught instanceof Error,
+					`the fatal fault at ${at} rethrows (the process-death shape) — never absorbed into a failed result`,
+				);
+				assert.equal(
+					(caught as Error).message,
+					faultError(at).message,
+					"the ORIGINAL fault error propagates — cleanup never masks it",
+				);
+				// The death shape: the snapshot file is in place; the bookkeeping
+				// writes that landed before the fault stay; no cleanup ran.
+				assert.deepEqual(await listNames(harness.dir), [SNAPSHOT_FINAL_FILE_NAME]);
+				const landed = harness.metaSets.map((row) => row.key);
+				assert.deepEqual(
+					landed,
+					at === "after-bookkeeping-reference"
+						? [BACKUP_META_KEY_FOLDER_REFERENCE]
+						: [BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_AUTO_CONFIGURED],
+				);
+			} finally {
+				await cleanup(harness.dir);
+			}
 		}
 	});
 

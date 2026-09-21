@@ -18,15 +18,16 @@ import { AccessibilityInfo, ActivityIndicator, Text, View } from "react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
 import * as runtimeAccess from "../src/data/runtime-access.ts";
 import type { SnapshotWriteResult } from "../src/services/backup/atomicity.ts";
+import { verifySnapshotTargetOwnership } from "../src/services/backup/ownership.ts";
 import { createFolderPickerPort } from "../src/services/backup/platform.ts";
 import type { FolderPickerOutcome } from "../src/services/backup/ports.ts";
-import { createSnapshotWriterQueue } from "../src/services/backup/queue.ts";
 import { runRoundTripProof } from "../src/services/backup/round-trip.ts";
 import {
 	decideSetupOutcome,
 	type SetupAttempt,
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
+import { getSnapshotWriterRuntime } from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
@@ -84,8 +85,22 @@ jest.mock("../src/services/backup/platform.ts", () => ({
 	createFolderFilePort: jest.fn(),
 }));
 
-jest.mock("../src/services/backup/queue.ts", () => ({
-	createSnapshotWriterQueue: jest.fn(),
+// Remediation wave 1 (recorded seam migration): the page consumes THE
+// process-level snapshot-writer runtime (`writer-runtime.ts`), never a
+// per-press `createSnapshotWriterQueue` instance — the mock migrates with the
+// consumption seam (the queue.ts mock is retired with the page's import).
+jest.mock("../src/services/backup/writer-runtime.ts", () => ({
+	getSnapshotWriterRuntime: jest.fn(),
+	setSnapshotWriterRuntime: jest.fn(),
+}));
+
+// Remediation wave 1 (sp-7-1-foreign-file-overwrite): the page runs the
+// pre-existence ownership guard over the (mock) file port before the proof —
+// the guard is mocked here so the mocked file-port factory (a bare jest.fn)
+// never reaches the real fs-reading implementation; the guard's own behavior
+// is the Node lane's proof (ownership.test.ts over the real tmpdir harness).
+jest.mock("../src/services/backup/ownership.ts", () => ({
+	verifySnapshotTargetOwnership: jest.fn(),
 }));
 
 jest.mock("../src/services/backup/round-trip.ts", () => ({
@@ -97,7 +112,8 @@ jest.mock("../src/services/backup/setup-decisions.ts", () => ({
 }));
 
 const mockCreateFolderPickerPort = jest.mocked(createFolderPickerPort);
-const mockCreateSnapshotWriterQueue = jest.mocked(createSnapshotWriterQueue);
+const mockGetSnapshotWriterRuntime = jest.mocked(getSnapshotWriterRuntime);
+const mockVerifySnapshotTargetOwnership = jest.mocked(verifySnapshotTargetOwnership);
 const mockRunRoundTripProof = jest.mocked(runRoundTripProof);
 const mockDecideSetupOutcome = jest.mocked(decideSetupOutcome);
 
@@ -199,15 +215,16 @@ function armPickerSequence(outcomes: Promise<FolderPickerOutcome>[]): void {
 
 function armHappyPathDoubles(): void {
 	armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+	mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
 	mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
-	mockCreateSnapshotWriterQueue.mockReturnValue({
+	mockGetSnapshotWriterRuntime.mockReturnValue({
 		enqueue: jest.fn(
 			async (): Promise<SnapshotWriteResult> => ({
 				status: "committed",
 				timestamp: COMMITTED_TIMESTAMP,
 			}),
 		),
-	});
+	} as never);
 	mockDecideSetupOutcome.mockImplementation(
 		(_attempt: SetupAttempt): SetupDecision => ({
 			arm: "configured",
@@ -218,6 +235,7 @@ function armHappyPathDoubles(): void {
 
 function armFailedPathDoubles(): void {
 	armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+	mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
 	mockRunRoundTripProof.mockResolvedValue({
 		status: "failed",
 		failedStep: "write",
@@ -309,9 +327,11 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
 			expect(utterance).toContain("Backed up");
-			// The committed result the queue double resolved is the displayed truth.
-			const queue = mockCreateSnapshotWriterQueue.mock.results.at(-1)?.value;
-			const committed = await (queue as { enqueue: () => Promise<SnapshotWriteResult> }).enqueue();
+			// The committed result the runtime double resolved is the displayed truth.
+			const runtime = mockGetSnapshotWriterRuntime.mock.results.at(-1)?.value;
+			const committed = await (
+				runtime as { enqueue: () => Promise<SnapshotWriteResult> }
+			).enqueue();
 			expect(committed).toEqual({ status: "committed", timestamp: COMMITTED_TIMESTAMP });
 			view.unmount();
 		} finally {
@@ -357,7 +377,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		// No toast anywhere; the code itself is never rendered — only the frozen bytes.
 		expect(screen.queryByText(/ERR_BACKUP_FAILED/)).toBeNull();
 		// A proof failure never reaches the queue: nothing was enqueued.
-		expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+		expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
 		view.unmount();
 	});
 
@@ -390,7 +410,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			expect(screen.queryByText(STATUS_TITLE)).toBeNull();
 			// …and nothing enqueued: the queue seam is never constructed or driven,
 			// and the meta seam records zero writes.
-			expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+			expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
 			expect(fake.sets).toEqual([]);
 			view.unmount();
 		} finally {
@@ -432,7 +452,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			}
 			// NO save-hook/enqueue-on-render: mounting the page never constructs or
 			// drives the snapshot queue (7.2 owns post-save automation).
-			expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+			expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
 			// Zero-nag unchanged: nothing announces on mount (the setup control is a
 			// user-initiated action, never a proactive prompt).
 			expect(announceSpy).not.toHaveBeenCalled();
@@ -442,31 +462,124 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}
 	});
 
-	test("7.1-COMP-001 C01-8 [P0] epoch/`cancelled` suppression: a user-initiated retry during an in-flight setup rides the epoch pattern; leaving the page does NOT cancel the engine run; a superseded epoch's late commit changes nothing visible — RED: no flow exists", async () => {
+	test("7.1-COMP-001 C01-8 [P0] re-entry guard + epoch/`cancelled` suppression (SANCTIONED WAVE-1 RE-PIN, explicit reason: the old arm exercised a SECOND concurrent attempt — the finding class this wave removes; the re-entry guard now makes a mid-flight press a silent no-op, so the pin asserts the no-op and the single attempt's normal commit) — leaving the page does NOT cancel the engine run; a fresh mount reads persisted truth honestly", async () => {
 		mountRuntime(makeFakeMeta());
 		const firstAttempt = deferredOutcome<FolderPickerOutcome>();
-		armPickerSequence([firstAttempt.promise, Promise.resolve({ granted: false })]);
-		armHappyPathDoubles();
+		const pickSpy = jest.fn<() => Promise<FolderPickerOutcome>>();
+		pickSpy.mockReturnValueOnce(firstAttempt.promise);
+		mockCreateFolderPickerPort.mockImplementation(() => ({ pickFolder: pickSpy }));
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
+		mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
+		mockGetSnapshotWriterRuntime.mockReturnValue({
+			enqueue: jest.fn(
+				async (): Promise<SnapshotWriteResult> => ({
+					status: "committed",
+					timestamp: COMMITTED_TIMESTAMP,
+				}),
+			),
+		} as never);
+		mockDecideSetupOutcome.mockImplementation(
+			(_attempt: SetupAttempt): SetupDecision => ({
+				arm: "configured",
+				timestamp: COMMITTED_TIMESTAMP,
+			}),
+		);
 		const view = render(<Settings />);
-		// RED: unable to find the CTA — no in-flight epoch can exist.
 		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
-		// The user retries while attempt 1 is in flight (the button stays live).
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
-		// Attempt 2 lands canceled (the silent no-op) — State A.
 		await act(async () => {});
-		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
-		// Attempt 1's late FULL commit is superseded: nothing visible changes.
+		// State E: the busy button is up, the picker is out to the user.
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		// The user presses again while attempt 1 is in flight: the re-entry guard
+		// makes the press a silent NO-OP — no second picker invocation (the wave-1
+		// second-writer path is structurally gone), no epoch bump, no state change.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expect(pickSpy).toHaveBeenCalledTimes(1);
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		// The SINGLE in-flight attempt commits normally when the picker resolves —
+		// no phantom suppression, State B renders.
 		firstAttempt.resolve({ granted: true, reference: PICKED_REFERENCE });
 		await act(async () => {});
-		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
 		// Leaving the page mid-setup does NOT cancel the engine run: the unmount is
-		// clean, and the fresh mount renders honest State A (nothing fabricated).
+		// clean, and the fresh mount renders honest persisted truth (the doubles
+		// wrote no meta rows — the fresh mount never fabricates State B).
 		view.unmount();
 		const remount = render(<Settings />);
 		await act(async () => {});
 		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
 		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
 		remount.unmount();
+	});
+
+	test("7.1-COMP-001 C01-9 [P0] remediation wave 1: two rapid presses on the live busy button produce exactly ONE enqueue — the re-entry guard plus THE process-level writer runtime leave no second pipeline (T-Q1 made global)", async () => {
+		mountRuntime(makeFakeMeta());
+		const gate = deferredOutcome<FolderPickerOutcome>();
+		const pickSpy = jest.fn<() => Promise<FolderPickerOutcome>>();
+		pickSpy.mockReturnValueOnce(gate.promise);
+		mockCreateFolderPickerPort.mockImplementation(() => ({ pickFolder: pickSpy }));
+		const enqueueSpy = jest.fn(
+			async (): Promise<SnapshotWriteResult> => ({
+				status: "committed",
+				timestamp: COMMITTED_TIMESTAMP,
+			}),
+		);
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
+		mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
+		mockGetSnapshotWriterRuntime.mockReturnValue({ enqueue: enqueueSpy } as never);
+		mockDecideSetupOutcome.mockImplementation(
+			(_attempt: SetupAttempt): SetupDecision => ({
+				arm: "configured",
+				timestamp: COMMITTED_TIMESTAMP,
+			}),
+		);
+		const view = render(<Settings />);
+		// First press: the flow starts (picker pending) and State E's busy button
+		// replaces the label.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		// The rapid second press on the STILL-LIVE busy button: a silent no-op.
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The flow completes: the picker resolves once, the proof runs once, and
+		// EXACTLY ONE enqueue happened — no second pipeline existed to race it.
+		gate.resolve({ granted: true, reference: PICKED_REFERENCE });
+		await act(async () => {});
+		expect(pickSpy).toHaveBeenCalledTimes(1);
+		expect(mockRunRoundTripProof).toHaveBeenCalledTimes(1);
+		expect(enqueueSpy).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		view.unmount();
+	});
+
+	test("7.1-W1-SP-R [P1] remediation wave 1 (sp-7-1-foreign-file-overwrite): a foreign occupant on a fixed target name refuses the folder BEFORE any proof/enqueue — the frozen failure panel renders, zero deletes, zero writes", async () => {
+		const fake = makeFakeMeta();
+		mountRuntime(fake);
+		armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({
+			status: "foreign",
+			name: "forgetfuldrinker-backup.json",
+		});
+		// The decision seam rides the REAL pure module for this arm (the mocked
+		// specifier's implementations leak across tests under clearAllMocks —
+		// the 5.5 harness rule — and this arm's honesty IS the real decision
+		// ladder: a guard-refused attempt is {proof: null, …} → the failed arm).
+		const realSetupDecisions = jest.requireActual<{
+			decideSetupOutcome: typeof decideSetupOutcome;
+		}>("../src/services/backup/setup-decisions.ts");
+		mockDecideSetupOutcome.mockImplementation(realSetupDecisions.decideSetupOutcome);
+		const view = render(<Settings />);
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The frozen reason panel; the proof and the writer runtime were never
+		// consulted (the guard refused before either could run).
+		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
+		expect(mockRunRoundTripProof).not.toHaveBeenCalled();
+		expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
+		expect(fake.sets).toEqual([]);
+		view.unmount();
 	});
 });
 
@@ -570,7 +683,7 @@ describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)
 		// round-trip probe, no queue.
 		expect(mockCreateFolderPickerPort).not.toHaveBeenCalled();
 		expect(mockRunRoundTripProof).not.toHaveBeenCalled();
-		expect(mockCreateSnapshotWriterQueue).not.toHaveBeenCalled();
+		expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
 		// The relaunch (fresh mount) re-derives the SAME persisted State B — the
 		// proof stays uninvoked there too.
 		view.unmount();

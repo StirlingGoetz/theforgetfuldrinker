@@ -15,10 +15,10 @@ import {
 	BACKUP_META_KEY_LAST_TIMESTAMP,
 	type SnapshotWriteResult,
 } from "../src/services/backup/atomicity.ts";
+import { verifySnapshotTargetOwnership } from "../src/services/backup/ownership.ts";
 import { createFolderFilePort, createFolderPickerPort } from "../src/services/backup/platform.ts";
 import type { BackupFolderReference, FolderPickerOutcome } from "../src/services/backup/ports.ts";
 import { isWellFormedFolderReference } from "../src/services/backup/ports.ts";
-import { createSnapshotWriterQueue } from "../src/services/backup/queue.ts";
 import type { RoundTripProofResult } from "../src/services/backup/round-trip.ts";
 import { runRoundTripProof } from "../src/services/backup/round-trip.ts";
 import {
@@ -31,6 +31,7 @@ import {
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
 import { decideBackupSetupState } from "../src/services/backup/setup-state.ts";
+import { getSnapshotWriterRuntime } from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 
 // Story 7.1 (FR-41; spec 5.1) — the settings drill-in's section 2: one-time
@@ -45,6 +46,18 @@ import { strings } from "../src/strings/en.ts";
 // a canceled picker is the silent no-op (UX-DR8); every setup failure is the
 // ONE inline ERR_BACKUP_FAILED panel with the frozen reason, the button staying
 // live for MANUAL retry only (NFR-9 — the code itself is never rendered).
+//
+// Remediation wave 1 (setup-retry-second-writer-path / f1 / queue-singleton +
+// sp-7-1-foreign-file-overwrite): the setup flow enqueues into THE process-level
+// snapshot-writer runtime (`getSnapshotWriterRuntime` — never a per-press queue
+// instance), so a second flow can never race the first over the fixed temp/
+// final names; and `beginSetup` carries a re-entry guard — a press while a run
+// is in flight is a silent no-op (the busy button stays VISIBLE and live —
+// never disabled — but re-entry starts no second pipeline; retry after a
+// settled failure still works). The pre-existence ownership guard
+// (`verifySnapshotTargetOwnership`) runs before any proof/snapshot write: a
+// folder already holding a foreign file with one of the app's fixed target
+// names fails setup honestly (frozen reason, zero deletes, zero overwrites).
 
 type BackupSectionState =
 	| { arm: "state-a"; failed: boolean }
@@ -82,6 +95,7 @@ export default function SettingsScreen() {
 	const [state, setState] = useState<BackupSectionState>({ arm: "state-a", failed: false });
 	const [busy, setBusy] = useState(false);
 	const epochRef = useRef(0);
+	const inFlightRef = useRef(false);
 	const announcerRef = useRef<AnnouncementSerializer | null>(null);
 
 	const getAnnouncer = (): AnnouncementSerializer => {
@@ -195,6 +209,22 @@ export default function SettingsScreen() {
 			}
 			const reference = outcome.reference;
 			const filePort = createFolderFilePort(reference);
+			// Remediation wave 1 (sp-7-1-foreign-file-overwrite): the pre-existence
+			// ownership guard — a folder already holding a file with one of the
+			// app's fixed target names is refused honestly (the frozen reason,
+			// zero deletes, zero overwrites) BEFORE any proof/snapshot write; a
+			// parseable app-owned snapshot envelope remains a sanctioned replace
+			// target.
+			const ownership = await verifySnapshotTargetOwnership(filePort);
+			if (epochRef.current !== epoch) return;
+			if (ownership.status === "foreign") {
+				applyDecision(
+					epoch,
+					decideSetupOutcome({ picker: outcome, proof: null, snapshot: null, bookkeeping: null }),
+					reference,
+				);
+				return;
+			}
 			// The proof: write → read → delete, each step individually observed.
 			const proof = await runRoundTripProof(filePort);
 			if (epochRef.current !== epoch) return;
@@ -221,18 +251,21 @@ export default function SettingsScreen() {
 				);
 				return;
 			}
-			// First full snapshot, immediately, through the serialized snapshot-writer
-			// queue (the FILESYSTEM queue — never the store's FIFO writeQueue; meta
+			// First full snapshot, immediately, through THE process-level
+			// snapshot-writer runtime (remediation wave 1 — never a per-press queue
+			// instance; the FILESYSTEM queue, not the store's FIFO writeQueue; meta
 			// bookkeeping rides StoreRuntime.meta directly inside the pipeline).
-			const queue = createSnapshotWriterQueue({
-				readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
-				serialize: serializeSnapshot,
-				filePort,
-				meta: runtime.meta,
-				clock: () => new Date().toISOString(),
-				readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
-			});
-			const result = await queue.enqueue({ folderReference: reference });
+			const result = await getSnapshotWriterRuntime().enqueue(
+				{
+					readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+					serialize: serializeSnapshot,
+					filePort,
+					meta: runtime.meta,
+					clock: () => new Date().toISOString(),
+					readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+				},
+				{ folderReference: reference },
+			);
 			if (epochRef.current !== epoch) return;
 			applyDecision(epoch, decideSetupOutcome(toAttempt(outcome, proof, result)), reference);
 		} catch {
@@ -242,10 +275,21 @@ export default function SettingsScreen() {
 				setBusy(false);
 				setState({ arm: "state-a", failed: true });
 			}
+		} finally {
+			// The re-entry guard releases on EVERY settle path (decided, canceled,
+			// early-returned, or thrown) — retry after a settled run always works.
+			inFlightRef.current = false;
 		}
 	};
 
 	const beginSetup = (): void => {
+		// Remediation wave 1 re-entry guard: a press while a run is in flight is
+		// a silent no-op — the busy button stays visible and live (NEVER disabled),
+		// but re-entry starts no second pipeline (the one-writer spine is
+		// process-level; the C01-8 epoch arms carry the sanctioned re-pin). Retry
+		// after a SETTLED failure still works: the guard releases on every path.
+		if (inFlightRef.current) return;
+		inFlightRef.current = true;
 		const epoch = ++epochRef.current;
 		setBusy(true);
 		setState({ arm: "state-a", failed: false });
