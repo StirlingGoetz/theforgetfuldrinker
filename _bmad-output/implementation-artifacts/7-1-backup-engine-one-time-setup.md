@@ -4,7 +4,7 @@ baseline_commit: a1774c833923896194855d6c64f0a8bbb9a44f79
 
 # Story 7.1: Backup Engine & One-Time Setup
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 <!-- Source verification: `_bmad-output/planning-artifacts/epics.md` whole-file sha256 at this
@@ -288,3 +288,10 @@ Remediation wave 1 additions:
 ### Change Log
 
 - 2026-09-21 (remediation wave 3): OpenVEX lock-evidence re-baseline to v4 — `lockSha256` advanced to the current lock bytes (the sanctioned importer-only `expo-file-system@57.0.2` direct-add), document timestamp advanced, patch hash and both statements byte-unchanged; the regression test's version/timestamp pins advanced with one re-baseline comment; assertions never weakened.
+
+### Post-merge close record (2026-09-21 — smoke-flow re-pin discovery + fix-forward)
+
+- **Discovery (post-merge full gate):** the smoke arm ran RED at the landed head `78d3a46` — the C1/C2 Maestro flows still assert the 2.4 settings placeholder `Your settings live here.` that THIS story tombstoned. Root cause of the masking: the long-lived Metro server serves main's working tree, so the candidate's smoke run (like every pre-merge smoke) exercised the PRE-7.1 UI for its asserts; the candidate smoke receipts (7-1.val2-smoke / 7-1.val-rb-smoke) therefore did not exercise the 7.1 settings body on device. Evidence: `.git/implementation-loop-015/evidence/7-1-postmerge-smoke.log` + the retained capture.
+- **Fix-forward (test-only, PR 672 → `a9f8f37`):** the settings assert re-pinned to the State A headline `Protect your record` in `.maestro/shell-smoke.yaml`, the C2 runner's embedded flow, and the three static byte pins in `scripts/tests/test-project-android-isolation.sh` (the 5.1 palate re-pin precedent; assertion counts unchanged). Integration re-proven 71/71 on the fix tree; smoke GREEN at `a9f8f37`: 7/7 asserted strings, `COLD_START_TO_INTERACTIVE_MS=4248` — this run IS the on-device evidence of the real 7.1 settings body (State A renders; the placeholder stays a never-renders oracle).
+- **Terminal gate state:** turbo 19/19, unit 658/658, render 578/578 (35/35 suites; first post-merge render run hit 4 load-transient timeouts at load 7.29 on the byte-identical tree — settled re-run green, both logs retained), integration 71/71 == inventory at the landed head and re-proven on the fix tree, smoke green at terminal main. Ruling 3 of 3 = accept. `postmerge-gate` receipt binds the landed head with the full disclosure.
+- **Advisories carried:** stale VEX `sourceBaseCommit` observation (recorded, w3); the Metro-serves-main smoke provenance property is now RECORDED for the loop (future story smoke runs must prove which tree Metro serves, or restart Metro pinned to the story worktree) — recorded here and in the helper postmerge checkpoint as an epic-level observability note.
