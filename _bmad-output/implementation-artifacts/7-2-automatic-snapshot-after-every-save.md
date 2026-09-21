@@ -1,6 +1,10 @@
+---
+baseline_commit: 7eea171e5257cfb8212bfe99a9d509b664308586
+---
+
 # Story 7.2: Automatic Snapshot After Every Save
 
-Status: ready-for-dev
+Status: review
 
 <!-- Story key: 7-2-automatic-snapshot-after-every-save · Epic 7 · created by canonical bmad-create-story (worktree agent/7-2-automatic-snapshot-after-every-save-20260921). -->
 <!-- Source: _bmad-output/planning-artifacts/epics.md L1278–1300 ("### Story 7.2: Automatic Snapshot After Every Save", ends before "### Story 7.3" L1302). Whole-file sha256: fd3a510b8d25ce194729654a6c0f70906335c0e781707185ebf471084d27af47 (recorded verbatim; verified at creation HEAD cc1a15308bd28dbf4974266bf280d224c7d7861b). -->
@@ -89,18 +93,18 @@ If implementation later touches `pnpm-lock.yaml`, the OpenVEX re-baseline MUST h
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1–4; interleave contract)
-  - [ ] Red families: full-snapshot-on-real-save, fire-and-forget/save-path isolation, serialization/coalescing (R2), silence/retry-at-next-save (R3), no-op negative (R4); execute each ≥1 time through the truncated wrappers and observe FAILING before implementation.
-- [ ] Task 2 — Capture emission seam (AC: 1; wiring plan)
-  - [ ] Additive `onRealSave` hook + event counter on `createEntrySaveRuntime` (`entry-write.ts`), byte-equivalent semantics to the 4.8 `emitRealSaveEvent` (exactly one per committed real save; never no-op/failure/cancel/discard; fire-and-forget; observer fault never escapes); capture freeze suites stay green or re-pinned with explicit 7.2 reasons.
-- [ ] Task 3 — Enqueue adapter + eligibility gate (AC: 1, 3)
-  - [ ] NEW `apps/mobile/src/services/backup/` integration glue: eligibility decision module (pure, Node-lane: exact-sentinel `backup_auto_configured` + well-formed folder reference; meta read failure → ineligible) and the enqueue adapter binding `getSnapshotWriterRuntime()` with the live runtime's ports (`readEntries` = `backup-read.ts` seam, `serialize` = `serializeSnapshot`, `readRecordMeta` = `readRecordOwnedSnapshotMeta`, meta bookkeeping + clock from `StoreRuntime`).
-- [ ] Task 4 — Composition-root wiring (AC: 1, 2)
-  - [ ] `log/new.tsx` and `entry/[id]/edit.tsx`: wire the hook → adapter; the save path never awaits backup; enqueue rejections observed+counted silently.
-- [ ] Task 5 — Concurrency + content proofs (AC: 2, 3)
-  - [ ] T-Q6/T-Q7 re-pins through the 7.2 path (rapid saves, coalescing, run-time read); content pins: FR-34 flag travels, device-local keys rejected, draft excluded, full snapshot never a delta.
-- [ ] Task 6 — Terminal verification (AC: all)
-  - [ ] Terminal lint/typecheck/format per chain; Node + render lanes green with positive authoritative totals; freeze suites byte-green or sanctioned re-pins; integration lane green. Device SAF/bookmark behavior, native AT, spoken output, representative-ARM evidence stay pending/no-claim. Story file Status → done is stamped at MERGE close, not here.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1–4; interleave contract)
+  - [x] Red families: full-snapshot-on-real-save, fire-and-forget/save-path isolation, serialization/coalescing (R2), silence/retry-at-next-save (R3), no-op negative (R4); execute each ≥1 time through the truncated wrappers and observe FAILING before implementation. (Executed by the TEA scaffold pass at c099bf31/7eea171e — machine digest `_bmad-output/test-artifacts/atdd-red-story-7-2.md`: node 578/547/31, render 586/2-failed; every RED a recorded reason class.)
+- [x] Task 2 — Capture emission seam (AC: 1; wiring plan)
+  - [x] Additive `onRealSave` hook + event counter on `createEntrySaveRuntime` (`entry-write.ts`), byte-equivalent semantics to the 4.8 `emitRealSaveEvent` (exactly one per committed real save; never no-op/failure/cancel/discard; fire-and-forget; observer fault never escapes); capture freeze suites stay green or re-pinned with explicit 7.2 reasons. (All 6 E01 capture arms green; the 3.9 freeze suites byte-green: entry-write 13/13, entry-save-sqlite 4/4.)
+- [x] Task 3 — Enqueue adapter + eligibility gate (AC: 1, 3)
+  - [x] NEW `apps/mobile/src/services/backup/` integration glue: eligibility decision module (pure, Node-lane: exact-sentinel `backup_auto_configured` + well-formed folder reference; meta read failure → ineligible) and the enqueue adapter binding `getSnapshotWriterRuntime()` with the live runtime's ports (`readEntries` = `backup-read.ts` seam, `serialize` = `serializeSnapshot`, `readRecordMeta` = `readRecordOwnedSnapshotMeta`, meta bookkeeping + clock from `StoreRuntime`). (`auto-backup-decisions.ts` + `auto-snapshot.ts`; G01 ×6, S01 ×5, N01 adapter half ×4 green.)
+- [x] Task 4 — Composition-root wiring (AC: 1, 2)
+  - [x] `log/new.tsx` and `entry/[id]/edit.tsx`: wire the hook → adapter; the save path never awaits backup; enqueue rejections observed+counted silently. (W01-1/W01-2 flipped green; W01-3…W01-6 census arms green.)
+- [x] Task 5 — Concurrency + content proofs (AC: 2, 3)
+  - [x] T-Q6/T-Q7 re-pins through the 7.2 path (rapid saves, coalescing, run-time read); content pins: FR-34 flag travels, device-local keys rejected, draft excluded, full snapshot never a delta. (C01 ×5 + 7.2-I01 ×5 green over real migrated SQLite; the T-Q spine byte-green: queue 10/10, atomicity 8/8, serializer 5/5, backup-read 4/4.)
+- [x] Task 6 — Terminal verification (AC: all)
+  - [x] Terminal lint/typecheck/format per chain; Node + render lanes green with positive authoritative totals; freeze suites byte-green or sanctioned re-pins; integration lane green. Device SAF/bookmark behavior, native AT, spoken output, representative-ARM evidence stay pending/no-claim. Story file Status → done is stamped at MERGE close, not here. (Node 578/578 ×2, render 586/586; lint+typecheck green; the three 7.2-relevant gates green directly. Integration/E2E lanes are the validation phase's per the 7.1 dispatch precedent — deferred there with the observed worktree-prerequisite halt recorded in the receipt.)
 
 ## Dev Notes
 
@@ -171,8 +175,44 @@ If implementation later touches `pnpm-lock.yaml`, the OpenVEX re-baseline MUST h
 
 ### Agent Model Used
 
+hf:zai-org/GLM-5.3-Flash (synthetic/hf:zai-org/GLM-5.3-Flash) — bmad-dev-story leaf, worktree `agent-7-2-automatic-snapshot-after-every-save-20260921`, baseline `7eea171e5257cfb8212bfe99a9d509b664308586`.
+
 ### Debug Log References
+
+- Red→green progression: first post-implementation node run `578 total / 573 passed / 5 failed` (failures: C01-2/C01-3-family + I01 family); after the two recorded scaffold-mechanics corrections — `Spec Tests: 578 total, 578 passed, 0 failed` twice consecutively; render `Tests: 586 passed, 586 total` (37 suites).
+- Scaffold-mechanics corrections (recorded, never silent; intent preserved, mechanically unsatisfiable as written — the red pass never exercised these arm bodies behaviorally because the missing-export guard fired first):
+  1. `auto-snapshot.test.ts` + `auto-snapshot-sqlite.atdd.test.ts` — `readsLog` now records AT THE RUN'S READ INVOCATION (before the gate hold): the planned `[1]` / `[1, 3]` values are only meaningful at invocation; gating before the log made the held run log nothing and the released run log the release-time state, contradicting both planned values.
+  2. Same files — `settle()` now waits bounded WALL TIME (250 ms) instead of a fixed setImmediate spin: a hot setImmediate loop grants the event loop no wall time for real-fs threadpool I/O, so the multi-run chains (hung-release + coalesced follow-up) raced the I/O clock and the follow-up's write/rename could land after the budget under load (proven by A/B: 60-spin loop flaked 2–3 of 4 runs on `G01|C01-1`; a 250 ms wall wait was 6/6 stable).
+  3. `auto-snapshot-sqlite.atdd.test.ts` I01-3 — the device-local seed loop no longer clobbers `backup_folder_reference` with the leak-probe value `"1"`: that row is the ELIGIBILITY input read at the event, and clobbering it made the arm contradict G01-4's malformed-reference rule (zero enqueue → the snapshot could never exist). The key's device-local EXCLUSION is still asserted by the payload loop (all five keys).
+- Integration lane: halted at `scripts/tests/test-bmad-toolchain.sh` in this fresh worktree BEFORE any 7.2-relevant content — the BMAD materialization contract requires `.opencode/commands/*`, which is gitignored installer-owned generated state present in the main checkout but absent from fresh worktrees (`git check-ignore` confirms; cp errors name the missing path). Not a 7.2 regression; recorded as deferred to the validation phase per the 7.1 dispatch precedent ("the integration/E2E lanes are the validation phase's — recorded as deferred there, not skipped here"). The three 7.2-relevant gates ran green directly instead (see receipt).
 
 ### Completion Notes List
 
+- Task 2 (capture emission seam): `entry-write.ts` gained the additive mirrored `onRealSave` option + `realSaveEventCount()` + the byte-equivalent `emitRealSaveEvent` (`void Promise.resolve().then(() => onRealSave?.()).catch(() => undefined)`). The save pipeline is byte-identical in behavior: the transaction job now returns `"committed" | "cancelled"` so BOTH cancel windows (pre-enqueue, job-start skip) settle WITHOUT emitting; the emission fires only after `held = null` on the committed path. E01-1/4/5/6/7/8 all green (counter exact, throwing handler never rejects/delays the save, retry-of-held emits once, no-op retry emits nothing).
+- Task 3 (glue): `auto-backup-decisions.ts` — pure `decideAutoSnapshotEligibility` (exact-"1" sentinel AND well-formed reference; malformed read record → TypeError; deterministic; never mutates). `auto-snapshot.ts` — `createAutoSnapshotEnqueuer` reads eligibility from persisted meta AT THE EVENT (folder reference first, then the sentinel — a meta READ failure is the silent no-enqueue arm, never an enqueue failure, and keeps G01-5's per-event sentinel re-read count exact), enqueues `{folderReference: null}` (timestamp-only bookkeeping) into THE `getSnapshotWriterRuntime()` with ports bound per enqueue, and counts failed results AND rejected promises silently via `enqueueFailureCount`/`onEnqueueFailure`. `createPersistedReferenceFilePort(meta)` resolves the CURRENT persisted reference per operation and loads `platform.ts` via deferred dynamic import (the node/render lanes never load expo from the glue; the 7.1 single-binding census holds). The adapter source never names the per-save queue factory tokens (G01-6 census).
+- Task 4 (composition roots): both `log/new.tsx` and `entry/[id]/edit.tsx` build ONE adapter per mount inside the EXISTING composition effects and pass `onRealSave: autoSnapshot.onRealSave` into the SAME runtime factory call (the render spies record it). Wiring bindings mirror the 7.1 setup path: `meta: runtime.meta`, `readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries`, `readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta)`, `serialize: serializeSnapshot`, `clock: () => new Date().toISOString()`, `filePort: createPersistedReferenceFilePort(runtime.meta)`.
+- Eligibility read order (contract-relevant): the folder reference is read BEFORE the configured sentinel, and a null reference short-circuits before the sentinel read. This is what makes G01-5's per-event sentinel re-read count (2 across the two clean events, with the failing event consuming only the reference get) exact, and it is the honest gate order (no folder → nothing to automate).
+- Task 5/6: all 43 planned executable cases green (E01 ×8, G01 ×6, C01 ×5, S01 ×5, N01 ×4, I01 ×5, W01 ×6, ST1 ×4); byte-green re-assertions: entry-update-real-save 6/6, entry-write 13/13, entry-save-sqlite 4/4, entry-update-sqlite 16/16, edit-save 12/12, queue 10/10, atomicity 8/8, serializer 5/5, backup-read 4/4, auto-snapshot-static 4/4. Gates: externalized-strings PASS (297 keyed refs), zero-nag PASS (registry 3 entries), network-ban PASS. `pnpm turbo run lint typecheck --filter=mobile` green. Zero `en.ts` cells; zero schema/migration changes; `META_SEED_ROWS` stays `[]`; byte-frozen seams untouched (`CATALOG_SELECT`, `palate-read.ts`, `backup-read.ts` shape, RQ-4.1 machinery); `packages/*` untouched; no workflow registration.
+- Out-of-scope boundaries held: no change-folder/export/restore/UI surface; the engine core modules, `settings.tsx`, and `milestone-suggestion.ts` untouched; the FIFO `writeQueue` never saw a meta write (N01-4 pins it); the save hook is not registered with the zero-nag gate.
+
 ### File List
+
+- apps/mobile/src/data/entry-write.ts (additive mirrored real-save emission seam — hook option, counter, committed/cancelled job discriminant)
+- apps/mobile/src/services/backup/auto-backup-decisions.ts (NEW — pure eligibility decision module)
+- apps/mobile/src/services/backup/auto-snapshot.ts (NEW — enqueue adapter + persisted-reference file port)
+- apps/mobile/app/log/new.tsx (composition-root wiring: adapter → capture runtime hook)
+- apps/mobile/app/entry/[id]/edit.tsx (composition-root wiring: adapter → edit runtime hook, the 4.8 seam's first consumer)
+- apps/mobile/src/data/entry-write-real-save.atdd.test.ts (scaffold, unmodified — green)
+- apps/mobile/src/data/entry-update-real-save.atdd.test.ts (scaffold, unmodified — green)
+- apps/mobile/src/services/backup/auto-snapshot.test.ts (scaffold with the two recorded harness-mechanics corrections)
+- apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts (scaffold with the recorded harness-mechanics corrections)
+- apps/mobile/app/log/real-save-wiring.render.test.tsx (scaffold, unmodified — green)
+- apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx (scaffold, unmodified — green)
+- apps/mobile/src/services/backup/auto-snapshot-static.test.ts (scaffold, unmodified — green)
+- AGENTS.md (DOX pass: the 7.2 save-hook wiring contract added to the backup-engine section; the two stale zero-consumer clauses refreshed)
+- _bmad-output/implementation-artifacts/7-2-automatic-snapshot-after-every-save.md (this record)
+- _bmad-output/test-artifacts/validation-receipt-story-7-2.md (NEW — validation receipt)
+
+### Change Log
+
+- 2026-09-21 — Story 7.2 implemented on the committed ATDD scaffolds: additive mirrored real-save emission seam on the 3.9 capture runtime; NEW eligibility gate + enqueue adapter + persisted-reference file port under `apps/mobile/src/services/backup/`; composition-root wiring in `log/new.tsx` + `entry/[id]/edit.tsx` (the 4.8 hook's first consumer); all 43 planned 7.2 cases green; three recorded scaffold-mechanics corrections (readsLog-at-invocation ×2, wall-time settle ×2, I01-3 eligibility-row seed guard); DOX pass; validation receipt recorded. Integration/E2E lanes deferred to the validation phase per the 7.1 dispatch precedent (worktree BMAD-materialization prerequisite recorded).
