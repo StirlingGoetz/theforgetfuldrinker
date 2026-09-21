@@ -574,7 +574,7 @@ c2_route_checkpoint_contract() {
         if (state != "await_settings") errors++
         settings_taps++
         state = "await_settings_body"
-      } else if ($0 == "- assertVisible: \"Your settings live here.\"") {
+      } else if ($0 == "- assertVisible: \"Protect your record\"") {
         if (state != "await_settings_body") errors++
         settings_body_asserts++
         state = "in_settings"
@@ -604,7 +604,7 @@ c2_route_checkpoint_contract_result="$(c2_route_checkpoint_contract "$shell_runn
 for c2_deletion_case in \
   'palate-body|- assertNotVisible: "Your palate takes shape from your logged pours."' \
   'catalog-reentry|- tapOn: "Catalog"' \
-  'settings-body|- assertVisible: "Your settings live here."'; do
+  'settings-body|- assertVisible: "Protect your record"'; do
   c2_deletion_name="${c2_deletion_case%%|*}"
   c2_deletion_target="${c2_deletion_case#*|}"
   c2_deletion_mutant="$tmp/c2-delete-$c2_deletion_name-mutant.sh"
@@ -629,7 +629,7 @@ done
 
 for c2_misorder_case in \
   'catalog-before-palate-body|- assertNotVisible: "Your palate takes shape from your logged pours."|- tapOn: "Catalog"' \
-  'settings-body-before-tap|- tapOn: "Settings"|- assertVisible: "Your settings live here."'; do
+  'settings-body-before-tap|- tapOn: "Settings"|- assertVisible: "Protect your record"'; do
   c2_misorder_name="${c2_misorder_case%%|*}"
   c2_misorder_pair="${c2_misorder_case#*|}"
   c2_misorder_first="${c2_misorder_pair%%|*}"

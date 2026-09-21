@@ -588,7 +588,12 @@ appId: com.forgetfuldrinker
 - assertNotVisible: "Your palate takes shape from your logged pours."
 - tapOn: "Catalog"
 - tapOn: "Settings"
-- assertVisible: "Your settings live here."
+  # Story 7.1 close re-pin: the 2.4 settings placeholder body this line asserted is
+  # TOMBSTONED (replaced by the real State A/B automatic-backup body). On this flow's
+  # cleared pre-state the settings screen renders State A ("Protect your record").
+  # Mirrors the C1-arm re-pin in .maestro/shell-smoke.yaml; the first positive settings
+  # copy is 7.1's frozen-copy surface.
+- assertVisible: "Protect your record"
 - tapOn: "Back"
 # CHECKPOINT: catalog-after-settings-back
 - assertVisible: "Your Record"
