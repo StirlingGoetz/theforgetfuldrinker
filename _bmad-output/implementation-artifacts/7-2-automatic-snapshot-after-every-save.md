@@ -74,6 +74,38 @@ The serialized snapshot-writer queue is a durability/concurrency mechanism (ARCH
 - **Failure recovery:** per spine row 5 (best-effort temp cleanup; the post-rename crash-window class stays the 7.1-recorded exception); NO auto-retry of the snapshot itself — the retry is the next save (R3), the ONLY sanctioned automation retry.
 - **Store columns/rows touched:** `meta` row `backup_last_timestamp` ONLY, on committed writes (engine-owned); `entries` never written by the engine; no schema/migration change.
 
+### Remediation wave 1 — transition-table addendum (2026-09-21, additive; review findings mapped)
+
+The review's remediation wave serialized the wave-1 rows onto the store's FIFO
+`writeQueue`. The rows R1–R4 above stand; the ordering/precedence cell of R2 and
+R3 gains the serialization property, and the R3 proving-test column gains the
+per-arm evidence map (the `missing-rt3-proof-per-arm` fix):
+
+- **R2 (coalesce-follow-up) — ordering amended:** the queued job's run-time read
+  is DISPATCHED THROUGH the store's FIFO as a queued read job (`writeQueue.enqueue(() =>
+  readEntries())`), so it executes only after every earlier job — any open save
+  transaction's BEGIN→INSERT→COMMIT window included — has settled (FIFO dispatch =
+  dequeue time = post-commit). T-Q7's read-at-execution-time semantics are
+  unchanged (queued, never captured at enqueue). Proving tests: C01-6 (node) and
+  I01-6 (real SQLite) — pause a save between INSERT and COMMIT, fire the snapshot
+  mid-window, fail the COMMIT (ROLLBACK), assert the committed backup contains NO
+  phantom row.
+- **R3 (failed-cleanup) — bookkeeping serialization + evidence map:** the engine's
+  bookkeeping upserts join the same FIFO dispatch (the conservative sibling fix —
+  a timestamp upsert can never join an open transaction, so a rollback can never
+  erase it). The upserts stay direct-PK single-statement writes (no transaction
+  wrapper, no meta SQL on the queue); only the DISPATCH rides the FIFO. The R3
+  per-arm evidence map (each T-Q5/A01 spine arm → its named 7.2 proving arm) lives
+  as an inline block atop the S01 describe in `auto-snapshot.test.ts` and is
+  restated in the validation receipt's wave-1 section; S01-6 (NEW) proves the
+  A01-4/A01-6 class through the 7.2 path (bookkeeping-stage fault: final snapshot
+  exists, timestamp stale, failure counted silently, save still "saved").
+- **Sibling class (recorded, out of story scope):** the 7.1 setup path's run-time
+  read keeps its direct dispatch (pre-existing; the review packet records it as
+  the sibling instance of the same class). The engine core is untouched — the
+  serialization lives in the 7.2 adapter, so the T-Q1…T-Q7 proofs' semantics are
+  unchanged (queue 10/10, atomicity 8/8 byte-green after the wave).
+
 ## Readiness gates (story-orchestrator assignment; verdicts recorded at creation)
 
 1. **Acceptance coverage — PASS.** Both epics.md AC blocks (L1288–1294 snapshot/serialization/content; L1296–1298 failure silence) plus the out-of-scope line (L1300) are carried verbatim above with the Requirements-grounded (L1284) and Interleave-contract rows. AC mapping: AC1 (full snapshot, atomic, fire-and-forget, no-op-negative) → Node-lane queue/atomicity consumption tests + the R4 negative; AC2 (serialization/concurrency) → the T-Q6/T-Q7 re-pins through 7.2's enqueue path; AC3 (content) → serializer meta-split tests + `backup-read.ts` boundary tests; AC4 (failure silence) → the R3 silence/retry arms.
@@ -195,6 +227,14 @@ hf:zai-org/GLM-5.3-Flash (synthetic/hf:zai-org/GLM-5.3-Flash) — bmad-dev-story
 - Task 5/6: all 43 planned executable cases green (E01 ×8, G01 ×6, C01 ×5, S01 ×5, N01 ×4, I01 ×5, W01 ×6, ST1 ×4); byte-green re-assertions: entry-update-real-save 6/6, entry-write 13/13, entry-save-sqlite 4/4, entry-update-sqlite 16/16, edit-save 12/12, queue 10/10, atomicity 8/8, serializer 5/5, backup-read 4/4, auto-snapshot-static 4/4. Gates: externalized-strings PASS (297 keyed refs), zero-nag PASS (registry 3 entries), network-ban PASS. `pnpm turbo run lint typecheck --filter=mobile` green. Zero `en.ts` cells; zero schema/migration changes; `META_SEED_ROWS` stays `[]`; byte-frozen seams untouched (`CATALOG_SELECT`, `palate-read.ts`, `backup-read.ts` shape, RQ-4.1 machinery); `packages/*` untouched; no workflow registration.
 - Out-of-scope boundaries held: no change-folder/export/restore/UI surface; the engine core modules, `settings.tsx`, and `milestone-suggestion.ts` untouched; the FIFO `writeQueue` never saw a meta write (N01-4 pins it); the save hook is not registered with the zero-nag gate.
 
+### Remediation wave 1 (2026-09-21) — Dev Agent Record addendum
+
+- **Obligation 1 (`snapshot-read-interleaves-fifo-transaction`, MEDIUM blocking — root fix):** `auto-snapshot.ts` gained the required `writeQueue: SnapshotFifoQueue` option (a STRUCTURAL type declared in the glue — the 7.1-STAT-001 ST1-2 purity fence holds, zero `/data/` imports) bound by both composition roots to THE `StoreRuntime.writeQueue`; the queued run's read and the engine's bookkeeping upserts dispatch through it as FIFO jobs (the read never runs mid-transaction; the timestamp upsert never joins an open transaction). Proving arms C01-6 (node) + I01-6 (real SQLite) green; save outcomes byte-green. Recorded mechanics correction: the C01/I01 hold moved from the read seam to the file-port write (a held read would now block saves on the shared FIFO; asserted values unchanged).
+- **Obligation 2 (`g01-6-wiring-factory-scan-gap`, MEDIUM blocking — test-only):** G01-6's static scan extended to BOTH composition roots with path-named failures + permanent plant-verify (fail-closed); W01-7 (capture) and W01-8 (edit, the sibling) added — seeded-runtime mounts proving root-level enqueuer building rides THE store FIFO and the snapshot-writer singleton identity across remounts.
+- **Obligation 3 (`missing-rt3-proof-per-arm`, MEDIUM):** the R3 evidence map (A01-1…A01-7 → named S01 arms) added inline atop the S01 describe; S01 titles name their A01 arm; S01-6 added for the genuinely-unproved A01-4/A01-6 class; the transition-table addendum above records the mapping.
+- **Advisories:** `wall-time-settle-residual` recorded (the predicate-settle swap is not trivial under the wave-1 serialization — the wall-time settle stands); `adapter-pre-enqueue-fault-uncounted` + `shared-api-decision-typeerror-uncounted` recorded (unreachable via the typed seams).
+- **Wave-1 validation:** node 581/581 (578 + C01-6/S01-6/I01-6), render 588/588 (586 + W01-7/W01-8), byte-green census identical (78/78 across the nine frozen suites), lint+typecheck green, integration halted at the same recorded worktree prerequisite. Details in the receipt's appended wave-1 section.
+
 ### File List
 
 - apps/mobile/src/data/entry-write.ts (additive mirrored real-save emission seam — hook option, counter, committed/cancelled job discriminant)
@@ -216,3 +256,4 @@ hf:zai-org/GLM-5.3-Flash (synthetic/hf:zai-org/GLM-5.3-Flash) — bmad-dev-story
 ### Change Log
 
 - 2026-09-21 — Story 7.2 implemented on the committed ATDD scaffolds: additive mirrored real-save emission seam on the 3.9 capture runtime; NEW eligibility gate + enqueue adapter + persisted-reference file port under `apps/mobile/src/services/backup/`; composition-root wiring in `log/new.tsx` + `entry/[id]/edit.tsx` (the 4.8 hook's first consumer); all 43 planned 7.2 cases green; three recorded scaffold-mechanics corrections (readsLog-at-invocation ×2, wall-time settle ×2, I01-3 eligibility-row seed guard); DOX pass; validation receipt recorded. Integration/E2E lanes deferred to the validation phase per the 7.1 dispatch precedent (worktree BMAD-materialization prerequisite recorded).
+- 2026-09-21 — Remediation wave 1: the snapshot's run-time read and the bookkeeping upserts now dispatch through the store's FIFO `writeQueue` (the R2 run-time-truth property — no mid-transaction reads, no rollback-erased timestamps; proving arms C01-6 + I01-6), G01-6's zero-factory scan extended to both composition roots + plant-verified, W01-7/W01-8 singleton-consumption arms added, the R3 per-arm evidence map recorded with S01-6 closing the A01-4/A01-6 gap; node 581/581, render 588/588, byte-green census unchanged, advisories recorded.

@@ -100,3 +100,147 @@ I01 ×5, W01 ×6, ST1 ×4) — zero skipped, zero todo, zero vacuous counters.
    the eligibility input read at the event, and clobbering it made the arm contradict
    G01-4's malformed-reference rule (zero enqueue — the snapshot could never exist).
    The key's device-local exclusion is still asserted by the payload loop (all five keys).
+
+---
+
+# REMEDIATION WAVE 1 (2026-09-21, appended — history above is never rewritten)
+
+Findings remediated (the complete aggregated obligation packet, one wave): 
+`snapshot-read-interleaves-fifo-transaction` (code-acceptance, MEDIUM blocking —
+root fix), `g01-6-wiring-factory-scan-gap` (test-quality, MEDIUM blocking —
+test-only), `missing-rt3-proof-per-arm` (traceability, MEDIUM — evidence map).
+Advisories: `wall-time-settle-residual` (recorded; the predicate-settle swap was
+NOT trivial under the wave-1 FIFO serialization — a counter-plateau predicate
+would add a second nondeterminism source to the held-run arms, so the wall-time
+settle stands and the advisory stays recorded), `adapter-pre-enqueue-fault-uncounted`
+and `shared-api-decision-typeerror-uncounted` (both recorded only — unreachable via
+the typed seams per the reviewers' own reachability analysis; no code change).
+
+Worktree head at wave start: `dc0716937112632082244ee1f920843e4ab4c2e1` (clean).
+Wave-1 remediation commit: THE branch HEAD at this receipt's close (message:
+`story(7.2): remediation wave 1 — FIFO-serialized snapshot read + coverage fences`;
+this appended section lands in that commit — the exact sha is the worktree's
+reported HEAD, recorded in the task's result contract rather than here, since the
+section cannot contain its own commit sha). Final wrapper runs re-executed on the
+remediation tree: node 581/581, render 588/588, worktree clean.
+
+## Wave-1 wrapper lanes
+
+| Lane | Wrapper command | Result |
+| --- | --- | --- |
+| Node (L1/L3) | `scripts/dev/test-unit.sh --filter=mobile` | **Spec Tests: 581 total, 581 passed, 0 failed** (578 baseline + 3 new wave-1 arms: C01-6, S01-6, I01-6) |
+| Render (L2) | `scripts/dev/test-unit.sh --render --filter=mobile` | **Test Suites: 37 passed, 37 total; Tests: 588 passed, 588 total** (586 baseline + 2 new wave-1 arms: W01-7, W01-8) |
+
+## Wave-1 byte-green census (per file, identical to the baseline numbers)
+
+`entry-write.atdd.test.ts` 13/13 · `entry-update-real-save.atdd.test.ts` 6/6 ·
+`entry-save-sqlite.atdd.test.ts` 4/4 · `entry-update-sqlite.atdd.test.ts` 16/16 ·
+`edit-save.atdd.test.ts` 12/12 · `queue.test.ts` 10/10 · `atomicity.test.ts` 8/8 ·
+`serializer.test.ts` 5/5 · `backup-read.test.ts` 4/4 — 78/78, byte-identical counts,
+zero failures (re-counted individually after the wave; nothing re-pinned).
+7.1-STAT-001 structure census green (the engine core still imports zero store
+modules — the FIFO seam is a STRUCTURAL type declared in `auto-snapshot.ts`, no
+`/data/` import). 7.2-STAT-001 ST1 gates green. 
+`pnpm turbo run lint typecheck --filter=mobile` — 2 successful, 2 total.
+
+## Obligation 1 — snapshot-read-interleaves-fifo-transaction (root fix)
+
+FIX: `auto-snapshot.ts` now takes `writeQueue: SnapshotFifoQueue` (a STRUCTURAL
+type declared in the glue — no store import, the 7.1-STAT-001 ST1-2 purity fence
+holds) bound by the composition roots to THE `StoreRuntime.writeQueue` instance —
+the same FIFO the save transactions ride. Two seams serialize through it:
+
+1. The queued snapshot run's DB read dispatches as a FIFO READ JOB at the run's
+   execution time (`writeQueue.enqueue(() => readEntries())`): FIFO dispatch =
+   dequeue time = post-commit of any earlier transaction, so a snapshot read can
+   never execute inside an open save transaction's BEGIN→INSERT→COMMIT window and
+   can never observe uncommitted rows. T-Q7 semantics unchanged — the read is
+   QUEUED, never captured at enqueue; no entry payload, no serialized bytes, no
+   folder reference at enqueue (unchanged).
+2. The engine's bookkeeping upserts join the same serialization (the conservative
+   sibling fix): `ports.meta.set` dispatches through the FIFO as queued jobs. The
+   upserts remain direct-PK single-statement writes on `StoreRuntime.meta` (no
+   transaction wrapper, no SQL on the queue) — only their DISPATCH rides the
+   FIFO, so a concurrent transaction's ROLLBACK can never erase the timestamp.
+   Eligibility reads stay AT THE EVENT and direct (they run post-commit of the
+   save that fired them; entry-save transactions never touch the backup meta
+   keys), unchanged.
+
+PROVING TESTS (both lanes, the same-boot singleton arm class):
+- `auto-snapshot.test.ts` **C01-6** (node): pause a save between INSERT and
+  COMMIT (a held COMMIT gate on the shared FIFO), fire the snapshot mid-window,
+  fail the COMMIT (the save job ROLLBACKs), and assert — via the harness sequence
+  log — the exact FIFO order ROLLBACK → read → `meta-set:backup_last_timestamp`;
+  the committed backup contains NO phantom row (entryCount 1, no rolled-back row),
+  the readsLog never recorded the mid-window count, the timestamp survived the
+  rollback, enqueueFailureCount stays 0, and the next real save re-enters via R1.
+  A control assertion pins the hazard as real in the harness (the uncommitted row
+  IS visible mid-transaction).
+- `auto-snapshot-sqlite.atdd.test.ts` **I01-6** (the review's proving check
+  verbatim over REAL migrated SQLite): same sequence with a REAL same-connection
+  SELECT during the open transaction proving the uncommitted row is visible
+  (the hazard), then the fix excludes it: the committed envelope contains no row
+  from the rolled-back transaction, the timestamp survives, save outcome unchanged.
+
+RECORDED WAVE-1 SCAFFOLD-MECHANICS CORRECTION (never silent): C01-1/C01-2/C01-3/
+C01-5 (node) and I01-4 (sqlite) moved their in-flight hold from the read seam to
+the file-port WRITE. With the wave-1 serialization, the queued run's read
+dispatches through the store FIFO, so a held read would block the subsequent
+saves' transactions on the same queue and the arms would deadlock; the write hold
+creates the identical "run 1 in flight" coalescing window without occupying the
+FIFO. Every asserted value is unchanged ([1], [1,3], reads counts, entryCounts) —
+verified green in the wave-1 lanes. N01-4's title/assertion updated to the wave-1
+dispatch discipline: no meta SQL rides the FIFO (the upsert stays direct-PK) and
+the set executes after the save's COMMIT settles (asserted via the sequence log).
+
+SIBLING CLASS INSPECTION (per the packet): the 7.1 setup path's run-time read
+(`settings.tsx` composition) keeps its direct dispatch — pre-existing, out of
+story scope, RECORDED here and in the story record as the review packet directs.
+The engine core (`atomicity.ts`) is untouched — the serialization lives in the
+7.2 adapter, so the T-Q1…T-Q7 proofs' semantics are unchanged (queue 10/10,
+atomicity 8/8 byte-green).
+
+## Obligation 2 — g01-6-wiring-factory-scan-gap (test-only)
+
+FIX: G01-6's static zero-factory scan now covers the ADAPTER and BOTH composition
+roots (`apps/mobile/app/log/new.tsx`, `apps/mobile/app/entry/[id]/edit.tsx`) with
+the same `createSnapshotWriterQueue(`/`createSnapshotWriterCore(` doesNotMatch,
+failing with the scanned path NAMED. PLANT-VERIFIED fail-closed: a byte-copy of
+the capture root with a planted `createSnapshotWriterQueue();` call fails the same
+scan predicate with the planted path named (asserted permanently inside G01-6 —
+the plant lives in a temp copy so the real roots stay untouched; the scan
+predicate is the same function the three real scans ride). W01-5's remount arm
+class strengthened with **W01-7** (capture) and the edit-side sibling **W01-8**:
+mount with a SEEDED StoreRuntime, spy the adapter factory, assert the composition
+root BUILDS the enqueuer at mount with `writeQueue` === THE store FIFO (the same
+instance the save runtime rides), unmount, remount, re-assert the same FIFO and
+THE snapshot-writer singleton identity (never torn down, never re-factoryed).
+
+## Obligation 3 — missing-rt3-proof-per-arm (evidence map)
+
+FIX: the R3/T-Q5 coverage map is now explicit and partitions by FAILED STEP. An
+inline R3 EVIDENCE MAP block sits at the top of the S01 describe in
+`auto-snapshot.test.ts`, naming for each 7.1-UNIT-003 A01 spine arm (T-Q5) the
+7.2 arm that proves its outcome class through the enqueue path: A01-1→S01-1+S01-2,
+A01-2→consumed (7.1 engine proof), A01-3→S01-5+S01-1, A01-4→**S01-6 (NEW)**,
+A01-5→consumed (setup path only; 7.2 sends `folderReference: null`), A01-6→S01-3+
+S01-6, A01-7→consumed, R3→R1 loop→S01-4. S01 test titles now name the A01 arm
+they prove. S01-6 (the review's "if any arm genuinely lacks a proving arm, add
+it" clause) injects a bookkeeping-stage fault through the 7.2 path (the meta
+upsert rejects after the rename): the final snapshot EXISTS, the timestamp is NOT
+refreshed, the failure is observed + counted silently, the save still resolves
+"saved" — closing the previously-unnamed A01-4/A01-6 gap. The story record's
+transition table mapping is extended additively (see the story file's wave-1
+section).
+
+## Wave-1 deferred lanes (unchanged disposition)
+
+- `scripts/dev/test-integration.sh` — re-run in this wave; halted at
+  `scripts/tests/test-bmad-toolchain.sh` for the SAME recorded worktree-prerequisite
+  reason (BMAD materialization contract: `.opencode/commands/*` gitignored,
+  absent from fresh worktrees), BEFORE any wave-1-relevant content. Not a
+  regression; the disposition stands.
+- Advisories recorded only (see the wave header): `wall-time-settle-residual`
+  (the swap was not trivial; recorded, not fixed),
+  `adapter-pre-enqueue-fault-uncounted` and `shared-api-decision-typeerror-uncounted`
+  (unreachable via the typed seams; recorded, not fixed).

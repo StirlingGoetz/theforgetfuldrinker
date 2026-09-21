@@ -510,6 +510,10 @@ export default function EntryEditScreen() {
 			serialize: serializeSnapshot,
 			filePort: createPersistedReferenceFilePort(runtime.meta),
 			clock: () => new Date().toISOString(),
+			// Remediation wave 1: THE store runtime's single-writer FIFO — the
+			// snapshot's run-time read and bookkeeping upserts dispatch through
+			// it, so they never execute inside an open save transaction.
+			writeQueue: runtime.writeQueue,
 		});
 		const updates = createEditUpdateRuntime({
 			database: runtime.database,

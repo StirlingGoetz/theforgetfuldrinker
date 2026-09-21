@@ -18,10 +18,13 @@
 // singleton (`getSnapshotWriterRuntime()`); the only lane reset is the existing
 // `setSnapshotWriterRuntime(null)` seam swap between scenarios. A second
 // composition-root effect cleanup does not tear the singleton down; simulated
-// remounts re-consume it. The queue is NOT the store's FIFO `writeQueue`; meta
-// bookkeeping rides direct PK upserts, never the FIFO. The T-Q1…T-Q7 spine
-// (queue.test.ts / atomicity.test.ts) is CONSUMED byte-green — never re-derived,
-// never re-pinned as failing here.
+// remounts re-consume it. The snapshot-writer queue is NOT the store's FIFO
+// `writeQueue`; meta bookkeeping rides direct PK upserts whose DISPATCH joins
+// the store's FIFO (remediation wave 1 — the adapter serializes the run-time
+// read and the bookkeeping upserts against open save transactions; the C01-6
+// proving arm pins the phantom-exclusion property over the shared FIFO). The
+// T-Q1…T-Q7 spine (queue.test.ts / atomicity.test.ts) is CONSUMED byte-green —
+// never re-derived, never re-pinned as failing here.
 
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -67,13 +70,17 @@ const REFERENCE: BackupFolderReference = {
 //
 //   auto-snapshot.ts (the enqueue adapter — the only piece touching runtime
 //   seams): createAutoSnapshotEnqueuer({ meta, readEntries, readRecordMeta,
-//   serialize, filePort, clock, onEnqueueFailure? }) → { onRealSave(): void;
-//   enqueueFailureCount(): number } — reads eligibility from persisted meta AT
-//   THE EVENT, then enqueues into THE getSnapshotWriterRuntime() process-level
-//   writer with ports bound per enqueue; NEVER a per-save
-//   createSnapshotWriterQueue/createSnapshotWriterCore; the enqueue outcome
-//   (rejection or failed result) is observed and counted silently and NEVER
-//   surfaces (FR-43).
+//   serialize, filePort, clock, writeQueue, onEnqueueFailure? }) →
+//   { onRealSave(): void; enqueueFailureCount(): number } — reads eligibility
+//   from persisted meta AT THE EVENT, then enqueues into THE
+//   getSnapshotWriterRuntime() process-level writer with ports bound per
+//   enqueue; NEVER a per-save createSnapshotWriterQueue/createSnapshotWriterCore;
+//   the enqueue outcome (rejection or failed result) is observed and counted
+//   silently and NEVER surfaces (FR-43). REMEDIATION WAVE 1: the queued run's
+//   DB read and the engine's bookkeeping upserts are DISPATCHED THROUGH the
+//   store's FIFO `writeQueue` (the SAME instance the save runtimes use), so
+//   they never execute inside an open save transaction — the C01-6 proving arm
+//   pins the phantom-exclusion property over the shared FIFO.
 // ---------------------------------------------------------------------------
 
 type AutoSnapshotMetaRead = { autoConfigured: string | null; folderReferenceText: string | null };
@@ -98,6 +105,7 @@ type PlannedAdapterOptions = {
 	) => string;
 	filePort: FileSystemPort;
 	clock: () => string;
+	writeQueue: ReturnType<typeof createWriteQueue>;
 	onEnqueueFailure?: (error: unknown) => void;
 };
 
@@ -143,11 +151,12 @@ async function plannedModules(): Promise<{ decisions: PlannedDecisions; adapter:
 // port binds a REAL per-scenario temp folder — the 7.1 fixture precedent).
 // ---------------------------------------------------------------------------
 
-function metaDouble(seed: Record<string, string> = {}) {
+function metaDouble(seed: Record<string, string> = {}, sequence: string[] | null = null) {
 	const store = new Map<string, string>(Object.entries(seed));
 	const gets: string[] = [];
 	const sets: Array<{ key: string; value: string }> = [];
 	let failGets = false;
+	let failSets = false;
 	const port: MetaBookkeepingPort = {
 		async get(key: string) {
 			gets.push(key);
@@ -155,7 +164,9 @@ function metaDouble(seed: Record<string, string> = {}) {
 			return store.get(key) ?? null;
 		},
 		async set(key: string, value: string) {
+			if (failSets) throw new Error("7.2 harness: meta write failure (bookkeeping stage)");
 			sets.push({ key, value });
+			sequence?.push(`meta-set:${key}`);
 			store.set(key, value);
 		},
 	};
@@ -168,6 +179,9 @@ function metaDouble(seed: Record<string, string> = {}) {
 		sets: () => [...sets],
 		failGets: (value: boolean) => {
 			failGets = value;
+		},
+		failSets: (value: boolean) => {
+			failSets = value;
 		},
 	};
 }
@@ -197,6 +211,8 @@ interface AutoHarness {
 	dir: string;
 	cleanup: () => Promise<void>;
 	meta: ReturnType<typeof metaDouble>;
+	/** Remediation wave 1: the shared FIFO execution sequence (BEGIN/COMMIT/ROLLBACK/read/meta-set), in dispatch order. */
+	sequence: string[];
 	entries: EntryRecord[];
 	statements: Array<{ sql: string; params: unknown[] }>;
 	filePort: FileSystemPort;
@@ -209,6 +225,10 @@ interface AutoHarness {
 	holdWrites: () => void;
 	releaseWrites: () => void;
 	failWrites: (value: boolean) => void;
+	/** Remediation wave 1: gate the NEXT COMMIT statement of the shared FIFO (the mid-transaction pause). */
+	holdCommit: () => void;
+	/** Release the held COMMIT; `fail` throws instead of committing (the job then ROLLBACKs). */
+	releaseCommit: (fail?: boolean) => void;
 	writeQueue: ReturnType<typeof createWriteQueue>;
 	database: { runAsync(sql: string, params: readonly unknown[]): Promise<unknown> };
 	draft: ReturnType<typeof createDraftRuntime>;
@@ -230,6 +250,7 @@ const starter = flavorOptions.starters[0]!;
 
 function autoHarness(): AutoHarness {
 	const entries: EntryRecord[] = [];
+	const sequence: string[] = [];
 	const statements: Array<{ sql: string; params: unknown[] }> = [];
 	let clockIso = SAVE_AT;
 	let reads = 0;
@@ -241,10 +262,47 @@ function autoHarness(): AutoHarness {
 	let writeGate: Promise<void> | null = null;
 	let releaseWrites: (() => void) | null = null;
 
+	let txnCheckpoint: EntryRecord[] = [];
+	let txnOpen = false;
+	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
 			statements.push({ sql, params: [...params] });
+			if (/^BEGIN$/.test(sql)) {
+				txnCheckpoint = entries.map((entry) => ({ ...entry }));
+				txnOpen = true;
+				sequence.push("BEGIN");
+				return undefined;
+			}
+			if (/^COMMIT$/.test(sql)) {
+				// Capture the gate locally: releaseCommit() nulls the module field
+				// before releasing, and the resumed continuation must still see
+				// this gate's fail flag.
+				const held = commitGate;
+				if (held) {
+					await held.promise;
+					if (held.fail) {
+						throw new Error("7.2 harness: COMMIT failure (injected, the job ROLLBACKs)");
+					}
+				}
+				txnOpen = false;
+				sequence.push("COMMIT");
+				return undefined;
+			}
+			if (/^ROLLBACK$/.test(sql)) {
+				// The rollback discipline modeled on the real seam: the open
+				// transaction's row effects are undone (same-connection
+				// visibility existed while it ran; committed truth after).
+				if (txnOpen) {
+					entries.length = 0;
+					entries.push(...txnCheckpoint);
+					txnOpen = false;
+				}
+				sequence.push("ROLLBACK");
+				return undefined;
+			}
 			if (/^INSERT INTO "entries"/.test(sql)) {
+				sequence.push("INSERT");
 				const p = params as unknown[];
 				entries.push({
 					id: String(p[0]),
@@ -284,6 +342,7 @@ function autoHarness(): AutoHarness {
 
 	const readEntries = async (): Promise<readonly unknown[]> => {
 		reads += 1;
+		sequence.push("read");
 		// Scaffold-mechanics correction (recorded, never silent): the log
 		// records the entry count AT THE RUN'S READ INVOCATION (its run time) —
 		// the planned [1] / [1, 3] values are only meaningful then; gating
@@ -333,7 +392,7 @@ function autoHarness(): AutoHarness {
 		await new Promise((resolve) => setTimeout(resolve, 250));
 	};
 
-	const meta = metaDouble();
+	const meta = metaDouble({}, sequence);
 
 	const editStored: EditStoredRow = {
 		type: "scotch",
@@ -358,6 +417,7 @@ function autoHarness(): AutoHarness {
 			rmSync(dir, { recursive: true, force: true });
 		},
 		meta,
+		sequence,
 		entries,
 		statements,
 		filePort,
@@ -388,6 +448,18 @@ function autoHarness(): AutoHarness {
 		failWrites: (value: boolean) => {
 			failWrites = value;
 		},
+		holdCommit: () => {
+			const g = gate();
+			commitGate = { promise: g.promise, release: g.release, fail: false };
+		},
+		releaseCommit: (fail = false) => {
+			const held = commitGate;
+			commitGate = null;
+			if (held) {
+				held.fail = fail;
+				held.release();
+			}
+		},
 		writeQueue,
 		database,
 		draft,
@@ -403,6 +475,11 @@ function autoHarness(): AutoHarness {
 			serialize: serializeSnapshot,
 			filePort,
 			clock: () => CLOCK,
+			// Remediation wave 1: the adapter dispatches the run-time read and
+			// the bookkeeping upserts through THIS queue — the same FIFO the
+			// save runtimes below ride — so the C01-6 proving arm can hold a
+			// save transaction open and pin the phantom-exclusion property.
+			writeQueue,
 			onEnqueueFailure: (error: unknown) => {
 				failures.push(error);
 			},
@@ -636,17 +713,74 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 		}
 	});
 
-	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring — the adapter AND BOTH composition roots — plant-verified fail-closed, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
-			// Static half of the census: the adapter source never calls the factories.
-			const source = readFileSync(join(import.meta.dirname, "auto-snapshot.ts"), "utf8");
-			assert.doesNotMatch(
-				source,
-				/createSnapshotWriterQueue\s*\(|createSnapshotWriterCore\s*\(/,
-				"Story 7.2 RED: the adapter must consume getSnapshotWriterRuntime(), never a per-save factory",
+			// Static half of the census (remediation wave 1, review finding
+			// g01-6-wiring-factory-scan-gap): the scan now covers the ADAPTER and
+			// BOTH composition roots (log/new.tsx + entry/[id]/edit.tsx — the
+			// wiring is all three), and the scan is plant-verified fail-closed
+			// below: a planted per-root factory call must fail the scan NAMING
+			// the scanned path.
+			const assertNoFreshFactory = (repoPath: string, source: string): void => {
+				assert.doesNotMatch(
+					source,
+					/createSnapshotWriterQueue\s*\(|createSnapshotWriterCore\s*\(/,
+					`Story 7.2 RED: ${repoPath} must consume getSnapshotWriterRuntime(), never a per-save factory ` +
+						"(createSnapshotWriterQueue/createSnapshotWriterCore)",
+				);
+			};
+			assertNoFreshFactory(
+				"apps/mobile/src/services/backup/auto-snapshot.ts",
+				readFileSync(join(import.meta.dirname, "auto-snapshot.ts"), "utf8"),
 			);
+			assertNoFreshFactory(
+				"apps/mobile/app/log/new.tsx",
+				readFileSync(join(import.meta.dirname, "../../../app/log/new.tsx"), "utf8"),
+			);
+			assertNoFreshFactory(
+				"apps/mobile/app/entry/[id]/edit.tsx",
+				readFileSync(join(import.meta.dirname, "../../../app/entry/[id]/edit.tsx"), "utf8"),
+			);
+			// Plant-verify (fail-closed): a byte-copy of the capture root with a
+			// planted per-root factory call must FAIL the same scan with the
+			// planted path named in the failure. The plant lives in a temp copy
+			// so the real roots stay untouched; the scan predicate is the SAME
+			// function the three real scans just rode, so a future scan
+			// regression cannot pass silently.
+			const plantDir = mkdtempSync(join(tmpdir(), "fd-backup-72-plant-"));
+			try {
+				const rootSource = readFileSync(
+					join(import.meta.dirname, "../../../app/log/new.tsx"),
+					"utf8",
+				);
+				const plantedPath = join(plantDir, "planted-log-new.tsx");
+				await writeFile(
+					plantedPath,
+					`${rootSource}\n// PLANT (7.2 G01-6 plant-verify): const q = createSnapshotWriterQueue();\n`,
+					"utf8",
+				);
+				const plantedSource = await readFile(plantedPath, "utf8");
+				let plantedMessage = "";
+				try {
+					assertNoFreshFactory(plantedPath, plantedSource);
+				} catch (error) {
+					plantedMessage = String((error as Error).message);
+				}
+				assert.match(
+					plantedMessage,
+					/createSnapshotWriterQueue/,
+					"the plant-verify arm must FAIL on the planted factory call (fail-closed scan)",
+				);
+				assert.match(
+					plantedMessage,
+					/planted-log-new\.tsx/,
+					"the scan failure must NAME the scanned path (the review's fail-closed requirement)",
+				);
+			} finally {
+				rmSync(plantDir, { recursive: true, force: true });
+			}
 			// Behavioral half: seed THE singleton with a hung run in its OWN temp dir.
 			const hungDir = mkdtempSync(join(tmpdir(), "fd-backup-72-hung-"));
 			try {
@@ -736,10 +870,17 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 			);
 			h.meta.seed(SENTINEL_KEY, "1");
 			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
-			// First mount: root A wires its own enqueuer over the same store pieces.
+			// Scaffold-mechanics correction (remediation wave 1, recorded, never
+			// silent): the in-flight window is now held at the FILE-PORT WRITE,
+			// not the read seam. The queued run's read dispatches through the
+			// store's FIFO (the wave-1 serialization), so a held read would
+			// block the subsequent saves' transactions on the same queue and
+			// the arm would deadlock — the write hold creates the identical
+			// "run 1 in flight" coalescing window without occupying the FIFO.
+			// Every asserted value is unchanged.
 			const enqueuerA = adapter.createAutoSnapshotEnqueuer(h.deps([]));
 			const captureA = h.captureRuntime(enqueuerA.onRealSave);
-			h.holdReads();
+			h.holdWrites();
 			await captureA.saveEntry(h.captureInput());
 			await h.drain();
 			assert.equal(h.reads(), 1, "mount A's committed save enqueued run 1 (held)");
@@ -759,7 +900,7 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 				before,
 				"the singleton survived the simulated remount (setSnapshotWriterRuntime(null) is the only lane reset)",
 			);
-			h.releaseReads();
+			h.releaseWrites();
 			await h.settle();
 			assert.equal(h.reads(), 2, "the coalesced follow-up ran once, on THE singleton");
 			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
@@ -779,7 +920,10 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
 			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
 			const capture = h.captureRuntime(enqueuer.onRealSave);
-			h.holdReads();
+			// Scaffold-mechanics correction (remediation wave 1, recorded): the
+			// hold moved to the write (see C01-1) — a held read would block the
+			// rapid saves on the shared FIFO. Same window, same values.
+			h.holdWrites();
 			for (const type of ["scotch", "rum", "rye"]) {
 				await capture.saveEntry(h.captureInput({ type }));
 				await h.drain();
@@ -789,7 +933,7 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 				1,
 				"Story 7.2 RED: three rapid saves with run 1 in flight must produce ONE running job + at most ONE queued follow-up — expected still 1 read, received a second pipeline",
 			);
-			h.releaseReads();
+			h.releaseWrites();
 			await h.settle();
 			assert.equal(
 				h.reads(),
@@ -813,7 +957,10 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
 			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
 			const capture = h.captureRuntime(enqueuer.onRealSave);
-			h.holdReads();
+			// Scaffold-mechanics correction (remediation wave 1, recorded): the
+			// hold moved to the write (see C01-1) — a held read would block the
+			// subsequent saves on the shared FIFO. Same window, same values.
+			h.holdWrites();
 			await capture.saveEntry(h.captureInput({ type: "scotch" }));
 			await h.drain();
 			// The store keeps moving AFTER run 1 started and AFTER save 2 enqueued.
@@ -826,7 +973,7 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 				[1],
 				"run 1 read the store at ITS run time (1 entry); the follow-up has not run yet",
 			);
-			h.releaseReads();
+			h.releaseWrites();
 			await h.settle();
 			assert.deepEqual(
 				h.readsLog(),
@@ -895,7 +1042,10 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 			const enqueuerEdit = adapter.createAutoSnapshotEnqueuer(h.deps([]));
 			const capture = h.captureRuntime(enqueuerCapture.onRealSave);
 			const edits = h.editRuntime(enqueuerEdit.onRealSave);
-			h.holdReads();
+			// Scaffold-mechanics correction (remediation wave 1, recorded): the
+			// hold moved to the write (see C01-1) — a held read would block the
+			// cross-seam saves on the shared FIFO. Same window, same values.
+			h.holdWrites();
 			await capture.saveEntry(h.captureInput({ type: "scotch" }));
 			await h.drain();
 			await edits.saveEdits(
@@ -909,7 +1059,7 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 				1,
 				"Story 7.2 RED: the edit seam's snapshot request must coalesce into the SAME writer as the capture seam's — no second pipeline",
 			);
-			h.releaseReads();
+			h.releaseWrites();
 			await h.settle();
 			assert.equal(h.reads(), 2, "one queued follow-up served both seams");
 			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
@@ -929,12 +1079,151 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 			await h.cleanup();
 		}
 	});
+
+	test("7.2-UNIT-003 C01-6 [P0] REMEDIATION WAVE 1 proving arm — the queued run's read and the bookkeeping upserts serialize against an OPEN save transaction on the shared FIFO: pause a save between INSERT and COMMIT, commit a snapshot mid-window, fail the COMMIT (ROLLBACK), and the committed backup contains NO phantom row and the timestamp survives the rollback — the R2 run-time-truth property (review finding snapshot-read-interleaves-fifo-transaction)", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+
+			// Step 0 — a committed save establishes committed truth (1 entry) and
+			// its own snapshot run completes cleanly.
+			await capture.saveEntry(h.captureInput({ type: "scotch" }));
+			await h.settle();
+			assert.equal(h.entries.length, 1, "committed truth: one entry");
+			assert.equal(
+				h.sequence.filter((step) => step === "read").length,
+				1,
+				"run 1's read dispatched (after save 1's transaction settled)",
+			);
+
+			// Step 1 — hold the NEXT save's COMMIT: BEGIN→INSERT execute (the row
+			// is same-connection visible), the transaction stays OPEN.
+			h.holdCommit();
+			const failingSave = capture.saveEntry(h.captureInput({ type: "rum" }));
+			await h.drain();
+			// Control: the harness models the same-connection visibility that
+			// makes the hazard real — the uncommitted row EXISTS while the
+			// transaction is open (over real SQLite this is a same-connection
+			// SELECT inside the open transaction; the I01-6 arm proves it there).
+			assert.equal(
+				h.entries.length,
+				2,
+				"control: the uncommitted INSERT row is visible on the shared connection mid-transaction",
+			);
+			assert.equal(
+				h.reads(),
+				1,
+				"no snapshot read has dispatched since the gate — only run 1's read exists",
+			);
+
+			// Step 2 — a real-save event arrives MID-WINDOW (the R2 rapid-save
+			// shape): the snapshot run enqueues into THE singleton, and its read
+			// step — the wave-1 FIFO-dispatched read — must WAIT behind the open
+			// transaction, never observe the uncommitted row.
+			enqueuer.onRealSave();
+			await h.drain();
+			await h.drain();
+			assert.equal(
+				h.reads(),
+				1,
+				"the mid-window run is enqueued but its FIFO read job has NOT dispatched — the read never runs inside the open transaction",
+			);
+
+			// Step 3 — fail the COMMIT: the save job ROLLBACKs (the phantom row
+			// ceases to exist), then the FIFO dispatches the waiting read job.
+			h.releaseCommit(true);
+			await assert.rejects(
+				failingSave,
+				/COMMIT failure/,
+				"the save's own COMMIT failure surfaces to the save caller — the snapshot machinery changed nothing about the save outcome",
+			);
+			await h.settle();
+			assert.equal(
+				h.entries.length,
+				1,
+				"the rollback restored committed truth — the phantom row never committed",
+			);
+			assert.deepEqual(
+				h.sequence.slice(h.sequence.indexOf("ROLLBACK"), h.sequence.indexOf("ROLLBACK") + 4),
+				["ROLLBACK", "read", "meta-set:backup_last_timestamp"],
+				"the FIFO order is the proof: the read and the bookkeeping upsert dispatched AFTER the rollback — the read never saw the phantom and the timestamp never joined the open transaction",
+			);
+			assert.deepEqual(
+				h.readsLog(),
+				[1, 1],
+				"the read log never recorded the mid-window count (2) — the run read COMMITTED state at its execution time",
+			);
+
+			// Step 4 — the committed backup file contains NO phantom row.
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+				entries: Array<Record<string, unknown>>;
+			};
+			assert.equal(
+				payload.entryCount,
+				1,
+				"the committed snapshot serialized the POST-ROLLBACK committed truth, not the mid-window state",
+			);
+			assert.equal(
+				payload.entries.some((entry) => entry.type === "rum"),
+				false,
+				"no phantom never-committed entry in the committed backup — 7.5 restore would not resurrect it",
+			);
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				0,
+				"the snapshot run itself succeeded (silent-count discipline intact)",
+			);
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY && set.value === CLOCK),
+				true,
+				"the timestamp bookkeeping survived the save's rollback — the upsert's FIFO dispatch kept it out of the open transaction (the conservative sibling fix)",
+			);
+
+			// Step 5 — retry-at-next-save stays intact: the NEXT real save commits
+			// and its follow-up snapshot carries both rows.
+			await capture.saveEntry(h.captureInput({ type: "rye" }));
+			await h.settle();
+			const final = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(final.entryCount, 2, "the next real save re-entered via R1 (byte-green)");
+		} finally {
+			await h.cleanup();
+		}
+	});
 });
 
 // ---------------------------------------------------------------------------
 // 7.2-UNIT-004 — failure-silent + retry-at-next-save (S01). FR-43: the save
 // always succeeds locally; post-setup failures surface NOTHING; the retry is
 // the NEXT real save's re-entry via R1 (never an inline retry).
+//
+// R3 EVIDENCE MAP (remediation wave 1, review finding missing-rt3-proof-per-arm):
+// each T-Q5 spine failed-step arm (7.1-UNIT-003 A01, atomicity.test.ts) and the
+// 7.2 arm that proves its outcome class THROUGH the 7.2 enqueue path. The map
+// partitions by FAILED STEP, not by R3 theme:
+//   A01-1  temp-write→rename fail (no final, temp cleaned)  → S01-1 + S01-2
+//          (the failWrites fault IS the temp-write failed arm through 7.2)
+//   A01-2  fatal death shape (temp only, no cleanup)        → consumed as-is
+//          (the 7.1 engine proof; no 7.2 arm re-derives the engine)
+//   A01-3  read→temp-write fail (no temp, no final)         → S01-5 (zero enqueue
+//          work touches the destination) + S01-1 (destination fault family)
+//   A01-4  rename→bookkeeping fail (final IN PLACE, timestamp stale)
+//                                                          → S01-6 (the NEW
+//          bookkeeping-stage fault arm through the 7.2 path)
+//   A01-5  bookkeeping reference/flag fail (setup path only) → consumed as-is
+//          (7.2 sends folderReference: null — the setup path is 7.1's; no 7.2
+//          arm can reach this arm's shape, recorded as out of path)
+//   A01-6  flag→timestamp fail (timestamp stale)            → S01-3 + S01-6
+//   A01-7  fatal at the bookkeeping boundaries              → consumed as-is
+//   R3 silence + retry loop (R3→R1)                         → S01-4
+// S01-6 closes the gap the review named: the rename→bookkeeping and
+// bookkeeping-fail arms had NO named proving arm through the 7.2 path.
 // ---------------------------------------------------------------------------
 
 describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () => {
@@ -942,7 +1231,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 		setSnapshotWriterRuntime(null);
 	});
 
-	test("7.2-UNIT-004 S01-1 [P0] a failing backup destination (injected file-port fault): the save STILL resolves 'saved' byte-unchanged — the pipeline is never gated on backup state — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-004 S01-1 [P0] a failing backup destination (injected file-port fault) — proves the T-Q5 A01-1/A01-3 temp-write failed arm through the 7.2 path: the save STILL resolves 'saved' byte-unchanged — the pipeline is never gated on backup state — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
@@ -976,7 +1265,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 		}
 	});
 
-	test("7.2-UNIT-004 S01-2 [P0] zero surfaces: the failed write is observed + counted silently on the BACKUP side, never on the save's error channel, and no new error code exists — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-004 S01-2 [P0] zero surfaces — the A01-1 silence half: the failed write is observed + counted silently on the BACKUP side, never on the save's error channel, and no new error code exists — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
@@ -1012,7 +1301,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 		}
 	});
 
-	test("7.2-UNIT-004 S01-3 [P0] the timestamp is NOT refreshed on failure (T-Q5 wave-1 order consumed) — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-004 S01-3 [P0] the timestamp is NOT refreshed on failure — the A01-6 timestamp-staleness outcome through the 7.2 path (T-Q5 wave-1 order consumed) — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
@@ -1033,7 +1322,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 		}
 	});
 
-	test("7.2-UNIT-004 S01-4 [P0] retry-at-next-save: NO inline retry — the NEXT real save re-enters via R1 and its follow-up commits (the R3→R1 loop) — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-004 S01-4 [P0] retry-at-next-save — the R3→R1 loop itself: NO inline retry — the NEXT real save re-enters via R1 and its follow-up commits — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
@@ -1081,7 +1370,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 		}
 	});
 
-	test("7.2-UNIT-004 S01-5 [P0] silence is unconditional: with an unconfigured OR meta-read-failing gate and a failing destination, ZERO enqueue work happens and nothing surfaces — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-004 S01-5 [P0] silence is unconditional — the A01-3 no-touch half (zero enqueue work reaches the destination): with an unconfigured OR meta-read-failing gate and a failing destination, ZERO enqueue work happens and nothing surfaces — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		for (const mode of ["unconfigured", "read-failure"] as const) {
 			const h = autoHarness();
@@ -1107,6 +1396,53 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			} finally {
 				await h.cleanup();
 			}
+		}
+	});
+
+	test("7.2-UNIT-004 S01-6 [P0] a bookkeeping-stage failure through the 7.2 path (the A01-4/A01-6 class — the review's missing arm): the meta upsert fault lands AFTER the rename, so the final snapshot EXISTS, the timestamp is NOT refreshed, the failure is observed + counted silently, and the save still resolves 'saved'", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const failures: unknown[] = [];
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+			const edits = h.editRuntime(enqueuer.onRealSave);
+			// The wave-1 FIFO dispatch makes the fault injection honest: the
+			// bookkeeping upsert executes as a FIFO job, and its rejection
+			// propagates to the engine's failed arm — the counted path, never
+			// an uncounted escape.
+			h.meta.failSets(true);
+			const outcome = await edits.saveEdits(h.editInput({ notes: "Edited note." }));
+			await h.settle();
+			assert.equal(
+				outcome,
+				"saved",
+				"the save still succeeds locally with a failing bookkeeping stage (FR-43)",
+			);
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				true,
+				"A01-4 shape: the rename already committed the final snapshot — it exists while bookkeeping failed",
+			);
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"A01-6 shape: the timestamp was NOT refreshed — staleness is the only signal (NFR-2)",
+			);
+			assert.equal(
+				enqueuer.enqueueFailureCount(),
+				1,
+				"the bookkeeping failure was observed + counted on the BACKUP side (the counted arm, never an uncounted escape)",
+			);
+			assert.equal(failures.length, 1, "the silent observer received the failure");
+			assert.equal(
+				edits.saveErrorCount(),
+				0,
+				"the save's error channel never heard about the backup failure",
+			);
+		} finally {
+			await h.cleanup();
 		}
 	});
 });
@@ -1184,7 +1520,7 @@ describe("Story 7.2 no-op exclusion + timestamp truth (7.2-UNIT-005 N01, adapter
 		}
 	});
 
-	test("7.2-UNIT-005 N01-4 [P0] backup_last_timestamp is refreshed ONLY on a committed snapshot write through the 7.2 path: a committed real save WITHOUT an eligible backup never touches it, and the store FIFO never sees a meta write — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-005 N01-4 [P0] backup_last_timestamp is refreshed ONLY on a committed snapshot write through the 7.2 path: a committed real save WITHOUT an eligible backup never touches it, and (remediation wave 1) the bookkeeping upsert EXECUTES as a FIFO job dispatched after the save's COMMIT — a direct-PK write that never joins an open transaction — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		// (a) committed real save WITHOUT an eligible backup → no timestamp write.
 		const h1 = autoHarness();
@@ -1217,10 +1553,21 @@ describe("Story 7.2 no-op exclusion + timestamp truth (7.2-UNIT-005 N01, adapter
 				"exactly ONE timestamp write, by the engine's committed-write bookkeeping (T-Q4) — never a second writer",
 			);
 			assert.equal(timestampWrites[0]?.value, CLOCK);
+			// Remediation wave 1: the upsert's DISPATCH rides the store FIFO as
+			// a queued job (serialized against open save transactions), while
+			// the write itself stays a direct-PK single statement — no SQL for
+			// the meta table ever rides the queue, and the set EXECUTES only
+			// after the save's COMMIT settled (the C01-6 arm proves the
+			// rollback-survival property end to end).
 			assert.equal(
 				h2.statements.some((statement) => /"meta"/.test(statement.sql)),
 				false,
-				"meta bookkeeping never rode the store's FIFO writeQueue",
+				"no meta SQL rides the FIFO — the upsert is a direct-PK write dispatched as a queued job",
+			);
+			assert.ok(
+				h2.sequence.indexOf("COMMIT") > -1 &&
+					h2.sequence.indexOf("meta-set:backup_last_timestamp") > h2.sequence.indexOf("COMMIT"),
+				"the timestamp upsert executed AFTER the save's COMMIT settled (FIFO dispatch, never inside the transaction)",
 			);
 		} finally {
 			await h2.cleanup();

@@ -216,7 +216,11 @@ export async function runSnapshotWrite(
 	// Bookkeeping — the remediation-wave-1 order: the setup path writes the
 	// folder reference, then the configured flag, and the timestamp LAST (the
 	// timestamp-first order is retired with the recorded tradeoff analysis —
-	// see the header). Direct PK upserts; NEVER the FIFO writeQueue. Each
+	// see the header). Direct PK upserts; NEVER transaction-wrapped, no meta SQL
+	// on any queue. (Remediation wave 1: the 7.2 adapter dispatches these port
+	// calls through the store's FIFO writeQueue — the serialization lives in the
+	// adapter's port wrapper, not here; the engine still calls the port
+	// directly, so the T-Q proofs' semantics are unchanged.) Each
 	// upsert rides its own mini try/catch (a real write failure lands the
 	// honest failed arm) with the fatal/fault boundary checks BETWEEN them,
 	// OUTSIDE any try scope — the sibling-boundary pattern, so a fatal fault
