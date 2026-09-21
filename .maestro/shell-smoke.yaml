@@ -54,5 +54,11 @@ appId: com.forgetfuldrinker
 - tapOn: "Catalog"
 - assertVisible: "Your Record"
 - tapOn: "Settings"
-- assertVisible: "Your settings live here."
+  # Story 7.1 close re-pin (2026-09-21): the 2.4 settings placeholder body this line
+  # asserted is TOMBSTONED (replaced by the real State A/B automatic-backup body;
+  # settingsPlaceholderBody is a never-renders oracle). On this flow's cleared pre-state
+  # the settings screen renders State A: "AUTOMATIC BACKUP" / "Protect your record" /
+  # "Choose a backup folder". The first positive settings copy is 7.1's frozen-copy
+  # surface and re-pins here (the 5.1 palate re-pin precedent).
+- assertVisible: "Protect your record"
 - tapOn: "Back"
