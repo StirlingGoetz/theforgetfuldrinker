@@ -1,0 +1,43 @@
+{
+	"kind": "dependency-change-receipt",
+	"story": "7.5-restore-validate-before-touch-confirm-before-replace",
+	"recordedAt": "2026-09-22T23:30:00Z",
+	"baseCommit": "bc57b8739d3b1a7e6b4fc6624d4aa0c923440bee",
+	"baseLockSha256": "4649c2b6bb909de6a80b9a2afd4f128ef2a32a058503ab2d0fb01705d759edbe",
+	"candidateLockSha256": "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5",
+	"basePolicySha256": null,
+	"policyUnchanged": true,
+	"patchesUnchanged": true,
+	"packageCount": 1563,
+	"removed": [],
+	"added": ["expo-document-picker@57.0.2"],
+	"importerDelta": {
+		"apps/mobile": "expo-document-picker@57.0.2 added as DIRECT dependency (specifier 57.0.2, exact pin); zod@3.25.76 added as DIRECT dependency for the restore envelope validation — importer-only, it resolves to the version already in the graph (packages/validation pins zod 3.25.76), no new package subtree"
+	},
+	"resolution": {
+		"method": "SDK-57-aligned via expo@57.0.12 bundledNativeModules.json (node_modules/.pnpm/expo@57.0.12*/node_modules/expo) which names expo-document-picker ~57.0.1; exact pin 57.0.2 chosen per the expo-sharing@57.0.11/expo-file-system@57.0.2 house precedent — the tilde range resolves to 57.0.2 (published 2026-09-11) which SATISFIES the 7-day release-age policy at the 2026-09-22 resolution date (11 days), unlike the 7.4 case where tilde resolution pulled a too-fresh release",
+		"releaseAgeDays": 11,
+		"publishedAt": "2026-09-11T11:34:34.418Z",
+		"registryOnly": true,
+		"lifecycleScripts": "none for expo-document-picker (scripts are expo-module build/clean/lint/test only — no install/postinstall hooks; peerDependencies only: expo)"
+	},
+	"graphDeltaNotes": [
+		"The only new package subtree is expo-document-picker@57.0.2 (peer-only package: expo; no runtime dependencies).",
+		"The expo-router@57.0.12 snapshot id changed back (2f7af10bf0445d50f5a07f0e8f1b9bd4 -> f86189f6f547d6b8634fce9e4ca4a7f2) because the mobile importer's peer-resolution id changed when expo-document-picker joined the graph; the underlying expo-router dependency set is unchanged (the 7.4 receipt recorded the same id-only class in the opposite direction).",
+		"The zod importer addition changed no package block: zod@3.25.76 was already in the graph (packages/validation)."
+	],
+	"vexRebaseline": {
+		"document": "security/project015.openvex.json",
+		"versionAdvanced": 6,
+		"documentTimestamp": "2026-09-22T23:30:00Z",
+		"statementTimestampsPinned": "2026-09-05T05:24:45.099597+00:00",
+		"patchSha256Unchanged": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
+		"newLockSha256": "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5",
+		"regressionTestUpdated": "scripts/tests/source-security-regression.test.cjs (version 6 comment + timestamp assertion)"
+	},
+	"certificationOrder": "This receipt and the OpenVEX version-6 re-baseline landed in the SAME commit wave as the lockfile entry and BEFORE any tree-keyed devcontainer certification run (the sequence-defect rule; the 7.4 receipt precedent). Tree-keyed certification remains a separate downstream request.",
+	"constitutionChecks": {
+		"offlineAlways": "expo-document-picker is an OS-owned outward path (the project-context constitution's OS-owned list names document/folder pickers explicitly); it opens no sockets itself and is not a network client (the static network-ban gate stays green).",
+		"privacyLabels": "No data collection, no data sharing, no tracking introduced by this dependency; the store privacy labels stay literally true. The picked file is read app-side only and validated entirely before any write."
+	}
+}

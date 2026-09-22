@@ -194,12 +194,32 @@ test("voice: deny-list discipline — entries trimmed, de-duplicated, never mutu
 test("voice: no value is a BARE 'OK' or 'Cancel' (the ban is on bare labels, not on the words in fuller copy)", () => {
 	const values = ALL_VALUES();
 	assert.ok(values.length > 0, "non-vacuity: values must exist before the bare-label sweep");
-	for (const value of values) {
+	// Story 7.5 SANCTIONED EXCEPTION (recorded reason): the confirmation gate's
+	// [Cancel] label is FOUNDER-FROZEN copy (epics Story 7.5 / PRD L607 — the
+	// replace-with-confirmation gate's frozen verbatim bytes, byte-pinned by the
+	// 7.5 CPIN census in services/backup/structure.test.ts). The bare-label
+	// rule's intent — "copy must say what happens" — is carried by the gate's
+	// full body directly above the paired buttons ("This will replace your
+	// current record ({m} entries) with {n} entries from {date}…") and the
+	// paired [Restore] action names the consequence; the bare word stays the
+	// OS-conventional dismiss label the founder froze. The exception is
+	// KEY-scoped to this one cell, never a value pattern — every other cell
+	// stays swept, and the matcher probes below stay intact.
+	const founderFrozenBareLabelKeys = new Set<string>(["settingsRestoreGateCancelLabel"]);
+	let swept = 0;
+	for (const [key, value] of Object.entries(strings)) {
+		if (typeof value !== "string") continue;
+		if (founderFrozenBareLabelKeys.has(key)) continue;
 		assert.ok(
 			!isBareOkOrCancel(value),
 			`voice rule breach — bare OK/Cancel labels are forbidden (copy must say what happens): ${JSON.stringify(value)}`,
 		);
+		swept += 1;
 	}
+	assert.ok(
+		swept === values.length - founderFrozenBareLabelKeys.size,
+		"non-vacuity: the sweep covered every non-exempt string value exactly once",
+	);
 	// Matcher-sensitivity probes: must FIRE on bare forms (trim + case-insensitive).
 	for (const bare of ["OK", "ok", " OK ", "Cancel", "CANCEL", "  cancel"]) {
 		assert.ok(isBareOkOrCancel(bare), `bare-label rule must fire on ${JSON.stringify(bare)}`);
@@ -216,6 +236,6 @@ test("voice: no value is a BARE 'OK' or 'Cancel' (the ban is on bare labels, not
 		);
 	}
 	console.log(
-		`[voice] bare-OK/Cancel rule: ${values.length} values clean, 6 firing + 3 negative probes verified`,
+		`[voice] bare-OK/Cancel rule: ${swept} values clean (1 founder-frozen exception: settingsRestoreGateCancelLabel), 6 firing + 3 negative probes verified`,
 	);
 });

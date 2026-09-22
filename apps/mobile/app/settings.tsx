@@ -11,10 +11,13 @@ import {
 	createAnnouncementSerializer,
 } from "../src/log/announcement-serializer.ts";
 import {
+	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
 	BACKUP_META_KEY_LAST_TIMESTAMP,
 	type SnapshotWriteResult,
 } from "../src/services/backup/atomicity.ts";
+import { decideAutoSnapshotEligibility } from "../src/services/backup/auto-backup-decisions.ts";
+import { createPersistedReferenceFilePort } from "../src/services/backup/auto-snapshot.ts";
 import type {
 	ChangeFolderCommit,
 	ChangeFolderFlow,
@@ -30,6 +33,16 @@ import { verifySnapshotTargetOwnership } from "../src/services/backup/ownership.
 import { createFolderFilePort, createFolderPickerPort } from "../src/services/backup/platform.ts";
 import type { BackupFolderReference, FolderPickerOutcome } from "../src/services/backup/ports.ts";
 import { isWellFormedFolderReference } from "../src/services/backup/ports.ts";
+import {
+	RESTORE_GENERIC_REASON_KEY,
+	RESTORE_VERSION_REASON_KEY,
+	validateSnapshotFile,
+} from "../src/services/backup/restore-decisions.ts";
+import {
+	createRestoreFlow,
+	type RestoreFlow,
+	type RestorePickOutcome,
+} from "../src/services/backup/restore-flow.ts";
 import type { RoundTripProofResult } from "../src/services/backup/round-trip.ts";
 import { runRoundTripProof } from "../src/services/backup/round-trip.ts";
 import {
@@ -113,10 +126,55 @@ import { strings } from "../src/strings/en.ts";
 // re-entry-guard SILENT NO-OP — never an accessibilityState disabled); the
 // run start never resets State B to State A; leaving the page does NOT cancel
 // an in-flight run (display commits ride the epoch/`cancelled` suppression).
+//
+// Story 7.5 (FR-47/FR-48; spec 5.1 OBJ-5.1-09/12/13/14/15): section 3 gains
+// its RESTORE portion. The `Restore from backup` control (the DS cta-button
+// page-action SECONDARY, `space-sm` below export, peer actions, one cluster)
+// renders in EVERY state — A, B, State E, and the temporary C/D overlays — at
+// the fixed position, NEVER hidden or disabled (FR-47/AC1); all three entry
+// paths (⚙ header, milestone suggestion, empty-catalog restore link) are the
+// EXISTING no-param `/settings` surfaces with identical behavior. Tap → the OS
+// document picker (the single DEFERRED dynamic-import binding inside
+// restore-flow.ts) → the file validated ENTIRELY before any write (the
+// consumed restore-decisions seam; the {m} gate count is the only store
+// consult, a FIFO queued READ taken AFTER validation) → the confirmation gate
+// (the frozen verbatim {m}/{n}/{date} copy; [Restore] commits, [Cancel] is the
+// silent zero-write arm) → confirmed: the sentinel-settle drain into THE
+// snapshot-writer runtime, the ONE guarded FIFO replace transaction, the
+// session-external draft discard AFTER the commit, the record-owned meta
+// exact-set replacement (direct PK upserts + the ADDITIVE MetaStore.delete
+// seam; device-local keys never touched), the success proof = the post-restore
+// DATABASE count (never a file echo), and the post-restore snapshot enqueued
+// as the FINAL write when a folder is configured (unconfigured → silent end; a
+// failed write = the 7.2 silence family). State C composes the DB-count proof
+// + "Backup from {date}" + [View my catalog] → /(tabs)/catalog with NO params;
+// State D is the ONE invalid panel ([Try another file] re-opens the picker;
+// the version arm carries the founder-ruled reason; ERR_RESTORE_INVALID never
+// rendered). During a restore run the page is single-operation for write
+// actions (spinner on the invoked restore control, other write actions inert)
+// while the entry-point controls — Restore and Change folder — never disable:
+// a tap during an in-flight write queues behind it with a spinner on the
+// tapped control (PRD L612). ONE polite live-region announcement per outcome
+// composed from the frozen cells; none on render; the canceled arms silent.
+// Zero telemetry; the control is user-initiated — never registered with the
+// zero-nag gate. Device OS-picker presentation, native AT, spoken output, and
+// representative-ARM evidence stay pending/no-claim.
 
 type BackupSectionState =
 	| { arm: "state-a"; failed: boolean }
 	| { arm: "state-b"; timestamp: string; displayName: string; failed?: boolean };
+
+/**
+ * Story 7.5 — the section-3 RESTORE panel arms. The confirmation gate, the
+ * State C success overlay, and the State D invalid overlay are TEMPORARY
+ * page-local panels that replace the section 2–3 content while the restore
+ * control itself stays present beneath (AC1 — never hidden in any state); the
+ * panels exit via their primary button or the header back (R14).
+ */
+type RestorePanel =
+	| { kind: "gate"; currentCount: number; fileCount: number; backupDate: string }
+	| { kind: "success"; restoredCount: number; backupDate: string }
+	| { kind: "invalid"; reasonKey: string };
 
 /** Defensive narrowing for the decision seam's page-side consumption. */
 function isSetupDecision(value: unknown): value is SetupDecision {
@@ -168,6 +226,29 @@ export default function SettingsScreen() {
 	const exportInFlightRef = useRef(false);
 	const exportEpochRef = useRef(0);
 	const exportRevertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	// Story 7.5: the restore state machine — page-local, dies with the mount.
+	// The flow instance is built lazily on the FIRST tap (never on render — the
+	// C01-7 no-construction-on-render census), ONE per mount over the
+	// boot-scoped singletons; the panels are display-only local state; the
+	// restore run covers BOTH the pick/validate phase and the confirm/replace
+	// phase (the single-operation lock holds across the whole restore
+	// operation); every display commit rides the restore epoch (newest explicit
+	// action wins; a superseded epoch's late commit changes nothing visible).
+	const [restorePanel, setRestorePanel] = useState<RestorePanel | null>(null);
+	const [restoreBusy, setRestoreBusy] = useState(false);
+	const restoreFlowRef = useRef<RestoreFlow | null>(null);
+	const restoreInFlightRef = useRef(false);
+	const restoreEpochRef = useRef(0);
+	// The founder-ruled entry-point queue-behind semantics (PRD L612): a tap on
+	// an entry-point control (Restore, Change folder) during an in-flight write
+	// NEVER disables — it queues behind the in-flight write with a spinner on
+	// the tapped control; the OTHER write actions stay inert (single-operation).
+	const pendingRestoreRef = useRef(false);
+	const pendingChangeRef = useRef(false);
+	// The gate's backup date is held so the success overlay composes "Backup
+	// from {date}" from the SAME accepted file (the proof count is the
+	// post-restore DB read; the date is the accepted snapshot's exportedAt).
+	const restoreBackupDateRef = useRef<string>("");
 
 	const getAnnouncer = (): AnnouncementSerializer => {
 		if (announcerRef.current === null) {
@@ -222,6 +303,10 @@ export default function SettingsScreen() {
 				clearTimeout(exportRevertTimerRef.current);
 				exportRevertTimerRef.current = null;
 			}
+			// Story 7.5: leaving the page never cancels an in-flight restore (the
+			// process-level writer/runtime instances coalesce, never race) — the
+			// epoch bump supersedes every late commit (nothing surfaces).
+			restoreEpochRef.current += 1;
 		};
 	}, []);
 
@@ -361,6 +446,12 @@ export default function SettingsScreen() {
 			// The re-entry guard releases on EVERY settle path (decided, canceled,
 			// early-returned, or thrown) — retry after a settled run always works.
 			inFlightRef.current = false;
+			// Story 7.5: a Restore tap that queued behind this folder write starts
+			// NOW (the founder-ruled entry-point queue-behind semantics, R13).
+			if (pendingRestoreRef.current) {
+				pendingRestoreRef.current = false;
+				beginRestore();
+			}
 		}
 	};
 
@@ -455,6 +546,12 @@ export default function SettingsScreen() {
 			// and setup triggers share it — C2: a press during ANY in-flight run is
 			// a silent no-op).
 			inFlightRef.current = false;
+			// Story 7.5: a Restore tap that queued behind this folder write starts
+			// NOW (the founder-ruled entry-point queue-behind semantics, R13).
+			if (pendingRestoreRef.current) {
+				pendingRestoreRef.current = false;
+				beginRestore();
+			}
 		}
 	};
 
@@ -467,6 +564,16 @@ export default function SettingsScreen() {
 		// setup-only semantics); leaving the page does NOT cancel an in-flight
 		// run (the flow + THE writer run past the unmount; display commits ride
 		// the epoch/`cancelled` suppression).
+		// Story 7.5: a Change folder tap while a RESTORE WRITE is in flight
+		// (drain/replace/meta/proof — the single-operation window) is NEVER
+		// disabled: the entry-point tap QUEUES BEHIND the restore write with a
+		// spinner on the tapped control and starts when the restore settles
+		// (the founder-ruled PRD L612 semantics; the R13 row).
+		if (restoreInFlightRef.current && !pendingChangeRef.current) {
+			pendingChangeRef.current = true;
+			setBusy(true);
+			return;
+		}
 		if (inFlightRef.current) return;
 		inFlightRef.current = true;
 		const epoch = ++epochRef.current;
@@ -573,6 +680,256 @@ export default function SettingsScreen() {
 			});
 	};
 
+	// ─── Story 7.5: the restore trigger (section 3, every state — one
+	// mechanism over the consumed seams; the page owns ONLY the trigger, the
+	// panel arms, the single-operation lock, the entry-point queue-behind
+	// semantics, the epoch suppression, and the composed announcements). ───
+
+	/** The frozen reason CELL → byte mapping (the version arm owns the
+	 * founder-ruled plain reason; every other invalid arm the generic one). */
+	const restoreReasonFor = (reasonKey: string): string =>
+		reasonKey === RESTORE_VERSION_REASON_KEY
+			? strings.settingsRestoreFailureVersionReason
+			: strings.settingsRestoreFailureReason;
+
+	const getRestoreFlow = (): RestoreFlow => {
+		if (restoreFlowRef.current === null) {
+			// The runtime is non-null whenever the page is interactive; a null
+			// here throws into the silent no-op arm, never a crash.
+			const runtime = getStoreRuntime();
+			if (runtime === null) throw new Error("store runtime unavailable");
+			restoreFlowRef.current = createRestoreFlow({
+				// The dedicated snapshot entry read seam (plain — the flow adds the
+				// FIFO dispatch per enqueue, the 7.2 wave-1 rule).
+				readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+				// The persisted-reference folder port (the same run-time-truth
+				// binding the auto path rides; the deferred platform import never
+				// loads in the plain-node/render lanes).
+				createFilePort: () => createPersistedReferenceFilePort(runtime.meta),
+				// The CONSUMED validate-before-touch decision seam.
+				validate: (text) => validateSnapshotFile(text),
+				// The committed catalog count read — the {m} gate input AND the
+				// post-commit success proof — dispatched THROUGH THE store's FIFO
+				// as a queued read so it never observes an uncommitted transaction
+				// (the 7.2 serialization discipline; committed truth, NFR-10).
+				readCurrentCount: async () =>
+					await runtime.writeQueue.enqueue(async () => {
+						const rows = await createStoreQuery().queryRows(
+							'SELECT COUNT(*) AS "n" FROM "entries"',
+							[],
+						);
+						const first = rows[0] as { n?: unknown } | undefined;
+						const count = first?.n;
+						if (typeof count !== "number" || !Number.isFinite(count)) {
+							throw new Error("restore: the catalog count read failed");
+						}
+						return count;
+					}),
+				// THE store runtime's single-writer FIFO queue (the 7.5 lock face).
+				writeQueue: runtime.writeQueue,
+				database: runtime.database,
+				// The `StoreRuntime.meta` direct-PK seam with the ADDITIVE delete
+				// member (the R9 exact-set replacement; direct dispatch).
+				meta: runtime.meta,
+				// The session-external draft discard act (the 3.8 machinery).
+				draft: runtime.draft,
+				// Folder eligibility read AT the decision point (folder reference
+				// first, then the configured sentinel — the 7.2 eligibility
+				// discipline consumed; a read failure is the silent no-enqueue arm).
+				readFolderConfigured: async () => {
+					const referenceText = await runtime.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE);
+					const autoConfigured = await runtime.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED);
+					return decideAutoSnapshotEligibility({
+						autoConfigured,
+						folderReferenceText: referenceText,
+					});
+				},
+				clock: () => new Date().toISOString(),
+			});
+		}
+		return restoreFlowRef.current;
+	};
+
+	const announceRestoreSuccess = (restoredCount: number, backupDate: string): void => {
+		// ONE polite live-region announcement composing the frozen overlay cells
+		// (no separate announcement copy; ✓ never carries meaning alone).
+		const proof = strings.settingsRestoreSuccessProof.replace("{n}", String(restoredCount));
+		const date = strings.settingsRestoreSuccessBackupDate.replace("{date}", backupDate);
+		getAnnouncer().announce(
+			[strings.settingsRestoreSuccessTitle, proof, date]
+				.filter((part) => part.length > 0)
+				.join(". "),
+		);
+	};
+
+	const announceRestoreInvalid = (reasonKey: string): void => {
+		getAnnouncer().announce(
+			[
+				strings.settingsRestoreFailureTitle,
+				restoreReasonFor(reasonKey),
+				strings.errorRestoreInvalidSentence,
+			].join(". "),
+		);
+	};
+
+	const commitInvalidPanel = (epoch: number, reasonKey: string): void => {
+		if (restoreEpochRef.current !== epoch) return; // superseded epoch — nothing commits
+		setRestorePanel({ kind: "invalid", reasonKey });
+		announceRestoreInvalid(reasonKey);
+	};
+
+	const runRestorePick = async (epoch: number): Promise<void> => {
+		try {
+			let flow: RestoreFlow;
+			try {
+				flow = getRestoreFlow();
+			} catch {
+				// No booted store: the silent no-op (never an error surface).
+				return;
+			}
+			const outcome: RestorePickOutcome = await flow.pickAndValidate();
+			if (restoreEpochRef.current !== epoch) return; // superseded epoch
+			setRestoreBusy(false);
+			restoreInFlightRef.current = false;
+			if (outcome.outcome === "canceled") return; // silent no-op (UX-DR8)
+			if (outcome.outcome === "invalid") {
+				commitInvalidPanel(epoch, outcome.reasonKey);
+				return;
+			}
+			restoreBackupDateRef.current = outcome.backupDate;
+			setRestorePanel({
+				kind: "gate",
+				currentCount: outcome.currentCount,
+				fileCount: outcome.fileCount,
+				backupDate: outcome.backupDate,
+			});
+		} catch {
+			// Any unexpected failure lands on the ONE honest invalid arm (never
+			// blank, never a crash); zero writes have happened (validate-before-
+			// touch) and the control stays live for MANUAL retry only.
+			if (restoreEpochRef.current === epoch) {
+				setRestoreBusy(false);
+				restoreInFlightRef.current = false;
+				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+			}
+		} finally {
+			// The single-operation lock releases on EVERY settle path; a Change
+			// folder tap queued behind this restore operation starts NOW (the
+			// entry-point queue-behind semantics).
+			inFlightRef.current = false;
+			if (pendingChangeRef.current) {
+				pendingChangeRef.current = false;
+				beginChange();
+			}
+		}
+	};
+
+	const startRestore = (): void => {
+		restoreInFlightRef.current = true;
+		// The single-operation lock holds across the WHOLE restore operation
+		// (pick/validate and confirm/replace alike — the founder-ruled
+		// single-operation page for write actions, PRD L612): setup/change/export
+		// taps stay inert while the restore runs.
+		inFlightRef.current = true;
+		const epoch = ++restoreEpochRef.current;
+		setRestoreBusy(true);
+		setRestorePanel(null);
+		void runRestorePick(epoch);
+	};
+
+	const beginRestore = (): void => {
+		// The restore re-entry guard: a press while a restore run is in flight
+		// is a SILENT no-op — never a second picker (R1); the busy control stays
+		// visible + live, NEVER disabled.
+		if (restoreInFlightRef.current) return;
+		// The single-operation lock: a folder write (setup/change) in flight
+		// holds the page — the entry-point tap QUEUES BEHIND it with a spinner
+		// on the tapped control (the founder-ruled queue-behind semantics,
+		// PRD L612/R13); it starts when the in-flight write settles.
+		if (inFlightRef.current) {
+			pendingRestoreRef.current = true;
+			setRestoreBusy(true);
+			return;
+		}
+		startRestore();
+	};
+
+	const runRestoreConfirm = async (epoch: number): Promise<void> => {
+		try {
+			const flow = restoreFlowRef.current;
+			if (flow === null) throw new Error("restore flow unavailable");
+			const outcome = await flow.confirmRestore();
+			if (restoreEpochRef.current !== epoch) return; // superseded epoch
+			setRestoreBusy(false);
+			restoreInFlightRef.current = false;
+			if (outcome.outcome === "succeeded") {
+				setRestorePanel({
+					kind: "success",
+					restoredCount: outcome.restoredCount,
+					backupDate: restoreBackupDateRef.current,
+				});
+				announceRestoreSuccess(outcome.restoredCount, restoreBackupDateRef.current);
+				return;
+			}
+			// A proof failure: the restore itself may have committed but the proof
+			// cannot be claimed without the database reading it — the failed-
+			// restore surface family (the ONE State D panel, generic reason).
+			commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+		} catch {
+			// The replace transaction failed: the rollback restored the pre-
+			// restore truth (catalog intact, draft preserved) — the ONE honest
+			// invalid arm with the generic reason; manual retry only.
+			if (restoreEpochRef.current === epoch) {
+				setRestoreBusy(false);
+				restoreInFlightRef.current = false;
+				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+			}
+		} finally {
+			// The single-operation lock releases on EVERY settle path; a Change
+			// folder tap queued behind this restore run starts NOW (the
+			// entry-point queue-behind semantics).
+			inFlightRef.current = false;
+			if (pendingChangeRef.current) {
+				pendingChangeRef.current = false;
+				beginChange();
+			}
+		}
+	};
+
+	const beginRestoreConfirm = (): void => {
+		// The gate is the ONLY write-authorization point: [Restore] commits the
+		// restore flow (drain → replace → discard → meta → proof → final write).
+		if (restoreInFlightRef.current) return;
+		restoreInFlightRef.current = true;
+		inFlightRef.current = true;
+		const epoch = ++restoreEpochRef.current;
+		setRestoreBusy(true);
+		void runRestoreConfirm(epoch);
+	};
+
+	const cancelGate = (): void => {
+		// [Cancel] (or a dismissed gate): silent — zero writes, no message, the
+		// underlying A/B state unchanged (the R5 row; UX-DR8). No app-side
+		// cancel exists after the gate acceptance (R6) — a Cancel tap during the
+		// confirmed restore run is a silent no-op.
+		if (restoreInFlightRef.current) return;
+		setRestorePanel(null);
+	};
+
+	const tryAnotherFile = (): void => {
+		// [Try another file] re-opens the picker (the R12 re-entry loop).
+		if (restoreInFlightRef.current) return;
+		setRestorePanel(null);
+		beginRestore();
+	};
+
+	const viewRestoredCatalog = (): void => {
+		// [View my catalog] → EXACTLY /(tabs)/catalog with NO params (the
+		// restored catalog loads; the R14 row; the no-params census).
+		setRestorePanel(null);
+		router.push("/(tabs)/catalog");
+	};
+
 	const lastBackupLine =
 		state.arm === "state-b"
 			? (composeBackupLastBackupLine(
@@ -586,6 +943,29 @@ export default function SettingsScreen() {
 			? strings.settingsBackupFolderTemplate.replace("{name}", state.displayName)
 			: "";
 
+	// Story 7.5 — the composed panel bytes: the gate's {m}/{n}/{date} count
+	// delta ({m} = the committed count the queued read returned, {n} = the
+	// file count, {date} = the accepted snapshot's exportedAt) and the success
+	// overlay's DB-count proof (never a file echo). Placeholders are filled at
+	// compose time; the frozen cells themselves carry no digit tokens.
+	const gateBody =
+		restorePanel?.kind === "gate"
+			? strings.settingsRestoreGateBody
+					.replace("{m}", String(restorePanel.currentCount))
+					.replace("{n}", String(restorePanel.fileCount))
+					.replace("{date}", restorePanel.backupDate)
+			: "";
+	const successProof =
+		restorePanel?.kind === "success"
+			? strings.settingsRestoreSuccessProof.replace("{n}", String(restorePanel.restoredCount))
+			: "";
+	const successBackupDate =
+		restorePanel?.kind === "success"
+			? strings.settingsRestoreSuccessBackupDate.replace("{date}", restorePanel.backupDate)
+			: "";
+	const invalidReason =
+		restorePanel?.kind === "invalid" ? restoreReasonFor(restorePanel.reasonKey) : "";
+
 	return (
 		<View className="flex-1 bg-bg-base">
 			<DrillInHeader
@@ -597,126 +977,237 @@ export default function SettingsScreen() {
 				title={strings.settingsActionLabel}
 			/>
 			<View style={styles.body}>
-				{state.arm === "state-b" ? (
+				{/* Story 7.5: the temporary restore panels (gate/C/D) replace the
+				    section 2–3 content ONLY while the page is NOT running the
+				    restore — during a restore write (spinner-on-invoked) the
+				    underlying sections render normally with the other write actions
+				    inert (the single-operation window; the R13 queue-behind arms tap
+				    the visible entry-point controls). The panels exit via their
+				    primary button or the header back (R14). */}
+				{restorePanel === null || restoreBusy ? (
 					<>
-						<View testID="settings-backup-status-row" style={styles.statusRow}>
-							<Text style={[styles.statusTitle, styles.textPrimary]}>
-								{strings.settingsBackupStatusTitle}
-							</Text>
-							<Text style={[styles.statusLine, styles.textPrimary]}>{lastBackupLine}</Text>
-							<Text
-								numberOfLines={1}
-								ellipsizeMode="tail"
-								style={[styles.statusLine, styles.textPrimary]}
-							>
-								{folderLine}
-							</Text>
-						</View>
-						{state.failed && (
-							// Story 7.3: the ONE inline panel over a held State B (the old
-							// configuration stays configured and displayed; manual retry only).
-							<View testID="settings-backup-failure-panel" style={styles.failurePanel}>
-								<Text style={[styles.failureText, styles.textPrimary]}>
-									{strings.settingsBackupFailureReason}
-								</Text>
-							</View>
-						)}
-						{busy ? (
-							// State E on the INVOKED Change folder control: the spinner
-							// REPLACES the label (the accessible name persists); the control
-							// stays visible + live — a repeat press is the re-entry-guard
-							// SILENT NO-OP, never an accessibilityState disabled (FR-44).
-							<Pressable
-								testID="settings-change-busy-button"
-								accessibilityRole="button"
-								accessibilityLabel={strings.settingsBackupChangeFolderLabel}
-								onPress={beginChange}
-								style={styles.changeBusyButton}
-							>
-								<ActivityIndicator color={colors.textPrimary} size="small" />
-							</Pressable>
+						{state.arm === "state-b" ? (
+							<>
+								<View testID="settings-backup-status-row" style={styles.statusRow}>
+									<Text style={[styles.statusTitle, styles.textPrimary]}>
+										{strings.settingsBackupStatusTitle}
+									</Text>
+									<Text style={[styles.statusLine, styles.textPrimary]}>{lastBackupLine}</Text>
+									<Text
+										numberOfLines={1}
+										ellipsizeMode="tail"
+										style={[styles.statusLine, styles.textPrimary]}
+									>
+										{folderLine}
+									</Text>
+								</View>
+								{state.failed && (
+									// Story 7.3: the ONE inline panel over a held State B (the old
+									// configuration stays configured and displayed; manual retry only).
+									<View testID="settings-backup-failure-panel" style={styles.failurePanel}>
+										<Text style={[styles.failureText, styles.textPrimary]}>
+											{strings.settingsBackupFailureReason}
+										</Text>
+									</View>
+								)}
+								{busy ? (
+									// State E on the INVOKED Change folder control: the spinner
+									// REPLACES the label (the accessible name persists); the control
+									// stays visible + live — a repeat press is the re-entry-guard
+									// SILENT NO-OP, never an accessibilityState disabled (FR-44).
+									<Pressable
+										testID="settings-change-busy-button"
+										accessibilityRole="button"
+										accessibilityLabel={strings.settingsBackupChangeFolderLabel}
+										onPress={beginChange}
+										style={styles.changeBusyButton}
+									>
+										<ActivityIndicator color={colors.textPrimary} size="small" />
+									</Pressable>
+								) : (
+									// The page-local quiet text button (spec 5.1: text-sm weight 500
+									// below the status row, space-md gap; platform minimum touch
+									// target; visible label = accessible name; ONE merged accessible
+									// element — page-local, never promoted to packages/ui-native).
+									<Pressable
+										testID="settings-change-folder-button"
+										accessibilityRole="button"
+										accessibilityLabel={strings.settingsBackupChangeFolderLabel}
+										onPress={beginChange}
+										style={styles.changeButton}
+									>
+										<Text accessible={false} style={[styles.changeLabel, styles.textPrimary]}>
+											{strings.settingsBackupChangeFolderLabel}
+										</Text>
+									</Pressable>
+								)}
+							</>
 						) : (
-							// The page-local quiet text button (spec 5.1: text-sm weight 500
-							// below the status row, space-md gap; platform minimum touch
-							// target; visible label = accessible name; ONE merged accessible
-							// element — page-local, never promoted to packages/ui-native).
-							<Pressable
-								testID="settings-change-folder-button"
-								accessibilityRole="button"
-								accessibilityLabel={strings.settingsBackupChangeFolderLabel}
-								onPress={beginChange}
-								style={styles.changeButton}
-							>
-								<Text accessible={false} style={[styles.changeLabel, styles.textPrimary]}>
-									{strings.settingsBackupChangeFolderLabel}
+							<>
+								<Text style={[styles.sectionLabel, styles.textPrimary]}>
+									{strings.settingsBackupSectionLabel}
 								</Text>
-							</Pressable>
-						)}
-					</>
-				) : (
-					<>
-						<Text style={[styles.sectionLabel, styles.textPrimary]}>
-							{strings.settingsBackupSectionLabel}
-						</Text>
-						<Text style={[styles.headline, styles.textPrimary]}>
-							{strings.settingsBackupHeadline}
-						</Text>
-						<Text style={[styles.bodyCopy, styles.textPrimary]}>{strings.settingsBackupBody}</Text>
-						{state.failed && (
-							<View testID="settings-backup-failure-panel" style={styles.failurePanel}>
-								<Text style={[styles.failureText, styles.textPrimary]}>
-									{strings.settingsBackupFailureReason}
+								<Text style={[styles.headline, styles.textPrimary]}>
+									{strings.settingsBackupHeadline}
 								</Text>
-							</View>
+								<Text style={[styles.bodyCopy, styles.textPrimary]}>
+									{strings.settingsBackupBody}
+								</Text>
+								{state.failed && (
+									<View testID="settings-backup-failure-panel" style={styles.failurePanel}>
+										<Text style={[styles.failureText, styles.textPrimary]}>
+											{strings.settingsBackupFailureReason}
+										</Text>
+									</View>
+								)}
+								{busy ? (
+									// State E: the spinner REPLACES the label on the invoked button
+									// (section 2's ONLY loading state); the host stays live so a
+									// retry during an in-flight attempt rides the epoch pattern.
+									<Pressable
+										testID="settings-backup-busy-button"
+										accessibilityRole="button"
+										accessibilityLabel={strings.settingsBackupChooseFolderCta}
+										onPress={beginSetup}
+										style={styles.busyButton}
+									>
+										<ActivityIndicator color={colors.onAccent} size="small" />
+									</Pressable>
+								) : (
+									<CtaButton
+										variant="page-action"
+										label={strings.settingsBackupChooseFolderCta}
+										onPress={beginSetup}
+									/>
+								)}
+							</>
 						)}
-						{busy ? (
-							// State E: the spinner REPLACES the label on the invoked button
-							// (section 2's ONLY loading state); the host stays live so a
-							// retry during an in-flight attempt rides the epoch pattern.
-							<Pressable
-								testID="settings-backup-busy-button"
-								accessibilityRole="button"
-								accessibilityLabel={strings.settingsBackupChooseFolderCta}
-								onPress={beginSetup}
-								style={styles.busyButton}
-							>
-								<ActivityIndicator color={colors.onAccent} size="small" />
-							</Pressable>
-						) : (
-							<CtaButton
-								variant="page-action"
-								label={strings.settingsBackupChooseFolderCta}
-								onPress={beginSetup}
-							/>
-						)}
-					</>
-				)}
-				{/* Story 7.4 — section 3 (EXPORT portion): the set-v-separator-2xl
+						{/* Story 7.4 — section 3 (EXPORT portion): the set-v-separator-2xl
 				    major boundary above, then the section label, the export control
 				    (page-action SECONDARY, identical in State A and State B, never
-				    disabled) and the transient success row. Restore (OBJ-5.1-09) is
-				    7.5's and does NOT render; section 4 (About) stays 7.6's. */}
-				<View style={styles.sectionSeparator} />
-				<Text style={[styles.sectionLabel, styles.textPrimary]}>
-					{strings.settingsExportSectionLabel}
-				</Text>
-				<CtaButton
-					variant="page-action"
-					emphasis="secondary"
-					label={strings.settingsExportCtaLabel}
-					onPress={beginExport}
-					testID="settings-export-button"
-				/>
-				{exportTransient && (
-					// The ONLY success signal: the visible transient row (auto-reverts
-					// after the DEV-pinned constant, no announcement on revert).
-					<Text
-						testID="settings-export-transient"
-						style={[styles.exportTransient, styles.textPrimary]}
-					>
-						{strings.settingsExportSavedLabel}
-					</Text>
+				    disabled) and the transient success row. Section 4 (About) stays
+				    7.6's never-rendering. */}
+						<View style={styles.sectionSeparator} />
+						<Text style={[styles.sectionLabel, styles.textPrimary]}>
+							{strings.settingsExportSectionLabel}
+						</Text>
+						<CtaButton
+							variant="page-action"
+							emphasis="secondary"
+							label={strings.settingsExportCtaLabel}
+							onPress={beginExport}
+							testID="settings-export-button"
+						/>
+						{exportTransient && (
+							// The ONLY success signal: the visible transient row (auto-reverts
+							// after the DEV-pinned constant, no announcement on revert).
+							<Text
+								testID="settings-export-transient"
+								style={[styles.exportTransient, styles.textPrimary]}
+							>
+								{strings.settingsExportSavedLabel}
+							</Text>
+						)}
+					</>
+				) : restorePanel.kind === "gate" ? (
+					// Story 7.5 — the confirmation gate (R4): the ONLY
+					// write-authorization point in the whole flow; the frozen verbatim
+					// copy composes the {m}/{n}/{date} count delta; [Restore] commits,
+					// [Cancel] is the silent zero-write arm (R5). An empty backup
+					// ({n} = 0) is VALID — the count delta makes its consequence
+					// explicit.
+					<View testID="settings-restore-gate">
+						<Text accessibilityRole="header" style={[styles.restorePanelTitle, styles.textPrimary]}>
+							{strings.settingsRestoreGateTitle}
+						</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>{gateBody}</Text>
+						<CtaButton
+							variant="page-action"
+							emphasis="secondary"
+							label={strings.settingsRestoreGateConfirmLabel}
+							onPress={beginRestoreConfirm}
+							testID="settings-restore-gate-confirm"
+						/>
+						<Pressable
+							testID="settings-restore-gate-cancel"
+							accessibilityRole="button"
+							accessibilityLabel={strings.settingsRestoreGateCancelLabel}
+							onPress={cancelGate}
+							style={styles.restoreQuietButton}
+						>
+							<Text accessible={false} style={[styles.changeLabel, styles.textPrimary]}>
+								{strings.settingsRestoreGateCancelLabel}
+							</Text>
+						</Pressable>
+					</View>
+				) : restorePanel.kind === "success" ? (
+					// Story 7.5 — State C, the temporary success overlay (R10/R14):
+					// the proof is the post-restore DATABASE count, never a file echo;
+					// [View my catalog] pushes EXACTLY /(tabs)/catalog with NO params.
+					<View testID="settings-restore-success">
+						<Text accessibilityRole="header" style={[styles.restorePanelTitle, styles.textPrimary]}>
+							{strings.settingsRestoreSuccessTitle}
+						</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>{successProof}</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>{successBackupDate}</Text>
+						<CtaButton
+							variant="page-action"
+							label={strings.settingsRestoreViewCatalogLabel}
+							onPress={viewRestoredCatalog}
+							testID="settings-restore-view-catalog"
+						/>
+					</View>
+				) : (
+					// Story 7.5 — State D, the ONE invalid/failure panel (R12; NFR-9 —
+					// EXACTLY ONE surface for ERR_RESTORE_INVALID, the code itself
+					// never rendered): the plain reason (the version arm carries the
+					// founder-ruled reason) + the SEEDED sentence consumed verbatim +
+					// [Try another file] re-opening the picker. Zero writes in every
+					// invalid arm — the pre-restore record is untouched.
+					<View testID="settings-restore-invalid">
+						<Text accessibilityRole="header" style={[styles.restorePanelTitle, styles.textPrimary]}>
+							{strings.settingsRestoreFailureTitle}
+						</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>{invalidReason}</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>
+							{strings.errorRestoreInvalidSentence}
+						</Text>
+						<CtaButton
+							variant="page-action"
+							emphasis="secondary"
+							label={strings.settingsRestoreTryAnotherLabel}
+							onPress={tryAnotherFile}
+							testID="settings-restore-try-another"
+						/>
+					</View>
 				)}
+				{/* Story 7.5 — the ALWAYS-PRESENT restore control (FR-47/AC1): the
+				    DS cta-button page-action SECONDARY at the FIXED section-3
+				    position (`space-sm` below export, peer actions, one cluster),
+				    rendered in EVERY state incl. the temporary overlays, NEVER
+				    hidden or disabled; during a restore run the spinner REPLACES the
+				    label while the accessible name persists (spinner-on-invoked). */}
+				<View style={styles.restoreSlot}>
+					{restoreBusy ? (
+						<Pressable
+							testID="settings-restore-busy-button"
+							accessibilityRole="button"
+							accessibilityLabel={strings.settingsRestoreCtaLabel}
+							onPress={beginRestore}
+							style={styles.restoreBusyButton}
+						>
+							<ActivityIndicator color={colors.textPrimary} size="small" />
+						</Pressable>
+					) : (
+						<CtaButton
+							variant="page-action"
+							emphasis="secondary"
+							label={strings.settingsRestoreCtaLabel}
+							onPress={beginRestore}
+							testID="settings-restore-button"
+						/>
+					)}
+				</View>
 			</View>
 		</View>
 	);
@@ -801,6 +1292,43 @@ const styles = StyleSheet.create({
 		fontSize: typeScale["text-sm"],
 		fontWeight: "500",
 		marginTop: spacing["space-sm"],
+	},
+	// Story 7.5 — the restore control's FIXED section-3 slot (`space-sm` below
+	// export, peer actions, one cluster; spec 5.1 L117 "Always").
+	restoreSlot: {
+		marginTop: spacing["space-sm"],
+	},
+	// The temporary gate/overlay panels (spec 5.1: panels gentle fade-in is a
+	// device-pending presentation concern; the structure is token-only).
+	restorePanelTitle: {
+		fontSize: typeScale["text-lg"],
+		fontWeight: "700",
+		marginTop: spacing["space-md"],
+	},
+	restorePanelBody: {
+		fontSize: typeScale["text-md"],
+		marginTop: spacing["space-sm"],
+	},
+	// The gate's quiet [Cancel] control (the 7.3 quiet text-button anatomy:
+	// text-sm/500, platform minimum touch target, visible label = accessible
+	// name, ONE merged accessible element).
+	restoreQuietButton: {
+		minHeight: tapTargetMin,
+		alignItems: "flex-start",
+		justifyContent: "center",
+		marginTop: spacing["space-md"],
+	},
+	// The restore control's State-E shape: the spinner REPLACES the label (the
+	// accessible name persists on the host); visible + live, NEVER disabled.
+	restoreBusyButton: {
+		minHeight: tapTargetMin,
+		alignSelf: "stretch",
+		alignItems: "center",
+		justifyContent: "center",
+		borderRadius: spacing["space-xs"],
+		backgroundColor: colors.bgSurface,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.borderHairline,
 	},
 	textPrimary: {
 		color: colors.textPrimary,

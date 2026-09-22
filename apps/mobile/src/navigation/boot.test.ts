@@ -30,6 +30,8 @@ interface Deps {
 	meta: {
 		get: (key: string) => Promise<string | null>;
 		set: (key: string, value: string) => Promise<void>;
+		// Story 7.5's ADDITIVE MetaStore.delete member (the widened BootDeps seam).
+		delete: (key: string) => Promise<void>;
 	};
 	readDraftRow: () => Promise<unknown>;
 	router: { replace: (destination: string) => void };
@@ -46,6 +48,11 @@ function makeDeps(o: { marker: string | null; draft: "none" | "non-empty"; failI
 		},
 		async set(key: string, value: string): Promise<void> {
 			events.push(`meta.set:${key}=${value}`);
+		},
+		// Story 7.5's ADDITIVE MetaStore.delete member — a recording arm (boot
+		// never deletes).
+		async delete(key: string): Promise<void> {
+			events.push(`meta.delete:${key}`);
 		},
 	};
 	return {

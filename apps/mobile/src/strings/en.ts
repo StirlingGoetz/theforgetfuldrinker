@@ -465,6 +465,33 @@ export const strings = {
 	settingsExportSectionLabel: "EXPORT / RESTORE",
 	settingsExportCtaLabel: "Export a copy now",
 	settingsExportSavedLabel: "Copy saved ✓",
+
+	// Story 7.5 (FR-47/FR-48; page-spec 5.1 copy table OBJ-5.1-09/12/13/14/15 +
+	// the epics/PRD gate copy, TEXT byte-frozen): the section-3 RESTORE surface
+	// — the always-present control, the confirmation gate ({m}/{n}/{date} are
+	// placeholders, never digit tokens), the success overlay (the proof is the
+	// post-restore DATABASE count), and the invalid overlay (the version-
+	// mismatch arm carries the founder-ruled plain reason). DISTINCT keys
+	// (NFR-9 — never reused/reworded from an existing cell); additive only;
+	// byte-pinned in services/backup/structure.test.ts (CPIN-7.5a/b — the
+	// recorded scaffold-correction placement). The SEEDED consumed cells stay
+	// consumed, never re-declared: the ERR_RESTORE_INVALID sentence cell and
+	// the 2.1 empty-catalog restore link cell.
+	settingsRestoreCtaLabel: "Restore from backup",
+	settingsRestoreGateTitle: "Replace your current record?",
+	settingsRestoreGateBody:
+		"This will replace your current record ({m} entries) with {n} entries from {date}. Any unsaved log draft will be discarded.",
+	settingsRestoreGateConfirmLabel: "Restore",
+	settingsRestoreGateCancelLabel: "Cancel",
+	settingsRestoreSuccessTitle: "✓ Record restored",
+	settingsRestoreSuccessProof: "{n} entries restored",
+	settingsRestoreSuccessBackupDate: "Backup from {date}",
+	settingsRestoreViewCatalogLabel: "View my catalog",
+	settingsRestoreFailureTitle: "Couldn't restore",
+	settingsRestoreFailureReason:
+		"This file isn't a valid backup, or it's from an older app version.",
+	settingsRestoreFailureVersionReason: "This backup was made by a different version of the app.",
+	settingsRestoreTryAnotherLabel: "Try another file",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */

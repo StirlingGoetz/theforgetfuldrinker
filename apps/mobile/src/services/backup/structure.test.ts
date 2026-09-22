@@ -359,323 +359,320 @@ describe("Story 7.4 structural census (7.4-STAT-001 scaffold extension)", () => 
 });
 
 // Story 7.5 structural census (7.5-STAT-001 scaffold extension) — ST45-1…6:
-	// the frozen-copy byte pins + the consumption/never-widened censuses as
-	// compile-time source evidence (never behavior). Per the 7.5 dispatch, the
-	// CPIN-7.5a/b census rides THIS file (not strings/content.test.ts — a recorded
-	// placement correction against the brief's suggested content.test.ts block;
-	// content.test.ts stays byte-untouched, so the 3.1-INT-011 guard chain has NO
-	// derived casualty this story). ST45-1/ST45-2 (the 13 additive cells + the
-	// consumption census) are RED at scaffold — the census is WORKING (the cells
-	// and the page arm do not exist yet); ST45-3/ST45-4/ST45-6 are RED where the
-	// binding is absent (the census working, never an interleave receipt);
-	// ST45-5 is GREEN (never carried as a red receipt).
+// the frozen-copy byte pins + the consumption/never-widened censuses as
+// compile-time source evidence (never behavior). Per the 7.5 dispatch, the
+// CPIN-7.5a/b census rides THIS file (not strings/content.test.ts — a recorded
+// placement correction against the brief's suggested content.test.ts block;
+// content.test.ts stays byte-untouched, so the 3.1-INT-011 guard chain has NO
+// derived casualty this story). ST45-1/ST45-2 (the 13 additive cells + the
+// consumption census) are RED at scaffold — the census is WORKING (the cells
+// and the page arm do not exist yet); ST45-3/ST45-4/ST45-6 are RED where the
+// binding is absent (the census working, never an interleave receipt);
+// ST45-5 is GREEN (never carried as a red receipt).
 
-	describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => {
-		test("7.5-STAT-001 ST45-1 [P0] the exactly-THIRTEEN additive restore cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens ({m}/{n}/{date} are placeholders) — RED: the cells do not exist yet", async () => {
-			const { strings } = await import("../../strings/en.ts");
-			const table = strings as unknown as Record<string, unknown>;
-			const requiredCells = [
-				["settingsRestoreCtaLabel", "Restore from backup"],
-				["settingsRestoreGateTitle", "Replace your current record?"],
-				[
-					"settingsRestoreGateBody",
-					"This will replace your current record ({m} entries) with {n} entries from {date}. Any unsaved log draft will be discarded.",
-				],
-				["settingsRestoreGateConfirmLabel", "Restore"],
-				["settingsRestoreGateCancelLabel", "Cancel"],
-				["settingsRestoreSuccessTitle", "✓ Record restored"],
-				["settingsRestoreSuccessProof", "{n} entries restored"],
-				["settingsRestoreSuccessBackupDate", "Backup from {date}"],
-				["settingsRestoreViewCatalogLabel", "View my catalog"],
-				["settingsRestoreFailureTitle", "Couldn't restore"],
-				[
-					"settingsRestoreFailureReason",
-					"This file isn't a valid backup, or it's from an older app version.",
-				],
-				[
-					"settingsRestoreFailureVersionReason",
-					"This backup was made by a different version of the app.",
-				],
-				["settingsRestoreTryAnotherLabel", "Try another file"],
-			] as const;
-			let pinned = 0;
-			for (const [key, verbatim] of requiredCells) {
-				assert.equal(
-					typeof table[key],
-					"string",
-					`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
-				);
-				assert.equal(
-					table[key],
-					verbatim,
-					`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
-				);
-				pinned += 1;
-			}
-			assert.equal(pinned, 13, "non-vacuity: all THIRTEEN additive restore cells pinned");
-			// Each byte value is a DISTINCT single addition to the whole table
-			// (NFR-9: no duplicate cell, no reworded existing cell).
-			const values = Object.values(strings) as unknown[];
-			for (const [, verbatim] of requiredCells) {
-				assert.equal(
-					values.filter((value) => value === verbatim).length,
-					1,
-					`the frozen bytes are a distinct single addition: ${JSON.stringify(verbatim)}`,
-				);
-			}
-			// No digit tokens in user-facing copy (the frozen-copy discipline; the
-			// {m}/{n}/{date} placeholders are letter tokens, never digits).
-			for (const [key] of requiredCells) {
-				assert.doesNotMatch(
-					table[key] as string,
-					/\p{Nd}/u,
-					`the cell "${key}" carries no digit tokens`,
-				);
-			}
-			// The CONSUMED seeded cells stay byte-green (consumed, never re-declared):
-			// the ERR_RESTORE_INVALID sentence and the empty-catalog restore link.
-			assert.equal(table.errorRestoreInvalidSentence, "Your current record was not changed.");
-			assert.equal(table.catalogEmptyRestoreLink, "Restoring from a backup? Open Settings →");
-		});
-
-		test("7.5-STAT-001 ST45-2 [P0] the settings page consumes the THIRTEEN restore cells; the ownership-split header keeps the ERR_RESTORE_INVALID mapping and the seeded cells stay single-occurrence (consumed never re-declared; the 7.1/7.3/7.4 cells byte-green) — RED: the page arm does not exist yet", async () => {
-			const enSource = fs.readFileSync(path.join(APP_DIR, "src", "strings", "en.ts"), "utf8");
-			const settingsPage = fs.readFileSync(path.join(APP_DIR, "app", "settings.tsx"), "utf8");
-			// Continuity (byte-green): the ownership-split header still maps the
-			// locked restore code to the seeded sentence cell.
-			assert.ok(
-				enSource.includes("ERR_RESTORE_INVALID → errorRestoreInvalidSentence"),
-				"the ownership-split header mapping stays byte-green",
-			);
-			// RED: the page consumes the THIRTEEN restore cells (the BYTES bind via
-			// ST45-1) — the section-3 RESTORE surface is the DEV leaf's page arm.
-			for (const key of [
-				"settingsRestoreCtaLabel",
-				"settingsRestoreGateTitle",
+describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => {
+	test("7.5-STAT-001 ST45-1 [P0] the exactly-THIRTEEN additive restore cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens ({m}/{n}/{date} are placeholders) — RED: the cells do not exist yet", async () => {
+		const { strings } = await import("../../strings/en.ts");
+		const table = strings as unknown as Record<string, unknown>;
+		const requiredCells = [
+			["settingsRestoreCtaLabel", "Restore from backup"],
+			["settingsRestoreGateTitle", "Replace your current record?"],
+			[
 				"settingsRestoreGateBody",
-				"settingsRestoreGateConfirmLabel",
-				"settingsRestoreGateCancelLabel",
-				"settingsRestoreSuccessTitle",
-				"settingsRestoreSuccessProof",
-				"settingsRestoreSuccessBackupDate",
-				"settingsRestoreViewCatalogLabel",
-				"settingsRestoreFailureTitle",
+				"This will replace your current record ({m} entries) with {n} entries from {date}. Any unsaved log draft will be discarded.",
+			],
+			["settingsRestoreGateConfirmLabel", "Restore"],
+			["settingsRestoreGateCancelLabel", "Cancel"],
+			["settingsRestoreSuccessTitle", "✓ Record restored"],
+			["settingsRestoreSuccessProof", "{n} entries restored"],
+			["settingsRestoreSuccessBackupDate", "Backup from {date}"],
+			["settingsRestoreViewCatalogLabel", "View my catalog"],
+			["settingsRestoreFailureTitle", "Couldn't restore"],
+			[
 				"settingsRestoreFailureReason",
+				"This file isn't a valid backup, or it's from an older app version.",
+			],
+			[
 				"settingsRestoreFailureVersionReason",
-				"settingsRestoreTryAnotherLabel",
-			]) {
-				assert.ok(
-					settingsPage.includes(key),
-					`the settings page must consume "${key}" (expected the section-3 restore arm, received none)`,
-				);
-			}
-			// Continuity (byte-green): the seeded consumed cells stay SINGLE
-			// occurrences in the table (no duplicate cell re-declared).
-			for (const sentence of [
-				"Your current record was not changed.",
-				"Restoring from a backup? Open Settings →",
-			]) {
-				assert.equal(
-					enSource.split(sentence).length - 1,
-					1,
-					`the seeded cell stays a single occurrence (no duplicate): ${JSON.stringify(sentence)}`,
-				);
-			}
-			// Continuity (byte-green): the 7.1/7.3/7.4 E7-owned cells stay byte-green
-			// (the restore adds cells, never rewords existing ones).
-			const { strings } = await import("../../strings/en.ts");
-			for (const [key, verbatim] of [
-				["settingsBackupSectionLabel", "AUTOMATIC BACKUP"],
-				["settingsBackupChangeFolderLabel", "Change folder"],
-				["settingsExportSectionLabel", "EXPORT / RESTORE"],
-				["settingsExportCtaLabel", "Export a copy now"],
-				["settingsExportSavedLabel", "Copy saved ✓"],
-			] as const) {
-				assert.equal(
-					(strings as unknown as Record<string, unknown>)[key],
-					verbatim,
-					`the earlier E7-owned cell stays byte-green: ${key}`,
-				);
-			}
-		});
-
-		test("7.5-STAT-001 ST45-3 [P1] exactly ONE production file binds expo-document-picker as a DEFERRED dynamic import (the single-importer discipline, the ST1-1/ST41-3 class; deferred so the Node/render lanes never load it) — RED at scaffold: the planned binding does not exist yet", () => {
-			const importers: string[] = [];
-			const staticImporters: string[] = [];
-			for (const file of [
-				...walk(path.join(APP_DIR, "app")),
-				...walk(path.join(APP_DIR, "src")),
-				...walk(UI_NATIVE_SRC),
-			]) {
-				if (!isProduction(file)) continue;
-				const source = fs.readFileSync(file, "utf8");
-				if (/import\(\s*[`"]expo-document-picker/.test(source)) {
-					importers.push(path.relative(REPO_ROOT, file));
-				}
-				if (/from\s+"expo-document-picker/.test(source)) {
-					staticImporters.push(path.relative(REPO_ROOT, file));
-				}
-			}
-			assert.deepEqual(
-				importers,
-				[path.join("apps", "mobile", "src", "services", "backup", "restore-flow.ts")],
-				"the ONE production expo-document-picker binding is the restore flow adapter (a binding beside platform.ts/manual-export.ts instead would be a recorded scaffold correction) — expected exactly one deferred importer",
-			);
-			assert.deepEqual(
-				staticImporters,
-				[],
-				"the binding must stay DEFERRED — no static expo-document-picker import anywhere in production",
-			);
-		});
-
-		test("7.5-STAT-001 ST45-4 [P0] consumed-never-forked census: the restore flow consumes THE process-level writer runtime (never a fresh factory/second writer path), the T-Q machine keeps its ports-per-enqueue signature, the record-owned meta replacement rides the ADDITIVE delete seam OUTSIDE any transaction, the frozen read seams + RQ-4.1 machinery stay untouched, META_SEED_ROWS stays [], the locked ERR vocabulary gains NO member, and there is NO schema/migration change — RED at scaffold: the planned flow module does not exist yet", async () => {
-			// Byte-green frozen-seam facts (the ST1-3/ST41-4 class, restore slice):
-			// the writer core keeps its ports-per-enqueue surface (T-Q consumed),
-			// the runtime holder keeps its get/set pair, the dedicated read seam
-			// keeps its authoritative order, the RQ-4.1 record exists, META_SEED_ROWS
-			// stays [], and the schema ownership-split comment still pins the keys.
-			const queueSource = fs.readFileSync(
-				path.join(APP_DIR, "src", "services", "backup", "queue.ts"),
-				"utf8",
-			);
-			assert.ok(
-				queueSource.includes(
-					"enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest): Promise<SnapshotWriteResult>",
-				),
-				"the T-Q machine keeps its ports-per-enqueue enqueue signature (consumed, never re-derived)",
-			);
-			const runtimeSource = fs.readFileSync(
-				path.join(APP_DIR, "src", "services", "backup", "writer-runtime.ts"),
-				"utf8",
-			);
-			assert.ok(
-				runtimeSource.includes("export function getSnapshotWriterRuntime") &&
-					runtimeSource.includes("export function setSnapshotWriterRuntime"),
-				"THE process-level writer runtime keeps its get/set pair (the drain face)",
-			);
-			const backupRead = fs.readFileSync(
-				path.join(APP_DIR, "src", "data", "backup-read.ts"),
-				"utf8",
-			);
-			assert.ok(
-				backupRead.includes('ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC'),
-				"the dedicated snapshot read seam keeps its authoritative entry order",
-			);
-			assert.ok(
-				fs.existsSync(path.join(REPO_ROOT, "docs", "catalog-performance-release-requirement.json")),
-				"the RQ-4.1 machinery stays untouched",
-			);
-			const { META_SEED_ROWS } = await import("../../data/meta.ts");
-			assert.deepEqual(META_SEED_ROWS, [], "consumed byte-green: META_SEED_ROWS stays []");
-			const schemaSource = fs.readFileSync(path.join(APP_DIR, "src", "data", "schema.ts"), "utf8");
-			for (const key of [
-				"milestone_backup_suggestion_dismissed",
-				"backup_folder_reference",
-				"backup_last_timestamp",
-				"backup_auto_configured",
-			]) {
-				assert.ok(
-					schemaSource.includes(`\`${key}\``),
-					`the schema.ts ownership-split comment still pins "${key}"`,
-				);
-			}
-			// Byte-green: the locked ERR vocabulary gains NO member (the seven-code
-			// vocabulary unchanged; ERR_RESTORE_INVALID already exists).
-			const errorsSource = fs.readFileSync(
-				path.join(REPO_ROOT, "packages", "domain", "src", "errors.ts"),
-				"utf8",
-			);
-			const exportedCodes = [...errorsSource.matchAll(/export const (ERR_[A-Z_]+) =/g)].map(
-				(match) => match[1] ?? "",
-			);
-			assert.deepEqual(
-				exportedCodes,
-				[
-					"ERR_ENTRY_WRITE_FAILED",
-					"ERR_ENTRY_NOT_FOUND",
-					"ERR_PALATE_DERIVE_FAILED",
-					"ERR_SHARE_COMPOSE_FAILED",
-					"ERR_BACKUP_FAILED",
-					"ERR_RESTORE_INVALID",
-					"ERR_STORE_READ_FAILED",
-					"ERR_TAXONOMY_LOAD_FAILED",
-				],
-				"the locked ERR vocabulary is unchanged — no new code (NFR-9; ERR_RESTORE_INVALID keeps EXACTLY ONE State D surface)",
-			);
-			// The planned flow census (RED until the module lands).
-			const flowPath = path.join(APP_DIR, "src", "services", "backup", "restore-flow.ts");
-			assert.ok(
-				fs.existsSync(flowPath),
-				"Story 7.5 RED (missing export): the planned restore flow module does not exist yet — the consumption census binds when Story 7.5 DEV lands it (expected the flow source, received absence)",
-			);
-			const flowSource = fs.readFileSync(flowPath, "utf8");
-			for (const forbidden of ["createSnapshotWriterQueue", "createSnapshotWriterCore"]) {
-				assert.ok(
-					!flowSource.includes(forbidden),
-					`the restore flow never names the writer factory token "${forbidden}" (the G01-6 class — the drain consumes THE runtime, never a fresh factory)`,
-				);
-			}
-			assert.ok(
-				flowSource.includes("getSnapshotWriterRuntime"),
-				"the restore flow consumes THE process-level writer runtime (the bound sentinel-settle drain face)",
-			);
-		});
-
-		test("7.5-STAT-001 ST45-5 [P1] zero-nag + workflow inactivity: the zero-nag registry stays EXACTLY as locked (the restore control is a user-initiated ACTION, never registered), no new 7.5 gate exists, and no active workflow files exist (the owner-approved Actions pause) — GREEN at scaffold (never carried as a red receipt)", () => {
-			const gate = fs.readFileSync(
-				path.join(REPO_ROOT, "scripts", "gates", "lib", "check-zero-nag-prompts.mjs"),
-				"utf8",
-			);
-			// The registry binds exactly the three recorded entries (the sanctioned
-			// milestone prompt + the two OS discard non-prompts) and never names the
-			// restore surface — a registry change would be a story-scope violation.
-			const entryCount = (gate.match(/kind: "(sanctioned-prompt|declared-non-prompt)"/g) ?? [])
-				.length;
-			assert.equal(entryCount, 3, "the zero-nag registry stays exactly the three recorded entries");
-			assert.ok(
-				!gate.includes("Restore from backup") && !gate.includes("settingsRestore"),
-				"the restore control is never registered with the zero-nag gate",
-			);
-			// No new 7.5 gate: the existing integration lane's gates suffice.
-			const gates = fs.readdirSync(path.join(REPO_ROOT, "scripts", "gates"));
+				"This backup was made by a different version of the app.",
+			],
+			["settingsRestoreTryAnotherLabel", "Try another file"],
+		] as const;
+		let pinned = 0;
+		for (const [key, verbatim] of requiredCells) {
 			assert.equal(
-				gates.filter((name) => name.startsWith("check-") && /restore/i.test(name)).length,
-				0,
-				"no new restore gate was added (the epic-wide infrastructure inactivity stays true)",
+				typeof table[key],
+				"string",
+				`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
 			);
-			// Owner-approved Actions pause: no active workflow definitions.
-			const workflowsDir = path.join(REPO_ROOT, ".github", "workflows");
 			assert.equal(
-				fs.existsSync(workflowsDir) ? fs.readdirSync(workflowsDir).length : 0,
-				0,
-				"no active workflow files (the dormant definitions live under .github/workflows-disabled)",
+				table[key],
+				verbatim,
+				`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
 			);
-		});
-
-		test("7.5-STAT-001 ST45-6 [P1] the sequence-defect receipt: expo-document-picker is SDK-aligned with an EXACT pin from the local bundledNativeModules resolution (never a tilde range), the SAME-WAVE OpenVEX re-baseline lands BEFORE any tree-keyed certification (the 7.4 receipt precedent), and the network-ban gate stays green (the picker is OS-owned outward transport) — RED at scaffold: the planned dependency does not exist yet", () => {
-			const mobilePackage = JSON.parse(
-				fs.readFileSync(path.join(APP_DIR, "package.json"), "utf8") as string,
-			) as { dependencies?: Record<string, string> };
-			const pickerPin = mobilePackage.dependencies?.["expo-document-picker"];
-			assert.ok(
-				typeof pickerPin === "string" && pickerPin.length > 0,
-				"Story 7.5 RED (missing dependency): the planned expo-document-picker dependency does not exist yet — the sequence-defect receipt binds when Story 7.5 DEV lands the SDK-aligned exact pin (expected an exact version pin, received absence)",
+			pinned += 1;
+		}
+		assert.equal(pinned, 13, "non-vacuity: all THIRTEEN additive restore cells pinned");
+		// Each byte value is a DISTINCT single addition to the whole table
+		// (NFR-9: no duplicate cell, no reworded existing cell).
+		const values = Object.values(strings) as unknown[];
+		for (const [, verbatim] of requiredCells) {
+			assert.equal(
+				values.filter((value) => value === verbatim).length,
+				1,
+				`the frozen bytes are a distinct single addition: ${JSON.stringify(verbatim)}`,
 			);
-			assert.match(
-				pickerPin,
-				/^\d+\.\d+\.\d+$/,
-				"the expo-document-picker pin is EXACT (never a tilde/caret range — the 7-day release-age policy)",
+		}
+		// No digit tokens in user-facing copy (the frozen-copy discipline; the
+		// {m}/{n}/{date} placeholders are letter tokens, never digits).
+		for (const [key] of requiredCells) {
+			assert.doesNotMatch(
+				table[key] as string,
+				/\p{Nd}/u,
+				`the cell "${key}" carries no digit tokens`,
 			);
-			const receiptPath = path.join(REPO_ROOT, "security", "dependency-change-story7-5.json");
-			assert.ok(
-				fs.existsSync(receiptPath),
-				"Story 7.5 RED (missing receipt): the sequence-defect receipt security/dependency-change-story7-5.json does not exist yet — the SAME-WAVE OpenVEX re-baseline must land BEFORE any tree-keyed certification (the 7.4 receipt precedent)",
-			);
-			// Byte-green: the network-ban gate exists and stays the arbiter (the
-			// picker is OS-owned outward transport, not a network client).
-			assert.ok(
-				fs.existsSync(path.join(REPO_ROOT, "scripts", "gates", "check-network-ban.sh")),
-				"the network-ban gate stays green as the offline-always arbiter",
-			);
-		});
+		}
+		// The CONSUMED seeded cells stay byte-green (consumed, never re-declared):
+		// the ERR_RESTORE_INVALID sentence and the empty-catalog restore link.
+		assert.equal(table.errorRestoreInvalidSentence, "Your current record was not changed.");
+		assert.equal(table.catalogEmptyRestoreLink, "Restoring from a backup? Open Settings →");
 	});
+
+	test("7.5-STAT-001 ST45-2 [P0] the settings page consumes the THIRTEEN restore cells; the ownership-split header keeps the ERR_RESTORE_INVALID mapping and the seeded cells stay single-occurrence (consumed never re-declared; the 7.1/7.3/7.4 cells byte-green) — RED: the page arm does not exist yet", async () => {
+		const enSource = fs.readFileSync(path.join(APP_DIR, "src", "strings", "en.ts"), "utf8");
+		const settingsPage = fs.readFileSync(path.join(APP_DIR, "app", "settings.tsx"), "utf8");
+		// Continuity (byte-green): the ownership-split header still maps the
+		// locked restore code to the seeded sentence cell.
+		assert.ok(
+			enSource.includes("ERR_RESTORE_INVALID → errorRestoreInvalidSentence"),
+			"the ownership-split header mapping stays byte-green",
+		);
+		// RED: the page consumes the THIRTEEN restore cells (the BYTES bind via
+		// ST45-1) — the section-3 RESTORE surface is the DEV leaf's page arm.
+		for (const key of [
+			"settingsRestoreCtaLabel",
+			"settingsRestoreGateTitle",
+			"settingsRestoreGateBody",
+			"settingsRestoreGateConfirmLabel",
+			"settingsRestoreGateCancelLabel",
+			"settingsRestoreSuccessTitle",
+			"settingsRestoreSuccessProof",
+			"settingsRestoreSuccessBackupDate",
+			"settingsRestoreViewCatalogLabel",
+			"settingsRestoreFailureTitle",
+			"settingsRestoreFailureReason",
+			"settingsRestoreFailureVersionReason",
+			"settingsRestoreTryAnotherLabel",
+		]) {
+			assert.ok(
+				settingsPage.includes(key),
+				`the settings page must consume "${key}" (expected the section-3 restore arm, received none)`,
+			);
+		}
+		// Continuity (byte-green): the seeded consumed cells stay SINGLE
+		// occurrences in the table (no duplicate cell re-declared).
+		for (const sentence of [
+			"Your current record was not changed.",
+			"Restoring from a backup? Open Settings →",
+		]) {
+			assert.equal(
+				enSource.split(sentence).length - 1,
+				1,
+				`the seeded cell stays a single occurrence (no duplicate): ${JSON.stringify(sentence)}`,
+			);
+		}
+		// Continuity (byte-green): the 7.1/7.3/7.4 E7-owned cells stay byte-green
+		// (the restore adds cells, never rewords existing ones).
+		const { strings } = await import("../../strings/en.ts");
+		for (const [key, verbatim] of [
+			["settingsBackupSectionLabel", "AUTOMATIC BACKUP"],
+			["settingsBackupChangeFolderLabel", "Change folder"],
+			["settingsExportSectionLabel", "EXPORT / RESTORE"],
+			["settingsExportCtaLabel", "Export a copy now"],
+			["settingsExportSavedLabel", "Copy saved ✓"],
+		] as const) {
+			assert.equal(
+				(strings as unknown as Record<string, unknown>)[key],
+				verbatim,
+				`the earlier E7-owned cell stays byte-green: ${key}`,
+			);
+		}
+	});
+
+	test("7.5-STAT-001 ST45-3 [P1] exactly ONE production file binds expo-document-picker as a DEFERRED dynamic import (the single-importer discipline, the ST1-1/ST41-3 class; deferred so the Node/render lanes never load it) — RED at scaffold: the planned binding does not exist yet", () => {
+		const importers: string[] = [];
+		const staticImporters: string[] = [];
+		for (const file of [
+			...walk(path.join(APP_DIR, "app")),
+			...walk(path.join(APP_DIR, "src")),
+			...walk(UI_NATIVE_SRC),
+		]) {
+			if (!isProduction(file)) continue;
+			const source = fs.readFileSync(file, "utf8");
+			if (/import\(\s*[`"]expo-document-picker/.test(source)) {
+				importers.push(path.relative(REPO_ROOT, file));
+			}
+			if (/from\s+"expo-document-picker/.test(source)) {
+				staticImporters.push(path.relative(REPO_ROOT, file));
+			}
+		}
+		assert.deepEqual(
+			importers,
+			[path.join("apps", "mobile", "src", "services", "backup", "restore-flow.ts")],
+			"the ONE production expo-document-picker binding is the restore flow adapter (a binding beside platform.ts/manual-export.ts instead would be a recorded scaffold correction) — expected exactly one deferred importer",
+		);
+		assert.deepEqual(
+			staticImporters,
+			[],
+			"the binding must stay DEFERRED — no static expo-document-picker import anywhere in production",
+		);
+	});
+
+	test("7.5-STAT-001 ST45-4 [P0] consumed-never-forked census: the restore flow consumes THE process-level writer runtime (never a fresh factory/second writer path), the T-Q machine keeps its ports-per-enqueue signature, the record-owned meta replacement rides the ADDITIVE delete seam OUTSIDE any transaction, the frozen read seams + RQ-4.1 machinery stay untouched, META_SEED_ROWS stays [], the locked ERR vocabulary gains NO member, and there is NO schema/migration change — RED at scaffold: the planned flow module does not exist yet", async () => {
+		// Byte-green frozen-seam facts (the ST1-3/ST41-4 class, restore slice):
+		// the writer core keeps its ports-per-enqueue surface (T-Q consumed),
+		// the runtime holder keeps its get/set pair, the dedicated read seam
+		// keeps its authoritative order, the RQ-4.1 record exists, META_SEED_ROWS
+		// stays [], and the schema ownership-split comment still pins the keys.
+		const queueSource = fs.readFileSync(
+			path.join(APP_DIR, "src", "services", "backup", "queue.ts"),
+			"utf8",
+		);
+		assert.ok(
+			queueSource.includes(
+				"enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest): Promise<SnapshotWriteResult>",
+			),
+			"the T-Q machine keeps its ports-per-enqueue enqueue signature (consumed, never re-derived)",
+		);
+		const runtimeSource = fs.readFileSync(
+			path.join(APP_DIR, "src", "services", "backup", "writer-runtime.ts"),
+			"utf8",
+		);
+		assert.ok(
+			runtimeSource.includes("export function getSnapshotWriterRuntime") &&
+				runtimeSource.includes("export function setSnapshotWriterRuntime"),
+			"THE process-level writer runtime keeps its get/set pair (the drain face)",
+		);
+		const backupRead = fs.readFileSync(path.join(APP_DIR, "src", "data", "backup-read.ts"), "utf8");
+		assert.ok(
+			backupRead.includes('ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC'),
+			"the dedicated snapshot read seam keeps its authoritative entry order",
+		);
+		assert.ok(
+			fs.existsSync(path.join(REPO_ROOT, "docs", "catalog-performance-release-requirement.json")),
+			"the RQ-4.1 machinery stays untouched",
+		);
+		const { META_SEED_ROWS } = await import("../../data/meta.ts");
+		assert.deepEqual(META_SEED_ROWS, [], "consumed byte-green: META_SEED_ROWS stays []");
+		const schemaSource = fs.readFileSync(path.join(APP_DIR, "src", "data", "schema.ts"), "utf8");
+		for (const key of [
+			"milestone_backup_suggestion_dismissed",
+			"backup_folder_reference",
+			"backup_last_timestamp",
+			"backup_auto_configured",
+		]) {
+			assert.ok(
+				schemaSource.includes(`\`${key}\``),
+				`the schema.ts ownership-split comment still pins "${key}"`,
+			);
+		}
+		// Byte-green: the locked ERR vocabulary gains NO member (the seven-code
+		// vocabulary unchanged; ERR_RESTORE_INVALID already exists).
+		const errorsSource = fs.readFileSync(
+			path.join(REPO_ROOT, "packages", "domain", "src", "errors.ts"),
+			"utf8",
+		);
+		const exportedCodes = [...errorsSource.matchAll(/export const (ERR_[A-Z_]+) =/g)].map(
+			(match) => match[1] ?? "",
+		);
+		assert.deepEqual(
+			exportedCodes,
+			[
+				"ERR_ENTRY_WRITE_FAILED",
+				"ERR_ENTRY_NOT_FOUND",
+				"ERR_PALATE_DERIVE_FAILED",
+				"ERR_SHARE_COMPOSE_FAILED",
+				"ERR_BACKUP_FAILED",
+				"ERR_RESTORE_INVALID",
+				"ERR_STORE_READ_FAILED",
+				"ERR_TAXONOMY_LOAD_FAILED",
+			],
+			"the locked ERR vocabulary is unchanged — no new code (NFR-9; ERR_RESTORE_INVALID keeps EXACTLY ONE State D surface)",
+		);
+		// The planned flow census (RED until the module lands).
+		const flowPath = path.join(APP_DIR, "src", "services", "backup", "restore-flow.ts");
+		assert.ok(
+			fs.existsSync(flowPath),
+			"Story 7.5 RED (missing export): the planned restore flow module does not exist yet — the consumption census binds when Story 7.5 DEV lands it (expected the flow source, received absence)",
+		);
+		const flowSource = fs.readFileSync(flowPath, "utf8");
+		for (const forbidden of ["createSnapshotWriterQueue", "createSnapshotWriterCore"]) {
+			assert.ok(
+				!flowSource.includes(forbidden),
+				`the restore flow never names the writer factory token "${forbidden}" (the G01-6 class — the drain consumes THE runtime, never a fresh factory)`,
+			);
+		}
+		assert.ok(
+			flowSource.includes("getSnapshotWriterRuntime"),
+			"the restore flow consumes THE process-level writer runtime (the bound sentinel-settle drain face)",
+		);
+	});
+
+	test("7.5-STAT-001 ST45-5 [P1] zero-nag + workflow inactivity: the zero-nag registry stays EXACTLY as locked (the restore control is a user-initiated ACTION, never registered), no new 7.5 gate exists, and no active workflow files exist (the owner-approved Actions pause) — GREEN at scaffold (never carried as a red receipt)", () => {
+		const gate = fs.readFileSync(
+			path.join(REPO_ROOT, "scripts", "gates", "lib", "check-zero-nag-prompts.mjs"),
+			"utf8",
+		);
+		// The registry binds exactly the three recorded entries (the sanctioned
+		// milestone prompt + the two OS discard non-prompts) and never names the
+		// restore surface — a registry change would be a story-scope violation.
+		const entryCount = (gate.match(/kind: "(sanctioned-prompt|declared-non-prompt)"/g) ?? [])
+			.length;
+		assert.equal(entryCount, 3, "the zero-nag registry stays exactly the three recorded entries");
+		assert.ok(
+			!gate.includes("Restore from backup") && !gate.includes("settingsRestore"),
+			"the restore control is never registered with the zero-nag gate",
+		);
+		// No new 7.5 gate: the existing integration lane's gates suffice.
+		const gates = fs.readdirSync(path.join(REPO_ROOT, "scripts", "gates"));
+		assert.equal(
+			gates.filter((name) => name.startsWith("check-") && /restore/i.test(name)).length,
+			0,
+			"no new restore gate was added (the epic-wide infrastructure inactivity stays true)",
+		);
+		// Owner-approved Actions pause: no active workflow definitions.
+		const workflowsDir = path.join(REPO_ROOT, ".github", "workflows");
+		assert.equal(
+			fs.existsSync(workflowsDir) ? fs.readdirSync(workflowsDir).length : 0,
+			0,
+			"no active workflow files (the dormant definitions live under .github/workflows-disabled)",
+		);
+	});
+
+	test("7.5-STAT-001 ST45-6 [P1] the sequence-defect receipt: expo-document-picker is SDK-aligned with an EXACT pin from the local bundledNativeModules resolution (never a tilde range), the SAME-WAVE OpenVEX re-baseline lands BEFORE any tree-keyed certification (the 7.4 receipt precedent), and the network-ban gate stays green (the picker is OS-owned outward transport) — RED at scaffold: the planned dependency does not exist yet", () => {
+		const mobilePackage = JSON.parse(
+			fs.readFileSync(path.join(APP_DIR, "package.json"), "utf8") as string,
+		) as { dependencies?: Record<string, string> };
+		const pickerPin = mobilePackage.dependencies?.["expo-document-picker"];
+		assert.ok(
+			typeof pickerPin === "string" && pickerPin.length > 0,
+			"Story 7.5 RED (missing dependency): the planned expo-document-picker dependency does not exist yet — the sequence-defect receipt binds when Story 7.5 DEV lands the SDK-aligned exact pin (expected an exact version pin, received absence)",
+		);
+		assert.match(
+			pickerPin,
+			/^\d+\.\d+\.\d+$/,
+			"the expo-document-picker pin is EXACT (never a tilde/caret range — the 7-day release-age policy)",
+		);
+		const receiptPath = path.join(REPO_ROOT, "security", "dependency-change-story7-5.json");
+		assert.ok(
+			fs.existsSync(receiptPath),
+			"Story 7.5 RED (missing receipt): the sequence-defect receipt security/dependency-change-story7-5.json does not exist yet — the SAME-WAVE OpenVEX re-baseline must land BEFORE any tree-keyed certification (the 7.4 receipt precedent)",
+		);
+		// Byte-green: the network-ban gate exists and stays the arbiter (the
+		// picker is OS-owned outward transport, not a network client).
+		assert.ok(
+			fs.existsSync(path.join(REPO_ROOT, "scripts", "gates", "check-network-ban.sh")),
+			"the network-ban gate stays green as the offline-always arbiter",
+		);
+	});
+});

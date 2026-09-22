@@ -52,24 +52,28 @@ const REPO = join(import.meta.dirname, "../../../..");
 // date", and the complete baseline→HEAD lockfile diff is EXACTLY the one
 // mobile-importer hunk (+expo-file-system 57.0.2, 3 lines) — no other importer,
 // version, or package movement (R-011 watchpoint cleared).
-// RE-BASELINED for Story 7.4 (recorded deviation, same house pattern): the
-// story's architecture-approved dependency decision adds `expo-sharing@57.0.11`
-// as a DIRECT apps/mobile dependency (the single production OS save-sheet
-// binding for the manual export; SDK-57-aligned via expo@57.0.12's
-// bundledNativeModules, exact pin per the expo-file-system@57.0.2 precedent —
-// the tilde range would have pulled 57.0.21, published below the 7-day
-// release-age policy). Proof per this arm's oracle rule: `pnpm install
-// --frozen-lockfile` is green "Already up to date" (byte-stable), and the
-// complete baseline→HEAD lockfile diff is EXACTLY the sanctioned set — the one
-// mobile-importer hunk (+expo-sharing 57.0.11, 3 lines), the new
-// expo-sharing@57.0.11 package block (peer-only: expo/react/react-native) and
-// its snapshot (whose dependency set reuses packages already in the graph), and
-// the expo-router@57.0.12 snapshot-id re-resolution (f86189f6→2f7af10b, 4 hunks,
-// id-only) — no other importer, version, or package movement (R-011 watchpoint
-// cleared). Receipt: security/dependency-change-story7-4.json; the OpenVEX
-// version-5 re-baseline landed in the SAME wave, BEFORE tree-keyed
-// certification.
-const BASELINE_LOCK_SHA256 = "4649c2b6bb909de6a80b9a2afd4f128ef2a32a058503ab2d0fb01705d759edbe";
+// RE-BASELINED for Story 7.5 (recorded deviation, the 7.4 house pattern): the
+// story's architecture-approved dependency decision adds
+// `expo-document-picker@57.0.2` as a DIRECT apps/mobile dependency (the single
+// production OS document-picker binding for the restore path, owned by
+// services/backup/restore-flow.ts as a DEFERRED dynamic import; SDK-57-aligned
+// via expo@57.0.12's bundledNativeModules which names ~57.0.1, exact pin
+// 57.0.2 — the tilde resolution target itself, published 2026-09-11, which
+// SATISFIES the 7-day release-age policy at resolution) and `zod@3.25.76` (the
+// restore envelope validation; importer-only — it resolves to the version
+// already in the graph via packages/validation, no new package subtree). Proof
+// per this arm's oracle rule: `pnpm install --frozen-lockfile` is green
+// "Already up to date" (byte-stable), and the complete baseline→HEAD lockfile
+// diff is EXACTLY the sanctioned set — the two mobile-importer hunks
+// (+expo-document-picker 57.0.2, +zod 3.25.76, 6 lines), the new
+// expo-document-picker@57.0.2 package block (peer-only: expo) and its snapshot
+// (whose dependency set reuses the existing expo@57.0.12 snapshot), and the
+// expo-router@57.0.12 snapshot-id re-resolution (2f7af10b→f86189f6, id-only —
+// the 7.4 receipt's class in the opposite direction) — no other importer,
+// version, or package movement (R-011 watchpoint cleared). Receipt:
+// security/dependency-change-story7-5.json; the OpenVEX version-6 re-baseline
+// landed in the SAME wave, BEFORE tree-keyed certification.
+const BASELINE_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

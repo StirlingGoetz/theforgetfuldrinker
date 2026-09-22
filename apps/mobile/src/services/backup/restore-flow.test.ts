@@ -373,6 +373,10 @@ function buildFlowHarness() {
 			});
 			writerGate = { promise, release };
 		},
+		// 7.5 DEV scaffold correction (recorded): the current gate's promise is
+		// observable so the runs' temp writes can HOLD on it (the choreography
+		// the arms' comments describe).
+		writerGatePending: (): Promise<void> | null => writerGate?.promise ?? null,
 		releaseWriterGate: () => {
 			const held = writerGate;
 			writerGate = null;
@@ -402,8 +406,24 @@ function plannedFlowOptions(h: FlowHarness): PlannedFlowOptions {
 	return {
 		pickFile: async () => ({ canceled: false, uri: "file:///backup.json" }),
 		readFile: async () => snapshotText(),
-		validate: () => nextScripted(h.validateOutcomes) as PlannedValidationDecision,
-		readCurrentCount: async () => nextScripted(h.readCounts) as number,
+		// 7.5 DEV scaffold correction (recorded): the validate double now records
+		// its own event so the C45-1 ordering assertion observes the flow's
+		// validate→{m}-read order (the other harness doubles record theirs; the
+		// assertion strength is unchanged).
+		validate: () => {
+			h.events.push("validate");
+			return nextScripted(h.validateOutcomes) as PlannedValidationDecision;
+		},
+		// 7.5 DEV scaffold correction (recorded): the count-read double records
+		// its own event so BOTH ordering assertions observe the reads (C45-1 the
+		// {m} read after validation; C45-9 the proof read after the commit — the
+		// proof read resolves the LAST count-read event, since the flow calls the
+		// same injected seam twice by contract).
+		readCurrentCount: async () => {
+			const value = nextScripted(h.readCounts) as number;
+			h.events.push("count-read");
+			return value;
+		},
 		readEntries: h.readEntriesPort,
 		createFilePort: h.createFilePort,
 		writeQueue: h.fifo,
@@ -418,6 +438,13 @@ function plannedFlowOptions(h: FlowHarness): PlannedFlowOptions {
 /**
  * A REAL writer core over controlled port doubles for the arms' OWN busy/queued
  * runs (the sentinel the FLOW enqueues rides the flow's per-enqueue ports).
+ * 7.5 DEV scaffold correction (recorded): the run's temp write now HOLDS on the
+ * armed writer gate — the arms' own comments choreograph "run A is in flight,
+ * held at its temp write" and "Release run A: it settles"; the scaffolded
+ * double armed a fresh gate and returned, letting the run settle early (the
+ * core went idle and the sentinel started before the busy assertions ran).
+ * The gate is armed by the test (armWriterGate) and released once; the
+ * assertion strength is unchanged.
  */
 function rawWriterPorts(h: FlowHarness): SnapshotWritePorts {
 	return {
@@ -429,7 +456,7 @@ function rawWriterPorts(h: FlowHarness): SnapshotWritePorts {
 			serializeSnapshot(entries, exportedAt, recordMeta),
 		filePort: {
 			write: async () => {
-				h.armWriterGate();
+				if (h.writerGatePending()) await h.writerGatePending();
 				h.events.push("writer:write");
 			},
 			read: async () => "",
@@ -902,7 +929,11 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			await instance.pickAndValidate();
 			await instance.confirmRestore();
 			const commitAt = eventIndex(h.events, "sql:COMMIT");
-			const proofAt = eventIndex(h.events, "count-read");
+			// 7.5 DEV scaffold correction (recorded): the proof read resolves the
+			// LAST count-read event — the flow calls the same injected count seam
+			// twice by contract ({m} pre-gate, proof post-commit), so the FIRST
+			// event is the {m} read and the proof read is the last one.
+			const proofAt = h.events.lastIndexOf("count-read");
 			assert.ok(commitAt >= 0 && proofAt > commitAt, "the proof read follows the commit");
 			assert.equal(
 				h.writerEnqueues.length,

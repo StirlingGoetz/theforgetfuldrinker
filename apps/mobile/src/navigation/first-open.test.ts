@@ -89,7 +89,10 @@ test('B7-module: first-open.ts exports isFirstOpen + markFirstOpenDone; the mark
 		async set(key: string, value: string): Promise<void> {
 			sets.push([key, value]);
 		},
-	} as { get: (k: string) => Promise<string | null>; set: (k: string, v: string) => Promise<void> };
+		// Story 7.5's ADDITIVE MetaStore.delete member — a no-op on this
+		// recording double (first-open never deletes).
+		async delete(): Promise<void> {},
+	};
 	await mod.markFirstOpenDone(meta);
 	assert.equal(
 		sets.length,
@@ -107,12 +110,14 @@ test('B7-module: first-open.ts exports isFirstOpen + markFirstOpenDone; the mark
 			return null;
 		},
 		async set(): Promise<void> {},
+		async delete(): Promise<void> {},
 	} as typeof meta;
 	const present = {
 		async get(): Promise<string | null> {
 			return "1";
 		},
 		async set(): Promise<void> {},
+		async delete(): Promise<void> {},
 	} as typeof meta;
 	assert.equal(await mod.isFirstOpen(absent), true, "marker absent ⇒ first-open is true");
 	assert.equal(await mod.isFirstOpen(present), false, "marker present ⇒ first-open is false");
@@ -133,6 +138,12 @@ test("B8-idempotence: two orchestrated boots — marker written EXACTLY ONCE, on
 			async set(key: string, value: string): Promise<void> {
 				events.push(`meta.set:${key}=${value}`);
 				store.set(key, value);
+			},
+			// Story 7.5's ADDITIVE MetaStore.delete member — a no-op recording
+			// arm (boot never deletes).
+			async delete(key: string): Promise<void> {
+				events.push(`meta.delete:${key}`);
+				store.delete(key);
 			},
 		};
 	};

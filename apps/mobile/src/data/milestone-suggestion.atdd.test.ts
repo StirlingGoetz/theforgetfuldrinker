@@ -59,12 +59,14 @@ type MilestoneModule = {
 	readMilestoneGate: (meta: {
 		get: (key: string) => Promise<string | null>;
 		set: (key: string, value: string) => Promise<void>;
+		delete: (key: string) => Promise<void>;
 	}) => Promise<
 		{ ok: true; dismissedValue: string | null; suppressedValue: string | null } | { ok: false }
 	>;
 	recordMilestoneDismissed: (meta: {
 		get: (key: string) => Promise<string | null>;
 		set: (key: string, value: string) => Promise<void>;
+		delete: (key: string) => Promise<void>;
 	}) => Promise<void>;
 };
 
@@ -117,6 +119,9 @@ function recordingMeta(seed: Record<string, string> = {}) {
 				sets.push({ key, value });
 				map.set(key, value);
 			},
+			// Story 7.5's ADDITIVE MetaStore.delete member — a no-op on this
+			// recording double (5.5 never deletes).
+			async delete(): Promise<void> {},
 		},
 		sets,
 		map,

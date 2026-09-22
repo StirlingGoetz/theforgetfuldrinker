@@ -19,8 +19,12 @@ export interface RecordingKeyedDriver {
 export interface RecordingMetaStore {
 	get(key: string): Promise<string | null>;
 	set(key: string, value: string): Promise<void>;
+	/** Story 7.5's ADDITIVE `MetaStore.delete` member — a recording arm (the
+	 * witness double mirrors the widened seam; the delete call is recorded with
+	 * the same per-seam counter shape). */
+	delete(key: string): Promise<void>;
 	/** Recorded meta calls in order (per-seam counter surface; S2 asserts the exact sequence). */
-	calls: Array<{ method: "get" | "set"; key: string }>;
+	calls: Array<{ method: "get" | "set" | "delete"; key: string }>;
 }
 
 /** Write-queue recording double — structurally a 2.3 `WriteQueue` plus its monotonic enqueue counter. */
@@ -45,7 +49,7 @@ export interface StoreRecordingDoubles {
  */
 export function createRecordingStoreHarness(): StoreRecordingDoubles {
 	const log: string[] = [];
-	const calls: Array<{ method: "get" | "set"; key: string }> = [];
+	const calls: Array<{ method: "get" | "set" | "delete"; key: string }> = [];
 
 	let tail: Promise<void> = Promise.resolve();
 
@@ -64,6 +68,9 @@ export function createRecordingStoreHarness(): StoreRecordingDoubles {
 			},
 			async set(key, _value) {
 				calls.push({ method: "set", key });
+			},
+			async delete(key) {
+				calls.push({ method: "delete", key });
 			},
 		},
 		writeQueue: {

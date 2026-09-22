@@ -49,6 +49,8 @@ type MilestoneGateRead =
 type MetaStoreShape = {
 	get: (key: string) => Promise<string | null>;
 	set: (key: string, value: string) => Promise<void>;
+	// Story 7.5's ADDITIVE MetaStore.delete member (the widened seam).
+	delete: (key: string) => Promise<void>;
 };
 
 type MilestoneModule = {
@@ -121,6 +123,10 @@ function metaOver(db: DatabaseSync) {
 		set: async (key: string, value: string) => {
 			sets.push({ key, value });
 			await real.set(key, value);
+		},
+		// Story 7.5's ADDITIVE MetaStore.delete member — routed to the real store.
+		delete: async (key: string) => {
+			await real.delete(key);
 		},
 	};
 	return { meta, sets };

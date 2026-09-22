@@ -81,6 +81,10 @@ export default function RootLayout() {
 					const meta = getStoreRuntime()?.meta;
 					return meta ? meta.set(key, value) : Promise.resolve();
 				},
+				delete: (key) => {
+					const meta = getStoreRuntime()?.meta;
+					return meta ? meta.delete(key) : Promise.resolve();
+				},
 			},
 			readDraftRow: () => {
 				const db = getStoreRuntime()?.database;

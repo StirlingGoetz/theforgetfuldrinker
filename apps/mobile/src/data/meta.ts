@@ -24,6 +24,16 @@ export const TAXONOMY_VERSIONS_KEY = "taxonomy_versions";
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
 	get(key: string): Promise<string | null>;
+	/**
+	 * Story 7.5 (FR-48; the transition table's R9 row) — the ADDITIVE direct-PK
+	 * delete seam: the restore's record-owned meta EXACT-set replacement deletes
+	 * the record-owned keys a restored record no longer carries (an absent flag
+	 * is the restored record's truth). Direct dispatch exactly like `set` — a
+	 * single-statement write outside any transaction, never transaction-wrapped,
+	 * never executed inside a FIFO job (the standing meta rule). Idempotent on an
+	 * absent key.
+	 */
+	delete(key: string): Promise<void>;
 }
 
 export interface MetaDriver {
@@ -47,6 +57,9 @@ export function createMetaStore({ exec, queryRows }: MetaDriver): MetaStore {
 			}[];
 			const first = rows[0];
 			return first === undefined ? null : first.value;
+		},
+		async delete(key: string): Promise<void> {
+			await exec('DELETE FROM "meta" WHERE "key" = ?', [key]);
 		},
 	};
 }

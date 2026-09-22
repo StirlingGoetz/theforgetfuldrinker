@@ -129,24 +129,24 @@ Adding `expo-document-picker` (NOT currently installed — verified absent from 
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — State-transition table companion (readiness obligation, BEFORE ATDD/coding; AC: all)
-  - [ ] The orchestrator authors the 7.5 state-transition table over the five required modeling scopes recorded in the gate section; rows bound before 7.5-UNIT-002/7.5-I01 execute.
-- [ ] Task 2 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Red families: validate-before-touch, transactional-rollback, count-delta-gate, invalid-file — execute each ≥1 time through the truncated wrappers and observe FAILING before implementation.
-- [ ] Task 3 — Validation decision module (AC: 2)
-  - [ ] `restore-decisions.ts`: parse + Zod envelope + version-set {1} + count ≥ 0 + count == actual + unique ids + taxonomy-preserved; every invalid arm → the ERR_RESTORE_INVALID decision (frozen reason incl. the version arm); valid arm → validated record + the count-delta gate composition; {n}=0 valid; fail-closed on malformed inputs; Node-lane tested (7.5-UNIT-001/003).
-- [ ] Task 4 — Replace transaction + quiescence (AC: 2)
-  - [ ] `restore-replace.ts`: the guarded-window FIFO discipline (BEGIN → DELETE entries → INSERT stored-timestamp verbatim → DELETE draft singleton → COMMIT; best-effort ROLLBACK); record-owned meta replacement rides direct meta upserts outside the transaction.
-  - [ ] The ADDITIVE drain/quiescence seam on `getSnapshotWriterRuntime()` (T-Q consumed, never re-derived; in-flight + queued drained BEFORE the replace) and the post-restore snapshot enqueued as the FINAL write (7.2's timestamp-only shape; ports per enqueue).
-- [ ] Task 5 — Settings section 3 RESTORE surface (AC: 1, 2)
-  - [ ] The always-present fixed-position never-disabled control over State A/B/E + the gate + the State C success overlay (post-restore-DB-count proof) + the State D invalid overlay ([Try another file] re-opens the picker) + canceled arms silent + the single-operation/queue-behind-tap/no-disable semantics + the composed polite announcements + the OUT_OF_SCOPE_LABELS sanctioned re-pin.
-- [ ] Task 6 — Frozen copy + entry-path verification (AC: 1, 2)
-  - [ ] The additive `en.ts` cells byte-pinned (CPIN-7.5a/b); SEEDED cells consumed; existing CPINs byte-green; the version-reason composition resolved per the copy table + founder ruling.
-  - [ ] The three-entry-path identical-behavior arms (the EXISTING no-param `/settings` surfaces; no new route params/serializer).
-- [ ] Task 7 — Dependency + terminal verification + lifecycle (AC: all)
-  - [ ] Add `expo-document-picker` SDK-aligned; OpenVEX re-baseline SAME-WAVE with the lockfile entry (BEFORE tree-keyed certification); the source-security/network-ban surfaces stay green.
-  - [ ] Terminal lint/typecheck/format per chain; Node + real-SQLite + render lanes green with positive authoritative totals; gates: externalized-strings, zero-nag (registry unchanged), network-ban; the 7.5-I01 real-store rollback/drain/meta arms green; E7-R01 mitigation evidence complete.
-  - [ ] No device lane claimed: OS document-picker presentation, native AT, spoken output, representative-ARM stay pending/no-claim. Story file Status → done is stamped at MERGE close; sprint-status transitions after ready-for-dev are the orchestrator's.
+- [x] Task 1 — State-transition table companion (readiness obligation, BEFORE ATDD/coding; AC: all)
+  - [x] The orchestrator authors the 7.5 state-transition table over the five required modeling scopes recorded in the gate section; rows bound before 7.5-UNIT-002/7.5-I01 execute.
+- [x] Task 2 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Red families: validate-before-touch, transactional-rollback, count-delta-gate, invalid-file — execute each ≥1 time through the truncated wrappers and observe FAILING before implementation.
+- [x] Task 3 — Validation decision module (AC: 2)
+  - [x] `restore-decisions.ts`: parse + Zod envelope + version-set {1} + count ≥ 0 + count == actual + unique ids + taxonomy-preserved; every invalid arm → the ERR_RESTORE_INVALID decision (frozen reason incl. the version arm); valid arm → validated record + the count-delta gate composition; {n}=0 valid; fail-closed on malformed inputs; Node-lane tested (7.5-UNIT-001/003).
+- [x] Task 4 — Replace transaction + quiescence (AC: 2)
+  - [x] `restore-replace.ts`: the guarded-window FIFO discipline (BEGIN → DELETE entries → INSERT stored-timestamp verbatim → DELETE draft singleton → COMMIT; best-effort ROLLBACK); record-owned meta replacement rides direct meta upserts outside the transaction.
+  - [x] The ADDITIVE drain/quiescence seam on `getSnapshotWriterRuntime()` (T-Q consumed, never re-derived; in-flight + queued drained BEFORE the replace) and the post-restore snapshot enqueued as the FINAL write (7.2's timestamp-only shape; ports per enqueue).
+- [x] Task 5 — Settings section 3 RESTORE surface (AC: 1, 2)
+  - [x] The always-present fixed-position never-disabled control over State A/B/E + the gate + the State C success overlay (post-restore-DB-count proof) + the State D invalid overlay ([Try another file] re-opens the picker) + canceled arms silent + the single-operation/queue-behind-tap/no-disable semantics + the composed polite announcements + the OUT_OF_SCOPE_LABELS sanctioned re-pin.
+- [x] Task 6 — Frozen copy + entry-path verification (AC: 1, 2)
+  - [x] The additive `en.ts` cells byte-pinned (CPIN-7.5a/b); SEEDED cells consumed; existing CPINs byte-green; the version-reason composition resolved per the copy table + founder ruling.
+  - [x] The three-entry-path identical-behavior arms (the EXISTING no-param `/settings` surfaces; no new route params/serializer).
+- [x] Task 7 — Dependency + terminal verification + lifecycle (AC: all)
+  - [x] Add `expo-document-picker` SDK-aligned; OpenVEX re-baseline SAME-WAVE with the lockfile entry (BEFORE tree-keyed certification); the source-security/network-ban surfaces stay green.
+  - [x] Terminal lint/typecheck/format per chain; Node + real-SQLite + render lanes green with positive authoritative totals; gates: externalized-strings, zero-nag (registry unchanged), network-ban; the 7.5-I01 real-store rollback/drain/meta arms green; E7-R01 mitigation evidence complete.
+  - [x] No device lane claimed: OS document-picker presentation, native AT, spoken output, representative-ARM stay pending/no-claim. Story file Status → done is stamped at MERGE close; sprint-status transitions after ready-for-dev are the orchestrator's.
 
 ## Dev Notes
 
@@ -226,12 +226,133 @@ Web research: NOT performed — the one new external surface (`expo-document-pic
 
 ### Agent Model Used
 
+Synthetic/hf:zai-org/GLM-5.3-Flash (the dispatch's frozen executor/model route; unchanged
+throughout the run).
+
 ### Debug Log References
+
+- Node lane: `scripts/dev/test-unit.sh --filter=mobile` → 681/681 (the 43 scaffold reds flipped,
+  the 638 baseline passes preserved); full unit lane `scripts/dev/test-unit.sh` → 802/802.
+- Render lane: `scripts/dev/test-unit.sh --render --filter=mobile` → 37 suites / 622/622 (the 13
+  W45 reds flipped; W45-13 byte-green; the 7.1/7.3/7.4 freeze families byte-green).
+- Terminal: `pnpm exec turbo run lint typecheck --filter=mobile` → exit 0 (biome clean, tsc clean).
+- Gates: externalized-strings PASS (88 files), zero-nag PASS (registry 3 entries unchanged),
+  network-ban PASS (106 files), purity PASS.
+- Full evidence: `_bmad-output/test-artifacts/verification-story-7-5-implementation.md` (the
+  per-lane commands, environment identity, the reds-flipped mapping, and the 14 recorded scaffold
+  corrections). The pre-DEV red receipts:
+  `_bmad-output/test-artifacts/atdd-checklist-7-5-restore-validate-before-touch-confirm-before-
+  replace.md` + `atdd-red-story-7-5/` (Node 638 passed / 43 failed; render 609 passed / 13 failed).
 
 ### Completion Notes List
 
+- Implementation shape (consume, never fork): NEW pure `restore-decisions.ts` (parse → the locked
+  envelope behind Zod → version ∈ {SNAPSHOT_FORMAT_VERSION} with the founder-ruled version reason
+  CELL REFERENCE → count ≥ 0 → count == actual → unique ids → taxonomy-preserved → the consumed
+  exact-"1" record-owned selection; the {m}/{n}/{date} gate composition; fail-closed TypeErrors;
+  an empty backup {n}=0 VALID). NEW `restore-replace.ts` (the entry-write/entry-update
+  guarded-window discipline byte-equivalent: BEGIN → DELETE all entries → INSERT stored
+  `logged_at`/`activity_at` VERBATIM → DELETE the draft singleton → COMMIT; best-effort ROLLBACK
+  never masking; a BEGIN failure has nothing to clean; pure statement builders; no schema change).
+  NEW `restore-flow.ts` (everything injected; the composition root binds THE singletons; the ONE
+  production deferred `expo-document-picker` binding + the deferred `expo-file-system` read — the
+  7.4 single-binding/deferral discipline; the `restore-replace` seam consumed through the deferred
+  dynamic-import discipline so the engine core never statically imports a store module — the ST1-2
+  census holds).
+- The ADDITIVE quiescence seam (`drainSnapshotWriterForRestore` on `writer-runtime.ts`) is the
+  bound sentinel-settle drain: ONE `{folderReference: null}` sentinel into THE
+  `getSnapshotWriterRuntime()` with ports bound PER ENQUEUE; settle ⟹ quiescent; a rejected
+  settle is caught and mapped QUIESCENT (settle-based, never success-based); the T-Q1…T-Q7 proofs
+  stay byte-green (never a fresh factory, never a new T-Q state). The post-restore snapshot is
+  the flow's FINAL write (strictly after commit+proof; unconfigured → silent end; a failed write
+  = the 7.2 silence family).
+- The record-owned meta EXACT-set replacement rides direct PK upserts + the ADDITIVE
+  `MetaStore.delete(key)` seam OUTSIDE any transaction AFTER the commit (device-local keys never
+  touched; `backup_last_timestamp` is never written by restore; a meta failure is observed +
+  counted silently and never unmakes the committed restore). The session-external
+  `DraftRuntime.discardDraft()` runs AFTER the commit only (the FAILED arm preserves the row AND
+  the pending tail — proven over the real 3.8 machinery).
+- The page: the `Restore from backup` DS cta-button page-action SECONDARY renders in EVERY state
+  (A/B/State E + the gate/C/D panels) at the fixed `space-sm`-below-export position, NEVER
+  disabled; the gate is the ONLY write-authorization point; the C/D panels are temporary
+  overlays replacing sections 2–3 (the restore control stays beneath); during a restore run the
+  page is single-operation for write actions (spinner on the invoked control, other write actions
+  inert) while the entry-point taps (Restore, Change folder) queue behind with a spinner on the
+  tapped control (the founder-ruled PRD L612 semantics); ONE polite live-region announcement per
+  outcome composed from the frozen cells (the page announcement serializer's queue honored in the
+  render arms); epoch/`cancelled` suppression; zero telemetry; never zero-nag-registered.
+- Frozen copy: EXACTLY THIRTEEN additive `en.ts` cells (byte-pinned by the CPIN-7.5a/b census in
+  `services/backup/structure.test.ts` — the recorded scaffold-placement correction;
+  `strings/content.test.ts` byte-untouched); the SEEDED `errorRestoreInvalidSentence` +
+  `catalogEmptyRestoreLink` consumed, never re-declared; the version arm owns the founder-ruled
+  reason bytes. The 2.2 voice bare-label rule carries a KEY-scoped founder-frozen exception for
+  the gate's [Cancel] cell (recorded in `voice.test.ts`).
+- Dependency wave: `expo-document-picker@57.0.2` (SDK-57-aligned exact pin from
+  expo@57.0.12's bundledNativeModules; published 2026-09-11, 11 days — the 7-day release-age
+  policy SATISFIED) + `zod@3.25.76` (importer-only; already in the graph) in
+  `apps/mobile/package.json`; `security/dependency-change-story7-5.json` + the OpenVEX version-6
+  re-baseline (`security/project015.openvex.json` + the source-security regression assertions)
+  landed in the SAME wave, BEFORE any tree-keyed certification; the X3 lockfile-parity arm
+  re-baselined with the exact-hunk proof (`pnpm install --frozen-lockfile` → "Already up to
+  date"); the network-ban gate stays green (the picker is OS-owned outward transport).
+- 14 recorded scaffold corrections (never silent) are enumerated in the verification record —
+  harness-event recording, the busy-run hold, the injected writer-port seams, the final-name
+  snapshot read, the fault setter, the restored-truth intact assertions, the I45-7 de-deadlock
+  (+ the REAL queued count read strengthening), the authoritative snapshot order, the render mock
+  + frozen-cell swap, the voice exception, the X3/OpenVEX re-baselines, the format normalization,
+  and the MetaStore.delete additive-widening ripples.
+- E7-R01 mitigation evidence is complete green across 7.5-UNIT-001/002, 7.5-UNIT-003, 7.5-I01,
+  and 7.5-COMP-001 (the validate-before-touch/zero-write/rollback/drain/final-write facets all
+  armed green). NO device lane claimed: OS document-picker presentation, native AT, spoken
+  output, and representative-ARM stay pending/no-claim; `scripts/dev/test-e2e.sh smoke` was not
+  run (outside the assigned verification set; regression-sanity only, no claim).
+
 ### File List
+
+- apps/mobile/src/services/backup/restore-decisions.ts (NEW — the pure validate-before-touch
+  decision module)
+- apps/mobile/src/services/backup/restore-decisions.test.ts (the committed red scaffold; arms now
+  green)
+- apps/mobile/src/data/restore-replace.ts (NEW — the ONE guarded FIFO replace transaction)
+- apps/mobile/src/services/backup/restore-flow.ts (NEW — the orchestration adapter + the single
+  deferred expo-document-picker/expo-file-system bindings)
+- apps/mobile/src/services/backup/restore-flow.test.ts (the committed red scaffold; the recorded
+  harness corrections; arms now green)
+- apps/mobile/src/services/backup/restore-sqlite.test.ts (the committed red scaffold; the recorded
+  harness corrections; arms now green)
+- apps/mobile/src/services/backup/writer-runtime.ts (ADDITIVE `drainSnapshotWriterForRestore`)
+- apps/mobile/src/data/meta.ts (ADDITIVE `MetaStore.delete`)
+- apps/mobile/src/services/backup/structure.test.ts (the CPIN-7.5a/b census arms now green; biome
+  format normalization)
+- apps/mobile/src/strings/en.ts (the THIRTEEN additive restore cells)
+- apps/mobile/src/strings/voice.test.ts (the KEY-scoped founder-frozen gate-cancel exception)
+- apps/mobile/app/settings.tsx (the section-3 RESTORE surface + the page arms)
+- apps/mobile/app/settings.render.test.tsx (the W45 arms bound: the restore-flow mock, the frozen
+  cells, the DEV-binding carries)
+- apps/mobile/package.json (expo-document-picker@57.0.2 + zod@3.25.76)
+- pnpm-lock.yaml (the sanctioned dependency wave)
+- apps/mobile/src/navigation/wiring-lockfile.test.ts (the X3 re-baseline)
+- security/dependency-change-story7-5.json (NEW — the sequence-defect receipt)
+- security/project015.openvex.json (the version-6 re-baseline)
+- scripts/tests/source-security-regression.test.cjs (the version-6 assertions)
+- apps/mobile/app/_layout.tsx, apps/mobile/src/navigation/boot.ts (the additive delete routing
+  through the boot meta seam)
+- apps/mobile/src/navigation/boot.test.ts, apps/mobile/src/navigation/first-open.test.ts,
+  apps/mobile/src/data/milestone-suggestion.atdd.test.ts,
+  apps/mobile/src/data/milestone-suggestion-sqlite.atdd.test.ts,
+  apps/mobile/src/data/backup-read.test.ts, packages/test-utils/src/store-harness.ts (the
+  MetaStore.delete additive-widening ripples across the structural doubles)
+- _bmad-output/test-artifacts/verification-story-7-5-implementation.md (NEW — this story's
+  implementation verification record)
 
 ### Change Log
 
 - 2026-09-22 — Story context created by canonical bmad-create-story (ultimate context engine analysis completed — comprehensive developer guide created); sprint-status `7-5-restore-validate-before-touch-confirm-before-replace: backlog → ready-for-dev` (single-line edit; `last_updated` updated to 2026-09-22T18:48Z per the task contract).
+- 2026-09-22 — Story 7.5 implemented by the DEV leaf on the story worktree branch: the
+  validate-before-touch decision module, the ONE guarded FIFO replace transaction, the additive
+  sentinel-settle quiescence seam + the final-write ordering, the ADDITIVE `MetaStore.delete`
+  seam, the settings section-3 RESTORE surface with the 13 frozen cells, and the same-wave
+  dependency/OpenVEX wave. All 43 node scaffold reds + 13 render scaffold reds flipped green with
+  zero reds lost (Node 681/681; full lane 802/802; render 622/622; lint/typecheck green; the four
+  targeted gates green). 14 recorded scaffold corrections; no device lane claimed. The story
+  file's Status field stays ready-for-dev (stamped done at merge close).

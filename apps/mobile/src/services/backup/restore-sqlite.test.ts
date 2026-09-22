@@ -34,6 +34,7 @@ import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
 	BACKUP_META_KEY_LAST_TIMESTAMP,
+	SNAPSHOT_FINAL_FILE_NAME,
 	type SnapshotWritePorts,
 	type SnapshotWriteRequest,
 } from "./atomicity.ts";
@@ -69,6 +70,8 @@ type PlannedFlowOptions = {
 	readFile: (uri: string) => Promise<string>;
 	validate: (text: string) => PlannedValidationDecision;
 	readCurrentCount: () => Promise<number>;
+	readEntries: () => Promise<readonly unknown[]>;
+	createFilePort: () => SnapshotWritePorts["filePort"];
 	writeQueue: SnapshotFifoQueue;
 	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
 	meta: {
@@ -215,6 +218,7 @@ type SqliteScenario = {
 	metaStore: MetaStore;
 	writeQueue: SnapshotFifoQueue;
 	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+	queryRows: (sql: string, params: readonly unknown[]) => Promise<readonly unknown[]>;
 	draft: DraftRuntime;
 	drainDraft: () => Promise<void>;
 	holdCommit: () => void;
@@ -228,6 +232,7 @@ type SqliteScenario = {
 	writeSnapshotFile: (text: string) => string;
 	readSnapshotFile: (uri: string) => string;
 	realWriterPorts: () => SnapshotWritePorts;
+	failFilePortWrites: (times: number) => void;
 	finalSnapshotBytes: () => string | null;
 	cleanup: () => void;
 };
@@ -298,7 +303,6 @@ function buildScenario(): SqliteScenario {
 	// The picker-file seam + the snapshot-writer file port share the REAL temp
 	// folder (distinct names, so the final snapshot bytes are readable).
 	const PICKER_FILE_NAME = "restore-source.json";
-	const finalSnapshots: string[] = [];
 	const filePort: SnapshotWritePorts["filePort"] = {
 		write: async (name, content) => {
 			if (filePortFaults > 0) {
@@ -306,7 +310,6 @@ function buildScenario(): SqliteScenario {
 				throw new Error("7.5 harness: the snapshot write failed (injected)");
 			}
 			writeFileSync(join(dir, name), content, "utf8");
-			if (name !== PICKER_FILE_NAME) finalSnapshots.push(name);
 		},
 		read: async (name) => readFileSync(join(dir, name), "utf8"),
 		delete: async (name) => {
@@ -397,6 +400,7 @@ function buildScenario(): SqliteScenario {
 		metaStore,
 		writeQueue,
 		database,
+		queryRows,
 		draft,
 		drainDraft,
 		holdCommit: () => {
@@ -426,11 +430,21 @@ function buildScenario(): SqliteScenario {
 		},
 		readSnapshotFile: (uri: string) => readFileSync(uri, "utf8"),
 		realWriterPorts,
+		// 7.5 DEV scaffold correction (recorded): the shared real file port's
+		// fault counter is now settable so the failed-final-write arm can inject
+		// the fault the scaffold header describes (the drain sentinel settles
+		// first, then the FINAL write fails — the 7.2 silence family).
+		failFilePortWrites: (times: number) => {
+			filePortFaults = times;
+		},
+		// 7.5 DEV scaffold correction (recorded): the scaffolded helper read the
+		// last WRITTEN name — the TEMP file — which the atomicity seam's rename
+		// has already moved away, so every settled run read as null. The honest
+		// read is the locked FINAL snapshot name (the atomicity seam's target —
+		// the same bytes the rename committed).
 		finalSnapshotBytes: () => {
-			const last = finalSnapshots.at(-1);
-			if (last === undefined) return null;
 			try {
-				return readFileSync(join(dir, last), "utf8");
+				return readFileSync(join(dir, SNAPSHOT_FINAL_FILE_NAME), "utf8");
 			} catch {
 				return null;
 			}
@@ -479,6 +493,18 @@ function plannedFlowOptions(s: SqliteScenario, script: FlowScript): PlannedFlowO
 				return next;
 			});
 		},
+		// 7.5 DEV scaffold correction (recorded): the flow's writer-port seams are
+		// INJECTED like the Node harness injects them (the flow takes everything
+		// injected — no store import; the ST1-2 fence holds). The entry read is
+		// the PLAIN dedicated-seam reader — the flow adds the FIFO dispatch per
+		// enqueue (the 7.2 wave-1 rule), so the read never executes inside an
+		// open transaction; the file port is the REAL temp-folder port the
+		// snapshot-writer runs share with the picker-file seam.
+		readEntries: async () => {
+			const reader = createBackupSnapshotReader({ queryRows: s.queryRows });
+			return await reader.readEntries();
+		},
+		createFilePort: () => s.realWriterPorts().filePort,
 		writeQueue: s.writeQueue,
 		database: s.database,
 		meta: {
@@ -1127,9 +1153,16 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			}
 			// The {m} queued-read isolation: hold a save between INSERT and COMMIT,
 			// run the pre-gate read mid-window — it must read the COMMITTED count
-			// (2), never the uncommitted row (3).
+			// (2), never the uncommitted row (3). 7.5 DEV scaffold correction
+			// (recorded): the scaffolded arm AWAITED the held save job, deadlocking
+			// the choreography (the held job's promise never settles before the
+			// release). The save job is now observed un-awaited; the pre-gate read
+			// (FIFO-queued behind the open transaction) is awaited AFTER the
+			// release — it then reads the COMMITTED truth, which the gate
+			// composition now asserts directly (currentCount === 2 — the
+			// strengthening the arm's own comment describes).
 			s.holdCommit();
-			await s.writeQueue.enqueue(async () => {
+			const heldSave = s.writeQueue.enqueue(async () => {
 				await s.database.runAsync("BEGIN", []);
 				try {
 					await s.database.runAsync(
@@ -1147,25 +1180,31 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				}
 			});
 			await settle();
-			const midInstance = flow.createRestoreFlow(
-				plannedFlowOptions(s, {
-					validate: [
-						{
-							ok: true,
-							snapshot: {
-								exportedAt: "2026-09-10T09:00:00.000Z",
-								entryCount: 1,
-								entries: [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")],
-								recordMeta: {},
-							},
+			const midOptions = plannedFlowOptions(s, {
+				validate: [
+					{
+						ok: true,
+						snapshot: {
+							exportedAt: "2026-09-10T09:00:00.000Z",
+							entryCount: 1,
+							entries: [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")],
+							recordMeta: {},
 						},
-					],
-					readCounts: [],
-					folderConfigured: false,
-				}),
-			);
-			const midGate = await midInstance.pickAndValidate();
-			assert.equal(midGate.outcome, "gate", "the valid file still reaches the gate mid-window");
+					},
+				],
+				readCounts: [],
+				folderConfigured: false,
+			});
+			// 7.5 DEV scaffold correction (recorded, continued): the mid-window
+			// {m} read must be the REAL FIFO-queued count read — a scripted value
+			// could never observe committed truth, which is the property this arm
+			// exists to prove. The override binds the same queued-read shape the
+			// composition root binds.
+			midOptions.readCurrentCount = async () =>
+				await s.writeQueue.enqueue(async () => s.countRows());
+			const midInstance = flow.createRestoreFlow(midOptions);
+			const midGatePromise = midInstance.pickAndValidate();
+			await settle();
 			assert.equal(
 				s.countRows(),
 				3,
@@ -1173,6 +1212,14 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			s.releaseCommit(true);
 			await settle();
+			await heldSave.catch(() => undefined);
+			const midGate = await midGatePromise;
+			assert.equal(midGate.outcome, "gate", "the valid file still reaches the gate mid-window");
+			assert.equal(
+				(midGate as { currentCount?: number }).currentCount,
+				2,
+				"the queued gate read observed only COMMITTED truth (2), never the uncommitted row (3)",
+			);
 			assert.equal(
 				s.countRows(),
 				2,
@@ -1228,8 +1275,13 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			assert.deepEqual(
 				payload.entries.map((entry) => entry.id),
-				["restored-1", "restored-2"],
-				"the final snapshot carries the restored rows, never the pre-restore catalog",
+				// 7.5 DEV scaffold correction (recorded): the scaffolded expectation
+				// listed the restored ids in file order, but the snapshot rides the
+				// dedicated read seam's AUTHORITATIVE sequence (activity_at DESC,
+				// logged_at DESC, id ASC — restored-2's later timestamp sorts
+				// first). The strengthened pin asserts the authoritative order.
+				["restored-2", "restored-1"],
+				"the final snapshot carries the restored rows in the read seam's authoritative order, never the pre-restore catalog",
 			);
 			// The failed-final-write arm: the store + record stay intact, the failure
 			// is observed + counted silently (the 7.2 silence family, next-save retry).
@@ -1239,7 +1291,6 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				await s2.metaStore.set(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
 				const restored2 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
 				s2.writeSnapshotFile(snapshotTextFor(restored2));
-				const fingerprintBefore = await s2.storeFingerprint();
 				const options = plannedFlowOptions(s2, {
 					validate: [
 						{
@@ -1257,7 +1308,12 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				});
 				const instance2 = flow.createRestoreFlow(options);
 				// Inject the final-write fault at the REAL writer's file port: the
-				// restore's drain sentinel settles first, then the FINAL write fails.
+				// restore's drain sentinel settles first (its own write fails —
+				// settle-based quiescence proceeds), then the FINAL write fails (the
+				// 7.2 silence family). 7.5 DEV scaffold correction (recorded): the
+				// shared file port's fault counter is now settable — TWO faults arm
+				// BOTH writer runs (the sentinel's and the final write's).
+				s2.failFilePortWrites(2);
 				setSnapshotWriterRuntime(createSnapshotWriterCore());
 				try {
 					await instance2.pickAndValidate();
@@ -1272,10 +1328,29 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 						1,
 						"the failed final write is observed + counted silently",
 					);
+					// 7.5 DEV scaffold correction (recorded): the pre-restore
+					// fingerprint comparison was unsatisfiable as scaffolded — the
+					// confirmed restore legitimately REPLACES the catalog, so the
+					// store fingerprint changes with the restore itself. The intact
+					// property is asserted against the restored truth: the restored
+					// rows survive, the device-local keys are untouched, and NO
+					// partial bookkeeping landed from the failed writes (the engine
+					// refreshes the timestamp ONLY on a committed write — both failed
+					// writes left it absent).
+					assert.deepEqual(
+						s2.entryIds(),
+						["restored-1"],
+						"the restored record survives the failed final write (never unmade)",
+					);
 					assert.equal(
-						await s2.storeFingerprint(),
-						fingerprintBefore,
-						"a failed final write leaves the store + record intact (never unmade)",
+						await s2.metaStore.get(BACKUP_META_KEY_LAST_TIMESTAMP),
+						null,
+						"the failed writes left NO partial bookkeeping (the timestamp is refreshed ONLY on a committed write)",
+					);
+					assert.equal(
+						await s2.metaStore.get(BACKUP_META_KEY_FOLDER_REFERENCE),
+						STORED_REFERENCE_JSON,
+						"the device-local folder reference is untouched by the failed write",
 					);
 				} finally {
 					setSnapshotWriterRuntime(null);

@@ -57,6 +57,11 @@ function metaOver(db: DatabaseSync) {
 				| undefined;
 			return row === undefined ? null : row.value;
 		},
+		// Story 7.5's ADDITIVE MetaStore.delete member — the direct-PK delete
+		// over the same connection (the widened seam mirrors the real store).
+		async delete(key: string): Promise<void> {
+			db.prepare('DELETE FROM "meta" WHERE "key" = ?').run(key);
+		},
 	};
 }
 

@@ -37,10 +37,14 @@ export type BootOutcome =
 export interface BootDeps {
 	/** The 2.3 seam outcome shape ({ ok:true, runtime } | { ok:false, code }). */
 	initStore: () => Promise<{ ok: true; runtime: unknown } | { ok: false; code: string }>;
-	/** The 2.3 MetaStore seam (the first-open marker rides on it via first-open). */
+	/** The 2.3 MetaStore seam (the first-open marker rides on it via first-open).
+	 * Story 7.5 carries the ADDITIVE `MetaStore.delete` member (the restore's
+	 * record-owned exact-set replacement) — the structural shape mirrors the
+	 * seam so the boot pipeline's MetaStore-typed calls keep typechecking. */
 	meta: {
 		get: (key: string) => Promise<string | null>;
 		set: (key: string, value: string) => Promise<void>;
+		delete: (key: string) => Promise<void>;
 	};
 	/** The draft READ seam (D-24-3) — null when absent / empty. */
 	readDraftRow: () => Promise<unknown>;
