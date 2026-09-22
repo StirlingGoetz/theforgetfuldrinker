@@ -60,3 +60,11 @@ None. Every red encountered during the wave was root-caused and fixed in-scope.
 ## Pending / no-claim (unchanged obligations)
 
 Device-level OS save-sheet UX/presentation and the OS's actual save behavior, native assistive-technology traversal, native spoken output, and representative-ARM evidence stay pending/no-claim (E7-R11 — the external-integration obligation is bounded to the invocation seam). No device lane was claimed; `test-e2e.sh smoke` was not run in this leaf (no device prerequisite is part of this story's acceptance).
+
+## Final receipts (at the committed implementation HEAD 0e03953)
+
+- Environment identity: `913428009d6a28efc9e206a10e046bbf72977881238db7a39e021134d4f8d091` — sha256 over the canonical descriptor `platform=Linux\nkernel=<uname -r>\nnode=v24.x\npnpm=<version>\nturbo=<version>\n` (computed fresh at receipt time; reproducible from the same container).
+- Node lane re-run at the final HEAD: 635 tests / 78 suites, 0 failed.
+- Render lane re-run at the final HEAD: 37 suites / 606 tests, 0 failed.
+- Commits: `0c7e240` (the dependency + OpenVEX version-5 wave) and `0e03953` (the implementation + tests + DOX + this digest); worktree clean.
+- Production-surface contract hashes (sha256 at the final HEAD): see the leaf result contract's receipts block.
