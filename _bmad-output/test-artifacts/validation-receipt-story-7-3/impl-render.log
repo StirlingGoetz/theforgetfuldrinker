@@ -1,0 +1,7 @@
+PASS [render (Jest/RNTL via turbo)]
+mobile:test:render: Test Suites: 37 passed, 37 total
+mobile:test:render: Tests:       595 passed, 595 total
+mobile:test:render: Time:        9.67 s, estimated 10 s
+ Tasks:    1 successful, 1 total
+Cached:    1 cached, 1 total
+  Time:    37ms >>> FULL TURBO
