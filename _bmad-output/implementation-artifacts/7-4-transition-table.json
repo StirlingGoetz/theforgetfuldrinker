@@ -3,7 +3,7 @@
   "story": "7.4",
   "storyKey": "7-4-manual-export",
   "storyFile": "_bmad-output/implementation-artifacts/7-4-manual-export.md",
-  "storyFileSha256": "08405a17fb25ad23d782b97653abb2217778851f1c9a1c4e07dc16e03054266d",
+  "storyFileSha256": "317ca39f4ffd093902a63ae2d66a33ce56559c6f2e3749a5c8871d296ecc1881",
   "recordedAtHead": "e2f3e4f98d8ff4e341ba18d47640eee5c2c2fd1f",
   "concurrency": true,
   "section": "## State-transition table (concurrency=true — REQUIRED before durability/concurrency ATDD or coding)",
@@ -42,7 +42,7 @@
     {
       "id": "X4",
       "state": "sheet resolved",
-      "event": "shareAsync resolves sharedAction",
+      "event": "shareAsync resolves void (build/Sharing.d.ts L12) — the port maps every settled sheet to sharedAction (Android SharingModule.kt L80–83 resolves unconditionally at OnActivityResult, no resultCode inspection; iOS SharingModule.swift L26–31 resolves on every dismissal permutation)",
       "precondition": "composition committed + the handoff was accepted",
       "nextState": "transient-shown",
       "persistedEffects": "none",
@@ -52,7 +52,7 @@
     {
       "id": "X5",
       "state": "sheet resolved / composition failed",
-      "event": "dismissedAction · rejected promise · fail-closed-rejected resolved shape · store-read reject · serialize throw · temp-write failure",
+      "event": "dismissedAction (injected-port-only reachability — production-UNREACHABLE: the production port maps every settled sheet to sharedAction; exercised only through the injected test ports D41-2/C41-7/W41-7) · rejected promise · fail-closed-rejected resolved shape · store-read reject · serialize throw · temp-write failure",
       "precondition": "—",
       "nextState": "idle (calm silent arm)",
       "persistedEffects": "none",
@@ -88,6 +88,22 @@
       "persistedEffects": "none",
       "orderingPrecedence": "leaving the page never cancels an in-flight export; the epoch/cancelled suppression commits nothing on a superseded epoch",
       "provingTest": "node/render arm: unmount mid-run never surfaces anything late"
+    }
+  ],
+  "remediationWave1Residuals": [
+    {
+      "id": "risk-7-4-dismissed-arm-unreachable-transient",
+      "kind": "E7-R11 device-pending obligation (the 6.4-sibling platform-quirk class)",
+      "residual": "shareAsync resolves void (build/Sharing.d.ts L12); Android SharingModule.kt L80–83 resolves unconditionally at OnActivityResult (no resultCode inspection); iOS SharingModule.swift L26–31 resolves on dismissal for every (activityType, completed) permutation — the production port can only emit sharedAction, so EVERY settled sheet maps to sharedAction → show-transient → the frozen \"Copy saved ✓\" + ONE announcement fire even when the user dismissed without saving; the dismissedAction → stay-calm arm is production-UNREACHABLE (injected-port-only: D41-2/C41-7/W41-7; the resolver's decision arm is unchanged — no code change, parent decision).",
+      "decision": "recorded — the transient-on-dismissal quirk is the expected recorded behavior on device, not a regression",
+      "deviceProbe": "dismiss the save sheet on the owned AVD (Pixel_9_Pro_XL_015); the frozen transient + announcement are EXPECTED to fire"
+    },
+    {
+      "id": "risk-7-4-temp-cleanup-vs-os-read",
+      "kind": "E7-R11 device-pending obligation",
+      "residual": "the [sheet-settled → OS-read-complete] consumption window: the OS chooser resolves at OnActivityResult/on dismissal while the chosen target reads the FileProvider content URI at its own later time (target cold start); the adapter's best-effort cleanup deletes the temp immediately after the JS promise settles, so the sync delete can win the race against the target's content read — a failed/partial export with ZERO error surface (the OS-owned failure the app never learns about; iOS same window; the re-export's delete-stale-first can also strike a file a still-reading target holds).",
+      "decision": "cleanup policy RE-CONFIRMED (parent decision, not re-chosen) — app-side cleanup stays sequenced against the app-observable sheet settlement because the app cannot observe OS read completion; deferred/next-run cleanup MOVES rather than closes the same race (the next run's stale-delete can strike a still-reading target identically); the tradeoff is recorded honestly",
+      "deviceProbe": "on the owned AVD: export → pick a slow-cold-start target → verify the copy's integrity at the target"
     }
   ],
   "cancellationAbort": "none added — the OS sheet is the only cancellation surface and its dismissal is the OS-owned outcome (X5's silent arm); no app-side cancel path exists.",

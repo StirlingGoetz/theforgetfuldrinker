@@ -61,6 +61,13 @@ None. Every red encountered during the wave was root-caused and fixed in-scope.
 
 Device-level OS save-sheet UX/presentation and the OS's actual save behavior, native assistive-technology traversal, native spoken output, and representative-ARM evidence stay pending/no-claim (E7-R11 — the external-integration obligation is bounded to the invocation seam). No device lane was claimed; `test-e2e.sh smoke` was not run in this leaf (no device prerequisite is part of this story's acceptance).
 
+## Remediation wave 1 — recorded caveats (2026-09-22, record-only; zero production/test changes)
+
+Two review findings are fixed through record amendments; both EXTEND the E7-R11 device-pending set above (the base pending set is unchanged; these ride the same carrier):
+
+1. **A resolved closure is the HANDOFF signal, not a save receipt.** `shareAsync` resolves void (build/Sharing.d.ts L12); Android SharingModule.kt L80–83 resolves unconditionally at OnActivityResult (no resultCode inspection); iOS SharingModule.swift L26–31 resolves on dismissal for every (activityType, completed) permutation. Production therefore maps EVERY settled sheet to `sharedAction` → `show-transient` — the frozen "Copy saved ✓" + ONE announcement fire on a dismissed sheet too (the 6.4-sibling platform-quirk class; `dismissedAction` is production-unreachable — an injected-port-only decision arm: D41-2/C41-7/W41-7). Device probe (when the lane opens): dismiss the save sheet on the owned AVD — the transient + announcement are EXPECTED to fire (recorded behavior, not a regression).
+2. **The cleanup window: [sheet-settled → OS-read-complete].** App-side temp cleanup is sequenced against the app-observable sheet settlement because the app cannot observe OS read completion: the chosen target reads the FileProvider content URI at its own later time (target cold start), so the sync delete can win the race against the target's read — a failed/partial export with ZERO error surface; the OS owns the outcome and the app never learns of it. Cleanup policy RE-CONFIRMED (parent decision, not re-chosen): deferred/next-run cleanup MOVES rather than closes the same race (the next run's stale-delete can strike a still-reading target identically). Device probe (when the lane opens): export → pick a slow-cold-start target → verify the copy's integrity at the target.
+
 ## Final receipts (at the committed implementation HEAD 0e03953)
 
 - Environment identity: `913428009d6a28efc9e206a10e046bbf72977881238db7a39e021134d4f8d091` — sha256 over the canonical descriptor `platform=Linux\nkernel=<uname -r>\nnode=v24.x\npnpm=<version>\nturbo=<version>\n` (computed fresh at receipt time; reproducible from the same container).
