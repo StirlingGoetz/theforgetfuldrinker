@@ -332,7 +332,7 @@ development_status:
   7-1-backup-engine-one-time-setup: done
   7-2-automatic-snapshot-after-every-save: done
   7-3-change-folder-plain-file-format: done
-  7-4-manual-export: backlog
+  7-4-manual-export: ready-for-dev
   7-5-restore-validate-before-touch-confirm-before-replace: backlog
   7-6-exhaustive-settings-page: backlog
   epic-7-retrospective: optional
