@@ -448,6 +448,12 @@ export const strings = {
 	settingsBackupLastBackupTemplate: "Last backup: {relative date}, {time}",
 	settingsBackupFolderTemplate: "Folder: {name}",
 	settingsBackupFailureReason: "Couldn't use that folder. It may be read-only or unavailable.",
+
+	// Story 7.3 (FR-44; page-spec 5.1 copy table OBJ-5.1-06, TEXT byte-frozen):
+	// the ONE additive State B change-folder control label. DISTINCT key (NFR-9
+	// — never reused/reworded from an existing cell); additive only; byte-pinned
+	// in strings/content.test.ts (CPIN-7.3).
+	settingsBackupChangeFolderLabel: "Change folder",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */

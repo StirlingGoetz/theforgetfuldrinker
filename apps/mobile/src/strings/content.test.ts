@@ -884,3 +884,74 @@ test("Story 7.1 CPIN-7.1b: the ownership-split header maps ERR_BACKUP_FAILED to 
 	);
 	console.log("[strings] 7.1 header amendment + consumed cells continuity verified");
 });
+
+// Story 7.3 DEV block (test-design-story-7-3 §7.3-STAT-001 ST31-1/ST31-2;
+// story Task 3; the frozen-copy interleave family): the ONE additive
+// change-folder cell is byte-frozen to the page-spec 5.1 copy-table byte
+// (OBJ-5.1-06) — additive DISTINCT key (NFR-9), no digit tokens — and the
+// FR-45 statement cell's CPIN continuity stays byte-green (preserved-by-7.1,
+// verified-by-7.3; NFR-10: the change flow never removes or alters it).
+
+test("Story 7.3 CPIN-7.3a: the ONE additive change-folder cell is seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-44; NFR-9)", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [["settingsBackupChangeFolderLabel", "Change folder"]] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 1, "non-vacuity: the ONE additive change-folder cell pinned");
+	// NFR-9 one code per surface: the cell's value is a DISTINCT single addition.
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the frozen bytes are a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	for (const [key] of requiredCells) {
+		assert.doesNotMatch(
+			table[key] as string,
+			/\p{Nd}/u,
+			`the cell "${key}" carries no digit tokens`,
+		);
+	}
+	console.log("[strings] 7.3 pins: 1/1 verbatim change-folder cell present");
+});
+
+test("Story 7.3 CPIN-7.3b: the settings page consumes the change-folder cell; the FR-45 statement cell and the failure-reason cell continuity hold (no duplicate cell, never re-added)", () => {
+	const enSource = readFileSync(join(import.meta.dirname, "en.ts"), "utf8");
+	const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
+	// The page consumes the additive cell (the BYTES bind via CPIN-7.3a).
+	assert.ok(
+		settingsPage.includes("settingsBackupChangeFolderLabel"),
+		'the settings page must consume "settingsBackupChangeFolderLabel"',
+	);
+	// The failure arm consumes the EXISTING reason cell (never re-added; NFR-9).
+	assert.ok(
+		settingsPage.includes("settingsBackupFailureReason"),
+		'the settings page must consume "settingsBackupFailureReason"',
+	);
+	// FR-45 preservation (NFR-10): the verbatim statement stays the ONE seeded
+	// occurrence in the table — the change flow adds NO duplicate cell.
+	const fr45Sentence =
+		"Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.";
+	const occurrences = enSource.split(fr45Sentence).length - 1;
+	assert.equal(
+		occurrences,
+		1,
+		"the FR-45 sentence stays a single seeded occurrence (no duplicate cell)",
+	);
+	console.log("[strings] 7.3 consumed cells + FR-45 continuity verified");
+});

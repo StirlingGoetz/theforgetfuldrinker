@@ -44,7 +44,11 @@ import {
 	type SnapshotWriteRequest,
 } from "./atomicity.ts";
 import { createAutoSnapshotEnqueuer } from "./auto-snapshot.ts";
-import { CHANGE_FOLDER_SCAFFOLD_MARKER, createChangeFolderFlow } from "./change-folder-flow.ts";
+import {
+	CHANGE_FOLDER_SCAFFOLD_MARKER,
+	type ChangeFolderFlowDeps,
+	createChangeFolderFlow,
+} from "./change-folder-flow.ts";
 import type {
 	BackupFolderReference,
 	FileSystemPort,
@@ -214,10 +218,19 @@ interface Scenario {
 async function buildScenario(): Promise<Scenario> {
 	const old = await tempFolder("fd-backup-73-old-");
 	const fresh = await tempFolder("fd-backup-73-new-");
+	// 7.3 DEV scaffold-mechanics correction (recorded): the scenario's meta seed
+	// gains the record-owned milestone flag. The planned contract's committed
+	// truth (`COMMITTED_BYTES()`/O31-1/F31-1/F31-3) carries the record-owned
+	// meta through the change run's run-time reader — the real configured State
+	// B store holds the flag (the 7.2 auto seed and the 7.3-I01 real-SQLite
+	// harness both seed it), so the omitted seed was a harness gap, never a
+	// flow-shape correction. set()-recording semantics are unchanged (the seed
+	// is the initial map, never a recorded upsert).
 	const meta = metaDouble({
 		[BACKUP_META_KEY_FOLDER_REFERENCE]: JSON.stringify(OLD_REFERENCE),
 		[BACKUP_META_KEY_LAST_TIMESTAMP]: OLD_CLOCK,
 		[BACKUP_META_KEY_AUTO_CONFIGURED]: "1",
+		...RECORD_OWNED_META,
 	});
 	// The OLD folder's committed snapshot bytes (the configured State B truth).
 	await writeFile(
@@ -573,7 +586,12 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 	test("7.3-UNIT-001 R31-6 [P0] a change enqueue while a 7.2 auto snapshot runs → T-Q6 coalesces into the ONE writer (cross-path serialization; never a second pipeline; never a story-local FIFO fork — the 7.2 wave-1 record's sibling class carried forward) — RED: the change leg rides the fail-closed scaffold", async () => {
 		const s = await buildScenario();
 		const autoDir = await tempFolder("fd-backup-73-auto-");
-		let releaseWrites: (() => void) | null = null;
+		// 7.3 DEV scaffold-mechanics correction (recorded): the release holder is a
+		// no-op-defaulted function — the executor assignment is invisible to TS
+		// control-flow analysis (TS#9998), so the old `(() => void) | null` holder
+		// narrowed to null and the finally's optional call typecheck-failed. The
+		// released-vs-pending semantics are unchanged (release is idempotent).
+		let releaseWrites: () => void = () => undefined;
 		try {
 			// The 7.2 AUTO leg (consumed byte-green): eligibility at the event, THE
 			// lazy runtime's enqueue — HELD mid-write through THE runtime (busy).
@@ -611,8 +629,8 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 					// Silence the unhandled-rejection window over the real-I/O delay:
 					// the rejection is re-observed (and shim-converted) at the await.
 					changePromise.catch(() => undefined);
-					releaseWrites?.();
-					releaseWrites = null;
+					releaseWrites();
+					releaseWrites = () => undefined;
 					return await changePromise;
 				},
 			);
@@ -631,7 +649,7 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			);
 			assertWave1Bookkeeping(s.meta);
 		} finally {
-			releaseWrites?.();
+			releaseWrites();
 			await settle();
 			await rm(autoDir.dir, { recursive: true, force: true });
 			await s.cleanup();
@@ -942,7 +960,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 
 	test("7.3-UNIT-004 H31-2 [P0] a repeat press while a run is in flight → silent no-op, ONE pipeline, ONE enqueue, both callers settle with the one run's outcome; the busy control is the re-entry guard, never a disabled state — RED: the fail-closed scaffold rejects the planned trigger", async () => {
 		const s = await buildScenario();
-		let releasePick: (() => void) | null = null;
+		// 7.3 DEV scaffold-mechanics correction (recorded): the no-op-defaulted
+		// release holder (TS#9998 — see the R31-6 note; semantics unchanged).
+		let releasePick: () => void = () => undefined;
 		try {
 			// The first trigger's picker outcome is HELD (the run in flight).
 			const pickGate = new Promise<void>((resolve) => {
@@ -965,8 +985,8 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 					repeat.catch(() => undefined);
 					await new Promise((resolve) => setTimeout(resolve, 50));
 					const midFlightPicks = s.pickInvocations();
-					releasePick?.();
-					releasePick = null;
+					releasePick();
+					releasePick = () => undefined;
 					const [firstCommit, repeatCommit] = await Promise.all([first, repeat]);
 					return { midFlightPicks, firstCommit, repeatCommit };
 				},
@@ -993,7 +1013,7 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				"exactly ONE enqueue",
 			);
 		} finally {
-			releasePick?.();
+			releasePick();
 			await settle();
 			await s.cleanup();
 		}
@@ -1161,7 +1181,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 
 	test("7.3-UNIT-004 H31-7 [P0] stale suppression across the trigger: leaving the page NEVER cancels an in-flight run (the run settles and resolves its outcome past a dropped display); run start NEVER resets State B to State A (the beginSetup hard reset is setup-only semantics); a superseded display never applies the late commit — RED: the fail-closed scaffold rejects the planned trigger", async () => {
 		const s = await buildScenario();
-		let releasePick: (() => void) | null = null;
+		// 7.3 DEV scaffold-mechanics correction (recorded): the no-op-defaulted
+		// release holder (TS#9998 — see the R31-6 note; semantics unchanged).
+		let releasePick: () => void = () => undefined;
 		try {
 			// The held pre-run display (the page's State B commit mapping is the
 			// ARM's display holder here; the flow owns no display state).
@@ -1189,8 +1211,8 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 					await new Promise((resolve) => setTimeout(resolve, 50));
 					// "Leaving the page": the display holder is DROPPED mid-flight.
 					const dropped = heldDisplay;
-					releasePick?.();
-					releasePick = null;
+					releasePick();
+					releasePick = () => undefined;
 					const commit = await inFlight;
 					return { dropped, commit };
 				},
@@ -1217,7 +1239,7 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				"the in-flight run's enqueue rode the trigger exactly once",
 			);
 		} finally {
-			releasePick?.();
+			releasePick();
 			await settle();
 			await s.cleanup();
 		}
