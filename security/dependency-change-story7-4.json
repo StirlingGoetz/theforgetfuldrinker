@@ -1,0 +1,42 @@
+{
+  "kind": "dependency-change-receipt",
+  "story": "7.4-manual-export",
+  "recordedAt": "2026-09-22T07:20:00Z",
+  "baseCommit": "0d5c1a4592141f265420bfb2e40941269e75118a",
+  "baseLockSha256": "499621d2c57c5f5559fe8c67aafde4b98269bbc4af1bc89aea0e79a6d5f40647",
+  "candidateLockSha256": "4649c2b6bb909de6a80b9a2afd4f128ef2a32a058503ab2d0fb01705d759edbe",
+  "basePolicySha256": null,
+  "policyUnchanged": true,
+  "patchesUnchanged": true,
+  "packageCount": 994,
+  "removed": [],
+  "added": ["expo-sharing@57.0.11"],
+  "importerDelta": {
+    "apps/mobile": "expo-sharing@57.0.11 added as DIRECT dependency (specifier 57.0.11, exact pin)"
+  },
+  "resolution": {
+    "method": "SDK-57-aligned via expo@57.0.12 bundledNativeModules.json (apps/mobile/node_modules/expo) which names expo-sharing ~57.0.11; exact pin 57.0.11 chosen per the expo-file-system@57.0.2 house precedent and because tilde resolution would have pulled 57.0.21 (published 2026-09-18, below the 7-day release-age policy)",
+    "releaseAgeDays": 43,
+    "publishedAt": "2026-08-10T15:45:07.136Z",
+    "registryOnly": true,
+    "lifecycleScripts": "none for expo-sharing (peerDependencies only: expo, react, react-native)"
+  },
+  "graphDeltaNotes": [
+    "The only new package subtree is expo-sharing@57.0.11 (peer-only package, no runtime dependencies).",
+    "The expo-router@57.0.12 snapshot id changed (f86189f6f547d6b8634fce9e4ca4a7f2 -> 2f7af10bf0445d50f5a07f0e8f1b9bd4) because the mobile importer's peer-resolution id changed when expo-sharing joined the graph; the underlying expo-router dependency set is unchanged."
+  ],
+  "vexRebaseline": {
+    "document": "security/project015.openvex.json",
+    "versionAdvanced": 5,
+    "documentTimestamp": "2026-09-22T07:15:43Z",
+    "statementTimestampsPinned": "2026-09-05T05:24:45.099597+00:00",
+    "patchSha256Unchanged": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
+    "newLockSha256": "4649c2b6bb909de6a80b9a2afd4f128ef2a32a058503ab2d0fb01705d759edbe",
+    "regressionTestUpdated": "scripts/tests/source-security-regression.test.cjs (version 5 comment + timestamp assertion)"
+  },
+  "certificationOrder": "This receipt and the OpenVEX version-5 re-baseline landed BEFORE any tree-keyed devcontainer certification run (the sequence-defect rule; the 7.1 wave-3 precedent). Tree-keyed certification remains a separate downstream request.",
+  "constitutionChecks": {
+    "offlineAlways": "expo-sharing is an OS-owned share-sheet/save-sheet transport; it opens no sockets itself and is not a network client (the static network-ban gate must stay green).",
+    "privacyLabels": "No data collection, no data sharing, no tracking introduced by this dependency; the store privacy labels stay literally true."
+  }
+}

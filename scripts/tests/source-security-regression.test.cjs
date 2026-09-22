@@ -91,14 +91,14 @@ if(process.env.PROJECT016_UNPATCHED_IMAGE_SIZE){
   });
 }
 
-// Version 4 re-baseline (2026-09-21): story 7.1's sanctioned importer-only expo-file-system@57.0.2 direct-add changed the lockfile — proven by wiring-lockfile X3 + frozen install + devcontainer receipt tree 5192911a; the patch and every statement are unchanged.
+// Version 5 re-baseline (2026-09-22): story 7.4's sanctioned importer-only expo-sharing@57.0.11 direct-add changed the lockfile (SDK-57-aligned resolution from expo@57.0.12's bundledNativeModules; registry-only acquisition, release age 43 days); the image-size patch and every statement are unchanged.
 test('OpenVEX applies only to its exact patch and dependency lock',()=>{
   const vex=JSON.parse(fs.readFileSync(path.join(root,'security/project015.openvex.json'),'utf8'));
   const evidence=vex['x-project015-evidence'];
   const inheritedStatementTimestamp='2026-09-05T05:24:45.099597+00:00';
   const digest=(file)=>createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
-  assert.equal(vex.version,4);
-  assert.equal(vex.timestamp,'2026-09-21T18:35:44Z');
+  assert.equal(vex.version,5);
+  assert.equal(vex.timestamp,'2026-09-22T07:15:43Z');
   assert.ok(Date.parse(vex.timestamp)>Date.parse(inheritedStatementTimestamp));
   assert.equal(digest(evidence.patchPath),evidence.patchSha256);
   assert.equal(digest(evidence.lockPath),evidence.lockSha256);

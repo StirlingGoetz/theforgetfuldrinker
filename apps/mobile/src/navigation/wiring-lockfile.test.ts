@@ -52,7 +52,24 @@ const REPO = join(import.meta.dirname, "../../../..");
 // date", and the complete baseline→HEAD lockfile diff is EXACTLY the one
 // mobile-importer hunk (+expo-file-system 57.0.2, 3 lines) — no other importer,
 // version, or package movement (R-011 watchpoint cleared).
-const BASELINE_LOCK_SHA256 = "499621d2c57c5f5559fe8c67aafde4b98269bbc4af1bc89aea0e79a6d5f40647";
+// RE-BASELINED for Story 7.4 (recorded deviation, same house pattern): the
+// story's architecture-approved dependency decision adds `expo-sharing@57.0.11`
+// as a DIRECT apps/mobile dependency (the single production OS save-sheet
+// binding for the manual export; SDK-57-aligned via expo@57.0.12's
+// bundledNativeModules, exact pin per the expo-file-system@57.0.2 precedent —
+// the tilde range would have pulled 57.0.21, published below the 7-day
+// release-age policy). Proof per this arm's oracle rule: `pnpm install
+// --frozen-lockfile` is green "Already up to date" (byte-stable), and the
+// complete baseline→HEAD lockfile diff is EXACTLY the sanctioned set — the one
+// mobile-importer hunk (+expo-sharing 57.0.11, 3 lines), the new
+// expo-sharing@57.0.11 package block (peer-only: expo/react/react-native) and
+// its snapshot (whose dependency set reuses packages already in the graph), and
+// the expo-router@57.0.12 snapshot-id re-resolution (f86189f6→2f7af10b, 4 hunks,
+// id-only) — no other importer, version, or package movement (R-011 watchpoint
+// cleared). Receipt: security/dependency-change-story7-4.json; the OpenVEX
+// version-5 re-baseline landed in the SAME wave, BEFORE tree-keyed
+// certification.
+const BASELINE_LOCK_SHA256 = "4649c2b6bb909de6a80b9a2afd4f128ef2a32a058503ab2d0fb01705d759edbe";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
