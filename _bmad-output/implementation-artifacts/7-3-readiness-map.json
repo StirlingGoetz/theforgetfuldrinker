@@ -1,0 +1,49 @@
+{
+  "kind": "readiness-map",
+  "story": "7.3",
+  "storyKey": "7-3-change-folder-plain-file-format",
+  "storyFile": "_bmad-output/implementation-artifacts/7-3-change-folder-plain-file-format.md",
+  "storyFileSha256": "b84229973f32fbf4335286ee338b9917c0f691d30434221d968c8e434997f4ac",
+  "recordedAtHead": "d65343fce35d1c3534d9dc957a27a582f26ccfee",
+  "scopeApproved": true,
+  "concurrency": true,
+  "split": null,
+  "acceptanceCriteria": [
+    {
+      "id": "AC1",
+      "source": "epics.md L1316 Then (verbatim)",
+      "statement": "Given a configured backup folder, when the folder is changed: the control is never disabled, a backup is written to the new folder immediately, and the old folder's file is left untouched (verified, not deleted)",
+      "plannedEvidence": [
+        "Node-lane change-flow arms C1/C3/C4 (re-point + immediate write through THE getSnapshotWriterRuntime singleton; ownership verify + round-trip proof against the NEW folder before any configure)",
+        "Old-folder byte-identity proof in every arm (zero delete/write/read against the old port)",
+        "Render-lane never-disabled census (control present only in State B; visible+live in every State B arm including failure; repeat press silent no-op; State E spinner not a disabled state)",
+        "Real-SQLite I01 arm (backup_folder_reference re-point; backup_last_timestamp refreshed on commit only; backup_auto_configured exactly \"1\"; entries untouched)"
+      ]
+    },
+    {
+      "id": "AC2",
+      "source": "epics.md L1317 And (verbatim)",
+      "statement": "The settings surface states verbatim: \"Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.\" — and the snapshot file is verifiably a plain file requiring no password",
+      "plannedEvidence": [
+        "CPIN continuity: the verbatim sentence is the existing settingsBackupBody cell's second sentence (landed at 7.1, byte-pinned CPIN-7.1a/b in strings/content.test.ts; em dash U+2014; no digit tokens) — preservation asserted byte-green, never re-declared (NFR-9/NFR-10)",
+        "Raw-byte plain-file arm: the new folder's committed file read as RAW bytes and JSON.parse'd with NO key/decryption step; locked envelope shape {format, version: 1, exportedAt, entryCount, entries[], meta} + isAppOwnedSnapshotText accepted",
+        "State B renders status row + Change folder ONLY (no restatement — page-spec 5.1)"
+      ]
+    }
+  ],
+  "stateTransitionTable": {
+    "provenSpine": "T-Q1..T-Q7 (7.1 queue.test.ts/atomicity.test.ts) + 7.2 R-row mappings — consumed, never re-derived",
+    "transitions": [
+      {"id": "C1", "state": "State B + change tap", "event": "Change folder pressed; picker granted + well-formed NEW reference", "precondition": "no run in flight (re-entry guard open)", "next": "ownership verify -> round-trip proof -> enqueue {folderReference: new} -> spine T-Q1 idle->run or T-Q6 coalesce (busy)", "persisted": "none until run commits", "ordering": "same pipeline order as setup; failed proof/ownership refuses BEFORE any enqueue; OLD reference stays persisted throughout"},
+      {"id": "C2", "state": "run in flight", "event": "repeat Change folder press / second flow", "precondition": "a change (or setup) run is in flight", "next": "silent no-op", "persisted": "none", "ordering": "re-entry guard starts no second pipeline; THE process-level runtime coalesces; busy button visible+live, NEVER disabled"},
+      {"id": "C3", "state": "committed", "event": "snapshot committed in the NEW folder", "precondition": "proof proven + temp+rename succeeded", "next": "State B commit (new display name + committed timestamp)", "persisted": "backup_folder_reference <- NEW; backup_auto_configured <- exactly \"1\" (idempotent); backup_last_timestamp <- committed write (LAST in wave-1 order)", "ordering": "timestamp refreshed ONLY by committed bookkeeping; ONE composed announcement (existing cells); old folder untouched"},
+      {"id": "C4", "state": "failed-cleanup (spine row 5)", "event": "failure at any step (picker-refused shape, foreign occupant, proof step, temp/rename, bookkeeping)", "precondition": "a run was in flight", "next": "honest failed arm -> idle", "persisted": "pre-bookkeeping failures: NOTHING persisted (old reference + timestamp intact); post-rename bookkeeping failure: persisted prefix stays (recorded conservative-safe residual window)", "ordering": "ONE inline panel (frozen reason cell); State B HELD (old config displayed); button live, manual retry only; canceled picker = silent remain BEFORE any enqueue"}
+    ],
+    "cancellationAbort": "none added — picker dismissal before any enqueue; leaving the page does not cancel an in-flight run; superseded epoch's late commit changes nothing visible",
+    "failureRecovery": "manual retry only (button live in every State B arm); retry re-runs the whole flow against the newly picked folder",
+    "metaRows": ["backup_folder_reference", "backup_last_timestamp", "backup_auto_configured"],
+    "provingTests": "change-flow node arms + render matrix + I01 real-SQLite (see acceptanceCriteria plannedEvidence)"
+  },
+  "outOfScope": ["export (7.4)", "restore (7.5)", "7.6 full-page assembly + FR-49 negative-inventory test"],
+  "boundaries": "engine core consumed as-is; 7.2 auto path untouched; one additive visible cell (Change folder label, page-spec OBJ-5.1-06); no new ERR code; no schema/migration change; no new announcement copy"
+}
