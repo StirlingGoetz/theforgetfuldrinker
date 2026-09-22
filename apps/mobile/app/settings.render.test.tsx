@@ -11,6 +11,7 @@
 // RED at baseline 8f218cb: app/settings.tsx absent — ERR_MODULE_NOT_FOUND names
 // the route module.
 
+import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, ActivityIndicator, Text, View } from "react-native";
@@ -692,5 +693,260 @@ describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)
 		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
 		expect(mockRunRoundTripProof).not.toHaveBeenCalled();
 		remount.unmount();
+	});
+});
+
+// ============================================================================
+// Story 7.3 ATDD RED scaffold — 7.3-COMP-001 (W31-1…W31-7; the E7-R10
+// never-disabled control matrix over the C1–C4 render edges). The planned
+// State B `Change folder` control + the change-aware page arms (canceled-remain
+// / failure-held / success-commit) do NOT render yet — the 7.1 page body is the
+// landing state, so every arm below fails BEHAVIORALLY at the planned-control
+// query (expected the planned control/bytes, received none) — never an import,
+// compile, skip, or zero-work failure. Frozen copy is asserted as the page-spec
+// 5.1 LITERAL bytes (the en.ts additive cell does not exist at scaffold time —
+// this scaffold task must not touch en.ts/content.test.ts; the DEV leaf swaps
+// these literals to the frozen cells when the additive cell lands, with a
+// recorded correction). The EXISTING proven C01/C02 freeze suites above stay
+// BYTE-GREEN from scaffold time: 7.3's red scaffolds never re-pin 7.1/7.2-proven
+// contracts as failing — the W31-8 census/section-boundary re-pins (C01-7 gains
+// the SANCTIONED State B control; the zero-button-role census updated; C02-4's
+// deferral consumed) and the W31-9 zero-nag posture ride the DEV replacement,
+// sanctioned by story Tasks 1–3 with their RED reasons carried from scaffold
+// time (trivial-pass negatives/censuses are never carried as red receipts).
+// ============================================================================
+
+/** The change target's NEW reference (a distinct folder the picker grants). */
+const NEW_PICKED_REFERENCE = {
+	platform: "android-saf",
+	uri: "content://com.android.externalstorage.documents/tree/primary%3ANewBackups",
+	displayName: "NewBackups",
+} as const;
+
+/**
+ * The page-spec 5.1 copy-table literal bytes for the ONE additive control
+ * (OBJ-5.1-06; the suggested en.ts key `settingsBackupChangeFolderLabel` —
+ * TEXT frozen, KEY final at DEV with a recorded correction).
+ */
+const CHANGE_LABEL = "Change folder";
+
+describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)", () => {
+	test("7.3-COMP-001 W31-1 [P0] the Change folder control exists ONLY in State B — State A keeps the primary as its ONLY control (the L42–43 reservation honored) — RED: the planned State B control does not render yet", async () => {
+		// State A: the control must NOT exist there (the negative side of the
+		// two-sided clause — trivially true at scaffold, carried as the clause).
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByRole("button", { name: CHANGE_LABEL })).toBeNull();
+		expect(screen.getAllByRole("button", { name: CHOOSE_CTA })).toHaveLength(1);
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State B: the planned control DOES exist there — RED (received none).
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the "Change folder" button — the planned State B
+		// control is the DEV leaf's surface (expected the control, received none).
+		expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
+		stateB.unmount();
+	});
+
+	test("7.3-COMP-001 W31-2 [P0] never-disabled census: the control is visible+live with NO accessibilityState disabled anywhere, the platform minimum touch target, visible label = accessible name, ONE merged accessible element — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the never-disabled
+		// control, received none — the census binds at DEV).
+		const control = screen.getByRole("button", { name: CHANGE_LABEL });
+		// PLANNED CONTRACT (binds at DEV): no disabled state anywhere (FR-44
+		// includes backup-failing states — the busy control is the guard, not a
+		// disabled state); the platform minimum touch target (the render lane's
+		// Platform.OS is ios — the same 44pt floor the page computes at module
+		// scope from platformConstants.tapTarget); ONE merged accessible element
+		// (the role+name match IS the single-element census — the host is the
+		// only accessible element carrying the frozen label bytes).
+		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
+		expect(state?.disabled ?? false).toBe(false);
+		const style = control.props.style as { minHeight?: number };
+		expect(style.minHeight ?? 0).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
+		expect(screen.getAllByRole("button", { name: CHANGE_LABEL })).toHaveLength(1);
+		view.unmount();
+	});
+
+	test("7.3-COMP-001 W31-3 [P0] State E on the INVOKED Change folder control (the spinner REPLACES the label; the control stays visible+live; a repeat press is the re-entry-guard SILENT NO-OP — never a disabled state) — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const gate = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([gate.promise]);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control — the change flow cannot even
+		// start (expected the pressable control, received none; the State E edge
+		// binds at DEV: the spinner REPLACES the label on the invoked control,
+		// the accessible name persists, and the repeat press is the guard no-op).
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV):
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		gate.resolve({ granted: false });
+		await act(async () => {});
+		view.unmount();
+	});
+
+	test("7.3-COMP-001 W31-4 [P0] ONE enqueue across rapid presses (the render edge of C2: the re-entry guard starts no second pipeline; THE process-level runtime consumption shape; never a per-press queue factory) — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		armHappyPathDoubles();
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the pressable control,
+		// received none — the rapid-press edge binds at DEV: exactly ONE pipeline,
+		// ONE picker invocation, ONE runtime consumption, ONE enqueue).
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV):
+		expect(mockCreateFolderPickerPort).toHaveBeenCalledTimes(1);
+		expect(mockGetSnapshotWriterRuntime).toHaveBeenCalledTimes(1);
+		view.unmount();
+	});
+
+	test("7.3-COMP-001 W31-5 [P0] success commit → the NEW folder display name + the committed timestamp; ONE composed announcement from the existing frozen cells (cancel/failure announce nothing) — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		armPickerSequence([Promise.resolve({ granted: true, reference: NEW_PICKED_REFERENCE })]);
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
+		mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
+		mockGetSnapshotWriterRuntime.mockReturnValue({
+			enqueue: jest.fn(
+				async (): Promise<SnapshotWriteResult> => ({
+					status: "committed",
+					timestamp: COMMITTED_TIMESTAMP,
+				}),
+			),
+		} as never);
+		mockDecideSetupOutcome.mockImplementation(
+			(_attempt: SetupAttempt): SetupDecision => ({
+				arm: "configured",
+				timestamp: COMMITTED_TIMESTAMP,
+			}),
+		);
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable control,
+			// received none — the success-commit edge binds at DEV: the NEW display
+			// name + the committed timestamp ride the status row; the ONE composed
+			// announcement rides the existing frozen cells, never new copy).
+			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV):
+			expect(screen.queryByText(`Folder: ${NEW_PICKED_REFERENCE.displayName}`)).not.toBeNull();
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.3-COMP-001 W31-6 [P0] failure → the ONE inline panel with the frozen reason bytes + State B HELD (the old configuration stays configured and displayed; the control stays live for MANUAL retry; never a State-A clobber) — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		armPickerSequence([Promise.resolve({ granted: true, reference: NEW_PICKED_REFERENCE })]);
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
+		mockRunRoundTripProof.mockResolvedValue({
+			status: "failed",
+			failedStep: "write",
+			cause: "write-failed",
+		});
+		mockDecideSetupOutcome.mockImplementation(
+			(_attempt: SetupAttempt): SetupDecision => ({
+				arm: "failed",
+				reasonKey: "settingsBackupFailureReason",
+				autoRetry: false,
+			}),
+		);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the pressable control,
+		// received none — the failure-held edge binds at DEV).
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV): the ONE inline panel with the frozen
+		// reason bytes; the status row STAYS (State B held — the State-A fallback
+		// commit is setup-only semantics and must never clobber a configured B).
+		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
+		view.unmount();
+	});
+
+	test("7.3-COMP-001 W31-7 [P0] canceled picker → silent remain (no error, no message, no announcement, no state change; nothing enqueued; the current folder stays configured; UX-DR8) — RED: the planned control does not render yet", async () => {
+		const fake = makeFakeMeta({
+			[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+			[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+			[KEY_AUTO_CONFIGURED]: "1",
+		});
+		mountRuntime(fake);
+		armPickerSequence([Promise.resolve({ granted: false })]);
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable control,
+			// received none — the silent-remain edge binds at DEV).
+			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): zero error, zero message, zero
+			// announcement, zero state change, zero enqueues (picker dismissal
+			// BEFORE any enqueue), the current folder stays configured.
+			expect(announceSpy).not.toHaveBeenCalled();
+			expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+			expect(screen.queryByText(FAILURE_REASON)).toBeNull();
+			expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
+			expect(fake.sets).toEqual([]);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
 	});
 });
