@@ -15,6 +15,11 @@ import {
 	BACKUP_META_KEY_LAST_TIMESTAMP,
 	type SnapshotWriteResult,
 } from "../src/services/backup/atomicity.ts";
+import type {
+	ChangeFolderCommit,
+	ChangeFolderFlow,
+} from "../src/services/backup/change-folder-flow.ts";
+import { createChangeFolderFlow } from "../src/services/backup/change-folder-flow.ts";
 import { verifySnapshotTargetOwnership } from "../src/services/backup/ownership.ts";
 import { createFolderFilePort, createFolderPickerPort } from "../src/services/backup/platform.ts";
 import type { BackupFolderReference, FolderPickerOutcome } from "../src/services/backup/ports.ts";
@@ -27,6 +32,7 @@ import {
 } from "../src/services/backup/serializer.ts";
 import {
 	decideSetupOutcome,
+	SETUP_FAILURE_REASON_KEY,
 	type SetupAttempt,
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
@@ -39,13 +45,13 @@ import { strings } from "../src/strings/en.ts";
 // round-trip → first full snapshot immediately → State B real timestamp).
 // Replaces the 2.4 placeholder body (scaffold-correction convention); the
 // DrillInHeader chrome + routing stay byte-identical, outside (tabs). The FULL
-// settings page (sections 1/3/4, page assembly) is 7.6's; "Change folder"
-// (OBJ-5.1-06) is 7.3's and does NOT render here; post-save automation is 7.2's
-// (NO save-hook — the 4.8 emission seam keeps zero consumers). The setup button
-// is a user-initiated action (never a proactive prompt — zero-nag unchanged);
-// a canceled picker is the silent no-op (UX-DR8); every setup failure is the
-// ONE inline ERR_BACKUP_FAILED panel with the frozen reason, the button staying
-// live for MANUAL retry only (NFR-9 — the code itself is never rendered).
+// settings page (sections 1/3/4, page assembly) is 7.6's; post-save automation
+// is 7.2's (NO save-hook — the 4.8 emission seam keeps zero consumers). The
+// setup button is a user-initiated action (never a proactive prompt — zero-nag
+// unchanged); a canceled picker is the silent no-op (UX-DR8); every setup
+// failure is the ONE inline ERR_BACKUP_FAILED panel with the frozen reason, the
+// button staying live for MANUAL retry only (NFR-9 — the code itself is never
+// rendered).
 //
 // Remediation wave 1 (setup-retry-second-writer-path / f1 / queue-singleton +
 // sp-7-1-foreign-file-overwrite): the setup flow enqueues into THE process-level
@@ -58,10 +64,25 @@ import { strings } from "../src/strings/en.ts";
 // (`verifySnapshotTargetOwnership`) runs before any proof/snapshot write: a
 // folder already holding a foreign file with one of the app's fixed target
 // names fails setup honestly (frozen reason, zero deletes, zero overwrites).
+//
+// Story 7.3 (FR-44/FR-45): State B gains the page-local quiet `Change folder`
+// control (OBJ-5.1-06 — the 7.1 reservation is consumed here) and the change
+// trigger is the 7.1 setup pipeline RE-INVOKED from State B through
+// `createChangeFolderFlow` (one mechanism, zero forks): canceled picker →
+// silent REMAIN State B; failure at any step → the ONE inline panel with the
+// frozen reason and State B HELD (the old reference + timestamp stay
+// configured and displayed; manual retry only — the setup path's State-A
+// fallback commit is setup-only semantics and never clobbers a configured
+// State B); success → the NEW display name + committed timestamp through the
+// SAME composed status-row announcement. During a run the invoked control
+// shows State E (spinner replaces the label; a repeat press is the shared
+// re-entry-guard SILENT NO-OP — never an accessibilityState disabled); the
+// run start never resets State B to State A; leaving the page does NOT cancel
+// an in-flight run (display commits ride the epoch/`cancelled` suppression).
 
 type BackupSectionState =
 	| { arm: "state-a"; failed: boolean }
-	| { arm: "state-b"; timestamp: string; displayName: string };
+	| { arm: "state-b"; timestamp: string; displayName: string; failed?: boolean };
 
 /** Defensive narrowing for the decision seam's page-side consumption. */
 function isSetupDecision(value: unknown): value is SetupDecision {
@@ -97,6 +118,10 @@ export default function SettingsScreen() {
 	const epochRef = useRef(0);
 	const inFlightRef = useRef(false);
 	const announcerRef = useRef<AnnouncementSerializer | null>(null);
+	// Story 7.3: ONE change-flow instance per mount (the 7.2 adapter precedent) —
+	// the flow owns the generalized re-entry guard; the page's shared guard below
+	// keeps a repeat press a SILENT no-op (no second pipeline, no re-application).
+	const changeFlowRef = useRef<ChangeFolderFlow | null>(null);
 
 	const getAnnouncer = (): AnnouncementSerializer => {
 		if (announcerRef.current === null) {
@@ -126,6 +151,7 @@ export default function SettingsScreen() {
 						arm: "state-b",
 						timestamp: derived.timestamp,
 						displayName: derived.reference.displayName,
+						failed: false,
 					});
 				}
 			} catch {
@@ -178,6 +204,7 @@ export default function SettingsScreen() {
 				arm: "state-b",
 				timestamp: decision.timestamp,
 				displayName: reference.displayName,
+				failed: false,
 			});
 			announceStateB(decision.timestamp, reference.displayName);
 			return;
@@ -296,6 +323,102 @@ export default function SettingsScreen() {
 		void runSetup(epoch);
 	};
 
+	// ─── Story 7.3: the change-folder trigger (the 7.1 pipeline re-invoked from
+	// State B — one mechanism, zero forks; the page owns ONLY the change-aware
+	// commit arms, the shared re-entry guard, and the epoch suppression). ───
+
+	const getChangeFlow = (): ChangeFolderFlow => {
+		if (changeFlowRef.current === null) {
+			// The runtime is non-null whenever State B renders (the change control's
+			// only home — State B composes only over a booted store); a null here
+			// throws into runChange's honest failed arm, never a crash.
+			const runtime = getStoreRuntime();
+			if (runtime === null) throw new Error("store runtime unavailable");
+			changeFlowRef.current = createChangeFolderFlow({
+				// Lazy picker binding: the OS picker port is constructed when the
+				// pipeline opens the picker (one port per pipeline, never per press —
+				// the C01-7 no-construction-on-render census and W31-4 rapid-press
+				// census hold).
+				picker: { pickFolder: () => createFolderPickerPort().pickFolder() },
+				// The file-port factory binds ONLY the NEW reference's port — the OLD
+				// folder is structurally invisible (E7-R05 "verified, not deleted").
+				buildFilePort: createFolderFilePort,
+				// THE process-level writer consumed at enqueue time — never at mount
+				// (C01-7: no construction/enqueue on render), never a per-press
+				// factory (ST31-3: the factory tokens are named nowhere here).
+				writer: {
+					enqueue: async (ports, request) =>
+						await getSnapshotWriterRuntime().enqueue(ports, request),
+				},
+				readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+				serialize: serializeSnapshot,
+				readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+				meta: runtime.meta,
+				clock: () => new Date().toISOString(),
+			});
+		}
+		return changeFlowRef.current;
+	};
+
+	const applyChangeCommit = (epoch: number, commit: ChangeFolderCommit): void => {
+		if (epochRef.current !== epoch) return; // superseded epoch — nothing commits
+		setBusy(false);
+		if (commit.arm === "canceled-remain") return; // silent remain (UX-DR8)
+		if (commit.arm === "committed") {
+			setState({
+				arm: "state-b",
+				timestamp: commit.timestamp,
+				displayName: commit.reference.displayName,
+				failed: false,
+			});
+			announceStateB(commit.timestamp, commit.reference.displayName);
+			return;
+		}
+		// failed-held: the ONE inline panel with the frozen reason and State B
+		// HELD — the old reference + timestamp stay configured and displayed;
+		// manual retry only; the setup path's State-A fallback commit is
+		// setup-only semantics and never clobbers a configured State B.
+		setState((prev) =>
+			prev.arm === "state-b" ? { ...prev, failed: true } : { arm: "state-a", failed: true },
+		);
+	};
+
+	const runChange = async (epoch: number): Promise<void> => {
+		try {
+			const commit = await getChangeFlow().beginChange();
+			applyChangeCommit(epoch, commit);
+		} catch {
+			// Any unexpected failure lands on the ONE honest failed arm (never
+			// blank, never a crash); the button stays live for MANUAL retry only.
+			applyChangeCommit(epoch, {
+				arm: "failed-held",
+				reasonKey: SETUP_FAILURE_REASON_KEY,
+				autoRetry: false,
+			});
+		} finally {
+			// The shared re-entry guard releases on EVERY settle path (the change
+			// and setup triggers share it — C2: a press during ANY in-flight run is
+			// a silent no-op).
+			inFlightRef.current = false;
+		}
+	};
+
+	const beginChange = (): void => {
+		// The shared re-entry guard: a press while a run is in flight is a SILENT
+		// no-op (the busy control stays visible + live, NEVER an
+		// accessibilityState disabled; the guard is the same one beginSetup
+		// carries — C2 covers a change tap during a setup run too). The run start
+		// NEVER resets State B to State A (the beginSetup hard reset is
+		// setup-only semantics); leaving the page does NOT cancel an in-flight
+		// run (the flow + THE writer run past the unmount; display commits ride
+		// the epoch/`cancelled` suppression).
+		if (inFlightRef.current) return;
+		inFlightRef.current = true;
+		const epoch = ++epochRef.current;
+		setBusy(true);
+		void runChange(epoch);
+	};
+
 	const lastBackupLine =
 		state.arm === "state-b"
 			? (composeBackupLastBackupLine(
@@ -321,19 +444,61 @@ export default function SettingsScreen() {
 			/>
 			<View style={styles.body}>
 				{state.arm === "state-b" ? (
-					<View testID="settings-backup-status-row" style={styles.statusRow}>
-						<Text style={[styles.statusTitle, styles.textPrimary]}>
-							{strings.settingsBackupStatusTitle}
-						</Text>
-						<Text style={[styles.statusLine, styles.textPrimary]}>{lastBackupLine}</Text>
-						<Text
-							numberOfLines={1}
-							ellipsizeMode="tail"
-							style={[styles.statusLine, styles.textPrimary]}
-						>
-							{folderLine}
-						</Text>
-					</View>
+					<>
+						<View testID="settings-backup-status-row" style={styles.statusRow}>
+							<Text style={[styles.statusTitle, styles.textPrimary]}>
+								{strings.settingsBackupStatusTitle}
+							</Text>
+							<Text style={[styles.statusLine, styles.textPrimary]}>{lastBackupLine}</Text>
+							<Text
+								numberOfLines={1}
+								ellipsizeMode="tail"
+								style={[styles.statusLine, styles.textPrimary]}
+							>
+								{folderLine}
+							</Text>
+						</View>
+						{state.failed && (
+							// Story 7.3: the ONE inline panel over a held State B (the old
+							// configuration stays configured and displayed; manual retry only).
+							<View testID="settings-backup-failure-panel" style={styles.failurePanel}>
+								<Text style={[styles.failureText, styles.textPrimary]}>
+									{strings.settingsBackupFailureReason}
+								</Text>
+							</View>
+						)}
+						{busy ? (
+							// State E on the INVOKED Change folder control: the spinner
+							// REPLACES the label (the accessible name persists); the control
+							// stays visible + live — a repeat press is the re-entry-guard
+							// SILENT NO-OP, never an accessibilityState disabled (FR-44).
+							<Pressable
+								testID="settings-change-busy-button"
+								accessibilityRole="button"
+								accessibilityLabel={strings.settingsBackupChangeFolderLabel}
+								onPress={beginChange}
+								style={styles.changeBusyButton}
+							>
+								<ActivityIndicator color={colors.textPrimary} size="small" />
+							</Pressable>
+						) : (
+							// The page-local quiet text button (spec 5.1: text-sm weight 500
+							// below the status row, space-md gap; platform minimum touch
+							// target; visible label = accessible name; ONE merged accessible
+							// element — page-local, never promoted to packages/ui-native).
+							<Pressable
+								testID="settings-change-folder-button"
+								accessibilityRole="button"
+								accessibilityLabel={strings.settingsBackupChangeFolderLabel}
+								onPress={beginChange}
+								style={styles.changeButton}
+							>
+								<Text accessible={false} style={[styles.changeLabel, styles.textPrimary]}>
+									{strings.settingsBackupChangeFolderLabel}
+								</Text>
+							</Pressable>
+						)}
+					</>
 				) : (
 					<>
 						<Text style={[styles.sectionLabel, styles.textPrimary]}>
@@ -426,6 +591,22 @@ const styles = StyleSheet.create({
 	statusLine: {
 		fontSize: typeScale["text-md"],
 		marginTop: spacing["space-xs"],
+	},
+	changeButton: {
+		minHeight: tapTargetMin,
+		alignItems: "flex-start",
+		justifyContent: "center",
+		marginTop: spacing["space-md"],
+	},
+	changeLabel: {
+		fontSize: typeScale["text-sm"],
+		fontWeight: "500",
+	},
+	changeBusyButton: {
+		minHeight: tapTargetMin,
+		alignItems: "center",
+		justifyContent: "center",
+		marginTop: spacing["space-md"],
 	},
 	textPrimary: {
 		color: colors.textPrimary,

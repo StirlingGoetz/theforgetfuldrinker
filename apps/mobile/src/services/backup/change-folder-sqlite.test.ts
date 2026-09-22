@@ -104,10 +104,19 @@ function buildScenario(): SqliteScenario {
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
 	});
 	// The configured State B truth over the REAL rows + the OLD snapshot bytes.
+	// 7.3 DEV scaffold-mechanics correction (recorded): the harness seeds the
+	// app-boot device-local keys (`first_open_done` marker + the
+	// `taxonomy_versions` runtime-created map) that the REAL booted store
+	// always carries — I31-3's census binds EXACTLY the five device-local keys,
+	// so the omitted seeds were a harness gap, never a flow-shape correction.
+	// The census inspects key existence only; the values mirror the boot
+	// composition's writes (first-open marker "1"; an empty version map).
 	upsertMeta(db, BACKUP_META_KEY_FOLDER_REFERENCE, JSON.stringify(OLD_REFERENCE));
 	upsertMeta(db, BACKUP_META_KEY_LAST_TIMESTAMP, OLD_CLOCK);
 	upsertMeta(db, BACKUP_META_KEY_AUTO_CONFIGURED, "1");
 	upsertMeta(db, MILESTONE_KEY, "1");
+	upsertMeta(db, "first_open_done", "1");
+	upsertMeta(db, "taxonomy_versions", "{}");
 	writeFileSync(
 		join(oldDir, SNAPSHOT_FINAL_FILE_NAME),
 		serializeSnapshot([], OLD_CLOCK, { [MILESTONE_KEY]: "1" }),
@@ -395,9 +404,21 @@ describe("Story 7.3 change-folder re-point over real migrated SQLite (7.3-I01 AT
 				() => s.flow.beginChange(),
 			);
 			// PLANNED CONTRACT (binds at DEV):
-			assert.equal(
-				(await s.queryRows('SELECT "id" FROM "entries"', [])) as Array<{ id: string }>,
-				[{ id: "save-1" }],
+			// 7.3 DEV scaffold-mechanics correction (recorded): the planned
+			// row-shape comparison rides a projected-field deepEqual — `node:sqlite`
+			// rows are null-prototype objects, so a deepEqual against an
+			// Object-prototype literal (and the scaffold's original assert.equal on
+			// two distinct arrays) can never hold: a mechanical scaffold defect,
+			// never a flow-shape correction. The planned semantics are unchanged:
+			// the entries table holds exactly the committed save row.
+			const savedIds = (
+				(await s.queryRows('SELECT "id" FROM "entries"', [])) as Array<{
+					id: string;
+				}>
+			).map((row) => row.id);
+			assert.deepEqual(
+				savedIds,
+				["save-1"],
 				"the real save committed through the store FIFO; the change never wrote entries",
 			);
 			assert.deepEqual(

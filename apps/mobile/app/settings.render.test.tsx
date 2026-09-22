@@ -128,9 +128,12 @@ const CHOOSE_CTA = "Choose a backup folder";
 const STATUS_TITLE = "✓ Backed up";
 const FAILURE_REASON = "Couldn't use that folder. It may be read-only or unavailable.";
 
-// Out-of-scope controls (OBJ-5.1-06/07/08/09) that must NEVER render at 7.1.
+// Out-of-scope controls (OBJ-5.1-07/08/09) that must NEVER render.
+// 7.3 SANCTIONED RE-PIN (recorded reason): OBJ-5.1-06 "Change folder" is
+// REMOVED from the out-of-scope set — 7.3 lands the page-local State B control
+// (the W31-1 two-sided clause owns its State-B-only existence); the set keeps
+// the export/restore/section-3 bytes whose negative inventory stays 7.4/7.5/7.6's.
 const OUT_OF_SCOPE_LABELS = [
-	"Change folder",
 	"Export a copy now",
 	"Restore from backup",
 	"EXPORT / RESTORE",
@@ -419,7 +422,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}
 	});
 
-	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent", async () => {
+	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged)", async () => {
 		// Planted probe: every out-of-scope matcher is live when its bytes exist (the
 		// negatives below are never vacuous).
 		// render() mounts ONE element node (a bare array child is a type error) — the
@@ -445,8 +448,9 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			// The two-sided "Section 2 ONLY" anchor: State A's frozen section label IS
 			// present — RED: the anchor is absent against the placeholder body.
 			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
-			// NO out-of-scope control renders: change-folder (7.3), export (7.4),
-			// restore (7.5), the section-3 label (7.6).
+			// NO out-of-scope control renders: export (7.4), restore (7.5), the
+			// section-3 label (7.6). (7.3 re-pin: "Change folder" left the
+			// out-of-scope set — the sanctioned State B control is censused below.)
 			for (const label of OUT_OF_SCOPE_LABELS) {
 				expect(screen.queryByText(label)).toBeNull();
 				expect(screen.queryByRole("button", { name: label })).toBeNull();
@@ -458,6 +462,25 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			// user-initiated action, never a proactive prompt).
 			expect(announceSpy).not.toHaveBeenCalled();
 			view.unmount();
+			// 7.3 SANCTIONED-CONTROL CLAUSE (the re-pin's positive side): State B
+			// renders the quiet Change folder control (button role, frozen bytes)
+			// while the export/restore/section-3 bytes stay absent there too —
+			// sections 1/3/4 NEVER render at 7.3 (the 7.6 boundary stands).
+			mountRuntime(
+				makeFakeMeta({
+					[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+					[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+					[KEY_AUTO_CONFIGURED]: "1",
+				}),
+			);
+			const stateB = render(<Settings />);
+			await act(async () => {});
+			expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
+			for (const label of OUT_OF_SCOPE_LABELS) {
+				expect(screen.queryByText(label)).toBeNull();
+				expect(screen.queryByRole("button", { name: label })).toBeNull();
+			}
+			stateB.unmount();
 		} finally {
 			announceSpy.mockRestore();
 		}
@@ -669,7 +692,7 @@ describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)
 		remount.unmount();
 	});
 
-	test("7.1-COMP-002 C02-4 [P0] State B after relaunch NEVER re-runs the round-trip probe — the persisted proof is State B's source (staleness is 7.2's signal; a dead folder re-opens honestly at 7.3/7.2 semantics, out of scope here)", async () => {
+	test("7.1-COMP-002 C02-4 [P0] State B after relaunch NEVER re-runs the round-trip probe — the persisted proof is State B's source (staleness is 7.2's signal; 7.3 SANCTIONED RE-PIN, explicit reason: the dead-folder deferral is CONSUMED — 7.3's landed change flow is how a dead folder surfaces, and it is the ONE inline panel with State B HELD + manual retry, never an automatic re-open; the assertions below stay byte-identical)", async () => {
 		const fake = makeFakeMeta({
 			[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
 			[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
@@ -724,11 +747,13 @@ const NEW_PICKED_REFERENCE = {
 } as const;
 
 /**
- * The page-spec 5.1 copy-table literal bytes for the ONE additive control
- * (OBJ-5.1-06; the suggested en.ts key `settingsBackupChangeFolderLabel` —
- * TEXT frozen, KEY final at DEV with a recorded correction).
+ * The page-spec 5.1 copy-table literal for the ONE additive control
+ * (OBJ-5.1-06). 7.3 DEV CORRECTION (recorded, the scaffold's recorded swap):
+ * the literal now rides the FROZEN en.ts cell (`settingsBackupChangeFolderLabel`,
+ * byte-pinned CPIN-7.3a) — the additive cell exists, so the render census binds
+ * to the seeded bytes instead of a duplicated literal.
  */
-const CHANGE_LABEL = "Change folder";
+const CHANGE_LABEL = strings.settingsBackupChangeFolderLabel;
 
 describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)", () => {
 	test("7.3-COMP-001 W31-1 [P0] the Change folder control exists ONLY in State B — State A keeps the primary as its ONLY control (the L42–43 reservation honored) — RED: the planned State B control does not render yet", async () => {
