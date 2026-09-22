@@ -133,11 +133,13 @@ const FAILURE_REASON = "Couldn't use that folder. It may be read-only or unavail
 // REMOVED from the out-of-scope set — 7.3 lands the page-local State B control
 // (the W31-1 two-sided clause owns its State-B-only existence); the set keeps
 // the export/restore/section-3 bytes whose negative inventory stays 7.4/7.5/7.6's.
-const OUT_OF_SCOPE_LABELS = [
-	"Export a copy now",
-	"Restore from backup",
-	"EXPORT / RESTORE",
-] as const;
+// 7.4 SANCTIONED RE-PIN (recorded reason): OBJ-5.1-08 "Export a copy now" and
+// the OBJ-5.1-07 section label "EXPORT / RESTORE" are REMOVED from the
+// out-of-scope set — 7.4 lands the section-3 export surface (the W41 arms own
+// its State A/B presence and the C01-7 anchor gains the sanctioned section-3
+// neighbor); the set keeps the restore byte whose negative inventory stays
+// 7.5's, and section 4 (About) stays 7.6's never-rendering.
+const OUT_OF_SCOPE_LABELS = ["Restore from backup"] as const;
 
 // Suggested device-local meta keys (story spec; pinned in the schema.ts
 // ownership-split comment at DEV — this scaffold asserts behavior through the
@@ -422,7 +424,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}
 	});
 
-	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged)", async () => {
+	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface — the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged)", async () => {
 		// Planted probe: every out-of-scope matcher is live when its bytes exist (the
 		// negatives below are never vacuous).
 		// render() mounts ONE element node (a bare array child is a type error) — the
@@ -448,9 +450,11 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			// The two-sided "Section 2 ONLY" anchor: State A's frozen section label IS
 			// present — RED: the anchor is absent against the placeholder body.
 			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
-			// NO out-of-scope control renders: export (7.4), restore (7.5), the
-			// section-3 label (7.6). (7.3 re-pin: "Change folder" left the
-			// out-of-scope set — the sanctioned State B control is censused below.)
+			// NO out-of-scope control renders: restore (7.5). (7.3 re-pin: "Change
+			// folder" left the out-of-scope set — the sanctioned State B control is
+			// censused below. 7.4 re-pin: "Export a copy now" + "EXPORT / RESTORE"
+			// left the out-of-scope set — the sanctioned section-3 export surface
+			// is censused by the W41 arms below; restore stays absent.)
 			for (const label of OUT_OF_SCOPE_LABELS) {
 				expect(screen.queryByText(label)).toBeNull();
 				expect(screen.queryByRole("button", { name: label })).toBeNull();
@@ -1031,5 +1035,285 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 		} finally {
 			announceSpy.mockRestore();
 		}
+	});
+});
+
+// ============================================================================
+// Story 7.4 ATDD RED scaffold — test-design-story-7-4 §7.4-COMP-001 (W41-1…11):
+// the section-3 export render matrix over the LANDED 7.1/7.3 page (the frozen
+// C01/C02/W31 arms stay byte-green above; the OUT_OF_SCOPE_LABELS census carries
+// the 7.4 SANCTIONED RE-PIN with its recorded reason). The REDs are BEHAVIORAL
+// against the real received page: no section-3 label, no export control, no
+// transient row exists — expected-vs-received against absence, never an
+// import/compile/skip/zero-work failure. The export handoff seam double CANNOT
+// be pre-registered (a jest.mock of the NOT-YET-EXISTING manual-export.ts
+// cannot be registered — the 7.1 recorded precedent: jest resolves the
+// specifier eagerly), so the sheet-count halves of W41-3/4/5 are the recorded
+// DEV-binding carries: the DEV leaf registers the manual-export.ts mock, arms
+// the share/read doubles, and binds those counts (scaffold corrections
+// recorded, never silent). Frozen copy is asserted as the page-spec 5.1
+// LITERAL bytes (the 7.1 scaffold precedent): the en.ts additive cells do not
+// exist at scaffold time and en.ts is NOT touched by this task; the DEV leaf
+// swaps these literals to the frozen cells (byte-pinned CPIN-7.4a) with a
+// recorded correction.
+// ============================================================================
+
+const EXPORT_SECTION_LABEL = "EXPORT / RESTORE";
+const EXPORT_CTA_LABEL = "Export a copy now";
+const EXPORT_SAVED_LABEL = "Copy saved ✓";
+// The DEV-pinned auto-revert constant (story spec: DEV pins ONE named constant,
+// suggested ≈2500 ms; the X6 arm proves the pinned delay — a different pinned
+// value at implementation is a recorded scaffold correction).
+const EXPORT_REVERT_DELAY_MS = 2500;
+
+describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () => {
+	test("7.4-COMP-001 W41-1 [P0] the section-3 EXPORT / RESTORE label + the export control render in State A AND State B with IDENTICAL presence (the additive page-action secondary; the sheet handoff is the visible handoff feedback — NO loading state, export NEVER triggers State E) — RED: the planned section-3 surface does not render yet", async () => {
+		// State A (no folder configured): the section-3 surface renders.
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		// RED: expected the frozen section-3 label bytes, received none.
+		expect(screen.queryByText(EXPORT_SECTION_LABEL)).not.toBeNull();
+		// RED: expected the "Export a copy now" control, received none.
+		expect(screen.getByRole("button", { name: EXPORT_CTA_LABEL })).toBeTruthy();
+		// PLANNED CONTRACT (binds at DEV): the export control triggers NO State E —
+		// no ActivityIndicator appears anywhere from the export path (the sheet
+		// appearing IS the visible handoff feedback).
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State B (configured): IDENTICAL presence.
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(EXPORT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.getByRole("button", { name: EXPORT_CTA_LABEL })).toBeTruthy();
+		stateB.unmount();
+	});
+
+	test("7.4-COMP-001 W41-2 [P0] never-disabled census: the export control is visible+live with NO accessibilityState disabled in ANY arm (incl. backup-failing states — FR-46/AC2), the platform minimum touch target, ONE merged accessible element — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the never-disabled
+		// control, received none — the census binds at DEV).
+		const control = screen.getByRole("button", { name: EXPORT_CTA_LABEL });
+		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
+		expect(state?.disabled ?? false).toBe(false);
+		const style = control.props.style as { minHeight?: number };
+		expect(style.minHeight ?? 0).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
+		expect(screen.getAllByRole("button", { name: EXPORT_CTA_LABEL })).toHaveLength(1);
+		view.unmount();
+	});
+
+	test("7.4-COMP-001 W41-3 [P0] ONE sheet invocation per tap (the render edge of X1) — RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry (the manual-export.ts mock registers when the module lands)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the pressable control,
+		// received none — the handoff-count edge binds at DEV).
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV with the seam double): exactly ONE sheet
+		// handoff per tap — the DEV leaf registers the manual-export.ts mock and
+		// binds the share-count assertion against the armed double.
+		view.unmount();
+	});
+
+	test("7.4-COMP-001 W41-4 [P0] double-tap during composition → exactly ONE sheet invocation across rapid presses (X2; the re-entry guard starts no second run; the control stays visible + live, NEVER disabled) — RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the pressable control,
+		// received none — the rapid-press edge binds at DEV).
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV with the seam double): exactly ONE sheet
+		// handoff across the rapid presses; the control stays live (the W41-2
+		// never-disabled census repeats at the in-flight instance).
+		const control = screen.getByRole("button", { name: EXPORT_CTA_LABEL });
+		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
+		expect(state?.disabled ?? false).toBe(false);
+		view.unmount();
+	});
+
+	test("7.4-COMP-001 W41-5 [P0] tap during setup/change State E → SILENT NO-OP: zero compositions, zero sheet calls (X3 — the transition table's primary proof; export never triggers State E itself) — RED: the planned control does not render yet", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const gate = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([gate.promise]);
+		const view = render(<Settings />);
+		await act(async () => {});
+		try {
+			// Enter State E on the EXISTING change-folder control (the landed 7.3
+			// surface): the picker promise is held, the page is locked.
+			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await act(async () => {});
+			// RED: unable to find the planned export control — the State E tap edge
+			// binds at DEV (expected the silent no-op, received no control at all).
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV with the seam double): zero
+			// compositions, zero sheet calls while the page is locked; export never
+			// triggered State E.
+			view.unmount();
+		} finally {
+			gate.resolve({ granted: false });
+		}
+	});
+
+	test("7.4-COMP-001 W41-6 [P0] the transient shows on sharedAction ONLY (X4): the visible transient row + ONE polite announcement composing the frozen transient cell; NO announcement on show-failure arms — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable
+			// control, received none — the transient edge binds at DEV).
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): the transient row shows the frozen
+			// bytes and EXACTLY ONE polite announcement composes them (✓ never
+			// carries meaning alone — the composed cell bytes ride the words).
+			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			expect(announceSpy.mock.calls[0]?.[0]).toContain(EXPORT_SAVED_LABEL);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.4-COMP-001 W41-7 [P0] every non-success outcome → ZERO error surface (dismissed/rejected/fail-closed/composition-failure arms render nothing; no ERR_* code ever rendered; X5's render edge) — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable
+			// control, received none — the silent-arm edge binds at DEV with the
+			// seam double scripting each non-success outcome).
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): zero error surface in every
+			// non-success arm — the failure reason panel NEVER renders for the
+			// export path (ERR_BACKUP_FAILED's only surface stays 7.1's setup arm)
+			// and nothing announces.
+			expect(screen.queryByText(FAILURE_REASON)).toBeNull();
+			expect(announceSpy).not.toHaveBeenCalled();
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.4-COMP-001 W41-8 [P0] auto-revert after the DEV-pinned constant (X6): fake timers prove the pinned delay; the transient row disappears; NO announcement on revert; the transient is display furniture, not a prompt — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable
+			// control, received none — the revert edge binds at DEV).
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): the transient is visible, then the
+			// pinned delay elapses and it is GONE — automatically, with no user
+			// action and NO announcement on revert.
+			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+			jest.useFakeTimers();
+			try {
+				act(() => {
+					jest.advanceTimersByTime(EXPORT_REVERT_DELAY_MS);
+				});
+				expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
+				expect(announceSpy).toHaveBeenCalledTimes(1);
+			} finally {
+				jest.useRealTimers();
+			}
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.4-COMP-001 W41-9 [P0] re-tap during the transient starts a FRESH export (X7: newest explicit action wins; the transient superseded/re-armed) — RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: unable to find the planned control (expected the pressable
+		// control, received none — the fresh-run edge binds at DEV).
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await act(async () => {});
+		// PLANNED CONTRACT (binds at DEV with the seam double): the re-tap starts
+		// a fresh composition/handoff; the transient is superseded/re-armed by
+		// the fresh run's outcome.
+		view.unmount();
+	});
+
+	test("7.4-COMP-001 W41-10 [P0] unmount mid-run never surfaces anything late (X8's render edge: leaving the page never cancels an in-flight export; the epoch/cancelled suppression commits nothing on a superseded epoch) — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable
+			// control, received none — the mid-run-exit edge binds at DEV).
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			view.unmount();
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): after the unmount, the late sheet
+			// resolution commits nothing visible and announces nothing — the run
+			// continued fire-and-forget.
+			expect(announceSpy).not.toHaveBeenCalled();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census: the out-of-scope set no longer names the export bytes (the W41 arms own their presence) while the restore byte stays censused-absent — GREEN at scaffold (never a red receipt)", () => {
+		// The re-pinned set: the export bytes LEFT the out-of-scope set with the
+		// recorded 7.4 reason (the block comment above).
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["Restore from backup"]);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_CTA_LABEL);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_SECTION_LABEL);
+		// The planted probe proves the retained matcher live (the C01-7 class).
+		const probe = render(
+			<View>
+				{OUT_OF_SCOPE_LABELS.map((label) => (
+					<Text key={label}>{label}</Text>
+				))}
+			</View>,
+		);
+		for (const label of OUT_OF_SCOPE_LABELS) {
+			expect(screen.getByText(label)).toBeTruthy();
+		}
+		probe.unmount();
+		// The restore byte stays absent from the real page (7.5's surface).
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		expect(screen.queryByText("Restore from backup")).toBeNull();
+		view.unmount();
 	});
 });

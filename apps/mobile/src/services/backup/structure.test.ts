@@ -162,3 +162,108 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 		);
 	});
 });
+
+// Story 7.4 structural census (7.4-STAT-001 scaffold extension) — ST41-3/4/5:
+// the single-binding / consumed-never-forked / zero-nag+workflow-inactivity
+// censuses as compile-time source evidence (never behavior). ST41-1/ST41-2 (the
+// THREE additive export cells + CPIN continuity) live in
+// `src/strings/content.test.ts` (the CPIN-7.4a/b block). ST41-3 and the
+// adapter half of ST41-4 are RED at scaffold — the census is WORKING (the
+// planned binding does not exist yet); that red is never carried as an
+// interleave receipt. The frozen-seam facts and the registry/inactivity facts
+// stay byte-green from scaffold time.
+
+describe("Story 7.4 structural census (7.4-STAT-001 scaffold extension)", () => {
+	test("7.4-STAT-001 ST41-3 [P1] exactly ONE production file binds expo-sharing (the single-importer discipline, the ST1-1 class extended; deferred dynamic import so the Node/render lanes never load it) — RED at scaffold: the planned binding does not exist yet", () => {
+		const importers: string[] = [];
+		for (const file of [
+			...walk(path.join(APP_DIR, "app")),
+			...walk(path.join(APP_DIR, "src")),
+			...walk(UI_NATIVE_SRC),
+		]) {
+			if (!isProduction(file)) continue;
+			const source = fs.readFileSync(file, "utf8");
+			if (/from\s+"expo-sharing|import\(\s*[`"]expo-sharing/.test(source)) {
+				importers.push(path.relative(REPO_ROOT, file));
+			}
+		}
+		assert.deepEqual(
+			importers,
+			[path.join("apps", "mobile", "src", "services", "backup", "manual-export.ts")],
+			"the ONE production expo-sharing binding is the export adapter (a binding beside platform.ts instead would be a recorded scaffold correction) — expected exactly one importer",
+		);
+	});
+
+	test("7.4-STAT-001 ST41-4 [P0] consumed-never-forked census: the adapter never names the writer/queue factory tokens and never enqueues into the writer runtime; SNAPSHOT_FINAL_FILE_NAME is imported, never re-declared; everything injected (no store import); the frozen read seams + RQ-4.1 machinery stay untouched — RED at scaffold: the planned adapter does not exist yet", () => {
+		// Byte-green frozen-seam facts (the ST1-3 class, export-relevant slice):
+		// the dedicated backup-read seam keeps its authoritative order, and the
+		// RQ-4.1 release-requirement record still exists untouched.
+		const backupRead = fs.readFileSync(path.join(APP_DIR, "src", "data", "backup-read.ts"), "utf8");
+		assert.ok(
+			backupRead.includes('ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC'),
+			"the dedicated snapshot read seam keeps its authoritative entry order",
+		);
+		assert.ok(
+			fs.existsSync(path.join(REPO_ROOT, "docs", "catalog-performance-release-requirement.json")),
+			"the RQ-4.1 machinery stays untouched",
+		);
+		// The planned adapter census (RED until the module lands).
+		const adapterPath = path.join(APP_DIR, "src", "services", "backup", "manual-export.ts");
+		assert.ok(
+			fs.existsSync(adapterPath),
+			"Story 7.4 RED (missing export): the planned manual-export adapter does not exist yet — the consumption census binds when Story 7.4 DEV Task 2 lands it (expected the adapter source, received absence)",
+		);
+		const source = fs.readFileSync(adapterPath, "utf8");
+		for (const forbidden of [
+			"createSnapshotWriterQueue",
+			"createSnapshotWriterCore",
+			"getSnapshotWriterRuntime",
+			"setSnapshotWriterRuntime",
+		]) {
+			assert.ok(
+				!source.includes(forbidden),
+				`the export adapter never names the writer/queue factory token "${forbidden}" (the G01-6 class; export never enters the writer runtime)`,
+			);
+		}
+		assert.ok(
+			source.includes("SNAPSHOT_FINAL_FILE_NAME") &&
+				!source.includes('= "forgetfuldrinker-backup.json"'),
+			"the adapter consumes SNAPSHOT_FINAL_FILE_NAME from ./atomicity.ts — the file-name constant is never re-declared",
+		);
+		assert.ok(
+			!/from\s+"(\.\.\/)*(\.\.\/)*(src\/)?data\/|runtime-access/.test(source),
+			"the adapter takes everything injected — no store/runtime import (the composition root binds the singletons)",
+		);
+	});
+
+	test("7.4-STAT-001 ST41-5 [P1] zero-nag + workflow inactivity: the zero-nag registry stays EXACTLY as locked (the export control is a user-initiated ACTION, never registered), no new 7.4 gate exists, and no active workflow files exist (the owner-approved Actions pause)", () => {
+		const gate = fs.readFileSync(
+			path.join(REPO_ROOT, "scripts", "gates", "lib", "check-zero-nag-prompts.mjs"),
+			"utf8",
+		);
+		// The registry binds exactly the three recorded entries (the sanctioned
+		// milestone prompt + the two OS discard non-prompts) and never names the
+		// export surface — a registry change would be a story-scope violation.
+		const entryCount = (gate.match(/kind: "(sanctioned-prompt|declared-non-prompt)"/g) ?? [])
+			.length;
+		assert.equal(entryCount, 3, "the zero-nag registry stays exactly the three recorded entries");
+		assert.ok(
+			!gate.includes("Export a copy now") && !gate.includes("settingsExport"),
+			"the export control is never registered with the zero-nag gate",
+		);
+		// No new 7.4 gate: the existing integration lane's gates suffice.
+		const gates = fs.readdirSync(path.join(REPO_ROOT, "scripts", "gates"));
+		assert.equal(
+			gates.filter((name) => name.startsWith("check-") && /export/.test(name)).length,
+			0,
+			"no new export gate was added (the epic-wide infrastructure inactivity stays true)",
+		);
+		// Owner-approved Actions pause: no active workflow definitions.
+		const workflowsDir = path.join(REPO_ROOT, ".github", "workflows");
+		assert.equal(
+			fs.existsSync(workflowsDir) ? fs.readdirSync(workflowsDir).length : 0,
+			0,
+			"no active workflow files (the dormant definitions live under .github/workflows-disabled)",
+		);
+	});
+});

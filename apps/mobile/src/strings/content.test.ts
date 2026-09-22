@@ -955,3 +955,96 @@ test("Story 7.3 CPIN-7.3b: the settings page consumes the change-folder cell; th
 	);
 	console.log("[strings] 7.3 consumed cells + FR-45 continuity verified");
 });
+
+// Story 7.4 CPIN-7.4a/b (ATDD RED scaffold — the static frozen-copy family,
+// ST41-1/ST41-2): the THREE additive export cells are pinned BYTE-EXACT — the
+// same shape as the CPIN-7.1a/b + CPIN-7.3a/b precedent, appended after the 7.3
+// block. Production `en.ts` is NOT touched by this scaffold task (the 7.4
+// dispatch) — the pins FAIL against absence until DEV lands the cells; the DEV
+// leaf adds exactly these three cells with the suggested keys (the TEXT is
+// frozen, never the key's spelling authority — a key rename at implementation
+// is a recorded scaffold correction). The existing CPIN-7.1a/b + 7.3a/b pins
+// stay byte-green in the same lane (never re-pinned as failing here).
+
+test("Story 7.4 CPIN-7.4a: the THREE additive export cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-46/FR-49; NFR-9; the transient cell's ✓ rides the words) — RED: the cells do not exist yet", () => {
+	const table = strings as unknown as Record<string, unknown>;
+	const requiredCells = [
+		["settingsExportSectionLabel", "EXPORT / RESTORE"],
+		["settingsExportCtaLabel", "Export a copy now"],
+		["settingsExportSavedLabel", "Copy saved ✓"],
+	] as const;
+	let pinned = 0;
+	for (const [key, verbatim] of requiredCells) {
+		assert.equal(
+			typeof table[key],
+			"string",
+			`the frozen cell "${key}" must exist in the seeded table (expected byte-exact: ${JSON.stringify(verbatim)})`,
+		);
+		assert.equal(
+			table[key],
+			verbatim,
+			`the frozen cell "${key}" must be byte-exact: ${JSON.stringify(verbatim)}`,
+		);
+		pinned += 1;
+	}
+	assert.equal(pinned, 3, "non-vacuity: all THREE additive export cells pinned");
+	// FR-49 (the ✓ never carries meaning alone): the transient cell's composed
+	// bytes pair ✓ WITH the words — never a bare ✓.
+	assert.ok(
+		(table.settingsExportSavedLabel as string).includes("Copy saved") &&
+			(table.settingsExportSavedLabel as string).includes("✓"),
+		"the transient cell pairs ✓ with the words (FR-49 satisfied by the composed cell bytes)",
+	);
+	// NFR-9 one code per surface: each cell's value is a DISTINCT single addition.
+	const values = ALL_VALUES();
+	for (const [, verbatim] of requiredCells) {
+		assert.equal(
+			values.filter((v) => v === verbatim).length,
+			1,
+			`the frozen bytes are a distinct single addition: ${JSON.stringify(verbatim)}`,
+		);
+	}
+	// No digit tokens in user-facing copy (the frozen-copy discipline).
+	for (const [key] of requiredCells) {
+		assert.doesNotMatch(
+			table[key] as string,
+			/\p{Nd}/u,
+			`the cell "${key}" carries no digit tokens`,
+		);
+	}
+	console.log("[strings] 7.4 pins: 3/3 verbatim export cells present");
+});
+
+test("Story 7.4 CPIN-7.4b: the settings page consumes the export cells; the ownership-split header and the 7.1/7.3 cell continuity hold (no duplicate cell, never re-added) — RED: the page arm does not exist yet", () => {
+	const enSource = readFileSync(join(import.meta.dirname, "en.ts"), "utf8");
+	const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
+	// Continuity (byte-green): the ownership-split header still maps the locked
+	// codes (the E7-owned setup panel mapping is the recorded shape).
+	assert.ok(
+		enSource.includes("ERR_BACKUP_FAILED → settingsBackupFailureReason"),
+		"the ownership-split header mapping stays byte-green",
+	);
+	// RED: the page consumes the THREE export cells (the BYTES bind via
+	// CPIN-7.4a) — the section-3 export surface is the DEV leaf's page arm.
+	for (const key of [
+		"settingsExportSectionLabel",
+		"settingsExportCtaLabel",
+		"settingsExportSavedLabel",
+	]) {
+		assert.ok(
+			settingsPage.includes(key),
+			`the settings page must consume "${key}" (expected the section-3 export arm, received none)`,
+		);
+	}
+	// Continuity (byte-green): the FR-45 statement stays the ONE seeded
+	// occurrence in the table — the export flow adds NO duplicate cell.
+	const fr45Sentence =
+		"Stored as a plain file in a folder you choose — anyone who can open that folder can read it. We never see it.";
+	const occurrences = enSource.split(fr45Sentence).length - 1;
+	assert.equal(
+		occurrences,
+		1,
+		"the FR-45 sentence stays a single seeded occurrence (no duplicate cell)",
+	);
+	console.log("[strings] 7.4 consumed cells + continuity verified");
+});
