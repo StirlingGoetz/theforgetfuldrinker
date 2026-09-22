@@ -49,7 +49,13 @@ const tapTargetMin = Platform.select({
 	default: platformConstants.tapTarget.minDp,
 });
 
-export function CtaButton({ variant, label, onPress, testID = "cta-button", emphasis = "primary" }: CtaButtonProps) {
+export function CtaButton({
+	variant,
+	label,
+	onPress,
+	testID = "cta-button",
+	emphasis = "primary",
+}: CtaButtonProps) {
 	requireNonEmpty(label, "CtaButton label");
 	return (
 		<Pressable
