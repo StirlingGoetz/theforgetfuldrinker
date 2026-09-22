@@ -4,7 +4,7 @@ baseline_commit: 864b4a55d23bfd00831af3a2afc572d31226d80e
 
 # Story 7.3: Change Folder & Plain-File Format
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 <!-- Story key: 7-3-change-folder-plain-file-format · Epic 7 · created by canonical bmad-create-story (worktree agent/7-3-change-folder-plain-file-format-20260921). -->
