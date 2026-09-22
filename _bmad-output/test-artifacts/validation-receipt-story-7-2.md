@@ -244,3 +244,67 @@ section).
   (the swap was not trivial; recorded, not fixed),
   `adapter-pre-enqueue-fault-uncounted` and `shared-api-decision-typeerror-uncounted`
   (unreachable via the typed seams; recorded, not fixed).
+
+---
+
+# REMEDIATION WAVE 2 (2026-09-22, appended — history above is never rewritten)
+
+Obligation packet: `f-1-contract-fifo-text-self-contradiction` (code-acceptance
+revalidation, MEDIUM) + advisory `a-4-meta-read-direct-carve-out-unpinned` (LOW).
+TEXT/RECORD-ONLY WAVE — no executable code changed: the `atomicity.ts` diff is
+comment lines only; production behavior is byte-identical.
+
+- Site 1 — root AGENTS.md meta-keys bullet: the self-contradicting "no meta SQL
+  ever rides the FIFO `writeQueue`" clause retired; the bullet now states the
+  current truth — bookkeeping stays direct-PK single-statement writes (never
+  transaction-wrapped, never executed inside any transaction job), the auto
+  path's run-time read + bookkeeping DISPATCH rides the store FIFO as standalone
+  queued jobs (serialized against open save transactions — a rollback can never
+  erase the timestamp), the 7.1 setup path keeps direct dispatch, and ALL meta
+  READS stay direct synchronous reads outside the FIFO because no save
+  transaction ever writes the meta table (the 3.9/4.8 statement builders target
+  `entries`/`drafts` only) — the A-4 invariant pinned for the event-time
+  eligibility reads, `readRecordOwnedSnapshotMeta`, and the per-operation
+  persisted-reference resolution alike.
+- Site 2 — root AGENTS.md 7.2 bullet: "(never a second timestamp writer, never
+  the FIFO)" reworded to the true invariants — single timestamp writer = the
+  engine's committed-write bookkeeping; its dispatch rides the FIFO on the auto
+  path (setup path direct); a rollback can never erase it.
+- Site 3 — `atomicity.ts` bookkeeping comment: "no meta SQL on any queue"
+  replaced with "each upsert is a standalone single-statement execution at run
+  time, never executed inside any transaction job"; the parenthetical now states
+  the dispatch rides the FIFO as queued jobs while the SQL itself stays direct
+  single-statement execution. Comment-only; zero behavior change.
+- Site 4 — story record R3 addendum ("no meta SQL on the queue; only the
+  DISPATCH rides the FIFO") reworded to the same formulation, and the story
+  record's meta-keys reference line ("never the FIFO `writeQueue`") aligned to
+  the identical wording — the three surfaces (AGENTS.md, the `atomicity.ts`
+  comment, the story record) now carry ONE consistent formulation.
+
+Post-edit proof: grep for the stale absolutes ("no meta SQL ever rides", "no
+meta SQL on any queue", "no meta SQL on the queue") across the three surfaces →
+zero matches; root AGENTS.md retains no lowercase "never the FIFO" clause (the
+5.5 bullet's uppercase "NEVER the FIFO" describes 5.5's own direct path —
+reviewer-recorded not-a-sibling). `git diff` touches exactly AGENTS.md, the
+story record, and `atomicity.ts` (comment lines only).
+
+Wrapper totals (actual, this wave, fresh execution — not cache-replay):
+- `scripts/dev/test-unit.sh --filter=mobile`: PASS — 581/581 tests, 71 suites,
+  0 failed, 0 skipped.
+- `scripts/dev/test-unit.sh --render --filter=mobile`: PASS — 588/588 tests,
+  37 suites, 0 failed.
+
+This wave changed no executable code, so the standing wave-1 receipts remain the
+authoritative execution evidence for every suite; these totals confirm green is
+unchanged at the wave-2 HEAD.
+
+DOX pass: the AGENTS.md edit IS the DOX pass for the contract text. Other docs
+verified non-contradicting: `test-design-epic-7.md` / `test-design-story-7-1.md`
+FIFO clauses and `queue.test.ts` TQ4-1 describe the 7.1 SETUP path (direct
+dispatch retained — still true); `ports.ts`'s "never the FIFO" describes the
+port seam's execution semantics (single-statement upserts never executed inside
+a transaction job — still true); the 5.5 bullet describes 5.5's own direct path.
+No other doc asserts the retired auto-path absolute. `atomicity.ts` header L10
+("all through `StoreRuntime.meta` DIRECTLY, never the FIFO") describes the
+engine core's port-call discipline — the dispatch lives in the 7.2 adapter's
+port wrapper, so the engine still never touches the FIFO; left unchanged.
