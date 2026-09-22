@@ -465,10 +465,10 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			assert.deepEqual(
 				s.fresh.ops,
 				[
-					"exists:forgetfuldrinker-backup-proof.txt",
-					"exists:forgetfuldrinker-backup.json.tmp",
-					"exists:forgetfuldrinker-backup.json",
-					"read:forgetfuldrinker-backup.json",
+					`exists:${ROUND_TRIP_PROBE_FILE_NAME}`,
+					`exists:${SNAPSHOT_TEMP_FILE_NAME}`,
+					`exists:${SNAPSHOT_FINAL_FILE_NAME}`,
+					`read:${SNAPSHOT_FINAL_FILE_NAME}`,
 				],
 				"leg B: the guard only ever READS (exists probes + the ownership classification read) — zero deletes/writes",
 			);

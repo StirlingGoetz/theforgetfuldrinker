@@ -747,6 +747,15 @@ const NEW_PICKED_REFERENCE = {
 } as const;
 
 /**
+ * The change commit's DISTINCT committed timestamp: deliberately different from
+ * the seeded State B `COMMITTED_TIMESTAMP` so the W31-5 committed-timestamp
+ * display pin (the 7.1 C01-3 sibling class) distinguishes the COMMITTED truth
+ * from the HELD truth — a commit that silently keeps the held State-B timestamp
+ * fails the pin instead of passing it byte-identically.
+ */
+const CHANGE_COMMITTED_TIMESTAMP = "2026-09-21T15:30:00.000Z";
+
+/**
  * The page-spec 5.1 copy-table literal for the ONE additive control
  * (OBJ-5.1-06). 7.3 DEV CORRECTION (recorded, the scaffold's recorded swap):
  * the literal now rides the FROZEN en.ts cell (`settingsBackupChangeFolderLabel`,
@@ -830,10 +839,20 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 		await act(async () => {});
 		// PLANNED CONTRACT (binds at DEV):
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		// The W31-2 never-disabled census repeated at the BUSY State E instance
+		// (the finding's named gap): the busy control is the re-entry guard — the
+		// accessible name persists and NO accessibilityState.disabled ever rides it.
+		const busyControl = screen.getByRole("button", { name: CHANGE_LABEL });
+		const busyState = busyControl.props.accessibilityState as { disabled?: boolean } | undefined;
+		expect(busyState?.disabled ?? false).toBe(false);
+		fireEvent.press(busyControl);
 		await act(async () => {});
 		gate.resolve({ granted: false });
 		await act(async () => {});
+		// Post-settle control liveness (the finding's named gap): after the
+		// canceled-remain settle the quiet control is BACK — visible + live for
+		// the next manual action; the silent remain never removes the control.
+		expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
 		view.unmount();
 	});
 
@@ -875,14 +894,14 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			enqueue: jest.fn(
 				async (): Promise<SnapshotWriteResult> => ({
 					status: "committed",
-					timestamp: COMMITTED_TIMESTAMP,
+					timestamp: CHANGE_COMMITTED_TIMESTAMP,
 				}),
 			),
 		} as never);
 		mockDecideSetupOutcome.mockImplementation(
 			(_attempt: SetupAttempt): SetupDecision => ({
 				arm: "configured",
-				timestamp: COMMITTED_TIMESTAMP,
+				timestamp: CHANGE_COMMITTED_TIMESTAMP,
 			}),
 		);
 		const announceSpy = jest
@@ -899,7 +918,22 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV):
 			expect(screen.queryByText(`Folder: ${NEW_PICKED_REFERENCE.displayName}`)).not.toBeNull();
+			// The OLD folder name is GONE (the finding's named gap): the commit
+			// REPLACED the displayed configuration — never a stale old line beside
+			// the new one.
+			expect(screen.queryByText(`Folder: ${REFERENCE_DISPLAY_NAME}`)).toBeNull();
+			// The committed-timestamp display pin (the 7.1 C01-3 sibling class): the
+			// status row composes the COMMITTED truth the doubles resolved — the
+			// distinct change-commit timestamp is what renders, never the held one.
+			expect(screen.queryByText(/^Last backup: .+, 15:30$/)).not.toBeNull();
+			// The ONE composed announcement carries the frozen status-row cells (the
+			// finding's named gap): ✓ + the committed line + the NEW folder line —
+			// ✓ never carries meaning alone.
 			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			expect(utterance).toContain(STATUS_TITLE);
+			expect(utterance).toMatch(/Last backup: .+, 15:30/);
+			expect(utterance).toContain(`Folder: ${NEW_PICKED_REFERENCE.displayName}`);
 			view.unmount();
 		} finally {
 			announceSpy.mockRestore();
@@ -928,19 +962,39 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 				autoRetry: false,
 			}),
 		);
-		const view = render(<Settings />);
-		await act(async () => {});
-		// RED: unable to find the planned control (expected the pressable control,
-		// received none — the failure-held edge binds at DEV).
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
-		await act(async () => {});
-		// PLANNED CONTRACT (binds at DEV): the ONE inline panel with the frozen
-		// reason bytes; the status row STAYS (State B held — the State-A fallback
-		// commit is setup-only semantics and must never clobber a configured B).
-		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
-		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
-		expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
-		view.unmount();
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned control (expected the pressable control,
+			// received none — the failure-held edge binds at DEV).
+			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): the ONE inline panel with the frozen
+			// reason bytes; the status row STAYS (State B held — the State-A fallback
+			// commit is setup-only semantics and must never clobber a configured B).
+			expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
+			// State B HELD and DISPLAYED (the finding's named gap): the OLD committed
+			// timestamp line AND the OLD folder line both remain rendered beside the
+			// failure panel — never a State-A clobber, never a blanked status row.
+			expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+			expect(screen.queryByText(/^Last backup: .+, 12:00$/)).not.toBeNull();
+			expect(screen.queryByText(`Folder: ${REFERENCE_DISPLAY_NAME}`)).not.toBeNull();
+			// Failure announces NOTHING (the finding's named gap — the C4 calm arm):
+			// the failed-held commit rides ZERO announcements.
+			expect(announceSpy).not.toHaveBeenCalled();
+			// The W31-2 never-disabled census repeated at the failure arm (the
+			// finding's named gap): the control stays live for MANUAL retry — never
+			// an accessibilityState.disabled on the settled failing State B.
+			const control = screen.getByRole("button", { name: CHANGE_LABEL });
+			const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
+			expect(state?.disabled ?? false).toBe(false);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
 	});
 
 	test("7.3-COMP-001 W31-7 [P0] canceled picker → silent remain (no error, no message, no announcement, no state change; nothing enqueued; the current folder stays configured; UX-DR8) — RED: the planned control does not render yet", async () => {
@@ -969,6 +1023,10 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			expect(screen.queryByText(FAILURE_REASON)).toBeNull();
 			expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
 			expect(fake.sets).toEqual([]);
+			// Post-settle control liveness (the finding's named gap): the silent
+			// remain keeps the quiet control live for the next manual action —
+			// the canceled-remain settle never removes it.
+			expect(screen.getByRole("button", { name: CHANGE_LABEL })).toBeTruthy();
 			view.unmount();
 		} finally {
 			announceSpy.mockRestore();
