@@ -4,7 +4,7 @@ baseline_commit: 7eea171e5257cfb8212bfe99a9d509b664308586
 
 # Story 7.2: Automatic Snapshot After Every Save
 
-Status: review
+Status: done
 
 <!-- Story key: 7-2-automatic-snapshot-after-every-save · Epic 7 · created by canonical bmad-create-story (worktree agent/7-2-automatic-snapshot-after-every-save-20260921). -->
 <!-- Source: _bmad-output/planning-artifacts/epics.md L1278–1300 ("### Story 7.2: Automatic Snapshot After Every Save", ends before "### Story 7.3" L1302). Whole-file sha256: fd3a510b8d25ce194729654a6c0f70906335c0e781707185ebf471084d27af47 (recorded verbatim; verified at creation HEAD cc1a15308bd28dbf4974266bf280d224c7d7861b). -->
@@ -260,3 +260,10 @@ hf:zai-org/GLM-5.3-Flash (synthetic/hf:zai-org/GLM-5.3-Flash) — bmad-dev-story
 
 - 2026-09-21 — Story 7.2 implemented on the committed ATDD scaffolds: additive mirrored real-save emission seam on the 3.9 capture runtime; NEW eligibility gate + enqueue adapter + persisted-reference file port under `apps/mobile/src/services/backup/`; composition-root wiring in `log/new.tsx` + `entry/[id]/edit.tsx` (the 4.8 hook's first consumer); all 43 planned 7.2 cases green; three recorded scaffold-mechanics corrections (readsLog-at-invocation ×2, wall-time settle ×2, I01-3 eligibility-row seed guard); DOX pass; validation receipt recorded. Integration/E2E lanes deferred to the validation phase per the 7.1 dispatch precedent (worktree BMAD-materialization prerequisite recorded).
 - 2026-09-21 — Remediation wave 1: the snapshot's run-time read and the bookkeeping upserts now dispatch through the store's FIFO `writeQueue` (the R2 run-time-truth property — no mid-transaction reads, no rollback-erased timestamps; proving arms C01-6 + I01-6), G01-6's zero-factory scan extended to both composition roots + plant-verified, W01-7/W01-8 singleton-consumption arms added, the R3 per-arm evidence map recorded with S01-6 closing the A01-4/A01-6 gap; node 581/581, render 588/588, byte-green census unchanged, advisories recorded.
+
+### Post-merge close record (2026-09-22 — deterministic merge worker, PR 673)
+
+- **Merge:** PR 673 rebased onto `main` and merged (Ruling 1/3 = accept, recorded by the story orchestrator). Landed `main` SHA `4b4c15c5975858d8a4cb0ce0d576653dfc5a6e6e`; rebase tree-equality proven — landed tree `e9cd9a0d3a28914cf9c9518e1162e4c79f045ef7` byte-identical to the candidate tree `86eea2b`'s tree `e9cd9a0d3a28914cf9c9518e1162e4c79f045ef7`.
+- **Post-merge full gate on main (all green, logs `/tmp/merge-7-2-logs/`):** turbo `lint typecheck build --force` 19/19 successful (0 cached); unit wrapper `--force` Spec Tests 702/702 passed, 0 failed; integration wrapper rc=0 with exactly 71 bracketed gate PASS lines == inventory (71) and terminal `INTEGRATION: PASS` (the three additional `PASS scripts/tests/implementation-loop*.test.mjs` lines are that gate's node-test child summaries, 36/36); device smoke rc=0 `PASS [e2e:smoke]` — C1-shell-flow GREEN, all 7 asserted strings held, `COLD_START_TO_INTERACTIVE_MS=4516`, attempted=1 failed=0 on the owned `Pixel_9_Pro_XL_015` AVD resolved dynamically to `emulator-5556` over the contract socket.
+- **Metro-root caveat closure (7.1 advisory retired):** the smoke run's Metro server (PID 18191, cwd `/workspace` — the main worktree at the merged HEAD) served MAIN's tree = the MERGED 7.2 code, so this smoke run IS on-device evidence of the merged body; the 7.1 advisory "future story smoke runs must prove which tree Metro serves" is satisfied for the close packet.
+- **Bookkeeping:** story `Status: review` → `Status: done`; sprint-status `7-2-automatic-snapshot-after-every-save: ready-for-dev` → `done` with both `last_updated` mirrors advanced (7.1 precedent); worktree/branch cleanup recorded after push.
