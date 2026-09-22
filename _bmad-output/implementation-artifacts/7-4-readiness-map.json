@@ -1,0 +1,55 @@
+{
+  "kind": "readiness-map",
+  "story": "7.4",
+  "storyKey": "7-4-manual-export",
+  "storyFile": "_bmad-output/implementation-artifacts/7-4-manual-export.md",
+  "storyFileSha256": "08405a17fb25ad23d782b97653abb2217778851f1c9a1c4e07dc16e03054266d",
+  "recordedAtHead": "e2f3e4f98d8ff4e341ba18d47640eee5c2c2fd1f",
+  "scopeApproved": true,
+  "concurrency": true,
+  "split": null,
+  "acceptanceCriteria": [
+    {
+      "id": "AC1",
+      "source": "epics.md L1333–1335 Given/When/Then (verbatim)",
+      "statement": "Given any catalog state — with or without a configured backup folder, when \"Export a copy now\" is invoked: the current catalog writes to the OS save sheet fire-and-forget, and success shows the transient \"Copy saved ✓\" that auto-reverts (and ✓ never carries meaning alone — accompanying text per FR-49)",
+      "plannedEvidence": [
+        "Node-lane export decision arms (7.4-UNIT-001 class; export-decisions.test.ts): the outcome resolver maps sharedAction → the confirm arm and dismissedAction / a REJECTED promise / a fail-closed-rejected resolved shape → the SAME calm silent arm (UX-DR8; zero error surface; FR-46 the OS owns failure)",
+        "Node-lane composition arms (manual-export.test.ts): ONE FIFO-queued entries read per tap through THE StoreRuntime.writeQueue (the 7.2 queuedReadEntries pattern — the read never observes uncommitted rows); serializeSnapshot composes the SAME locked envelope bytes {format: \"forgetfuldrinker-backup\", version: 1, exportedAt, entryCount, entries[], meta} with isAppOwnedSnapshotText accepting the export bytes; the OS-save-sheet handoff invoked exactly once per tap with file URI + mimeType ONLY (the invocation seam — fire-and-forget, outcome OS-owned)",
+        "Real-SQLite I01 lane: the export read never interleaves an open save transaction's BEGIN→INSERT→COMMIT window (the 7.2 C01-6/I01-6 phantom-row negative re-proven for the export artifact class); zero meta/entries writes asserted in every arm (export persists NOTHING)",
+        "Render-lane COMP arms (7.4-COMP-001 class; settings.render.test.tsx): \"Export a copy now\" renders in State A AND State B, never disabled; one sheet invocation per tap; double-tap and State-E taps are silent no-ops; the transient shows on sharedAction ONLY with ONE polite announcement and auto-reverts after the DEV-pinned constant; re-tap during the transient starts a fresh run",
+        "CPIN copy pins (strings/content.test.ts CPIN-7.4a/b): the THREE additive cells byte-exact, distinct, exactly-once, no digit tokens — the transient cell's ✓ rides WITH the words (FR-49 \"✓ never carries meaning alone\" satisfied by the composed cell bytes; the FULL FR-49 page inventory + negative-inventory test stays 7.6's)"
+      ]
+    },
+    {
+      "id": "AC2",
+      "source": "epics.md L1336 And (verbatim)",
+      "statement": "Export works identically with no folder configured, independent of automatic backup health",
+      "plannedEvidence": [
+        "Render arm: the export control renders and behaves IDENTICALLY with no folder configured (State A) — export reads NO backup state whatsoever (no meta eligibility read, no folder reference, no writer-runtime enqueue; the X1 row's persisted-effects NONE is the structural independence proof)",
+        "Node arm: export independent of automatic backup health — identical behavior with backup unconfigured, configured-and-healthy, and configured-and-failing (export touches neither the writer runtime nor the backup folder; the 7.2 auto path is invisible to the export path)",
+        "Zero-telemetry negatives (E7-R05): nothing app-side records the export or its outcome in any arm; the export control is a user-initiated ACTION never registered with the zero-nag gate (the gate's registry unchanged — a registry change would be a story-scope violation)"
+      ]
+    }
+  ],
+  "stateTransitionTable": {
+    "provenSpine": "none consumed — export NEVER enters the snapshot-writer runtime (no T-Q state, no enqueue into getSnapshotWriterRuntime(), never touches the backup folder); the only concurrency surfaces are the store FIFO read serialization (the 7.2 SnapshotFifoQueue pattern, re-proven for the export artifact class) and the page re-entry guard",
+    "transitions": [
+      {"id": "X1", "state": "idle (State A or B)", "event": "\"Export a copy now\" tapped", "precondition": "re-entry guard open; page not in a setup/change State E run", "next": "composing → OS-sheet handoff (fire-and-forget)", "persisted": "NONE (export persists nothing)", "ordering": "the entries read is QUEUED on the store FIFO (executes only after every open save transaction settles — never observes uncommitted rows); the meta read stays direct; the save path never awaits export work; the control is never disabled", "provingTest": "node arms: one FIFO-queued read per tap; the read never interleaves an open save transaction (the 7.2 C01-6/I01-6 phantom-row class, re-proven for export)"},
+      {"id": "X2", "state": "export run in flight", "event": "repeat \"Export a copy now\" tap", "precondition": "an export run is in flight", "next": "silent no-op", "persisted": "none", "ordering": "the re-entry guard starts no second composition/sheet; the control stays visible + live, NEVER disabled", "provingTest": "render + node arms: exactly ONE sheet invocation across rapid presses (7.4-COMP-001)"},
+      {"id": "X3", "state": "page State E (setup/change run in flight)", "event": "\"Export a copy now\" tapped", "precondition": "the page is locked by the single-operation rule (spec L122)", "next": "silent no-op (no composition started)", "persisted": "none", "ordering": "no concurrent actions; export never triggers State E itself; export works identically in State A/B whenever the page is idle", "provingTest": "render arm: tap during State E = zero compositions, zero sheet calls"},
+      {"id": "X4", "state": "sheet resolved", "event": "shareAsync resolves sharedAction", "precondition": "composition committed + the handoff was accepted", "next": "transient-shown", "persisted": "none", "ordering": "success = the sheet-level shared resolution; the OS owns the actual save; ONE polite announcement + the visible transient row; auto-revert timer armed", "provingTest": "node/render: the transient shows on sharedAction ONLY"},
+      {"id": "X5", "state": "sheet resolved / composition failed", "event": "dismissedAction · rejected promise · fail-closed-rejected resolved shape · store-read reject · serialize throw · temp-write failure", "precondition": "—", "next": "idle (calm silent arm)", "persisted": "none", "ordering": "ZERO error surface in every arm (UX-DR8; FR-46 the OS owns failure; the FR-43 silence family); observed + counted silently; NO new ERR code; retry = manual re-tap only", "provingTest": "node arms ×6: every non-success outcome leaves zero surface, zero writes, zero announcements"},
+      {"id": "X6", "state": "transient-shown", "event": "revert timer elapses (the DEV-pinned constant)", "precondition": "transient shown", "next": "idle (transient removed)", "persisted": "none", "ordering": "auto-revert is automatic (no user action, no announcement on revert)", "provingTest": "render: the transient row disappears after the pinned delay"},
+      {"id": "X7", "state": "transient-shown", "event": "\"Export a copy now\" re-tapped", "precondition": "transient shown; previous run settled", "next": "composing (fresh run)", "persisted": "none", "ordering": "newest explicit action wins; the transient is superseded/re-armed by the fresh run's outcome", "provingTest": "render/node: re-tap during the transient starts a fresh export"},
+      {"id": "X8", "state": "page exit during an export run", "event": "settings page unmounts / focus lost", "precondition": "a run is in flight", "next": "the run CONTINUES (fire-and-forget); its late outcome changes nothing visible", "persisted": "none", "ordering": "leaving the page never cancels an in-flight export; the epoch/cancelled suppression commits nothing on a superseded epoch", "provingTest": "node/render arm: unmount mid-run never surfaces anything late"}
+    ],
+    "cancellationAbort": "none added — the OS sheet is the only cancellation surface and its dismissal is the OS-owned outcome (X5's silent arm); no app-side cancel path exists; symmetric concurrency case: a setup/change tap while an export run is in flight rides the EXISTING 7.1/7.3 re-entry guards unchanged — export triggers NO State E and locks nothing (spec L198 reserves State E for folder write / restore; the two paths share no writer state)",
+    "failureRecovery": "manual re-tap only — no auto-retry anywhere; every non-success outcome (X5) leaves zero surface, zero writes, zero announcements and the guard re-opens; the transient is the ONLY success signal",
+    "metaRows": [],
+    "storeRowsTouched": "NONE — no meta row, no entries write, no schema/migration change; META_SEED_ROWS stays []; backup_last_timestamp is refreshed ONLY by the engine's committed backup-write bookkeeping (an export is NOT a backup write)",
+    "provingTests": "export node decision/composition arms + real-SQLite I01 FIFO arm + render COMP matrix (see acceptanceCriteria plannedEvidence; table extracted verbatim in 7-4-transition-table.json)"
+  },
+  "outOfScope": ["restore (7.5)", "settings page assembly (7.6)"],
+  "boundaries": "engine core consumed as-is (export never enters the writer runtime or the backup folder); 7.2 auto path + 7.3 change-folder flow untouched; THREE additive visible cells (EXPORT / RESTORE · Export a copy now · Copy saved ✓ — page-spec 5.1 OBJ-5.1-07/08 TEXT, byte-pinned CPIN-7.4a/b); no new ERR code (the locked vocabulary unchanged — the OS owns export failure; NFR-9 one-code-per-surface); no schema/migration change; no announcement copy beyond the composed transient (frozen cell reused); zero-nag registry unchanged (user-initiated action); backup-read.ts / CATALOG_SELECT / palate-read.ts shapes untouched; expo-sharing added SDK-aligned with the SAME-WAVE OpenVEX re-baseline BEFORE tree-keyed certification (sequence-defect rule; RN-core-Share rejected — not an equivalent OS-file-sheet capability)"
+}

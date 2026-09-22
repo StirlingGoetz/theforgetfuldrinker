@@ -1,0 +1,100 @@
+{
+  "kind": "state-transition-table",
+  "story": "7.4",
+  "storyKey": "7-4-manual-export",
+  "storyFile": "_bmad-output/implementation-artifacts/7-4-manual-export.md",
+  "storyFileSha256": "08405a17fb25ad23d782b97653abb2217778851f1c9a1c4e07dc16e03054266d",
+  "recordedAtHead": "e2f3e4f98d8ff4e341ba18d47640eee5c2c2fd1f",
+  "concurrency": true,
+  "section": "## State-transition table (concurrency=true — REQUIRED before durability/concurrency ATDD or coding)",
+  "tableHeader": "Export owns a small page-local state machine over the consumed seams. It does NOT touch the T-Q1…T-Q7 snapshot-writer spine (export never enqueues into the writer runtime); the only concurrency surface is the store FIFO read serialization + the page re-entry guard.",
+  "transitions": [
+    {
+      "id": "X1",
+      "state": "idle (State A or B)",
+      "event": "\"Export a copy now\" tapped",
+      "precondition": "re-entry guard open; page not in a setup/change State E run",
+      "nextState": "composing → OS-sheet handoff (fire-and-forget)",
+      "persistedEffects": "NONE (export persists nothing)",
+      "orderingPrecedence": "the entries read is QUEUED on the store FIFO (executes only after every open save transaction settles — never observes uncommitted rows); the meta read stays direct; the save path never awaits export work; the control is never disabled",
+      "provingTest": "node arms: one FIFO-queued read per tap; the read never interleaves an open save transaction (the 7.2 C01-6/I01-6 phantom-row class, re-proven for export)"
+    },
+    {
+      "id": "X2",
+      "state": "export run in flight",
+      "event": "repeat \"Export a copy now\" tap",
+      "precondition": "an export run is in flight",
+      "nextState": "silent no-op",
+      "persistedEffects": "none",
+      "orderingPrecedence": "the re-entry guard starts no second composition/sheet; the control stays visible + live, NEVER disabled",
+      "provingTest": "render + node arms: exactly ONE sheet invocation across rapid presses (7.4-COMP-001)"
+    },
+    {
+      "id": "X3",
+      "state": "page State E (setup/change run in flight)",
+      "event": "\"Export a copy now\" tapped",
+      "precondition": "the page is locked by the single-operation rule (spec L122)",
+      "nextState": "silent no-op (no composition started)",
+      "persistedEffects": "none",
+      "orderingPrecedence": "no concurrent actions; export never triggers State E itself; export works identically in State A/B whenever the page is idle",
+      "provingTest": "render arm: tap during State E = zero compositions, zero sheet calls"
+    },
+    {
+      "id": "X4",
+      "state": "sheet resolved",
+      "event": "shareAsync resolves sharedAction",
+      "precondition": "composition committed + the handoff was accepted",
+      "nextState": "transient-shown",
+      "persistedEffects": "none",
+      "orderingPrecedence": "success = the sheet-level shared resolution; the OS owns the actual save; ONE polite announcement + the visible transient row; auto-revert timer armed",
+      "provingTest": "node/render: the transient shows on sharedAction ONLY"
+    },
+    {
+      "id": "X5",
+      "state": "sheet resolved / composition failed",
+      "event": "dismissedAction · rejected promise · fail-closed-rejected resolved shape · store-read reject · serialize throw · temp-write failure",
+      "precondition": "—",
+      "nextState": "idle (calm silent arm)",
+      "persistedEffects": "none",
+      "orderingPrecedence": "ZERO error surface in every arm (UX-DR8; FR-46 the OS owns failure; the FR-43 silence family); observed + counted silently; NO new ERR code; retry = manual re-tap only",
+      "provingTest": "node arms ×6: every non-success outcome leaves zero surface, zero writes, zero announcements"
+    },
+    {
+      "id": "X6",
+      "state": "transient-shown",
+      "event": "revert timer elapses (the DEV-pinned constant)",
+      "precondition": "transient shown",
+      "nextState": "idle (transient removed)",
+      "persistedEffects": "none",
+      "orderingPrecedence": "auto-revert is automatic (no user action, no announcement on revert)",
+      "provingTest": "render: the transient row disappears after the pinned delay"
+    },
+    {
+      "id": "X7",
+      "state": "transient-shown",
+      "event": "\"Export a copy now\" re-tapped",
+      "precondition": "transient shown; previous run settled",
+      "nextState": "composing (fresh run)",
+      "persistedEffects": "none",
+      "orderingPrecedence": "newest explicit action wins; the transient is superseded/re-armed by the fresh run's outcome",
+      "provingTest": "render/node: re-tap during the transient starts a fresh export"
+    },
+    {
+      "id": "X8",
+      "state": "page exit during an export run",
+      "event": "settings page unmounts / focus lost",
+      "precondition": "a run is in flight",
+      "nextState": "the run CONTINUES (fire-and-forget); its late outcome changes nothing visible",
+      "persistedEffects": "none",
+      "orderingPrecedence": "leaving the page never cancels an in-flight export; the epoch/cancelled suppression commits nothing on a superseded epoch",
+      "provingTest": "node/render arm: unmount mid-run never surfaces anything late"
+    }
+  ],
+  "cancellationAbort": "none added — the OS sheet is the only cancellation surface and its dismissal is the OS-owned outcome (X5's silent arm); no app-side cancel path exists.",
+  "symmetricConcurrency": "a setup/change tap while an export run is in flight rides the EXISTING 7.1/7.3 re-entry guards unchanged — export triggers NO State E and locks nothing (spec L198 reserves State E for folder write / restore); the two paths share no writer state (export touches neither the writer runtime nor the backup folder).",
+  "storeRowsTouched": "NONE. No meta row, no entries write, no schema/migration change; META_SEED_ROWS stays [].",
+  "saveInterleaving": "the FIFO-queued read is the ONLY data-layer interleaving; it is serialization, not awaiting — a save never blocks on, waits for, or fails because of export work (and vice versa).",
+  "retryBounds": "no auto-retry anywhere — retry is the user's manual re-tap (X5 → X1); the re-entry guard re-opens on every settle path (sheet resolution — success or not — or composition failure); a re-tap during the transient starts a fresh run (X7); manual retries are unbounded by design (FR-46 \"at any time\"), each a fresh composition",
+  "failureRecovery": "every non-success outcome (X5) lands the SAME calm silent arm — zero error surface, zero writes, zero announcements (UX-DR8; FR-46 the OS owns failure; the FR-43 silence family); observed + counted silently on the export side (test-observable counters only); NO new ERR code; the transient is the ONLY success signal",
+  "provingTests": "export node decision/composition arms (7.4-UNIT-001 class) + real-SQLite I01 FIFO arm (the 7.2 C01-6/I01-6 phantom-row class, re-proven for export) + render COMP matrix (7.4-COMP-001 class, settings.render.test.tsx) — see 7-4-readiness-map.json acceptanceCriteria plannedEvidence"
+}
