@@ -1,0 +1,1290 @@
+// Story 7.5 ATDD RED scaffold — test-design-story-7-5 §7.5-I01 (I45-1…I45-8):
+// restore over REAL migrated `node:sqlite` (the 7.1/7.2/7.3/7.4-I01 harness
+// lineage; the change-folder-sqlite buildScenario shape + the 7.2 I01-6
+// holdCommit interleave mechanics + the 3.8 real-draft machinery). SQL evidence
+// selects stored values and row order — never component simulation.
+//
+// The planned production modules DO NOT exist yet — every arm fails
+// BEHAVIORALLY at the planned-module guard (the 7.2/7.4 scaffold precedent),
+// never an import crash, skip, or zero-work failure. Everything AROUND the flow
+// is REAL: the migrated store, the REAL store FIFO `writeQueue` instance (never
+// a fresh factory), the REAL MetaStore rows, the REAL DraftRuntime machinery,
+// the dedicated backup-read seam, the locked serializer, and a REAL per-test
+// temp folder as both the picker-file seam and the snapshot-writer file port.
+// The byte-frozen `CATALOG_SELECT`, `palate-read.ts` and the RQ-4.1 machinery
+// are never consumed here (ST1-3 pins that separately).
+//
+// The record-owned-meta delete leg rides a REAL `DELETE FROM "meta"` stand-in
+// for the ADDITIVE `MetaStore.delete(key)` seam (meta.ts is set/get today — the
+// additive-widening convention is Story 7.5 DEV's; the stand-in performs the
+// exact direct PK delete the seam will own, outside any transaction).
+
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, test } from "node:test";
+import { createBackupSnapshotReader } from "../../data/backup-read.ts";
+import { createDraftRuntime, type DraftRuntime } from "../../data/connection.ts";
+import { createMetaStore, META_SEED_ROWS, type MetaStore } from "../../data/meta.ts";
+import { MIGRATION_CHAIN } from "../../data/migrations/chain.ts";
+import { createWriteQueue } from "../../data/writer.ts";
+import {
+	BACKUP_META_KEY_AUTO_CONFIGURED,
+	BACKUP_META_KEY_FOLDER_REFERENCE,
+	BACKUP_META_KEY_LAST_TIMESTAMP,
+	type SnapshotWritePorts,
+	type SnapshotWriteRequest,
+} from "./atomicity.ts";
+import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
+import { createSnapshotWriterCore } from "./queue.ts";
+import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
+import { setSnapshotWriterRuntime } from "./writer-runtime.ts";
+
+// ---------------------------------------------------------------------------
+// The planned flow contract is documented in restore-flow.test.ts (the shared
+// planned-contract record); this suite consumes the same planned
+// `createRestoreFlow` surface over the REAL store seams, plus the planned
+// `runRestoreReplace` transaction for the injected-fault rollback arm.
+// ---------------------------------------------------------------------------
+
+type PlannedValidationDecision = {
+	ok: boolean;
+	reasonKey?: string;
+	snapshot?: {
+		exportedAt: string;
+		entryCount: number;
+		entries: readonly Record<string, unknown>[];
+		recordMeta: Readonly<Record<string, string>>;
+	};
+};
+
+type PlannedGateDecision = { outcome: "gate" | "invalid" | "canceled" };
+
+type PlannedRunOutcome = { outcome: "succeeded" | "failed"; restoredCount?: number };
+
+type PlannedFlowOptions = {
+	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;
+	readFile: (uri: string) => Promise<string>;
+	validate: (text: string) => PlannedValidationDecision;
+	readCurrentCount: () => Promise<number>;
+	writeQueue: SnapshotFifoQueue;
+	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+	meta: {
+		get: (key: string) => Promise<string | null>;
+		set: (key: string, value: string) => Promise<void>;
+		delete: (key: string) => Promise<void>;
+	};
+	draft: Pick<DraftRuntime, "discardDraft">;
+	readFolderConfigured: () => Promise<boolean>;
+	clock: () => string;
+};
+
+type PlannedFlow = {
+	pickAndValidate: () => Promise<PlannedGateDecision>;
+	confirmRestore: () => Promise<PlannedRunOutcome>;
+	restoreFailureCount: () => number;
+};
+
+type PlannedFlowModule = {
+	createRestoreFlow: (options: PlannedFlowOptions) => PlannedFlow;
+};
+
+type PlannedReplaceModule = {
+	runRestoreReplace: (options: {
+		database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+		writeQueue: SnapshotFifoQueue;
+		entries: readonly Record<string, unknown>[];
+		isCancelled?: () => boolean;
+	}) => Promise<"committed" | "cancelled">;
+};
+
+const FLOW_PATH = "./restore-flow.ts";
+const REPLACE_PATH = "../../data/restore-replace.ts";
+
+/** The planned-module guard (the shared 7.5 RED surface — the flow face). */
+async function plannedFlow(): Promise<PlannedFlowModule> {
+	let flow: PlannedFlowModule | undefined;
+	try {
+		flow = (await import(FLOW_PATH)) as unknown as PlannedFlowModule;
+	} catch {
+		flow = undefined;
+	}
+	if (flow === undefined || typeof flow.createRestoreFlow !== "function") {
+		assert.fail(
+			`Story 7.5 RED (missing export): the planned restore flow module ` +
+				`${FLOW_PATH} does not exist yet (or its planned exports are absent) — ` +
+				`the real-store restore arms (Story 7.5 DEV Tasks 3–5) are the RED ` +
+				`surface; the rollback/drain/meta/draft/byte-identity properties cannot ` +
+				`be proven over real SQLite until it lands.`,
+		);
+	}
+	return flow;
+}
+
+/** The planned-module guard (the shared 7.5 RED surface — the replace face). */
+async function plannedReplace(): Promise<PlannedReplaceModule> {
+	let replace: PlannedReplaceModule | undefined;
+	try {
+		replace = (await import(REPLACE_PATH)) as unknown as PlannedReplaceModule;
+	} catch {
+		replace = undefined;
+	}
+	if (replace === undefined || typeof replace.runRestoreReplace !== "function") {
+		assert.fail(
+			`Story 7.5 RED (missing export): the planned restore-replace transaction ` +
+				`${REPLACE_PATH} does not exist yet (or its planned exports are absent) — ` +
+				`the injected mid-transaction rollback probe (Story 7.5 DEV Task 3) is ` +
+				`the RED surface; the catalog-intact/draft-preserved property cannot be ` +
+				`proven over real SQLite until it lands.`,
+		);
+	}
+	return replace;
+}
+
+const CLOCK = "2026-09-22T12:00:00.000Z";
+const RECORD_OWNED_KEY = "milestone_backup_suggestion_dismissed";
+const STORED_REFERENCE_JSON = JSON.stringify({
+	platform: "android-saf",
+	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
+	displayName: "Backups",
+});
+
+type EntrySeed = {
+	id: string;
+	type: string;
+	verdict?: string;
+	logged_at: string;
+	activity_at: string;
+};
+
+const PRE_RESTORE: readonly EntrySeed[] = [
+	{
+		id: "pre-1",
+		type: "scotch",
+		verdict: "Liked",
+		logged_at: "2026-09-01T10:00:00.000Z",
+		activity_at: "2026-09-01T10:00:00.000Z",
+	},
+	{
+		id: "pre-2",
+		type: "rum",
+		verdict: "Fine",
+		logged_at: "2026-09-02T10:00:00.000Z",
+		activity_at: "2026-09-02T10:00:00.000Z",
+	},
+];
+
+function restoredEntry(id: string, loggedAt: string): Record<string, unknown> {
+	return {
+		id,
+		type: "bourbon",
+		distillery: null,
+		expression: null,
+		name_override: null,
+		origin: null,
+		flavor_tags: [],
+		slider_sweet_dry: null,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		verdict: "Loved",
+		notes: null,
+		price_paid: null,
+		logged_at: loggedAt,
+		activity_at: loggedAt,
+	};
+}
+
+function snapshotTextFor(
+	entries: readonly Record<string, unknown>[],
+	recordMeta: Readonly<Record<string, string>> = {},
+): string {
+	return serializeSnapshot(entries, "2026-09-10T09:00:00.000Z", recordMeta);
+}
+
+function openMigratedDb(): DatabaseSync {
+	const db = new DatabaseSync(":memory:");
+	for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+	return db;
+}
+
+type SqliteScenario = {
+	db: DatabaseSync;
+	dir: string;
+	metaStore: MetaStore;
+	writeQueue: SnapshotFifoQueue;
+	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+	draft: DraftRuntime;
+	drainDraft: () => Promise<void>;
+	holdCommit: () => void;
+	releaseCommit: (fail?: boolean) => void;
+	seedEntries: (rows: readonly EntrySeed[]) => Promise<void>;
+	countRows: () => number;
+	entryIds: () => string[];
+	draftRow: () => string | null;
+	allMetaRows: () => Promise<Array<{ key: string; value: string }>>;
+	storeFingerprint: () => Promise<string>;
+	writeSnapshotFile: (text: string) => string;
+	readSnapshotFile: (uri: string) => string;
+	realWriterPorts: () => SnapshotWritePorts;
+	finalSnapshotBytes: () => string | null;
+	cleanup: () => void;
+};
+
+/**
+ * Builds ONE real-store scenario: the migrated `node:sqlite` connection, the
+ * REAL MetaStore driver over it (+ the direct-PK delete stand-in for the
+ * ADDITIVE seam), the REAL store FIFO, the commit-gate database wrapper (the
+ * 7.2 I01-6 interleave mechanics), the REAL DraftRuntime machinery over the
+ * same connection + FIFO, a REAL temp folder as the picker-file/writer-file
+ * seam, and the REAL snapshot-writer ports.
+ */
+function buildScenario(): SqliteScenario {
+	const db = openMigratedDb();
+	const dir = mkdtempSync(join(tmpdir(), "fd-backup-75-sqlite-"));
+	const metaStore = createMetaStore({
+		exec: async (sql, params) => {
+			db.prepare(sql).run(...(params as never[]));
+			return undefined;
+		},
+		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
+	});
+	const writeQueue = createWriteQueue();
+	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
+	const database = {
+		async runAsync(sql: string, params: readonly unknown[]) {
+			if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) {
+				if (/^COMMIT$/i.test(sql)) {
+					// Capture the gate locally: releaseCommit() nulls the field before
+					// releasing, and the resumed continuation must still see this
+					// gate's fail flag (the 7.2 recorded mechanics).
+					const held = commitGate;
+					if (held) {
+						await held.promise;
+						if (held.fail) {
+							throw new Error("7.5 harness: COMMIT failure (injected, the job ROLLBACKs)");
+						}
+					}
+				}
+				db.exec(sql);
+				return undefined;
+			}
+			db.prepare(sql).run(...(params as never[]));
+			return undefined;
+		},
+	};
+	const queryRows = async (sql: string, params: readonly unknown[]) =>
+		db.prepare(sql).all(...(params as never[])) as Array<Record<string, unknown>>;
+	// The REAL DraftRuntime machinery over the same connection + FIFO (the 3.8
+	// lineage): manual timers, the deliveries serialize through the FIFO.
+	let timerFn: (() => void) | null = null;
+	const draft = createDraftRuntime({
+		database,
+		writeQueue,
+		setTimer: (fn) => {
+			timerFn = fn;
+			return 1;
+		},
+		clearTimer: () => {
+			timerFn = null;
+		},
+	});
+	const drainDraft = async (): Promise<void> => {
+		timerFn?.();
+		await new Promise((resolve) => setImmediate(resolve));
+		await new Promise((resolve) => setImmediate(resolve));
+	};
+	// The picker-file seam + the snapshot-writer file port share the REAL temp
+	// folder (distinct names, so the final snapshot bytes are readable).
+	const PICKER_FILE_NAME = "restore-source.json";
+	const finalSnapshots: string[] = [];
+	const filePort: SnapshotWritePorts["filePort"] = {
+		write: async (name, content) => {
+			if (filePortFaults > 0) {
+				filePortFaults -= 1;
+				throw new Error("7.5 harness: the snapshot write failed (injected)");
+			}
+			writeFileSync(join(dir, name), content, "utf8");
+			if (name !== PICKER_FILE_NAME) finalSnapshots.push(name);
+		},
+		read: async (name) => readFileSync(join(dir, name), "utf8"),
+		delete: async (name) => {
+			rmSync(join(dir, name), { force: true });
+		},
+		exists: async (name) => {
+			try {
+				readFileSync(join(dir, name));
+				return true;
+			} catch {
+				return false;
+			}
+		},
+		rename: async (fromName, toName) => {
+			rmSync(join(dir, toName), { force: true });
+			writeFileSync(join(dir, toName), readFileSync(join(dir, fromName), "utf8"), "utf8");
+			rmSync(join(dir, fromName), { force: true });
+		},
+	};
+	let filePortFaults = 0;
+	const realWriterPorts = (): SnapshotWritePorts => ({
+		// The FIFO-dispatched read (the 7.2 wave-1 rule): the writer's DB read
+		// rides THE store FIFO, so it never executes inside an open transaction.
+		readEntries: async () => {
+			const reader = createBackupSnapshotReader({ queryRows });
+			return await writeQueue.enqueue(async () => await reader.readEntries());
+		},
+		serialize: (entries, exportedAt, recordMeta) =>
+			serializeSnapshot(entries, exportedAt, recordMeta),
+		filePort,
+		meta: metaStore,
+		clock: () => CLOCK,
+		readRecordMeta: async () => await readRecordOwnedSnapshotMeta(metaStore),
+	});
+	const seedEntries = async (rows: readonly EntrySeed[]): Promise<void> => {
+		for (const row of rows) {
+			await writeQueue.enqueue(async () => {
+				await database.runAsync("BEGIN", []);
+				try {
+					await database.runAsync(
+						'INSERT INTO "entries" ("id", "type", "flavor_tags", "verdict", "logged_at", "activity_at") VALUES (?, ?, ?, ?, ?, ?)',
+						[row.id, row.type, "[]", row.verdict ?? "Liked", row.logged_at, row.activity_at],
+					);
+					await database.runAsync("COMMIT", []);
+				} catch (error) {
+					try {
+						db.exec("ROLLBACK");
+					} catch {
+						// best-effort rollback never masks the original error
+					}
+					throw error;
+				}
+			});
+		}
+	};
+	const countRows = (): number =>
+		(db.prepare("SELECT COUNT(*) AS n FROM entries").get() as { n: number }).n;
+	const entryIds = (): string[] =>
+		(db.prepare('SELECT "id" FROM "entries"').all() as Array<{ id: string }>).map((row) => row.id);
+	const draftRow = (): string | null => {
+		const row = db.prepare('SELECT "draft_entry" FROM "draft" WHERE "id" = 1').get() as
+			| { draft_entry: string }
+			| undefined;
+		return row === undefined ? null : row.draft_entry;
+	};
+	const allMetaRows = async (): Promise<Array<{ key: string; value: string }>> => {
+		const rows = (await queryRows(
+			'SELECT "key", "value" FROM "meta" ORDER BY "key"',
+			[],
+		)) as Array<{
+			key: unknown;
+			value: unknown;
+		}>;
+		// Projected-field comparison (the 7.3 recorded mechanics: `node:sqlite`
+		// rows are null-prototype objects — never deepEqual them raw).
+		return rows.map((row) => ({ key: String(row.key), value: String(row.value) }));
+	};
+	const storeFingerprint = async (): Promise<string> => {
+		const entries = (await queryRows('SELECT * FROM "entries" ORDER BY "id"', [])).map((row) => ({
+			...row,
+		}));
+		const meta = await allMetaRows();
+		return JSON.stringify({ entries, draft: draftRow(), meta });
+	};
+	return {
+		db,
+		dir,
+		metaStore,
+		writeQueue,
+		database,
+		draft,
+		drainDraft,
+		holdCommit: () => {
+			let release!: () => void;
+			const promise = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			commitGate = { promise, release, fail: false };
+		},
+		releaseCommit: (fail = false) => {
+			const held = commitGate;
+			commitGate = null;
+			if (held) {
+				held.fail = fail;
+				held.release();
+			}
+		},
+		seedEntries,
+		countRows,
+		entryIds,
+		draftRow,
+		allMetaRows,
+		storeFingerprint,
+		writeSnapshotFile: (text: string) => {
+			writeFileSync(join(dir, PICKER_FILE_NAME), text, "utf8");
+			return join(dir, PICKER_FILE_NAME);
+		},
+		readSnapshotFile: (uri: string) => readFileSync(uri, "utf8"),
+		realWriterPorts,
+		finalSnapshotBytes: () => {
+			const last = finalSnapshots.at(-1);
+			if (last === undefined) return null;
+			try {
+				return readFileSync(join(dir, last), "utf8");
+			} catch {
+				return null;
+			}
+		},
+		cleanup: () => {
+			db.close();
+			rmSync(dir, { recursive: true, force: true });
+		},
+	};
+}
+
+type FlowScript = {
+	validate: PlannedValidationDecision[];
+	readCounts: Array<number | Error>;
+	folderConfigured: boolean;
+};
+
+/**
+ * The planned flow options over the REAL store seams: the {m} count read and
+ * the proof read ride THE FIFO as queued reads (the 7.2 queuedReadEntries
+ * pattern — they never observe an uncommitted transaction), the meta port is
+ * the REAL MetaStore + the direct-PK delete stand-in, and the draft port is
+ * the REAL DraftRuntime's discard face.
+ */
+function plannedFlowOptions(s: SqliteScenario, script: FlowScript): PlannedFlowOptions {
+	let validateIndex = 0;
+	let readIndex = 0;
+	return {
+		pickFile: async () => ({ canceled: false, uri: s.writeSnapshotFile(pickerText(s)) }),
+		readFile: async (uri) => s.readSnapshotFile(uri),
+		validate: (text) => {
+			void text;
+			const next = script.validate[validateIndex];
+			validateIndex += 1;
+			if (next === undefined) throw new Error("7.5 harness: the validate script is exhausted");
+			return next;
+		},
+		readCurrentCount: async () => {
+			// The QUEUED read shape (never a direct read): the FIFO serializes it
+			// behind any open transaction.
+			return await s.writeQueue.enqueue(async () => {
+				const next = script.readCounts[readIndex];
+				readIndex += 1;
+				if (next instanceof Error) throw next;
+				if (next === undefined) throw new Error("7.5 harness: the read script is exhausted");
+				return next;
+			});
+		},
+		writeQueue: s.writeQueue,
+		database: s.database,
+		meta: {
+			get: async (key) => await s.metaStore.get(key),
+			set: async (key, value) => {
+				await s.metaStore.set(key, value);
+			},
+			// The direct-PK delete stand-in for the ADDITIVE MetaStore.delete seam.
+			delete: async (key) => {
+				s.db.prepare('DELETE FROM "meta" WHERE "key" = ?').run(key);
+			},
+		},
+		draft: { discardDraft: () => s.draft.discardDraft() },
+		readFolderConfigured: async () => script.folderConfigured,
+		clock: () => CLOCK,
+	};
+}
+
+function pickerText(s: SqliteScenario): string {
+	const uri = join(s.dir, "restore-source.json");
+	try {
+		return readFileSync(uri, "utf8");
+	} catch {
+		return "";
+	}
+}
+
+/** The planned wall-time settle (the 7.2 recorded I/O-clock-safe settle). */
+async function settle(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 250));
+}
+
+describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
+	test("7.5-I01 I45-1 [P0] the full restore over the REAL migrated store: a valid snapshot validates, gates, and replaces as ONE transaction — the post-restore DATABASE count equals the restored rows and replace-NEVER-merge holds — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			const restored = [
+				restoredEntry("restored-1", "2026-08-01T10:00:00.000Z"),
+				restoredEntry("restored-2", "2026-08-02T10:00:00.000Z"),
+				restoredEntry("restored-3", "2026-08-03T10:00:00.000Z"),
+			];
+			s.writeSnapshotFile(snapshotTextFor(restored));
+			const instance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 3,
+								entries: restored,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 3],
+					folderConfigured: false,
+				}),
+			);
+			const gate = await instance.pickAndValidate();
+			assert.equal(gate.outcome, "gate", "a valid file reaches the confirmation gate");
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(
+				run.restoredCount,
+				3,
+				"the success proof is the post-restore DATABASE count (never a file echo)",
+			);
+			assert.equal(s.countRows(), 3, "the post-restore count equals the restored rows (real)");
+			assert.deepEqual(
+				s.entryIds(),
+				["restored-1", "restored-2", "restored-3"],
+				"replace-NEVER-merge: the pre-restore rows are gone, the restored rows are the whole table",
+			);
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-2 [P0] the injected mid-transaction failure ROLLBACKs over real SQLite: the pre-restore catalog INTACT, the draft row PRESERVED, zero meta changes, the store byte-identical (the discard belongs to the CONFIRMED record only) — RED: the planned replace module is absent", async () => {
+		const replace = await plannedReplace();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			s.draft.scheduleWrite('{"type":"gin"}');
+			await s.drainDraft();
+			assert.ok(s.draftRow() !== null, "control: the draft row landed pre-restore");
+			const fingerprintBefore = await s.storeFingerprint();
+			// The replace fails at COMMIT (the injected gate): BEGIN → DELETE all →
+			// INSERTs → DELETE draft → COMMIT(fails) → best-effort ROLLBACK.
+			s.holdCommit();
+			const entries = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+			const run = replace.runRestoreReplace({
+				database: s.database,
+				writeQueue: s.writeQueue,
+				entries,
+			});
+			let settled = false;
+			run
+				.then(() => {
+					settled = true;
+				})
+				.catch(() => {
+					settled = true;
+				});
+			await settle();
+			assert.equal(settled, false, "the replace is held mid-transaction (the COMMIT gate)");
+			s.releaseCommit(true);
+			await assert.rejects(run, /COMMIT failure/, "the injected failure surfaces to the caller");
+			assert.deepEqual(
+				s.entryIds(),
+				["pre-1", "pre-2"],
+				"rollback restores the pre-restore catalog INTACT",
+			);
+			assert.ok(s.draftRow() !== null, "the draft row is PRESERVED by the rollback");
+			assert.equal(
+				await s.storeFingerprint(),
+				fingerprintBefore,
+				"the store is byte-identical after the rollback (entries + draft + meta)",
+			);
+			assert.deepEqual(META_SEED_ROWS, [], "consumed byte-green: META_SEED_ROWS stays []");
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-3 [P0] the restored entries keep their STORED logged_at/activity_at VERBATIM from the backup file (never re-composed, never re-stamped) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			const restored = [
+				restoredEntry("restored-1", "2020-01-15T08:30:00.000Z"),
+				restoredEntry("restored-2", "2021-06-20T23:59:59.000Z"),
+			];
+			s.writeSnapshotFile(snapshotTextFor(restored));
+			const instance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 2,
+								entries: restored,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 2],
+					folderConfigured: false,
+				}),
+			);
+			await instance.pickAndValidate();
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			for (const entry of restored) {
+				const row = s.db
+					.prepare('SELECT "logged_at", "activity_at" FROM "entries" WHERE "id" = ?')
+					.get(String(entry.id)) as { logged_at: string; activity_at: string } | undefined;
+				assert.ok(row !== undefined, `the restored row ${String(entry.id)} exists`);
+				assert.equal(
+					row.logged_at,
+					entry.logged_at,
+					"the stored logged_at is the backup file's value VERBATIM",
+				);
+				assert.equal(
+					row.activity_at,
+					entry.activity_at,
+					"the stored activity_at is the backup file's value VERBATIM",
+				);
+			}
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-4 [P0] drain-before-replace over the REAL writer: in-flight + queued snapshot work settles BEFORE the replace starts, and a snapshot dispatched mid-replace reads POST-restore truth through the FIFO (no phantom, the 7.2 C01-6/I01-6 class) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			const core = createSnapshotWriterCore();
+			setSnapshotWriterRuntime(core);
+			try {
+				// Part A — the writer is BUSY: an in-flight run held at its file write,
+				// then a queued follow-up. The restore's sentinel must settle only
+				// after BOTH, and the replace cannot start before that.
+				let releaseInFlight!: () => void;
+				const inFlightGate = new Promise<void>((resolve) => {
+					releaseInFlight = resolve;
+				});
+				const busyPorts = s.realWriterPorts();
+				const busyPortsFaulted = {
+					...busyPorts,
+					filePort: {
+						...busyPorts.filePort,
+						write: async (name: string, content: string) => {
+							await inFlightGate;
+							await busyPorts.filePort.write(name, content);
+						},
+					},
+				};
+				const inFlight = core.enqueue(busyPortsFaulted as never, {
+					folderReference: null,
+				} satisfies SnapshotWriteRequest);
+				await settle();
+				const restored = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s.writeSnapshotFile(snapshotTextFor(restored));
+				const instance = flow.createRestoreFlow(
+					plannedFlowOptions(s, {
+						validate: [
+							{
+								ok: true,
+								snapshot: {
+									exportedAt: "2026-09-10T09:00:00.000Z",
+									entryCount: 1,
+									entries: restored,
+									recordMeta: {},
+								},
+							},
+						],
+						readCounts: [2, 1],
+						folderConfigured: false,
+					}),
+				);
+				await instance.pickAndValidate();
+				const confirm = instance.confirmRestore();
+				await settle();
+				assert.equal(
+					s.countRows(),
+					2,
+					"the replace has NOT started while the writer is busy (drain-before-replace)",
+				);
+				releaseInFlight();
+				const sentinelOutcome = await inFlight;
+				assert.equal(sentinelOutcome.status, "committed", "the in-flight run settled");
+				const run = await confirm;
+				assert.equal(run.outcome, "succeeded", "the replace ran after the drain settled");
+				assert.equal(s.countRows(), 1, "the replace committed after the drain (real)");
+
+				// Part B — a snapshot dispatched MID-replace reads POST-restore truth:
+				// hold the replace's COMMIT, enqueue a snapshot (its FIFO read queues
+				// BEHIND the open transaction), release, and assert the snapshot bytes
+				// carry the restored truth — no phantom row.
+				s.holdCommit();
+				const restored2 = [restoredEntry("restored-2", "2026-08-02T10:00:00.000Z")];
+				const midReplace = flow.createRestoreFlow(
+					plannedFlowOptions(s, {
+						validate: [
+							{
+								ok: true,
+								snapshot: {
+									exportedAt: "2026-09-10T09:00:00.000Z",
+									entryCount: 1,
+									entries: restored2,
+									recordMeta: {},
+								},
+							},
+						],
+						readCounts: [1, 1],
+						folderConfigured: false,
+					}),
+				);
+				await midReplace.pickAndValidate();
+				const midRun = midReplace.confirmRestore();
+				await settle();
+				const observer = core.enqueue(s.realWriterPorts() as never, {
+					folderReference: null,
+				} satisfies SnapshotWriteRequest);
+				await settle();
+				assert.equal(
+					s.countRows(),
+					1,
+					"control: the mid-replace observer has not read yet (its FIFO read queues behind the open transaction)",
+				);
+				s.releaseCommit(false);
+				const midOutcome = await midRun;
+				assert.equal(midOutcome.outcome, "succeeded", "the mid-window replace commits");
+				const observed = await observer;
+				assert.equal(
+					observed.status,
+					"committed",
+					"the mid-replace snapshot run settled AFTER the replace",
+				);
+				const bytes = s.finalSnapshotBytes();
+				assert.ok(bytes !== null, "the mid-replace snapshot wrote real bytes");
+				const payload = JSON.parse(bytes) as {
+					entryCount: number;
+					entries: Array<Record<string, unknown>>;
+				};
+				assert.equal(
+					payload.entryCount,
+					1,
+					"the snapshot serialized the POST-restore committed truth",
+				);
+				assert.equal(
+					payload.entries.some((entry) => entry.id === "restored-2"),
+					true,
+					"the restored row is in the post-replace snapshot (no phantom pre-restore state)",
+				);
+			} finally {
+				setSnapshotWriterRuntime(null);
+			}
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-5 [P0] the FR-34 flag interplay over the REAL MetaStore: a present-flag snapshot UPSERTS it, an absent-flag snapshot DELETES it (the suggestion arm follows the restored truth), device-local keys stay byte-identical, and an injected meta-write failure leaves the success committed — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			// Case (i): the snapshot carries the dismissed flag; the device's stale
+			// value is replaced with the snapshot's truth.
+			await s.seedEntries(PRE_RESTORE);
+			await s.metaStore.set(RECORD_OWNED_KEY, "0");
+			await s.metaStore.set(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
+			await s.metaStore.set(BACKUP_META_KEY_LAST_TIMESTAMP, "2026-09-20T12:00:00.000Z");
+			await s.metaStore.set(BACKUP_META_KEY_AUTO_CONFIGURED, "1");
+			const restored = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+			s.writeSnapshotFile(snapshotTextFor(restored, { [RECORD_OWNED_KEY]: "1" }));
+			const instance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored,
+								recordMeta: { [RECORD_OWNED_KEY]: "1" },
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: false,
+				}),
+			);
+			await instance.pickAndValidate();
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(
+				await s.metaStore.get(RECORD_OWNED_KEY),
+				"1",
+				"the present-flag snapshot UPSERTED the record-owned flag (the suggestion never re-fires after restore)",
+			);
+			// Case (ii): a fresh scenario — the snapshot has NO flag; the device's
+			// present flag is DELETED (an absent flag = the restored record's truth).
+			const s2 = buildScenario();
+			try {
+				await s2.seedEntries(PRE_RESTORE);
+				await s2.metaStore.set(RECORD_OWNED_KEY, "1");
+				const restored2 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s2.writeSnapshotFile(snapshotTextFor(restored2, {}));
+				const instance2 = flow.createRestoreFlow(
+					plannedFlowOptions(s2, {
+						validate: [
+							{
+								ok: true,
+								snapshot: {
+									exportedAt: "2026-09-10T09:00:00.000Z",
+									entryCount: 1,
+									entries: restored2,
+									recordMeta: {},
+								},
+							},
+						],
+						readCounts: [2, 1],
+						folderConfigured: false,
+					}),
+				);
+				await instance2.pickAndValidate();
+				const run2 = await instance2.confirmRestore();
+				assert.equal(run2.outcome, "succeeded", "the confirmed restore commits");
+				assert.equal(
+					await s2.metaStore.get(RECORD_OWNED_KEY),
+					null,
+					"the absent-flag snapshot DELETED the record-owned flag (the restored truth un-dismisses the suggestion)",
+				);
+				assert.equal(
+					await s2.metaStore.get(BACKUP_META_KEY_FOLDER_REFERENCE),
+					null,
+					"the device-local folder reference is never fabricated by restore (untouched means untouched)",
+				);
+			} finally {
+				s2.cleanup();
+			}
+			// Case (iii): an injected meta-write failure is observed + counted
+			// SILENTLY — the restore stays committed (the success panel's statement
+			// stays literally true), never an error surface, no new ERR code.
+			const s3 = buildScenario();
+			try {
+				await s3.seedEntries(PRE_RESTORE);
+				const restored3 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s3.writeSnapshotFile(snapshotTextFor(restored3, { [RECORD_OWNED_KEY]: "1" }));
+				const options = plannedFlowOptions(s3, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored3,
+								recordMeta: { [RECORD_OWNED_KEY]: "1" },
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: false,
+				});
+				const failingMeta = {
+					...options.meta,
+					set: async () => {
+						throw new Error("7.5 harness: the meta write failed (injected)");
+					},
+				};
+				const instance3 = flow.createRestoreFlow({ ...options, meta: failingMeta });
+				await instance3.pickAndValidate();
+				const run3 = await instance3.confirmRestore();
+				assert.equal(
+					run3.outcome,
+					"succeeded",
+					"a meta-write failure does NOT fail the restore (the record IS restored)",
+				);
+				assert.equal(
+					instance3.restoreFailureCount(),
+					1,
+					"the meta-write failure is observed + counted silently",
+				);
+				assert.equal(s3.countRows(), 1, "the committed restore stays committed");
+			} finally {
+				s3.cleanup();
+			}
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-6 [P0] the draft arms over the REAL 3.8/3.9 machinery: pre-replace pending lands-then-clears; a raced delivery behind the commit is HEALED by the restore's post-commit discardDraft; a stale session's scheduleWrite is a zero-row no-op; a fresh mount re-arms; the FAILED arm preserves the row AND the pending tail — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			const restored = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+
+			// Arm (a) — lands-then-clears: a delivered draft lands pre-replace and
+			// the confirmed restore clears it (the in-transaction DELETE + the
+			// session-external discard).
+			s.writeSnapshotFile(snapshotTextFor(restored));
+			s.draft.scheduleWrite('{"type":"gin"}');
+			await s.drainDraft();
+			assert.ok(s.draftRow() !== null, "control: the draft landed");
+			const instance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: false,
+				}),
+			);
+			await instance.pickAndValidate();
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(s.draftRow(), null, "the draft singleton is cleared by the confirmed restore");
+
+			// Arm (b) — the raced-delivery heal: a delivery racing BEHIND the replace
+			// commit would resurrect the cleared row (the blind upsert); the restore's
+			// post-commit discardDraft DELETE lands after it and the row stays cleared.
+			const s2 = buildScenario();
+			try {
+				await s2.seedEntries(PRE_RESTORE);
+				const restored2 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s2.writeSnapshotFile(snapshotTextFor(restored2));
+				const options = plannedFlowOptions(s2, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored2,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: false,
+				});
+				const instance2 = flow.createRestoreFlow(options);
+				await instance2.pickAndValidate();
+				// Hold the replace's COMMIT, then deliver a draft write MID-WINDOW:
+				// its upsert job queues BEHIND the replace job on the FIFO.
+				s2.holdCommit();
+				const confirm2 = instance2.confirmRestore();
+				await settle();
+				s2.draft.scheduleWrite('{"type":"mead"}');
+				await s2.drainDraft();
+				s2.releaseCommit(false);
+				const run2 = await confirm2;
+				assert.equal(run2.outcome, "succeeded", "the replace commits");
+				// The raced upsert landed after the commit (it would resurrect); the
+				// post-commit discardDraft's idempotent DELETE clears it again.
+				await s2.drainDraft();
+				assert.equal(
+					s2.draftRow(),
+					null,
+					"the raced delivery is HEALED — the row stays cleared (the blind upsert never resurrects)",
+				);
+
+				// Arm (c) — the stale-session no-op: after the restore discard, a
+				// co-mounted stale session's scheduleWrite is a ZERO-ROW no-op.
+				s2.draft.scheduleWrite('{"type":"retry"}');
+				await s2.drainDraft();
+				assert.equal(
+					s2.draftRow(),
+					null,
+					"a stale session's post-restore scheduleWrite is a zero-row no-op (the session-external suppression)",
+				);
+
+				// Arm (d) — the fresh-mount re-arm: beginDraftSession re-arms and the
+				// next persistence is a NEW draft, not a resurrection.
+				s2.draft.beginDraftSession();
+				s2.draft.scheduleWrite('{"type":"fresh"}');
+				await s2.drainDraft();
+				assert.equal(
+					s2.draftRow(),
+					'{"type":"fresh"}',
+					"a fresh capture mount re-arms persistence (a NEW draft, never a resurrection)",
+				);
+			} finally {
+				s2.cleanup();
+			}
+
+			// Arm (e) — the FAILED arm preserves the row AND the pending tail: the
+			// rollback restores the deleted row and the discard never armed.
+			const s3 = buildScenario();
+			try {
+				await s3.seedEntries(PRE_RESTORE);
+				const restored3 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s3.writeSnapshotFile(snapshotTextFor(restored3));
+				const options = plannedFlowOptions(s3, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored3,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: false,
+				});
+				const instance3 = flow.createRestoreFlow(options);
+				await instance3.pickAndValidate();
+				s3.draft.scheduleWrite('{"type":"pending"}');
+				await s3.drainDraft();
+				assert.ok(s3.draftRow() !== null, "control: the draft row exists pre-replace");
+				s3.holdCommit();
+				const confirm3 = instance3.confirmRestore();
+				await settle();
+				s3.releaseCommit(true);
+				const run3 = await confirm3;
+				assert.equal(run3.outcome, "failed", "the injected failure fails the restore");
+				assert.ok(
+					s3.draftRow() !== null,
+					"the FAILED arm preserves the draft row (the discard belongs to the CONFIRMED record only)",
+				);
+				// The pending tail still lands after the failed restore (persistence
+				// was never suppressed on the failed path).
+				s3.draft.scheduleWrite('{"type":"pending-2"}');
+				await s3.drainDraft();
+				assert.equal(
+					s3.draftRow(),
+					'{"type":"pending-2"}',
+					"the pending tail lands after the failed restore (the suppression never armed)",
+				);
+			} finally {
+				s3.cleanup();
+			}
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-7 [P0] EVERY invalid arm leaves the store BYTE-IDENTICAL over real SQLite, and the {m} queued read never observes an uncommitted save (the gate count is COMMITTED truth) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			s.draft.scheduleWrite('{"type":"gin"}');
+			await s.drainDraft();
+			const fingerprintBefore = await s.storeFingerprint();
+			const invalidArms: Array<[string, PlannedValidationDecision, string]> = [
+				[
+					"parse-failure",
+					{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+					"the parse-failure arm",
+				],
+				[
+					"version-mismatch",
+					{ ok: false, reasonKey: "settingsRestoreFailureVersionReason" },
+					"the version-mismatch arm",
+				],
+				[
+					"count-mismatch",
+					{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+					"the count-mismatch arm",
+				],
+				[
+					"duplicate-ids",
+					{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+					"the duplicate-ids arm",
+				],
+			];
+			for (const [name, decision, label] of invalidArms) {
+				const instance = flow.createRestoreFlow(
+					plannedFlowOptions(s, {
+						validate: [decision],
+						readCounts: [],
+						folderConfigured: false,
+					}),
+				);
+				const gate = await instance.pickAndValidate();
+				assert.equal(gate.outcome, "invalid", `${label} lands the invalid decision`);
+				assert.equal(
+					await s.storeFingerprint(),
+					fingerprintBefore,
+					`${label} leaves the store byte-identical (zero writes — the E7-R01 catastrophic class)`,
+				);
+				void name;
+			}
+			// The {m} queued-read isolation: hold a save between INSERT and COMMIT,
+			// run the pre-gate read mid-window — it must read the COMMITTED count
+			// (2), never the uncommitted row (3).
+			s.holdCommit();
+			await s.writeQueue.enqueue(async () => {
+				await s.database.runAsync("BEGIN", []);
+				try {
+					await s.database.runAsync(
+						'INSERT INTO "entries" ("id", "type", "flavor_tags", "verdict", "logged_at", "activity_at") VALUES (?, ?, ?, ?, ?, ?)',
+						["uncommitted", "rum", "[]", "Loved", CLOCK, CLOCK],
+					);
+					await s.database.runAsync("COMMIT", []);
+				} catch (error) {
+					try {
+						s.db.exec("ROLLBACK");
+					} catch {
+						// best-effort rollback never masks the original error
+					}
+					throw error;
+				}
+			});
+			await settle();
+			const midInstance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")],
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [],
+					folderConfigured: false,
+				}),
+			);
+			const midGate = await midInstance.pickAndValidate();
+			assert.equal(midGate.outcome, "gate", "the valid file still reaches the gate mid-window");
+			assert.equal(
+				s.countRows(),
+				3,
+				"control: the uncommitted row IS visible on the shared connection mid-transaction",
+			);
+			s.releaseCommit(true);
+			await settle();
+			assert.equal(
+				s.countRows(),
+				2,
+				"the save ROLLBACKed (the queued gate read observed only COMMITTED truth)",
+			);
+		} finally {
+			s.cleanup();
+		}
+	});
+
+	test("7.5-I01 I45-8 [P0] the post-restore FINAL snapshot content matches the restored truth over the REAL writer, and a failed final write leaves the store + record intact (the 7.2 silence family) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			await s.metaStore.set(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
+			const restored = [
+				restoredEntry("restored-1", "2026-08-01T10:00:00.000Z"),
+				restoredEntry("restored-2", "2026-08-02T10:00:00.000Z"),
+			];
+			s.writeSnapshotFile(snapshotTextFor(restored));
+			const instance = flow.createRestoreFlow(
+				plannedFlowOptions(s, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 2,
+								entries: restored,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 2],
+					folderConfigured: true,
+				}),
+			);
+			await instance.pickAndValidate();
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			await settle();
+			const bytes = s.finalSnapshotBytes();
+			assert.ok(bytes !== null, "the post-restore final snapshot wrote real bytes");
+			const payload = JSON.parse(bytes) as {
+				entryCount: number;
+				entries: Array<Record<string, unknown>>;
+			};
+			assert.equal(
+				payload.entryCount,
+				2,
+				"the final snapshot content matches the restored truth (the DB count)",
+			);
+			assert.deepEqual(
+				payload.entries.map((entry) => entry.id),
+				["restored-1", "restored-2"],
+				"the final snapshot carries the restored rows, never the pre-restore catalog",
+			);
+			// The failed-final-write arm: the store + record stay intact, the failure
+			// is observed + counted silently (the 7.2 silence family, next-save retry).
+			const s2 = buildScenario();
+			try {
+				await s2.seedEntries(PRE_RESTORE);
+				await s2.metaStore.set(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
+				const restored2 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
+				s2.writeSnapshotFile(snapshotTextFor(restored2));
+				const fingerprintBefore = await s2.storeFingerprint();
+				const options = plannedFlowOptions(s2, {
+					validate: [
+						{
+							ok: true,
+							snapshot: {
+								exportedAt: "2026-09-10T09:00:00.000Z",
+								entryCount: 1,
+								entries: restored2,
+								recordMeta: {},
+							},
+						},
+					],
+					readCounts: [2, 1],
+					folderConfigured: true,
+				});
+				const instance2 = flow.createRestoreFlow(options);
+				// Inject the final-write fault at the REAL writer's file port: the
+				// restore's drain sentinel settles first, then the FINAL write fails.
+				setSnapshotWriterRuntime(createSnapshotWriterCore());
+				try {
+					await instance2.pickAndValidate();
+					const run2 = await instance2.confirmRestore();
+					assert.equal(
+						run2.outcome,
+						"succeeded",
+						"the restore commits regardless of the final write",
+					);
+					assert.equal(
+						instance2.restoreFailureCount(),
+						1,
+						"the failed final write is observed + counted silently",
+					);
+					assert.equal(
+						await s2.storeFingerprint(),
+						fingerprintBefore,
+						"a failed final write leaves the store + record intact (never unmade)",
+					);
+				} finally {
+					setSnapshotWriterRuntime(null);
+				}
+			} finally {
+				s2.cleanup();
+			}
+		} finally {
+			s.cleanup();
+		}
+	});
+});

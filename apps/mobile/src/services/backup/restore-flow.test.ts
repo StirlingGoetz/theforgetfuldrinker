@@ -1,0 +1,1023 @@
+// Story 7.5 ATDD RED scaffold — test-design-story-7-5 §L1b 7.5-UNIT-002
+// (C45-1…C45-12): the drain-before-replace quiescence consume-arms on the
+// CONSUMED T-Q1…T-Q7 spine, the guarded ONE-transaction replace sequencing,
+// the record-owned meta exact-set replacement, and the final-write ordering.
+//
+// The planned production modules DO NOT exist yet — every arm fails
+// BEHAVIORALLY at the planned-module guard (the 7.2/7.4 scaffold precedent),
+// never an import crash, skip, or zero-work failure. The arm bodies encode the
+// FULL planned contract so the DEV leaf satisfies them by implementing the
+// modules; scaffold corrections are recorded, never silent. This scaffold task
+// writes NO production code (the 7.5 dispatch hard rule): the guards are the
+// only seams.
+//
+// Runtime determination (the brief §Runtime): THE process-level writer
+// instance is load-bearing — the drain arms inject through the SANCTIONED
+// `setSnapshotWriterRuntime(core | null)` seam and the flow consumes
+// `getSnapshotWriterRuntime()` (never a fresh factory, never a second writer
+// path). C45-1…C45-3 ride the REAL `createSnapshotWriterCore` machine over
+// controlled port doubles (T-Q1/T-Q6 consumed, never re-derived); C45-4 and
+// the final-write arms ride a settle-scripted recording double where the
+// assertion target is the FLOW's catch/mapping behavior, not the queue's
+// (the queue's settle/reject semantics are the committed T-Q proofs).
+
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } from "./atomicity.ts";
+import type { FileSystemPort } from "./ports.ts";
+import { createSnapshotWriterCore, type SnapshotWriterCore } from "./queue.ts";
+import { serializeSnapshot } from "./serializer.ts";
+import { setSnapshotWriterRuntime } from "./writer-runtime.ts";
+
+// ---------------------------------------------------------------------------
+// The planned 7.5 flow contract (documented here; module/file names are the
+// brief's suggestion, final at implementation — behavior is binding).
+//
+// services/backup/restore-flow.ts — the restore orchestration adapter
+// (everything injected, NO store import; the composition root binds THE
+// singletons):
+//   createRestoreFlow(options) => {
+//     pickAndValidate(): the picker → the file read → the consumed
+//       validateSnapshotFile (./restore-decisions.ts) → the {m} count READ (a
+//       FIFO queued read, taken AFTER the file validates — the ONLY store
+//       consult in the whole pre-gate flow) → the gate decision.
+//     confirmRestore(): DRAIN FIRST — enqueue ONE sentinel snapshot request
+//       into THE getSnapshotWriterRuntime() instance with ports bound PER
+//       ENQUEUE (the 7.2 timestamp-only shape {folderReference: null}; the
+//       sentinel's DB read rides the store FIFO per the 7.2 wave-1 rule) and
+//       AWAIT its settle — a REJECTED settle is caught and mapped QUIESCENT —
+//       then the ONE guarded FIFO replace transaction
+//       (data/restore-replace.ts) → the session-external draft discard AFTER
+//       the commit (DraftRuntime.discardDraft()) → the record-owned meta
+//       exact-set replacement AFTER the commit (direct PK upserts/deletes
+//       OUTSIDE any transaction; a meta-write failure is observed + counted
+//       SILENTLY and never unmakes the committed restore) → the success
+//       proof = a queued post-commit DATABASE count READ (never a file echo;
+//       a count-read failure is the failed-restore arm) → the post-restore
+//       snapshot enqueued as the FINAL write (strictly AFTER commit+proof,
+//       the timestamp-only shape, ports bound PER ENQUEUE) when a folder is
+//       configured; unconfigured → the silent end (no enqueue); a failed
+//       final write = the 7.2 silence family (observed + counted, next-save
+//       retry, never an error surface).
+//     restoreFailureCount(): the silent-failure counter (meta writes, proof
+//       reads, final writes — never user-visible, nothing persisted).
+//   }
+//
+// data/restore-replace.ts — the ONE guarded FIFO replace transaction (the
+// entry-update.ts guarded-window discipline reused, never the draft coupling):
+//   runRestoreReplace({ database, writeQueue, entries, isCancelled? }):
+//   BEGIN → DELETE all entries → INSERT each validated entry with its STORED
+//   `logged_at`/`activity_at` VERBATIM (never re-composed) → DELETE the draft
+//   singleton row → COMMIT, all inside ONE FIFO job; best-effort ROLLBACK on
+//   any later-phase failure (a failed rollback never masks the original
+//   error); a BEGIN failure has nothing to clean.
+// ---------------------------------------------------------------------------
+
+type PlannedEntry = {
+	id: string;
+	type: string;
+	distillery: string | null;
+	expression: string | null;
+	name_override: string | null;
+	origin: string | null;
+	flavor_tags: readonly string[];
+	slider_sweet_dry: number | null;
+	slider_light_full: number | null;
+	slider_smooth_punchy: number | null;
+	verdict: string | null;
+	notes: string | null;
+	price_paid: string | null;
+	logged_at: string;
+	activity_at: string;
+};
+
+type PlannedSnapshot = {
+	exportedAt: string;
+	entryCount: number;
+	entries: readonly PlannedEntry[];
+	recordMeta: Readonly<Record<string, string>>;
+};
+
+type PlannedValidationDecision =
+	| { ok: true; snapshot: PlannedSnapshot }
+	| { ok: false; reasonKey: string };
+
+type PlannedGateDecision =
+	| { ok: true; currentCount: number; fileCount: number; backupDate: string }
+	| { ok: false; reasonKey: string };
+
+type PlannedRunOutcome = { outcome: "succeeded"; restoredCount: number } | { outcome: "failed" };
+
+type PlannedFlowOptions = {
+	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;
+	readFile: (uri: string) => Promise<string>;
+	validate: (text: string, observation?: unknown) => PlannedValidationDecision;
+	readCurrentCount: () => Promise<number>;
+	readEntries: () => Promise<readonly unknown[]>;
+	createFilePort: () => FileSystemPort;
+	writeQueue: { enqueue<T>(job: () => Promise<T>): Promise<T> };
+	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+	meta: {
+		get: (key: string) => Promise<string | null>;
+		set: (key: string, value: string) => Promise<void>;
+		delete: (key: string) => Promise<void>;
+	};
+	draft: { discardDraft: () => void };
+	readFolderConfigured: () => Promise<boolean>;
+	clock: () => string;
+};
+
+type PlannedRestoreFlow = {
+	pickAndValidate: () => Promise<PlannedGateDecision>;
+	confirmRestore: () => Promise<PlannedRunOutcome>;
+	restoreFailureCount: () => number;
+};
+
+type PlannedFlowModule = {
+	createRestoreFlow: (options: PlannedFlowOptions) => PlannedRestoreFlow;
+};
+
+type PlannedReplaceOptions = {
+	database: { runAsync: (sql: string, params: readonly unknown[]) => Promise<unknown> };
+	writeQueue: { enqueue<T>(job: () => Promise<T>): Promise<T> };
+	entries: readonly PlannedEntry[];
+	isCancelled?: () => boolean;
+};
+
+type PlannedReplaceModule = {
+	runRestoreReplace: (options: PlannedReplaceOptions) => Promise<"committed" | "cancelled">;
+};
+
+const FLOW_PATH = "./restore-flow.ts";
+const REPLACE_PATH = "../../data/restore-replace.ts";
+
+/** The planned-module guard for the orchestration adapter (the shared RED surface). */
+async function plannedFlowModule(): Promise<PlannedFlowModule> {
+	let mod: PlannedFlowModule | undefined;
+	try {
+		mod = (await import(FLOW_PATH)) as unknown as PlannedFlowModule;
+	} catch {
+		mod = undefined;
+	}
+	if (mod === undefined || typeof mod.createRestoreFlow !== "function") {
+		assert.fail(
+			`Story 7.5 RED (missing export): the planned restore flow module ` +
+				`${FLOW_PATH} does not exist yet (or its planned exports are absent) — ` +
+				`the drain/replace/meta/proof/final-write sequencing arms (Story 7.5 DEV ` +
+				`Tasks 3–5) are the RED surface; the sentinel-settle quiescence contract ` +
+				`cannot be observed until it lands.`,
+		);
+	}
+	return mod;
+}
+
+/** The planned-module guard for the guarded replace transaction. */
+async function plannedReplaceModule(): Promise<PlannedReplaceModule> {
+	let mod: PlannedReplaceModule | undefined;
+	try {
+		mod = (await import(REPLACE_PATH)) as unknown as PlannedReplaceModule;
+	} catch {
+		mod = undefined;
+	}
+	if (mod === undefined || typeof mod.runRestoreReplace !== "function") {
+		assert.fail(
+			`Story 7.5 RED (missing export): the planned restore-replace transaction ` +
+				`${REPLACE_PATH} does not exist yet (or its planned exports are absent) — ` +
+				`the guarded-window rollback arms (Story 7.5 DEV Task 4) are the RED ` +
+				`surface; the one-transaction replace contract cannot be observed until ` +
+				`it lands.`,
+		);
+	}
+	return mod;
+}
+
+const CLOCK = "2026-09-22T12:00:00.000Z";
+const BACKUP_DATE = "2026-09-01T09:00:00.000Z";
+
+const ENTRY_A: PlannedEntry = {
+	id: "restore-1",
+	type: "scotch",
+	distillery: "Glen Example",
+	expression: "12",
+	name_override: null,
+	origin: "speyside",
+	flavor_tags: ["vanilla"],
+	slider_sweet_dry: 0.25,
+	slider_light_full: null,
+	slider_smooth_punchy: 0.5,
+	verdict: "Loved",
+	notes: null,
+	price_paid: null,
+	logged_at: "2026-08-01T10:00:00.000Z",
+	activity_at: "2026-08-01T10:00:00.000Z",
+};
+
+const ENTRY_B: PlannedEntry = {
+	id: "restore-2",
+	type: "rum",
+	distillery: null,
+	expression: null,
+	name_override: "My rum",
+	origin: null,
+	flavor_tags: [],
+	slider_sweet_dry: null,
+	slider_light_full: 0.75,
+	slider_smooth_punchy: null,
+	verdict: null,
+	notes: "note",
+	price_paid: "$40",
+	logged_at: "2026-08-02T10:00:00.000Z",
+	activity_at: "2026-08-02T10:00:00.000Z",
+};
+
+const ENTRIES = [ENTRY_A, ENTRY_B] as const;
+
+const RECORD_OWNED_KEY = "milestone_backup_suggestion_dismissed";
+const KEY_FOLDER_REFERENCE = "backup_folder_reference";
+const KEY_LAST_TIMESTAMP = "backup_last_timestamp";
+const KEY_AUTO_CONFIGURED = "backup_auto_configured";
+
+type RecordedStatement = { sql: string; params: unknown[] };
+
+/**
+ * The flow harness: controllable doubles for EVERY injected port plus an
+ * event log that pins the validate → {m} read → drain → replace → discard →
+ * meta → proof → final-write ordering.
+ */
+function buildFlowHarness() {
+	const events: string[] = [];
+	const statements: RecordedStatement[] = [];
+	const validateOutcomes: Array<PlannedValidationDecision | Error> = [];
+	const readCounts: Array<number | Error> = [];
+	const metaRows = new Map<string, string>();
+	const metaSets: Array<{ key: string; value: string }> = [];
+	const metaDeletes: string[] = [];
+	const writerEnqueues: Array<{ ports: SnapshotWritePorts; request: SnapshotWriteRequest }> = [];
+	let failStatementIndex: number | null = null;
+	let failBegin = false;
+	let failCommit = false;
+	let failRollback = false;
+	let failMetaSet = false;
+	let folderConfigured = false;
+	let writerGate: { promise: Promise<void>; release: () => void } | null = null;
+	let discardCalls = 0;
+
+	const fifo = {
+		enqueue: async <T>(job: () => Promise<T>): Promise<T> => {
+			events.push("fifo:job");
+			return await job();
+		},
+	};
+
+	const database = {
+		async runAsync(sql: string, params: readonly unknown[]): Promise<unknown> {
+			if (/^BEGIN$/i.test(sql) && failBegin) {
+				events.push("sql:BEGIN-FAILED");
+				throw new Error("7.5 harness: BEGIN failure (injected)");
+			}
+			if (/^COMMIT$/i.test(sql) && failCommit) {
+				events.push("sql:COMMIT-FAILED");
+				throw new Error("7.5 harness: COMMIT failure (injected)");
+			}
+			const index = statements.length;
+			statements.push({ sql, params: [...params] });
+			events.push(`sql:${sql.split(" ")[0] ?? sql}`);
+			if (/^ROLLBACK$/i.test(sql) && failRollback) {
+				throw new Error("7.5 harness: ROLLBACK failure (injected)");
+			}
+			if (failStatementIndex !== null && index >= failStatementIndex) {
+				throw new Error(`7.5 harness: statement #${index} fault (injected)`);
+			}
+			return undefined;
+		},
+	};
+
+	const meta = {
+		get: async (key: string) => metaRows.get(key) ?? null,
+		set: async (key: string, value: string) => {
+			if (failMetaSet) {
+				throw new Error("7.5 harness: meta write failure (injected)");
+			}
+			metaSets.push({ key, value });
+			metaRows.set(key, value);
+			events.push(`meta:set:${key}`);
+		},
+		delete: async (key: string) => {
+			metaDeletes.push(key);
+			metaRows.delete(key);
+			events.push(`meta:delete:${key}`);
+		},
+	};
+
+	const draft = {
+		discardDraft: () => {
+			discardCalls += 1;
+			events.push("draft:discard");
+		},
+	};
+
+	const readEntriesPort = async (): Promise<readonly unknown[]> => {
+		events.push("snapshot-read");
+		return [];
+	};
+
+	const createFilePort = (): FileSystemPort => ({
+		write: async () => {
+			if (writerGate) await writerGate.promise;
+			events.push("writer:write");
+		},
+		read: async () => "",
+		delete: async () => undefined,
+		exists: async () => false,
+		rename: async () => undefined,
+	});
+
+	return {
+		events,
+		statements,
+		validateOutcomes,
+		readCounts,
+		metaRows,
+		metaSets,
+		metaDeletes,
+		writerEnqueues,
+		fifo,
+		database,
+		meta,
+		draft,
+		readEntriesPort,
+		createFilePort,
+		setStatementFault: (index: number | null) => {
+			failStatementIndex = index;
+		},
+		setBeginFault: (on: boolean) => {
+			failBegin = on;
+		},
+		setCommitFault: (on: boolean) => {
+			failCommit = on;
+		},
+		setRollbackFault: (on: boolean) => {
+			failRollback = on;
+		},
+		setMetaFault: (on: boolean) => {
+			failMetaSet = on;
+		},
+		setFolderConfigured: (on: boolean) => {
+			folderConfigured = on;
+		},
+		folderConfigured: () => folderConfigured,
+		armWriterGate: () => {
+			let release!: () => void;
+			const promise = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			writerGate = { promise, release };
+		},
+		releaseWriterGate: () => {
+			const held = writerGate;
+			writerGate = null;
+			held?.release();
+		},
+		discardCalls: () => discardCalls,
+		rollbackFaultArmed: () => failRollback,
+		scriptValidate: (outcome: PlannedValidationDecision | Error) => {
+			validateOutcomes.push(outcome);
+		},
+		scriptReadCount: (value: number | Error) => {
+			readCounts.push(value);
+		},
+	};
+}
+
+type FlowHarness = ReturnType<typeof buildFlowHarness>;
+
+function nextScripted<T>(queue: Array<T | Error>): T {
+	const next = queue.shift();
+	if (next instanceof Error) throw next;
+	if (next === undefined) throw new Error("7.5 harness: the scripted queue is empty");
+	return next;
+}
+
+function plannedFlowOptions(h: FlowHarness): PlannedFlowOptions {
+	return {
+		pickFile: async () => ({ canceled: false, uri: "file:///backup.json" }),
+		readFile: async () => snapshotText(),
+		validate: () => nextScripted(h.validateOutcomes) as PlannedValidationDecision,
+		readCurrentCount: async () => nextScripted(h.readCounts) as number,
+		readEntries: h.readEntriesPort,
+		createFilePort: h.createFilePort,
+		writeQueue: h.fifo,
+		database: h.database,
+		meta: h.meta,
+		draft: h.draft,
+		readFolderConfigured: async () => h.folderConfigured(),
+		clock: () => CLOCK,
+	};
+}
+
+/**
+ * A REAL writer core over controlled port doubles for the arms' OWN busy/queued
+ * runs (the sentinel the FLOW enqueues rides the flow's per-enqueue ports).
+ */
+function rawWriterPorts(h: FlowHarness): SnapshotWritePorts {
+	return {
+		readEntries: async () => {
+			h.events.push("snapshot-read");
+			return [];
+		},
+		serialize: (entries, exportedAt, recordMeta) =>
+			serializeSnapshot(entries, exportedAt, recordMeta),
+		filePort: {
+			write: async () => {
+				h.armWriterGate();
+				h.events.push("writer:write");
+			},
+			read: async () => "",
+			delete: async () => undefined,
+			exists: async () => false,
+			rename: async () => undefined,
+		},
+		meta: {
+			set: async (key, value) => {
+				h.metaRows.set(key, value);
+				h.events.push(`meta:set:${key}`);
+			},
+			get: async (key) => h.metaRows.get(key) ?? null,
+		},
+		clock: () => CLOCK,
+	};
+}
+
+/** A settle-scripted recording core double (the FLOW-behavior assertion target). */
+function recordingCore(h: FlowHarness, script: Array<"settled" | "rejected">): SnapshotWriterCore {
+	let index = 0;
+	return {
+		enqueue: (ports: SnapshotWritePorts, request: SnapshotWriteRequest) => {
+			const mode = script[index] ?? "settled";
+			index += 1;
+			h.writerEnqueues.push({ ports, request: { ...request } });
+			h.events.push(mode === "rejected" ? "writer:rejected" : "writer:settled");
+			const result: SnapshotWriteResult = { status: "committed", timestamp: CLOCK };
+			return mode === "rejected"
+				? Promise.reject(new Error("7.5 harness: the snapshot write failed (injected)"))
+				: Promise.resolve(result);
+		},
+	};
+}
+
+function eventIndex(events: string[], name: string): number {
+	return events.indexOf(name);
+}
+
+function sqlShapes(h: FlowHarness): string[] {
+	return h.statements.map((statement) => {
+		if (/^BEGIN/i.test(statement.sql)) return "BEGIN";
+		if (/^COMMIT/i.test(statement.sql)) return "COMMIT";
+		if (/^ROLLBACK/i.test(statement.sql)) return "ROLLBACK";
+		if (/^DELETE FROM "entries"/i.test(statement.sql)) return "DELETE-ENTRIES";
+		if (/^INSERT INTO "entries"/i.test(statement.sql)) return "INSERT-ENTRY";
+		if (/^DELETE FROM "draft"/i.test(statement.sql)) return "DELETE-DRAFT";
+		return `OTHER:${statement.sql}`;
+	});
+}
+
+function validSnapshot(
+	recordMeta: Readonly<Record<string, string>> = { [RECORD_OWNED_KEY]: "1" },
+): {
+	ok: true;
+	snapshot: PlannedSnapshot;
+} {
+	return {
+		ok: true,
+		snapshot: {
+			exportedAt: BACKUP_DATE,
+			entryCount: ENTRIES.length,
+			entries: [...ENTRIES],
+			recordMeta: { ...recordMeta },
+		},
+	};
+}
+
+function snapshotText(
+	recordMeta: Readonly<Record<string, string>> = { [RECORD_OWNED_KEY]: "1" },
+): string {
+	return JSON.stringify({
+		format: "forgetfuldrinker-backup",
+		version: 1,
+		exportedAt: BACKUP_DATE,
+		entryCount: ENTRIES.length,
+		entries: [...ENTRIES],
+		meta: { ...recordMeta },
+	});
+}
+
+describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
+	test("7.5-UNIT-002 C45-1 [P0] idle runtime — the sentinel settles as the ONLY writer work and the replace cannot start before the drain settles (the bound sentinel-settle seam, T-Q1 consumed) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		setSnapshotWriterRuntime(createSnapshotWriterCore());
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			// Validation precedes the ONLY pre-gate store consult: the {m} read
+			// is taken AFTER the file validates (validate-before-touch).
+			const validateAt = eventIndex(h.events, "validate");
+			const countAt = eventIndex(h.events, "count-read");
+			assert.ok(
+				validateAt >= 0 && countAt > validateAt,
+				"the {m} count READ is taken AFTER the file validates",
+			);
+			const outcome = await instance.confirmRestore();
+			assert.equal(outcome.outcome, "succeeded", "the idle-drain restore commits");
+			// The drain preceded the replace: the sentinel was the ONLY writer
+			// run (one snapshot read + one write), and the replace job is the
+			// SECOND FIFO job (the first is the sentinel's FIFO-riding DB read).
+			const fifoJobs = h.events.filter((event) => event === "fifo:job").length;
+			assert.equal(
+				fifoJobs,
+				2,
+				"exactly TWO FIFO jobs (the sentinel's queued DB read + the replace) when unconfigured",
+			);
+			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
+			assert.equal(snapshotReads, 1, "the sentinel was the ONLY writer run");
+			// The sentinel rode the timestamp-only shape: its bookkeeping
+			// refreshed backup_last_timestamp and NEVER wrote the folder
+			// reference (never the setup shape).
+			assert.equal(
+				h.metaRows.get(KEY_LAST_TIMESTAMP),
+				CLOCK,
+				"the sentinel snapshot committed its own bookkeeping timestamp",
+			);
+			assert.equal(
+				h.metaRows.get(KEY_FOLDER_REFERENCE),
+				undefined,
+				"the sentinel request is the timestamp-only shape {folderReference: null} — never the setup shape",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-2 [P0] busy runtime — the sentinel joins THE queued follow-up (T-Q6) and settles only after BOTH runs; the replace cannot start until it does — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		const core = createSnapshotWriterCore();
+		setSnapshotWriterRuntime(core);
+		try {
+			// Make the runtime BUSY: run A is in flight, held at its temp write.
+			h.armWriterGate();
+			const runA = core.enqueue(rawWriterPorts(h), { folderReference: null });
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			assert.ok(h.events.includes("snapshot-read"), "control: run A started (in flight)");
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const confirmPromise = instance.confirmRestore();
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			// The replace CANNOT start while the runtime is busy: the sentinel is
+			// THE queued follow-up and has not settled (and its own FIFO-riding
+			// DB read has not dispatched either).
+			assert.equal(
+				eventIndex(h.events, "fifo:job"),
+				-1,
+				"no FIFO job (not even the sentinel's queued DB read) starts while the runtime is busy",
+			);
+			// Release run A: it settles, then the queued sentinel runs and
+			// settles, and ONLY THEN the replace starts.
+			h.releaseWriterGate();
+			await runA;
+			const outcome = await confirmPromise;
+			assert.equal(outcome.outcome, "succeeded");
+			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
+			assert.equal(
+				snapshotReads,
+				2,
+				"exactly TWO writer runs (the in-flight A + the queued sentinel) — T-Q6 consumed, never a second queue slot",
+			);
+			const firstReplaceAt = h.events.indexOf("sql:BEGIN");
+			assert.ok(
+				firstReplaceAt > h.events.lastIndexOf("writer:write"),
+				"the replace started only after BOTH runs settled",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-3 [P0] coalescing-to-latest consumed — the sentinel arriving while a follow-up is queued coalesces into it (no third run, T-Q6) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		const core = createSnapshotWriterCore();
+		setSnapshotWriterRuntime(core);
+		try {
+			h.armWriterGate();
+			const runA = core.enqueue(rawWriterPorts(h), { folderReference: null });
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			const runB = core.enqueue(rawWriterPorts(h), { folderReference: null });
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const confirmPromise = instance.confirmRestore();
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			assert.equal(
+				eventIndex(h.events, "fifo:job"),
+				-1,
+				"no FIFO job starts while a run is queued (the sentinel coalesced into it)",
+			);
+			h.releaseWriterGate();
+			await runA;
+			await runB;
+			const outcome = await confirmPromise;
+			assert.equal(outcome.outcome, "succeeded");
+			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
+			assert.equal(
+				snapshotReads,
+				2,
+				"exactly TWO writer runs (A + the queued B the sentinel coalesced into) — no third run",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-4 [P0] a REJECTED sentinel settle is caught, mapped QUIESCENT, and the replace proceeds (settle-based, never success-based) — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		setSnapshotWriterRuntime(recordingCore(h, ["rejected"]));
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const outcome = await instance.confirmRestore();
+			assert.equal(
+				outcome.outcome,
+				"succeeded",
+				"a rejected settle is caught + mapped quiescent — the replace proceeds",
+			);
+			assert.equal(
+				h.events.includes("sql:BEGIN"),
+				true,
+				"the replace ran despite the rejected drain",
+			);
+			assert.equal(
+				h.writerEnqueues[0]?.request.folderReference,
+				null,
+				"the sentinel request is the timestamp-only shape",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-5 [P0] the guarded replace sequencing: BEGIN → DELETE all → INSERT stored-timestamps VERBATIM → DELETE draft singleton → COMMIT as ONE FIFO job, and the confirmed-path draft discard happens AFTER the commit — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		setSnapshotWriterRuntime(createSnapshotWriterCore());
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			await instance.confirmRestore();
+			assert.deepEqual(
+				sqlShapes(h),
+				["BEGIN", "DELETE-ENTRIES", "INSERT-ENTRY", "INSERT-ENTRY", "DELETE-DRAFT", "COMMIT"],
+				"the ONE replace transaction: BEGIN → DELETE all → INSERT each (stored timestamps verbatim) → DELETE draft → COMMIT",
+			);
+			// The INSERT params carry the STORED logged_at/activity_at VERBATIM.
+			const inserts = h.statements.filter((statement) =>
+				/^INSERT INTO "entries"/i.test(statement.sql),
+			);
+			assert.equal(inserts.length, 2, "one INSERT per validated entry");
+			const firstInsertParams = inserts[0]?.params;
+			const secondInsertParams = inserts[1]?.params;
+			assert.ok(
+				Array.isArray(firstInsertParams) &&
+					firstInsertParams.includes(ENTRY_A.logged_at) &&
+					firstInsertParams.includes(ENTRY_A.activity_at),
+				"entry A's stored timestamps ride the INSERT verbatim (never re-composed)",
+			);
+			assert.ok(
+				Array.isArray(secondInsertParams) &&
+					secondInsertParams.includes(ENTRY_B.logged_at) &&
+					secondInsertParams.includes(ENTRY_B.activity_at),
+				"entry B's stored timestamps ride the INSERT verbatim",
+			);
+			// The confirmed-path discard is session-external and happens AFTER
+			// the commit (the raced-delivery heal binding, R8).
+			const commitAt = eventIndex(h.events, "sql:COMMIT");
+			const discardAt = eventIndex(h.events, "draft:discard");
+			assert.ok(
+				commitAt >= 0 && discardAt > commitAt,
+				"the restore's discardDraft() runs only AFTER the replace commits",
+			);
+			assert.equal(
+				h.discardCalls(),
+				1,
+				"exactly ONE session-external discard on the confirmed path",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-6 [P0] the guarded-window faults: a mid-transaction fault ROLLBACKs best-effort, a failed rollback never masks the original error, and a BEGIN failure has nothing to clean — RED: the planned replace module is absent", async () => {
+		const replace = await plannedReplaceModule();
+		// Arm 1 — a mid-transaction fault: the SECOND INSERT (statement #3)
+		// throws → the job ROLLBACKs best-effort and the ORIGINAL error surfaces.
+		{
+			const h = buildFlowHarness();
+			h.setStatementFault(3);
+			await assert.rejects(
+				replace.runRestoreReplace({
+					database: h.database,
+					writeQueue: h.fifo,
+					entries: [...ENTRIES],
+				}),
+				/statement #3 fault/,
+				"the original mid-transaction error surfaces (never masked)",
+			);
+			assert.equal(
+				h.statements.some((statement) => /^ROLLBACK/i.test(statement.sql)),
+				true,
+				"the still-open transaction was rolled back best-effort",
+			);
+		}
+		// Arm 2 — a FAILED rollback never masks the original error.
+		{
+			const h = buildFlowHarness();
+			h.setStatementFault(2);
+			h.setRollbackFault(true);
+			await assert.rejects(
+				replace.runRestoreReplace({
+					database: h.database,
+					writeQueue: h.fifo,
+					entries: [...ENTRIES],
+				}),
+				/statement #2 fault/,
+				"a failed rollback never masks the original error",
+			);
+			assert.equal(h.rollbackFaultArmed(), true, "control: the rollback fault was armed");
+		}
+		// Arm 3 — a BEGIN failure has nothing to clean (no ROLLBACK attempted).
+		{
+			const h = buildFlowHarness();
+			h.setBeginFault(true);
+			await assert.rejects(
+				replace.runRestoreReplace({
+					database: h.database,
+					writeQueue: h.fifo,
+					entries: [...ENTRIES],
+				}),
+				/BEGIN failure/,
+				"the BEGIN failure surfaces with nothing to clean",
+			);
+			assert.equal(
+				h.statements.some((statement) => /^ROLLBACK/i.test(statement.sql)),
+				false,
+				"a BEGIN failure attempts NO rollback (nothing to clean)",
+			);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-7 [P0] the record-owned meta EXACT-SET replacement after the commit: present keys upserted, absent keys deleted (the ADDITIVE MetaStore.delete seam), device-local keys NEVER touched — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		// Arm 1 — the snapshot carries the flag: the device's stale value is
+		// upserted to the snapshot's value; the device-local keys survive.
+		{
+			const h = buildFlowHarness();
+			h.metaRows.set(RECORD_OWNED_KEY, "0");
+			h.metaRows.set(KEY_FOLDER_REFERENCE, '{"platform":"android-saf"}');
+			h.metaRows.set(KEY_LAST_TIMESTAMP, "2026-09-20T00:00:00.000Z");
+			h.metaRows.set(KEY_AUTO_CONFIGURED, "1");
+			h.scriptValidate(validSnapshot({ [RECORD_OWNED_KEY]: "1" }));
+			h.scriptReadCount(4);
+			h.scriptReadCount(2);
+			setSnapshotWriterRuntime(createSnapshotWriterCore());
+			try {
+				const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+				await instance.pickAndValidate();
+				await instance.confirmRestore();
+				assert.equal(
+					h.metaRows.get(RECORD_OWNED_KEY),
+					"1",
+					"the present record-owned key is upserted to the snapshot's value",
+				);
+				assert.deepEqual(
+					h.metaDeletes,
+					[],
+					"no record-owned key is deleted when the snapshot carries it",
+				);
+				assert.equal(
+					h.metaRows.get(KEY_FOLDER_REFERENCE),
+					'{"platform":"android-saf"}',
+					"the device-local folder reference survives restore byte-identically",
+				);
+				assert.equal(
+					h.metaRows.get(KEY_AUTO_CONFIGURED),
+					"1",
+					"the device-local configured sentinel is untouched (E7 owns the write)",
+				);
+			} finally {
+				setSnapshotWriterRuntime(null);
+			}
+		}
+		// Arm 2 — the snapshot does NOT carry the flag: the device's present
+		// marker is DELETED (an absent flag = the restored record's truth).
+		{
+			const h = buildFlowHarness();
+			h.metaRows.set(RECORD_OWNED_KEY, "1");
+			h.scriptValidate(validSnapshot({}));
+			h.scriptReadCount(4);
+			h.scriptReadCount(2);
+			setSnapshotWriterRuntime(createSnapshotWriterCore());
+			try {
+				const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+				await instance.pickAndValidate();
+				await instance.confirmRestore();
+				assert.deepEqual(
+					h.metaDeletes,
+					[RECORD_OWNED_KEY],
+					"the record-owned key absent from the snapshot is deleted (the ADDITIVE MetaStore.delete seam)",
+				);
+				assert.equal(
+					h.metaRows.get(RECORD_OWNED_KEY),
+					undefined,
+					"the absent flag is the restored record's truth (the suggestion arm follows it)",
+				);
+			} finally {
+				setSnapshotWriterRuntime(null);
+			}
+		}
+	});
+
+	test("7.5-UNIT-002 C45-8 [P0] a meta-write failure is observed + counted SILENTLY — the restore stays committed, no new ERR code, never an error surface — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		h.setMetaFault(true);
+		setSnapshotWriterRuntime(createSnapshotWriterCore());
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const outcome = await instance.confirmRestore();
+			assert.equal(
+				outcome.outcome,
+				"succeeded",
+				"a meta-write failure never fails the committed restore",
+			);
+			assert.equal(
+				instance.restoreFailureCount(),
+				1,
+				"the meta failure is observed + counted silently (the 7.2 counter precedent)",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-9 [P0] the final-write ordering: the post-restore enqueue is strictly AFTER commit+proof, rides the timestamp-only shape, and binds ports PER ENQUEUE — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		h.setFolderConfigured(true);
+		setSnapshotWriterRuntime(recordingCore(h, ["settled", "settled"]));
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			await instance.confirmRestore();
+			const commitAt = eventIndex(h.events, "sql:COMMIT");
+			const proofAt = eventIndex(h.events, "count-read");
+			assert.ok(commitAt >= 0 && proofAt > commitAt, "the proof read follows the commit");
+			assert.equal(
+				h.writerEnqueues.length,
+				2,
+				"exactly TWO writer enqueues (the drain sentinel + the final write)",
+			);
+			assert.deepEqual(
+				h.writerEnqueues[1]?.request,
+				{ folderReference: null },
+				"the final write rides the 7.2 timestamp-only shape {folderReference: null} — NEVER the setup shape",
+			);
+			assert.ok(
+				h.writerEnqueues[0]?.ports !== h.writerEnqueues[1]?.ports,
+				"ports are bound PER ENQUEUE (never shared identities)",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-10 [P0] an unconfigured folder ends the flow SILENTLY — no final-write enqueue at all — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		setSnapshotWriterRuntime(recordingCore(h, ["settled"]));
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const outcome = await instance.confirmRestore();
+			assert.equal(outcome.outcome, "succeeded");
+			assert.equal(
+				h.writerEnqueues.length,
+				1,
+				"only the drain sentinel was enqueued — an unconfigured folder ends the flow silently (no final write)",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-11 [P0] a failed post-restore snapshot write is the 7.2 SILENCE family — observed + counted, the committed restore never unmade, never an error surface — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		h.scriptValidate(validSnapshot());
+		h.scriptReadCount(4);
+		h.scriptReadCount(2);
+		h.setFolderConfigured(true);
+		setSnapshotWriterRuntime(recordingCore(h, ["settled", "rejected"]));
+		try {
+			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+			await instance.pickAndValidate();
+			const outcome = await instance.confirmRestore();
+			assert.equal(
+				outcome.outcome,
+				"succeeded",
+				"a failed final write never fails the committed restore",
+			);
+			assert.equal(
+				instance.restoreFailureCount(),
+				1,
+				"the final-write failure is observed + counted silently (next-save retry)",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+
+	test("7.5-UNIT-002 C45-12 [P0] the success proof is a queued post-commit DATABASE count READ — never a file echo; a count-read failure is the failed-restore arm — RED: the planned flow module is absent", async () => {
+		const flow = await plannedFlowModule();
+		// Arm 1 — the proof is the DB read's value (6), NOT the file count (2).
+		{
+			const h = buildFlowHarness();
+			h.scriptValidate(validSnapshot());
+			h.scriptReadCount(4);
+			h.scriptReadCount(6);
+			setSnapshotWriterRuntime(recordingCore(h, ["settled"]));
+			try {
+				const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+				await instance.pickAndValidate();
+				const outcome = await instance.confirmRestore();
+				assert.deepEqual(
+					outcome,
+					{ outcome: "succeeded", restoredCount: 6 },
+					"the success proof is the post-restore DATABASE count (never the file's entryCount echo)",
+				);
+			} finally {
+				setSnapshotWriterRuntime(null);
+			}
+		}
+		// Arm 2 — a count-read failure is the failed-restore surface family.
+		{
+			const h = buildFlowHarness();
+			h.scriptValidate(validSnapshot());
+			h.scriptReadCount(4);
+			h.scriptReadCount(new Error("7.5 harness: the proof read fails (injected)"));
+			setSnapshotWriterRuntime(recordingCore(h, ["settled"]));
+			try {
+				const instance = flow.createRestoreFlow(plannedFlowOptions(h));
+				await instance.pickAndValidate();
+				const outcome = await instance.confirmRestore();
+				assert.equal(
+					outcome.outcome,
+					"failed",
+					"the proof cannot be claimed without the database reading it — a count-read failure is the failed-restore arm",
+				);
+				assert.equal(
+					instance.restoreFailureCount(),
+					1,
+					"the proof failure is observed + counted silently",
+				);
+			} finally {
+				setSnapshotWriterRuntime(null);
+			}
+		}
+	});
+});

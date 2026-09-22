@@ -192,7 +192,13 @@ const FAILURE_REASON = "Couldn't use that folder. It may be read-only or unavail
 // its State A/B presence and the C01-7 anchor gains the sanctioned section-3
 // neighbor); the set keeps the restore byte whose negative inventory stays
 // 7.5's, and section 4 (About) stays 7.6's never-rendering.
-const OUT_OF_SCOPE_LABELS = ["Restore from backup"] as const;
+// 7.5 SANCTIONED RE-PIN (recorded reason): OBJ-5.1-09 "Restore from backup" is
+// REMOVED from the out-of-scope set — 7.5 lands the section-3 RESTORE surface
+// (the W45 arms own its every-state presence; the RED at scaffold is the
+// missing control lookup, never a census defect); the set now carries the
+// section-4 About bytes (the UX-spec-frozen label + feedback affordance) whose
+// never-rendering inventory stays 7.6's.
+const OUT_OF_SCOPE_LABELS = ["About", "Send feedback →"] as const;
 
 // Suggested device-local meta keys (story spec; pinned in the schema.ts
 // ownership-split comment at DEV — this scaffold asserts behavior through the
@@ -477,7 +483,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}
 	});
 
-	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface — the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged)", async () => {
+	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface — the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged; 7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence while section 4's About bytes stay never-rendering, the 7.6 negative inventory unchanged)", async () => {
 		// Planted probe: every out-of-scope matcher is live when its bytes exist (the
 		// negatives below are never vacuous).
 		// render() mounts ONE element node (a bare array child is a type error) — the
@@ -503,11 +509,14 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			// The two-sided "Section 2 ONLY" anchor: State A's frozen section label IS
 			// present — RED: the anchor is absent against the placeholder body.
 			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
-			// NO out-of-scope control renders: restore (7.5). (7.3 re-pin: "Change
-			// folder" left the out-of-scope set — the sanctioned State B control is
-			// censused below. 7.4 re-pin: "Export a copy now" + "EXPORT / RESTORE"
-			// left the out-of-scope set — the sanctioned section-3 export surface
-			// is censused by the W41 arms below; restore stays absent.)
+			// NO out-of-scope control renders: the section-4 About bytes (7.6).
+			// (7.3 re-pin: "Change folder" left the out-of-scope set — the sanctioned
+			// State B control is censused below. 7.4 re-pin: "Export a copy now" +
+			// "EXPORT / RESTORE" left the out-of-scope set — the sanctioned
+			// section-3 export surface is censused by the W41 arms below. 7.5
+			// re-pin: "Restore from backup" left the out-of-scope set — the
+			// sanctioned section-3 RESTORE surface is censused by the W45 arms
+			// below; the About bytes stay absent.)
 			for (const label of OUT_OF_SCOPE_LABELS) {
 				expect(screen.queryByText(label)).toBeNull();
 				expect(screen.queryByRole("button", { name: label })).toBeNull();
@@ -521,8 +530,9 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			view.unmount();
 			// 7.3 SANCTIONED-CONTROL CLAUSE (the re-pin's positive side): State B
 			// renders the quiet Change folder control (button role, frozen bytes)
-			// while the export/restore/section-3 bytes stay absent there too —
-			// sections 1/3/4 NEVER render at 7.3 (the 7.6 boundary stands).
+			// while the export/restore/section-4 bytes stay absent there too —
+			// sections 1/3's out-of-scope inventory is the W41/W45 arms' and
+			// section 4 NEVER renders at 7.5 (the 7.6 boundary stands).
 			mountRuntime(
 				makeFakeMeta({
 					[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
@@ -1373,10 +1383,296 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		}
 	});
 
-	test("7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census: the out-of-scope set no longer names the export bytes (the W41 arms own their presence) while the restore byte stays censused-absent — GREEN at scaffold (never a red receipt)", () => {
+	test("7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census (7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence, so the set no longer names the restore byte either; the section-4 About bytes stay censused-absent as 7.6's inventory) — GREEN at scaffold (never a red receipt)", () => {
 		// The re-pinned set: the export bytes LEFT the out-of-scope set with the
-		// recorded 7.4 reason (the block comment above).
-		expect(OUT_OF_SCOPE_LABELS).toEqual(["Restore from backup"]);
+		// recorded 7.4 reason, and the restore byte LEFT with the recorded 7.5
+		// reason (the block comment above).
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["About", "Send feedback →"]);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_CTA_LABEL);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_SECTION_LABEL);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain("Restore from backup");
+		// The planted probe proves the retained matcher live (the C01-7 class).
+		const probe = render(
+			<View>
+				{OUT_OF_SCOPE_LABELS.map((label) => (
+					<Text key={label}>{label}</Text>
+				))}
+			</View>,
+		);
+		for (const label of OUT_OF_SCOPE_LABELS) {
+			expect(screen.getByText(label)).toBeTruthy();
+		}
+		probe.unmount();
+		// The restore byte's presence is owned by the W45 arms below (their RED
+		// at scaffold is the missing control lookup) — this census no longer
+		// asserts its absence.
+	});
+});
+
+// Story 7.5 ATDD RED scaffold — test-design-story-7-5 §7.5-COMP-001 (W45-1…14):
+// the restore render matrix over the byte-green 7.1/7.3/7.4 freeze families.
+// The REDs are BEHAVIORAL against the real received page: the planned section-3
+// RESTORE surface does not exist yet, so every arm fails at the restore
+// control/overlay lookup (expected the planned control, received none) — never
+// an import, compile, skip, or zero-work failure. NO jest.mock is registered
+// for the NOT-YET-EXISTING restore-flow.ts (the 7.1 recorded precedent: a mock
+// of a missing module cannot be registered) — the picker/file/flow halves of
+// W45-4/5/8/9/10/11/12/14 are the recorded DEV-binding carries, named in each
+// arm and in the checklist; the DEV leaf registers the restore-flow mock when
+// the module lands (the 7.4 manual-export carry pattern). Frozen copy is
+// asserted as the page-spec 5.1 LITERAL bytes below (the en.ts additive cells
+// do not exist at scaffold time and this scaffold task must not touch en.ts —
+// the DEV leaf swaps these literals to the frozen cells when the additive
+// cells land, with a recorded correction). The SANCTIONED OUT_OF_SCOPE_LABELS
+// re-pin (the block comment above + W45-13) carries the explicit 7.5 reason.
+
+const RESTORE_CTA_LABEL = "Restore from backup";
+const RESTORE_GATE_TITLE = "Replace your current record?";
+const RESTORE_GATE_BODY =
+	"This will replace your current record ({m} entries) with {n} entries from {date}. Any unsaved log draft will be discarded.";
+const RESTORE_GATE_CONFIRM = "Restore";
+const RESTORE_GATE_CANCEL = "Cancel";
+const RESTORE_SUCCESS_TITLE = "✓ Record restored";
+const RESTORE_SUCCESS_PROOF = "{n} entries restored";
+const RESTORE_SUCCESS_BACKUP_DATE = "Backup from {date}";
+const RESTORE_VIEW_CATALOG = "View my catalog";
+const RESTORE_FAILURE_TITLE = "Couldn't restore";
+const RESTORE_FAILURE_REASON = "This file isn't a valid backup, or it's from an older app version.";
+const RESTORE_FAILURE_VERSION_REASON = "This backup was made by a different version of the app.";
+const RESTORE_TRY_ANOTHER = "Try another file";
+// The SEEDED consumed cell (errorRestoreInvalidSentence) — consumed, never
+// re-declared; the State D panel renders its bytes VERBATIM.
+const RESTORE_SENTENCE = "Your current record was not changed.";
+
+describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
+	test("7.5-COMP-001 W45-1 [P0] the Restore from backup control renders in EVERY state (A, B, State E, and the temporary C/D overlays) at the FIXED section-3 position — never hidden, never disabled (FR-47/AC1; the overlays replace sections 2–3 while the control stays present beneath) — RED: the planned section-3 restore surface does not render yet", async () => {
+		// State A (no folder configured): the control renders.
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		expect(screen.getByRole("button", { name: RESTORE_CTA_LABEL })).toBeTruthy();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State B (configured): IDENTICAL presence at the fixed position.
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		expect(screen.getByRole("button", { name: RESTORE_CTA_LABEL })).toBeTruthy();
+		stateB.unmount();
+		// PLANNED CONTRACT (binds at DEV): State E (a backup write in flight on
+		// the invoked control) and the temporary C/D overlays keep the control
+		// present at the same fixed position — the DEV-binding carry names the
+		// restore-flow mock registration (the 7.4 carry pattern).
+	});
+
+	test("7.5-COMP-001 W45-2 [P0] never-disabled census + the single-operation window: the control is visible+live with NO accessibilityState disabled in ANY arm, the platform minimum touch target, ONE merged accessible element; during a restore write the OTHER write actions are INERT while an entry-point tap QUEUES BEHIND with a spinner on the tapped control (the R13 arms; never degraded to disabled controls) — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		const control = screen.getByRole("button", { name: RESTORE_CTA_LABEL });
+		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
+		expect(state?.disabled ?? false).toBe(false);
+		const style = control.props.style;
+		const flattened = (
+			Array.isArray(style)
+				? Object.assign({}, ...style.filter((entry) => entry !== null && typeof entry === "object"))
+				: style
+		) as {
+			minHeight?: number;
+		};
+		expect(flattened.minHeight ?? 0).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
+		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
+		view.unmount();
+		// PLANNED CONTRACT (binds at DEV): the inert-write-action + queue-behind
+		// spinner-on-tapped arms during the restore window (the restore-flow mock
+		// is the recorded DEV-binding carry).
+	});
+
+	test("7.5-COMP-001 W45-3 [P0] three-path identical behavior: the ⚙ header door, the 5.5 milestone suggestion CTA, and the catalog empty-state restore link are the EXISTING no-param /settings surfaces, and the SAME control state renders from every landing; the no-params census pins zero new route params/serializer/path-derived state — RED: the planned control does not render yet", async () => {
+		// The render lane mounts the REAL /settings route directly (the ⚙ door's
+		// landing); the other two paths are the EXISTING no-param surfaces whose
+		// push shape is pinned statically (the S3-settings-door L1 arm class).
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		expect(screen.getByRole("button", { name: RESTORE_CTA_LABEL })).toBeTruthy();
+		view.unmount();
+		// PLANNED CONTRACT (binds at DEV): the identical-control-state arms from
+		// each landing + the no-params census (zero new route params — the
+		// identity of behavior is structural).
+	});
+
+	test("7.5-COMP-001 W45-4 [P0] ONE OS document-picker invocation per tap at the single DEFERRED dynamic-import binding (the R1 seam; a canceled picker double feeds W45-5) — RED: the planned control does not render yet; the picker-count half is the recorded DEV-binding carry (the restore-flow mock registers when the module lands)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The picker seam: exactly ONE invocation per tap (the DEV-binding carry).
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-5 [P0] a CANCELED picker is a silent no-op: zero file reads, zero store consults, zero writes, zero surface, zero announcement — the cancel lands BEFORE any file read or store consult (the R2 arm; UX-DR8/E7-R06) — RED: the planned control does not render yet; the zero-consult halves are the recorded DEV-binding carry", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// The canceled-picker double resolves granted:false; the arm asserts
+			// the SILENT no-op (the DEV-binding carry observes the seam counters).
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			expect(announceSpy).not.toHaveBeenCalled();
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.5-COMP-001 W45-6 [P0] a VALID file renders the frozen confirmation gate with the {m}/{n}/{date} count delta composed from the committed count, the file count, and exportedAt; an empty backup ({n}=0) is VALID and reaches the same gate; NOTHING writes on render (the gate is the ONLY write-authorization point) — RED: the planned control does not render yet; the gate composition halves are the recorded DEV-binding carry", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The planned gate flow: picker → validate → the {m} queued read → the
+		// gate with the frozen bytes (the DEV-binding carry drives the doubles).
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_GATE_BODY)).not.toBeNull();
+		expect(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM })).toBeTruthy();
+		expect(screen.getByRole("button", { name: RESTORE_GATE_CANCEL })).toBeTruthy();
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-7 [P0] [Cancel] (or a dismissed gate) changes NOTHING and says NOTHING: zero writes, zero announcement, the underlying A/B state unchanged (the R5 arm; UX-DR8) — RED: the planned gate does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// The planned gate flow (the DEV-binding carry), then Cancel.
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CANCEL }));
+			await act(async () => {});
+			expect(announceSpy).not.toHaveBeenCalled();
+			expect(screen.queryByText(RESTORE_GATE_TITLE)).toBeNull();
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.5-COMP-001 W45-8 [P0] [Restore] takes the spinner ON THE INVOKED CONTROL (the label replaced, the accessible name persists) through drain/replace to the success overlay; the OTHER write actions stay inert (the R6/R13 render edge) — RED: the planned control does not render yet", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The planned confirm flow (the DEV-binding carry): press Restore → the
+		// spinner replaces the invoked control's label → the success overlay.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-9 [P0] State C renders the success overlay with the post-restore DATABASE-count proof composition ({n} entries restored — never a file echo) + Backup from {date} + [View my catalog] pushing EXACTLY /(tabs)/catalog with NO params (the R10/R14 arms) — RED: the planned flow cannot be driven yet (the restore control lookup fails, so the overlay is unreachable)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The planned success flow (the DEV-binding carry): confirm → the State C
+		// overlay with the DB-count proof → the no-param catalog push. The flow's
+		// FIRST step is the restore control — its absence is the RED surface.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_SUCCESS_PROOF)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_SUCCESS_BACKUP_DATE)).not.toBeNull();
+		expect(screen.getByRole("button", { name: RESTORE_VIEW_CATALOG })).toBeTruthy();
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_VIEW_CATALOG }));
+		await act(async () => {});
+		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-10 [P0] State D is EXACTLY ONE invalid panel: the frozen Couldn't restore title + the plain reason (the version-mismatch arm carries the founder-ruled version reason) + the SEEDED errorRestoreInvalidSentence bytes consumed verbatim + [Try another file] re-opening the picker; ERR_RESTORE_INVALID is NEVER rendered (NFR-9 one-code-per-surface); zero store writes — RED: the planned flow cannot be driven yet (the restore control lookup fails, so the panel is unreachable)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The planned invalid flow (the DEV-binding carry): an invalid file → the
+		// ONE State D panel with the frozen cells + the version-reason composition.
+		// The flow's FIRST step is the restore control — its absence is the RED.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_SENTENCE)).not.toBeNull();
+		expect(screen.getByRole("button", { name: RESTORE_TRY_ANOTHER })).toBeTruthy();
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-11 [P0] ONE polite live-region announcement per outcome composed from the frozen overlay cells (success/invalid) and NO announcement on render, on the canceled arms, or on revert — RED: the planned flow cannot be driven yet (the restore control lookup fails)", async () => {
+		mountRuntime(makeFakeMeta());
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			// No announcement on render (the green half, byte-green now).
+			expect(announceSpy).not.toHaveBeenCalled();
+			// The planned outcome announcements (the DEV-binding carry): drive the
+			// flow — the restore control's absence is the RED surface.
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.5-COMP-001 W45-12 [P0] unmount mid-run never surfaces anything late: leaving the page never cancels an in-flight restore; the epoch/cancelled suppression commits nothing on a superseded epoch (the R6 cancellation bound) — RED: the planned flow cannot be driven yet (the restore control lookup fails)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The planned mid-run unmount (the DEV-binding carry): start the restore,
+		// unmount mid-run, assert nothing surfaces late — the restore control's
+		// absence is the RED surface.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-13 [P1] the 7.5 sanctioned re-pin census: the out-of-scope set no longer names the restore bytes (the W45 arms own their every-state presence) while the section-4 About bytes stay censused-absent as 7.6's inventory — GREEN at scaffold (never a red receipt)", () => {
+		// The frozen-copy literals are DISTINCT single additions (compile-time
+		// non-vacuity over the planned cell set; the DEV leaf swaps these
+		// literals to the frozen en.ts cells when the additive cells land).
+		const frozenCopy = [
+			RESTORE_CTA_LABEL,
+			RESTORE_GATE_TITLE,
+			RESTORE_GATE_BODY,
+			RESTORE_GATE_CONFIRM,
+			RESTORE_GATE_CANCEL,
+			RESTORE_SUCCESS_TITLE,
+			RESTORE_SUCCESS_PROOF,
+			RESTORE_SUCCESS_BACKUP_DATE,
+			RESTORE_VIEW_CATALOG,
+			RESTORE_FAILURE_TITLE,
+			RESTORE_FAILURE_REASON,
+			RESTORE_FAILURE_VERSION_REASON,
+			RESTORE_TRY_ANOTHER,
+			RESTORE_SENTENCE,
+		];
+		expect(new Set(frozenCopy).size).toBe(frozenCopy.length);
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["About", "Send feedback →"]);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(RESTORE_CTA_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_CTA_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_SECTION_LABEL);
 		// The planted probe proves the retained matcher live (the C01-7 class).
@@ -1391,10 +1687,25 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 			expect(screen.getByText(label)).toBeTruthy();
 		}
 		probe.unmount();
-		// The restore byte stays absent from the real page (7.5's surface).
+		// The section-4 About bytes stay absent from the real page (7.6's surface).
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
-		expect(screen.queryByText("Restore from backup")).toBeNull();
+		expect(screen.queryByText("About")).toBeNull();
+		expect(screen.queryByText("Send feedback →")).toBeNull();
+		view.unmount();
+	});
+
+	test("7.5-COMP-001 W45-14 [P0] zero-telemetry/zero-nag render negatives: nothing app-side records the restore or its outcome (no storage write, no meta write, no enqueue on render), no toast anywhere, and State E's spinner-on-invoked stays the section's ONLY loading state (no second loading state) — RED: the planned flow cannot be driven yet (the restore control lookup fails); the observed halves are the recorded DEV-binding carry", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// No spinner anywhere on the idle page (the green half, byte-green now);
+		// the planned zero-telemetry census (the DEV-binding carry) observes the
+		// meta/queue doubles across the whole restore flow — whose FIRST step is
+		// the restore control, whose absence is the RED surface.
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
 		view.unmount();
 	});
 });
