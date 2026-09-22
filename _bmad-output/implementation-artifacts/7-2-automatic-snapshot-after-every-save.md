@@ -94,7 +94,10 @@ per-arm evidence map (the `missing-rt3-proof-per-arm` fix):
   bookkeeping upserts join the same FIFO dispatch (the conservative sibling fix —
   a timestamp upsert can never join an open transaction, so a rollback can never
   erase it). The upserts stay direct-PK single-statement writes (no transaction
-  wrapper, no meta SQL on the queue); only the DISPATCH rides the FIFO. The R3
+  wrapper — each upsert executes as a standalone single statement at run time,
+  never inside any transaction job); the DISPATCH of the read + bookkeeping
+  jobs rides the FIFO while each upsert's SQL stays direct single-statement
+  execution. The R3
   per-arm evidence map (each T-Q5/A01 spine arm → its named 7.2 proving arm) lives
   as an inline block atop the S01 describe in `auto-snapshot.test.ts` and is
   restated in the validation receipt's wave-1 section; S01-6 (NEW) proves the
@@ -149,7 +152,7 @@ If implementation later touches `pnpm-lock.yaml`, the OpenVEX re-baseline MUST h
 - `serializer.ts` L32–47: `RECORD_OWNED_SNAPSHOT_META_KEYS = ["milestone_backup_suggestion_dismissed"]`; `DEVICE_LOCAL_SNAPSHOT_EXCLUDED_META_KEYS = ["backup_folder_reference", "backup_last_timestamp", "backup_auto_configured", "taxonomy_versions", "first_open_done"]`; `readRecordOwnedSnapshotMeta` selects exact-`"1"` sentinels only.
 - `writer-runtime.ts`: `getSnapshotWriterRuntime()`/`setSnapshotWriterRuntime()` — THE process-level writer instance (T-Q1's "only one run may exist" is GLOBAL).
 - `log/new.tsx` L394–409: the capture composition root builds `createEntrySaveRuntime({ database, writeQueue, draft, uuid })` from `getStoreRuntime()` — the wiring point.
-- Meta keys are pinned in the `schema.ts` ownership-split comment (the authority); `META_SEED_ROWS` stays `[]`; bookkeeping rides `StoreRuntime.meta` DIRECT PK upserts, never the FIFO `writeQueue`.
+- Meta keys are pinned in the `schema.ts` ownership-split comment (the authority); `META_SEED_ROWS` stays `[]`; bookkeeping rides `StoreRuntime.meta` DIRECT PK upserts (single-statement, never transaction-wrapped), with the auto path's dispatch riding the FIFO `writeQueue` and the setup path + all meta reads staying direct.
 
 ### Binding design decisions (readiness, committed at HEAD)
 
