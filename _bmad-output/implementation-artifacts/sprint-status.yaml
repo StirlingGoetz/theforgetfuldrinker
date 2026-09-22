@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-09-22T01:38Z
+# last_updated: 2026-09-22T18:48Z
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-09T18:22:26+00:00
-last_updated: 2026-09-22T01:38Z
+last_updated: 2026-09-22T18:48Z
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -333,7 +333,7 @@ development_status:
   7-2-automatic-snapshot-after-every-save: done
   7-3-change-folder-plain-file-format: done
   7-4-manual-export: done
-  7-5-restore-validate-before-touch-confirm-before-replace: backlog
+  7-5-restore-validate-before-touch-confirm-before-replace: ready-for-dev
   7-6-exhaustive-settings-page: backlog
   epic-7-retrospective: optional
 
