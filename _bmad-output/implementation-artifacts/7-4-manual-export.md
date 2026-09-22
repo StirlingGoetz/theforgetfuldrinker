@@ -4,7 +4,7 @@ baseline_commit: 20ec1c2a202f69f1872996e0a0acb7a380ca49d6
 
 # Story 7.4: Manual Export
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 <!-- Story key: 7-4-manual-export · Epic 7 · created by canonical bmad-create-story (worktree agent/7-4-manual-export-20260921). -->
@@ -258,3 +258,7 @@ Review wave 1 fixed two MEDIUM findings (risk-external-integration class) throug
 - **risk-7-4-temp-cleanup-vs-os-read — FIXED.** The [sheet-settled → OS-read-complete] consumption window is recorded: the OS chooser resolves at OnActivityResult/on dismissal while the chosen target reads the FileProvider content URI at its own LATER time (target cold start), and the adapter's best-effort cleanup deletes the temp immediately after the JS promise settles — the sync delete can win the race against the target's content read (a failed/partial export with ZERO error surface — the OS-owned failure the app never learns about; iOS same window; the re-export's delete-stale-first can also strike a file a still-reading target holds). Parent decision — cleanup policy RE-CONFIRMED (not re-chosen): app-side cleanup stays sequenced against the app-observable sheet settlement because the app cannot observe OS read completion; deferred/next-run cleanup MOVES rather than closes the same race (the next run's stale-delete can strike a still-reading target identically). The tradeoff is recorded honestly and the residual rides E7-R11's device-pending obligations with its probe: export → slow-cold-start target → verify the copy's integrity at the target.
 
 Record amendments: the X4/X5 rows above, the two watch-list residual bullets, `7-4-transition-table.json` (the mirrored rows + the residuals array; its `storyFileSha256` re-bound to this amended file — `recordedAtHead` stays the historical recording head), the verification digest's wave-1 caveats section, and the root AGENTS.md Story 7.4 bullet's honesty caveats. Every unamended clause is preserved byte-for-byte.
+
+## Merge Close (bookkeeping)
+
+- 2026-09-22 — Story 7.4 merged and closed: PR 675 MERGED (mergeCommit oid 6a4cd85202cee2145ef5eafae84092c9d12896bd — the rebase/fast-forward landed the exact accepted candidate sha on main; PR record + observability during the owner-approved Actions pause, no hosted checks by design); merge-evidence packet `.kilo-tmp/loop7-4/merge-evidence-story-7-4.md` sha 2e093ba3b3b79575f7f2168fe86f96ceeba678c5ffa7d18373c0a7d1b0bcb937 archived to `.git/implementation-loop-015/merge-evidence-story-7-4.md`; release ruling ACCEPT (rulings 1); founder devcontainer-qualification receipt 3304feccbe3e7c76fb6ff65b1a0ca2586680d4b8 (exact candidate tree); post-merge full gate GREEN on merged main (turbo 19/19, unit 758/758, render 608/37, integration 71/71, smoke C1 7/7 strings COLD_START 8891 ms). E7-R11 device-pending obligations remain pending/no-claim (sheet-dismissal transient behavior; cleanup-window integrity probe). Advisories recorded in the story record (12 wave-1 LOW + 2 wave-2 LOW, all non-blocking).
