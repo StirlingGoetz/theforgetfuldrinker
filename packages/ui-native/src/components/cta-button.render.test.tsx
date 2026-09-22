@@ -1,6 +1,6 @@
 import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 import type { CtaButtonProps } from "../index.ts";
@@ -125,6 +125,81 @@ describe("CtaButton — token styling and tap target (DS spec §Rules)", () => {
 			expect(labelFlat.fontSize).toBe(typeScale["text-md"]);
 			unmount();
 		}
+	});
+});
+
+// Story 7.4 automation expansion — the additive page-action SECONDARY emphasis
+// axis (DS hub interactive/cta-button.md L32/L41: "secondaries share the anatomy
+// at reduced emphasis"; OBJ-5.1-08 "Export a copy now" is its first use). The
+// axis landed in cta-button.tsx with no direct test anywhere (the settings
+// render suite owns the control's presence/behavior, not the DS component's
+// emphasis styling), so the reduced-emphasis anatomy is pinned here in the
+// component's own suite: same anatomy (placement, tap target, SR name) at
+// reduced emphasis (calm surface fill + hairline border + textPrimary label),
+// pressed one step up on the surface scale, and NEVER amber — the page's one
+// primary keeps the commitment color. The default emphasis's primary treatment
+// is already byte-green via the "filled but calm" arm above (no emphasis prop).
+describe("CtaButton — page-action SECONDARY emphasis axis (Story 7.4; DS hub L32/L41)", () => {
+	test("secondary shares the anatomy at reduced emphasis: bgSurface fill, hairline borderHairline border, textPrimary label — never amber; placement, tap target and SR name unchanged", () => {
+		render(<CtaButton variant="page-action" emphasis="secondary" label={LABEL} onPress={noop} />);
+		const flat = StyleSheet.flatten(screen.getByTestId("cta-button").props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(flat.backgroundColor).toBe(colors.bgSurface);
+		expect(flat.borderWidth).toBe(StyleSheet.hairlineWidth);
+		expect(flat.borderColor).toBe(colors.borderHairline);
+		// never amber: the page's one primary keeps the commitment color
+		expect(flat.backgroundColor).not.toBe(colors.accent);
+		expect(flat.backgroundColor).not.toBe(colors.accentPress);
+		// the anatomy is shared: the variant placement, tap target and SR name
+		// ride unchanged under the secondary emphasis
+		expect(flat.alignSelf).toBe("stretch");
+		const expectedMin =
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+		expect(flat.minHeight).toBeGreaterThanOrEqual(expectedMin);
+		expect(screen.getByLabelText(LABEL)).toBeTruthy();
+		const labelFlat = StyleSheet.flatten(screen.getByText(LABEL).props.style) as Record<
+			string,
+			unknown
+		>;
+		expect(labelFlat.color).toBe(colors.textPrimary);
+		expect(labelFlat.fontSize).toBe(typeScale["text-md"]);
+	});
+
+	test("the pressed secondary steps one up on the surface scale (bgRaised) and never turns amber; release restores the calm surface", async () => {
+		render(<CtaButton variant="page-action" emphasis="secondary" label={LABEL} onPress={noop} />);
+		const control = screen.getByTestId("cta-button");
+		// RNTL 13.x exposes no pressIn/pressOut helpers: Pressable's pressed state
+		// rides Pressability's responder lifecycle on the host View, so the arm
+		// drives the host's responder contract directly. With delayPressIn 0 the
+		// DELAY signal is synchronous inside the grant, so the pressed style
+		// callback runs within the act flush.
+		const gestureEvent = {
+			persist: () => {},
+			currentTarget: {
+				// Pressability measures the responder region at grant; the stub
+				// delivers a non-empty rect so the region is recorded.
+				measure: (callback: (...args: number[]) => void) => callback(0, 0, 120, 44, 0, 0),
+			},
+			nativeEvent: {},
+		} as never;
+		act(() => {
+			control.props.onStartShouldSetResponder?.();
+			(control.props.onResponderGrant as (event: never) => void)(gestureEvent);
+		});
+		const pressed = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
+		expect(pressed.backgroundColor).toBe(colors.bgRaised);
+		expect(pressed.backgroundColor).not.toBe(colors.accent);
+		expect(pressed.backgroundColor).not.toBe(colors.accentPress);
+		// Pressability's minPressDuration (the 130 ms default) gates the press-out:
+		// holding past it makes the release deactivate synchronously.
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 140));
+			(control.props.onResponderRelease as (event: never) => void)(gestureEvent);
+		});
+		const released = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
+		expect(released.backgroundColor).toBe(colors.bgSurface);
 	});
 });
 

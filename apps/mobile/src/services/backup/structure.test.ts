@@ -266,4 +266,94 @@ describe("Story 7.4 structural census (7.4-STAT-001 scaffold extension)", () => 
 			"no active workflow files (the dormant definitions live under .github/workflows-disabled)",
 		);
 	});
+
+	test("7.4-STAT-001 ST41-6 [P1] the security-privacy static negative (E7-R05, zero telemetry / no-transmit): the export path's production surfaces import NO analytics/telemetry SDK — the import fence that the observed-seam half (E41-3) and the render-silence half (W41-7) do not cover (7.4 automation expansion: the brief's specialist obligation names this negative as riding ST41)", () => {
+		// The export path's production surfaces: the backup service modules (the
+		// adapter, its decisions, and every consumed engine seam they ride) plus
+		// the page's export consumption. Test files are excluded (isProduction).
+		const exportPathFiles = [
+			...[...walk(path.join(APP_DIR, "src", "services", "backup"))].filter((file) =>
+				isProduction(file),
+			),
+			path.join(APP_DIR, "app", "settings.tsx"),
+		];
+		assert.ok(
+			exportPathFiles.length > 0,
+			"non-vacuity: the export-path telemetry scan scanned real production files",
+		);
+		// The banned shape matches the well-known analytics/telemetry SDK
+		// specifiers (static `from "…"` AND deferred `import("…")` forms).
+		// Import specifiers are exact strings — comments mentioning "telemetry"
+		// (the recorded zero-telemetry dispositions) can never trip the fence.
+		const bannedSpecifierShape =
+			/analytic|telemetry|mixpanel|amplitude|posthog|sentry|appsflyer|crashlytic|flurry|countly|matomo/i;
+		let specifierCount = 0;
+		for (const file of exportPathFiles) {
+			const source = fs.readFileSync(file, "utf8");
+			for (const match of source.matchAll(/from\s+"([^"]+)"|import\(\s*"([^"]+)"\s*\)/g)) {
+				const specifier = match[1] ?? match[2] ?? "";
+				specifierCount += 1;
+				assert.equal(
+					bannedSpecifierShape.test(specifier),
+					false,
+					`${path.relative(REPO_ROOT, file)} must not import "${specifier}" (zero telemetry / no-transmit — nothing leaves the device except the OS-mediated file handoff; E7-R05)`,
+				);
+			}
+		}
+		assert.ok(
+			specifierCount > 0,
+			"non-vacuity: the export-path telemetry scan inspected real import specifiers",
+		);
+	});
+
+	test("7.4-STAT-001 ST41-7 [P1] the production OS save-sheet binding's call shape (the C41-4 clause at the ONE expo-sharing call site): the single shareAsync invocation's options carry EXACTLY the mimeType key with the locked application/json value — no dialogTitle/UTI/anchor/subject/extra option keys (7.4 automation expansion; compile-time evidence, never behavior — the deferred dynamic import makes the seam unexecutable in BOTH frozen lanes BY DESIGN: jest's dynamic import() cannot load an existing module without --experimental-vm-modules, the recorded share.render.test.tsx limitation, and the deferral exists so the lanes never load expo)", () => {
+		const source = fs.readFileSync(
+			path.join(APP_DIR, "src", "services", "backup", "manual-export.ts"),
+			"utf8",
+		);
+		// Exactly ONE production sheet call.
+		const callCount = (source.match(/shareAsync\(/g) ?? []).length;
+		assert.equal(
+			callCount,
+			1,
+			"exactly ONE shareAsync invocation in the production binding (the single OS save-sheet handoff)",
+		);
+		// The options object of that ONE call: its option KEYS are exactly
+		// ["mimeType"] — the expo-sharing SharingOptions surface admits
+		// dialogTitle/UTI/anchor, and none of them may ride the handoff
+		// (no invented copy, no extra routing fields).
+		const callStart = source.indexOf("shareAsync(");
+		assert.ok(callStart >= 0, "the production sheet call exists");
+		const callRegion = source.slice(callStart, source.indexOf(");", callStart));
+		const optionsMatch = callRegion.match(/\{([\s\S]*)\}/);
+		assert.ok(optionsMatch, "the sheet call composes an options object");
+		const keys = [...(optionsMatch?.[1] ?? "").matchAll(/([A-Za-z_$][\w$]*)\s*:/g)].map(
+			(match) => match[1] ?? "",
+		);
+		assert.deepEqual(
+			keys,
+			["mimeType"],
+			"the handoff options carry EXACTLY the mimeType — no dialogTitle/UTI/anchor/subject/extra fields",
+		);
+		// The mimeType VALUE is the locked technical-routing value. The options
+		// literal may name the module-local constant — the fence resolves one
+		// identifier hop so a wrong literal (or a wrongly re-pointed constant)
+		// fails the census either way.
+		const valueExpression = (optionsMatch?.[1] ?? "")
+			.replace(/^[\s\S]*?mimeType\s*:\s*/, "")
+			.trim()
+			.replace(/,$/, "");
+		let resolved = valueExpression;
+		if (/^[A-Za-z_$][\w$]*$/.test(valueExpression)) {
+			const declaration = source.match(
+				new RegExp(`(?:const|let|var)\\s+${valueExpression}\\s*=\\s*"([^"]*)"`),
+			);
+			resolved = declaration?.[1] ?? "";
+		}
+		assert.equal(
+			resolved,
+			"application/json",
+			"the sheet handoff's mimeType is the locked application/json value",
+		);
+	});
 });
