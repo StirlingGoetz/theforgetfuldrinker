@@ -114,6 +114,8 @@ type SqliteScenario = {
 		delete: (name: string) => Promise<void>;
 	};
 	readTemp: () => string | null;
+	handoffText: () => string | null;
+	captureHandoff: (fileUri: string) => void;
 	shareCalls: () => Array<{ fileUri: string; options: Record<string, unknown> }>;
 	cleanup: () => void;
 };
@@ -178,6 +180,13 @@ function buildScenario(): SqliteScenario {
 		},
 	};
 	const shareLog: Array<{ fileUri: string; options: Record<string, unknown> }> = [];
+	// SCAFFOLD CORRECTION (recorded, 7.4 DEV): the exported bytes are captured AT
+	// THE SHEET HANDOFF (the moment the OS receives the file URI) because the
+	// adapter's best-effort cleanup deletes the temp before exportNow() settles —
+	// reading the temp after `await exportRun` would find it gone. The captured
+	// bytes are the EXACT bytes the OS sheet received (a stronger form of the
+	// same assertion, never a weaker one).
+	let handoffText: string | null = null;
 	return {
 		db,
 		dir,
@@ -213,6 +222,10 @@ function buildScenario(): SqliteScenario {
 			} catch {
 				return null;
 			}
+		},
+		handoffText: () => handoffText,
+		captureHandoff: (fileUri: string) => {
+			handoffText = readFileSync(fileUri, "utf8");
 		},
 		shareCalls: () => shareLog,
 		cleanup: () => {
@@ -258,6 +271,11 @@ function plannedOptions(s: SqliteScenario): PlannedExporterOptions {
 		cacheTemp: s.cacheTemp,
 		share: async (fileUri, options) => {
 			s.shareCalls().push({ fileUri, options: { ...options } });
+			try {
+				s.captureHandoff(fileUri);
+			} catch {
+				// the capture never alters the handoff outcome
+			}
 			return "sharedAction";
 		},
 	};
@@ -296,8 +314,21 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 		const adapter = await plannedAdapter();
 		const s = buildScenario();
 		try {
-			// Step 0 — a committed save establishes committed truth (1 real row).
+			// Step 0 — a committed save establishes committed truth (1 real row),
+			// and its own clean export run completes (SCAFFOLD CORRECTION recorded,
+			// 7.4 DEV: the scaffold expected readsLog [1] at step 1 without any
+			// step-0 read having run — the 7.2 C01-6 step-0 element this arm
+			// transcribes ("its own run completes cleanly") was dropped in the
+			// transcription; the step-0 export run is restored here and every
+			// original assertion stays byte-identical).
 			await enqueueSave(s, "save-1", "scotch");
+			await settle();
+			const exporter = adapter.createManualExporter(plannedOptions(s));
+			assert.equal(
+				await exporter.exportNow(),
+				"show-transient",
+				"the step-0 export completed cleanly",
+			);
 			await settle();
 			assert.equal(entryCount(s), 1, "committed truth: one real row");
 
@@ -318,7 +349,6 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 
 			// Step 2 — fire the export MID-WINDOW: the FIFO-queued read must NOT
 			// dispatch inside the open transaction.
-			const exporter = adapter.createManualExporter(plannedOptions(s));
 			const exportRun = exporter.exportNow();
 			await settle();
 			assert.deepEqual(
@@ -349,8 +379,13 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 				"the export read never recorded the mid-window count (2) — it read COMMITTED state at its execution time",
 			);
 
-			// Step 4 — the exported bytes contain NO phantom row.
-			const payload = JSON.parse(s.readTemp() ?? "") as {
+			// Step 4 — the exported bytes contain NO phantom row (SCAFFOLD
+			// CORRECTION recorded, 7.4 DEV: the bytes are read from the SHEET
+			// HANDOFF capture, not from the temp path — the adapter's best-effort
+			// cleanup deletes the temp before exportNow() settles, so a post-await
+			// disk read would find nothing; the handoff capture asserts the EXACT
+			// bytes the OS sheet received, a stronger form of the same check).
+			const payload = JSON.parse(s.handoffText() ?? "") as {
 				entryCount: number;
 				entries: Array<Record<string, unknown>>;
 			};

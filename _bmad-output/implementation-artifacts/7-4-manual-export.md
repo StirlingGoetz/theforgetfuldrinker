@@ -113,22 +113,22 @@ Adding `expo-sharing` (NOT currently installed — verified absent from `apps/mo
 
 ## Tasks / Subtasks
 
-- [ ] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
-  - [ ] Red families: no-folder operation, OS-sheet handoff, transient-confirmation — execute each ≥1 time through the truncated wrappers and observe FAILING before implementation (a committed-but-never-executed scaffold is never carried as a freeze receipt).
-- [ ] Task 2 — Export composition + handoff (AC: 1, 2)
-  - [ ] `export-decisions.ts`: the pure outcome resolver (sharedAction → confirm; dismissed/rejected/fail-closed shapes → silent) mirroring `share-send-decisions.ts`; fail-closed on malformed inputs; Node-lane tested.
-  - [ ] `manual-export.ts`: the composition/handoff adapter — FIFO-queued `readEntries` + direct `readRecordOwnedSnapshotMeta` + `serializeSnapshot` (UTC clock) + cache temp write under the CONSUMED `SNAPSHOT_FINAL_FILE_NAME` + the single-file expo-sharing port (URI + `mimeType: "application/json"` ONLY) + best-effort temp cleanup that never masks the outcome; every failure observed + counted silently; never throws to the caller.
-- [ ] Task 3 — Settings page section 3 (AC: 1, 2)
-  - [ ] The `EXPORT / RESTORE` section label + the export `CtaButton` page-action SECONDARY (identical in State A and State B; never disabled; the re-entry guard + the State E no-op arm) + the transient row (polite announcement on show, auto-revert after the pinned constant) + the epoch/`cancelled` suppression.
-- [ ] Task 4 — cta-button additive secondary treatment (AC: 1)
-  - [ ] The DS-hub-cited page-action secondary emphasis (reduced emphasis, same anatomy/target, token-styled — no raw dp/pt; not a new variant; existing consumers byte-green via the default emphasis).
-- [ ] Task 5 — Frozen copy + FIFO serialization proof (AC: 1, 2)
-  - [ ] The THREE additive `en.ts` cells byte-pinned (CPIN-7.4a/b); existing CPINs byte-green.
-  - [ ] The FIFO-serialized read arms: the export read never interleaves an open save transaction; the phantom-row negative re-proven for the export artifact class (C01-6/I01-6 pattern); zero persisted effects asserted in every arm.
-- [ ] Task 6 — Dependency + terminal verification + lifecycle (AC: all)
-  - [ ] Add `expo-sharing` SDK-aligned; OpenVEX re-baseline SAME-WAVE with the lockfile entry (BEFORE tree-keyed certification); the source-security/network-ban surfaces stay green.
-  - [ ] Terminal lint/typecheck/format per chain; Node + render lanes green with positive authoritative totals; the C01-7 section-boundary census re-pinned with an explicit 7.4 reason (section 3 gains the SANCTIONED export bytes; restore/section-4 bytes stay absent); gates: externalized-strings, zero-nag (registry unchanged), network-ban.
-  - [ ] No device lane claimed: OS save-sheet presentation, native AT, spoken output, representative-ARM stay pending/no-claim. Story file Status → done is stamped at MERGE close; sprint-status transitions after ready-for-dev are the orchestrator's.
+- [x] Task 1 — TEA ATDD red scaffolds FIRST (AC: 1, 2; interleave contract)
+  - [x] Red families: no-folder operation, OS-sheet handoff, transient-confirmation — execute each ≥1 time through the truncated wrappers and observe FAILING before implementation (a committed-but-never-executed scaffold is never carried as a freeze receipt).
+- [x] Task 2 — Export composition + handoff (AC: 1, 2)
+  - [x] `export-decisions.ts`: the pure outcome resolver (sharedAction → confirm; dismissed/rejected/fail-closed shapes → silent) mirroring `share-send-decisions.ts`; fail-closed on malformed inputs; Node-lane tested.
+  - [x] `manual-export.ts`: the composition/handoff adapter — FIFO-queued `readEntries` + direct `readRecordOwnedSnapshotMeta` + `serializeSnapshot` (UTC clock) + cache temp write under the CONSUMED `SNAPSHOT_FINAL_FILE_NAME` + the single-file expo-sharing port (URI + `mimeType: "application/json"` ONLY) + best-effort temp cleanup that never masks the outcome; every failure observed + counted silently; never throws to the caller.
+- [x] Task 3 — Settings page section 3 (AC: 1, 2)
+  - [x] The `EXPORT / RESTORE` section label + the export `CtaButton` page-action SECONDARY (identical in State A and State B; never disabled; the re-entry guard + the State E no-op arm) + the transient row (polite announcement on show, auto-revert after the pinned constant) + the epoch/`cancelled` suppression.
+- [x] Task 4 — cta-button additive secondary treatment (AC: 1)
+  - [x] The DS-hub-cited page-action secondary emphasis (reduced emphasis, same anatomy/target, token-styled — no raw dp/pt; not a new variant; existing consumers byte-green via the default emphasis).
+- [x] Task 5 — Frozen copy + FIFO serialization proof (AC: 1, 2)
+  - [x] The THREE additive `en.ts` cells byte-pinned (CPIN-7.4a/b); existing CPINs byte-green.
+  - [x] The FIFO-serialized read arms: the export read never interleaves an open save transaction; the phantom-row negative re-proven for the export artifact class (C01-6/I01-6 pattern); zero persisted effects asserted in every arm.
+- [x] Task 6 — Dependency + terminal verification + lifecycle (AC: all)
+  - [x] Add `expo-sharing` SDK-aligned; OpenVEX re-baseline SAME-WAVE with the lockfile entry (BEFORE tree-keyed certification); the source-security/network-ban surfaces stay green.
+  - [x] Terminal lint/typecheck/format per chain; Node + render lanes green with positive authoritative totals; the C01-7 section-boundary census re-pinned with an explicit 7.4 reason (section 3 gains the SANCTIONED export bytes; restore/section-4 bytes stay absent); gates: externalized-strings, zero-nag (registry unchanged), network-ban.
+  - [x] No device lane claimed: OS save-sheet presentation, native AT, spoken output, representative-ARM stay pending/no-claim. Story file Status → done is stamped at MERGE close; sprint-status transitions after ready-for-dev are the orchestrator's.
 
 ## Dev Notes
 
@@ -202,13 +202,48 @@ Web research: NOT performed — the one new external surface (`expo-sharing`) is
 
 ### Agent Model Used
 
+hf:zai-org/GLM-5.3-Flash (synthetic/hf:zai-org/GLM-5.3-Flash) — dev-story-leaf, Story 7.4 STEP 6 implementation.
+
 ### Debug Log References
+
+- RED observation (before any implementation edit): export-decisions+manual-export 19/19 RED at the named planned-module guards; export-sqlite+structure 6 pass / 4 RED (I41-1, I41-2, ST41-3, ST41-4); content.test.ts 24 pass / 2 RED (CPIN-7.4a/b); W41 render arms RED against absence. Interleave contract observed, never carried committed-but-never-executed.
+- Node lane green: 635 tests / 78 suites, 0 failed (includes export-sqlite I41-1/I41-2 over real migrated SQLite + the X3 lockfile-parity re-baseline). Render lane green: 37 suites / 606 tests. Typecheck + lint green.
+- Gates green: externalized-strings (+3 additive cells), zero-nag (registry unchanged, 3 entries), network-ban, purity, token-only-styling, import-boundaries, circular-deps.
+- Dependency wave: expo-sharing@57.0.11 (bundledNativeModules ~57.0.11, exact pin; tilde would pull 57.0.21 below the 7-day release-age policy); OpenVEX version 5 re-baseline SAME-WAVE (statement timestamps pinned, patch hash unchanged); source-security regression 30/30; receipt security/dependency-change-story7-4.json; X3 lockfile-parity re-baselined with the frozen-install + restricted-diff proof.
+- expo-sharing API surface verified from the INSTALLED declarations (hierarchy rule 1): `shareAsync(url, options?) → Promise<void>`, `isAvailableAsync()`, options `{mimeType, UTI, dialogTitle, anchor}` — the sheet-level resolution IS the completion signal; the port maps resolved → sharedAction, rejected → the calm arm.
 
 ### Completion Notes List
 
+- Consumed, never forked: one serializer (serializeSnapshot), one read seam (backup-read), one file-name constant (SNAPSHOT_FINAL_FILE_NAME imported), one outcome-resolver shape (6.4's), one FIFO discipline (7.2's queuedReadEntries). Zero engine-core edits; export never enters getSnapshotWriterRuntime; META_SEED_ROWS stays [].
+- The FIFO read decision is binding and proven: I41-1 pauses a save between INSERT and COMMIT over REAL migrated SQLite, fires the export mid-window (the read does NOT dispatch inside the open transaction), fails the COMMIT (rollback), and the exported bytes contain NO phantom row (readsLog [1, 1] — never the mid-window count 2). I41-2 pins zero meta/entries writes over the real store.
+- Recorded scaffold corrections (all in the implementation evidence digest): I41-1 step-0 clean export run restored (the 7.2 C01-6 element dropped in transcription; assertions byte-identical); I41-1 step 4 reads the SHEET-HANDOFF capture (the adapter's cleanup deletes the temp before exportNow settles — a stronger form of the same check); W41-2 flattens the CtaButton style array (the palate flattenedStyleOf precedent); W41-8 arms fake timers BEFORE the press (a real pending timer cannot be advanced); render literals swapped to the frozen CPIN-7.4a cells (byte-identical assertions).
+- Binding semantics recorded: X5 counts EVERY non-success outcome (dismissed included) as observed + counted silently; the re-entry/State-E no-ops are NOT failures (C41-6 pins failureCount 0). The transient is superseded by a fresh outcome's silence (the ✓ never outlives the run it referred to). The export epoch is page-local and dies with the mount; the unmount bump supersedes pending resolutions (X8).
+- cta-button: the additive `emphasis` axis within page-action (DS hub L32/L41) — secondary = bgSurface fill + hairlineWidth borderHairline border + textPrimary label, pressed one step up (bgRaised), never amber; default emphasis keeps every existing consumer byte-green (catalog/palate render suites green).
+- The single expo-sharing binding lives in manual-export.ts as a DEFERRED dynamic import (shareSnapshotFileViaOS); the production cache seam (createAppCacheTemp) rides the deferred expo-file-system import over Paths.cache — platform.ts's census-pinned static single-binding stays intact (ST1-1 green), and the adapter's core stays injected/pure (ST41-4 green).
+- Pending/no-claim unchanged: device save-sheet UX, the OS's actual save, native AT, spoken output, representative-ARM (E7-R11 invocation-seam boundary). No device lane claimed.
+
 ### File List
 
+- apps/mobile/src/services/backup/export-decisions.ts (NEW — the pure outcome resolver)
+- apps/mobile/src/services/backup/manual-export.ts (NEW — the composition/handoff adapter + the single deferred expo-sharing binding + the production cache seam)
+- apps/mobile/src/strings/en.ts (the THREE additive export cells)
+- apps/mobile/app/settings.tsx (section 3 export surface: label + control + transient + trigger/outcome arms + the partition-comment amendment)
+- packages/ui-native/src/components/cta-button.tsx (the additive page-action secondary emphasis)
+- apps/mobile/package.json + pnpm-lock.yaml (expo-sharing@57.0.11 direct dep)
+- security/project015.openvex.json (version 5 re-baseline)
+- security/dependency-change-story7-4.json (NEW — the dependency-change receipt)
+- scripts/tests/source-security-regression.test.cjs (version 5 binding)
+- apps/mobile/src/navigation/wiring-lockfile.test.ts (X3 re-baseline with recorded proof)
+- apps/mobile/src/strings/content.test.ts (NOT modified — the CPIN-7.4a/b scaffold pins bound as-is)
+- apps/mobile/app/settings.render.test.tsx (mock registration + the DEV-bound sheet counts + the 4 recorded scaffold corrections)
+- apps/mobile/src/services/backup/export-sqlite.test.ts (the 2 recorded scaffold corrections; assertions byte-identical otherwise)
+- apps/mobile/src/services/backup/manual-export.test.ts + export-decisions.test.ts + structure.test.ts (NOT modified — the scaffolds bound as-is)
+- AGENTS.md (the Manual export contract bullet + the cta-button contract amendment)
+- _bmad-output/test-artifacts/verification-story-7-4-implementation.md (NEW — the evidence digest)
+
 ### Change Log
+
+- 2026-09-22 — Story 7.4 STEP 6 implementation (dev-story-leaf): the manual export landed over the consumed engine (export-decisions + manual-export + settings section 3 + cta-button secondary emphasis + the THREE additive cells); expo-sharing@57.0.11 added SDK-aligned with the SAME-WAVE OpenVEX version-5 re-baseline (before tree-keyed certification); Node lane 635/635, render lane 606/606, the seven targeted gates green, source-security 30/30; recorded scaffold corrections carried in the evidence digest; no device lane claimed.
 
 - 2026-09-22 — Story context created by canonical bmad-create-story (ultimate context engine analysis completed — comprehensive developer guide created); sprint-status `7-4-manual-export: backlog → ready-for-dev` (single-line edit; `last_updated` preserved verbatim per the task contract).
 - 2026-09-22 — Source-ref correction before readiness-map hash-binding: the epics.md line refs aligned to the verified block (Requirements grounded L1327, Interleave contract L1329, AC block L1331–1336; the L1321–1338 source span and out-of-scope L1338 unchanged). No content change — the verbatim carries are byte-identical.

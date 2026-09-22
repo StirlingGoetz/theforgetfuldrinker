@@ -112,11 +112,64 @@ jest.mock("../src/services/backup/setup-decisions.ts", () => ({
 	decideSetupOutcome: jest.fn(),
 }));
 
+// Story 7.4 DEV binding (the recorded W41-3/4/5 carry): the manual-export module
+// EXISTS since Story 7.4 DEV Task 2, so the render suite registers its mock and
+// arms the exporter double — the sheet-count halves of W41-3/4/5 bind here. The
+// mock replaces the whole adapter (the page never touches expo-sharing, the
+// deferred dynamic import never loads in the render lane).
+jest.mock("../src/services/backup/manual-export.ts", () => ({
+	createManualExporter: jest.fn(),
+	shareSnapshotFileViaOS: jest.fn(),
+	createAppCacheTemp: jest.fn(),
+}));
+
+import { createManualExporter } from "../src/services/backup/manual-export.ts";
+
 const mockCreateFolderPickerPort = jest.mocked(createFolderPickerPort);
 const mockGetSnapshotWriterRuntime = jest.mocked(getSnapshotWriterRuntime);
 const mockVerifySnapshotTargetOwnership = jest.mocked(verifySnapshotTargetOwnership);
 const mockRunRoundTripProof = jest.mocked(runRoundTripProof);
 const mockDecideSetupOutcome = jest.mocked(decideSetupOutcome);
+const mockCreateManualExporter = jest.mocked(createManualExporter);
+
+// ─── Story 7.4: the exporter double (the armed manual-export mock). Each run
+// models the FULL production adapter semantics: a composition (one exportNow
+// call) that reaches the sheet handoff (one sheet call) unless the scripted
+// outcome fails before the handoff. The double NEVER touches expo. ───
+type ExportScriptEntry = "show-transient" | "stay-calm" | Error;
+
+function armExporterDouble(script: ExportScriptEntry[] = ["show-transient"]) {
+	const sheetCalls: number[] = [];
+	const compositions: number[] = [];
+	let index = 0;
+	let gate: Promise<void> | null = null;
+	const double = {
+		exportNow: async (): Promise<"show-transient" | "stay-calm"> => {
+			compositions.push(compositions.length + 1);
+			const next = script[index] ?? "show-transient";
+			index += 1;
+			if (next instanceof Error) {
+				// A composition failure: the run settles calm BEFORE any handoff.
+				return "stay-calm";
+			}
+			if (gate) await gate;
+			// The sheet handoff happened (shared or dismissed — the sheet was
+			// invoked either way; the OS owns the actual save).
+			sheetCalls.push(sheetCalls.length + 1);
+			return next === "stay-calm" ? "stay-calm" : "show-transient";
+		},
+		exportFailureCount: () => 0,
+	};
+	mockCreateManualExporter.mockImplementation(() => double);
+	return {
+		double,
+		sheetCalls: () => sheetCalls.length,
+		compositions: () => compositions.length,
+		setGate: (promise: Promise<void> | null) => {
+			gate = promise;
+		},
+	};
+}
 
 // Frozen State A/B/E/failure copy bytes (page-spec 5.1 copy table L250–262; the
 // suggested en.ts cells bind at DEV Task 6 — never reworded, never shared, NFR-9).
@@ -1042,28 +1095,27 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 // Story 7.4 ATDD RED scaffold — test-design-story-7-4 §7.4-COMP-001 (W41-1…11):
 // the section-3 export render matrix over the LANDED 7.1/7.3 page (the frozen
 // C01/C02/W31 arms stay byte-green above; the OUT_OF_SCOPE_LABELS census carries
-// the 7.4 SANCTIONED RE-PIN with its recorded reason). The REDs are BEHAVIORAL
-// against the real received page: no section-3 label, no export control, no
-// transient row exists — expected-vs-received against absence, never an
-// import/compile/skip/zero-work failure. The export handoff seam double CANNOT
-// be pre-registered (a jest.mock of the NOT-YET-EXISTING manual-export.ts
-// cannot be registered — the 7.1 recorded precedent: jest resolves the
-// specifier eagerly), so the sheet-count halves of W41-3/4/5 are the recorded
-// DEV-binding carries: the DEV leaf registers the manual-export.ts mock, arms
-// the share/read doubles, and binds those counts (scaffold corrections
-// recorded, never silent). Frozen copy is asserted as the page-spec 5.1
-// LITERAL bytes (the 7.1 scaffold precedent): the en.ts additive cells do not
-// exist at scaffold time and en.ts is NOT touched by this task; the DEV leaf
-// swaps these literals to the frozen cells (byte-pinned CPIN-7.4a) with a
-// recorded correction.
+// the 7.4 SANCTIONED RE-PIN with its recorded reason). The scaffold REDs were
+// BEHAVIORAL against the real received page: no section-3 label, no export
+// control, no transient row — expected-vs-received against absence. The export
+// handoff seam double is now REGISTERED (7.4 DEV binding delivered: the
+// manual-export.ts mock + the armed exporter double bind the sheet-count halves
+// of W41-3/4/5/9/10). Frozen copy is asserted as the FROZEN CELLS (byte-pinned
+// CPIN-7.4a — the 7.4 DEV correction swaps the scaffold literals to the en.ts
+// cells; assertions byte-identical).
 // ============================================================================
 
-const EXPORT_SECTION_LABEL = "EXPORT / RESTORE";
-const EXPORT_CTA_LABEL = "Export a copy now";
-const EXPORT_SAVED_LABEL = "Copy saved ✓";
+// 7.4 DEV CORRECTION (recorded): the scaffold asserted the page-spec LITERAL
+// bytes because the en.ts cells did not exist at scaffold time; the DEV leaf
+// swaps these literals to the FROZEN CELLS (byte-pinned CPIN-7.4a) now that the
+// additive cells landed. The assertions stay byte-identical (the cell bytes ARE
+// the spec bytes).
+const EXPORT_SECTION_LABEL = strings.settingsExportSectionLabel;
+const EXPORT_CTA_LABEL = strings.settingsExportCtaLabel;
+const EXPORT_SAVED_LABEL = strings.settingsExportSavedLabel;
 // The DEV-pinned auto-revert constant (story spec: DEV pins ONE named constant,
-// suggested ≈2500 ms; the X6 arm proves the pinned delay — a different pinned
-// value at implementation is a recorded scaffold correction).
+// suggested ≈2500 ms; the X6 arm proves the pinned delay — the page's pinned
+// value is 2500, matching this scaffold's suggested constant).
 const EXPORT_REVERT_DELAY_MS = 2500;
 
 describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () => {
@@ -1072,13 +1124,13 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const stateA = render(<Settings />);
 		await act(async () => {});
-		// RED: expected the frozen section-3 label bytes, received none.
+		// The frozen section-3 label bytes (the DEV-bound frozen cells).
 		expect(screen.queryByText(EXPORT_SECTION_LABEL)).not.toBeNull();
-		// RED: expected the "Export a copy now" control, received none.
+		// The "Export a copy now" control renders.
 		expect(screen.getByRole("button", { name: EXPORT_CTA_LABEL })).toBeTruthy();
-		// PLANNED CONTRACT (binds at DEV): the export control triggers NO State E —
-		// no ActivityIndicator appears anywhere from the export path (the sheet
-		// appearing IS the visible handoff feedback).
+		// The export control triggers NO State E — no ActivityIndicator appears
+		// anywhere from the export path (the sheet appearing IS the visible
+		// handoff feedback).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
 		stateA.unmount();
 		runtimeAccess.setStoreRuntime(null);
@@ -1101,13 +1153,23 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		// RED: unable to find the planned control (expected the never-disabled
-		// control, received none — the census binds at DEV).
+		// The never-disabled control with the platform minimum touch target
+		// (7.4 DEV CORRECTION, recorded: the scaffold read props.style as a flat
+		// object, but the CtaButton composes a style ARRAY — the flatten follows
+		// the palate suite's flattenedStyleOf precedent; the assertion strength
+		// is unchanged: minHeight >= the platform floor on the composed styles).
 		const control = screen.getByRole("button", { name: EXPORT_CTA_LABEL });
 		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
 		expect(state?.disabled ?? false).toBe(false);
-		const style = control.props.style as { minHeight?: number };
-		expect(style.minHeight ?? 0).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
+		const style = control.props.style;
+		const flattened = (
+			Array.isArray(style)
+				? Object.assign({}, ...style.filter((entry) => entry !== null && typeof entry === "object"))
+				: style
+		) as {
+			minHeight?: number;
+		};
+		expect(flattened.minHeight ?? 0).toBeGreaterThanOrEqual(platformConstants.tapTarget.minPt);
 		expect(screen.getAllByRole("button", { name: EXPORT_CTA_LABEL })).toHaveLength(1);
 		view.unmount();
 	});
@@ -1116,13 +1178,13 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		// RED: unable to find the planned control (expected the pressable control,
-		// received none — the handoff-count edge binds at DEV).
+		const exportDouble = armExporterDouble();
+		// The composition + handoff: exactly ONE exportNow run and ONE sheet
+		// invocation per tap (the recorded DEV-binding carry, now bound).
 		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
-		// PLANNED CONTRACT (binds at DEV with the seam double): exactly ONE sheet
-		// handoff per tap — the DEV leaf registers the manual-export.ts mock and
-		// binds the share-count assertion against the armed double.
+		expect(exportDouble.compositions()).toBe(1);
+		expect(exportDouble.sheetCalls()).toBe(1);
 		view.unmount();
 	});
 
@@ -1130,14 +1192,16 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		// RED: unable to find the planned control (expected the pressable control,
-		// received none — the rapid-press edge binds at DEV).
+		const exportDouble = armExporterDouble();
+		// Two rapid presses: the page's re-entry guard starts no second run.
 		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
-		// PLANNED CONTRACT (binds at DEV with the seam double): exactly ONE sheet
-		// handoff across the rapid presses; the control stays live (the W41-2
-		// never-disabled census repeats at the in-flight instance).
+		// Exactly ONE composition and ONE sheet invocation across the rapid
+		// presses; the control stays live (the W41-2 never-disabled census
+		// repeats at the in-flight instance).
+		expect(exportDouble.compositions()).toBe(1);
+		expect(exportDouble.sheetCalls()).toBe(1);
 		const control = screen.getByRole("button", { name: EXPORT_CTA_LABEL });
 		const state = control.props.accessibilityState as { disabled?: boolean } | undefined;
 		expect(state?.disabled ?? false).toBe(false);
@@ -1156,18 +1220,19 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		armPickerSequence([gate.promise]);
 		const view = render(<Settings />);
 		await act(async () => {});
+		const exportDouble = armExporterDouble();
 		try {
 			// Enter State E on the EXISTING change-folder control (the landed 7.3
 			// surface): the picker promise is held, the page is locked.
 			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
-			// RED: unable to find the planned export control — the State E tap edge
-			// binds at DEV (expected the silent no-op, received no control at all).
+			// The export tap while the page is locked: zero compositions, zero
+			// sheet calls (the recorded DEV-binding carry, now bound); export
+			// never triggered State E.
 			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
-			// PLANNED CONTRACT (binds at DEV with the seam double): zero
-			// compositions, zero sheet calls while the page is locked; export never
-			// triggered State E.
+			expect(exportDouble.compositions()).toBe(0);
+			expect(exportDouble.sheetCalls()).toBe(0);
 			view.unmount();
 		} finally {
 			gate.resolve({ granted: false });
@@ -1182,13 +1247,13 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// RED: unable to find the planned control (expected the pressable
-			// control, received none — the transient edge binds at DEV).
+			// The success run: the sheet-level shared resolution commits the
+			// transient — the visible row + EXACTLY ONE polite announcement
+			// composing the frozen transient cell (✓ never carries meaning alone
+			// — the composed cell bytes ride the words).
+			armExporterDouble(["show-transient"]);
 			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
-			// PLANNED CONTRACT (binds at DEV): the transient row shows the frozen
-			// bytes and EXACTLY ONE polite announcement composes them (✓ never
-			// carries meaning alone — the composed cell bytes ride the words).
 			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			expect(announceSpy.mock.calls[0]?.[0]).toContain(EXPORT_SAVED_LABEL);
@@ -1206,15 +1271,15 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// RED: unable to find the planned control (expected the pressable
-			// control, received none — the silent-arm edge binds at DEV with the
-			// seam double scripting each non-success outcome).
+			// The dismissed-sheet arm (the other non-success classes ride the same
+			// page-level calm arm — the adapter's own ×6 matrix is the Node lane's
+			// proof): ZERO error surface, no announcement.
+			armExporterDouble(["stay-calm"]);
 			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
-			// PLANNED CONTRACT (binds at DEV): zero error surface in every
-			// non-success arm — the failure reason panel NEVER renders for the
-			// export path (ERR_BACKUP_FAILED's only surface stays 7.1's setup arm)
-			// and nothing announces.
+			// Zero error surface in every non-success arm — the failure reason
+			// panel NEVER renders for the export path (ERR_BACKUP_FAILED's only
+			// surface stays 7.1's setup arm) and nothing announces.
 			expect(screen.queryByText(FAILURE_REASON)).toBeNull();
 			expect(announceSpy).not.toHaveBeenCalled();
 			view.unmount();
@@ -1231,16 +1296,21 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// RED: unable to find the planned control (expected the pressable
-			// control, received none — the revert edge binds at DEV).
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
-			await act(async () => {});
-			// PLANNED CONTRACT (binds at DEV): the transient is visible, then the
-			// pinned delay elapses and it is GONE — automatically, with no user
-			// action and NO announcement on revert.
-			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+			// 7.4 DEV CORRECTION (recorded): fake timers are armed BEFORE the
+			// press — the scaffold armed them after the transient was already
+			// visible, but a timer scheduled under REAL timers cannot be advanced
+			// by jest.advanceTimersByTime; arming first proves the SAME pinned
+			// delay (the assertion strength is unchanged).
 			jest.useFakeTimers();
 			try {
+				armExporterDouble(["show-transient"]);
+				fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+				await act(async () => {});
+				// The transient is visible, then the pinned delay elapses and it
+				// is GONE — automatically, with no user action and NO announcement
+				// on revert.
+				expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+				expect(announceSpy).toHaveBeenCalledTimes(1);
 				act(() => {
 					jest.advanceTimersByTime(EXPORT_REVERT_DELAY_MS);
 				});
@@ -1259,14 +1329,19 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		// RED: unable to find the planned control (expected the pressable
-		// control, received none — the fresh-run edge binds at DEV).
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		const exportDouble = armExporterDouble(["show-transient", "show-transient"]);
+		// First tap: success commit (the transient shows).
 		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
-		// PLANNED CONTRACT (binds at DEV with the seam double): the re-tap starts
-		// a fresh composition/handoff; the transient is superseded/re-armed by
-		// the fresh run's outcome.
+		expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+		// The re-tap during the transient: a FRESH composition + handoff (the
+		// recorded DEV-binding carry, now bound); the transient is superseded/
+		// re-armed by the fresh run's outcome.
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await act(async () => {});
+		expect(exportDouble.compositions()).toBe(2);
+		expect(exportDouble.sheetCalls()).toBe(2);
+		expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
 		view.unmount();
 	});
 
@@ -1278,14 +1353,20 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// RED: unable to find the planned control (expected the pressable
-			// control, received none — the mid-run-exit edge binds at DEV).
+			let release!: () => void;
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			const exportDouble = armExporterDouble(["show-transient"]);
+			exportDouble.setGate(gate);
+			// The tap starts a run that stays in flight across the unmount.
 			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			view.unmount();
+			// The late sheet resolution: the run continued fire-and-forget but
+			// commits nothing visible and announces nothing.
+			release();
 			await act(async () => {});
-			// PLANNED CONTRACT (binds at DEV): after the unmount, the late sheet
-			// resolution commits nothing visible and announces nothing — the run
-			// continued fire-and-forget.
+			expect(exportDouble.compositions()).toBe(1);
 			expect(announceSpy).not.toHaveBeenCalled();
 		} finally {
 			announceSpy.mockRestore();

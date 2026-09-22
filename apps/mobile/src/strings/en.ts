@@ -454,6 +454,17 @@ export const strings = {
 	// — never reused/reworded from an existing cell); additive only; byte-pinned
 	// in strings/content.test.ts (CPIN-7.3).
 	settingsBackupChangeFolderLabel: "Change folder",
+
+	// Story 7.4 (FR-46/FR-49; page-spec 5.1 copy table OBJ-5.1-07/08, TEXT
+	// byte-frozen): section 3 "EXPORT / RESTORE" — the section label, the export
+	// control, and the transient success confirmation (✓ rides WITH the words per
+	// FR-49, never a bare ✓). DISTINCT keys (NFR-9 — never reused/reworded from an
+	// existing cell); additive only; byte-pinned in strings/content.test.ts
+	// (CPIN-7.4a/b). NO error cell: the OS owns the export outcome (FR-46) and no
+	// ERR code exists for the export path.
+	settingsExportSectionLabel: "EXPORT / RESTORE",
+	settingsExportCtaLabel: "Export a copy now",
+	settingsExportSavedLabel: "Copy saved ✓",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */
