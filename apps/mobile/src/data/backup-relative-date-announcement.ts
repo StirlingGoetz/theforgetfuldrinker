@@ -80,7 +80,11 @@ export function composeBackupStatusAnnouncement(
 	// blank/whitespace/absent/non-string DROPS the piece (the join-filter
 	// discipline: no piece ever emits empty, never a trailing separator).
 	if (typeof folderName === "string" && folderName.trim().length > 0) {
-		pieces.push(options.folderTemplate.replace("{name}", folderName));
+		// The function-replacement fill (remediation wave 1 ca-1): the OS-provided
+		// display name is inserted VERBATIM — a string replacement would expand
+		// its $-sequences ($&, $`, $', $$) instead of speaking the folder
+		// identity (NFR-10 literal truth).
+		pieces.push(options.folderTemplate.replace("{name}", () => folderName));
 	}
 	return pieces.join(". ");
 }

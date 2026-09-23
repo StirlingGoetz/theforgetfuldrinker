@@ -1087,7 +1087,7 @@ export default function SettingsScreen() {
 			: "";
 	const folderLine =
 		state.arm === "state-b"
-			? strings.settingsBackupFolderTemplate.replace("{name}", state.displayName)
+			? strings.settingsBackupFolderTemplate.replace("{name}", () => state.displayName)
 			: "";
 
 	// Story 7.5 — the composed panel bytes: the gate's {m}/{n}/{date} count
@@ -1191,7 +1191,7 @@ export default function SettingsScreen() {
 							</>
 						) : (
 							<>
-								<Text style={[styles.sectionLabel, styles.textPrimary]}>
+								<Text accessibilityRole="header" style={[styles.sectionLabel, styles.textPrimary]}>
 									{strings.settingsBackupSectionLabel}
 								</Text>
 								<Text style={[styles.headline, styles.textPrimary]}>
@@ -1235,7 +1235,7 @@ export default function SettingsScreen() {
 				    disabled) and the transient success row. Section 4 (About) stays
 				    7.6's never-rendering. */}
 						<View style={styles.sectionSeparator} />
-						<Text style={[styles.sectionLabel, styles.textPrimary]}>
+						<Text accessibilityRole="header" style={[styles.sectionLabel, styles.textPrimary]}>
 							{strings.settingsExportSectionLabel}
 						</Text>
 						<CtaButton
@@ -1374,7 +1374,7 @@ export default function SettingsScreen() {
 				state). A user-initiated ACTION — never zero-nag-registered; zero
 				telemetry. */}
 				<View testID="settings-about-separator" style={styles.sectionSeparator} />
-				<Text style={[styles.sectionLabel, styles.textPrimary]}>
+				<Text accessibilityRole="header" style={[styles.sectionLabel, styles.textPrimary]}>
 					{strings.settingsAboutSectionLabel}
 				</Text>
 				<Text style={[styles.bodyCopy, styles.textPrimary]}>
