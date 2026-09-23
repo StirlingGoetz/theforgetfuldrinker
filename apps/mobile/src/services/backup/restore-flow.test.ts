@@ -1052,3 +1052,69 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		}
 	});
 });
+
+// ---------------------------------------------------------------------------
+// E7 automation expansion (the story-7.5 automate pass): the R2 transition-
+// table row's SEAM face. The planned R2 arms (W45-5/W45-7) prove the PAGE
+// face against the armed flow double (the render lane's planned shape); the
+// REAL flow adapter's cancel-before-read ordering — a canceled OR failed pick
+// lands the silent no-op BEFORE any file read, validation, or {m} store
+// consult — was never asserted at any seam. This arm closes it over the
+// harness's own invocation events (the pick/file-read counters plus the
+// recorded validate/count-read/fifo/SQL/meta events).
+// ---------------------------------------------------------------------------
+describe("E7 automation expansion: the R2 canceled/failed-pick seam face (R2 row)", () => {
+	test("E7-JOURNEY-001 R2 [P2] a canceled/failed pick lands the REAL flow adapter's silent no-op arm BEFORE any file read, validation, or {m} store consult — zero reads, zero consults, zero writes (the R2 row's seam face, never automated before this expansion)", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		const options = plannedFlowOptions(h);
+		let pickCalls = 0;
+		let fileReads = 0;
+		options.pickFile = async () => {
+			pickCalls += 1;
+			return { canceled: true };
+		};
+		options.readFile = async (uri: string) => {
+			fileReads += 1;
+			void uri;
+			return snapshotText();
+		};
+		const instance = flow.createRestoreFlow(options);
+		const gate = (await instance.pickAndValidate()) as unknown as { outcome: string };
+		assert.equal(
+			gate.outcome,
+			"canceled",
+			"the canceled pick lands the silent no-op arm (never invalid, never a gate)",
+		);
+		assert.equal(pickCalls, 1, "the picker seam was invoked exactly once");
+		assert.equal(fileReads, 0, "the cancel lands BEFORE any file read (zero reads)");
+		assert.equal(
+			h.events.includes("validate"),
+			false,
+			"the canceled pick never validates (zero reads — the R2 ordering)",
+		);
+		assert.equal(
+			h.events.includes("count-read"),
+			false,
+			"the canceled pick lands BEFORE any {m} store consult (zero consults)",
+		);
+		assert.equal(
+			h.events.filter((event) => event === "fifo:job").length,
+			0,
+			"zero FIFO enqueues on the canceled arm (zero writes)",
+		);
+		assert.equal(
+			h.statements.length,
+			0,
+			"zero SQL statements on the canceled arm (the store is untouched)",
+		);
+		assert.equal(h.metaSets.length, 0, "zero meta writes on the canceled arm");
+		assert.equal(h.metaDeletes.length, 0, "zero meta deletes on the canceled arm");
+		assert.equal(h.discardCalls(), 0, "the canceled pick never discards the draft");
+		assert.equal(
+			instance.restoreFailureCount(),
+			0,
+			"the silent no-op arm carries no silent-failure record",
+		);
+	});
+});

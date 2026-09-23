@@ -40,6 +40,7 @@ import {
 } from "./atomicity.ts";
 import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
 import { createSnapshotWriterCore } from "./queue.ts";
+import { validateSnapshotFile } from "./restore-decisions.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import { setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
@@ -1359,6 +1360,152 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				s2.cleanup();
 			}
 		} finally {
+			s.cleanup();
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
+// E7 automation expansion (the story-7.5 automate pass): the E7-JOURNEY-001
+// restore hop — the COMPOSED journey across the landed seams (validate → gate
+// decision → drain → replace → draft discard → meta exact-set → proof →
+// final-write). The planned I45 arms prove the pieces piecewise; NO arm
+// composed the chain through the REAL validate seam (the real Zod envelope
+// decision over the REAL serializer's own bytes) with the REAL FIFO-queued
+// count read for BOTH the {m} gate input and the post-commit proof, and a
+// CONFIGURED folder so the final write rides the same composed chain. This
+// suite owns that composed hop (the epic's P2 journey face; the deep
+// per-stage orderings stay pinned by the planned C45/I45 arms — never
+// re-pinned here).
+// ---------------------------------------------------------------------------
+describe("E7 automation expansion: the composed E7-JOURNEY-001 restore hop", () => {
+	test("E7-JOURNEY-001 restore hop [P2] the composed journey across the REAL seams: the real serializer's snapshot bytes → the real validate decision → the real FIFO-queued {m} read composes the gate ({m}/{n}/{date} against committed truth) → the drain sentinel → the ONE replace transaction → the draft discard → the record-owned meta exact-set → the real queued proof read → the final post-restore snapshot", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			await s.metaStore.set(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
+			s.draft.scheduleWrite('{"type":"gin"}');
+			await s.drainDraft();
+			assert.ok(s.draftRow() !== null, "control: the pending draft tail landed pre-restore");
+			const exportedAt = "2026-09-10T09:00:00.000Z";
+			const restored = [
+				restoredEntry("restored-1", "2026-08-01T10:00:00.000Z"),
+				restoredEntry("restored-2", "2026-08-02T10:00:00.000Z"),
+				restoredEntry("restored-3", "2026-08-03T10:00:00.000Z"),
+			];
+			// The picked file is the REAL serializer's own bytes over the restored
+			// rows + the traveling FR-34 flag (the same envelope 7.1 serializes).
+			s.writeSnapshotFile(serializeSnapshot(restored, exportedAt, { [RECORD_OWNED_KEY]: "1" }));
+			const options = plannedFlowOptions(s, {
+				validate: [],
+				readCounts: [],
+				folderConfigured: true,
+			});
+			// The REAL validate seam (the Zod envelope decision — never scripted
+			// on the composed hop) and the REAL FIFO-queued count read (the
+			// composition root's bound shape; the flow calls the seam TWICE —
+			// {m} pre-gate and the proof post-commit, the recorded C45-9 two-call
+			// contract — so both reads are committed truth at their call times).
+			options.validate = (text: string) => validateSnapshotFile(text);
+			options.readCurrentCount = async () => await s.writeQueue.enqueue(async () => s.countRows());
+			const instance = flow.createRestoreFlow(options);
+			const gate = (await instance.pickAndValidate()) as unknown as {
+				outcome: string;
+				currentCount?: number;
+				fileCount?: number;
+				backupDate?: string;
+			};
+			assert.equal(
+				gate.outcome,
+				"gate",
+				"the real serializer's bytes validate through the real decision to the gate",
+			);
+			assert.equal(
+				gate.currentCount,
+				2,
+				"{m} is the REAL committed pre-restore count through the REAL queued read",
+			);
+			assert.equal(gate.fileCount, 3, "{n} is the file count composed from the validated envelope");
+			assert.equal(gate.backupDate, exportedAt, "{date} is the snapshot's exportedAt verbatim");
+			const run = await instance.confirmRestore();
+			assert.equal(run.outcome, "succeeded", "the confirmed composed restore commits");
+			const restoredCount = run.restoredCount;
+			assert.equal(
+				restoredCount,
+				s.countRows(),
+				"the success proof is the REAL post-restore DATABASE count (a real queued read, never a file echo)",
+			);
+			assert.equal(restoredCount, 3, "the composed proof equals the restored rows");
+			assert.deepEqual(
+				s.entryIds(),
+				["restored-1", "restored-2", "restored-3"],
+				"replace-NEVER-merge holds through the composed chain",
+			);
+			// The stored timestamps rode VERBATIM through the composed replace.
+			const stored = (await s.queryRows(
+				'SELECT "id", "logged_at", "activity_at" FROM "entries" ORDER BY "id"',
+				[],
+			)) as Array<{ id: unknown; logged_at: unknown; activity_at: unknown }>;
+			for (const row of stored) {
+				const source = restored.find((entry) => entry.id === String(row.id));
+				assert.ok(source !== undefined, `the restored row ${String(row.id)} is present`);
+				assert.equal(String(row.logged_at), source.logged_at, "logged_at rode verbatim");
+				assert.equal(String(row.activity_at), source.activity_at, "activity_at rode verbatim");
+			}
+			assert.equal(
+				s.draftRow(),
+				null,
+				"the pending draft tail is cleared (in-transaction DELETE + post-commit discard through the composed chain)",
+			);
+			// The writer's two composed runs (sentinel + final) settle: the exact-
+			// set meta truth is the flag traveled, the device-local reference
+			// byte-untouched, and the timestamp the ENGINE's committed-write
+			// bookkeeping (never a restore-written value).
+			await settle();
+			assert.deepEqual(
+				await s.allMetaRows(),
+				[
+					{ key: BACKUP_META_KEY_FOLDER_REFERENCE, value: STORED_REFERENCE_JSON },
+					{ key: BACKUP_META_KEY_LAST_TIMESTAMP, value: CLOCK },
+					{ key: RECORD_OWNED_KEY, value: "1" },
+				],
+				"the meta state is exactly the composed truth (flag traveled, reference untouched, engine-owned timestamp)",
+			);
+			// The FINAL snapshot is the post-restore truth through the REAL writer.
+			const bytes = s.finalSnapshotBytes();
+			assert.ok(bytes !== null, "the composed chain wrote the final post-restore snapshot");
+			const payload = JSON.parse(bytes) as {
+				format: string;
+				version: number;
+				entryCount: number;
+				entries: Array<{ id: string }>;
+				meta: Record<string, string>;
+			};
+			assert.equal(
+				payload.format,
+				"forgetfuldrinker-backup",
+				"the final snapshot is the locked envelope",
+			);
+			assert.equal(payload.version, 1, "the final snapshot is version 1");
+			assert.equal(payload.entryCount, 3, "the final snapshot carries the post-restore count");
+			assert.deepEqual(
+				payload.entries.map((entry) => entry.id),
+				["restored-3", "restored-2", "restored-1"],
+				"the final snapshot carries the restored rows in the read seam's authoritative order (activity_at DESC)",
+			);
+			assert.equal(
+				payload.meta[RECORD_OWNED_KEY],
+				"1",
+				"the traveling FR-34 flag rides the final snapshot's record-owned meta",
+			);
+			assert.equal(
+				instance.restoreFailureCount(),
+				0,
+				"the composed happy journey is silently clean",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
 			s.cleanup();
 		}
 	});
