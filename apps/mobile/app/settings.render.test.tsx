@@ -11,10 +11,21 @@
 // RED at baseline 8f218cb: app/settings.tsx absent — ERR_MODULE_NOT_FOUND names
 // the route module.
 
-import { platformConstants } from "@forgetfuldrinker/design-tokens";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, ActivityIndicator, Text, View } from "react-native";
+import {
+	AccessibilityInfo,
+	ActivityIndicator,
+	Linking,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 
 import { __control } from "../src/__mocks__/expo-router.ts";
 import * as runtimeAccess from "../src/data/runtime-access.ts";
@@ -2430,5 +2441,1041 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).toBeNull();
 		returnD.unmount();
+	});
+});
+
+// ============================================================================
+// Story 7.6 ATDD RED scaffold — test-design-story-7-6 §Parts a/a-neg/b/c/d/f
+// (7.6-COMP-001; E7-R09): the ASSEMBLY + COMPLETION story's evidence families.
+// The page ALREADY carries 7.1's State A→B setup + status row, 7.3's Change
+// folder, 7.4's Export, and 7.5's Restore — consumed byte-green, never forked.
+// 7.6 adds ONLY section 4 About (the privacy statement verbatim + the
+// "Send feedback →" mailto: text link over the RN core `Linking.openURL` seam)
+// and the status-row SR announcement recomposed in the EXACT frozen format
+// ("Backed up. Last backup today, 21:14. Folder: {name}" — word-only title,
+// colon-free relative segment, the composition only; the VISIBLE row's frozen
+// cell bytes stay byte-green).
+//
+// RED-vs-GREEN-NOW classification (recorded, never silent):
+// - RED (the interleave families): W46-1/2/3/5 (the exact-inventory censuses
+//   assert the POST-assembly FR-49 inventory INCLUDING section 4 — the census
+//   arms fail against today's section-4-absent page), W46-6..10 (the frozen-
+//   format utterance arms fail against today's "✓ Backed up. Last backup: …"
+//   composition), W46-11..14 (the mailto: seam arms fail at the planned link
+//   lookup — the missing-control RED, the W31/W41/W45 precedent), W46-15 (the
+//   source censuses fail: no Linking seam wired yet), W46-16..18 (the About
+//   arms fail: section 4 absent).
+// - GREEN-NOW (negative fences + probes, never carried as red receipts):
+//   W46-4 (the planted matcher-liveness probe), N46-1..8 (the EIGHT
+//   deliberate-absence never-renders negatives — today's-shape absent, the
+//   E7-REG-001 fences).
+// - The SANCTIONED OUT_OF_SCOPE_LABELS re-pin is DEV's edit (the existing
+//   C01-7/W41-13/W45-13 census sites stay byte-green at scaffold and re-pin
+//   with explicit 7.6 reasons in the same change); W46-17's arms assert the
+//   POST-7.6 shape and fail against today's pre-pin set exactly as the DEV
+//   lands the re-pin.
+//
+// Zero production code is written by this scaffold task: NO settings.tsx edit,
+// NO en.ts edit, NO packages/* edit, NO lockfile change. The planned section-4
+// shape is documented in the arms (testIDs `settings-about-separator`, the
+// link-role feedback Pressable — the 6.2 sparse-note precedent; recorded
+// DEV-correction latitude on names, never on bytes/behavior).
+// ============================================================================
+
+// The frozen section-4 copy bytes (page-spec 5.1 L256/L257 OBJ-5.1-10/11 +
+// the founder-confirmed sketch caps label — Sketches L37, the recorded
+// copy-table gap disposition). The en.ts additive cells bind at DEV Task 4
+// (CPIN-7.6a/b pins the cell bytes; the render arms swap literals to the
+// frozen cells with a recorded correction when they land — the 7.3/7.4/7.5
+// scaffold precedent).
+const ABOUT_SECTION_LABEL = "ABOUT";
+const ABOUT_PRIVACY_STATEMENT =
+	"This app collects no data. Everything stays on your device and in your backup folder.";
+// The arrow is the EXACT U+2192 codepoint (byte-verified against spec L257).
+const FEEDBACK_LABEL = "Send feedback →";
+
+const TOMBSTONED_PLACEHOLDER = strings.settingsPlaceholderBody;
+
+// The EIGHT-item deliberate-absence negative inventory (the constitution's
+// decisions made visible; story spec §Deliberate-absence negative inventory).
+// The matcher bytes are TEST-SIDE census bytes (never page copy), planted-live
+// by W46-4 before the negative arms run — never vacuous.
+const NEGATIVE_INVENTORY = [
+	{
+		id: "N46-1",
+		absence: "no account section (constitution; no OAuth, no server)",
+		bytes: ["Account", "Sign in", "Sign out"],
+	},
+	{
+		id: "N46-2",
+		absence: "no cloud-brand picker (the OS picker shows the brand, the copy never does)",
+		bytes: ["iCloud", "Google Drive", "Dropbox"],
+	},
+	{
+		id: "N46-3",
+		absence: "no backup-frequency control (every save, always)",
+		bytes: ["Backup frequency", "Daily backup", "Weekly backup"],
+	},
+	{
+		id: "N46-4",
+		absence: "no notifications section (zero-nag)",
+		bytes: ["Notifications", "Reminders"],
+	},
+	{
+		id: "N46-5",
+		absence: "no telemetry toggle (zero telemetry is the product, never a setting)",
+		bytes: ["Telemetry", "Analytics", "Usage data"],
+	},
+	{
+		id: "N46-6",
+		absence: "no backup-health score (staleness is the notification; no badges/scores)",
+		bytes: ["Backup health", "Health score"],
+	},
+	{
+		id: "N46-7",
+		absence: "no encrypted-backup option (founder rule 2026-08-01)",
+		bytes: ["Encrypted backup", "Encrypt backups"],
+	},
+	{
+		id: "N46-8",
+		absence: "no push notifications for failure (the campfire ruling — silent retry)",
+		bytes: ["Push notifications", "Push"],
+	},
+] as const;
+
+// The DEV-pinned mailto: recipient constant is RELEASE/STORE-CONFIG data
+// (the recorded obligation) — the seam arms assert the BOUNDED composition
+// shape (mailto: + a single address token, no extras), never a guessed byte;
+// the recipient's own byte pin rides the DEV verification artifact.
+const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
+
+// The zero-churn fence: pnpm-lock.yaml is byte-identical to the scaffold HEAD
+// 7fa286b (sha-pinned here). A LEGITIMATE future dependency change updates this
+// pin with a recorded reason — any unexplained drift is the sequence-defect
+// rule trigger (the 7.6 story spec's zero-lockfile-churn binding).
+const PINNED_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+
+/** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
+function flattenStyle76(style: unknown): Record<string, unknown> {
+	return Array.isArray(style)
+		? Object.assign({}, ...style.filter((entry) => entry !== null && typeof entry === "object"))
+		: ((style ?? {}) as Record<string, unknown>);
+}
+
+/** The zero-surplus negative-content census shared by the exact-inventory arms. */
+function expectNegativeBytesAbsent76(): void {
+	for (const entry of NEGATIVE_INVENTORY) {
+		for (const bytes of entry.bytes) {
+			expect(screen.queryByText(bytes)).toBeNull();
+		}
+	}
+	expect(screen.queryByText(TOMBSTONED_PLACEHOLDER)).toBeNull();
+	// Title-case "About" NEVER renders (the sanctioned re-pin keeps it a
+	// never-renders negative; the caps ABOUT label is the sanctioned byte —
+	// the case-sensitive matcher must not bite the caps bytes).
+	expect(screen.queryByText("About")).toBeNull();
+}
+
+describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)", () => {
+	test("7.6-COMP-001 W46-4 [P0] planted out-of-scope matcher liveness FIRST: every deliberate-absence matcher AND the About/feedback re-pin bytes are proven LIVE when their bytes render, before the negative arms run — never vacuous (the C01-7 probe precedent) — GREEN at scaffold (a probe arm, never a red receipt)", () => {
+		const probeBytes = [
+			...NEGATIVE_INVENTORY.flatMap((entry) => [...entry.bytes]),
+			"About",
+			ABOUT_SECTION_LABEL,
+			FEEDBACK_LABEL,
+		];
+		// render() mounts ONE element node — the probe wraps the planted bytes
+		// in a View (the C01-7 precedent).
+		const probe = render(
+			<View>
+				{probeBytes.map((bytes) => (
+					<Text key={bytes}>{bytes}</Text>
+				))}
+			</View>,
+		);
+		for (const bytes of probeBytes) {
+			expect(screen.getByText(bytes)).toBeTruthy();
+		}
+		// The case-sensitivity bite check: the title-case "About" matcher never
+		// bites the caps "ABOUT" bytes (exact-string matching is case-sensitive
+		// — failure mode (f)'s named guard).
+		expect(screen.getAllByText("About")).toHaveLength(1);
+		expect(screen.getAllByText(ABOUT_SECTION_LABEL)).toHaveLength(1);
+		probe.unmount();
+	});
+
+	test("7.6-COMP-001 W46-1 [P0] State A exact-inventory census: the FR-49 controls EXACTLY — sections 1/2(setup)/3/4 present, every rendered control maps to a FR-49 row or its frozen cells, NOTHING beyond — RED: the section-4 About surface is absent (the census asserts the POST-assembly inventory)", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The presence side — the FR-49 rows ride the byte-green 7.1/7.4/7.5
+		// surfaces; the census binds them together with section 4.
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(HEADLINE)).not.toBeNull();
+		expect(screen.queryByText(BODY_COPY)).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: CHOOSE_CTA })).toHaveLength(1);
+		expect(screen.queryByText(EXPORT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: EXPORT_CTA_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
+		// RED: the section-4 About rows are the 7.6 DEV surface (expected the
+		// frozen bytes, received null).
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		// The EXACTLY side: the button-role census admits EXACTLY the chrome exit
+		// + the FR-49 controls — zero surplus, zero nagging/tracking/upselling;
+		// the feedback text link is the ONE link-role control (the 6.2
+		// sparse-note precedent).
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		expectNegativeBytesAbsent76();
+		view.unmount();
+	});
+
+	test("7.6-COMP-001 W46-2 [P0] State B exact-inventory census: the status row (✓ title + relative line + folder line, the frozen cell bytes) + Change folder REPLACE the State-A setup control; sections 3/4 unchanged; the census's 'exactly' side holds — RED: the section-4 About surface is absent", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// The LANDED State B shape (7.1/7.3 byte-green): the status row + Change
+		// folder ONLY — no section-label restatement (the FR-45 no-restatement
+		// contract the 7.3 record owns).
+		expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+		expect(screen.queryByText(/^Last backup: .+, 12:00$/)).not.toBeNull();
+		expect(screen.queryByText(`Folder: ${REFERENCE_DISPLAY_NAME}`)).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: CHANGE_LABEL })).toHaveLength(1);
+		// The State-A setup control is REPLACED, never duplicated beside the row.
+		expect(screen.queryByRole("button", { name: CHOOSE_CTA })).toBeNull();
+		expect(screen.queryByText(EXPORT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: EXPORT_CTA_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
+		// RED: the section-4 About rows (expected the frozen bytes, received null).
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		// The EXACTLY side: Back + Change folder + export + restore = the whole
+		// button census; the feedback link is the ONE link-role control.
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		expectNegativeBytesAbsent76();
+		view.unmount();
+	});
+
+	test("7.6-COMP-001 W46-3 [P0] section-4 presence through EVERY state: State E (the spinner on the invoked write control) and the temporary gate/C/D panels — the overlays replace sections 2–3 ONLY, section 4 is present 'Always' (spec L118/L194–198) and the feedback control stays default/pressed through them — RED: the section-4 About surface is absent in every state", async () => {
+		// State E (a backup write in flight on the invoked section-2 control).
+		mountRuntime(makeFakeMeta());
+		const heldPicker = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([heldPicker.promise]);
+		const stateE = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+		// RED: section 4 rides THROUGH State E (expected the frozen bytes,
+		// received null).
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		stateE.unmount();
+		heldPicker.resolve({ granted: false });
+		runtimeAccess.setStoreRuntime(null);
+		// The temporary GATE overlay: sections 2–3 replaced, section 4 present.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble([
+			{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE },
+		]);
+		const gateState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+		// RED: section 4 rides THROUGH the gate overlay.
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		gateState.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The temporary State C success overlay.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 2 }],
+		);
+		const successState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+		// RED: section 4 rides THROUGH the State C overlay.
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		successState.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The temporary State D invalid overlay.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
+		const invalidState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
+		// RED: section 4 rides THROUGH the State D overlay.
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		invalidState.unmount();
+	});
+
+	test("7.6-COMP-001 W46-5 [P0] the zero-surplus census in EVERY state (A/B/E + gate/C/D): the EIGHT negative matchers + the tombstone + title-case 'About' never render, the button-role census admits EXACTLY the state's chrome+FR-49 set, and the feedback link is the ONE link-role control — RED: the feedback link census counts 0 against today's section-4-absent page", async () => {
+		// State A.
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		// RED: the ONE sanctioned link-role control is the DEV surface
+		// (expected exactly 1, received 0).
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State B.
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		stateB.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State E (the spinner on the invoked write control; the census holds).
+		mountRuntime(makeFakeMeta());
+		const heldPicker = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([heldPicker.promise]);
+		const stateE = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		stateE.unmount();
+		heldPicker.resolve({ granted: false });
+		runtimeAccess.setStoreRuntime(null);
+		// The gate overlay: sections 2–3 replaced (no setup/export controls),
+		// the restore control present beneath, section 4 present.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble([
+			{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE },
+		]);
+		const gateState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(4);
+		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		gateState.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The State C success overlay.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 2 }],
+		);
+		const successState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(3);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		successState.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The State D invalid overlay.
+		mountRuntime(makeFakeMeta());
+		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
+		const invalidState = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
+		expectNegativeBytesAbsent76();
+		expect(screen.getAllByRole("button")).toHaveLength(3);
+		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		invalidState.unmount();
+	});
+
+	// ── The EIGHT-item deliberate-absence negative inventory (Part a-neg) —
+	// GREEN-NOW negative fences: the bytes assert TODAY's-shape absent and stay
+	// the E7-REG-001 never-renders fences after assembly. Every matcher is
+	// W46-4-proven live (never vacuous); W46-5 extends the census through the
+	// overlay states. ──
+
+	test("7.6-COMP-001 N46-1 [P0] no account section (constitution; no OAuth, no server) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[0].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-2 [P0] no cloud-brand picker (the OS picker shows the brand, the copy never does) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[1].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-3 [P0] no backup-frequency control (every save, always) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[2].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-4 [P0] no notifications section (zero-nag) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[3].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-5 [P0] no telemetry toggle (zero telemetry is the product, never a setting) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[4].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-6 [P0] no backup-health score (staleness is the notification; no badges, no scores, no gamification) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[5].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-7 [P0] no encrypted-backup option (founder rule 2026-08-01 — restoration that succeeds beats encryption that locks out its owner) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[6].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	test("7.6-COMP-001 N46-8 [P0] no push notifications for failure (the campfire ruling — silent retry instead) — GREEN at scaffold: the never-renders negative fence over State A and State B", async () => {
+		const bytes = NEGATIVE_INVENTORY[7].bytes;
+		mountRuntime(makeFakeMeta());
+		const stateA = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateA.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const stateB = render(<Settings />);
+		await act(async () => {});
+		for (const matcher of bytes) expect(screen.queryByText(matcher)).toBeNull();
+		stateB.unmount();
+	});
+
+	// ── Part (b): the status-row SR announcement recomposed in the EXACT
+	// frozen format. The render arms ride the AccessibilityInfo recorder spy;
+	// the composed utterance is byte-pinned here. The VISIBLE row's frozen cell
+	// bytes stay byte-green (CPIN-7.1a holds); NO new en.ts announcement cell. ──
+
+	test("7.6-COMP-001 W46-6 [P0] the setup-commit announcement composes the EXACT frozen format 'Backed up. Last backup {relative date}, {time}. Folder: {name}' — word-only title, colon-free relative segment, no ✓ glyph — RED: the current utterance carries '✓ Backed up' + the colon-prefixed relative line", async () => {
+		mountRuntime(makeFakeMeta());
+		armHappyPathDoubles();
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			// RED: the frozen format is byte-pinned with a COMPOSED concrete
+			// timestamp (the committed truth's clock time; the relative word
+			// varies with the run date exactly as the C01-3 visible-row pin
+			// tolerates). Today's utterance reads "✓ Backed up. Last backup: …"
+			// — the ✓ glyph and the relative colon both break the pin.
+			expect(utterance).toMatch(/^Backed up\. Last backup .+, 12:00\. Folder: Backups$/);
+			// The two recorded-delta negatives, asserted directly:
+			expect(utterance).not.toContain("✓");
+			expect(utterance).not.toContain("Last backup:");
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-7 [P0] the change-folder-commit announcement: the SAME frozen format, SAME single-call shape (7.3's same-composed-announcement contract — trigger byte-green, bytes recomposed) — RED: the current utterance carries '✓ Backed up' + the colon-prefixed relative line", async () => {
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		armPickerSequence([Promise.resolve({ granted: true, reference: NEW_PICKED_REFERENCE })]);
+		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
+		mockRunRoundTripProof.mockResolvedValue({ status: "proven" });
+		mockGetSnapshotWriterRuntime.mockReturnValue({
+			enqueue: jest.fn(
+				async (): Promise<SnapshotWriteResult> => ({
+					status: "committed",
+					timestamp: CHANGE_COMMITTED_TIMESTAMP,
+				}),
+			),
+		} as never);
+		mockDecideSetupOutcome.mockImplementation(
+			(_attempt: SetupAttempt): SetupDecision => ({
+				arm: "configured",
+				timestamp: CHANGE_COMMITTED_TIMESTAMP,
+			}),
+		);
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await act(async () => {});
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			// RED: the SAME frozen format over the change commit (the NEW folder
+			// name + the DISTINCT committed timestamp — the W31-5 committed-truth
+			// discipline carries).
+			expect(utterance).toMatch(/^Backed up\. Last backup .+, 15:30\. Folder: NewBackups$/);
+			expect(utterance).not.toContain("✓");
+			expect(utterance).not.toContain("Last backup:");
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-8 [P0] committed-truth-only: the announcement composes from a COMMITTED timestamp only (never invented) and NOTHING announces on render, on the canceled arms, or from the status row outside a commit — RED: the frozen-format committed-clock pin fails against today's composition", async () => {
+		// Nothing announces on render (the zero-nag unchanged census; green).
+		mountRuntime(makeFakeMeta());
+		const renderSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const renderView = render(<Settings />);
+			await act(async () => {});
+			expect(renderSpy).not.toHaveBeenCalled();
+			renderView.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// The canceled arm announces nothing (the C01-6 silence class rerun).
+			renderSpy.mockClear();
+			mountRuntime(makeFakeMeta());
+			armPickerSequence([Promise.resolve({ granted: false })]);
+			const cancelView = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			expect(renderSpy).not.toHaveBeenCalled();
+			cancelView.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// The committed arm: the utterance composes the COMMITTED clock time
+			// in the frozen shape — RED (expected the frozen format, received
+			// today's "✓ Backed up. Last backup: …" composition).
+			renderSpy.mockClear();
+			mountRuntime(makeFakeMeta());
+			armHappyPathDoubles();
+			const view = render(<Settings />);
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			expect(renderSpy).toHaveBeenCalledTimes(1);
+			const utterance = renderSpy.mock.calls[0]?.[0] ?? "";
+			expect(utterance).toMatch(/^Backed up\. Last backup .+, 12:00\. Folder: Backups$/);
+			view.unmount();
+		} finally {
+			renderSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-9 [P0] visible-row byte-green + silence discipline: the visible cells render the frozen bytes with colons intact while the utterance is colon-free/glyph-free; exactly one announcement per commit; the composed format is never a seeded en.ts cell — RED: the utterance/visible contrast fails against today's composition", async () => {
+		mountRuntime(makeFakeMeta());
+		armHappyPathDoubles();
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			// The VISIBLE row keeps the frozen cell bytes (CPIN-7.1a byte-green):
+			// ✓ + the colon-prefixed relative line + the folder line.
+			expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+			expect(screen.queryByText(/^Last backup: .+, 12:00$/)).not.toBeNull();
+			expect(screen.queryByText(`Folder: ${REFERENCE_DISPLAY_NAME}`)).not.toBeNull();
+			// RED: the utterance is colon-free and glyph-free while the visible
+			// cells keep their colons and the ✓ — today's composition carries
+			// both INTO the utterance, so the contrast fails.
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			expect(utterance).not.toContain("Last backup:");
+			expect(utterance).not.toContain("✓");
+			// The composed format is never a seeded cell (NFR-9 — one surface per
+			// composed status row; the en.ts source carries no announcement cell).
+			const enSource = readFileSync(join(__dirname, "../src/strings/en.ts"), "utf8");
+			expect(enSource.includes("Backed up. Last backup")).toBe(false);
+			view.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-10 [P0] ✓-never-alone: the word 'Backed up' carries the meaning in the announcement (the ✓ is decorative-adjacent — the utterance STARTS with the word-only title); the export transient's 'Copy saved ✓' and the State-C '✓ Record restored' cells ride the words (7.4/7.5 byte-green reruns; never a bare ✓ anywhere) — RED: the announcement still opens with the ✓ glyph", async () => {
+		mountRuntime(makeFakeMeta());
+		armHappyPathDoubles();
+		const announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+		try {
+			const view = render(<Settings />);
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			expect(announceSpy).toHaveBeenCalledTimes(1);
+			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
+			// RED: the word-only title leads the utterance — today's composition
+			// opens with the ✓ glyph before the word.
+			expect(utterance.startsWith("Backed up")).toBe(true);
+			view.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// The export transient rerun (byte-green): "Copy saved ✓" rides the
+			// words — never a bare ✓ Text node anywhere on the page.
+			announceSpy.mockClear();
+			mountRuntime(makeFakeMeta());
+			armExporterDouble(["show-transient"]);
+			const exportView = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await act(async () => {});
+			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+			expect(screen.queryByText("✓")).toBeNull();
+			exportView.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// The State-C rerun (byte-green): "✓ Record restored" rides the words.
+			mountRuntime(makeFakeMeta());
+			armRestoreFlowDouble(
+				[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+				[{ outcome: "succeeded", restoredCount: 2 }],
+			);
+			const restoreView = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+			await act(async () => {});
+			expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+			expect(screen.queryByText("✓")).toBeNull();
+			restoreView.unmount();
+		} finally {
+			announceSpy.mockRestore();
+		}
+	});
+
+	// ── Part (c): the Send feedback mailto: intent over the RN core
+	// `Linking.openURL` seam (react-native@0.86.2 — zero dependency churn). The
+	// seam arms fail at the planned link lookup (the missing-control RED, the
+	// W31/W41/W45 precedent); the post-lookup assertions carry the planned
+	// contract for the DEV leaf. ──
+
+	test("7.6-COMP-001 W46-11 [P0] seam composition: one feedback tap → Linking.openURL called EXACTLY once with 'mailto:' + the pinned recipient constant; no in-app form; no URL/title/subject extras — the mailto: link is the whole handoff — RED: the planned section-4 control does not render yet", async () => {
+		const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+		try {
+			mountRuntime(makeFakeMeta());
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the "Send feedback →" link — the section-4
+			// surface is the DEV leaf's (expected the mailto: handoff control,
+			// received none).
+			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): EXACTLY ONE openURL call whose URL
+			// is the bounded composition — mailto: + the DEV-pinned recipient
+			// constant (never user-derived; the recipient's own byte pin rides
+			// the DEV verification artifact), no "?"-query extras, no form.
+			expect(openURLSpy).toHaveBeenCalledTimes(1);
+			const url = openURLSpy.mock.calls[0]?.[0] ?? "";
+			expect(url).toMatch(MAILTO_SHAPE);
+			expect(url.includes("?")).toBe(false);
+			expect(screen.queryByRole("textbox")).toBeNull();
+			view.unmount();
+		} finally {
+			openURLSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-12 [P0] fire-and-forget: the handoff composes NO page state (no spinner, no State E, no overlay, no epoch bump, no write-token acquisition, no navigation, no persisted effect) — RED: the planned section-4 control does not render yet", async () => {
+		const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+		try {
+			const fake = makeFakeMeta();
+			mountRuntime(fake);
+			const view = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned link (expected the stateless
+			// instant handoff control, received none).
+			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await act(async () => {});
+			// PLANNED CONTRACT (binds at DEV): the page state is untouched.
+			expect(openURLSpy).toHaveBeenCalledTimes(1);
+			expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
+			expect(screen.queryByText(RESTORE_GATE_TITLE)).toBeNull();
+			expect(fake.sets).toEqual([]);
+			expect(mockGetSnapshotWriterRuntime).not.toHaveBeenCalled();
+			expect(__control.calls).toEqual([]);
+			view.unmount();
+		} finally {
+			openURLSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-13 [P0] states + liveness: default/pressed ONLY in every state (A/B/E + gate/C/D) — never loading, never disabled, never a spinner on the link; the tap stays live in State E where the write controls are inert — RED: the planned section-4 control does not render yet", async () => {
+		const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+		try {
+			// State A: the link renders, live, never disabled.
+			mountRuntime(makeFakeMeta());
+			const stateA = render(<Settings />);
+			await act(async () => {});
+			// RED: unable to find the planned link (expected the always-live
+			// control, received none).
+			const linkA = screen.getByRole("link", { name: FEEDBACK_LABEL });
+			const disabledA = (linkA.props.accessibilityState as { disabled?: boolean } | undefined)
+				?.disabled;
+			expect(disabledA ?? false).toBe(false);
+			stateA.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// State B: identical presence.
+			mountRuntime(
+				makeFakeMeta({
+					[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+					[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+					[KEY_AUTO_CONFIGURED]: "1",
+				}),
+			);
+			const stateB = render(<Settings />);
+			await act(async () => {});
+			expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+			stateB.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// State E: the write control spins; the link stays LIVE — a press
+			// still hands off (the stateless intent is never an inert arm).
+			mountRuntime(makeFakeMeta());
+			const heldPicker = deferredOutcome<FolderPickerOutcome>();
+			armPickerSequence([heldPicker.promise]);
+			const stateE = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await act(async () => {});
+			expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
+			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await act(async () => {});
+			expect(openURLSpy).toHaveBeenCalledTimes(1);
+			stateE.unmount();
+			heldPicker.resolve({ granted: false });
+			runtimeAccess.setStoreRuntime(null);
+			// The gate overlay: the link stays present + live beneath.
+			mountRuntime(makeFakeMeta());
+			armRestoreFlowDouble([
+				{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE },
+			]);
+			const gateState = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await act(async () => {});
+			expect(openURLSpy).toHaveBeenCalledTimes(2);
+			gateState.unmount();
+		} finally {
+			openURLSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-14 [P0] the calm arm: a rejected openURL promise (no mail app / scheme unhandled) → the CALM SILENT arm — zero error surface, zero announcement, zero toast, zero ERR code — and the control stays live for the next tap — RED: the planned section-4 control does not render yet", async () => {
+		const openURLSpy = jest
+			.spyOn(Linking, "openURL")
+			.mockRejectedValue(new Error("no mail app installed"));
+		try {
+			mountRuntime(makeFakeMeta());
+			const announceSpy = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => undefined);
+			try {
+				const view = render(<Settings />);
+				await act(async () => {});
+				// RED: unable to find the planned link (the calm arm cannot even
+				// start — expected the control, received none).
+				fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+				await act(async () => {});
+				// PLANNED CONTRACT (binds at DEV): the rejected handoff is CALM.
+				expect(openURLSpy).toHaveBeenCalledTimes(1);
+				expect(screen.queryByText(FAILURE_REASON)).toBeNull();
+				expect(screen.queryByText(RESTORE_FAILURE_TITLE)).toBeNull();
+				expect(screen.queryByText(/ERR_/)).toBeNull();
+				expect(announceSpy).not.toHaveBeenCalled();
+				// The control stays live for the next tap.
+				fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+				await act(async () => {});
+				expect(openURLSpy).toHaveBeenCalledTimes(2);
+				view.unmount();
+			} finally {
+				announceSpy.mockRestore();
+			}
+		} finally {
+			openURLSpy.mockRestore();
+		}
+	});
+
+	test("7.6-COMP-001 W46-15 [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport — the network-ban gate's consumption), no in-app form, zero telemetry tokens, the zero-nag registry UNCHANGED, and pnpm-lock.yaml byte-identical to the scaffold HEAD — RED: the mailto: seam is not wired yet", () => {
+		const pageSource = readFileSync(join(__dirname, "settings.tsx"), "utf8");
+		// RED: the RN core Linking seam is the DEV leaf's section-4 wiring
+		// (expected the import + EXACTLY ONE openURL call site, received none).
+		expect(pageSource.includes("Linking")).toBe(true);
+		expect(pageSource.match(/openURL\(/g) ?? []).toHaveLength(1);
+		// No in-app form: the mailto: link is the whole handoff.
+		expect(pageSource.includes("TextInput")).toBe(false);
+		// Zero telemetry: no network client / analytics token anywhere in the
+		// page source (only OS-owned outward paths — ARCH §11).
+		for (const banned of [
+			"fetch(",
+			"XMLHttpRequest",
+			"WebSocket",
+			"expo-analytics",
+			"Amplitude",
+			"Segment",
+		]) {
+			expect(pageSource.includes(banned)).toBe(false);
+		}
+		// The zero-nag registry is UNCHANGED: the gate's registry stays EXACTLY
+		// its three recorded entries and never names the settings page (the
+		// feedback control is a user-initiated ACTION).
+		const registrySource = readFileSync(
+			join(__dirname, "..", "..", "..", "scripts/gates/lib/check-zero-nag-prompts.mjs"),
+			"utf8",
+		);
+		for (const recorded of [
+			"apps/mobile/app/(tabs)/palate.tsx",
+			"apps/mobile/app/log/new.tsx",
+			"apps/mobile/app/entry/[id]/edit.tsx",
+		]) {
+			expect(registrySource).toContain(`file: "${recorded}"`);
+		}
+		expect(registrySource).not.toContain('file: "apps/mobile/app/settings.tsx"');
+		// Zero lockfile churn: pnpm-lock.yaml is byte-identical to the scaffold
+		// HEAD (the sha-pinned fence; the sequence-defect rule trigger).
+		const lockBytes = readFileSync(join(__dirname, "..", "..", "..", "pnpm-lock.yaml"));
+		expect(createHash("sha256").update(lockBytes).digest("hex")).toBe(PINNED_LOCK_SHA256);
+	});
+
+	// ── Part (d): the About/privacy statement + the ABOUT-label gap
+	// disposition. The frozen bytes bind the confirmed sources (spec L256/L257;
+	// the founder-confirmed sketch caps label — the recorded copy-table gap). ──
+
+	test("7.6-COMP-001 W46-16 [P0] the privacy statement renders VERBATIM ('This app collects no data. Everything stays on your device and in your backup folder.' — spec L187 = L256 OBJ-5.1-10, text-md/weight 400, no em dash in these bytes) — RED: the section-4 statement is absent", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: expected the frozen bytes, received null.
+		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		// The typography pin: text-md/weight 400 (spec L185; the house 400-weight
+		// style may rely on the RN default weight — an omitted fontWeight IS 400).
+		const statement = screen.getByText(ABOUT_PRIVACY_STATEMENT);
+		const flat = flattenStyle76(statement.props.style);
+		expect(flat.fontSize).toBe(typeScale["text-md"]);
+		expect((flat.fontWeight as string | undefined) ?? "400").toBe("400");
+		// The byte-shape guard: no em dash rides these bytes (the spec bytes are
+		// period-separated sentences).
+		expect(ABOUT_PRIVACY_STATEMENT.includes("—")).toBe(false);
+		view.unmount();
+	});
+
+	test("7.6-COMP-001 W46-17 [P0] the ABOUT-label gap disposition + the SANCTIONED OUT_OF_SCOPE_LABELS re-pin BOTH-SIDED: 'Send feedback →' LEAVES the set (7.6 lands OBJ-5.1-11), title-case 'About' STAYS a never-renders negative while the caps 'ABOUT' label renders (the founder-confirmed sketch bytes — the recorded copy-table gap), and the C01-7 anchor gains the explicit 7.6 re-pin reason — RED: the arms assert the POST-7.6 shape and fail against today's pre-pin set", async () => {
+		// RED: the post-7.6 set shape — the sanctioned re-pin is DEV's edit; the
+		// existing C01-7/W41-13/W45-13 census sites re-pin with explicit 7.6
+		// reasons in the same change (this arm binds the shape they must carry).
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["About"]);
+		expect(OUT_OF_SCOPE_LABELS).not.toContain(FEEDBACK_LABEL);
+		// RED: the caps ABOUT label renders on the page; title-case "About"
+		// NEVER renders (the case-sensitive matcher must not bite the caps
+		// bytes — failure mode (f)'s named guard).
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText("About")).toBeNull();
+		view.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The case-sensitivity probe (green): a planted pair proves the
+		// title-case matcher live WITHOUT biting the caps bytes (the W46-4
+		// byte-level sibling).
+		const probe = render(
+			<View>
+				<Text>{ABOUT_SECTION_LABEL}</Text>
+				<Text>About</Text>
+			</View>,
+		);
+		expect(screen.getAllByText("About")).toHaveLength(1);
+		expect(screen.getAllByText(ABOUT_SECTION_LABEL)).toHaveLength(1);
+		probe.unmount();
+		// RED: the C01-7 anchor carries the explicit 7.6 re-pin reason (the
+		// 7.3/7.4/7.5 explicit-reason shape).
+		const testSource = readFileSync(join(__dirname, "settings.render.test.tsx"), "utf8");
+		expect(testSource).toContain("7.6 SANCTIONED RE-PIN");
+	});
+
+	test("7.6-COMP-001 W46-18 [P0] section-4 structure: the set-v-separator-2xl major boundary above the section (2xl space + hairline divider — the spacing table's second 2xl + divider row, spec L290) and the feedback link's quiet-affordance typography (text-sm/weight 500, spec L295/L188) at the platform minimum touch target — RED: the section-4 structure is absent", async () => {
+		mountRuntime(makeFakeMeta());
+		const view = render(<Settings />);
+		await act(async () => {});
+		// RED: the section-4 major boundary is the DEV leaf's (expected the
+		// planned separator testID, received none; the testID is the planned
+		// convention — recorded DEV-correction latitude on the name, never on
+		// the token shape).
+		const separator = screen.getByTestId("settings-about-separator");
+		const separatorStyle = flattenStyle76(separator.props.style);
+		expect(separatorStyle.marginTop).toBe(spacing["space-2xl"]);
+		expect(separatorStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+		expect(separatorStyle.borderColor).toBe(colors.borderHairline);
+		// The quiet-affordance typography: text-sm/500 on the feedback text.
+		const linkText = screen.getByText(FEEDBACK_LABEL);
+		const linkTextStyle = flattenStyle76(linkText.props.style);
+		expect(linkTextStyle.fontSize).toBe(typeScale["text-sm"]);
+		expect(linkTextStyle.fontWeight).toBe("500");
+		// The platform minimum touch target on the HOST control (the
+		// merged-element house rule carried to the feedback text link).
+		const link = screen.getByRole("link", { name: FEEDBACK_LABEL });
+		const linkStyle = flattenStyle76(link.props.style);
+		expect((linkStyle.minHeight as number | undefined) ?? 0).toBeGreaterThanOrEqual(
+			platformConstants.tapTarget.minPt,
+		);
+		view.unmount();
 	});
 });
