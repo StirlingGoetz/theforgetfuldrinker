@@ -2,9 +2,18 @@ import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker
 import { CtaButton, DrillInHeader } from "@forgetfuldrinker/ui-native";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+	ActivityIndicator,
+	Linking,
+	Platform,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 import { createBackupSnapshotReader } from "../src/data/backup-read.ts";
 import { composeBackupLastBackupLine } from "../src/data/backup-relative-date.ts";
+import { composeBackupStatusAnnouncement } from "../src/data/backup-relative-date-announcement.ts";
 import { createStoreQuery, getStoreRuntime } from "../src/data/runtime-access.ts";
 import {
 	type AnnouncementSerializer,
@@ -383,19 +392,23 @@ export default function SettingsScreen() {
 	};
 
 	const announceStateB = (timestamp: string, displayName: string): void => {
-		// The status row reads as ONE announcement (spec 5.1): ✓ never carries
-		// meaning alone — the composed utterance carries the word, the relative
-		// timestamp, and the folder name in the frozen cells' bytes.
-		const lastBackup =
-			composeBackupLastBackupLine(
-				timestamp,
-				new Date().toISOString(),
-				strings.settingsBackupLastBackupTemplate,
-			) ?? "";
-		const folderLine = strings.settingsBackupFolderTemplate.replace("{name}", displayName);
-		const utterance = [strings.settingsBackupStatusTitle, lastBackup, folderLine]
-			.filter((part) => part.length > 0)
-			.join(". ");
+		// Story 7.6 DEV Task 3 — the status row reads as ONE announcement in the
+		// EXACT frozen format (spec 5.1 L233: "Backed up. Last backup today,
+		// 21:14. Folder: {name}"): the word-only title (the ✓ glyph is
+		// decorative-adjacent — L234 — the VISIBLE cell keeps it), the
+		// COLON-FREE relative segment composed through the existing pure module
+		// with the caller-owned relative template, and the folder line (the
+		// frozen folder cell's bytes — the composed format is never a seeded
+		// en.ts cell, NFR-9). Absent/malformed committed truth never composes
+		// (the R01-5 class) — an announcement is never invented from nothing.
+		// The VISIBLE row's frozen cells stay byte-green (CPIN-7.1a).
+		const utterance =
+			composeBackupStatusAnnouncement(timestamp, new Date().toISOString(), displayName, {
+				titleWord: STATUS_ANNOUNCEMENT_TITLE_WORD,
+				relativeTemplate: STATUS_ANNOUNCEMENT_RELATIVE_TEMPLATE,
+				folderTemplate: strings.settingsBackupFolderTemplate,
+			}) ?? "";
+		if (utterance.length === 0) return;
 		getAnnouncer().announce(utterance);
 	};
 
@@ -661,6 +674,54 @@ export default function SettingsScreen() {
 
 	/** The DEV-pinned auto-revert delay (the story's suggested ≈2500 ms). */
 	const EXPORT_REVERT_DELAY_MS = 2500;
+
+	// ─── Story 7.6 DEV Task 2 — the DEV-pinned page-local constants (the 7.4
+	// auto-revert-constant precedent; release/store-CONFIG data and composed
+	// announcement-format bytes, NEVER en.ts copy cells). ───
+
+	/**
+	 * The DEV-pinned mailto: recipient — RELEASE/STORE-CONFIG data (the
+	 * recorded obligation: NO source pins an address; NFR-13 binds the store
+	 * listing email + in-app `mailto:` only). Never an `en.ts` cell, never
+	 * invented user-facing copy; the store listing owns its verification.
+	 */
+	const FEEDBACK_MAILTO_RECIPIENT = "feedback@example.com";
+	/** The bounded composition: `mailto:` + the pinned recipient — the WHOLE handoff (no in-app form, no "?"-query extras). */
+	const FEEDBACK_MAILTO_URL = `mailto:${FEEDBACK_MAILTO_RECIPIENT}`;
+
+	/**
+	 * The status-row announcement's composed-format pieces (the RECORDED
+	 * DELTA's fix — caller-owned bytes, never a seeded `en.ts` announcement
+	 * cell, NFR-9): the word-only title (the ✓ glyph stripped from the
+	 * UTTERANCE only — the visible `✓ Backed up` cell stays byte-green,
+	 * CPIN-7.1a) and the COLON-FREE relative template matching the frozen
+	 * format's relative segment (spec 5.1 L233). The folder template rides the
+	 * frozen visible cell (`settingsBackupFolderTemplate` — its bytes ARE the
+	 * frozen format's folder segment).
+	 */
+	const STATUS_ANNOUNCEMENT_TITLE_WORD = "Backed up";
+	const STATUS_ANNOUNCEMENT_RELATIVE_TEMPLATE = "Last backup {relative date}, {time}";
+
+	/**
+	 * The Send feedback mailto: intent (FR-49; OBJ-5.1-11; NFR-13). An instant
+	 * stateless fire-and-forget OUTWARD handoff over the RN core Link API —
+	 * the verified INSTALLED declaration: react-native@0.86.2
+	 * `types_generated/Libraries/Linking/Linking.d.ts` L34, `openURL` with
+	 * `(url: string): Promise<void>` (ZERO dependency churn — `expo-linking`
+	 * stays unconsumed). EXACTLY ONE `Linking.openURL` call per tap with
+	 * `mailto:` + the DEV-pinned recipient; the composition never rides
+	 * user-derived data (the bounded composition, failure mode (b)). A
+	 * rejected handoff is the CALM SILENT arm (UX-DR8 — the OS owns the outward
+	 * send's outcome; the 6.4/7.4 outcome-silence class): zero error surface,
+	 * zero announcement, zero telemetry, and the control stays live for the
+	 * next tap. The stateless intent composes NO page state (no epoch bump, no
+	 * spinner, no page-lock token — never a State-E inert arm; spec L202 binds
+	 * default/pressed only). A user-initiated ACTION — never
+	 * zero-nag-registered; zero telemetry.
+	 */
+	const openFeedbackMailto = (): void => {
+		void Linking.openURL(FEEDBACK_MAILTO_URL).catch(() => undefined);
+	};
 
 	const getExporter = (): ManualExporter => {
 		if (exporterRef.current === null) {
@@ -1294,6 +1355,43 @@ export default function SettingsScreen() {
 						/>
 					)}
 				</View>
+				{/* Story 7.6 DEV Task 2 — section 4 ABOUT (spec 5.1 L184–188; the
+				FR-49 page's final section): the set-v-separator-2xl major boundary
+				(the spacing table's second 2xl + divider row — L290), the caps
+				section label (the founder-confirmed sketch bytes, Sketches L37 —
+				the RECORDED COPY-TABLE GAP: the label has NO copy-table row, its
+				TEXT rides the confirmed structure, never invented), the privacy
+				statement VERBATIM (OBJ-5.1-10 — text-md/400, the house bodyCopy
+				anatomy), and the "Send feedback →" mailto: text link (OBJ-5.1-11;
+				the 6.2 sparse-note control precedent: link-role merged element,
+				visible label = accessible name, text-sm/500 quiet-affordance
+				typography, platform minimum touch target, children
+				accessible={false}). Section 4 renders in EVERY state (A/B/E + the
+				temporary gate/C/D panels — the overlays replace sections 2–3 ONLY,
+				spec L120; present "Always" — L118); the control's component states
+				are default/pressed ONLY (spec L202 — never loading/disabled, never
+				a State-E inert arm; the stateless instant handoff composes no page
+				state). A user-initiated ACTION — never zero-nag-registered; zero
+				telemetry. */}
+				<View testID="settings-about-separator" style={styles.sectionSeparator} />
+				<Text style={[styles.sectionLabel, styles.textPrimary]}>
+					{strings.settingsAboutSectionLabel}
+				</Text>
+				<Text style={[styles.bodyCopy, styles.textPrimary]}>
+					{strings.settingsAboutPrivacyStatement}
+				</Text>
+				<Pressable
+					testID="settings-about-feedback-link"
+					accessible={true}
+					accessibilityRole="link"
+					accessibilityLabel={strings.settingsAboutFeedbackLink}
+					onPress={openFeedbackMailto}
+					style={styles.aboutFeedbackLink}
+				>
+					<Text accessible={false} style={[styles.aboutFeedbackText, styles.textPrimary]}>
+						{strings.settingsAboutFeedbackLink}
+					</Text>
+				</Pressable>
 			</View>
 		</View>
 	);
@@ -1415,6 +1513,23 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.bgSurface,
 		borderWidth: StyleSheet.hairlineWidth,
 		borderColor: colors.borderHairline,
+	},
+	// Story 7.6 — the section-4 feedback link's HOST control: the platform
+	// minimum touch target + the left-aligned quiet text-link anatomy (the 6.2
+	// sparse-note precedent; ONE merged accessible element — the label text
+	// rides the accessible={false} child).
+	aboutFeedbackLink: {
+		minWidth: tapTargetMin,
+		minHeight: tapTargetMin,
+		alignItems: "flex-start",
+		justifyContent: "center",
+		marginTop: spacing["space-sm"],
+	},
+	// The quiet-affordance typography (spec 5.1 L295: text-sm/500 — the 7.3
+	// changeLabel weight twin).
+	aboutFeedbackText: {
+		fontSize: typeScale["text-sm"],
+		fontWeight: "500",
 	},
 	textPrimary: {
 		color: colors.textPrimary,

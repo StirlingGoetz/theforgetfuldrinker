@@ -492,6 +492,22 @@ export const strings = {
 		"This file isn't a valid backup, or it's from an older app version.",
 	settingsRestoreFailureVersionReason: "This backup was made by a different version of the app.",
 	settingsRestoreTryAnotherLabel: "Try another file",
+
+	// Story 7.6 (FR-49; page-spec 5.1 L184–188 + the copy table OBJ-5.1-10/11,
+	// TEXT byte-frozen): section 4 ABOUT — the caps section label, the privacy
+	// statement verbatim, and the ONE additive feedback link cell (the arrow is
+	// U+2192 byte-verified against spec L257). DISTINCT keys (NFR-9 — never
+	// reused/reworded from an existing cell); additive only; byte-pinned in
+	// strings/content.test.ts (CPIN-7.6a/b). The COPY-TABLE GAP is recorded,
+	// not resolved: the About label has NO copy-table row — its TEXT rides the
+	// founder-confirmed sketch caps bytes (Sketches L37, confirmed 2026-08-01
+	// without revisions), never invented. NO announcement cell (the status-row
+	// announcement is the page's COMPOSED format — one surface, never a seeded
+	// cell) and NO mailto: cell (the recipient is release-config data).
+	settingsAboutSectionLabel: "ABOUT",
+	settingsAboutPrivacyStatement:
+		"This app collects no data. Everything stays on your device and in your backup folder.",
+	settingsAboutFeedbackLink: "Send feedback →",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */
