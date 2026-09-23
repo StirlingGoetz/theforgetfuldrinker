@@ -38,7 +38,12 @@ export type RestoreReplaceEntry = {
 	slider_sweet_dry: number | null;
 	slider_light_full: number | null;
 	slider_smooth_punchy: number | null;
-	verdict: string | null;
+	// 7.5 remediation wave 2 (restore-replace-verdict-type-still-nullable):
+	// the replace seam's row type mirrors the VALIDATED stored shape exactly —
+	// the verdict is the locked-vocabulary STRING (RestoreEntryRow.verdict:
+	// string; the stored column is NOT NULL), never nullable. Type-only
+	// alignment; typecheck asserts the parity.
+	verdict: string;
 	notes: string | null;
 	price_paid: string | null;
 	logged_at: string;

@@ -727,6 +727,22 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 				],
 				{ [RECORD_OWNED_FLAG_KEY]: "1" },
 			),
+			// 7.5 remediation wave 2 (the caps-rejects-app-produced-backups
+			// class): the round-trip parity extends to an APP-PRODUCED-EXTREME
+			// corpus — the producer-uncapped free-text fields at extremes far
+			// beyond the wave-1 caps. The app's own serializer bytes must
+			// validate (the app's own backups always restore).
+			canonicalCorpusText(
+				[
+					canonicalEntry({
+						id: "rt-extreme",
+						name_override: "N".repeat(150_000),
+						notes: "n".repeat(150_000),
+						price_paid: "p".repeat(5_000),
+					}),
+				],
+				{},
+			),
 		];
 		for (const text of corpora) {
 			const { decision } = await observedValidate(text);
@@ -748,7 +764,7 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 		);
 	});
 
-	test("7.5-UNIT-003 V45-9 [P0] (7.5 remediation wave 1, sec-2) the validator is RESOURCE-BOUNDED: an over-cap file text is the invalid decision BEFORE any parse, an over-cap exportedAt (parseable, 81 chars > the 64 cap) never validates, the entries cardinality cap rejects an over-cap array, and per-field length caps bound the stored-shape reality — every cap exceeded lands the generic invalid arm with ZERO writes (fail-closed, never a throw past the catch)", async () => {
+	test("7.5-UNIT-003 V45-9 [P0] (7.5 remediation wave 1, sec-2; wave 2 producer-bound re-derivation) the validator is RESOURCE-BOUNDED: an over-cap file text is the invalid decision BEFORE any parse, an over-cap exportedAt (parseable, 81 chars > the 64 cap) never validates, the entries cardinality cap rejects an over-cap array, and every KEPT per-field cap is producer-bound (identity over the capture's enforced 80-char caps) — every cap exceeded lands the generic invalid arm with ZERO writes, while the producer-UNCAPPED free-text fields (name_override/notes/price_paid) accept app-produced extremes (the app's own backups always restore)", async () => {
 		const { RESTORE_MAX_ENTRIES, RESTORE_MAX_FILE_TEXT_LENGTH, RESTORE_MAX_TIMESTAMP_LENGTH } =
 			await plannedDecisions();
 		// 1. The file-text cap: a text over RESTORE_MAX_FILE_TEXT_LENGTH is the
@@ -819,8 +835,9 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 			false,
 			"an entries array over the cardinality cap is the invalid arm (never a gate)",
 		);
-		// 4. Per-field length caps (sampled): an over-cap distillery and an
-		// over-cap notes field each land the invalid arm.
+		// 4. The KEPT per-field caps are producer-bound (sampled): an over-cap
+		// distillery (257 > the 256 cap held ~3× above the capture's ENFORCED
+		// 80-char input caps) still lands the invalid arm.
 		const longDistillery = await observedValidate(
 			mutateCorpus((root) => {
 				mutateFirstEntry(root, (entry) => {
@@ -829,14 +846,76 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 			}),
 		);
 		assert.equal(longDistillery.decision.ok, false, "an over-cap distillery is the invalid arm");
-		const longNotes = await observedValidate(
+		// 5. (7.5 remediation wave 2, the caps-rejects-app-produced-backups
+		// class) The producer-UNCAPPED free-text fields carry NO cap: the
+		// app's own edit/capture inputs store name_override/notes/price_paid
+		// verbatim (no maxLength, no schema CHECK), so an APP-PRODUCED-EXTREME
+		// value must VALIDATE — the wave-1 caps here (notes 100 000, price
+		// 256, name 256) could reject a backup the app itself produced
+		// (denial-of-recovery). Each formerly-capped field rides the extreme
+		// leg through the REAL validator and must round-trip byte-identical.
+		const extremeNote = "n".repeat(150_001);
+		const extremeName = "N".repeat(150_001);
+		const extremePrice = "p".repeat(5_001);
+		const extremeNoteArm = await observedValidate(
 			mutateCorpus((root) => {
 				mutateFirstEntry(root, (entry) => {
-					entry.notes = "n".repeat(100_001);
+					entry.notes = extremeNote;
 				});
 			}),
 		);
-		assert.equal(longNotes.decision.ok, false, "an over-cap notes field is the invalid arm");
+		assert.equal(
+			extremeNoteArm.decision.ok,
+			true,
+			"a 150k-char app-produced note validates (the notes cap is gone — the app's own backups always restore)",
+		);
+		if (extremeNoteArm.decision.ok) {
+			assert.equal(
+				extremeNoteArm.decision.snapshot.entries[0]?.notes,
+				extremeNote,
+				"the extreme note round-trips byte-identical (the stored truth is preserved verbatim)",
+			);
+		}
+		const extremeNameArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.name_override = extremeName;
+				});
+			}),
+		);
+		assert.equal(
+			extremeNameArm.decision.ok,
+			true,
+			"a 150k-char app-produced name_override validates (the identity cap no longer binds the producer-uncapped name)",
+		);
+		if (extremeNameArm.decision.ok) {
+			assert.equal(
+				extremeNameArm.decision.snapshot.entries[0]?.name_override,
+				extremeName,
+				"the extreme name_override round-trips byte-identical",
+			);
+		}
+		const extremePriceArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.price_paid = extremePrice;
+				});
+			}),
+		);
+		assert.equal(
+			extremePriceArm.decision.ok,
+			true,
+			"a 5k-char app-produced price_paid validates (the price cap is gone)",
+		);
+		if (extremePriceArm.decision.ok) {
+			assert.equal(
+				extremePriceArm.decision.snapshot.entries[0]?.price_paid,
+				extremePrice,
+				"the extreme price_paid round-trips byte-identical",
+			);
+		}
+		// (The zero-write proof rides observedValidate's assertZeroWrites gate —
+		// every arm above, valid or invalid, performed ZERO writes.)
 	});
 });
 

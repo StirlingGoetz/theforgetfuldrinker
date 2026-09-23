@@ -34,8 +34,24 @@
 // (`RESTORE_MAX_FILE_TEXT_LENGTH` — an over-cap file is the invalid decision
 // without ever reaching JSON.parse), and the envelope schema bounds the parsed
 // shape to the product's stored reality: the entries array is cardinality-
-// capped, every string field is length-capped, and a cap exceeded is the
-// generic invalid arm — fail-closed, never a throw past the catch.
+// capped, every producer-bounded string field is length-capped, and a cap
+// exceeded is the generic invalid arm — fail-closed, never a throw past the
+// catch.
+//
+// REMEDIATION WAVE 2 (the caps-rejects-app-produced-backups converged class —
+// sec2-restore-caps-reject-app-produced-data + migration-data.restore-caps-
+// reject-app-producible-freetext + code-acceptance/restore-caps-reject-app-
+// produced-backups): every remaining length cap is PRODUCER-BOUND — sized
+// above what the app itself can store — because a cap below a producible
+// stored value would let the validator reject a backup the app itself
+// produced (denial-of-recovery, FR-47). The producer-UNCAPPED free-text
+// fields (name_override, notes, price_paid — the capture/edit TextInputs
+// carry no maxLength and store verbatim; the schema has no length CHECKs)
+// carry NO validator cap at all: the restore contract validates the ENVELOPE
+// + version + counts + ids + the locked vocabulary, never free-text sizes,
+// and the write-side preservation contract (NFR-14) extends to restore. The
+// file-text cap stays as a DISTINCT transport-bound resource invariant (see
+// the caps block below — never a field cap).
 //
 // The optional `observation` parameter is the zero-write proof channel (the
 // D45 write-observing port doubles): the module accepts it, validates its
@@ -63,26 +79,60 @@ export const RESTORE_VERSION_REASON_KEY = "settingsRestoreFailureVersionReason";
 export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
 
 /**
- * The validator's resource caps (7.5 remediation wave 1, sec-2 — explicit,
- * documented, sized to the product's stored reality):
+ * The validator's resource caps (7.5 remediation wave 1, sec-2; wave 2
+ * re-derivation — every cap is PRODUCER-BOUND: sized above what the app
+ * itself can store, so the app's own backups always restore; a cap below a
+ * producible stored value was the wave-2 denial-of-recovery class):
  * - `RESTORE_MAX_FILE_TEXT_LENGTH` — the file text cap enforced BEFORE parse
- *   (the read seam's guard and this validator's first check agree on it). The
- *   product's own backups are kilobytes-to-megabytes at the bounded catalog
- *   volume; 32 MiB is far above anything the app produces while bounding
- *   pathological bytes.
+ *   (the read seam's guard and this validator's first check agree on it). It
+ *   is a TRANSPORT-BOUND RESOURCE invariant, never a field cap: it bounds
+ *   pre-parse memory (the sec-2 pathological-bytes class), and no field-size
+ *   derivation can size it — producer-uncapped free text makes the producible
+ *   file envelope unbounded. Measured sizing: the worst-case app-produced
+ *   BOUNDED-field entry is ≈ 0.86 KB over the bundled lexicons (the enforced
+ *   80-char identity caps, the 16-tag lexicon, 20-char type ids, 36-char
+ *   UUIDs, 24-char timestamps), so the product's design-volume output (the
+ *   RQ-4.1 512-row catalog) is ≈ 0.42 MiB — ~76× headroom under 32 MiB. The
+ *   theoretical bounded-field envelope at this validator's own 100 000-entry
+ *   cardinality ceiling is ≈ 82 MiB — ABOVE the cap — and an app-produced
+ *   file beyond it remains the honestly-recorded residual (the device-pending
+ *   parse-memory advisories: sec2-parse-memory-expansion,
+ *   restore-read-memory-unbounded-before-cap); the cap is never overstated as
+ *   "above any producible file".
  * - `RESTORE_MAX_ENTRIES` — the entries-array cardinality cap (the catalog is
  *   bounded by design — the RQ-4.1 v1 volume is 512 rows; 100 000 is a
- *   generous ceiling, never a normalization).
- * - The ISO timestamp fields are capped at 64 (real ISO 8601 UTC values are
- *   20–33 chars); ids at 128 (UUIDs are 36); the capture inputs hard-cap
- *   distillery/expression at 80 chars (`DISTILLERY_FREE_TEXT_MAX`/
- *   `EXPRESSION_TEXT_MAX`) and the identity fields carry generous headroom;
- *   origin/type/flavor ids ride the bundled lexicons; the free-text fields the
- *   app itself leaves uncapped (name_override, notes, price_paid) carry
- *   generous caps no app-produced backup can approach while still bounding
- *   pathological bytes.
- * A cap exceeded is ALWAYS the generic invalid arm — fail-closed, never a
- * throw past the catch, never a normalization.
+ *   generous ceiling above the design volume, never a producer bound and
+ *   never a normalization).
+ * - `RESTORE_MAX_TIMESTAMP_LENGTH` = 64 — the producer is the app's own ISO
+ *   8601 UTC composer (24 chars typical); generous headroom above the
+ *   enforced generator.
+ * - `RESTORE_MAX_ID_LENGTH` = 128 — the producer is the app's generated UUID
+ *   (36 chars); headroom above the enforced generator.
+ * - `RESTORE_MAX_TYPE_LENGTH` = 256 — the producer stores the fixed capture
+ *   vocabulary ids (the longest is `american_single_malt`, 20 chars) or the
+ *   sanctioned `other` id; the capture's Other free text feeds the DISTILLERY
+ *   field (capped at 80), never the type column. Headroom above the enforced
+ *   vocabulary.
+ * - `RESTORE_MAX_IDENTITY_LENGTH` = 256 — distillery/expression ONLY: the
+ *   ENFORCED producer bound is the capture's 80-char input cap
+ *   (`DISTILLERY_FREE_TEXT_MAX`/`EXPRESSION_TEXT_MAX`, slice + maxLength);
+ *   the cap sits ~3× ABOVE that enforced bound (headroom in the safe
+ *   direction). The third identity field, `name_override`, is producer-
+ *   UNCAPPED (the edit name input has no maxLength) and carries NO cap.
+ * - `RESTORE_MAX_ORIGIN_LENGTH` = 128 — the producer stores bundled
+ *   origin-option ids (longest measured 13 chars); headroom above the
+ *   enforced lexicon.
+ * - `RESTORE_MAX_FLAVOR_TAGS` = 64 × `RESTORE_MAX_FLAVOR_TAG_LENGTH` = 128 —
+ *   the producer stores bundled flavor-lexicon ids (16 tags, longest id 18
+ *   chars); both axes are generous headroom above the enforced lexicon.
+ * - `RESTORE_MAX_META_VALUE_LENGTH` = 64 — the producer is the serializer's
+ *   record-owned exact-"1" sentinels (1 char); headroom above the enforced
+ *   writer.
+ * The producer-UNCAPPED free-text fields (`name_override`, `notes`,
+ * `price_paid`) carry NO length cap at all (wave 2): the app's own backups
+ * must always restore, and the write-side preservation contract (NFR-14)
+ * extends to restore. A cap exceeded is ALWAYS the generic invalid arm —
+ * fail-closed, never a throw past the catch, never a normalization.
  */
 export const RESTORE_MAX_FILE_TEXT_LENGTH = 32 * 1024 * 1024;
 export const RESTORE_MAX_ENTRIES = 100_000;
@@ -93,8 +143,6 @@ export const RESTORE_MAX_IDENTITY_LENGTH = 256;
 export const RESTORE_MAX_ORIGIN_LENGTH = 128;
 export const RESTORE_MAX_FLAVOR_TAGS = 64;
 export const RESTORE_MAX_FLAVOR_TAG_LENGTH = 128;
-export const RESTORE_MAX_NOTES_LENGTH = 100_000;
-export const RESTORE_MAX_PRICE_LENGTH = 256;
 export const RESTORE_MAX_META_VALUE_LENGTH = 64;
 
 /** The stored entry truth exactly as the dedicated read seam guarantees it.
@@ -173,7 +221,9 @@ const entrySchema = z
 			.refine((value) => value.trim().length > 0, "the entry type must be nonblank"),
 		distillery: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
 		expression: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
-		name_override: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
+		// Producer-UNCAPPED free text (wave 2): the edit name input carries no
+		// maxLength and stores verbatim — the app's own backups always restore.
+		name_override: z.string().nullable(),
 		origin: z.string().max(RESTORE_MAX_ORIGIN_LENGTH).nullable(),
 		flavor_tags: z
 			.array(z.string().max(RESTORE_MAX_FLAVOR_TAG_LENGTH))
@@ -192,8 +242,13 @@ const entrySchema = z
 				(value) => (VERDICTS as readonly string[]).includes(value),
 				"the verdict must be a locked vocabulary word (the stored column is NOT NULL)",
 			),
-		notes: z.string().max(RESTORE_MAX_NOTES_LENGTH).nullable(),
-		price_paid: z.string().max(RESTORE_MAX_PRICE_LENGTH).nullable(),
+		// Producer-UNCAPPED free text (wave 2): the notes and price inputs
+		// carry no maxLength and store verbatim — the app's own backups always
+		// restore (the wave-1 field caps here were the denial-of-recovery
+		// class; the restore contract validates the envelope + counts + ids +
+		// the locked vocabulary, never free-text sizes).
+		notes: z.string().nullable(),
+		price_paid: z.string().nullable(),
 		logged_at: z
 			.string()
 			.max(RESTORE_MAX_TIMESTAMP_LENGTH)

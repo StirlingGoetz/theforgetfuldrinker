@@ -85,8 +85,10 @@ export type DrainSnapshotWriterOutcome = {
 	exhausted: boolean;
 };
 
-/** The bounded re-sentinel budget (the straggler window's loop bound). */
-const DRAIN_MAX_SENTINELS = 4;
+/** The bounded re-sentinel budget (the straggler window's loop bound). 7.5
+ * remediation wave 2: EXPORTED so the exhaustion arm observes the bound VALUE
+ * at runtime — the loop stops at exactly this recorded constant. */
+export const DRAIN_MAX_SENTINELS = 4;
 
 export async function drainSnapshotWriterForRestore(
 	ports: SnapshotWritePorts,
