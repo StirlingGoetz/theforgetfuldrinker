@@ -27,7 +27,7 @@ import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } fr
 import type { FileSystemPort } from "./ports.ts";
 import { createSnapshotWriterCore, type SnapshotWriterCore } from "./queue.ts";
 import { serializeSnapshot } from "./serializer.ts";
-import { setSnapshotWriterRuntime } from "./writer-runtime.ts";
+import { drainSnapshotWriterForRestore, setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
 // ---------------------------------------------------------------------------
 // The planned 7.5 flow contract (documented here; module/file names are the
@@ -102,9 +102,14 @@ type PlannedValidationDecision =
 	| { ok: true; snapshot: PlannedSnapshot }
 	| { ok: false; reasonKey: string };
 
+// 7.5 remediation wave 1 (tq-45-stale-planned-gate-type): the planned gate
+// decision is re-based onto the REAL pickAndValidate outcome union (the stale
+// {ok}/{reasonKey} scaffold shape never matched the landed seam) — the call
+// sites consume the typed union directly, no cast.
 type PlannedGateDecision =
-	| { ok: true; currentCount: number; fileCount: number; backupDate: string }
-	| { ok: false; reasonKey: string };
+	| { outcome: "canceled" }
+	| { outcome: "invalid"; reasonKey: string }
+	| { outcome: "gate"; currentCount: number; fileCount: number; backupDate: string };
 
 type PlannedRunOutcome = { outcome: "succeeded"; restoredCount: number } | { outcome: "failed" };
 
@@ -223,7 +228,10 @@ const ENTRY_B: PlannedEntry = {
 	slider_sweet_dry: null,
 	slider_light_full: 0.75,
 	slider_smooth_punchy: null,
-	verdict: null,
+	// 7.5 remediation wave 1 (rt-corpus hygiene): the verdict is NEVER null —
+	// the stored column is NOT NULL, so the flow fixture models what the app's
+	// own serializer can produce (a locked-vocabulary verdict).
+	verdict: "Liked",
 	notes: "note",
 	price_paid: "$40",
 	logged_at: "2026-08-02T10:00:00.000Z",
@@ -475,10 +483,14 @@ function rawWriterPorts(h: FlowHarness): SnapshotWritePorts {
 	};
 }
 
-/** A settle-scripted recording core double (the FLOW-behavior assertion target). */
+/** A settle-scripted recording core double (the FLOW-behavior assertion target).
+ * 7.5 remediation wave 1: the double carries the core's ADDITIVE observational
+ * `enqueueCount()` (the settle-and-recheck drain loop observes it; the scripted
+ * settles are uncontended, so the count is the script's consumption index). */
 function recordingCore(h: FlowHarness, script: Array<"settled" | "rejected">): SnapshotWriterCore {
 	let index = 0;
 	return {
+		enqueueCount: () => index,
 		enqueue: (ports: SnapshotWritePorts, request: SnapshotWriteRequest) => {
 			const mode = script[index] ?? "settled";
 			index += 1;
@@ -700,6 +712,14 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 				h.writerEnqueues[0]?.request.folderReference,
 				null,
 				"the sentinel request is the timestamp-only shape",
+			);
+			// 7.5 remediation wave 1 (f3): the rejected sentinel settle is
+			// observed + COUNTED silently on the backup side (restoreFailureCount)
+			// — never surfaced, never a new ERR code.
+			assert.equal(
+				instance.restoreFailureCount(),
+				1,
+				"the rejected sentinel settle is counted in the flow's silentFailures",
 			);
 		} finally {
 			setSnapshotWriterRuntime(null);
@@ -1054,6 +1074,89 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 });
 
 // ---------------------------------------------------------------------------
+// 7.5 remediation wave 1 (the straggler window, shared-api): the settle-and-
+// recheck drain loop. A request arriving DURING the sentinel's own run creates
+// a fresh queued slot (T-Q6) that settles after the sentinel — one sentinel
+// settle alone therefore does NOT prove quiescence. The drain re-sentinels
+// until one of its own enqueues lands with no intervening caller (observed
+// through the core's ADDITIVE enqueueCount), so a straggler can never run
+// after the replace.
+// ---------------------------------------------------------------------------
+describe("Story 7.5 remediation wave 1: the settle-and-recheck drain (7.5-UNIT-002 C45-13)", () => {
+	test("7.5-UNIT-002 C45-13 [P0] a request enqueued WHILE the sentinel runs settles after it — the drain RE-SENTINELS and awaits the straggler before reporting quiescence (bounded, never a fresh factory; the T-Q proofs stay byte-green)", async () => {
+		const h = buildFlowHarness();
+		const core = createSnapshotWriterCore();
+		setSnapshotWriterRuntime(core);
+		try {
+			// The sentinel's ports hold at their temp write (the controllable
+			// gate): the sentinel is IN FLIGHT when the straggler lands.
+			h.armWriterGate();
+			const drainPromise = drainSnapshotWriterForRestore(rawWriterPorts(h));
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			assert.ok(h.events.includes("snapshot-read"), "control: the sentinel started");
+			// The straggler: a SECOND request enqueued while the sentinel runs —
+			// it becomes THE fresh queued slot (T-Q6) and settles after it.
+			const straggler = core.enqueue(rawWriterPorts(h), { folderReference: null });
+			void straggler.then(() => {
+				h.events.push("straggler:settled");
+			});
+			// Release the sentinel's write: the sentinel settles, but the
+			// straggler is still queued/running — the drain must NOT report
+			// quiescence after the first settle.
+			h.releaseWriterGate();
+			const outcome = await drainPromise;
+			h.events.push("drain:settled");
+			await straggler;
+			assert.equal(
+				outcome.exhausted,
+				false,
+				"the drain converged within its bounded budget (never exhausted)",
+			);
+			assert.equal(
+				outcome.rejectedSettles,
+				0,
+				"no sentinel settle rejected in the uncontended-interleave arm",
+			);
+			assert.equal(
+				outcome.attempts,
+				2,
+				"the drain re-sentinels exactly once for the one straggler (the settle-and-recheck loop)",
+			);
+			// At least the sentinel's and the straggler's runs happened; the
+			// re-sentinel either COALESCES into the straggler's queued slot (the
+			// T-Q6 timing — two runs total) or queues behind it (three runs).
+			// Both timings prove the same binding property below.
+			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
+			assert.ok(
+				snapshotReads >= 2,
+				"the sentinel and the straggler both ran (the straggler was never dropped)",
+			);
+			// THE BINDING PROPERTY: the drain resolved only AFTER the straggler's
+			// run completed, and NO writer work happens after the drain reported
+			// quiescence (the straggler can never run after the replace).
+			const drainSettledAt = eventIndex(h.events, "drain:settled");
+			const stragglerSettledAt = eventIndex(h.events, "straggler:settled");
+			const lastWriterWriteAt = h.events.lastIndexOf("writer:write");
+			const lastSnapshotReadAt = h.events.lastIndexOf("snapshot-read");
+			assert.ok(
+				stragglerSettledAt >= 0 && stragglerSettledAt < drainSettledAt,
+				"the straggler settled before the drain resolved (the drain awaited it)",
+			);
+			assert.ok(
+				lastWriterWriteAt >= 0 && lastWriterWriteAt < drainSettledAt,
+				"no writer write happens after the drain reported quiescence",
+			);
+			assert.ok(
+				lastSnapshotReadAt < drainSettledAt,
+				"no writer DB read happens after the drain reported quiescence",
+			);
+		} finally {
+			setSnapshotWriterRuntime(null);
+		}
+	});
+});
+
+// ---------------------------------------------------------------------------
 // E7 automation expansion (the story-7.5 automate pass): the R2 transition-
 // table row's SEAM face. The planned R2 arms (W45-5/W45-7) prove the PAGE
 // face against the armed flow double (the render lane's planned shape); the
@@ -1080,7 +1183,7 @@ describe("E7 automation expansion: the R2 canceled/failed-pick seam face (R2 row
 			return snapshotText();
 		};
 		const instance = flow.createRestoreFlow(options);
-		const gate = (await instance.pickAndValidate()) as unknown as { outcome: string };
+		const gate = await instance.pickAndValidate();
 		assert.equal(
 			gate.outcome,
 			"canceled",
@@ -1115,6 +1218,112 @@ describe("E7 automation expansion: the R2 canceled/failed-pick seam face (R2 row
 			instance.restoreFailureCount(),
 			0,
 			"the silent no-op arm carries no silent-failure record",
+		);
+	});
+
+	// 7.5 remediation wave 1 (the failed-picker funnel, the sec-1/ei-1
+	// converged class): a REJECTED pick-seam promise used to escape the
+	// resolved-only mapping into pickAndValidate's catch-all → {outcome:
+	// "invalid"} → the State D panel + announcement on a FAILED pick where the
+	// R2 row binds SILENCE. The mapping now lives at the pick seam (the
+	// production binding's own bare catch AND the flow's pick-call guard): a
+	// rejecting double lands the SAME silent canceled arm with zero events.
+	test("E7-JOURNEY-001 R2 [P2] (7.5 remediation wave 1) a REJECTED pick seam lands the silent canceled arm: the rejecting double's promise never surfaces the invalid family — zero file reads, zero consults, zero writes, zero events", async () => {
+		const flow = await plannedFlowModule();
+		const h = buildFlowHarness();
+		const options = plannedFlowOptions(h);
+		let pickCalls = 0;
+		let fileReads = 0;
+		options.pickFile = async () => {
+			pickCalls += 1;
+			throw new Error("7.5 harness: the pick seam rejected (injected)");
+		};
+		options.readFile = async (uri: string) => {
+			fileReads += 1;
+			void uri;
+			return snapshotText();
+		};
+		const instance = flow.createRestoreFlow(options);
+		const gate = await instance.pickAndValidate();
+		assert.deepEqual(
+			gate,
+			{ outcome: "canceled" },
+			"the rejected pick seam lands the silent canceled arm (never invalid, never a gate)",
+		);
+		assert.equal(pickCalls, 1, "the picker seam was invoked exactly once");
+		assert.equal(fileReads, 0, "the rejection lands BEFORE any file read");
+		assert.equal(
+			h.events.includes("validate"),
+			false,
+			"the rejected pick never validates (zero reads — the R2 ordering)",
+		);
+		assert.equal(
+			h.events.includes("count-read"),
+			false,
+			"the rejected pick lands BEFORE any {m} store consult",
+		);
+		assert.equal(
+			h.events.filter((event) => event === "fifo:job").length,
+			0,
+			"zero FIFO enqueues on the rejected-pick arm (zero writes)",
+		);
+		assert.equal(h.statements.length, 0, "zero SQL statements (the store is untouched)");
+		assert.equal(h.metaSets.length, 0, "zero meta writes");
+		assert.equal(h.metaDeletes.length, 0, "zero meta deletes");
+		assert.equal(h.discardCalls(), 0, "the rejected pick never discards the draft");
+		assert.equal(
+			instance.restoreFailureCount(),
+			0,
+			"the silent canceled arm carries no silent-failure record",
+		);
+	});
+
+	// 7.5 remediation wave 1 (sec-2, the unbounded read/parse class): the flow
+	// consumes the REAL validator and binds the read-seam size cap — an
+	// oversized file lands the invalid decision BEFORE any parse or store
+	// consult (the {m} read never runs), zero writes, never a throw past the
+	// catch.
+	test("E7-JOURNEY-001 R3 [P2] (7.5 remediation wave 1) an oversized backup file lands the invalid decision BEFORE any parse or store consult — the read-seam size cap + the validator's pre-parse cap agree, zero writes", async () => {
+		const flow = await plannedFlowModule();
+		const { validateSnapshotFile, RESTORE_MAX_FILE_TEXT_LENGTH } = (await import(
+			"./restore-decisions.ts"
+		)) as unknown as {
+			validateSnapshotFile: (text: string) => PlannedValidationDecision;
+			RESTORE_MAX_FILE_TEXT_LENGTH: number;
+		};
+		const h = buildFlowHarness();
+		const options = plannedFlowOptions(h);
+		let fileReads = 0;
+		options.validate = (text: string) => validateSnapshotFile(text);
+		options.readFile = async (uri: string) => {
+			fileReads += 1;
+			void uri;
+			return "x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH + 1);
+		};
+		const instance = flow.createRestoreFlow(options);
+		const gate = await instance.pickAndValidate();
+		assert.deepEqual(
+			gate,
+			{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" },
+			"the oversized file lands the generic invalid decision (never a gate)",
+		);
+		assert.equal(fileReads, 1, "the file was read exactly once (the capped read seam)");
+		assert.equal(
+			h.events.includes("count-read"),
+			false,
+			"the {m} store consult never ran (the cap lands BEFORE it)",
+		);
+		assert.equal(
+			h.events.filter((event) => event === "fifo:job").length,
+			0,
+			"zero FIFO enqueues on the oversized arm (zero writes)",
+		);
+		assert.equal(h.statements.length, 0, "zero SQL statements (the store is untouched)");
+		assert.equal(h.metaSets.length, 0, "zero meta writes");
+		assert.equal(
+			instance.restoreFailureCount(),
+			0,
+			"the invalid arm carries no silent-failure record (zero writes happened)",
 		);
 	});
 });

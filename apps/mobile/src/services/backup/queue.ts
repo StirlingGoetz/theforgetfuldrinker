@@ -47,6 +47,16 @@ export interface SnapshotWriterQueue {
  */
 export interface SnapshotWriterCore {
 	enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest): Promise<SnapshotWriteResult>;
+	/**
+	 * ADDITIVE observational counter (7.5 remediation wave 1, the straggler
+	 * window): the monotonic count of enqueue CALLS this core has accepted —
+	 * coalesced callers included (each one is a distinct caller awaiting
+	 * settlement). Observation ONLY — it never schedules, never gates, and
+	 * changes no T-Q state: the pre-restore drain re-sentinels until one of its
+	 * own enqueues lands with no intervening caller. The T-Q1…T-Q7 semantics are
+	 * untouched and every committed proof stays byte-green.
+	 */
+	enqueueCount(): number;
 }
 
 type PendingRun = {
@@ -59,6 +69,9 @@ type PendingRun = {
 export function createSnapshotWriterCore(): SnapshotWriterCore {
 	let running = false;
 	let queued: PendingRun | null = null;
+	// The ADDITIVE observational counter (see SnapshotWriterCore.enqueueCount):
+	// every accepted enqueue call bumps it — coalesced callers included.
+	let enqueueCalls = 0;
 
 	function startRun(slot: PendingRun): void {
 		running = true;
@@ -85,10 +98,12 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 	}
 
 	return {
+		enqueueCount: () => enqueueCalls,
 		enqueue(
 			ports: SnapshotQueuePorts,
 			request: SnapshotWriteRequest,
 		): Promise<SnapshotWriteResult> {
+			enqueueCalls += 1;
 			return new Promise<SnapshotWriteResult>((resolve, reject) => {
 				if (!running) {
 					// T-Q1: idle → run on the first request; only one run may exist.

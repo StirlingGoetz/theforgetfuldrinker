@@ -4,9 +4,11 @@
 // ENTIRELY before any write — parse → the SAME locked envelope 7.1 serializes
 // (contract 2 — a forked shape or drifted key order never validates) → the
 // version ∩ the app's explicit supported-version set (EXACTLY
-// {SNAPSHOT_FORMAT_VERSION} — mismatch rejects with the founder-ruled plain
-// reason CELL REFERENCE) → entry count ≥ 0 → entryCount == the actual entry
-// count → all entry ids unique → taxonomy ids preserved-as-is (never
+// {SNAPSHOT_FORMAT_VERSION} — ANY present-but-not-exactly-1 value rejects with
+// the founder-ruled plain reason CELL REFERENCE, checked BEFORE the
+// fixed-key-order fence so the version reason is ABSOLUTE; a MISSING version
+// is the generic malformed arm) → entry count ≥ 0 → entryCount == the actual
+// entry count → all entry ids unique → taxonomy ids preserved-as-is (never
 // normalized, never migrated — NFR-14) → the record-owned meta read through
 // the CONSUMED `readRecordOwnedSnapshotMeta` semantics (exact-"1" sentinels
 // only; a device-local key present in the file's meta is REJECTED fail-closed
@@ -19,6 +21,21 @@
 // AFTER validation, never inside it; {n} = the file count; {date} =
 // exportedAt). An empty backup ({n} = 0) is VALID and restorable — the count
 // delta makes its consequence explicit at the gate.
+//
+// REMEDIATION WAVE 1 (migration-data verdict-null): the entry verdict is
+// validated as a LOCKED-VOCABULARY STRING, never nullable — `entries.verdict`
+// is a NOT NULL column (schema.ts), so a gate-authorized file carrying a null
+// verdict would fail the replace INSERT wholesale (a partial-write hazard the
+// validator must own). Null is NOT a valid stored verdict: it lands the
+// generic invalid arm with ZERO writes, gate-authorization never reached.
+//
+// REMEDIATION WAVE 1 (security-privacy sec-2, unbounded read/parse): the
+// validator is RESOURCE-BOUNDED. The file text is size-capped BEFORE parse
+// (`RESTORE_MAX_FILE_TEXT_LENGTH` — an over-cap file is the invalid decision
+// without ever reaching JSON.parse), and the envelope schema bounds the parsed
+// shape to the product's stored reality: the entries array is cardinality-
+// capped, every string field is length-capped, and a cap exceeded is the
+// generic invalid arm — fail-closed, never a throw past the catch.
 //
 // The optional `observation` parameter is the zero-write proof channel (the
 // D45 write-observing port doubles): the module accepts it, validates its
@@ -45,7 +62,46 @@ export const RESTORE_VERSION_REASON_KEY = "settingsRestoreFailureVersionReason";
 /** Every other invalid arm's frozen-reason CELL REFERENCE. */
 export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
 
-/** The stored entry truth exactly as the dedicated read seam guarantees it. */
+/**
+ * The validator's resource caps (7.5 remediation wave 1, sec-2 — explicit,
+ * documented, sized to the product's stored reality):
+ * - `RESTORE_MAX_FILE_TEXT_LENGTH` — the file text cap enforced BEFORE parse
+ *   (the read seam's guard and this validator's first check agree on it). The
+ *   product's own backups are kilobytes-to-megabytes at the bounded catalog
+ *   volume; 32 MiB is far above anything the app produces while bounding
+ *   pathological bytes.
+ * - `RESTORE_MAX_ENTRIES` — the entries-array cardinality cap (the catalog is
+ *   bounded by design — the RQ-4.1 v1 volume is 512 rows; 100 000 is a
+ *   generous ceiling, never a normalization).
+ * - The ISO timestamp fields are capped at 64 (real ISO 8601 UTC values are
+ *   20–33 chars); ids at 128 (UUIDs are 36); the capture inputs hard-cap
+ *   distillery/expression at 80 chars (`DISTILLERY_FREE_TEXT_MAX`/
+ *   `EXPRESSION_TEXT_MAX`) and the identity fields carry generous headroom;
+ *   origin/type/flavor ids ride the bundled lexicons; the free-text fields the
+ *   app itself leaves uncapped (name_override, notes, price_paid) carry
+ *   generous caps no app-produced backup can approach while still bounding
+ *   pathological bytes.
+ * A cap exceeded is ALWAYS the generic invalid arm — fail-closed, never a
+ * throw past the catch, never a normalization.
+ */
+export const RESTORE_MAX_FILE_TEXT_LENGTH = 32 * 1024 * 1024;
+export const RESTORE_MAX_ENTRIES = 100_000;
+export const RESTORE_MAX_TIMESTAMP_LENGTH = 64;
+export const RESTORE_MAX_ID_LENGTH = 128;
+export const RESTORE_MAX_TYPE_LENGTH = 256;
+export const RESTORE_MAX_IDENTITY_LENGTH = 256;
+export const RESTORE_MAX_ORIGIN_LENGTH = 128;
+export const RESTORE_MAX_FLAVOR_TAGS = 64;
+export const RESTORE_MAX_FLAVOR_TAG_LENGTH = 128;
+export const RESTORE_MAX_NOTES_LENGTH = 100_000;
+export const RESTORE_MAX_PRICE_LENGTH = 256;
+export const RESTORE_MAX_META_VALUE_LENGTH = 64;
+
+/** The stored entry truth exactly as the dedicated read seam guarantees it.
+ * The verdict is a LOCKED-VOCABULARY STRING — `entries.verdict` is a NOT NULL
+ * column, so a null verdict is never a valid stored shape (7.5 remediation
+ * wave 1: the migration-data verdict-null class rejects at validation, never
+ * at the replace INSERT). */
 export type RestoreEntryRow = {
 	id: string;
 	type: string;
@@ -57,7 +113,7 @@ export type RestoreEntryRow = {
 	slider_sweet_dry: number | null;
 	slider_light_full: number | null;
 	slider_smooth_punchy: number | null;
-	verdict: string | null;
+	verdict: string;
 	notes: string | null;
 	price_paid: string | null;
 	logged_at: string;
@@ -110,27 +166,42 @@ const sliderSchema = z.number().finite().min(0).max(1).nullable();
 
 const entrySchema = z
 	.object({
-		id: z.string().min(1),
-		type: z.string().refine((value) => value.trim().length > 0, "the entry type must be nonblank"),
-		distillery: z.string().nullable(),
-		expression: z.string().nullable(),
-		name_override: z.string().nullable(),
-		origin: z.string().nullable(),
-		flavor_tags: z.array(z.string()),
+		id: z.string().min(1).max(RESTORE_MAX_ID_LENGTH),
+		type: z
+			.string()
+			.max(RESTORE_MAX_TYPE_LENGTH)
+			.refine((value) => value.trim().length > 0, "the entry type must be nonblank"),
+		distillery: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
+		expression: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
+		name_override: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
+		origin: z.string().max(RESTORE_MAX_ORIGIN_LENGTH).nullable(),
+		flavor_tags: z
+			.array(z.string().max(RESTORE_MAX_FLAVOR_TAG_LENGTH))
+			.max(RESTORE_MAX_FLAVOR_TAGS),
 		slider_sweet_dry: sliderSchema,
 		slider_light_full: sliderSchema,
 		slider_smooth_punchy: sliderSchema,
+		// The verdict is a LOCKED-VOCABULARY STRING, never nullable: the stored
+		// column is NOT NULL (schema.ts), so a null verdict is not a valid
+		// stored shape — it lands the generic invalid arm (the migration-data
+		// verdict-null remediation; the validator owns the strictness, never a
+		// normalization).
 		verdict: z
 			.string()
-			.nullable()
 			.refine(
-				(value) => value === null || (VERDICTS as readonly string[]).includes(value),
-				"the verdict must be a locked vocabulary word or absent",
+				(value) => (VERDICTS as readonly string[]).includes(value),
+				"the verdict must be a locked vocabulary word (the stored column is NOT NULL)",
 			),
-		notes: z.string().nullable(),
-		price_paid: z.string().nullable(),
-		logged_at: z.string().refine(isParseableDate, "logged_at must be a parseable timestamp"),
-		activity_at: z.string().refine(isParseableDate, "activity_at must be a parseable timestamp"),
+		notes: z.string().max(RESTORE_MAX_NOTES_LENGTH).nullable(),
+		price_paid: z.string().max(RESTORE_MAX_PRICE_LENGTH).nullable(),
+		logged_at: z
+			.string()
+			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
+			.refine(isParseableDate, "logged_at must be a parseable timestamp"),
+		activity_at: z
+			.string()
+			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
+			.refine(isParseableDate, "activity_at must be a parseable timestamp"),
 	})
 	.strict();
 
@@ -138,17 +209,23 @@ const envelopeSchema = z
 	.object({
 		format: z.literal(SNAPSHOT_FORMAT_ID),
 		version: z.number(),
-		exportedAt: z.string().refine(isParseableDate, "exportedAt must be a parseable timestamp"),
+		exportedAt: z
+			.string()
+			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
+			.refine(isParseableDate, "exportedAt must be a parseable timestamp"),
 		entryCount: z.number().int().min(0),
-		entries: z.array(entrySchema),
+		// The cardinality cap (sec-2): the entries array is bounded to the
+		// product's stored reality (RESTORE_MAX_ENTRIES) — an over-cap file is
+		// the invalid decision, never an unbounded parse.
+		entries: z.array(entrySchema).max(RESTORE_MAX_ENTRIES),
 		// The record-owned meta class ONLY: every key must belong to the pinned
 		// record-owned set (the serializer never emits another key) and a
 		// device-local key is REJECTED fail-closed (the leak fence extends to
-		// the read direction). Values are strings; the exact-"1" sentinel
+		// the read direction). Values are bounded strings; the exact-"1" sentinel
 		// selection happens after validation (a stray value is absence, never
 		// fabricated and never invalidity).
 		meta: z
-			.record(z.string(), z.string())
+			.record(z.string(), z.string().max(RESTORE_MAX_META_VALUE_LENGTH))
 			.refine(
 				(meta) => Object.keys(meta).every((key) => RECORD_OWNED_SNAPSHOT_META_KEYS.includes(key)),
 				"the snapshot meta must carry record-owned keys only (device-local keys never travel)",
@@ -214,6 +291,13 @@ export function validateSnapshotFile(
 		throw new TypeError("Snapshot file text must be a string");
 	}
 	assertObservation(observation);
+	// The file-size cap (sec-2) — enforced BEFORE parse: an over-cap file is
+	// the invalid decision without ever reaching JSON.parse (the read seam's
+	// guard and this check agree on the same constant; fail-closed, never a
+	// throw past the catch).
+	if (text.length > RESTORE_MAX_FILE_TEXT_LENGTH) {
+		return fail(RESTORE_GENERIC_REASON_KEY);
+	}
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(text) as unknown;
@@ -224,6 +308,15 @@ export function validateSnapshotFile(
 		return fail(RESTORE_GENERIC_REASON_KEY);
 	}
 	const root = parsed as Record<string, unknown>;
+	// The version gate (7.5 remediation wave 1, the version-precedence
+	// remediation): hoisted ABOVE the fixed-key-order fence so ANY
+	// present-but-not-exactly-1 version lands the founder-ruled version reason
+	// — the ABSOLUTE reading (a forked serializer that also drifted the key
+	// order still speaks the version reason). A MISSING version is a malformed
+	// shape (the generic arm), never a version mismatch.
+	if ("version" in root && root.version !== SNAPSHOT_FORMAT_VERSION) {
+		return fail(RESTORE_VERSION_REASON_KEY);
+	}
 	// The FIXED-KEY-ORDER fence (contract 2): the validated shape is the locked
 	// envelope exactly as 7.1 serializes it — a drifted key order (a forked
 	// serializer's bytes) never validates.
@@ -233,13 +326,6 @@ export function validateSnapshotFile(
 		ENVELOPE_KEY_ORDER.some((key, index) => rootKeys[index] !== key)
 	) {
 		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	// The version gate runs BEFORE the strict shape check so a present-but-
-	// unsupported version (newer, fractional, string-typed) always lands the
-	// founder-ruled version reason — a MISSING version is a malformed shape
-	// (the generic arm), never a version mismatch.
-	if ("version" in root && root.version !== SNAPSHOT_FORMAT_VERSION) {
-		return fail(RESTORE_VERSION_REASON_KEY);
 	}
 	const parsedEnvelope = envelopeSchema.safeParse(root);
 	if (!parsedEnvelope.success) {

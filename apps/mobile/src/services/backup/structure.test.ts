@@ -509,7 +509,14 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 		]) {
 			if (!isProduction(file)) continue;
 			const source = fs.readFileSync(file, "utf8");
-			if (/import\(\s*[`"]expo-document-picker/.test(source)) {
+			// 7.5 remediation wave 1 (sanctioned trivial): the census gains the
+			// require() form — a require-shaped expo-document-picker binding is
+			// the same second-importer violation the deferred-import discipline
+			// forbids, and the census must fail closed on it too.
+			if (
+				/import\(\s*[`"]expo-document-picker/.test(source) ||
+				/require\(\s*[`"]expo-document-picker/.test(source)
+			) {
 				importers.push(path.relative(REPO_ROOT, file));
 			}
 			if (/from\s+"expo-document-picker/.test(source)) {

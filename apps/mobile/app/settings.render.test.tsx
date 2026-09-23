@@ -208,12 +208,17 @@ function armRestoreFlowDouble(
 	picks: () => number;
 	confirms: () => number;
 	setConfirmGate: (promise: Promise<void> | null) => void;
+	setPickGate: (promise: Promise<void> | null) => void;
 } {
 	const pickCalls: number[] = [];
 	const confirmCalls: number[] = [];
 	let pickIndex = 0;
 	let confirmIndex = 0;
 	let confirmGate: Promise<void> | null = null;
+	// 7.5 remediation wave 1 (the W45-15 interleave arm): the pick resolution
+	// is holdable at a controllable gate (the confirm gate's mirror) so the
+	// concurrent-holder interleave can be choreographed deterministically.
+	let pickGate: Promise<void> | null = null;
 	const double = {
 		pickAndValidate: async () => {
 			pickCalls.push(pickCalls.length + 1);
@@ -221,6 +226,7 @@ function armRestoreFlowDouble(
 			pickIndex += 1;
 			if (next === undefined) throw new Error("7.5 render harness: the pick script is exhausted");
 			if (next === "hold") return await new Promise<never>(() => undefined);
+			if (pickGate) await pickGate;
 			return next;
 		},
 		confirmRestore: async () => {
@@ -241,6 +247,9 @@ function armRestoreFlowDouble(
 		confirms: () => confirmCalls.length,
 		setConfirmGate: (promise: Promise<void> | null) => {
 			confirmGate = promise;
+		},
+		setPickGate: (promise: Promise<void> | null) => {
+			pickGate = promise;
 		},
 	};
 }
@@ -1618,6 +1627,11 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// The R13 window: a restore write in flight (the confirm held). The OTHER
 		// write actions are INERT (the export composition never starts); the
 		// spinner is on the invoked restore control only.
+		// 7.5 remediation wave 1 (the restore-tap queue-behind remediation): a
+		// repeat Restore tap during the window now QUEUES BEHIND the in-flight
+		// restore (the founder-ruled entry-point semantics — the R1 "silent
+		// no-op" pin is amended): the pick seam is invoked exactly once more
+		// AFTER the settle, with the spinner on the tapped control throughout.
 		mountRuntime(makeFakeMeta());
 		const exportDouble = armExporterDouble();
 		let release!: () => void;
@@ -1625,7 +1639,12 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			release = resolve;
 		});
 		const restore = armRestoreFlowDouble(
-			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[
+				{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE },
+				// The queued tap's own pick: lands canceled (the silent arm) —
+				// the queued re-entry starts a fresh pick once the window settles.
+				{ outcome: "canceled" },
+			],
 			[{ outcome: "succeeded", restoredCount: 2 }],
 		);
 		restore.setConfirmGate(confirmHold);
@@ -1635,11 +1654,13 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		await act(async () => {});
 		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
-		// The invoked control shows the spinner; a repeat press is a silent no-op.
+		// The invoked control shows the spinner; a repeat press QUEUES BEHIND
+		// (spinner-on-tapped throughout; the pick seam is NOT invoked yet).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(1);
 		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.confirms()).toBe(1);
+		expect(restore.picks()).toBe(1);
 		// The OTHER write action is inert during the window (single-operation).
 		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
@@ -1651,13 +1672,26 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			| { disabled?: boolean }
 			| undefined;
 		expect(exportState?.disabled ?? false).toBe(false);
+		// The settle: the queued Restore tap starts NOW — the pick seam is
+		// invoked EXACTLY once more after the settle, and the confirm ran
+		// exactly once.
 		release();
 		await act(async () => {});
+		expect(restore.picks()).toBe(2);
+		expect(restore.confirms()).toBe(1);
+		// The queued pick landed canceled (the silent arm): the sections render
+		// and no spinner remains.
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
 		runView.unmount();
 		// The entry-point queue-behind arm (the founder-ruled PRD L612
 		// semantics, the R13 row): a Change folder tap while a restore write is
 		// in flight QUEUES BEHIND it with a spinner on the tapped control — the
 		// change flow starts only after the restore settles (never disabled).
+		// 7.5 remediation wave 1 (the queue-behind deferral strengthening): the
+		// change-flow/picker double's invocation count stays 0 during the held
+		// window, and the change flow's picker seam is invoked EXACTLY once,
+		// only AFTER the settle (the ordering across the doubles' event
+		// streams — never the spinner symptom alone).
 		mountRuntime(
 			makeFakeMeta({
 				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
@@ -1665,6 +1699,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 				[KEY_AUTO_CONFIGURED]: "1",
 			}),
 		);
+		// The change pipeline's picker seam (armed so the post-settle start is
+		// deterministic: a canceled pick lands the silent remain arm).
+		armPickerSequence([Promise.resolve({ granted: false })]);
 		const restore2 = armRestoreFlowDouble(
 			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
 			[{ outcome: "succeeded", restoredCount: 2 }],
@@ -1690,8 +1727,14 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			| { disabled?: boolean }
 			| undefined;
 		expect(changeState?.disabled ?? false).toBe(false);
+		// The change flow NEVER started during the held window: the picker seam
+		// was invoked zero times while the restore write is in flight.
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(0);
+		// The settle: the queued change flow starts NOW — its picker seam is
+		// invoked exactly once, strictly after the restore settled.
 		releaseQueue();
 		await act(async () => {});
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(1);
 		queueView.unmount();
 	});
 
@@ -1736,15 +1779,17 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		await act(async () => {});
 		expect(restore.picks()).toBe(1);
 		// A repeat tap while the picker/validation phase is in flight: no second
-		// picker (R1) — the re-entry guard holds.
+		// picker DURING the window (R1 amended by the 7.5 remediation wave 1 —
+		// the tap QUEUES BEHIND the in-flight restore with the spinner on the
+		// tapped control; the queued tap's own pick starts only after the
+		// settle, pinned by W45-2's queue-behind segment).
 		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.picks()).toBe(1);
 		view.unmount();
 	});
 
-	test("7.5-COMP-001 W45-5 [P0] a CANCELED picker is a silent no-op: zero file reads, zero store consults, zero writes, zero surface, zero announcement — the cancel lands BEFORE any file read or store consult (the R2 arm; UX-DR8/E7-R06)", async () => {
-		mountRuntime(makeFakeMeta());
+	test("7.5-COMP-001 W45-5 [P0] a CANCELED picker is a silent no-op: zero file reads, zero store consults, zero writes, zero surface, zero announcement — the cancel lands BEFORE any file read or store consult (the R2 arm; UX-DR8/E7-R06); 7.5 remediation wave 1: a REJECTED pick seam lands the SAME silent face (the failed-picker funnel — the production mapping proven end-to-end over the REAL flow adapter)", async () => {
 		const fake = makeFakeMeta();
 		mountRuntime(fake);
 		const announceSpy = jest
@@ -1768,13 +1813,48 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			// …and the underlying State A is intact.
 			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
 			view.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// 7.5 remediation wave 1 — the rejected-pick face: the REAL flow
+			// adapter (jest.requireActual — the render lane's mock is bypassed at
+			// the factory seam) consumes a REJECTING pickFile double; the
+			// production mapping lands the canceled family, so the PAGE face is
+			// the same silence: zero surface, zero announcement, zero writes.
+			const realFlow = jest.requireActual<typeof import("../src/services/backup/restore-flow.ts")>(
+				"../src/services/backup/restore-flow.ts",
+			);
+			let pickCalls = 0;
+			mockCreateRestoreFlow.mockImplementation((options) => {
+				return realFlow.createRestoreFlow({
+					...options,
+					pickFile: async () => {
+						pickCalls += 1;
+						throw new Error("7.5 render harness: the pick seam rejected (simulated)");
+					},
+				});
+			});
+			const rejectedFake = makeFakeMeta();
+			mountRuntime(rejectedFake);
+			const rejectedView = render(<Settings />);
+			await act(async () => {});
+			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			expect(pickCalls).toBe(1);
+			// Zero surface: no gate, no invalid panel, no toast.
+			expect(screen.queryByText(RESTORE_GATE_TITLE)).toBeNull();
+			expect(screen.queryByText(RESTORE_FAILURE_TITLE)).toBeNull();
+			expect(screen.queryByText(RESTORE_FAILURE_REASON)).toBeNull();
+			// Zero announcement.
+			expect(announceSpy).not.toHaveBeenCalled();
+			// Zero writes; the underlying State A is intact.
+			expect(rejectedFake.sets).toEqual([]);
+			expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+			rejectedView.unmount();
 		} finally {
 			announceSpy.mockRestore();
 		}
 	});
 
 	test("7.5-COMP-001 W45-6 [P0] a VALID file renders the frozen confirmation gate with the {m}/{n}/{date} count delta composed from the committed count, the file count, and exportedAt; an empty backup ({n}=0) is VALID and reaches the same gate; NOTHING writes on render (the gate is the ONLY write-authorization point)", async () => {
-		mountRuntime(makeFakeMeta());
 		const fake = makeFakeMeta();
 		mountRuntime(fake);
 		const restore = armRestoreFlowDouble([
@@ -1812,7 +1892,6 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 	});
 
 	test("7.5-COMP-001 W45-7 [P0] [Cancel] (or a dismissed gate) changes NOTHING and says NOTHING: zero writes, zero announcement, the underlying A/B state unchanged (the R5 arm; UX-DR8)", async () => {
-		mountRuntime(makeFakeMeta());
 		const fake = makeFakeMeta();
 		mountRuntime(fake);
 		const announceSpy = jest
@@ -1897,7 +1976,6 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 
 	test("7.5-COMP-001 W45-10 [P0] State D is EXACTLY ONE invalid panel: the frozen Couldn't restore title + the plain reason (the version-mismatch arm carries the founder-ruled version reason) + the SEEDED errorRestoreInvalidSentence bytes consumed verbatim + [Try another file] re-opening the picker; ERR_RESTORE_INVALID is NEVER rendered (NFR-9 one-code-per-surface); zero store writes", async () => {
 		// Arm 1 — the generic reason.
-		mountRuntime(makeFakeMeta());
 		const fake = makeFakeMeta();
 		mountRuntime(fake);
 		const restore = armRestoreFlowDouble([
@@ -1999,16 +2077,26 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		}
 	});
 
-	test("7.5-COMP-001 W45-12 [P0] unmount mid-run never surfaces anything late: leaving the page never cancels an in-flight restore; the epoch/cancelled suppression commits nothing on a superseded epoch (the R6 cancellation bound)", async () => {
-		mountRuntime(makeFakeMeta());
+	test("7.5-COMP-001 W45-12 [P0] unmount mid-run never surfaces anything late: leaving the page never cancels an in-flight restore; the epoch/cancelled suppression commits nothing on a superseded epoch (the R6 cancellation bound) — 7.5 remediation wave 1: the held confirm is RELEASED after the unmount (a controllable gate) and the late settle proves zero announcements, zero meta writes, no crash, and the underlying A/B unchanged on re-mount (a cancel-on-unmount implementation fails this arm)", async () => {
+		const fake = makeFakeMeta({
+			[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+			[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+			[KEY_AUTO_CONFIGURED]: "1",
+		});
+		mountRuntime(fake);
 		const announceSpy = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => undefined);
 		try {
 			const restore = armRestoreFlowDouble(
 				[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
-				["hold"],
+				[{ outcome: "succeeded", restoredCount: 2 }],
 			);
+			// The controllable confirm gate: the run is HELD while the page
+			// unmounts, then RELEASED — the late settle rides the superseded
+			// epoch (never a cancel-on-unmount: the run completes normally).
+			const hold = deferredOutcome<void>();
+			restore.setConfirmGate(hold.promise);
 			const view = render(<Settings />);
 			await act(async () => {});
 			// Start the restore, unmount mid-run.
@@ -2018,10 +2106,26 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			await act(async () => {});
 			expect(restore.confirms()).toBe(1);
 			view.unmount();
-			// Nothing surfaces late: no announcement, no crash (the flow + THE
-			// writer run past the unmount; the epoch bump supersedes every late
-			// commit).
+			// Release the held confirm AFTER the unmount: the run settles
+			// normally (leaving never cancels it) and the late commit changes
+			// nothing visible.
+			hold.resolve();
+			await act(async () => {});
+			await act(async () => {});
+			// Nothing surfaces late: no announcement, no meta write, no crash
+			// (the flow + THE writer run past the unmount; the epoch bump
+			// supersedes every late commit).
 			expect(announceSpy).not.toHaveBeenCalled();
+			expect(fake.sets).toEqual([]);
+			// The underlying A/B is unchanged: a fresh mount over the SAME meta
+			// re-derives the persisted truth — State B intact, no restore panel,
+			// no announcement on the return.
+			const remount = render(<Settings />);
+			await act(async () => {});
+			expect(screen.queryByText(STATUS_TITLE)).not.toBeNull();
+			expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).toBeNull();
+			expect(screen.queryByText(RESTORE_FAILURE_TITLE)).toBeNull();
+			remount.unmount();
 		} finally {
 			announceSpy.mockRestore();
 		}
@@ -2073,7 +2177,6 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 	});
 
 	test("7.5-COMP-001 W45-14 [P0] zero-telemetry/zero-nag render negatives: nothing app-side records the restore or its outcome (no storage write, no meta write, no enqueue on render), no toast anywhere, and State E's spinner-on-invoked stays the section's ONLY loading state (no second loading state)", async () => {
-		mountRuntime(makeFakeMeta());
 		const fake = makeFakeMeta();
 		mountRuntime(fake);
 		const restore = armRestoreFlowDouble(
@@ -2098,5 +2201,234 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// loading state anywhere).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
 		view.unmount();
+	});
+
+	// 7.5 remediation wave 1 (f1, the single-operation lock double-release):
+	// the lock is OWNERSHIP-based. The 7.5 pick-settle-to-beginChange bridge
+	// legitimately creates concurrent holders (the change starts while the
+	// confirm runs); under the old shared boolean the FIRST releasee freed the
+	// STILL-RUNNING confirm's lock, admitting export/setup taps during the
+	// restore write window. This arm proves the exact interleave and the
+	// composed-lock silence.
+	test("7.5-COMP-001 W45-15 [P0] (7.5 remediation wave 1, f1) the concurrent-holder interleave: hold pick → tap Change folder (queues) → settle pick to gate (the change starts) → tap [Restore] (the confirm begins while the change runs) → settle the change → the change's release frees ONLY its own token — beginExport stays a silent no-op while the confirm window is open, and beginSetup stays silent in its own State A leg", async () => {
+		// Segment 1 — State B (the Change folder control's only home): the full
+		// interleave with the EXPORT no-op assertion.
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		armHappyPathDoubles();
+		armPickerSequence([Promise.resolve({ granted: true, reference: PICKED_REFERENCE })]);
+		const exportDouble = armExporterDouble();
+		const restore = armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 2 }],
+		);
+		const pickHold = deferredOutcome<void>();
+		const confirmHold = deferredOutcome<void>();
+		restore.setPickGate(pickHold.promise);
+		restore.setConfirmGate(confirmHold.promise);
+		const view = render(<Settings />);
+		await act(async () => {});
+		// Hold the pick.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(restore.picks()).toBe(1);
+		// Tap Change folder while the pick is in flight: queued behind (the
+		// entry-point queue-behind semantics; the change flow has NOT started).
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(0);
+		// Settle the pick to the gate: the bridge starts the queued change.
+		pickHold.resolve();
+		await act(async () => {});
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+		// Tap [Restore] while the change flow is running: the confirm begins
+		// (a concurrent holder — the gate is the write-authorization point).
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		expect(restore.confirms()).toBe(1);
+		// Settle the change flow (its pipeline completes; State B stays held).
+		await act(async () => {});
+		await act(async () => {});
+		await act(async () => {});
+		await act(async () => {});
+		// The change settled: its spinner is gone (only the restore's remains).
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(1);
+		// THE OWNERSHIP ASSERTION: the change's release freed ONLY its own
+		// token — the confirm window is still open, so an export tap is a
+		// SILENT no-op (under the old shared boolean this tap started an
+		// export mid-restore-write).
+		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await act(async () => {});
+		expect(exportDouble.compositions()).toBe(0);
+		expect(exportDouble.sheetCalls()).toBe(0);
+		// The confirm's own settle lands the success overlay.
+		confirmHold.resolve();
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+		view.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// Segment 2 — State A: the SETUP no-op while a confirm window is open
+		// (the setup CTA renders in State A; the composed lock holds it).
+		const fakeA = makeFakeMeta();
+		mountRuntime(fakeA);
+		const restoreA = armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 2 }],
+		);
+		const confirmHoldA = deferredOutcome<void>();
+		restoreA.setConfirmGate(confirmHoldA.promise);
+		const viewA = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		// The confirm window is open (the sections render with the restore
+		// spinner): the setup tap is a SILENT no-op — no picker factory call,
+		// no second spinner, no State-E busy button. (The factory count is
+		// cumulative across this test's segments — assert UNCHANGED.)
+		const pickerCallsBeforeSetupTap = mockCreateFolderPickerPort.mock.calls.length;
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(pickerCallsBeforeSetupTap);
+		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(1);
+		expect(screen.queryByText(STATUS_TITLE)).toBeNull();
+		confirmHoldA.resolve();
+		await act(async () => {});
+		viewA.unmount();
+	});
+
+	// 7.5 remediation wave 1 (queue-behind post-unmount start): a queued
+	// entry-point tap whose in-flight write settles AFTER the page unmounted
+	// must NEVER start its deferred flow — no ghost OS picker over a dead
+	// page. Both queue directions are pinned.
+	test("7.5-COMP-001 W45-16 [P0] (7.5 remediation wave 1) queued-tap-then-unmount starts NOTHING: a Restore tap queued behind a folder write and a Change folder tap queued behind a restore write are both skipped when the page is gone — zero picker/flow invocations after the settle (the alive gate)", async () => {
+		// Direction A — a Restore tap queued behind a SETUP write.
+		const fakeA = makeFakeMeta();
+		mountRuntime(fakeA);
+		const heldSetupPicker = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([heldSetupPicker.promise]);
+		const restoreA = armRestoreFlowDouble([{ outcome: "canceled" }]);
+		const viewA = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await act(async () => {});
+		// The setup write is in flight (its picker pending); the Restore tap
+		// queues behind it.
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(restoreA.picks()).toBe(0);
+		viewA.unmount();
+		// The setup settles AFTER the unmount: the queued Restore tap is
+		// SKIPPED — zero flow invocations, zero picker calls beyond the
+		// setup's own pending pick.
+		heldSetupPicker.resolve({ granted: false });
+		await act(async () => {});
+		await act(async () => {});
+		expect(restoreA.picks()).toBe(0);
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(1);
+		runtimeAccess.setStoreRuntime(null);
+		// Direction B — a Change folder tap queued behind a RESTORE write.
+		// (The factory count is cumulative across this test's directions —
+		// direction A's setup pick is the baseline.)
+		const pickerCallsBeforeDirectionB = mockCreateFolderPickerPort.mock.calls.length;
+		mountRuntime(
+			makeFakeMeta({
+				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
+				[KEY_LAST_TIMESTAMP]: COMMITTED_TIMESTAMP,
+				[KEY_AUTO_CONFIGURED]: "1",
+			}),
+		);
+		const restoreB = armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 2 }],
+		);
+		const confirmHoldB = deferredOutcome<void>();
+		restoreB.setConfirmGate(confirmHoldB.promise);
+		const viewB = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await act(async () => {});
+		viewB.unmount();
+		// The confirm settles AFTER the unmount: the queued change flow is
+		// SKIPPED — zero picker invocations beyond the baseline (no ghost OS
+		// picker over the dead page).
+		confirmHoldB.resolve();
+		await act(async () => {});
+		await act(async () => {});
+		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(pickerCallsBeforeDirectionB);
+	});
+
+	// 7.5 remediation wave 1 (R14, the header-back overlay exit): the
+	// transition table's R14 row binds "header back from either overlay → the
+	// underlying A/B state" — the automation now proves BOTH overlay exits at
+	// the DrillInHeader control: the exact no-param back call and the
+	// underlying A/B state on return (a fresh mount re-derives the persisted
+	// truth).
+	test("7.5-COMP-001 W45-17 [P0] (7.5 remediation wave 1, R14) the header-back overlay exit from State C and State D: the DrillInHeader exit control fires EXACTLY one no-param router.back, nothing app-side records the exit, zero writes, and the underlying A/B state is intact on return (a fresh mount re-derives it)", async () => {
+		// State C — the success overlay.
+		const fakeC = makeFakeMeta();
+		mountRuntime(fakeC);
+		armRestoreFlowDouble(
+			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
+			[{ outcome: "succeeded", restoredCount: 6 }],
+		);
+		const viewC = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await act(async () => {});
+		// The EXACT no-param back call (the no-params census; nothing app-side
+		// records the exit) and zero writes.
+		expect(__control.calls).toEqual([{ method: "back", args: [] }]);
+		expect(fakeC.sets).toEqual([]);
+		viewC.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// The underlying A/B state on return: a fresh mount re-derives the
+		// persisted truth (State A — the overlay is TEMPORARY, the exit is
+		// navigation-only).
+		const returnC = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).toBeNull();
+		returnC.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		// State D — the invalid overlay (the generic reason arm).
+		const fakeD = makeFakeMeta();
+		mountRuntime(fakeD);
+		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
+		const viewD = render(<Settings />);
+		await act(async () => {});
+		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await act(async () => {});
+		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
+		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await act(async () => {});
+		expect(__control.calls).toEqual([
+			{ method: "back", args: [] },
+			{ method: "back", args: [] },
+		]);
+		expect(fakeD.sets).toEqual([]);
+		viewD.unmount();
+		runtimeAccess.setStoreRuntime(null);
+		const returnD = render(<Settings />);
+		await act(async () => {});
+		expect(screen.queryByText(SECTION_LABEL)).not.toBeNull();
+		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).toBeNull();
+		returnD.unmount();
 	});
 });

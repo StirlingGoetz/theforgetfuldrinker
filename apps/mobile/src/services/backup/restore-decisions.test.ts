@@ -113,6 +113,9 @@ type PlannedDecisions = {
 	) => RestoreGateComposition;
 	RESTORE_VERSION_REASON_KEY: string;
 	RESTORE_GENERIC_REASON_KEY: string;
+	RESTORE_MAX_FILE_TEXT_LENGTH: number;
+	RESTORE_MAX_ENTRIES: number;
+	RESTORE_MAX_TIMESTAMP_LENGTH: number;
 };
 
 const DECISIONS_PATH = "./restore-decisions.ts";
@@ -542,6 +545,24 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 				`version ${JSON.stringify(version)} is outside the supported set {1}`,
 			);
 		}
+		// 7.5 remediation wave 1 (the version-precedence remediation — the
+		// ABSOLUTE reading): the version gate is hoisted ABOVE the fixed-key-
+		// order fence, so a forked serializer that drifted the key order AND
+		// carries a non-1 version still lands the founder-ruled version reason
+		// (never the generic arm).
+		const driftedVersionTwo = (() => {
+			const root = JSON.parse(canonicalCorpusText()) as Record<string, unknown>;
+			root.version = 2;
+			const ordered: Record<string, unknown> = {};
+			for (const key of Object.keys(root).sort()) ordered[key] = root[key];
+			return JSON.stringify(ordered);
+		})();
+		const { decision: driftedVersionDecision } = await observedValidate(driftedVersionTwo);
+		assert.deepEqual(
+			driftedVersionDecision,
+			{ ok: false, reasonKey: "settingsRestoreFailureVersionReason" },
+			"ANY present-but-not-1 version lands the version reason — even with a drifted key order",
+		);
 	});
 
 	test("7.5-UNIT-003 V45-3 [P0] malformed shapes fail closed to the invalid decision (non-object root · missing keys · non-array entries · non-string id/type/verdict · verdict outside the locked vocabulary · malformed flavor_tags · malformed record-owned meta incl. a device-local key · unparseable exportedAt) — RED: the planned decisions module is absent", async () => {
@@ -581,6 +602,19 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 				mutateCorpus((root) => {
 					mutateFirstEntry(root, (entry) => {
 						entry.verdict = true;
+					});
+				}),
+			],
+			[
+				// 7.5 remediation wave 1 (the migration-data verdict-null class):
+				// the stored column is NOT NULL, so a null verdict is NEVER a
+				// valid stored shape — the validator rejects it (the generic arm,
+				// zero writes) instead of gate-authorizing a file whose replace
+				// INSERT would fail wholesale.
+				"null verdict (the stored column is NOT NULL)",
+				mutateCorpus((root) => {
+					mutateFirstEntry(root, (entry) => {
+						entry.verdict = null;
 					});
 				}),
 			],
@@ -684,7 +718,12 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 			canonicalCorpusText(
 				[
 					canonicalEntry({ id: "rt-2", flavor_tags: [] }),
-					canonicalEntry({ id: "rt-3", verdict: null, notes: null }),
+					// 7.5 remediation wave 1 (rt-3 re-pin): the verdict is NEVER null
+					// — the stored column is NOT NULL, so the round-trip corpus
+					// carries a locked-vocabulary verdict (the migration-data
+					// verdict-null class now rejects at validation; the corpus
+					// models what the app's own serializer can produce).
+					canonicalEntry({ id: "rt-3", verdict: "Fine", notes: null }),
 				],
 				{ [RECORD_OWNED_FLAG_KEY]: "1" },
 			),
@@ -707,6 +746,97 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 			false,
 			"a drifted key order is a contract-2 violation (a forked shape never validates)",
 		);
+	});
+
+	test("7.5-UNIT-003 V45-9 [P0] (7.5 remediation wave 1, sec-2) the validator is RESOURCE-BOUNDED: an over-cap file text is the invalid decision BEFORE any parse, an over-cap exportedAt (parseable, 81 chars > the 64 cap) never validates, the entries cardinality cap rejects an over-cap array, and per-field length caps bound the stored-shape reality — every cap exceeded lands the generic invalid arm with ZERO writes (fail-closed, never a throw past the catch)", async () => {
+		const { RESTORE_MAX_ENTRIES, RESTORE_MAX_FILE_TEXT_LENGTH, RESTORE_MAX_TIMESTAMP_LENGTH } =
+			await plannedDecisions();
+		// 1. The file-text cap: a text over RESTORE_MAX_FILE_TEXT_LENGTH is the
+		// invalid decision BEFORE any parse (the validator's FIRST check — an
+		// over-cap file never reaches JSON.parse, and the fail-closed invalid
+		// decision never throws past the catch).
+		const oversizedText = "x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH + 1);
+		assert.equal(oversizedText.length, RESTORE_MAX_FILE_TEXT_LENGTH + 1);
+		const oversized = await observedValidate(oversizedText);
+		assert.deepEqual(
+			oversized.decision,
+			{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+			"an over-cap file text is the invalid decision before any parse",
+		);
+		// Exactly at the cap the text still parses (the cap is a bound, not an
+		// off-by-one) — a padded-but-parsable at-cap string lands the generic
+		// malformed arm, never a TypeError.
+		const atCap = await observedValidate(`["${"x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH - 4)}"]`);
+		assert.equal(atCap.decision.ok, false, "an at-cap non-envelope stays the invalid arm");
+		// 2. The exportedAt length cap: an 81-char PARSEABLE exportedAt exceeds
+		// the 64-char timestamp cap — the LENGTH cap rejects it (the parseable
+		// refine alone would pass), and the gate is never reached.
+		const longExportedAt = `2026-09-20T12:00:00.${"0".repeat(60)}Z`;
+		assert.ok(longExportedAt.length > RESTORE_MAX_TIMESTAMP_LENGTH);
+		assert.ok(!Number.isNaN(Date.parse(longExportedAt)), "the fixture stays parseable");
+		const oversizedDate = await observedValidate(
+			mutateCorpus((root) => {
+				root.exportedAt = longExportedAt;
+			}),
+		);
+		assert.equal(
+			oversizedDate.decision.ok,
+			false,
+			"an oversized (parseable) exportedAt never reaches the gate",
+		);
+		// 3. The entries cardinality cap: 100_001 minimal VALID-shaped entries
+		// exceed RESTORE_MAX_ENTRIES — the array-length cap rejects the file
+		// (fail-closed, zero writes) before any gate composition.
+		const minimalEntry = {
+			id: "e",
+			type: "scotch",
+			distillery: null,
+			expression: null,
+			name_override: null,
+			origin: null,
+			flavor_tags: [],
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			verdict: "Loved",
+			notes: null,
+			price_paid: null,
+			logged_at: "2026-09-01T10:00:00.000Z",
+			activity_at: "2026-09-01T10:00:00.000Z",
+		};
+		const overCapEntries = Array.from({ length: RESTORE_MAX_ENTRIES + 1 }, () => minimalEntry);
+		const overCapText = JSON.stringify({
+			format: "forgetfuldrinker-backup",
+			version: 1,
+			exportedAt: EXPORTED_AT,
+			entryCount: overCapEntries.length,
+			entries: overCapEntries,
+			meta: {},
+		});
+		const overCap = await observedValidate(overCapText);
+		assert.equal(
+			overCap.decision.ok,
+			false,
+			"an entries array over the cardinality cap is the invalid arm (never a gate)",
+		);
+		// 4. Per-field length caps (sampled): an over-cap distillery and an
+		// over-cap notes field each land the invalid arm.
+		const longDistillery = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.distillery = "d".repeat(257);
+				});
+			}),
+		);
+		assert.equal(longDistillery.decision.ok, false, "an over-cap distillery is the invalid arm");
+		const longNotes = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.notes = "n".repeat(100_001);
+				});
+			}),
+		);
+		assert.equal(longNotes.decision.ok, false, "an over-cap notes field is the invalid arm");
 	});
 });
 

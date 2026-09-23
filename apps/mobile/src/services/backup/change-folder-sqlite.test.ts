@@ -136,6 +136,9 @@ function buildScenario(): SqliteScenario {
 		buildFilePort: () => newFolderPort(newDir),
 		writer: {
 			enqueue: async (ports, request) => await realWriter.enqueue(ports, request),
+			// The ADDITIVE observational member (the 7.5 drain loop's seam) —
+			// forwarded to the same real writer the delegate enqueues into.
+			enqueueCount: () => realWriter.enqueueCount(),
 		},
 		readEntries: createBackupSnapshotReader({ queryRows }).readEntries,
 		serialize: serializeSnapshot,

@@ -62,7 +62,7 @@ type PlannedValidationDecision = {
 	};
 };
 
-type PlannedGateDecision = { outcome: "gate" | "invalid" | "canceled" };
+type PlannedGateDecision = { outcome: "gate" | "invalid" | "canceled"; reasonKey?: string };
 
 type PlannedRunOutcome = { outcome: "succeeded" | "failed"; restoredCount?: number };
 
@@ -1378,6 +1378,75 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 // per-stage orderings stay pinned by the planned C45/I45 arms — never
 // re-pinned here).
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// 7.5 remediation wave 1 (migration-data verdict-null): the end-to-end class
+// arm. The entry verdict used to admit .nullable() while entries.verdict is a
+// NOT NULL column — a gate-authorized file carrying a null verdict then failed
+// the replace INSERT wholesale. The validator now owns the strictness: null is
+// NOT a valid stored verdict, the file lands the INVALID decision with ZERO
+// writes, and gate-authorization is never reached (confirmRestore fails
+// closed).
+// ---------------------------------------------------------------------------
+describe("Story 7.5 remediation wave 1 over real SQLite (7.5-I01 I45-9)", () => {
+	test("7.5-I01 I45-9 [P0] a file whose entry carries a NULL verdict is REJECTED at validation — end-to-end over the REAL validator + REAL store: the invalid decision with ZERO writes and gate-authorization never reached (confirmRestore fails closed)", async () => {
+		const flow = await plannedFlow();
+		const s = buildScenario();
+		try {
+			await s.seedEntries(PRE_RESTORE);
+			const fingerprintBefore = await s.storeFingerprint();
+			// The REAL file bytes: the locked serializer's envelope with one entry
+			// whose verdict is null (exactly the class that used to pass the gate
+			// and then fail the NOT NULL INSERT wholesale).
+			const nullVerdictEntry = {
+				...restoredEntry("null-verdict-1", "2026-08-01T10:00:00.000Z"),
+				verdict: null,
+			};
+			const uri = s.writeSnapshotFile(
+				serializeSnapshot([nullVerdictEntry], "2026-09-10T09:00:00.000Z", {}),
+			);
+			const options = plannedFlowOptions(s, {
+				validate: [],
+				readCounts: [],
+				folderConfigured: false,
+			});
+			// The REAL validate-before-touch seam (never a scripted decision).
+			options.validate = (text: string) => validateSnapshotFile(text);
+			options.pickFile = async () => ({ canceled: false, uri });
+			const instance = flow.createRestoreFlow(options);
+			const gate = await instance.pickAndValidate();
+			assert.equal(
+				gate.outcome,
+				"invalid",
+				"the null-verdict file lands the INVALID decision (never gate-authorized)",
+			);
+			assert.equal(
+				gate.reasonKey,
+				"settingsRestoreFailureReason",
+				"the generic invalid arm (the null verdict is a malformed stored shape)",
+			);
+			assert.equal(
+				await s.storeFingerprint(),
+				fingerprintBefore,
+				"ZERO writes — the store is byte-identical after the invalid arm",
+			);
+			// Gate-authorization was never reached: the confirm path fails closed
+			// (no held snapshot → TypeError), and the store stays byte-identical.
+			await assert.rejects(
+				() => instance.confirmRestore(),
+				(error: unknown) => error instanceof TypeError,
+				"confirmRestore fails closed — the gate never authorized the null-verdict file",
+			);
+			assert.equal(
+				await s.storeFingerprint(),
+				fingerprintBefore,
+				"the failed-closed confirm wrote nothing (the pre-restore record is untouched)",
+			);
+		} finally {
+			s.cleanup();
+		}
+	});
+});
+
 describe("E7 automation expansion: the composed E7-JOURNEY-001 restore hop", () => {
 	test("E7-JOURNEY-001 restore hop [P2] the composed journey across the REAL seams: the real serializer's snapshot bytes → the real validate decision → the real FIFO-queued {m} read composes the gate ({m}/{n}/{date} against committed truth) → the drain sentinel → the ONE replace transaction → the draft discard → the record-owned meta exact-set → the real queued proof read → the final post-restore snapshot", async () => {
 		const flow = await plannedFlow();

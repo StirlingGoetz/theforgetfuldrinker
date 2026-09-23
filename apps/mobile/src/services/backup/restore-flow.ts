@@ -16,15 +16,19 @@
 //     decision (validate-before-touch: ZERO writes, the store untouched) →
 //     the {m} committed-count READ (the ONLY store consult in the whole
 //     pre-gate flow, taken AFTER the file validates — the caller-bound queued
-//     read, never inside validation) → the gate outcome; a canceled picker is
-//     the silent no-op BEFORE any read; every invalid/read arm lands the
+//     read, never inside validation) → the gate outcome composed through the
+//     CONSUMED decideRestoreGate seam; a canceled OR FAILED picker (a
+//     REJECTED pick-seam promise included — remediation wave 1) is the silent
+//     no-op BEFORE any read; an over-cap file is the invalid decision BEFORE
+//     any parse (the read-seam cap, sec-2); every invalid/read arm lands the
 //     ERR_RESTORE_INVALID decision family with the frozen-reason CELL
 //     REFERENCE and zero writes.
 //   confirmRestore(): DRAIN FIRST — the sentinel-settle quiescence seam
-//     (`drainSnapshotWriterForRestore`: one `{folderReference: null}` sentinel
+//     (`drainSnapshotWriterForRestore`: the settle-and-recheck sentinel loop
 //     into THE `getSnapshotWriterRuntime()` with ports bound PER ENQUEUE;
 //     settle ⟹ quiescent; a rejected settle is caught and mapped QUIESCENT —
-//     settle-based, never success-based) → the ONE guarded FIFO replace
+//     settle-based, never success-based — and COUNTED silently) → the ONE
+//     guarded FIFO replace
 //     transaction (data/restore-replace.ts, consumed through the deferred
 //     dynamic-import discipline so this engine-core file never statically
 //     imports a store module — the ST1-2 purity fence holds; the import is
@@ -50,12 +54,19 @@
 import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } from "./atomicity.ts";
 import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
 import type { FileSystemPort } from "./ports.ts";
-import type { RestoreValidationDecision, ValidatedSnapshot } from "./restore-decisions.ts";
+import {
+	decideRestoreGate,
+	RESTORE_GENERIC_REASON_KEY,
+	RESTORE_MAX_FILE_TEXT_LENGTH,
+	type RestoreValidationDecision,
+	type ValidatedSnapshot,
+} from "./restore-decisions.ts";
 import {
 	RECORD_OWNED_SNAPSHOT_META_KEYS,
 	readRecordOwnedSnapshotMeta,
 	serializeSnapshot,
 } from "./serializer.ts";
+import type { DrainSnapshotWriterOutcome } from "./writer-runtime.ts";
 import { drainSnapshotWriterForRestore, getSnapshotWriterRuntime } from "./writer-runtime.ts";
 
 /** The OS document picker's outcome at the invocation seam: a canceled OR
@@ -135,14 +146,25 @@ export type RestoreFlow = {
 /** The OS document picker binding — the ONE production `expo-document-picker`
  * import site (DEFERRED so the Node/render lanes never load it). A canceled
  * pick, a failed pick, or a granted pick without a usable asset URI all land
- * the SAME silent arm. */
+ * the SAME silent arm. REMEDIATION WAVE 1 (the failed-picker funnel, the
+ * sec-1/ei-1 converged class): a REJECTED pick-seam promise — the deferred
+ * import itself or the `getDocumentAsync` call — is mapped to the SAME
+ * canceled family here (the 7.1 platform.ts bare-catch pattern), so a failed
+ * pick can never escape into pickAndValidate's catch-all and surface the
+ * State D panel where the R2 row binds SILENCE. */
 async function pickBackupFileViaOS(): Promise<RestoreFilePick> {
-	const DocumentPicker = await import("expo-document-picker");
-	const result = await DocumentPicker.getDocumentAsync();
-	if (result.canceled) return { canceled: true };
-	const uri = result.assets[0]?.uri;
-	if (typeof uri !== "string" || uri.length === 0) return { canceled: true };
-	return { canceled: false, uri };
+	try {
+		const DocumentPicker = await import("expo-document-picker");
+		const result = await DocumentPicker.getDocumentAsync();
+		if (result.canceled) return { canceled: true };
+		const uri = result.assets[0]?.uri;
+		if (typeof uri !== "string" || uri.length === 0) return { canceled: true };
+		return { canceled: false, uri };
+	} catch {
+		// A rejected pick-seam promise is indistinguishable from a canceled pick
+		// at this seam — the SAME silent arm (UX-DR8/E7-R06).
+		return { canceled: true };
+	}
 }
 
 /** The picked file's text read — the deferred `expo-file-system` binding (the
@@ -185,14 +207,31 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 	});
 
 	const pickAndValidate = async (): Promise<RestorePickOutcome> => {
+		let picked: RestoreFilePick;
 		try {
-			const picked = options.pickFile ? await options.pickFile() : await pickBackupFileViaOS();
-			// A canceled (or failed) picker is the silent no-op BEFORE any file
-			// read or store consult (the R2 row; UX-DR8).
-			if (picked.canceled) return { outcome: "canceled" };
+			picked = options.pickFile ? await options.pickFile() : await pickBackupFileViaOS();
+		} catch {
+			// REMEDIATION WAVE 1 (the failed-picker funnel): a REJECTED pick-seam
+			// promise — the injected test seam or the production binding — lands
+			// the SAME canceled family (the R2 row binds SILENCE; the 7.1
+			// platform.ts bare-catch pattern). The catch-all below stays the R3
+			// read/validate family.
+			return { outcome: "canceled" };
+		}
+		// A canceled (or failed) picker is the silent no-op BEFORE any file
+		// read or store consult (the R2 row; UX-DR8).
+		if (picked.canceled) return { outcome: "canceled" };
+		try {
 			const text = options.readFile
 				? await options.readFile(picked.uri)
 				: await readPickedBackupText(picked.uri);
+			// The read-seam size cap (sec-2): an over-cap file is the invalid
+			// decision BEFORE any parse — the validator enforces the same constant
+			// again before JSON.parse (defense in depth; fail-closed either way).
+			if (text.length > RESTORE_MAX_FILE_TEXT_LENGTH) {
+				held = null;
+				return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY };
+			}
 			// Validate ENTIRELY before any write — the store is untouched here.
 			const decision = validate(text);
 			if (!decision.ok) {
@@ -204,17 +243,15 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 			// read — committed truth, never uncommitted rows).
 			const currentCount = await readCurrentCount();
 			held = decision.snapshot;
-			return {
-				outcome: "gate",
-				currentCount,
-				fileCount: decision.snapshot.entryCount,
-				backupDate: decision.snapshot.exportedAt,
-			};
+			// The {m}/{n}/{date} composition rides the CONSUMED pure decision
+			// seam (decideRestoreGate) — never an inline re-composition.
+			const gate = decideRestoreGate(decision.snapshot, currentCount);
+			return { outcome: "gate", ...gate };
 		} catch {
 			// Every read/validate failure lands the invalid decision family —
 			// zero writes, zero partial state, never a crash (the R3 row).
 			held = null;
-			return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY_FALLBACK };
+			return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY };
 		}
 	};
 
@@ -263,10 +300,15 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 			throw new TypeError("restore: confirmRestore requires a gate-accepted validated snapshot");
 		}
 		held = null;
-		// 1. DRAIN FIRST (the bound sentinel-settle quiescence seam): settle
-		// (resolved OR rejected) ⟹ quiescent ⟹ the replace cannot race a
-		// straggler writer.
-		await drainSnapshotWriterForRestore(buildWriterPorts());
+		// 1. DRAIN FIRST (the bound sentinel-settle quiescence seam — the
+		// settle-and-recheck drain loop): settle (resolved OR rejected)
+		// ⟹ quiescent ⟹ the replace cannot race a straggler writer. A rejected
+		// settle (and a bounded-loop exhaustion) is observed + counted SILENTLY
+		// (the 7.2 silence family; f3) — never surfaced, never a new ERR code.
+		const drain: DrainSnapshotWriterOutcome = await drainSnapshotWriterForRestore(
+			buildWriterPorts(),
+		);
+		silentFailures += drain.rejectedSettles + (drain.exhausted ? 1 : 0);
 		// 2. The ONE guarded FIFO replace transaction (consumed, never forked —
 		// the deferred dynamic import keeps this engine-core file free of static
 		// store imports; the ST1-2 census holds). EVERY failure in the window
@@ -332,10 +374,3 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 		restoreFailureCount: () => silentFailures,
 	};
 }
-
-/**
- * The generic invalid reason CELL REFERENCE, re-declared locally as the
- * catch-arm's fallback (the module never inlines copy — the bytes are pinned
- * at the strings level, CPIN-7.5a/b).
- */
-const RESTORE_GENERIC_REASON_KEY_FALLBACK = "settingsRestoreFailureReason";

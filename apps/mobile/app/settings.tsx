@@ -159,6 +159,15 @@ import { strings } from "../src/strings/en.ts";
 // Zero telemetry; the control is user-initiated — never registered with the
 // zero-nag gate. Device OS-picker presentation, native AT, spoken output, and
 // representative-ARM evidence stay pending/no-claim.
+//
+// Remediation wave 1 (7.5 review packet): the single-operation lock is
+// OWNERSHIP-based (per-flow tokens — a later-started flow's release can never
+// free a still-running flow's lock); a Restore tap during a restore run
+// ITSELF queues behind it (restore-queued-behind-restore, the founder-ruled
+// entry-point semantics); every deferred auto-start (queued tap starting at a
+// settle) is gated on the page-alive ref so a queued-tap-then-unmount never
+// opens a ghost OS picker; and the no-runtime restore tap is the clean silent
+// no-op (the flow is constructed before any state is armed).
 
 type BackupSectionState =
 	| { arm: "state-a"; failed: boolean }
@@ -208,8 +217,17 @@ export default function SettingsScreen() {
 	const [state, setState] = useState<BackupSectionState>({ arm: "state-a", failed: false });
 	const [busy, setBusy] = useState(false);
 	const epochRef = useRef(0);
-	const inFlightRef = useRef(false);
 	const announcerRef = useRef<AnnouncementSerializer | null>(null);
+	// Remediation wave 1 (f1 single-operation lock double-release): the page's
+	// single-operation lock is OWNERSHIP-based — each flow acquires its OWN
+	// token at start and its settle path releases ONLY that token, so a
+	// later-started flow's release can never free an earlier still-running
+	// flow's lock (the 7.5 pick-settle-to-beginChange bridge legitimately
+	// creates concurrent holders; the old shared boolean let the first
+	// releasee free the second holder's lock, admitting export/setup taps
+	// during the restore write window). Every consumer composes the lock:
+	// ANY owner present = the page is locked.
+	const writeLockOwnersRef = useRef<Set<object>>(new Set());
 	// Story 7.3: ONE change-flow instance per mount (the 7.2 adapter precedent) —
 	// the flow owns the generalized re-entry guard; the page's shared guard below
 	// keeps a repeat press a SILENT no-op (no second pipeline, no re-application).
@@ -243,12 +261,35 @@ export default function SettingsScreen() {
 	// an entry-point control (Restore, Change folder) during an in-flight write
 	// NEVER disables — it queues behind the in-flight write with a spinner on
 	// the tapped control; the OTHER write actions stay inert (single-operation).
+	// Remediation wave 1 (restore-tap queue-behind): a Restore tap during a
+	// restore run ITSELF queues behind it too (restore-queued-behind-restore) —
+	// the pick seam is invoked exactly once more after the settle.
 	const pendingRestoreRef = useRef(false);
 	const pendingChangeRef = useRef(false);
+	// Remediation wave 1 (queue-behind post-unmount start): the unmount cleanup
+	// sets this ref FALSE before the epoch bumps; every deferred auto-start
+	// consumption (the settle drains) consults it and skips the deferred start
+	// when the page is gone — a ghost OS picker over a dead page never opens.
+	const pageAliveRef = useRef(true);
 	// The gate's backup date is held so the success overlay composes "Backup
 	// from {date}" from the SAME accepted file (the proof count is the
 	// post-restore DB read; the date is the accepted snapshot's exportedAt).
 	const restoreBackupDateRef = useRef<string>("");
+
+	/** Acquire THIS flow's single-operation lock token (the ownership lock). */
+	const acquireWriteLock = (): object => {
+		const token: object = {};
+		writeLockOwnersRef.current.add(token);
+		return token;
+	};
+
+	/** Release ONLY the acquired token — never another flow's. */
+	const releaseWriteLock = (token: object): void => {
+		writeLockOwnersRef.current.delete(token);
+	};
+
+	/** The composed single-operation lock: ANY owner present = locked. */
+	const isWriteInFlight = (): boolean => writeLockOwnersRef.current.size > 0;
 
 	const getAnnouncer = (): AnnouncementSerializer => {
 		if (announcerRef.current === null) {
@@ -292,6 +333,13 @@ export default function SettingsScreen() {
 
 	useEffect(() => {
 		return () => {
+			// Remediation wave 1 (queue-behind post-unmount start): the alive gate
+			// is cleared BEFORE the epoch bumps — every deferred auto-start
+			// consumption consults it and skips the deferred start when the page
+			// is gone (the queued entry-point tap never opens a ghost OS picker
+			// over a dead page). The in-flight runs themselves are NOT cancelled
+			// (the fire-and-forget rule holds; only the DEFERRED starts are gated).
+			pageAliveRef.current = false;
 			announcerRef.current?.cancel();
 			announcerRef.current = null;
 			// Story 7.4: leaving the page never cancels an IN-FLIGHT export
@@ -309,6 +357,30 @@ export default function SettingsScreen() {
 			restoreEpochRef.current += 1;
 		};
 	}, []);
+
+	/**
+	 * Remediation wave 1 — the unified settle drain: the queued entry-point
+	 * taps (Change folder, Restore) start NOW that the in-flight write settled
+	 * (the founder-ruled queue-behind semantics), each begin* re-queuing behind
+	 * whatever is still in flight. Skipped entirely when the page is gone (the
+	 * alive gate) — the pending queue is cleared instead, so no deferred
+	 * auto-start ever opens a picker over an unmounted page.
+	 */
+	const drainQueuedEntryPoints = (): void => {
+		if (!pageAliveRef.current) {
+			pendingChangeRef.current = false;
+			pendingRestoreRef.current = false;
+			return;
+		}
+		if (pendingChangeRef.current) {
+			pendingChangeRef.current = false;
+			beginChange();
+		}
+		if (pendingRestoreRef.current) {
+			pendingRestoreRef.current = false;
+			beginRestore();
+		}
+	};
 
 	const announceStateB = (timestamp: string, displayName: string): void => {
 		// The status row reads as ONE announcement (spec 5.1): ✓ never carries
@@ -352,7 +424,7 @@ export default function SettingsScreen() {
 		setState({ arm: "state-a", failed: true });
 	};
 
-	const runSetup = async (epoch: number): Promise<void> => {
+	const runSetup = async (epoch: number, token: object): Promise<void> => {
 		try {
 			const picker = createFolderPickerPort();
 			const outcome = await picker.pickFolder();
@@ -443,15 +515,14 @@ export default function SettingsScreen() {
 				setState({ arm: "state-a", failed: true });
 			}
 		} finally {
-			// The re-entry guard releases on EVERY settle path (decided, canceled,
-			// early-returned, or thrown) — retry after a settled run always works.
-			inFlightRef.current = false;
-			// Story 7.5: a Restore tap that queued behind this folder write starts
-			// NOW (the founder-ruled entry-point queue-behind semantics, R13).
-			if (pendingRestoreRef.current) {
-				pendingRestoreRef.current = false;
-				beginRestore();
-			}
+			// The ownership lock releases ONLY this flow's token on EVERY settle
+			// path (decided, canceled, early-returned, or thrown) — retry after a
+			// settled run always works, and a later-started flow's lock is never
+			// freed by this release (the ownership-token fix).
+			releaseWriteLock(token);
+			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
+			// entry-point queue-behind semantics, R13).
+			drainQueuedEntryPoints();
 		}
 	};
 
@@ -461,12 +532,13 @@ export default function SettingsScreen() {
 		// but re-entry starts no second pipeline (the one-writer spine is
 		// process-level; the C01-8 epoch arms carry the sanctioned re-pin). Retry
 		// after a SETTLED failure still works: the guard releases on every path.
-		if (inFlightRef.current) return;
-		inFlightRef.current = true;
+		// The lock is the COMPOSED ownership lock (any flow's token holds it).
+		if (isWriteInFlight()) return;
+		const token = acquireWriteLock();
 		const epoch = ++epochRef.current;
 		setBusy(true);
 		setState({ arm: "state-a", failed: false });
-		void runSetup(epoch);
+		void runSetup(epoch, token);
 	};
 
 	// ─── Story 7.3: the change-folder trigger (the 7.1 pipeline re-invoked from
@@ -491,10 +563,14 @@ export default function SettingsScreen() {
 				buildFilePort: createFolderFilePort,
 				// THE process-level writer consumed at enqueue time — never at mount
 				// (C01-7: no construction/enqueue on render), never a per-press
-				// factory (ST31-3: the factory tokens are named nowhere here).
+				// factory (ST31-3: the factory tokens are named nowhere here). The
+				// observational enqueueCount forwards to the SAME instance (the
+				// 7.5 drain's settle-and-recheck loop observes it; the change flow
+				// itself never drains).
 				writer: {
 					enqueue: async (ports, request) =>
 						await getSnapshotWriterRuntime().enqueue(ports, request),
+					enqueueCount: () => getSnapshotWriterRuntime().enqueueCount(),
 				},
 				readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
 				serialize: serializeSnapshot,
@@ -529,7 +605,7 @@ export default function SettingsScreen() {
 		);
 	};
 
-	const runChange = async (epoch: number): Promise<void> => {
+	const runChange = async (epoch: number, token: object): Promise<void> => {
 		try {
 			const commit = await getChangeFlow().beginChange();
 			applyChangeCommit(epoch, commit);
@@ -542,16 +618,14 @@ export default function SettingsScreen() {
 				autoRetry: false,
 			});
 		} finally {
-			// The shared re-entry guard releases on EVERY settle path (the change
-			// and setup triggers share it — C2: a press during ANY in-flight run is
-			// a silent no-op).
-			inFlightRef.current = false;
-			// Story 7.5: a Restore tap that queued behind this folder write starts
-			// NOW (the founder-ruled entry-point queue-behind semantics, R13).
-			if (pendingRestoreRef.current) {
-				pendingRestoreRef.current = false;
-				beginRestore();
-			}
+			// The ownership lock releases ONLY this flow's token on EVERY settle
+			// path (the change and setup triggers share the composed lock — C2: a
+			// press during ANY in-flight run is a silent no-op; a concurrent
+			// holder's lock is never freed by this release).
+			releaseWriteLock(token);
+			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
+			// entry-point queue-behind semantics, R13).
+			drainQueuedEntryPoints();
 		}
 	};
 
@@ -574,11 +648,11 @@ export default function SettingsScreen() {
 			setBusy(true);
 			return;
 		}
-		if (inFlightRef.current) return;
-		inFlightRef.current = true;
+		if (isWriteInFlight()) return;
+		const token = acquireWriteLock();
 		const epoch = ++epochRef.current;
 		setBusy(true);
-		void runChange(epoch);
+		void runChange(epoch, token);
 	};
 
 	// ─── Story 7.4: the manual export trigger (section 3, both State A and
@@ -610,10 +684,10 @@ export default function SettingsScreen() {
 				cacheTemp: createAppCacheTemp(),
 				// The single deferred expo-sharing binding (URI + mimeType ONLY).
 				share: shareSnapshotFileViaOS,
-				// The State-E single-operation consult: a setup/change run locks
+				// The State-E single-operation consult: any in-flight write locks
 				// the page; the adapter refuses to start anything (belt and
-				// braces — the tap handler already checks the shared guard).
-				pageLocked: () => inFlightRef.current,
+				// braces — the tap handler already checks the composed lock).
+				pageLocked: () => isWriteInFlight(),
 				// Silent observer: the counter is test-observable, never surfaced.
 				onExportFailure: () => undefined,
 			});
@@ -650,9 +724,12 @@ export default function SettingsScreen() {
 	};
 
 	const beginExport = (): void => {
-		// The single-operation rule: a tap while a setup/change run is in flight
-		// (State E) is a SILENT no-op — no composition, no sheet call (X3).
-		if (inFlightRef.current) return;
+		// The single-operation rule: a tap while ANY write is in flight (State E
+		// or a restore write) is a SILENT no-op — no composition, no sheet call
+		// (X3). The lock is the COMPOSED ownership lock (the ownership-token
+		// remediation: a concurrent holder's release can never admit an export
+		// mid-window).
+		if (isWriteInFlight()) return;
 		// The export re-entry guard: a repeat tap while an export is in flight is
 		// a SILENT no-op (X2); the control stays visible + live, NEVER disabled.
 		if (exportInFlightRef.current) return;
@@ -778,7 +855,7 @@ export default function SettingsScreen() {
 		announceRestoreInvalid(reasonKey);
 	};
 
-	const runRestorePick = async (epoch: number): Promise<void> => {
+	const runRestorePick = async (epoch: number, token: object): Promise<void> => {
 		try {
 			let flow: RestoreFlow;
 			try {
@@ -813,40 +890,47 @@ export default function SettingsScreen() {
 				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
 			}
 		} finally {
-			// The single-operation lock releases on EVERY settle path; a Change
-			// folder tap queued behind this restore operation starts NOW (the
-			// entry-point queue-behind semantics).
-			inFlightRef.current = false;
-			if (pendingChangeRef.current) {
-				pendingChangeRef.current = false;
-				beginChange();
-			}
+			// The ownership lock releases ONLY this flow's token on EVERY settle
+			// path; queued entry-point taps start NOW (the entry-point
+			// queue-behind semantics — and a Restore tap queued behind this very
+			// restore re-enters here, the restore-queued-behind-restore wire).
+			releaseWriteLock(token);
+			drainQueuedEntryPoints();
 		}
 	};
 
 	const startRestore = (): void => {
+		// Remediation wave 1 (f2, the no-runtime restore tap): the flow instance
+		// is constructed BEFORE any state is armed — a no-runtime tap is the
+		// clean silent no-op (the beginExport pattern), never a stuck spinner or
+		// a wedged re-entry guard.
+		try {
+			getRestoreFlow();
+		} catch {
+			return;
+		}
 		restoreInFlightRef.current = true;
 		// The single-operation lock holds across the WHOLE restore operation
 		// (pick/validate and confirm/replace alike — the founder-ruled
 		// single-operation page for write actions, PRD L612): setup/change/export
 		// taps stay inert while the restore runs.
-		inFlightRef.current = true;
+		const token = acquireWriteLock();
 		const epoch = ++restoreEpochRef.current;
 		setRestoreBusy(true);
 		setRestorePanel(null);
-		void runRestorePick(epoch);
+		void runRestorePick(epoch, token);
 	};
 
 	const beginRestore = (): void => {
-		// The restore re-entry guard: a press while a restore run is in flight
-		// is a SILENT no-op — never a second picker (R1); the busy control stays
-		// visible + live, NEVER disabled.
-		if (restoreInFlightRef.current) return;
-		// The single-operation lock: a folder write (setup/change) in flight
-		// holds the page — the entry-point tap QUEUES BEHIND it with a spinner
-		// on the tapped control (the founder-ruled queue-behind semantics,
-		// PRD L612/R13); it starts when the in-flight write settles.
-		if (inFlightRef.current) {
+		// The entry-point queue-behind semantics (the founder-ruled PRD L612;
+		// remediation wave 1 extends it to restore-behind-restore): a Restore tap
+		// while ANY write is in flight — INCLUDING a restore run itself (the pick
+		// or the confirmed write) — NEVER disables: it QUEUES BEHIND with a
+		// spinner on the tapped control and starts when the in-flight write
+		// settles (the pick seam is invoked exactly once more after the settle;
+		// the R1 "never a second picker" negative is amended to the queue-behind
+		// positive — the queued tap starts no second picker DURING the window).
+		if (restoreInFlightRef.current || isWriteInFlight()) {
 			pendingRestoreRef.current = true;
 			setRestoreBusy(true);
 			return;
@@ -854,7 +938,7 @@ export default function SettingsScreen() {
 		startRestore();
 	};
 
-	const runRestoreConfirm = async (epoch: number): Promise<void> => {
+	const runRestoreConfirm = async (epoch: number, token: object): Promise<void> => {
 		try {
 			const flow = restoreFlowRef.current;
 			if (flow === null) throw new Error("restore flow unavailable");
@@ -885,26 +969,28 @@ export default function SettingsScreen() {
 				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
 			}
 		} finally {
-			// The single-operation lock releases on EVERY settle path; a Change
-			// folder tap queued behind this restore run starts NOW (the
-			// entry-point queue-behind semantics).
-			inFlightRef.current = false;
-			if (pendingChangeRef.current) {
-				pendingChangeRef.current = false;
-				beginChange();
-			}
+			// The ownership lock releases ONLY this flow's token on EVERY settle
+			// path; queued entry-point taps start NOW (the entry-point
+			// queue-behind semantics — a Restore tap queued behind this very
+			// confirm re-enters here too).
+			releaseWriteLock(token);
+			drainQueuedEntryPoints();
 		}
 	};
 
 	const beginRestoreConfirm = (): void => {
 		// The gate is the ONLY write-authorization point: [Restore] commits the
 		// restore flow (drain → replace → discard → meta → proof → final write).
+		// The confirm acquires its OWN lock token — a concurrently running
+		// change-folder flow keeps ITS token, so neither release can free the
+		// other's lock (the ownership-token fix for the concurrent-holder state
+		// the pick-settle bridge legitimately creates).
 		if (restoreInFlightRef.current) return;
 		restoreInFlightRef.current = true;
-		inFlightRef.current = true;
+		const token = acquireWriteLock();
 		const epoch = ++restoreEpochRef.current;
 		setRestoreBusy(true);
-		void runRestoreConfirm(epoch);
+		void runRestoreConfirm(epoch, token);
 	};
 
 	const cancelGate = (): void => {

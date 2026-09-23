@@ -265,6 +265,9 @@ async function buildScenario(): Promise<Scenario> {
 				enqueuedRequests.push(request);
 				return await realWriter.enqueue(ports, request);
 			},
+			// The ADDITIVE observational member (the 7.5 drain loop's seam) —
+			// forwarded to the same real writer the delegate enqueues into.
+			enqueueCount: () => realWriter.enqueueCount(),
 		},
 		readEntries: async () => [...SEEDED_ENTRIES],
 		serialize: serializeSnapshot,

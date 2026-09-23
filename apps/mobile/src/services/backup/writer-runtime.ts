@@ -35,35 +35,87 @@ export function setSnapshotWriterRuntime(core: SnapshotWriterCore | null): void 
 /**
  * Story 7.5 (FR-48; ARCHITECTURE §5 item 6; the bound `quiescenceSeamBinding`)
  * — the ADDITIVE pre-restore quiescence seam on the CONSUMED core: quiescence
- * = enqueue ONE sentinel snapshot request into THE `getSnapshotWriterRuntime()`
+ * = enqueue sentinel snapshot requests into THE `getSnapshotWriterRuntime()`
  * instance with ports bound PER ENQUEUE, using the 7.2 TIMESTAMP-ONLY
  * bookkeeping shape `{folderReference: null}` (never the setup shape — the
  * setup path owns reference/flag), and AWAIT the promise returned by
  * `SnapshotWriterCore.enqueue(ports, request)`. By the consumed T-Q semantics
- * the sentinel settles only after every writer work ahead of it has settled:
- * idle → the sentinel IS the only work (nothing else can exist — T-Q1); busy →
- * the sentinel becomes THE single queued follow-up or coalesces into the
- * queued one (T-Q6 ≤1 queued) and settles only after BOTH the in-flight run
- * AND that follow-up run complete. Therefore sentinel-settle ⟹ the runtime is
- * QUIESCENT (no in-flight, no queued) and no straggler writer can run after
- * the replace.
+ * a sentinel settles only after every writer work enqueued BEFORE it has
+ * settled: idle → the sentinel IS the only work (nothing else can exist —
+ * T-Q1); busy → the sentinel becomes THE single queued follow-up or coalesces
+ * into the queued one (T-Q6 ≤1 queued) and settles only after BOTH the
+ * in-flight run AND that follow-up run complete.
+ *
+ * REMEDIATION WAVE 1 (the straggler window) — the settle-and-recheck drain
+ * loop: one sentinel settle alone does NOT prove quiescence, because a request
+ * arriving DURING the sentinel's own run creates a fresh queued slot (T-Q6)
+ * that settles after the sentinel. The drain therefore RE-SENTINELS after
+ * every settle until one of its own enqueues lands with NO intervening caller
+ * (observed through the core's ADDITIVE `enqueueCount()` — the count of
+ * enqueue calls accepted while the sentinel was in flight; coalesced callers
+ * included), bounded at `DRAIN_MAX_SENTINELS` attempts. Exhausting the bound
+ * proceeds anyway (the honest best-effort quiescence: every pre-sentinel
+ * writer has still settled) and is REPORTED, never thrown — the same
+ * silent-counted failure semantics as a rejected settle. Never a fresh
+ * factory, never a second writer path, never a new T-Q state: the T-Q1…T-Q7
+ * machine and every committed proof stay byte-green.
  *
  * Quiescence is SETTLE-based, not success-based: a REJECTED sentinel (a failed
  * snapshot write — folder unreachable, the 7.2 failure family) still empties
- * the queue, so the rejection is caught here and mapped QUIESCENT and the
- * replace proceeds — the honest staleness signal is the recorded 7.2 class,
- * refreshed by the post-restore final write. The sentinel is a REAL committed
- * snapshot write that reads the store at ITS run time and refreshes
- * `backup_last_timestamp` through the engine's committed bookkeeping ONLY —
- * never a no-op probe, never a second timestamp writer. Additive only: the
- * T-Q1…T-Q7 machine and every committed proof stay byte-green (never a fresh
- * factory, never a second writer path, never a new T-Q state).
+ * the queue, so the rejection is caught here, mapped QUIESCENT, and REPORTED
+ * (the caller counts it silently — the 7.2 silence family; the honest
+ * staleness signal is the recorded 7.2 class, refreshed by the post-restore
+ * final write). The sentinel is a REAL committed snapshot write that reads the
+ * store at ITS run time and refreshes `backup_last_timestamp` through the
+ * engine's committed bookkeeping ONLY — never a no-op probe, never a second
+ * timestamp writer. The bound ports object is reused only SEQUENTIALLY across
+ * re-sentinel attempts — the prior sentinel has settled before the next
+ * enqueues, so the ports object is never concurrently held by two runs (the
+ * run-time-read property rides the ports' own read closures, never the
+ * identity).
  */
-export async function drainSnapshotWriterForRestore(ports: SnapshotWritePorts): Promise<void> {
-	try {
-		await getSnapshotWriterRuntime().enqueue(ports, { folderReference: null });
-	} catch {
-		// A rejected settle is caught and mapped QUIESCENT — the queue is empty
-		// either way; the failed pre-restore write is the 7.2 silence family.
+export type DrainSnapshotWriterOutcome = {
+	/** The number of sentinel enqueues the drain performed (≥ 1). */
+	attempts: number;
+	/** Sentinel settles that REJECTED (the 7.2 failure family — counted
+	 * silently by the caller, never surfaced). */
+	rejectedSettles: number;
+	/** True when the bounded loop exhausted without an uncontended enqueue —
+	 * the drain proceeded on best-effort quiescence. */
+	exhausted: boolean;
+};
+
+/** The bounded re-sentinel budget (the straggler window's loop bound). */
+const DRAIN_MAX_SENTINELS = 4;
+
+export async function drainSnapshotWriterForRestore(
+	ports: SnapshotWritePorts,
+): Promise<DrainSnapshotWriterOutcome> {
+	const core = getSnapshotWriterRuntime();
+	let attempts = 0;
+	let rejectedSettles = 0;
+	while (attempts < DRAIN_MAX_SENTINELS) {
+		// The count of enqueue calls accepted BEFORE this sentinel: any caller
+		// enqueuing while the sentinel is in flight bumps the counter past
+		// `before + 1` (coalesced callers included).
+		const before = core.enqueueCount();
+		attempts += 1;
+		try {
+			await core.enqueue(ports, { folderReference: null });
+		} catch {
+			// A rejected settle is caught and mapped QUIESCENT — the queue is
+			// empty either way; the failed pre-restore write is the 7.2 silence
+			// family (reported, counted silently by the caller).
+			rejectedSettles += 1;
+		}
+		if (core.enqueueCount() === before + 1) {
+			// No caller enqueued during this sentinel's lifetime: everything
+			// enqueued before it has settled and nothing newer exists — QUIESCENT.
+			return { attempts, rejectedSettles, exhausted: false };
+		}
+		// A straggler landed during the sentinel's run (a fresh queued slot that
+		// settles after it) — re-sentinel: the next sentinel queues behind (or
+		// coalesces into) the straggler and settles only after it completes.
 	}
+	return { attempts, rejectedSettles, exhausted: true };
 }
