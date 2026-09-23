@@ -4,7 +4,7 @@ baseline_commit: 6d1aa8844af5d7556599db26eba72125790afe69
 
 # Story 7.5: Restore — Validate-Before-Touch, Confirm-Before-Replace
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 <!-- Story key: 7-5-restore-validate-before-touch-confirm-before-replace · Epic 7 · created by canonical bmad-create-story (worktree agent/7-5-restore-validate-before-touch-confirm-before-replace-20260921). -->
@@ -356,3 +356,31 @@ throughout the run).
   zero reds lost (Node 681/681; full lane 802/802; render 622/622; lint/typecheck green; the four
   targeted gates green). 14 recorded scaffold corrections; no device lane claimed. The story
   file's Status field stays ready-for-dev (stamped done at merge close).
+
+### Completion Record (merge close 2026-09-23)
+
+- Remediation wave 1 (d1c7c55): all 11 w1 obligations fixed as class fixes (ownership-token
+  page lock; verdict strictness; failed-picker funnel; producer-aware resource caps + 32 MiB
+  transport cap; restore queue-behind; settle-and-recheck drain loop; alive-gated deferred
+  starts; W45-12/2/17 + C45-13 + I45-9 + V45-9 arm set).
+- Remediation wave 2 (6c9a11c): all 5 w2 obligations fixed as class fixes — the converged
+  caps class producer-bound (notes/name_override/price_paid caps REMOVED; every kept cap
+  re-derived from its enforced producer bound; the app's own backups always restore), the
+  drain-exhaustion proving arms C45-14/15/16 (bound observed at runtime via the exported
+  DRAIN_MAX_SENTINELS), the transition-table binding re-scoped with zero product semantic
+  change, the f1 record claim scoped, RestoreReplaceEntry.verdict aligned.
+- Revalidation wave w3 at 6c9a11c: ALL FOUR delta reviewers CLEAN (test-quality,
+  code-acceptance, traceability, shared-api); aggregate ZERO obligations.
+- Full gate at the candidate (tree 1059b0b5): turbo 19/19; unit 812/812; render 625/625
+  (37 suites); integration 71/71 PASS (17 check-gates + 54 test-scripts; founder
+  devcontainer-qualification receipt verified for the exact tree); e2e smoke C1 GREEN
+  (candidate APK via the CI-canonical chain; COLD_START_TO_INTERACTIVE_MS=12662; dynamic
+  AVD placement emulator-5556; first-attempt RED on the 30 s bridge install budget,
+  green retry at the documented SHELL_COLD_OPEN_ADB_BUDGET=300 knob).
+- Release judge: ACCEPT (complete merge packet; zero fatal gaps; zero conditions).
+- Merge: rebase merge landed main at 6c9a11c (fast-forward; PR 676 MERGED); post-merge
+  full gate = identical-commit revalidation (receipts reused at the same SHA).
+- Advisories carried (recorded, non-blocking): pre-existing read-memory/parse-memory
+  residuals (device-pending), setup-path direct-read tear window (7.1/7.2 dispatch class),
+  restore-pick-read unbounded residual. OpenVEX v6 same-wave assertions EXECUTED at close
+  (test-source-security.sh PASS). RQ-4.1 remains the tracked pre-release blocker (untouched).
