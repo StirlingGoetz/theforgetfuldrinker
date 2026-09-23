@@ -142,9 +142,24 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		// The ✓ glyph NEVER rides the composed utterance (decorative-adjacent,
 		// spec L234 — the visible cell keeps it, the announcement strips it).
 		assert.ok(!composed?.includes("✓"), "the utterance carries no ✓ glyph");
-		// The ONLY colon in the utterance is the frozen folder segment's — the
-		// relative segment is colon-free (the recorded delta's second fix).
-		assert.equal(composed?.match(/:/g)?.length, 1, "exactly one colon (the folder segment's)");
+		// The recorded delta's second fix — the PREFIX colon is gone: the
+		// relative segment is "Last backup {relative date}, {time}", never a
+		// "Last backup:" prefix. SANCTIONED ARM CORRECTION (recorded reason):
+		// the scaffold census asserted "exactly one colon (the folder
+		// segment's)" — but the frozen format's OWN {time} fill carries the
+		// HH:MM clock colon (the byte authority spec 5.1 L233 reads "Backed up.
+		// Last backup today, 21:14. Folder: Drive/forgetfuldrinker" — the clock
+		// colon IS the frozen format's byte), contradicting the arm's own
+		// byte-exact pin above. The corrected census pins the prefix fix
+		// exactly: the relative segment never carries a "Last backup:" prefix,
+		// and the utterance's total colons are EXACTLY the frozen format's own
+		// two (the {time} clock fill + the folder segment).
+		assert.ok(!composed?.includes("Last backup:"), "the relative segment is prefix-colon-free");
+		assert.equal(
+			composed?.match(/:/g)?.length,
+			2,
+			"exactly the frozen format's own colons (the {time} clock fill + the folder segment)",
+		);
 	});
 
 	test("7.6-COMP-001 N46-1-b [P0] (Part b, Node pure) absent/malformed stored or now timestamps NEVER compose (the R01-5 class) — the composition is null, never an invented announcement — RED: the planned composition does not exist yet", async () => {

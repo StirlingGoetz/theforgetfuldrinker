@@ -292,7 +292,16 @@ const FAILURE_REASON = "Couldn't use that folder. It may be read-only or unavail
 // missing control lookup, never a census defect); the set now carries the
 // section-4 About bytes (the UX-spec-frozen label + feedback affordance) whose
 // never-rendering inventory stays 7.6's.
-const OUT_OF_SCOPE_LABELS = ["About", "Send feedback →"] as const;
+// 7.6 SANCTIONED RE-PIN (recorded reason): "Send feedback →" LEAVES the
+// out-of-scope set — 7.6 lands OBJ-5.1-11, the section-4 mailto: feedback
+// text link (the W46 arms own its EVERY-state presence; the W46-13/W46-14
+// liveness + calm-arm censuses own the control's always-live semantics) —
+// while title-case "About" STAYS in the set as a never-renders negative
+// (7.6's section-4 label rides the founder-confirmed caps "ABOUT" bytes,
+// Sketches L37 — the case-sensitive matcher must not bite the caps bytes,
+// failure mode (f)'s named guard; the matcher stays passing, never silently
+// dropped). This is the ONLY sanctioned product-side label edit of 7.6.
+const OUT_OF_SCOPE_LABELS = ["About"] as const;
 
 // Suggested device-local meta keys (story spec; pinned in the schema.ts
 // ownership-split comment at DEV — this scaffold asserts behavior through the
@@ -577,7 +586,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}
 	});
 
-	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface — the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged; 7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence while section 4's About bytes stay never-rendering, the 7.6 negative inventory unchanged)", async () => {
+	test("7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY — the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged — RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control — the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface — the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged; 7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence while section 4's About bytes stay never-rendering, the 7.6 negative inventory unchanged; 7.6 SANCTIONED RE-PIN, explicit reason: 'Send feedback →' is now the SANCTIONED section-4 mailto: feedback text link (OBJ-5.1-11) — the W46 arms own its EVERY-state presence, its always-live liveness, and the calm arm over a rejected handoff, while title-case 'About' STAYS in the set censused-absent (7.6's section-4 label rides the caps 'ABOUT' bytes — the case-sensitive matcher must not bite them)", async () => {
 		// Planted probe: every out-of-scope matcher is live when its bytes exist (the
 		// negatives below are never vacuous).
 		// render() mounts ONE element node (a bare array child is a type error) — the
@@ -610,7 +619,12 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			// section-3 export surface is censused by the W41 arms below. 7.5
 			// re-pin: "Restore from backup" left the out-of-scope set — the
 			// sanctioned section-3 RESTORE surface is censused by the W45 arms
-			// below; the About bytes stay absent.)
+			// below; the About bytes stay absent. 7.6 re-pin: "Send feedback →"
+			// left the out-of-scope set — the sanctioned section-4 mailto: text
+			// link is censused by the W46 arms (every-state presence, always-live,
+			// calm arm), while title-case "About" STAYS censused-absent (7.6's
+			// section-4 label is the caps "ABOUT" bytes — the case-sensitive
+			// matcher must not bite them).)
 			for (const label of OUT_OF_SCOPE_LABELS) {
 				expect(screen.queryByText(label)).toBeNull();
 				expect(screen.queryByRole("button", { name: label })).toBeNull();
@@ -624,9 +638,10 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			view.unmount();
 			// 7.3 SANCTIONED-CONTROL CLAUSE (the re-pin's positive side): State B
 			// renders the quiet Change folder control (button role, frozen bytes)
-			// while the export/restore/section-4 bytes stay absent there too —
-			// sections 1/3's out-of-scope inventory is the W41/W45 arms' and
-			// section 4 NEVER renders at 7.5 (the 7.6 boundary stands).
+			// while the censused set (title-case "About" after the 7.6 re-pin)
+			// stays absent there too — sections 1/3's out-of-scope inventory is
+			// the W41/W45 arms' and the section-4 feedback surface is censused
+			// present in State B by the W46 arms (7.6's boundary stands).
 			mountRuntime(
 				makeFakeMeta({
 					[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
@@ -1040,7 +1055,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 		view.unmount();
 	});
 
-	test("7.3-COMP-001 W31-5 [P0] success commit → the NEW folder display name + the committed timestamp; ONE composed announcement from the existing frozen cells (cancel/failure announce nothing) — RED: the planned control does not render yet", async () => {
+	test("7.3-COMP-001 W31-5 [P0] success commit → the NEW folder display name + the committed timestamp; ONE composed announcement from the recomposed frozen format (7.6 SANCTIONED RE-PIN, explicit reason: the utterance-half pin rode the pre-7.6 visible-cell composition — the 7.6 announcement fix obligation recomposes the SR utterance bytes page-locally in the frozen format while the VISIBLE cells stay byte-green, and the ONE-call trigger shape stays exactly as this arm binds) (cancel/failure announce nothing)", async () => {
 		mountRuntime(
 			makeFakeMeta({
 				[KEY_FOLDER_REFERENCE]: STORED_REFERENCE_JSON,
@@ -1087,13 +1102,22 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			// status row composes the COMMITTED truth the doubles resolved — the
 			// distinct change-commit timestamp is what renders, never the held one.
 			expect(screen.queryByText(/^Last backup: .+, 15:30$/)).not.toBeNull();
-			// The ONE composed announcement carries the frozen status-row cells (the
-			// finding's named gap): ✓ + the committed line + the NEW folder line —
-			// ✓ never carries meaning alone.
+			// The ONE composed announcement rides the RECOMPOSED frozen format
+			// (7.6 SANCTIONED RE-PIN, explicit reason: Story 7.6's announcement
+			// fix obligation recomposes the SR utterance bytes page-locally —
+			// the word-only title (the ✓ glyph stripped from the UTTERANCE only,
+			// never from the visible cell) + the COLON-FREE relative line (the
+			// prefix 'Last backup:' is gone from the utterance; the visible cells
+			// keep their frozen bytes, re-pinned byte-green above) — the same
+			// ONE-call trigger this arm binds; the post-fix byte shape is owned
+			// by the W46-7 announcement-format arms, and ✓ never carries meaning
+			// alone (the WORD carries it)).
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
-			expect(utterance).toContain(STATUS_TITLE);
-			expect(utterance).toMatch(/Last backup: .+, 15:30/);
+			expect(utterance).toContain("Backed up");
+			expect(utterance).not.toContain("✓");
+			expect(utterance).not.toContain("Last backup:");
+			expect(utterance).toMatch(/Last backup .+, 15:30/);
 			expect(utterance).toContain(`Folder: ${NEW_PICKED_REFERENCE.displayName}`);
 			view.unmount();
 		} finally {
@@ -1477,11 +1501,13 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		}
 	});
 
-	test("7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census (7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence, so the set no longer names the restore byte either; the section-4 About bytes stay censused-absent as 7.6's inventory) — GREEN at scaffold (never a red receipt)", () => {
+	test("7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census (7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface — the W45 arms own their every-state presence, so the set no longer names the restore byte either; 7.6 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-11 the feedback byte is now the SANCTIONED section-4 mailto: text link — the W46 arms own its every-state presence, so the set no longer names the feedback byte either; the retained set censuses title-case 'About') — GREEN at scaffold (never a red receipt)", () => {
 		// The re-pinned set: the export bytes LEFT the out-of-scope set with the
-		// recorded 7.4 reason, and the restore byte LEFT with the recorded 7.5
-		// reason (the block comment above).
-		expect(OUT_OF_SCOPE_LABELS).toEqual(["About", "Send feedback →"]);
+		// recorded 7.4 reason, the restore byte LEFT with the recorded 7.5
+		// reason (the block comment above), and the feedback byte LEFT with the
+		// recorded 7.6 reason (7.6 lands OBJ-5.1-11 — the W46 arms own the
+		// section-4 surface; the retained set censuses title-case "About").
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["About"]);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_CTA_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_SECTION_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain("Restore from backup");
@@ -2142,7 +2168,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		}
 	});
 
-	test("7.5-COMP-001 W45-13 [P1] the 7.5 sanctioned re-pin census: the out-of-scope set no longer names the restore bytes (the W45 arms own their every-state presence) while the section-4 About bytes stay censused-absent as 7.6's inventory — GREEN at scaffold (never a red receipt)", () => {
+	test("7.5-COMP-001 W45-13 [P1] the 7.5/7.6 sanctioned re-pin census: the out-of-scope set no longer names the restore bytes (the W45 arms own their every-state presence) and, after the 7.6 SANCTIONED RE-PIN, no longer names the feedback byte (7.6 lands OBJ-5.1-11 — the W46 arms own the section-4 surface) while title-case 'About' stays censused-absent — GREEN at scaffold for the 7.5 half (never a red receipt)", () => {
 		// The frozen-copy literals are DISTINCT single additions (compile-time
 		// non-vacuity over the planned cell set; the DEV leaf swaps these
 		// literals to the frozen en.ts cells when the additive cells land).
@@ -2163,7 +2189,11 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			RESTORE_SENTENCE,
 		];
 		expect(new Set(frozenCopy).size).toBe(frozenCopy.length);
-		expect(OUT_OF_SCOPE_LABELS).toEqual(["About", "Send feedback →"]);
+		// 7.6 SANCTIONED RE-PIN (explicit reason): the feedback byte LEFT the
+		// out-of-scope set — 7.6 lands OBJ-5.1-11 (the W46 arms own the
+		// section-4 surface's every-state presence); the retained set censuses
+		// title-case "About" only.
+		expect(OUT_OF_SCOPE_LABELS).toEqual(["About"]);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(RESTORE_CTA_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_CTA_LABEL);
 		expect(OUT_OF_SCOPE_LABELS).not.toContain(EXPORT_SECTION_LABEL);
@@ -2179,11 +2209,16 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			expect(screen.getByText(label)).toBeTruthy();
 		}
 		probe.unmount();
-		// The section-4 About bytes stay absent from the real page (7.6's surface).
+		// The section-4 bytes ride the re-pin BOTH-SIDED (the 7.6 reason):
+		// title-case "About" NEVER renders (7.6's section-4 label is the caps
+		// "ABOUT" bytes — the case-sensitive matcher must not bite them), while
+		// "Send feedback →" left the censused-absent set and RENDERS (the
+		// sanctioned section-4 feedback surface — the W46 arms own its
+		// every-state presence).
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		expect(screen.queryByText("About")).toBeNull();
-		expect(screen.queryByText("Send feedback →")).toBeNull();
+		expect(screen.queryByText("Send feedback →")).not.toBeNull();
 		view.unmount();
 	});
 
@@ -2484,15 +2519,15 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 
 // The frozen section-4 copy bytes (page-spec 5.1 L256/L257 OBJ-5.1-10/11 +
 // the founder-confirmed sketch caps label — Sketches L37, the recorded
-// copy-table gap disposition). The en.ts additive cells bind at DEV Task 4
-// (CPIN-7.6a/b pins the cell bytes; the render arms swap literals to the
-// frozen cells with a recorded correction when they land — the 7.3/7.4/7.5
-// scaffold precedent).
-const ABOUT_SECTION_LABEL = "ABOUT";
-const ABOUT_PRIVACY_STATEMENT =
-	"This app collects no data. Everything stays on your device and in your backup folder.";
-// The arrow is the EXACT U+2192 codepoint (byte-verified against spec L257).
-const FEEDBACK_LABEL = "Send feedback →";
+// copy-table gap disposition). 7.6 DEV SWAP (recorded, the 7.3/7.4/7.5
+// scaffold precedent): the additive `en.ts` cells are LANDED, so the literals
+// ride the FROZEN seeded bytes (CPIN-7.6a byte-pins them) — the page census
+// binds to the seeded cells instead of duplicated literals.
+const ABOUT_SECTION_LABEL = strings.settingsAboutSectionLabel;
+const ABOUT_PRIVACY_STATEMENT = strings.settingsAboutPrivacyStatement;
+// The arrow is the EXACT U+2192 codepoint (byte-verified against spec L257;
+// the seeded cell carries it — CPIN-7.6a pins the codepoint).
+const FEEDBACK_LABEL = strings.settingsAboutFeedbackLink;
 
 const TOMBSTONED_PLACEHOLDER = strings.settingsPlaceholderBody;
 
@@ -3226,6 +3261,13 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			expect(url).toMatch(MAILTO_SHAPE);
 			expect(url.includes("?")).toBe(false);
 			expect(screen.queryByRole("textbox")).toBeNull();
+			// The DEV-constant byte pin (the recorded 7.6 carry: the recipient is
+			// RELEASE/STORE-CONFIG data — DEV-pinned in the page source beside the
+			// 7.4 auto-revert constant precedent and recorded as
+			// release-config-bound in the implementation record; NEVER an en.ts
+			// cell — CPIN-7.6b pins the strings-table negative).
+			const boundPageSource = readFileSync(join(__dirname, "settings.tsx"), "utf8");
+			expect(boundPageSource).toContain('FEEDBACK_MAILTO_RECIPIENT = "feedback@example.com"');
 			view.unmount();
 		} finally {
 			openURLSpy.mockRestore();
