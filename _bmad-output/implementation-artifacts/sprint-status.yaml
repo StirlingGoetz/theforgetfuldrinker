@@ -334,7 +334,7 @@ development_status:
   7-3-change-folder-plain-file-format: done
   7-4-manual-export: done
   7-5-restore-validate-before-touch-confirm-before-replace: done
-  7-6-exhaustive-settings-page: backlog
+  7-6-exhaustive-settings-page: ready-for-dev
   epic-7-retrospective: optional
 
 # Action items committed during retrospectives. Status: open | in-progress | done.
