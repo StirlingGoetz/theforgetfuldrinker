@@ -1,20 +1,24 @@
-// Story 7.6 ATDD RED scaffold — test-design-story-7-6 §Part (b) N46-1: the
-// status-row SR announcement recomposed in the EXACT frozen format
+// Story 7.6 acceptance (test-design-story-7-6 §Part (b) N46-1; the ATDD RED
+// scaffold's GREEN flip is LANDED — the arms bind the shipped composition):
+// the status-row SR announcement recomposed in the EXACT frozen format
 // ("Backed up. Last backup today, 21:14. Folder: {name}") as a pure
 // plain-Node composition beside `backup-relative-date.ts` (the 7.1-NODE-002
 // R01 suite's sibling lane).
 //
-// The planned production module DOES NOT exist yet
-// (`./backup-relative-date-announcement.ts`), so every arm below fails
-// BEHAVIORALLY at the planned-module guard with a named missing-export reason —
-// never an import crash, skip, or zero-work failure (the 7.2/7.4/7.5 scaffold
-// precedent). The arm bodies encode the FULL planned contract so the DEV leaf
-// (Story 7.6 DEV Task 3) satisfies them by implementing the composition the
-// page's `announceStateB` consumes; scaffold corrections are recorded, never
-// silent. This scaffold task writes NO production code (the dispatch hard
-// rule): the guard is the only seam.
+// The production module EXISTS (`./backup-relative-date-announcement.ts`) and
+// every arm below proves the LANDED contract behaviorally — never an import
+// crash, skip, or zero-work failure (the 7.2/7.4/7.5 scaffold precedent). The
+// missing-export guard below stays as the regression tripwire: a missing
+// export fails with a named reason, never silently. Remediation wave 1
+// (tq-1/ca-1) extends the census: the malformed-options census covers the
+// WHOLE field class (blank relativeTemplate, non-string folderTemplate, blank
+// folderTemplate each raise TypeError; a non-string folderName silently DROPS
+// the folder piece — the L82 type-guard class), and the folder-name fill is
+// proven VERBATIM for $-bearing OS display names (the function-replacement
+// fill; a string replacement would expand $&, $`, $', $$ instead of speaking
+// the folder identity — NFR-10 literal truth).
 //
-// Planned contract (documented here; the module/file name is the binding
+// The bound contract (documented here; the module/file name landed as the
 // generation spec's suggestion — the assigned co-located suite name pins it —
 // final at implementation; bytes/behavior bind; a DEV rename is a recorded
 // scaffold correction):
@@ -66,7 +70,7 @@ import { describe, test } from "node:test";
 
 const ANNOUNCEMENT_PATH = "./backup-relative-date-announcement.ts";
 
-/** The planned composition surface (documented above; binds at DEV). */
+/** The composition surface under test (documented above; bound at DEV). */
 type PlannedAnnouncement = {
 	composeBackupStatusAnnouncement: (
 		storedIso: unknown,
@@ -81,8 +85,9 @@ type PlannedAnnouncement = {
 };
 
 /**
- * The planned-module guard: every arm fails HERE with the named missing-export
- * reason until the DEV leaf lands the announcement composition.
+ * The missing-export guard: the arm fails HERE with the named missing-export
+ * reason if the landed export disappears — a regression tripwire, never a
+ * silent skip (the 7.2/7.4/7.5 scaffold precedent).
  */
 async function plannedAnnouncement(): Promise<PlannedAnnouncement> {
 	let module: PlannedAnnouncement | undefined;
@@ -93,12 +98,13 @@ async function plannedAnnouncement(): Promise<PlannedAnnouncement> {
 	}
 	if (module === undefined || typeof module.composeBackupStatusAnnouncement !== "function") {
 		assert.fail(
-			`Story 7.6 RED (missing export): the planned announcement composition ` +
-				`${ANNOUNCEMENT_PATH} does not exist yet (or its planned export is ` +
-				`absent) — the status-row announcement recomposition (Story 7.6 DEV ` +
-				`Task 3) is the RED surface; the frozen-format segment composition ` +
-				`(word-only title + colon-free relative segment + folder line, joined ` +
-				`with ". ") cannot be observed until it lands.`,
+			`Story 7.6 (missing export): the landed announcement composition ` +
+				`${ANNOUNCEMENT_PATH} no longer exports its planned surface — a ` +
+				`regression against the shipped seam, never a silent one. The ` +
+				`status-row announcement recomposition (Story 7.6 DEV Task 3) is ` +
+				`bound here: the frozen-format segment composition (word-only title ` +
+				`+ colon-free relative segment + folder line, joined with ". ") must ` +
+				`stay observable.`,
 		);
 	}
 	return module;
@@ -125,7 +131,7 @@ function options() {
 }
 
 describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Part b)", () => {
-	test("7.6-COMP-001 N46-1-a [P0] (Part b, Node pure) the frozen-format segments compose from committed truth — word-only title + colon-free relative segment + folder line, joined with '. ' — RED: the planned composition does not exist yet", async () => {
+	test("7.6-COMP-001 N46-1-a [P0] (Part b, Node pure) the frozen-format segments compose from committed truth — word-only title + colon-free relative segment + folder line, joined with '. ' (remediation wave 1 tq-3: the RED-era framing retired, the arm ID/pins unchanged)", async () => {
 		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
 		const composed = composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, options());
 		// The EXACT frozen-format utterance (the byte pin — the composed format,
@@ -162,7 +168,7 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		);
 	});
 
-	test("7.6-COMP-001 N46-1-b [P0] (Part b, Node pure) absent/malformed stored or now timestamps NEVER compose (the R01-5 class) — the composition is null, never an invented announcement — RED: the planned composition does not exist yet", async () => {
+	test("7.6-COMP-001 N46-1-b [P0] (Part b, Node pure) absent/malformed stored or now timestamps NEVER compose (the R01-5 class) — the composition is null, never an invented announcement", async () => {
 		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
 		for (const malformedStored of [
 			null,
@@ -187,7 +193,7 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		}
 	});
 
-	test("7.6-COMP-001 N46-1-c [P0] (Part b, Node pure) no segment ever emits empty (the join-filter discipline): a blank/absent folder name drops the folder segment — the committed segments still compose, never an empty segment, never a trailing separator — RED: the planned composition does not exist yet", async () => {
+	test("7.6-COMP-001 N46-1-c [P0] (Part b, Node pure) no segment ever emits empty (the join-filter discipline): a blank/absent folder name drops the folder segment — the committed segments still compose, never an empty segment, never a trailing separator", async () => {
 		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
 		for (const absentFolder of ["", "   ", null, undefined]) {
 			const composed = composeBackupStatusAnnouncement(STORED, NOW, absentFolder, options());
@@ -203,7 +209,7 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		}
 	});
 
-	test("7.6-COMP-001 N46-1-d [P0] (Part b, Node pure) deterministic + input-immutability-proven + fail-closed on structurally invalid options — RED: the planned composition does not exist yet", async () => {
+	test("7.6-COMP-001 N46-1-d [P0] (Part b, Node pure) deterministic + input-immutability-proven + fail-closed on structurally invalid options", async () => {
 		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
 		// Deterministic: same inputs in, same frozen utterance out, forever.
 		const first = composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, options());
@@ -257,5 +263,67 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 			TypeError,
 			"a missing options object fails closed",
 		);
+	});
+	test("7.6-COMP-001 N46-1-e [P0] (Part b, Node pure) remediation wave 1 (tq-1) the malformed-options census covers the WHOLE class fail-closed: blank relativeTemplate, non-string folderTemplate, and blank folderTemplate each raise TypeError (the validation-loop field class), and a non-string folderName (e.g. 123) silently DROPS the folder piece (the L82 type-guard class — never coerced into the utterance)", async () => {
+		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
+		// Blank relativeTemplate fails closed (the options loop admits only
+		// nonblank strings — never a silent malformed utterance).
+		assert.throws(
+			() =>
+				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
+					titleWord: TITLE_WORD,
+					relativeTemplate: "",
+					folderTemplate: FOLDER_TEMPLATE,
+				}),
+			TypeError,
+			"a blank relativeTemplate fails closed",
+		);
+		// Non-string folderTemplate fails closed.
+		assert.throws(
+			() =>
+				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
+					titleWord: TITLE_WORD,
+					relativeTemplate: RELATIVE_TEMPLATE,
+					folderTemplate: 123 as unknown as string,
+				}),
+			TypeError,
+			"a non-string folderTemplate fails closed",
+		);
+		// Blank folderTemplate fails closed.
+		assert.throws(
+			() =>
+				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
+					titleWord: TITLE_WORD,
+					relativeTemplate: RELATIVE_TEMPLATE,
+					folderTemplate: "",
+				}),
+			TypeError,
+			"a blank folderTemplate fails closed",
+		);
+		// A non-string folderName (the L82 type-guard class) DROPS the folder
+		// piece silently — the committed segments still compose, never a coerced
+		// "Folder: 123" mangle.
+		const dropped = composeBackupStatusAnnouncement(STORED, NOW, 123, options());
+		assert.equal(dropped, "Backed up. Last backup today, 12:07");
+		assert.ok(
+			!dropped?.includes("Folder:"),
+			"the non-string folder name never rides the utterance",
+		);
+	});
+
+	test("7.6-COMP-001 N46-1-f [P0] (Part b, Node pure) remediation wave 1 (ca-1) the folder-name fill is VERBATIM: a $-bearing OS display name is inserted literally by the function-replacement fill — a string replacement would expand the replacement-pattern sequences ($&, $`, $', $$) instead of speaking the folder identity (NFR-10 literal truth)", async () => {
+		const { composeBackupStatusAnnouncement } = await plannedAnnouncement();
+		for (const dollarName of ["Backup $&", "Back$`ups", "B$'ackups", "Back$$ups", "$& $` $' $$"]) {
+			const composed = composeBackupStatusAnnouncement(STORED, NOW, dollarName, options());
+			assert.ok(
+				composed?.endsWith(`Folder: ${dollarName}`),
+				`the $-bearing name ${JSON.stringify(dollarName)} composes verbatim, never pattern-expanded`,
+			);
+			assert.equal(
+				composed,
+				`Backed up. Last backup today, 12:07. Folder: ${dollarName}`,
+				"the frozen format holds with the verbatim $-bearing fill",
+			);
+		}
 	});
 });

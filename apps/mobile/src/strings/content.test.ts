@@ -1049,15 +1049,14 @@ test("Story 7.4 CPIN-7.4b: the settings page consumes the export cells; the owne
 	console.log("[strings] 7.4 consumed cells + continuity verified");
 });
 
-// Story 7.6 CPIN-7.6a/b (ATDD RED scaffold — the static frozen-copy family,
-// test-design-story-7-6 §Part d): the THREE additive About cells are pinned
-// BYTE-EXACT — the same shape as the CPIN-7.1a/b + 7.3a/b + 7.4a/b precedent,
-// appended after the 7.4 block. Production `en.ts` is NOT touched by this
-// scaffold task (the 7.6 dispatch) — the pins FAIL against absence until DEV
-// lands the cells; the DEV leaf adds exactly these three cells with the
+// Story 7.6 CPIN-7.6a/b (the static frozen-copy family, test-design-story-7-6
+// §Part d): the THREE additive About cells are pinned BYTE-EXACT — the same
+// shape as the CPIN-7.1a/b + 7.3a/b + 7.4a/b precedent, appended after the 7.4
+// block. The cells LANDED with the 7.6 DEV leaf (the pins bind the shipped
+// seeded bytes); the DEV leaf added exactly these three cells with the
 // suggested keys (the TEXT is frozen, never the key's spelling authority — a
-// key rename at implementation is a recorded scaffold correction). The TEXT
-// bytes bind the CONFIRMED SOURCES: the caps `ABOUT` label rides the
+// key rename at implementation would be a recorded scaffold correction). The
+// TEXT bytes bind the CONFIRMED SOURCES: the caps `ABOUT` label rides the
 // founder-confirmed sketch bytes (Sketches L37 — the recorded copy-table gap;
 // never invented), the privacy statement + feedback link ride the page-spec
 // 5.1 copy table (L256/L257, byte-verified; the arrow is U+2192). The existing
@@ -1121,8 +1120,8 @@ test("Story 7.6 CPIN-7.6a: the THREE additive About cells are seeded BYTE-EXACT,
 test("Story 7.6 CPIN-7.6b: the settings page consumes the About cells; the ownership-split header and the locked ERR vocabulary gain NOTHING (no ERR code rides section 4); the mailto: recipient is release-config data, never a copy cell — RED: the page arm does not exist yet", () => {
 	const enSource = readFileSync(join(import.meta.dirname, "en.ts"), "utf8");
 	const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
-	// RED: the page consumes the THREE About cells (the BYTES bind via
-	// CPIN-7.6a) — the section-4 About surface is the DEV leaf's page arm.
+	// The LANDED page arm: the page consumes the THREE About cells (the BYTES
+	// bind via CPIN-7.6a) — the section-4 About surface is shipped.
 	for (const key of [
 		"settingsAboutSectionLabel",
 		"settingsAboutPrivacyStatement",
