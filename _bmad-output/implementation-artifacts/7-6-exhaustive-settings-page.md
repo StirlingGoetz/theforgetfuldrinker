@@ -4,7 +4,7 @@ baseline_commit: bbceaaaa67a86d6a598633e74d481f2ebf8379de
 
 # Story 7.6: Exhaustive Settings Page
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 <!-- Story key: 7-6-exhaustive-settings-page · Epic 7 · created by canonical bmad-create-story (worktree agent/7-6-exhaustive-settings-page-20260921). -->

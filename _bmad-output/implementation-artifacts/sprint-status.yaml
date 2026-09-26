@@ -328,13 +328,13 @@ development_status:
   6-3-preview-is-the-promise: done
   6-4-share-mechanics-compose-failure-handling: done
   epic-6-retrospective: optional
-  epic-7: in-progress
+  epic-7: done
   7-1-backup-engine-one-time-setup: done
   7-2-automatic-snapshot-after-every-save: done
   7-3-change-folder-plain-file-format: done
   7-4-manual-export: done
   7-5-restore-validate-before-touch-confirm-before-replace: done
-  7-6-exhaustive-settings-page: ready-for-dev
+  7-6-exhaustive-settings-page: done
   epic-7-retrospective: optional
 
 # Action items committed during retrospectives. Status: open | in-progress | done.
