@@ -19,7 +19,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)/gitconfig-
 
 readonly EXPECTED_NODE_VERSION="v24.18.0"
 readonly EXPECTED_COREPACK_VERSION="0.35.0"
-readonly EXPECTED_PNPM_VERSION="11.15.0"
+readonly EXPECTED_PNPM_VERSION="11.27.0"
+readonly EXPECTED_PNPM_SHA512="ad12821463bb143295f1fa3ecde77a6b9b97a7990386da800ff57bffc3964dc64b7b1c7559d5dbe5c337aea659ed9c8937d4370bd198ca2009bc6fa0249808e7"
 readonly EXPECTED_PYTHON_VERSION="Python 3.14.6"
 readonly EXPECTED_UV_VERSION="uv 0.11.31"
 readonly EXPECTED_BMAD_LOOP_VERSION="bmad-loop 0.9.0"
@@ -184,7 +185,7 @@ install_project_deps() {
     node -e 'const p = require("./package.json"); process.stdout.write(p.packageManager ?? "")'
   )"
   assert_equal "package.json packageManager" \
-    "pnpm@${EXPECTED_PNPM_VERSION}" "$package_manager"
+    "pnpm@${EXPECTED_PNPM_VERSION}+sha512.${EXPECTED_PNPM_SHA512}" "$package_manager"
 
   if [[ ! -f pnpm-lock.yaml ]]; then
     printf '%s\n' \
