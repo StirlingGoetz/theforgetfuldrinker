@@ -335,7 +335,7 @@ development_status:
   7-4-manual-export: done
   7-5-restore-validate-before-touch-confirm-before-replace: done
   7-6-exhaustive-settings-page: done
-  epic-7-retrospective: optional
+  epic-7-retrospective: done
 
 # Action items committed during retrospectives. Status: open | in-progress | done.
 # Epic-1 retro (2026-08-14): all 8 items gate Epic 2 kickoff per founder ruling.
@@ -513,3 +513,29 @@ action_items:
     action: "Fix Story 3.8/3.9 file lifecycle statuses left at in-progress/review post-merge; team agreement ratified: story-file Status is stamped done at merge close and verified against sprint-status at retrospective time"
     owner: "Amelia"
     status: done
+# Epic-7 retro (2026-09-26): full record epic-7-retro-2026-09-26.md in this directory.
+# All six Epic-7 stories done (PRs 670/672, 673, 674, 675, 676, 677); prior action items
+# audited: E2-A1/E3-A1 unchanged (rides forward as E7-A4); E2-A3 renewed to 2026-12-12;
+# E3-A3/E3-A6 consolidated into E7-A1 (ONE device session for the Epic-7 announcement rows).
+# E7-A1..A4 appended below. Epic update required: NO (PRD v1 feature set complete; remaining
+# work is release machinery).
+  - epic: 7
+    id: E7-A1
+    action: "Consolidated native assistive-technology pass over the Epic 7 announcement inventory (7.6 recomposed status-row utterance; 7.5 restore gate/success/failure live regions) — consolidate with the standing E3-A3 second-pass item into ONE device session"
+    owner: "Stirling (host), Murat (inventory)"
+    status: open
+  - epic: 7
+    id: E7-A2
+    action: "Story-orchestrator dispatch hardening: one-stage-per-turn dispatches with mandatory bounded results become the default loop guidance (empty returns and fabricated reports are failed returns, replaced per the native-stopped-proof protocol)"
+    owner: "Amelia (loop owner)"
+    status: open
+  - epic: 7
+    id: E7-A3
+    action: "Devcontainer-qualification economics: request the founder receipt exactly once per story, only at the final rebased candidate (hold-before-ruling pattern codified); record the founder command verbatim in the story record"
+    owner: "Amelia (harness), Stirling (host)"
+    status: open
+  - epic: 7
+    id: E7-A4
+    action: "(Carries E2-A1/E3-A1) ARM cold-start qualification: representative ARM result < 2,000 ms replaces both diagnostic rows in one change; publish gate stays fail-closed until then"
+    owner: "Stirling (host), Amelia (harness)"
+    status: open
