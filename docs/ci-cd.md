@@ -253,7 +253,7 @@ exactly 2000 ms is not release-qualified.
 
 | Evidence class | Current state | Development CI | Publish-authorized release |
 |---|---|---|---|
-| Diagnostic | 5,191 ms on `sdk_gphone16k_x86_64`, ABI `x86_64`, capture build `7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3`, captured 2026-08-31; source-equivalent reachable build `7ef2194f73665265918ffb369d0c94a8d973d1b6` | PASS with `PENDING ARM QUALIFICATION`; output states `budget compliance NOT CLAIMED` | FAIL — diagnostic/non-ARM evidence cannot qualify, regardless of timing |
+| Diagnostic | 3,304 ms on `sdk_gphone16k_x86_64`, ABI `x86_64`, capture build `26878549a99179c90283a2f042779f15e3186580` (pinned C1 runner green, `.maestro/shell-smoke.yaml`), captured 2026-09-27; prior diagnostic 5,191 ms (capture build `7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3`, 2026-08-31) stays in the history ledger | PASS with `PENDING ARM QUALIFICATION`; output states `budget compliance NOT CLAIMED` | FAIL — diagnostic/non-ARM evidence cannot qualify, regardless of timing |
 | Release qualification | Awaiting a machine-produced measurement on an approved representative ARM target; `docs/performance-targets.json` is intentionally empty | Not required for unrelated story completion | Requires `evidence-status=release-qualified`, an ID matching the committed physical-target registry, a checksum-verified raw capture tied to an artifact digest, ARM ABI, and measured time < 2000 ms |
 
 Gate: `scripts/gates/check-cold-start-budget.{sh,mjs}`. Default mode validates
