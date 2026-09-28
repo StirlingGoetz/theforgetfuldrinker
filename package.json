@@ -14,9 +14,9 @@
 		"check-all": "bash scripts/check-all.sh"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.11",
-		"@types/node": "24.13.3",
-		"bmad-method": "6.10.0",
+		"@biomejs/biome": "2.5.14",
+		"@types/node": "26.6.2",
+		"bmad-method": "6.12.0",
 		"drizzle-kit": "0.31.10",
 		"drizzle-orm": "0.45.2",
 		"turbo": "2.10.12",
