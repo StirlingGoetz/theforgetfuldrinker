@@ -30,7 +30,7 @@ The image pins the environment-level tools (full pins table with checksums:
 
 The Node, Python, and uv images are pinned by digest. GitHub CLI, Gitleaks,
 OpenCode CLI, and platform-tools archives are pinned by checksum. Debian
-packages come from the dated `20260713T000000Z` snapshot.
+packages come from the dated `20260920T000000Z` snapshot.
 
 VS Code installs only the Biome extension in the remote container. Workspace
 extension recommendations are disabled, and Kilo Code, Playwright Test for VS
