@@ -22,17 +22,17 @@ Before changing `sprint-status.yaml`, verify the epic orchestrator's exact selec
 
 Launcher identity and native session metadata are authoritative. Environment variables and process metadata may corroborate them but may not override them, and model availability must never be used to guess the executor. If both identities are present, neither can be proved, or a child reports a different executor, stop before selection with a `blocked` event.
 
-Preflight enumerates the selected executor's available models and reasoning efforts, resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-09-15`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
+Preflight enumerates the selected executor's available models and reasoning efforts, resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-09-30`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
 
-OpenCode mappings are provisional workload assignments until equivalent delivery telemetry exists. Primary profiles and narrow-high use `synthetic/hf:zai-org/GLM-5.3-Flash`; narrow-medium uses `synthetic/hf:zai-org/GLM-4.7-Flash`; emergency-high uses `synthetic/hf:moonshotai/Kimi-K3`. Resolve installed profile IDs before freezing; user-selected compatible routing may replace these defaults before the story starts. OpenCode dispatch uses configured profiles, never an invented model argument or reasoning variant. Record effort as `null` unless native support is verified.
+The entry point's [quota-conscious model routes](implementation-loop.md#quota-conscious-model-routes) owns current SYN alias defaults, concrete-target qualification and quota policy. Apply its alias-to-concrete binding before freezing these configured profiles. OpenCode mappings remain provisional until equivalent delivery telemetry exists; workload labels do not prove provider reasoning support. Dispatch uses configured profiles, never an invented model argument or reasoning variant. Record effort as `null` unless native support is verified.
 
 | Route | OpenCode / Synthetic.new | Codex / OpenAI | Intended work |
 |---|---|---|---|
 | `deterministic` | No model | No model | Git/YAML mechanics, command execution, evidence checks, CI polling, merge, cleanup |
-| `primary-medium` | `implementation-task-primary-medium` | `gpt-5.6-sol`, `medium` | Routine briefs, bounded revalidation, release decisions, initial automation |
-| `primary-high` | `implementation-task-primary-high` | `gpt-5.6-sol`, `high` | ATDD, implementation, substantive code review, remediation, risk judgment |
-| `primary-max` | `implementation-task-primary-max` | `gpt-5.6-sol`, `max` | Selective concurrency and data-integrity design |
-| `narrow-medium` | `implementation-task-narrow-medium` | `gpt-5.6-terra`, `medium` | Narrow independent traceability and receipt review |
+| `primary-medium` | `implementation-task-primary-medium` | `gpt-6.1-sol`, `medium` | Routine briefs, bounded revalidation, release decisions, initial automation |
+| `primary-high` | `implementation-task-primary-high` | `gpt-6.1-sol`, `high` | ATDD, implementation, substantive code review, remediation, risk judgment |
+| `primary-max` | `implementation-task-primary-max` | `gpt-6.1-sol`, `max` | Selective concurrency and data-integrity design |
+| `narrow-medium` | `implementation-task-narrow-medium` | `gpt-6-luna`, `medium` | Narrow independent traceability and receipt review |
 | `narrow-high` | `implementation-task-narrow-high` | `gpt-5.6-terra`, `high` | Narrow independent test-quality and specialist review |
 | `emergency-high` | `implementation-task-emergency-high` | `gpt-6-astra`, `high` | Repeated evidence-confirmed semantic failures |
 
