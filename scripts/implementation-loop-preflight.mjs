@@ -7,11 +7,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const TASK_MODELS = {
-	"implementation-task": "synthetic/hf:zai-org/GLM-5.3-Flash",
-	"implementation-task-primary-medium": "synthetic/hf:zai-org/GLM-5.3-Flash",
-	"implementation-task-primary-high": "synthetic/hf:zai-org/GLM-5.3-Flash",
-	"implementation-task-primary-max": "synthetic/hf:zai-org/GLM-5.3-Flash",
-	"implementation-task-narrow-medium": "synthetic/hf:zai-org/GLM-4.7-Flash",
+	"implementation-task": "synthetic/syn:large:text",
+	"implementation-task-primary-medium": "synthetic/syn:large:text",
+	"implementation-task-primary-high": "synthetic/syn:large:text",
+	"implementation-task-primary-max": "synthetic/syn:large:text",
+	"implementation-task-narrow-medium": "synthetic/syn:small:text",
 	"implementation-task-narrow-high": "synthetic/hf:zai-org/GLM-5.3-Flash",
 	"implementation-task-emergency-high": "synthetic/hf:moonshotai/Kimi-K3",
 };

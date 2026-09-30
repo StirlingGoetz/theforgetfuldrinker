@@ -34,7 +34,7 @@
 		"implementation-task": {
 			"description": "Read-only native hierarchy canary; use a named route profile for product tasks.",
 			"mode": "subagent",
-			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny",
@@ -44,7 +44,7 @@
 		"implementation-task-primary-medium": {
 			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
 			"mode": "subagent",
-			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
@@ -53,7 +53,7 @@
 		"implementation-task-primary-high": {
 			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
 			"mode": "subagent",
-			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
@@ -62,7 +62,7 @@
 		"implementation-task-primary-max": {
 			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
 			"mode": "subagent",
-			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
+			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
@@ -71,7 +71,7 @@
 		"implementation-task-narrow-medium": {
 			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
 			"mode": "subagent",
-			"model": "synthetic/hf:zai-org/GLM-4.7-Flash",
+			"model": "synthetic/syn:small:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
