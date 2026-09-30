@@ -31,3 +31,9 @@ The release workflow definition remains under `.github/workflows-disabled/` duri
 Current retained diagnostic: three failed emulator trials, 29 intervals, aggregate 23.563217483 ms; no performance compliance claim.
 
 Retained history stays at `_bmad-output/test-artifacts/catalog-performance-story-4-1.json`. Subsequent native runs write the separate `catalog-performance-story-4-1-current.json` in that directory and validate it explicitly in strict native mode; they never replace the retained record or establish physical-release qualification.
+
+## Preparation evidence (2026-09-27, no checkbox claimed)
+
+- The production-style build recipe is proven inside the devcontainer: `gradlew assembleRelease` with `android.enableMinifyInReleaseBuilds=true` + `android.enableShrinkResourcesInReleaseBuilds=true` produces an optimized, non-debuggable APK with an embedded Hermes bundle (114,350,114 bytes at worktree HEAD `2687854`; recipe + provisions recorded in `_bmad-output/test-artifacts/cold-start-diagnostic-2026-09-27.md`).
+- Blocking gap found for that build class: `babel-preset-expo` is not a direct dependency of `apps/mobile`, so pnpm's strict layout hides it from the gradle-spawned `@expo/cli export:embed` bundler — release bundling fails until it is added as a tracked devDependency (with the same-wave OpenVEX re-baseline and the release-age rule any lockfile change carries).
+- Harness gap found: the cold-start smoke runner's normalization seeds `debug_http_host` via `run-as`, which is structurally impossible on a non-debuggable build — a benchmark-variant measurement path is required before the E7-A4 ARM capture and this tracker's physical-device work can ride the pinned runner shape.

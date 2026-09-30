@@ -1,9 +1,9 @@
 {
 	"cold_start_to_interactive": {
-		"recorded-ms": 5191,
-		"date": "2026-08-31",
-		"build-ref": "7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3",
-		"source-equivalent-ref": "7ef2194f73665265918ffb369d0c94a8d973d1b6",
+		"recorded-ms": 3304,
+		"date": "2026-09-27",
+		"build-ref": "26878549a99179c90283a2f042779f15e3186580",
+		"source-equivalent-ref": "26878549a99179c90283a2f042779f15e3186580",
 		"evidence-status": "diagnostic",
 		"measurement-source": "activity-task-manager-displayed",
 		"target": {

@@ -7,6 +7,13 @@ import argparse
 import socket
 import sys
 
+# Per-socket budget for one raw-ADB roundtrip. 2 s was measured failing on a
+# contended Windows host bridge (2026-09-27 diagnostic session: raw-socket
+# shell roundtrips 2.4–7.7 s while the multiplexed adb client answered in
+# 0.04 s), turning dynamic placement into a named-red flake. 8 s keeps the
+# identical protocol and ownership checks; it only extends patience.
+SOCKET_TIMEOUT_S = 8.0
+
 
 def receive_exact(channel: socket.socket, size: int) -> bytes:
     chunks: list[bytes] = []
@@ -42,7 +49,7 @@ def read_to_close(channel: socket.socket) -> str:
 
 
 def list_ready_serials(host: str, port: int) -> list[str]:
-    with socket.create_connection((host, port), timeout=2) as channel:
+    with socket.create_connection((host, port), timeout=SOCKET_TIMEOUT_S) as channel:
         send_request(channel, "host:devices-l")
         devices = read_length_payload(channel)
     serials = []
@@ -54,7 +61,7 @@ def list_ready_serials(host: str, port: int) -> list[str]:
 
 
 def read_avd(host: str, port: int, serial: str) -> str:
-    with socket.create_connection((host, port), timeout=2) as channel:
+    with socket.create_connection((host, port), timeout=SOCKET_TIMEOUT_S) as channel:
         send_request(channel, f"host:transport:{serial}")
         send_request(channel, "shell:getprop ro.boot.qemu.avd_name")
         return read_to_close(channel).strip().replace("\r", "")
