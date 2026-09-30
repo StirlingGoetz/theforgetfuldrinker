@@ -25,11 +25,11 @@ ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.153.4
-ARG OPENCODE_VERSION=1.18.25
-ARG T3_VERSION=0.0.42
-ARG OPENCODE_AMD64_SHA256=58a3729a6f3432dd6d2917fcc4a949788891a035818646ad480e12c947f56e78
-ARG OPENCODE_ARM64_SHA256=35ef77897425e41b5183a2c21ac4fb1d4d944d82a94e3c920f57b5490af11ac5
+ARG CODEX_VERSION=0.159.2
+ARG OPENCODE_VERSION=1.18.33
+ARG T3_VERSION=0.0.44
+ARG OPENCODE_AMD64_SHA256=e546123213ae47909a4268692aa4b94950d011afe9cac9938753a2194f1c16d5
+ARG OPENCODE_ARM64_SHA256=c63486624621924bf43be5c01abd252885661a734814224f6d70188a33aea858
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -213,7 +213,7 @@ RUN architecture="$(dpkg --print-architecture)" \
       *) printf 'Unsupported architecture for OpenCode CLI: %s\n' "${architecture}" >&2; exit 1 ;; \
     esac \
     && curl -fsSLo /tmp/opencode.tar.gz \
-      "https://github.com/sst/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_architecture}.tar.gz" \
+      "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_architecture}.tar.gz" \
     && printf '%s  %s\n' "${opencode_sha256}" /tmp/opencode.tar.gz | sha256sum --check --strict - \
     && tar -xzf /tmp/opencode.tar.gz --directory=/usr/local/bin opencode \
     && rm /tmp/opencode.tar.gz \

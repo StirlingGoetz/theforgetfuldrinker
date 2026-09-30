@@ -1,0 +1,449 @@
+{
+  "schemaVersion": 1,
+  "project": "015",
+  "baseCommit": "fa2ead9c61f94a81dbff4e058b58d8059759bf5b",
+  "recordedAt": "2026-09-30T10:52:34.108436+00:00",
+  "purpose": "Exact stable Codex CLI 0.159.2 upgrade with actual gpt-6.1-sol compatibility proof",
+  "officialRelease": "https://github.com/openai/codex/releases/tag/rust-v0.159.2",
+  "releaseAgeException": {
+    "authority": "owner-request-2026-09-29-tools",
+    "scope": "Only exact stable tool tuples bound by the host-managed Project016 authority to this source head.",
+    "expires": "Each tuple exception ends at its normalEligibilityAt timestamp.",
+    "baselineMinimumReleaseAgeSeconds": 604800,
+    "persistentMinimumReleaseAgeExcludeAdded": false
+  },
+  "verifier": "npm@11.12.1 bundled pacote+sigstore",
+  "verifiedAt": "2026-09-30T06:11:16.199Z",
+  "packages": [
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2",
+      "publishedAt": "2026-09-30T00:03:49.293Z",
+      "normalEligibilityAt": "2026-10-07T00:03:49.293Z",
+      "integrity": "sha512-SE13C3nZCYoVL569BdegoOl6vwjb7o2sXOo7ivwVzaVoY0cswwi0/6pIE0TyO/C0vIkQh3jslExitET7PBTfIg==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2",
+              "digest": {
+                "sha512": "484d770b79d9098a152f9ebd05d7a0a0e97abf08dbee8dac5cea3b8afc15cda56863472cc308b4ffaa481344f23bf0b4bc89108778ec944c62b444fb3c14df22"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-darwin-arm64",
+      "publishedAt": "2026-09-30T00:05:23.883Z",
+      "normalEligibilityAt": "2026-10-07T00:05:23.883Z",
+      "integrity": "sha512-7SPaPFU0tdqapQ5VEgrF+wb+p9dxfWfLMXMKZMRKoWPn/tLMajlMjYBBnu8o6VtaVH2DHQ6kpnp5TMkv5bqvrg==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-darwin-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-darwin-arm64",
+              "digest": {
+                "sha512": "ed23da3c5534b5da9aa50e55120ac5fb06fea7d7717d67cb31730a64c44aa163e7fed2cc6a394c8d80419eef28e95b5a547d831d0ea4a67a794cc92fe5baafae"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-darwin-x64",
+      "publishedAt": "2026-09-30T00:04:58.749Z",
+      "normalEligibilityAt": "2026-10-07T00:04:58.749Z",
+      "integrity": "sha512-VPZGYHH2yVn8S3IuxJk38vxhBADJZp68IBL8hr4quJ2R7jM16l43TLCwRemN+1J27V/cs771fbx63aGRf5F8JA==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-darwin-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-darwin-x64",
+              "digest": {
+                "sha512": "54f6466071f6c959fc4b722ec49937f2fc610400c9669ebc2012fc86be2ab89d91ee3335ea5e374cb0b045e98dfb5276ed5fdcb3bef57dbc7adda1917f917c24"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-linux-arm64",
+      "publishedAt": "2026-09-30T00:05:58.694Z",
+      "normalEligibilityAt": "2026-10-07T00:05:58.694Z",
+      "integrity": "sha512-Pm0W2PnFeTEqPx+AOIwgOVB4dBtY24cuD0tx1hjCor60CbSAT7WBPZVNUINSrTCDrMndvQC67p71ZEz+gmPPkA==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-linux-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-linux-arm64",
+              "digest": {
+                "sha512": "3e6d16d8f9c579312a3f1f80388c20395078741b58db872e0f4b71d618c2a2beb409b4804fb5813d954d508352ad3083acc9ddbd00baee9ef5644cfe8263cf90"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-linux-x64",
+      "publishedAt": "2026-09-30T00:04:32.208Z",
+      "normalEligibilityAt": "2026-10-07T00:04:32.208Z",
+      "integrity": "sha512-RrCZ1X52wpa1lOsXtCtSyhjOFdQPh7LH5Ccv8HsKmd/2UXbUwxXFqWXFK3JzatquUNGtW/TLox5Y7qVOGkV0/Q==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-linux-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-linux-x64",
+              "digest": {
+                "sha512": "46b099d57e76c296b594eb17b42b52ca18ce15d40f87b2c7e4272ff07b0a99dff65176d4c315c5a965c52b72736adaae50d1ad5bf4cba31e58eea54e1a4574fd"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-win32-arm64",
+      "publishedAt": "2026-09-30T00:05:41.223Z",
+      "normalEligibilityAt": "2026-10-07T00:05:41.223Z",
+      "integrity": "sha512-8+xM4Wj2J38ieRse9kzbMRQQc2d+kvck2Zm2+gX2sth5RXPZQ1yqYhFmevHLC8IO73syk2xiIclH0qvoc97pgg==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-win32-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-win32-arm64",
+              "digest": {
+                "sha512": "f3ec4ce168f6277f22791b1ef64cdb31141073677e92f724d999b6fa05f6b2d8794573d9435caa6211667af1cb0bc20eef7b32936c6221c947d2abe873dee982"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.159.2-win32-x64",
+      "publishedAt": "2026-09-30T00:08:18.053Z",
+      "normalEligibilityAt": "2026-10-07T00:08:18.053Z",
+      "integrity": "sha512-1ZJVTO40/ZaHPUUWc3uCX73jwzJRaDxAjRQEf37dC5Q3h1fp/Z7+1L8oX3bPlXgjhEY6kHW3rm0wz2sdQ5rxNw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.159.2-win32-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/%40openai/codex@0.159.2-win32-x64",
+              "digest": {
+                "sha512": "d592554cee34fd96873d4516737b825fbde3c33251683c408d14047f7edd0b94378757e9fd9efed4bf285f76cf95782384463a9075b7ae6d30cf6b1d439af137"
+              }
+            }
+          ],
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/tags/rust-v0.159.2",
+                  "repository": "https://github.com/openai/codex",
+                  "path": ".github/workflows/rust-release.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "965415649",
+                  "repository_owner_id": "14957082"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.159.2",
+                  "digest": {
+                    "gitCommit": "ff6aec96948b70d94983af2641a6b67c94faeff5"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/openai/codex/actions/runs/36642524844/attempts/1"
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.159.2",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    }
+  ],
+  "compatibilityProof": {
+    "cliVersion": "0.159.2",
+    "model": "gpt-6.1-sol",
+    "exitCode": 0,
+    "completed": true,
+    "response": [
+      "COMPATIBLE"
+    ],
+    "diagnostic": null
+  }
+}

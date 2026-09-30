@@ -18,8 +18,8 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 ## Local Contracts
 
 - `/usr/local/bin/backup-now` must remain a root-owned image-baked wrapper that delegates to the executable `/workspace/.git/codex-backup/backup-now` endpoint. It must not contain, request, or expose Restic credentials.
-- T3 is exactly `0.0.42`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
-- T3 0.0.42 and its five exact platform packages use an owner-approved exception expiring at each artifact's normal eligibility, no later than 2026-09-23T05:10:19.710Z. Never persist `minimumReleaseAgeExclude`. The reviewed closure has six scriptless tuples; the selected Linux package contains the self-contained runtime and bundled native payload.
+- T3 is exactly `0.0.44`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
+- T3 0.0.44 and its five exact platform packages use an owner-approved exception expiring at each artifact's normal eligibility, no later than 2026-10-06T20:56:28Z. Never persist `minimumReleaseAgeExclude`. The reviewed closure has six scriptless tuples; the selected Linux package contains the self-contained runtime and bundled native payload.
 - Install T3 with lifecycle scripts disabled. The standalone platform packages require no package-manager rebuild or trusted lifecycle allowlist.
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
@@ -29,7 +29,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
 - A foreign listener is left untouched and startup fails closed.
 - The Codex CLI is part of the pinned toolchain (exact `CODEX_VERSION` in Dockerfile/devcontainer.json/post-create, `015-codex-home` volume at `/home/node/.codex` via `CODEX_HOME`/`CODEX_SQLITE_HOME`). BMAD is restored for `--tools codex,opencode`, with exact module and manifest checks owned by `install-bmad.sh`; Kilo CLI is absent. The Codex volume is credential-bearing. Restored with owner approval 2026-09-01.
-- Codex CLI `0.153.4` has an owner-approved, exact-tuple release-age exception recorded in `docs/security-remediation/codex-cli-0.153.4-review.json`; each exception expires at the tuple's normal seven-day eligibility timestamp. Preserve the root and T3 age policies and script restrictions.
+- Codex CLI `0.159.2` has an owner-approved, exact-tuple release-age exception recorded in `docs/security-remediation/codex-cli-0.159.2-review.json`; each exception expires at the tuple's normal seven-day eligibility timestamp. Preserve the root and T3 age policies and script restrictions.
 - The `openai.chatgpt` VS Code extension remains intentionally absent; re-adding it requires owner approval.
 - VS Code extension recommendations stay disabled. `kilocode.Kilo-Code`, `ms-playwright.playwright`, and `bradlc.vscode-tailwindcss` must remain absent from devcontainer-installed extensions and listed as unwanted workspace recommendations; only `biomejs.biome` is installed automatically.
 - The user manually rebuilds; agents must not restart VS Code or rebuild the live container without explicit approval.

@@ -48,7 +48,7 @@ for (const field of ["devDependencies", "peerDependencies", "optionalDependencie
 const policy = manifest.forgetfuldrinkerPolicy;
 if (!policy || policy.reviewedRoot !== spec) fail("reviewed root policy mismatch");
 if (!/^https:\/\//.test(policy.provenanceReference ?? "")) fail("reviewed provenance reference is missing");
-if (policy.sourceCommit !== "3060cc461458e66842dfb656d979c4acca4dfb20") fail("reviewed source commit mismatch");
+if (policy.sourceCommit !== "451afcb22d93f06cb24f9bc16703404564952553") fail("reviewed source commit mismatch");
 const exception = policy.releaseAgeException;
 if (!exception || exception.expiresAt !== policy.normalEligibilityAt) fail("exact release-age exception expiry mismatch");
 if (exception.baselineUnchanged !== true || exception.persistentMinimumReleaseAgeExcludeAdded !== false) fail("release-age baseline contract mismatch");

@@ -23,13 +23,13 @@ importers:
   .:
     dependencies:
       t3:
-        specifier: 0.0.42
-        version: 0.0.42
+        specifier: 0.0.44
+        version: 0.0.44
 
 packages:
 
-  '@t3code/t3-darwin-arm64@0.0.42':
-    resolution: {integrity: sha512-ebq8Qi8dPYBcDpPL+iPzRF1gtirUo+pgxEaClT8fzMcifX33RVmX8iy1Y/SFHQdX3xQHrCinlNPPfXJuaXWjVg==}
+  '@t3code/t3-darwin-arm64@0.0.44':
+    resolution: {integrity: sha512-J9bcnz1mpOvxQ7KK+aTMHtfT+sajfMNh36I0gkGc7pfIkqLa78hBg5e/UZM7vmxy0j7Tnuw+wtS/Txgk3FTzOA==}
     cpu: [arm64]
     os: [darwin]
     bundledDependencies:
@@ -44,8 +44,8 @@ packages:
       - node-gyp-build-optional-packages
       - node-pty
 
-  '@t3code/t3-linux-arm64@0.0.42':
-    resolution: {integrity: sha512-2j6QEoGM2viRiCQokWObNYHf32QmgaSAVkXjmuF8P12NIbIX2KGfMmayzFsEuGfHknF+WpwoHw7LXFNwl41k7g==}
+  '@t3code/t3-linux-arm64@0.0.44':
+    resolution: {integrity: sha512-IDTK/BxQDARCJlxkKlXhaMeCwzbDRRQcILOh4WPR0tDj6WTGKsCkaCQzWhaq0h+8frBb0Y1KRF+pdPVg6+C/nw==}
     cpu: [arm64]
     os: [linux]
     bundledDependencies:
@@ -61,8 +61,8 @@ packages:
       - node-gyp-build-optional-packages
       - node-pty
 
-  '@t3code/t3-linux-x64@0.0.42':
-    resolution: {integrity: sha512-iRdhsW7qoQnTW+cChqMmuZwfakz90z5tpi3wA/Jg4AwljXF07o64Rhkf26TyMy0V3BWu5AAHTNFhK3znTMm1uA==}
+  '@t3code/t3-linux-x64@0.0.44':
+    resolution: {integrity: sha512-amKsGh9UmeXXbTt62b0HfQq638FyKsFD5wiSmRxmZBN0ZqJ9SnNhVL5YmJmft7Cn/pyrI2LnBF069IrZfyBkQg==}
     cpu: [x64]
     os: [linux]
     bundledDependencies:
@@ -78,8 +78,8 @@ packages:
       - node-gyp-build-optional-packages
       - node-pty
 
-  '@t3code/t3-win32-arm64@0.0.42':
-    resolution: {integrity: sha512-6emESaXDs/M9w1n9dXDe8mwatlDkl+jlFPIrx8PX5BQPYH2aBSm2l41nFsN/AK7JDjveGRbrjLC1jBMiWTj9Bw==}
+  '@t3code/t3-win32-arm64@0.0.44':
+    resolution: {integrity: sha512-ZHfBNIOFpEMRguarPccrlrsEBmpf43dS0eZgSxngX/t9mPROJxOAXHNz2wtCxVliLnn1lOlNEvseFrOSZQEyIQ==}
     cpu: [arm64]
     os: [win32]
     bundledDependencies:
@@ -93,8 +93,8 @@ packages:
       - node-gyp-build-optional-packages
       - node-pty
 
-  '@t3code/t3-win32-x64@0.0.42':
-    resolution: {integrity: sha512-hVtuSZa9o6DydnQXTQSI2aQBl+uiSt3rr/HaEIZjtW5aSmevEOCEUwFDyqJLxK0Axzu0GdewwankIcd4Mxv00w==}
+  '@t3code/t3-win32-x64@0.0.44':
+    resolution: {integrity: sha512-ymjoaUUXK0LKA56c1PLSJKrLraLw+Xm9ijBG/eKA//dROnvStug0R2Z8IDsJ54rX/7mtdcYjgWt/Y/vfOlqg4g==}
     cpu: [x64]
     os: [win32]
     bundledDependencies:
@@ -110,31 +110,31 @@ packages:
       - node-gyp-build-optional-packages
       - node-pty
 
-  t3@0.0.42:
-    resolution: {integrity: sha512-B/BiAR9qwG+smhUj7b+R8V6rAsmYMyj0Sz50/KbBMmAy2DhFJdj4PpcAVNWabFHyyEksVtAxYuWjxEa01zg/sw==}
+  t3@0.0.44:
+    resolution: {integrity: sha512-xUewTKiHquRurWIvsM6FMFMPQ6dyZUBerAmrkO5pAGX+0qDUT/VXJpSis7j1ROLI85bS6JAcYTws9dcDP2vudw==}
     hasBin: true
 
 snapshots:
 
-  '@t3code/t3-darwin-arm64@0.0.42':
+  '@t3code/t3-darwin-arm64@0.0.44':
     optional: true
 
-  '@t3code/t3-linux-arm64@0.0.42':
+  '@t3code/t3-linux-arm64@0.0.44':
     optional: true
 
-  '@t3code/t3-linux-x64@0.0.42':
+  '@t3code/t3-linux-x64@0.0.44':
     optional: true
 
-  '@t3code/t3-win32-arm64@0.0.42':
+  '@t3code/t3-win32-arm64@0.0.44':
     optional: true
 
-  '@t3code/t3-win32-x64@0.0.42':
+  '@t3code/t3-win32-x64@0.0.44':
     optional: true
 
-  t3@0.0.42:
+  t3@0.0.44:
     optionalDependencies:
-      '@t3code/t3-darwin-arm64': 0.0.42
-      '@t3code/t3-linux-arm64': 0.0.42
-      '@t3code/t3-linux-x64': 0.0.42
-      '@t3code/t3-win32-arm64': 0.0.42
-      '@t3code/t3-win32-x64': 0.0.42
+      '@t3code/t3-darwin-arm64': 0.0.44
+      '@t3code/t3-linux-arm64': 0.0.44
+      '@t3code/t3-linux-x64': 0.0.44
+      '@t3code/t3-win32-arm64': 0.0.44
+      '@t3code/t3-win32-x64': 0.0.44

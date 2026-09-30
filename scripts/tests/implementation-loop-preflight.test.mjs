@@ -32,7 +32,7 @@ function fixture(t) {
 	}
 	fs.writeFileSync(
 		path.join(repo, ".devcontainer/Dockerfile"),
-		"ARG NODE_VERSION=24.18.0\nARG PNPM_VERSION=11.15.0\nARG CODEX_VERSION=0.153.4\nARG OPENCODE_VERSION=1.18.25\n",
+		"ARG NODE_VERSION=24.18.0\nARG PNPM_VERSION=11.15.0\nARG CODEX_VERSION=0.159.2\nARG OPENCODE_VERSION=1.18.33\n",
 	);
 	for (const skill of REQUIRED_SKILLS) {
 		const target = path.join(repo, ".agents/skills", skill, "SKILL.md");
@@ -58,8 +58,8 @@ function fixture(t) {
 		const versions = {
 			node: "v24.18.0",
 			pnpm: "11.15.0",
-			codex: "codex-cli 0.153.4",
-			opencode: "1.18.25",
+			codex: "codex-cli 0.159.2",
+			opencode: "1.18.33",
 			git: "git version 2.47.0",
 			bash: "GNU bash, version 5.2.15",
 			timeout: "timeout (GNU coreutils) 9.1",
@@ -122,8 +122,8 @@ test("static readiness verifies prerequisites without claiming native execution 
 		"native-three-level-route-smoke",
 	]);
 	assert.match(result.identityDigest, /^[a-f0-9]{64}$/);
-	assert.equal(result.tools.opencode, "1.18.25");
-	assert.equal(result.tools.codex, "0.153.4");
+	assert.equal(result.tools.opencode, "1.18.33");
+	assert.equal(result.tools.codex, "0.159.2");
 	assert.equal(fs.statSync(path.join(f.common, "index")).mtimeMs, before.mtimeMs);
 	assert.ok(
 		f.calls.every(([command, first]) =>

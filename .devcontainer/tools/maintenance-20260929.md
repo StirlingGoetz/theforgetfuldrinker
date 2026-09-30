@@ -1,0 +1,9 @@
+# Stable CLI maintenance,2026-09-29
+
+Owner requested OpenCode1.18.33,Codex0.159.2,T3 0.0.44 and explicitly authorized the releases inside seven days. The baseline package-age policy remains10080minutes. The managed exact-source approval supplies bounded exceptions; no persistent broad exclusion is added.
+
+Registry signatures were verified for26 root/platform artifacts with npm11.12.1's verifier. Codex's seven and T3's six root/platform attestations also passed trusted-root signature, subject integrity and official GitHub workflow certificate identity checks. OpenCode publishes registry signatures without provenance attestations. T3's source commit is451afcb22d93f06cb24f9bc16703404564952553. Tool installation retains frozen locks and suppresses install scripts.
+
+The T3 closure consists of the root and five optional platform packages. Its lock digest is30ba63c8db30888b6e12d88bee7be18454f1e8e32ca9eeac215966a2ceb96a29. Reviewed closure digest is0552f0fc3d82690fc064ab81154ddbaddd757316920c9cc2c32f793f95134ca1. Official attestation URL is public provenance evidence, not a fabricated owner comment or PR approval. Owner authority is this session request, recorded separately by the controller's exact-source admission.
+
+Review viewpoints (local BMAD session, not independent agents): Vex checked signed origins, root-only executable ownership and private persistent state; Grumbal challenged forged approval URLs and unrestricted age bypasses; Boundary checked native architecture choices and tuple-specific expiry; Yui checked correlated Docker/config/lifecycle pins and tests; Dana checked operational continuity and limited tool-only scope. Independent management review and native qualification remain required before deployment. Existing app data, authentication and T3 environment identity stay in their existing persistent volumes.
