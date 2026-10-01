@@ -9,6 +9,7 @@ import {
 	preflight,
 	REQUIRED_SKILLS,
 	readinessIdentity,
+	TASK_EFFORTS,
 	TASK_MODELS,
 	validateHierarchy,
 	verifyStorageAccess,
@@ -253,4 +254,31 @@ test("missing or failed Synthetic catalog never counts as route qualification", 
 test("executor selection is explicit", () => {
 	assert.throws(() => preflight({}), /select --executor/);
 	assert.throws(() => preflight({ executor: "auto" }), /select --executor/);
+});
+
+test("reasoning requests reject missing, misspelled and wrong task/model levels", () => {
+	assert.equal(TASK_EFFORTS["implementation-task-primary-low"], "low");
+	assert.equal(TASK_EFFORTS["implementation-task-primary-max"], "xhigh");
+	assert.equal(TASK_EFFORTS["implementation-task-primary-medium"], "low");
+	assert.equal(TASK_EFFORTS["implementation-task-narrow-medium"], "medium");
+	const unsupportedMedium = copy(config);
+	unsupportedMedium.agent["implementation-task-primary-medium"].reasoningEffort = "medium";
+	assert.ok(
+		validateHierarchy(unsupportedMedium).includes(
+			"explicit-reviewed-leaf-reasoning-requests-required",
+		),
+	);
+	for (const value of [undefined, "max", "xhigh"]) {
+		const changed = copy(config);
+		changed.agent["implementation-task-primary-high"].reasoningEffort = value;
+		assert.ok(
+			validateHierarchy(changed).includes("explicit-reviewed-leaf-reasoning-requests-required"),
+		);
+	}
+	const snakeCase = copy(config);
+	delete snakeCase.agent["implementation-task-primary-medium"].reasoningEffort;
+	snakeCase.agent["implementation-task-primary-medium"].reasoning_effort = "medium";
+	assert.ok(
+		validateHierarchy(snakeCase).includes("explicit-reviewed-leaf-reasoning-requests-required"),
+	);
 });

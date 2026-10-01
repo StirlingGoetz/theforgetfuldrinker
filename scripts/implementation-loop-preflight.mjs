@@ -8,12 +8,22 @@ import { pathToFileURL } from "node:url";
 
 export const TASK_MODELS = {
 	"implementation-task": "synthetic/syn:large:text",
+	"implementation-task-primary-low": "synthetic/syn:large:text",
 	"implementation-task-primary-medium": "synthetic/syn:large:text",
 	"implementation-task-primary-high": "synthetic/syn:large:text",
 	"implementation-task-primary-max": "synthetic/syn:large:text",
 	"implementation-task-narrow-medium": "synthetic/syn:small:text",
 	"implementation-task-narrow-high": "synthetic/hf:zai-org/GLM-5.3-Flash",
 	"implementation-task-emergency-high": "synthetic/hf:moonshotai/Kimi-K3",
+};
+export const TASK_EFFORTS = {
+	"implementation-task-primary-low": "low",
+	"implementation-task-primary-medium": "low",
+	"implementation-task-primary-high": "high",
+	"implementation-task-primary-max": "xhigh",
+	"implementation-task-narrow-medium": "medium",
+	"implementation-task-narrow-high": "high",
+	"implementation-task-emergency-high": "high",
 };
 const planning = "_bmad-output/planning-artifacts";
 export const ROLE_FILES = {
@@ -104,6 +114,13 @@ export function validateHierarchy(config) {
 	}
 	if (Object.entries(TASK_MODELS).some(([name, model]) => config.agent?.[name]?.model !== model)) {
 		issues.push("explicit-reviewed-leaf-model-routes-required");
+	}
+	if (
+		Object.entries(TASK_EFFORTS).some(
+			([name, effort]) => config.agent?.[name]?.reasoningEffort !== effort,
+		)
+	) {
+		issues.push("explicit-reviewed-leaf-reasoning-requests-required");
 	}
 	if (config.agent?.["implementation-task"]?.permission?.["*"] !== "deny") {
 		issues.push("canary-tools-must-be-denied");

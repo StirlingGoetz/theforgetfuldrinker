@@ -27,7 +27,8 @@
 					"implementation-task-primary-max": "allow",
 					"implementation-task-narrow-medium": "allow",
 					"implementation-task-narrow-high": "allow",
-					"implementation-task-emergency-high": "allow"
+					"implementation-task-emergency-high": "allow",
+					"implementation-task-primary-low": "allow"
 				}
 			}
 		},
@@ -41,59 +42,75 @@
 				"*": "deny"
 			}
 		},
-		"implementation-task-primary-medium": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+		"implementation-task-primary-low": {
+			"description": "Routine bounded interpretation with requested low reasoning effort.",
 			"mode": "subagent",
 			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "low"
+		},
+		"implementation-task-primary-medium": {
+			"description": "Ordinary work: request low because the current DeepSeek alias target has no medium; requalify after alias changes.",
+			"mode": "subagent",
+			"model": "synthetic/syn:large:text",
+			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+			"permission": {
+				"task": "deny"
+			},
+			"reasoningEffort": "low"
 		},
 		"implementation-task-primary-high": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"description": "Run one bounded task with requested high reasoning; qualify model support before dispatch.",
 			"mode": "subagent",
 			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "high"
 		},
 		"implementation-task-primary-max": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"description": "Selective integrity-design escalation after difficulty at high; request supported xhigh before max.",
 			"mode": "subagent",
 			"model": "synthetic/syn:large:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "xhigh"
 		},
 		"implementation-task-narrow-medium": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"description": "Run one bounded task with requested medium reasoning; qualify model support before dispatch.",
 			"mode": "subagent",
 			"model": "synthetic/syn:small:text",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "medium"
 		},
 		"implementation-task-narrow-high": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"description": "Run one bounded task with requested high reasoning; qualify model support before dispatch.",
 			"mode": "subagent",
 			"model": "synthetic/hf:zai-org/GLM-5.3-Flash",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "high"
 		},
 		"implementation-task-emergency-high": {
-			"description": "Run one bounded implementation-loop task using its explicitly selected model route.",
+			"description": "Run one bounded task with requested high reasoning; qualify model support before dispatch.",
 			"mode": "subagent",
 			"model": "synthetic/hf:moonshotai/Kimi-K3",
 			"prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
 			"permission": {
 				"task": "deny"
-			}
+			},
+			"reasoningEffort": "high"
 		}
 	}
 }

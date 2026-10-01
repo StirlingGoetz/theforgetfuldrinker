@@ -22,30 +22,32 @@ Before changing `sprint-status.yaml`, verify the epic orchestrator's exact selec
 
 Launcher identity and native session metadata are authoritative. Environment variables and process metadata may corroborate them but may not override them, and model availability must never be used to guess the executor. If both identities are present, neither can be proved, or a child reports a different executor, stop before selection with a `blocked` event.
 
-Preflight enumerates the selected executor's available models and reasoning efforts, resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-09-30`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
+Preflight enumerates the selected executor's available models and reasoning efforts, resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-10-01`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
 
-The entry point's [quota-conscious model routes](implementation-loop.md#quota-conscious-model-routes) owns current SYN alias defaults, concrete-target qualification and quota policy. Apply its alias-to-concrete binding before freezing these configured profiles. OpenCode mappings remain provisional until equivalent delivery telemetry exists; workload labels do not prove provider reasoning support. Dispatch uses configured profiles, never an invented model argument or reasoning variant. Record effort as `null` unless native support is verified.
+The entry point's [quota-conscious model routes](implementation-loop.md#quota-conscious-model-routes) owns current SYN alias defaults, concrete-target qualification and quota policy. Apply its alias-to-concrete binding before freezing these configured profiles. Apply the entry point's task reasoning policy and capability fallback before freezing. OpenCode profiles request `reasoningEffort`; native serialization and resolved-model support determine the configured effort. Dispatch uses configured profiles, never an invented model argument or reasoning variant. Record desired, configured and observed effort separately; observed effort remains `null` without runtime telemetry.
 
 | Route | OpenCode / Synthetic.new | Codex / OpenAI | Intended work |
 |---|---|---|---|
 | `deterministic` | No model | No model | Git/YAML mechanics, command execution, evidence checks, CI polling, merge, cleanup |
-| `primary-medium` | `implementation-task-primary-medium` | `gpt-6.1-sol`, `medium` | Routine briefs, bounded revalidation, release decisions, initial automation |
-| `primary-high` | `implementation-task-primary-high` | `gpt-6.1-sol`, `high` | ATDD, implementation, substantive code review, remediation, risk judgment |
-| `primary-max` | `implementation-task-primary-max` | `gpt-6.1-sol`, `max` | Selective concurrency and data-integrity design |
+| `primary-low` | `implementation-task-primary-low` (low requested) | `gpt-6.1-sol`, `low` | Routine inventory interpretation, bounded execution walkthroughs, report prose |
+| `primary-medium` | `implementation-task-primary-medium` (low on current DeepSeek; medium workload) | `gpt-6.1-sol`, `medium` | Routine briefs, ordinary build/repair, bounded revalidation, release decisions, initial automation |
+| `primary-high` | `implementation-task-primary-high` (high requested) | `gpt-6.1-sol`, `high` | Complex ATDD, diagnosis, substantive code review, security/NFR and risk judgment |
+| `primary-max` | `implementation-task-primary-max` (supported xhigh, then selective max) | `gpt-6.1-sol`, supported `xhigh` then `max` | Selective escalation after difficult concurrency/data-integrity design at high |
 | `narrow-medium` | `implementation-task-narrow-medium` | `gpt-6-luna`, `medium` | Narrow independent traceability and receipt review |
 | `narrow-high` | `implementation-task-narrow-high` | `gpt-5.6-terra`, `high` | Narrow independent test-quality and specialist review |
 | `emergency-high` | `implementation-task-emergency-high` | `gpt-6-astra`, `high` | Repeated evidence-confirmed semantic failures |
 
 Assign routes by task, not by the model currently selected in the TUI:
 
-- `primary-high`: story creation, ATDD, implementation, code/acceptance review, security/privacy review, remediation, and substantive behavioral/security revalidation.
-- `primary-medium`: routine story briefs, once-per-epic strategy, bounded revalidation, release judging, and the initial bounded automation-expansion pass. Substantive design/risk analysis uses `primary-high`.
-- `primary-max`: selective concurrency/data-integrity design and unresolved cross-domain `bmad-party-mode` analysis.
+- `primary-low`: routine inventory interpretation, bounded execution walkthroughs and report prose. Run commands and aggregate counts deterministically.
+- `primary-high`: complex story readiness, complex ATDD, diagnosis, code/acceptance review, security/privacy/NFR review, difficult remediation, and substantive behavioral/security revalidation. Start concurrency/data-integrity design here.
+- `primary-medium`: ordinary story creation, routine story briefs, bounded implementation and repair, once-per-epic strategy, bounded revalidation, release judging, and the initial bounded automation-expansion pass. Substantive design/risk analysis uses `primary-high`.
+- `primary-max`: selective escalation of concurrency/data-integrity design and unresolved cross-domain `bmad-party-mode` analysis after demonstrated difficulty at high; use supported Codex xhigh before max, and the same supported progression on Synthetic.
 - `narrow-high`: test-quality review and lower-consequence bounded specialist review.
 - `narrow-medium`: traceability review and test/trace receipt revalidation.
 - `deterministic`: isolation, legal lifecycle transitions, ordinary no-conflict synchronization, validation-command execution, exact findings aggregation, generated evidence summaries, receipt/hash checks, HEAD-drift checks, PR/CI observation, merge, and cleanup. The helper records and validates state; the orchestrator owns selection and lifecycle execution. Dispatch ambiguous evidence or semantic conflict resolution to `primary-high` rather than pretending a model task is mechanical.
 
-Escalation is progress-based and recorded in state. A `narrow-*` task defeated by substantive complexity moves to `primary-high`. Use `primary-max` selectively for demonstrated concurrency/data-integrity design difficulty; after two evidence-confirmed failures on the same semantic cause, `emergency-high` is available. Formatting failures never count. No escalation bypasses the ten completed remediation-wave or three completed ruling bounds.
+Escalation is progress-based and recorded in state. A `narrow-*` task defeated by substantive complexity moves to `primary-high`. Use `primary-max` selectively after demonstrated concurrency/data-integrity design difficulty at high; after two evidence-confirmed failures on the same semantic cause, `emergency-high` is available. Formatting failures never count. No escalation bypasses the ten completed remediation-wave or three completed ruling bounds.
 
 ## 3. Selection, lifecycle, and isolation
 
@@ -75,7 +77,7 @@ Control writes never alter or dirty the candidate worktree. Post-merge bookkeepi
 
 ### Usage telemetry
 
-Immediately before and after every child or deterministic worker, append one event with `executor`, requested and resolved model, reasoning effort, phase, quota before/after when available, input/cached-input/output tokens, weighted requests when available, child turns, outcome, whether remediation was created, and wall time. Unknown provider metrics are explicit `null`, never estimated from token pricing.
+Immediately before and after every child or deterministic worker, append one event with `executor`, requested and resolved model, desired/configured/observed reasoning effort, capability evidence or fallback reason, phase, quota before/after when available, input/cached-input/output tokens, weighted requests when available, child turns, outcome, whether remediation was created, and wall time. Unknown provider metrics are explicit `null`, never estimated from token pricing.
 
 For OpenCode/Synthetic.new, the executor's local session database is the sanctioned token source: read-only aggregation of per-session `tokens_input`, `tokens_output`, `tokens_reasoning`, `tokens_cache_read`, `tokens_cache_write`, and cost rollups from `~/.local/share/opencode/opencode.db`, with no credential exposure. `GET https://api.synthetic.new/v2/quotas` is the capacity-quota source, consumed exclusively through `scripts/dev/quota-probe.mjs`: Synthetic issues a single all-access key, so least-privilege is channel discipline, not key scoping — the founder stages that one key into the project-scoped credentials volume (default path `/home/node/.credentials/synthetic/synthetic-api-key`, mode 0600, consumed read-only), and the deterministic probe reads it at runtime, sets the Authorization header in-process (never argv or env values), locks egress to that host and path, refuses redirects, caps the response body, credential-echo-checks it before persisting a 0600 snapshot, and fails closed to explicit `null` on any absence, mis-mode, network failure, redirect, or non-200. Codex records usage returned by its native child/session result and leaves provider quota fields `null` when no supported machine-readable counter exists. TUI usage screens are not release evidence.
 
@@ -92,15 +94,15 @@ Every step 8, 11, and final-review skill uses a finding-only adapter. Dispatch s
 | # | Outcome | Owner and skill | Route | Progression rule |
 |---|---|---|---|---|
 | 1 | Reconcile and isolate | Story orchestrator; mechanical operations | `deterministic` | Validate the assigned candidate and claim; resume or create its owned worktree. |
-| 2 | Create and qualify the story | Fresh `bmad-dev`; `bmad-create-story` | `primary-high` | Create only the exact assigned story, activate its backlog epic when applicable, and apply readiness/splitting/transition-table gates. |
+| 2 | Create and qualify the story | Fresh `bmad-dev`; `bmad-create-story` | `primary-medium` or `primary-high` | Create only the exact assigned story, activate its backlog epic when applicable, and apply readiness/splitting/transition-table gates. |
 | 3 | Establish epic test strategy | Fresh `bmad-tea`; `bmad-testarch-test-design` | `primary-medium` or `primary-high` | Run once per epic when no current epic strategy exists. It owns shared risks, environments, fixtures, journeys, test levels, and cross-story coverage; use higher effort only for substantive design. |
 | 4 | Design the story test brief | Fresh `bmad-tea`; `bmad-testarch-test-design` story-delta adapter | `primary-medium` or `primary-high` | Produce AC→planned-test mapping, story risks/boundaries, transition-table tests, test levels, specialist obligations, exclusions, and the ATDD handoff. A story touching boot-scoped singletons requires a same-runtime cross-mount persistence arm; fresh-runtime-per-test harnesses mask lifetime defects. Rerun only when registered inputs change. |
 | 5 | Create red acceptance tests | `bmad-tea`; `bmad-testarch-atdd` | `primary-high` | Build executable red-phase acceptance scaffolds before implementation. Skip only when the story has no executable behavioral surface, with evidence recorded. |
-| 6 | Implement | `bmad-dev`; `bmad-dev-story` | `primary-high` | Implement the bounded story, satisfy the red tests, add appropriate developer tests, run affected wrappers, commit the frozen implementation HEAD, and record validation receipts. |
+| 6 | Implement | `bmad-dev`; `bmad-dev-story` | `primary-medium` or `primary-high` | Implement the bounded story, satisfy the red tests, add appropriate developer tests, run affected wrappers, commit the frozen implementation HEAD, and record validation receipts. |
 | 7 | Expand automation | `bmad-tea`; `bmad-testarch-automate` | `primary-medium` | Compare the story brief, implemented behavior, and existing tests; add only genuine missing automation. Run once after initial implementation, run affected wrappers, and commit the frozen review HEAD when files change. Rerun later only for changed behavior/tests/coverage or an automation-gap finding. |
 | 8 | Review one frozen snapshot | Parallel fresh reviewers; one skill each | Review-specific | Run the review wave below against the same HEAD and existing receipts. Reviewers return findings but do not write or remediate. |
 | 9 | Consolidate | State helper `aggregate`; no model | `deterministic` | Combine validated packets and exact invariant identities, preserve severity/consequence obligations and provenance, and produce the packet. Any ambiguous identity, origin or supporting evidence goes to a fresh bounded substantive reviewer; no model performs exact aggregation and no malformed/unverified packet counts as a clean review. |
-| 10 | Remediate | `bmad-dev`; `bmad-dev-story` | `primary-high` | Fix the complete obligation packet in one wave, including all HIGH/MEDIUM and blocking LOW findings; run affected wrappers and commit a clean remediation HEAD. |
+| 10 | Remediate | `bmad-dev`; `bmad-dev-story` | `primary-medium` or `primary-high` | Fix the complete obligation packet in one wave, including all HIGH/MEDIUM and blocking LOW findings; run affected wrappers and commit a clean remediation HEAD. |
 | 11 | Revalidate by impact | Fresh owners of invalidated gates; one skill each | `narrow-medium`, `narrow-high`, or `primary-high` | Recheck active findings, changed files, affected ACs, and activated risk contracts. Reuse valid receipts for unchanged inputs. Return to step 9 only with genuine remaining or delta-caused obligations. |
 | 12 | Close and merge | Deterministic workers plus fresh reviewers/release judge only when required | Task-specific | Synchronize first; reuse or rerun review by dependency, validate that exact candidate, rule, merge, validate, update lifecycle, and clean up. |
 
@@ -119,7 +121,7 @@ Before substantive review, open the frozen review binding with `review-open`, ob
 
 For actual pending/blocked review context loss, `review-resume` requires affirmative native stopped proof and a fresh worker at the same HEAD; regenerate the bound schema before sending its task. Preserve the existing formatting allowance and all prior evidence. Do not use context recovery to evade a malformed-output retry or change substantive review scope.
 
-Use a fresh non-interactive `bmad-party-mode` on `primary-max` only for unresolved cross-domain disagreement or material product/architecture ambiguity; aggregate its accepted feedback normally.
+Use a fresh non-interactive `bmad-party-mode` at `primary-high` for unresolved cross-domain disagreement or material product/architecture ambiguity; escalate to `primary-max` only after demonstrated difficulty; aggregate its accepted feedback normally.
 
 ## 6. Remediation and convergence
 
