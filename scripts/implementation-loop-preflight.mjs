@@ -122,6 +122,18 @@ export function validateHierarchy(config) {
 	) {
 		issues.push("explicit-reviewed-leaf-reasoning-requests-required");
 	}
+	if (
+		Object.keys(TASK_EFFORTS).some((name) => {
+			const role = config.agent?.[name];
+			return (
+				role?.variant !== undefined ||
+				role?.options?.reasoningEffort !== undefined ||
+				role?.reasoning_effort !== undefined
+			);
+		})
+	) {
+		issues.push("leaf-reasoning-overrides-forbidden");
+	}
 	if (config.agent?.["implementation-task"]?.permission?.["*"] !== "deny") {
 		issues.push("canary-tools-must-be-denied");
 	}
