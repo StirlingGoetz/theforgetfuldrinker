@@ -282,3 +282,15 @@ test("reasoning requests reject missing, misspelled and wrong task/model levels"
 		validateHierarchy(snakeCase).includes("explicit-reviewed-leaf-reasoning-requests-required"),
 	);
 });
+
+test("tracked reasoning cannot be shadowed by a variant or alternate option", () => {
+	for (const shadow of [
+		{ variant: "max" },
+		{ options: { reasoningEffort: "high" } },
+		{ reasoning_effort: "max" },
+	]) {
+		const changed = copy(config);
+		Object.assign(changed.agent["implementation-task-primary-low"], shadow);
+		assert.ok(validateHierarchy(changed).includes("leaf-reasoning-overrides-forbidden"));
+	}
+});
