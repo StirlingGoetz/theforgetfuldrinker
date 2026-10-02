@@ -32,7 +32,7 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 	);
 	// (b) lockfile parity (Wave B remediation F2): the workspace-promoted zod line
 	// is EXACTLY the pinned version, and the ONLY other zod resolution in the graph
-	// is the pinned 3.x transitive of `@expo/cli@57.0.14` — NOT expo-router (the
+	// is the pinned 3.x transitive of `@expo/cli@57.0.27` — NOT expo-router (the
 	// earlier attribution was wrong). The real graph legitimately carries two majors
 	// during this upgrade; the strongest available form of D-25-1's "no
 	// re-resolution surprise on the promoted line" intent is an EXACT resolved-set
@@ -41,7 +41,7 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 	const lock = readFileSync(join(REPO, "pnpm-lock.yaml"), "utf8");
 	assert.ok(lock.length > 0, "X1: pnpm-lock.yaml haystack non-empty guard (three-guard #a)");
 	const EXPECTED_TRANSITIVE_ZOD_VERSION = "3.25.76";
-	const ZOD_TRANSITIVE_REQUESTER = "@expo/cli"; // @expo/cli@57.0.14's pinned transitive
+	const ZOD_TRANSITIVE_REQUESTER = "@expo/cli@57.0.27"; // exact resolved requester id (name@version)
 	const versions = new Set([...lock.matchAll(/^ {2}zod@([^\s:+]+)(?::)/gm)].map((m) => m[1] ?? ""));
 	assert.ok(
 		versions.size > 0,
@@ -52,19 +52,21 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 		[EXPECTED_TRANSITIVE_ZOD_VERSION, PINNED_ZOD_VERSION].sort(),
 		`X1 NAMED RED: the frozen lockfile's zod set must be EXACTLY the promoted ${PINNED_ZOD_VERSION} plus @expo/cli's untouched ${EXPECTED_TRANSITIVE_ZOD_VERSION}; got ${JSON.stringify([...versions])} (R-007)`,
 	);
-	const requesterNames = new Set<string>();
+	const requesterIds = new Set<string>();
 	let currentPackage = "";
 	for (const line of lock.split("\n")) {
 		if (/^ {2}\S/.test(line)) currentPackage = line.trim().replace(/:$/, "");
 		if (line === `      zod: ${EXPECTED_TRANSITIVE_ZOD_VERSION}`) {
-			const name = currentPackage.replace(/^'/, "").match(/^(@[^/]+\/[^@]+|[^@]+)@/)?.[1];
-			if (name) requesterNames.add(name);
+			const id = currentPackage
+				.replace(/^'/, "")
+				.match(/^(@[^/]+\/[^@]+|[^@]+)@([^(]+)/);
+			if (id) requesterIds.add(`${id[1]}@${id[2]}`);
 		}
 	}
 	assert.deepEqual(
-		[...requesterNames].sort(),
+		[...requesterIds].sort(),
 		[ZOD_TRANSITIVE_REQUESTER],
-		`X1 NAMED RED: the un-promoted zod ${EXPECTED_TRANSITIVE_ZOD_VERSION} must be attributed to ${ZOD_TRANSITIVE_REQUESTER} only (never expo-router); got ${JSON.stringify([...requesterNames])}`,
+		`X1 NAMED RED: the un-promoted zod ${EXPECTED_TRANSITIVE_ZOD_VERSION} must be attributed to ${ZOD_TRANSITIVE_REQUESTER} only (never expo-router); got ${JSON.stringify([...requesterIds])}`,
 	);
 	console.log(
 		`[X1] declared '${declared}' == pinned ${PINNED_ZOD_VERSION}; lockfile zod versions = [${[...versions].join(", ")}]`,

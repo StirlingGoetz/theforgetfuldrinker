@@ -102,17 +102,17 @@ banned repo-wide for shared components by that gate.
 | typescript | `7.0.2` | spine Stack |
 | node | `24.x` engines; `.nvmrc`/`.node-version` = `24.18.0` | spine Stack |
 | pnpm | `11.27.1` via `packageManager` (Corepack); pnpm 12.6.0 HELD | spine Stack + Wave B hold |
-| turbo | `2.10.9` | latest stable at init |
-| @biomejs/biome | `2.5.7` | latest stable at init |
-| expo | `57.0.12` (SDK 57) | spine Stack |
+| turbo | `2.11.3` | latest stable at init |
+| @biomejs/biome | `2.5.14` | latest stable at init |
+| expo | `57.0.25` (SDK 57) | spine Stack |
 | expo-router | `6.0.24` | SDK 57 stable |
 | expo-status-bar | `57.0.1` | SDK 57 stable |
 | @expo/metro-runtime | `57.0.9` | required by `expo-router/entry` import graph (even though v1 has no web surface) |
-| react / react-native | `19.2.3` / `0.86.2` | SDK 57 template set |
+| react / react-native | `19.2.3` / `0.86.3` | SDK 57 template set |
 | drizzle-orm | `0.45.2` | **locked 2026-08-05** — see rationale below |
 | drizzle-kit | `0.31.10` | matching stable 0.x line |
 | @types/node / @types/react | `26.6.2` / `19.2.18` | @types/react pins React 19.2; @types/node 26.x is the current @types major while the runtime stays Node 24.x — an intentional type/runtime major skew kept for tooling type coverage (Wave B 2026-10-02) |
-| bmad-method | `6.10.0` | dev tooling installer (never an app dependency) |
+| bmad-method | `6.12.0` | dev tooling installer (never an app dependency) |
 
 **Drizzle 0.x-stable pin rationale (verbatim, 2026-08-05 founder-delegated planning
 decision):** stable line over 1.0-RC per project principles — exact pins, stability over
@@ -173,7 +173,7 @@ Tasks: `build` (explicit `dependsOn: ["^build"]`, outputs `dist/**` — cached),
 `test`, `lint` (explicit empty `dependsOn`). Local cache only; 1.4 considers remote cache.
 Proven: repeat runs hit `FULL TURBO`.
 
-## Biome (single root `biome.json`, v2.5.7)
+## Biome (single root `biome.json`, v2.5.14)
 
 Formatter (tab indent) + linter (`preset: recommended`) + import organization; covers the
 whole workspace via per-package `lint` tasks through the root config. Excludes vendored
