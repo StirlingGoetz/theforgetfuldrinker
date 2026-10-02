@@ -101,7 +101,7 @@ banned repo-wide for shared components by that gate.
 |---|---|---|
 | typescript | `7.0.2` | spine Stack |
 | node | `24.x` engines; `.nvmrc`/`.node-version` = `24.18.0` | spine Stack |
-| pnpm | `11.15.0` via `packageManager` (Corepack) | spine Stack |
+| pnpm | `11.27.1` via `packageManager` (Corepack); pnpm 12.6.0 HELD | spine Stack + Wave B hold |
 | turbo | `2.10.9` | latest stable at init |
 | @biomejs/biome | `2.5.7` | latest stable at init |
 | expo | `57.0.12` (SDK 57) | spine Stack |
@@ -111,7 +111,7 @@ banned repo-wide for shared components by that gate.
 | react / react-native | `19.2.3` / `0.86.2` | SDK 57 template set |
 | drizzle-orm | `0.45.2` | **locked 2026-08-05** — see rationale below |
 | drizzle-kit | `0.31.10` | matching stable 0.x line |
-| @types/node / @types/react | `26.6.2` / `19.2.18` | type pins for Node 24 / React 19.2 (Wave B 2026-10-02 moved @types/node to 26.6.2) |
+| @types/node / @types/react | `26.6.2` / `19.2.18` | @types/react pins React 19.2; @types/node 26.x is the current @types major while the runtime stays Node 24.x — an intentional type/runtime major skew kept for tooling type coverage (Wave B 2026-10-02) |
 | bmad-method | `6.10.0` | dev tooling installer (never an app dependency) |
 
 **Drizzle 0.x-stable pin rationale (verbatim, 2026-08-05 founder-delegated planning
@@ -217,8 +217,10 @@ proof arrives with the Story 1.4 Maestro stubs / Epic-2 E2E harness.
   keys, uuid 14.0.2, esbuild 0.28.2 for the drizzle-kit chain, and
   decode-uri-component 0.5.0; the last retains its CommonJS caller contract
   through the tracked `patches/decode-uri-component-0.5.0.patch`). Wave B
-  (2026-10-02) also moved packageManager to pnpm 12.6.0, zod to 4.6.5, and
-  jest/@jest/globals to 30.5.2 (RNTL 14 held). `auditConfig.ignoreGhsas` +
+  (2026-10-02) also moved zod to 4.6.5 and jest/@jest/globals to 30.5.2 (RNTL 14
+  held). The pnpm 12.6.0 bump is HELD — `packageManager` stays pnpm 11.27.1 to
+  match the `.devcontainer/` provisioning (a sensitive-diff subtree pending owner
+  approval + Docker rebuild qualification). `auditConfig.ignoreGhsas` +
   root `osv-scanner.toml` carry the **dated (2026-12-12, renewed 2026-09-12)**
   image-size acceptance (no patched upstream release; build tooling only).
   Full record + both halves documented in `docs/ci-cd.md` §deferred inventory /

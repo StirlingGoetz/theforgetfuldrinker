@@ -19,9 +19,14 @@ import { test } from "node:test";
 // triggered). Whether peers must be declared EXPLICITLY in test-utils is a step-5 decision surface —
 // D-26-4 leaves it to DEV verification against installed metadata; this arm pins the four packages.
 
+// Wave B remediation F3 (2026-10-02): jest-expo moves 57.0.4 -> 57.0.5 and jest
+// 30.5.2 is promoted in so test-utils resolves the SAME jest 30 runner context as
+// apps/mobile/ui-native (no jest@29 runner duplicate remains). Both versions are
+// already resolved elsewhere in the frozen lockfile — importer entries only.
 const PROMOTION_SET = {
 	"@testing-library/react-native": "13.3.3",
-	"jest-expo": "57.0.4",
+	"jest-expo": "57.0.5",
+	jest: "30.5.2",
 	react: "19.2.3",
 	"@types/react": "19.2.18",
 } as const;

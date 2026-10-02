@@ -30,26 +30,42 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 		PINNED_ZOD_VERSION,
 		`X1 NAMED RED: zod declared as '${declared}' but the lockfile-resolved version is ${PINNED_ZOD_VERSION} — a re-resolution surprise (R-007) requires baseline-identical attribution before it counts as this story's`,
 	);
-	// (b) lockfile parity: the workspace-promoted zod line is EXACTLY the pinned
-	// version. Wave B intentionally promotes 4.6.5 in the two workspace importers;
-	// expo-router's un-promoted transitive zod 3.x line is tolerated only while it
-	// stays on the untouched 3.x major (any new major is a named red).
+	// (b) lockfile parity (Wave B remediation F2): the workspace-promoted zod line
+	// is EXACTLY the pinned version, and the ONLY other zod resolution in the graph
+	// is the pinned 3.x transitive of `@expo/cli@57.0.14` — NOT expo-router (the
+	// earlier attribution was wrong). The real graph legitimately carries two majors
+	// during this upgrade; the strongest available form of D-25-1's "no
+	// re-resolution surprise on the promoted line" intent is an EXACT resolved-set
+	// assertion plus requester attribution, so any stray zod major (a 4.x other than
+	// the pinned 4.6.5, or a new 5.x) still fails closed.
 	const lock = readFileSync(join(REPO, "pnpm-lock.yaml"), "utf8");
 	assert.ok(lock.length > 0, "X1: pnpm-lock.yaml haystack non-empty guard (three-guard #a)");
+	const EXPECTED_TRANSITIVE_ZOD_VERSION = "3.25.76";
+	const ZOD_TRANSITIVE_REQUESTER = "@expo/cli"; // @expo/cli@57.0.14's pinned transitive
 	const versions = new Set([...lock.matchAll(/^ {2}zod@([^\s:+]+)(?::)/gm)].map((m) => m[1] ?? ""));
 	assert.ok(
 		versions.size > 0,
 		"X1: the lockfile references ZERO zod entries — vacuous parity target (no-false-green #2)",
 	);
-	assert.ok(
-		versions.has(PINNED_ZOD_VERSION),
-		`X1 NAMED RED: the frozen lockfile does not carry the promoted zod ${PINNED_ZOD_VERSION}: ${JSON.stringify([...versions])}`,
+	assert.deepEqual(
+		[...versions].sort(),
+		[EXPECTED_TRANSITIVE_ZOD_VERSION, PINNED_ZOD_VERSION].sort(),
+		`X1 NAMED RED: the frozen lockfile's zod set must be EXACTLY the promoted ${PINNED_ZOD_VERSION} plus @expo/cli's untouched ${EXPECTED_TRANSITIVE_ZOD_VERSION}; got ${JSON.stringify([...versions])} (R-007)`,
 	);
-	for (const version of versions)
-		assert.ok(
-			version === PINNED_ZOD_VERSION || version.startsWith("3."),
-			`X1 NAMED RED: unexpected zod line ${version} — only the promoted ${PINNED_ZOD_VERSION} plus expo-router's untouched 3.x transitive are allowed (supply-chain ratchet noise, R-007)`,
-		);
+	const requesterNames = new Set<string>();
+	let currentPackage = "";
+	for (const line of lock.split("\n")) {
+		if (/^ {2}\S/.test(line)) currentPackage = line.trim().replace(/:$/, "");
+		if (line === `      zod: ${EXPECTED_TRANSITIVE_ZOD_VERSION}`) {
+			const name = currentPackage.replace(/^'/, "").match(/^(@[^/]+\/[^@]+|[^@]+)@/)?.[1];
+			if (name) requesterNames.add(name);
+		}
+	}
+	assert.deepEqual(
+		[...requesterNames].sort(),
+		[ZOD_TRANSITIVE_REQUESTER],
+		`X1 NAMED RED: the un-promoted zod ${EXPECTED_TRANSITIVE_ZOD_VERSION} must be attributed to ${ZOD_TRANSITIVE_REQUESTER} only (never expo-router); got ${JSON.stringify([...requesterNames])}`,
+	);
 	console.log(
 		`[X1] declared '${declared}' == pinned ${PINNED_ZOD_VERSION}; lockfile zod versions = [${[...versions].join(", ")}]`,
 	);

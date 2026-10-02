@@ -167,11 +167,11 @@ gate_a "$WS"
 # (b1) Cooling period intact.
 grep -q '^minimumReleaseAge: 10080$' "$WS" || fail "minimumReleaseAge: 10080 altered — cooling period must be final at 7 days"
 
-# (b2) Build allowlist minimal — esbuild approved; pnpm 12's explicit decision
-# policy also requires the two pre-existing ignored-build packages to be denied.
+# (b2) Build allowlist minimal — esbuild approved; the explicit decision policy
+# also requires the two pre-existing ignored-build packages to be denied.
 grep -qE '^  esbuild: true$' "$WS" || fail "allowBuilds must approve esbuild: true"
-grep -qE '^  "@parcel/watcher": false$' "$WS" || fail "allowBuilds must explicitly deny @parcel/watcher (pnpm 12 default-deny)"
-grep -qE '^  unrs-resolver: false$' "$WS" || fail "allowBuilds must explicitly deny unrs-resolver (pnpm 12 default-deny)"
+grep -qE '^  "@parcel/watcher": false$' "$WS" || fail "allowBuilds must explicitly deny @parcel/watcher (default-deny)"
+grep -qE '^  unrs-resolver: false$' "$WS" || fail "allowBuilds must explicitly deny unrs-resolver (default-deny)"
 other_true=$(awk '/^allowBuilds:/{f=1;next} /^[a-zA-Z]/{f=0} f' "$WS" | grep -E ': true$' | grep -v 'esbuild: true' || true)
 [ -z "$other_true" ] || fail "allowBuilds not minimal — only esbuild may be approved, got: $(echo "$other_true" | tr '\n' ' | ')"
 

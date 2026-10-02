@@ -30,19 +30,23 @@ module.exports = {
 	moduleNameMapper: {
 		...jestExpoPreset.moduleNameMapper,
 		"\\.(css|less|scss)$": "<rootDir>/jest.css-stub.js",
-		// Wave B (pnpm 12, 2026-10-02): pnpm 12's peer re-resolution installed a
-		// SECOND react-native-safe-area-context instance (a @react-native/jest-preset
-		// 0.86.3 peer variant beside the 0.86.2 one). The global `jest.mock` in
-		// jest.setup.ts is keyed to the instance resolved from <rootDir>; ui-native
-		// sources resolved the other variant, so the mock was bypassed and every
-		// safe-area consumer threw. Collapse both to the <rootDir> instance so the
-		// mock covers the whole lane.
+		// Wave B remediation F3 (2026-10-02): the jest 30 line upgrades jest-expo to
+		// 57.0.5, whose peer is @react-native/jest-preset ^0.86.3; react-native
+		// 0.86.2 still pins its own 0.86.2 preset. pnpm therefore resolves a SECOND
+		// react-native-safe-area-context snapshot (0.86.2 vs 0.86.3 peer contexts).
+		// The global `jest.mock` in jest.setup.ts is keyed to the instance resolved
+		// from <rootDir>; ui-native sources would resolve the other variant, bypass
+		// the mock, and throw. Collapse both to the <rootDir> instance. (Both mappers
+		// are retained: the split is real in the regenerated pnpm 11 lockfile, so
+		// removing them is not viable; see the Wave B maintenance record.)
 		"^react-native-safe-area-context$": require.resolve("react-native-safe-area-context"),
-		// Wave B (jest 30, 2026-10-02): test-utils' lazy RNTL require otherwise
-		// resolves a second RNTL build whose jest-29 peer context registers its
-		// auto-cleanup `afterEach` INSIDE a test (a jest-30 hard error). Collapse
-		// the RNTL import to the <rootDir> (jest-30) instance so eager setup loads
-		// it once and the lazy require is a cache hit.
+		// The same 0.86.3/0.86.2 jest-preset split resolves two RNTL 13.3.3
+		// snapshots. test-utils' lazy RNTL require would otherwise load the second
+		// instance and register its auto-cleanup `afterEach` INSIDE a test (a jest 30
+		// hard error). Collapse the RNTL import to the <rootDir> instance so the
+		// eager setup import is the single registration. (test-utils now declares
+		// jest 30.5.2 directly, so the jest-29 peer context that first surfaced this
+		// is gone — but the peer split itself is not.)
 		"^@testing-library/react-native$": require.resolve("@testing-library/react-native"),
 	},
 	setupFiles: ["<rootDir>/jest.setup.ts"],
