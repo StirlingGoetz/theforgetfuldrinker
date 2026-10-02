@@ -30,6 +30,20 @@ module.exports = {
 	moduleNameMapper: {
 		...jestExpoPreset.moduleNameMapper,
 		"\\.(css|less|scss)$": "<rootDir>/jest.css-stub.js",
+		// Wave B (pnpm 12, 2026-10-02): pnpm 12's peer re-resolution installed a
+		// SECOND react-native-safe-area-context instance (a @react-native/jest-preset
+		// 0.86.3 peer variant beside the 0.86.2 one). The global `jest.mock` in
+		// jest.setup.ts is keyed to the instance resolved from <rootDir>; ui-native
+		// sources resolved the other variant, so the mock was bypassed and every
+		// safe-area consumer threw. Collapse both to the <rootDir> instance so the
+		// mock covers the whole lane.
+		"^react-native-safe-area-context$": require.resolve("react-native-safe-area-context"),
+		// Wave B (jest 30, 2026-10-02): test-utils' lazy RNTL require otherwise
+		// resolves a second RNTL build whose jest-29 peer context registers its
+		// auto-cleanup `afterEach` INSIDE a test (a jest-30 hard error). Collapse
+		// the RNTL import to the <rootDir> (jest-30) instance so eager setup loads
+		// it once and the lazy require is a cache hit.
+		"^@testing-library/react-native$": require.resolve("@testing-library/react-native"),
 	},
 	setupFiles: ["<rootDir>/jest.setup.ts"],
 	setupFilesAfterEnv: ["<rootDir>/jest.matchers.ts"],

@@ -11,9 +11,9 @@ import { LIVE_SHAPE, SHAPES } from "../navigation/live-shape-pin.ts";
 // its planted defects via a DIRECT parse through the validation public entry (positive
 // observable over the real Zod result — issue paths / read-back, counters printed), THEN
 // asserts the loader's surfaced typed failure names the failing artifact and never throws.
-// Contract-matched: the assertions mirror what the schemas ACTUALLY emit under zod@3.25.76
-// (probed pre-authoring: missing required ⇒ { code:"invalid_type", path:[...] }; off-enum ⇒
-// "invalid_enum_value" at the field path; strict() unknown key ⇒ "unrecognized_keys" with an
+// Contract-matched: the assertions mirror what the schemas ACTUALLY emit under zod@4.6.5
+// (probed: missing required ⇒ { code:"invalid_type", path:[...] }; off-enum ⇒
+// "invalid_value" at the field path; strict() unknown key ⇒ "unrecognized_keys" with an
 // EMPTY object path + the key named in the message).
 
 // ATDD Story 2.5 — AC1 And (L family, loader fail-closed; Coverage Plan L1–L4) + B4 live-code
@@ -273,7 +273,7 @@ test("L5-defect-multi-field: THREE field defects planted in ONE artifact (missin
 		tags: Array<Record<string, unknown>>;
 	};
 	delete lex.version; // plant 1: required version missing ⇒ invalid_type at path ["version"]
-	lex.tags[0]!.family = "Tequila"; // plant 2: off the closed family enum ⇒ invalid_enum_value at ["tags",0,"family"]
+	lex.tags[0]!.family = "Tequila"; // plant 2: off the closed family enum ⇒ invalid_value (zod 4) at ["tags",0,"family"]
 	defective.flavorLexicon = { ...lex, extra: "planted" }; // plant 3: unknown top-level key ⇒ strict() unrecognized_keys (empty path; key named in message)
 
 	// Direct parse over the REAL public-entry schema — positive observable that all three plants landed.
@@ -297,7 +297,7 @@ test("L5-defect-multi-field: THREE field defects planted in ONE artifact (missin
 			{
 				label: "off-enum family",
 				match: (i) =>
-					i.code === "invalid_enum_value" && JSON.stringify(i.path ?? []) === '["tags",0,"family"]',
+					i.code === "invalid_value" && JSON.stringify(i.path ?? []) === '["tags",0,"family"]',
 			},
 			{
 				label: "unknown top-level key 'extra'",

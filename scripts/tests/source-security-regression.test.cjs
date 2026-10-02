@@ -18,8 +18,7 @@ const find = (prefix, relative) => {
 	return path.join(store, entries[0], "node_modules", relative);
 };
 const image = find("image-size@1.2.1", "image-size");
-const yaml3 = find("js-yaml@3.15.2", "js-yaml");
-const yaml4 = find("js-yaml@4.3.2", "js-yaml");
+const yaml5 = find("js-yaml@5.4.2", "js-yaml");
 const csvParse = find("csv-parse@7.0.2", "csv-parse");
 const bmad = find("bmad-method@6.10.0", "bmad-method");
 const requireFromBmad = createRequire(path.join(bmad, "package.json"));
@@ -144,13 +143,12 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 	});
 }
 
-// Version 6 re-baseline (2026-09-22): story 7.5's sanctioned dependency wave
-// changed the lockfile (the SDK-57-aligned expo-document-picker@57.0.2 direct
-// add — the OS document-picker restore path, exact pin from expo@57.0.12's
-// bundledNativeModules resolution, registry-only, release age 11 days — plus
-// the zod@3.25.76 importer addition for the restore envelope validation, which
-// resolves to the version already in the graph); the image-size patch and every
-// statement are unchanged.
+// Version 7 re-baseline (2026-10-02): the Wave B dependency-maintenance item's
+// sanctioned major-version set changed the lockfile (overrides js-yaml
+// 3.15.2/4.3.2 -> 5.4.2 via both retained keys, uuid 11.1.1 -> 14.0.2, root
+// @types/node 24.13.3 -> 26.6.2, packageManager pnpm 11.27.1 -> 12.6.0, zod
+// 3.25.76 -> 4.6.5, and jest/@jest/globals 29.7.0 -> 30.5.2 with jest-expo
+// 57.0.5). RNTL 14 is held and the image-size patch/statements are unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -161,8 +159,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 6);
-	assert.equal(vex.timestamp, "2026-09-22T23:30:00Z");
+	assert.equal(vex.version, 7);
+	assert.equal(vex.timestamp, "2026-10-02T12:00:00Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -178,19 +176,23 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	}
 });
 
-test("the lock installs both fixed js-yaml lines and enforces empty-merge budgets", () => {
+test("the lock installs the fixed js-yaml line and the v5 merge budget stays enforced", () => {
 	const policy = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
-	assert.match(policy, /"js-yaml@>=3\.0\.0 <3\.15\.2": 3\.15\.2/);
-	assert.match(policy, /"js-yaml@>=4\.0\.0 <4\.3\.2": 4\.3\.2/);
+	assert.match(policy, /"js-yaml@>=3\.0\.0 <3\.15\.2": 5\.4\.2/);
+	assert.match(policy, /"js-yaml@>=4\.0\.0 <4\.3\.2": 5\.4\.2/);
+	// js-yaml 5.x's default CORE_SCHEMA no longer processes YAML `<<` merge keys,
+	// so the GHSA-2883-xcg3-v3hh merge-key DoS vector is structurally absent
+	// unless a caller explicitly opts in via mergeTag. Revalidate BOTH halves:
+	// the default never expands `<<`, and the opt-in still enforces the budget.
 	const source = "arr: &arr [{}, {}, {}]\ntarget:\n  <<: *arr\n";
-	for (const directory of [yaml3, yaml4]) {
-		const yaml = require(directory);
-		assert.throws(
-			() => yaml.load(source, { maxTotalMergeKeys: 2 }),
-			/merge keys exceeded maxTotalMergeKeys/,
-		);
-		assert.deepEqual(yaml.load("safe:\n  value: retained\n"), { safe: { value: "retained" } });
-	}
+	const yaml = require(yaml5);
+	assert.deepEqual(yaml.load(source).target, { "<<": [{}, {}, {}] });
+	const optInSchema = yaml.CORE_SCHEMA.withTags(yaml.mergeTag, yaml.realMapTag);
+	assert.throws(
+		() => yaml.load(source, { schema: optInSchema, maxTotalMergeKeys: 2 }),
+		/merge keys exceeded maxTotalMergeKeys/,
+	);
+	assert.deepEqual(yaml.load("safe:\n  value: retained\n"), { safe: { value: "retained" } });
 	assert.deepEqual(requireFromBmad("js-yaml").load("tooling: intact\n"), { tooling: "intact" });
 });
 
@@ -226,16 +228,16 @@ test("the historical dependency-change receipt binds its exact candidate graph a
 	assert.equal(digest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
 	assert.deepEqual(evidence.advisoriesClosed, ["GHSA-2883-xcg3-v3hh", "GHSA-8cw4-87c7-c6xx"]);
 	assert.equal(evidence.importersUnchanged, true);
-	const installed = fs.readdirSync(store).join("\n");
-	const lock = fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8");
+	// Per the security/AGENTS.md contract, the historical receipt is validated
+	// against ITS OWN candidate graph — a later merged graph (Wave B's legitimate
+	// js-yaml 5.4.2 supersession) must never be misread as invalidating it.
+	const candidateLock = spawnSync("git", ["show", `${evidence.candidateCommit}:pnpm-lock.yaml`], {
+		cwd: root,
+	}).stdout.toString("utf8");
+	assert.ok(candidateLock.length > 0, "historical candidate lock unavailable");
+	const escapeId = (packageId) => packageId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	for (const packageId of evidence.added)
-		assert.match(
-			installed,
-			new RegExp(`^${packageId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:_|\\(|$)`, "m"),
-		);
+		assert.match(candidateLock, new RegExp(`^  ${escapeId(packageId)}:`, "m"));
 	for (const packageId of evidence.removed)
-		assert.doesNotMatch(
-			lock,
-			new RegExp(`^  ${packageId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`, "m"),
-		);
+		assert.doesNotMatch(candidateLock, new RegExp(`^  ${escapeId(packageId)}:`, "m"));
 });

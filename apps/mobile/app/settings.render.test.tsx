@@ -2587,8 +2587,11 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // The zero-churn fence: pnpm-lock.yaml is byte-identical to the scaffold HEAD
 // 7fa286b (sha-pinned here). A LEGITIMATE future dependency change updates this
 // pin with a recorded reason — any unexplained drift is the sequence-defect
-// rule trigger (the 7.6 story spec's zero-lockfile-churn binding).
-const PINNED_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// rule trigger (the 7.6 story spec's zero-lockfile-churn binding). RE-BASELINED
+// 2026-10-02 (Wave B maintenance): the sanctioned js-yaml 5.4.2 / uuid 14.0.2 /
+// @types/node 26.6.2 / pnpm 12.6.0 / zod 4.6.5 / jest 30.5.2 moves update the
+// pin with the recorded rationale in wiring-lockfile.test.ts.
+const PINNED_LOCK_SHA256 = "dec4e89f98b40652766e6d4cc90e3e768f783e6fc7f2950eb5cac8d982f570f7";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

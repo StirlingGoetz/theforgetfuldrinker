@@ -73,7 +73,25 @@ const REPO = join(import.meta.dirname, "../../../..");
 // version, or package movement (R-011 watchpoint cleared). Receipt:
 // security/dependency-change-story7-5.json; the OpenVEX version-6 re-baseline
 // landed in the SAME wave, BEFORE tree-keyed certification.
-const BASELINE_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// RE-BASELINED by the 2026-10-02 Wave B dependency-maintenance item (recorded
+// deviation, same house pattern): the sanctioned major-version set moves the
+// root graph — overrides js-yaml 3.15.2/4.3.2 -> 5.4.2 (both retained keys),
+// uuid 11.1.1 -> 14.0.2, root @types/node 24.13.3 -> 26.6.2, packageManager
+// pnpm 11.27.1 -> 12.6.0, and zod 3.25.76 -> 4.6.5 in packages/validation +
+// apps/mobile. pnpm-workspace.yaml also takes the pnpm-12 allowBuilds decisions
+// (esbuild approved; @parcel/watcher + unrs-resolver explicitly denied) and an
+// explicit empty minimumReleaseAgeExclude. Jest 30 / @jest/globals 30 land in
+// apps/mobile + packages/ui-native with jest-expo 57.0.4 -> 57.0.5 (the SDK-57
+// line; verified to run under jest 30). The render lane likewise needs two jest
+// config moduleNameMapper collapses (jest.config.js) so pnpm 12's peer
+// re-resolution cannot split react-native-safe-area-context / RNTL into
+// per-importer instances. RNTL 14.0.1 is HELD: it swaps to test-renderer's
+// HOST-ONLY tree and removes UNSAFE_* type queries, so the frozen suites'
+// composite-internal assertions (FlatList.props, VerdictSelector, BipolarSlider)
+// cannot be migrated without rewriting their evidence strategy. Proof per this
+// arm's oracle rule: `pnpm install --frozen-lockfile` is green and the policy
+// carries no new release-age exclusions.
+const BASELINE_LOCK_SHA256 = "dec4e89f98b40652766e6d4cc90e3e768f783e6fc7f2950eb5cac8d982f570f7";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

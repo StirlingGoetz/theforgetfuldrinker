@@ -2,10 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  "@parcel/watcher": false
   # esbuild's install script links its platform binary (required by the RN/Expo toolchain).
   # Narrowest allowlist; Story 1.5 finalizes the supply-chain ratchet (allowlist + minimum
   # release age) and Alex validates it.
   esbuild: true
+  unrs-resolver: false
 # 7-day cooling period for new dependency versions (adopted 2026-08-11, founder directive;
 # originally deferred to Story 1.5). Value is in minutes: 10080 = 7 days. Story 1.5 keeps
 # ownership of the full supply-chain ratchet (allowBuilds/onlyBuiltDependencies + tuning),
@@ -16,7 +18,7 @@ minimumReleaseAge: 10080
 # removed after its date passes (published +7d). The list decays to EMPTY by 2026-08-17,
 # after which the cooling period governs everything with no exceptions.
 # (@biomejs/biome@2.5.7 crossed 7 days on 2026-08-11 itself and was never non-compliant.)
-minimumReleaseAgeExclude:
+minimumReleaseAgeExclude: []
   # --- expo SDK 57.0.x release train (published 2026-08-10 / 2026-08-06) + expo-router SDK-57
   # alignment (published 2026-08-10; the SDK-54 router 6.0.24 fix, run 31656616239) + its new
   # transitive peers — 19 entries, PRUNED 2026-08-18 on schedule (retro action #6,
@@ -64,9 +66,9 @@ overrides:
   "decode-uri-component@<=0.4.2": 0.5.0
   "brace-expansion@>=4.0.0 <5.0.9": 5.0.9
   "csv-parse@>=6.0.0 <7.0.2": 7.0.2
-  "js-yaml@>=3.0.0 <3.15.2": 3.15.2
-  "js-yaml@>=4.0.0 <4.3.2": 4.3.2
-  uuid@7.0.3: 11.1.1
+  "js-yaml@>=3.0.0 <3.15.2": 5.4.2
+  "js-yaml@>=4.0.0 <4.3.2": 5.4.2
+  uuid@7.0.3: 14.0.2
   "esbuild@>=0.18.0 <0.25.0": 0.28.2
   "@xmldom/xmldom@>=0.8.0 <0.8.15": 0.8.15
   "@xmldom/xmldom@>=0.9.0 <0.9.12": 0.9.12
