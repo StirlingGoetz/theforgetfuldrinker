@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.27.1+sha512.a81d4c21b9b09a4b0aebf90ef5e527d4262bdda322d26082978cb549023ac6d9cafc98b19fffaa5c71db438a65f70224edb78d7311187861ff96480d1cdca23c",
   "engines": { "node": "24.x" },
   "devDependencies": {
+    "@types/node": "26.6.2",
     "typescript": "7.0.2",
     "drizzle-orm": "0.45.2",
     "drizzle-kit": "0.31.10"

@@ -9,20 +9,22 @@ import { test } from "node:test";
 // not new supply-chain movement; 2.5's zod-promotion precedent). `pnpm install --frozen-lockfile`
 // green is part of the contract: a lockfile that must change to satisfy these declarations = drift.
 //
-// PINNED promotion set — EXACTLY D-26-4's four (verified resolved in the frozen lockfile at baseline
-// ef47c8a via installed metadata, context-resolution hierarchy #1): @testing-library/react-native@13.3.3 ·
-// jest-expo@57.0.4 · react@19.2.3 · @types/react@19.2.18. RNTL's peers (jest ≥29 · react ≥18.2 ·
-// react-native ≥0.71 · react-test-renderer ≥18.2) are ALL already in the frozen lockfile at resolved
-// versions (react 19.2.3 · react-native 0.86.2 · react-test-renderer 19.2.3 · jest 29.7.0 — mobile's
-// existing graph), so declaring the four adds IMPORTER entries only: no new resolution, no ratchet
-// re-baseline owed beyond 2.5's wiring-lockfile arm (DEV re-baselines it per its own oracle rule if
-// triggered). Whether peers must be declared EXPLICITLY in test-utils is a step-5 decision surface —
-// D-26-4 leaves it to DEV verification against installed metadata; this arm pins the four packages.
+// PINNED promotion set at the Story 2.6 baseline — EXACTLY D-26-4's four (verified resolved in the
+// frozen lockfile at baseline ef47c8a via installed metadata, context-resolution hierarchy #1):
+// @testing-library/react-native@13.3.3 · jest-expo@57.0.4 · react@19.2.3 · @types/react@19.2.18.
+// RNTL's peers (jest ≥29 · react ≥18.2 · react-native ≥0.71 · react-test-renderer ≥18.2) were ALL
+// already in the frozen lockfile at resolved versions, so declaring them adds IMPORTER entries only.
+// The Wave B set below supersedes this baseline pin.
 
 // 2026-10-02 Wave A remediation wave 2: jest-expo 57.0.4→57.0.5; the React family and
 // safe-area holds were retargeted back to the Expo SDK-57-aligned line (react 19.2.3,
 // @types/react 19.2.18). RNTL does not move (13.3.3). react-native-safe-area-context is
 // declared in apps/mobile + packages/ui-native (not test-utils) so it is NOT a member here.
+// 2026-10-02 Wave B remediation F3: jest-expo moves 57.0.4 -> 57.0.5 and jest 30.5.2 is
+// promoted in so test-utils resolves the SAME jest 30 runner context as apps/mobile/
+// ui-native (no jest@29 runner duplicate remains). Both versions are already resolved
+// elsewhere in the frozen lockfile — importer entries only. The COMBINED landing keeps
+// both waves; `jest` rides the manifest without displacing the promoted four below.
 const PROMOTION_SET = {
 	"@testing-library/react-native": "13.3.3",
 	"jest-expo": "57.0.5",

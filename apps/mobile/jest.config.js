@@ -30,6 +30,17 @@ module.exports = {
 	moduleNameMapper: {
 		...jestExpoPreset.moduleNameMapper,
 		"\\.(css|less|scss)$": "<rootDir>/jest.css-stub.js",
+		// Wave B remediation F3 (2026-10-02): the jest 30 line upgrades jest-expo to
+		// 57.0.5. On the COMBINED graph react-native-safe-area-context resolves to a
+		// SINGLE 5.8.1 snapshot (the Wave A RN 0.86.3/React-family overrides collapse
+		// the peer contexts), so its former mapper was removed. The RNTL mapper below
+		// is still required: two RNTL 13.3.3 snapshots remain (jest peer contexts
+		// split on @types/node 24.13.6 vs 26.6.2), and test-utils' lazy RNTL require
+		// would otherwise load the second instance and register its auto-cleanup
+		// `afterEach` INSIDE a test (a jest 30 hard error). Collapse the RNTL import
+		// to the <rootDir> instance so the eager setup import is the single
+		// registration.
+		"^@testing-library/react-native$": require.resolve("@testing-library/react-native"),
 	},
 	setupFiles: ["<rootDir>/jest.setup.ts"],
 	setupFilesAfterEnv: ["<rootDir>/jest.matchers.ts"],

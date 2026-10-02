@@ -161,16 +161,15 @@ const TAG = z
 	.strict();
 
 /** A1 CP-1 — the tags array closes identifier-uniqueness at ARRAY level: a duplicated tag id REJECTS. */
-const TAGS_ARRAY = z.array(TAG).refine(
-	(tags) => {
-		const ids = tags.map((t) => t.id);
-		return closedNameSet(ids, ids).ok; // self-comparison isolates the uniqueness half
-	},
-	(tags) => {
-		const ids = tags.map((t) => t.id);
-		return { message: closureFailure(closedNameSet(ids, ids), "flavor lexicon tag ids", "") };
-	},
-);
+const TAGS_ARRAY = z.array(TAG).superRefine((tags, ctx) => {
+	const ids = tags.map((t) => t.id);
+	const verdict = closedNameSet(ids, ids); // self-comparison isolates the uniqueness half
+	if (!verdict.ok)
+		ctx.addIssue({
+			code: "custom",
+			message: closureFailure(verdict, "flavor lexicon tag ids", ""),
+		});
+});
 
 export const FlavorLexiconSchema = z
 	.object({ version: VERSION, meta: META.optional(), tags: TAGS_ARRAY })
@@ -179,23 +178,21 @@ export const FlavorLexiconSchema = z
 /** One origin option — plain name (region/style/country entries). */
 const OPTION_NAME = z.object({ name: z.string().min(1) }).strict();
 
-const SCOTCH_OPTIONS = z.array(OPTION_NAME).refine(
-	(opts) =>
-		closedNameSet(
-			opts.map((o) => o.name),
-			SCOTCH_REGIONS,
-		).ok,
-	(opts) => ({
-		message: closureFailure(
-			closedNameSet(
-				opts.map((o) => o.name),
-				SCOTCH_REGIONS,
+const SCOTCH_OPTIONS = z.array(OPTION_NAME).superRefine((opts, ctx) => {
+	const verdict = closedNameSet(
+		opts.map((o) => o.name),
+		SCOTCH_REGIONS,
+	);
+	if (!verdict.ok)
+		ctx.addIssue({
+			code: "custom",
+			message: closureFailure(
+				verdict,
+				"scotch option names",
+				"scotch options must be EXACTLY the six pinned regions (closedness)",
 			),
-			"scotch option names",
-			"scotch options must be EXACTLY the six pinned regions (closedness)",
-		),
-	}),
-);
+		});
+});
 
 export const OriginOptionsSchema = z
 	.object({
@@ -224,23 +221,21 @@ function styleTrioEntry(typeKey: string) {
 	return z
 		.object({
 			kind: z.literal("style"),
-			options: z.array(OPTION_NAME).refine(
-				(opts) =>
-					closedNameSet(
-						opts.map((o) => o.name),
-						STYLE_TRIO,
-					).ok,
-				(opts) => ({
-					message: closureFailure(
-						closedNameSet(
-							opts.map((o) => o.name),
-							STYLE_TRIO,
+			options: z.array(OPTION_NAME).superRefine((opts, ctx) => {
+				const verdict = closedNameSet(
+					opts.map((o) => o.name),
+					STYLE_TRIO,
+				);
+				if (!verdict.ok)
+					ctx.addIssue({
+						code: "custom",
+						message: closureFailure(
+							verdict,
+							`${typeKey} option names`,
+							"options must be EXACTLY the founder-ruled style trio (closedness)",
 						),
-						`${typeKey} option names`,
-						"options must be EXACTLY the founder-ruled style trio (closedness)",
-					),
-				}),
-			),
+					});
+			}),
 		})
 		.strict();
 }
@@ -264,28 +259,22 @@ function rumEntry() {
 	return z
 		.object({
 			kind: z.literal("country"),
-			options: z.array(rumOption).refine(
-				(opts) => {
-					if (
-						!closedNameSet(
-							opts.map((o) => o.name),
-							RUM_PINNED_NAMES,
-						).ok
-					)
-						return false;
-					return opts.some((o) => o.name === "Agricole" && o.kind === "style");
-				},
-				(opts) => ({
-					message: closureFailure(
-						closedNameSet(
-							opts.map((o) => o.name),
-							RUM_PINNED_NAMES,
+			options: z.array(rumOption).superRefine((opts, ctx) => {
+				const verdict = closedNameSet(
+					opts.map((o) => o.name),
+					RUM_PINNED_NAMES,
+				);
+				const hasAgricoleStyle = opts.some((o) => o.name === "Agricole" && o.kind === "style");
+				if (!verdict.ok || !hasAgricoleStyle)
+					ctx.addIssue({
+						code: "custom",
+						message: closureFailure(
+							verdict,
+							"rum option names",
+							"rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)",
 						),
-						"rum option names",
-						"rum options must be EXACTLY the six pinned countries + Other + the Agricole style chip (closedness)",
-					),
-				}),
-			),
+					});
+			}),
 		})
 		.strict();
 }
@@ -298,23 +287,20 @@ function preselectEntry(typeKey: string, country: string) {
 	return z
 		.object({
 			kind: z.literal("country"),
-			options: z.array(OPTION_NAME).refine(
-				(opts) => {
-					const names = opts.map((o) => o.name);
-					if (!closedNameSet(names, names).ok) return false;
-					return names.length >= 3 && names[0] === country && names.includes("Other");
-				},
-				(opts) => {
-					const names = opts.map((o) => o.name);
-					return {
+			options: z.array(OPTION_NAME).superRefine((opts, ctx) => {
+				const names = opts.map((o) => o.name);
+				const verdict = closedNameSet(names, names);
+				const structureOk = names.length >= 3 && names[0] === country && names.includes("Other");
+				if (!verdict.ok || !structureOk)
+					ctx.addIssue({
+						code: "custom",
 						message: closureFailure(
-							closedNameSet(names, names),
+							verdict,
 							`${typeKey} option names`,
 							`options must lead with the preselection '${country}', carry ≥1 alternative + 'Other'`,
 						),
-					};
-				},
-			),
+					});
+			}),
 		})
 		.strict();
 }
@@ -341,16 +327,12 @@ const DISTILLERY = z
 	.strict();
 
 /** A1 CP-2 — the distilleries array closes identifier-uniqueness at ARRAY level: a duplicated name REJECTS. */
-const DISTILLERIES_ARRAY = z.array(DISTILLERY).refine(
-	(records) => {
-		const names = records.map((r) => r.name);
-		return closedNameSet(names, names).ok; // self-comparison isolates the uniqueness half
-	},
-	(records) => {
-		const names = records.map((r) => r.name);
-		return { message: closureFailure(closedNameSet(names, names), "distillery names", "") };
-	},
-);
+const DISTILLERIES_ARRAY = z.array(DISTILLERY).superRefine((records, ctx) => {
+	const names = records.map((r) => r.name);
+	const verdict = closedNameSet(names, names); // self-comparison isolates the uniqueness half
+	if (!verdict.ok)
+		ctx.addIssue({ code: "custom", message: closureFailure(verdict, "distillery names", "") });
+});
 
 export const DistilleriesSchema = z
 	.object({ version: VERSION, meta: META.optional(), distilleries: DISTILLERIES_ARRAY })

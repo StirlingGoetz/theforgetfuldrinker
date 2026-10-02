@@ -2594,7 +2594,13 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // regeneration — the same sanctioned drift the wiring-lockfile X3 arm and
 // the OpenVEX evidence re-baseline in the same wave). Prior pins 0fafcb46…
 // (scaffold HEAD 7fa286b), 5e74420a… (Wave A first committed), 8d843863… (RN 0.86.3).
-const PINNED_LOCK_SHA256 = "6230a864f6d4b1e934163a427ab5a4fb83c62bca1185cd57ad8a72b22c817946";
+// RE-PINNED by the 2026-10-02 Wave B maintenance item (recorded reason: the
+// sanctioned js-yaml 5.4.2 / uuid 14.0.2 / @types/node 26.6.2 / zod 4.6.5 /
+// jest 30.5.2 moves; the pnpm 12.6.0 bump is HELD, `packageManager` stays pnpm
+// 11.27.1, and the lockfile is the corepack pnpm 11.27.1 regeneration). The
+// COMBINED landing preserves BOTH waves' changes; the pin is the one combined
+// lockfile sha (OpenVEX version-10 re-baseline, same wave).
+const PINNED_LOCK_SHA256 = "0bd03bce46523dbbf49d122080240dac5a7c7047ddead606781821e7e6e778bc";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {
