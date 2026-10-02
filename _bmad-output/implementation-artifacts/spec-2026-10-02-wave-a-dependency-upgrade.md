@@ -29,7 +29,7 @@ context:
 |----------|--------------|---------------------------|----------------|
 | Lockfile drift | regenerated lockfile | all three sha256 baselines equal the new digest | assertion failure names drift |
 | Peer alignment | react bumped | react-dom (if present) moves consistently; autoInstallPeers resolves | pnpm peer warning surfaces |
-| Promotion pin | test-utils manifest | PROMOTION_SET matches resolved {RNTL 13.3.3, jest-expo 57.0.5, react 19.3.0, @types/react 19.3.0} | red on drift |
+| Promotion pin | test-utils manifest | PROMOTION_SET matches resolved {RNTL 13.3.3, jest-expo 57.0.5, react 19.2.3, @types/react 19.2.18} | red on drift |
 | Security pin | source-security regression | bmad-method find target is 6.12.0 | red if stale |
 
 ## Code Map

@@ -151,6 +151,11 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // brace-expansion/XMLError override targets advanced. Two resolution-holding overrides
 // keep the transitive metro train and the image-size 1.2.1 mitigation exactly as Wave A
 // resolved them. The image-size patch hash and every statement are unchanged.
+// Version 9 re-baseline (2026-10-02, Wave A remediation wave 2): the React family and
+// safe-area were held onto the Expo SDK-57-aligned line (react/react-dom/
+// react-test-renderer 19.2.3, @types/react 19.2.18, react-native-safe-area-context 5.8.1)
+// via five additional resolution-holding overrides; the lock sha re-bound. Patch hash and
+// statements still unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -161,8 +166,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 8);
-	assert.equal(vex.timestamp, "2026-10-02T12:00:00Z");
+	assert.equal(vex.version, 9);
+	assert.equal(vex.timestamp, "2026-10-02T16:00:00Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);

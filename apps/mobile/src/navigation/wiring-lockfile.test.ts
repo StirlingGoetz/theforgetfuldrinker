@@ -102,7 +102,13 @@ const REPO = join(import.meta.dirname, "../../../..");
 // (root drizzle-orm, packages/test-utils) so no stray react-native@0.87.1 tree is resolved.
 // The image-size patch remains USED. OpenVEX version-8 re-baseline (lock sha re-bound) landed in
 // the SAME wave, BEFORE tree-keyed certification.
-const BASELINE_LOCK_SHA256 = "8d84386303c7b63143333dff7322e3d1cf7c8a5f269a8359f80cc9a2d81ffc30";
+// WAVE A REMEDIATION WAVE 2 (2026-10-02): the misaligned React family and safe-area were held
+// back onto the Expo SDK-57-aligned line (react/react-dom/react-test-renderer 19.2.3,
+// @types/react 19.2.18, react-native-safe-area-context 5.8.1) via five additional
+// resolution-holding overrides in pnpm-workspace.yaml; react-dom/rtr stopped being auto-resolved
+// at 19.3.0 (jest-expo 57.0.5 hard-pins rtr 19.2.3). OpenVEX version-9 re-baseline (lock sha
+// re-bound) landed in the SAME wave, BEFORE tree-keyed certification.
+const BASELINE_LOCK_SHA256 = "6230a864f6d4b1e934163a427ab5a4fb83c62bca1185cd57ad8a72b22c817946";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

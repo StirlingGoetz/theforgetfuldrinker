@@ -2589,11 +2589,12 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // pin with a recorded reason — any unexplained drift is the sequence-defect
 // rule trigger (the 7.6 story spec's zero-lockfile-churn binding).
 // RE-PINNED by the 2026-10-02 Wave A routine dependency upgrade + its RN 0.86.3
-// remediation (recorded reason: the scheduled Expo SDK-57/React/RN/tooling bump and
-// its lockfile regeneration — the same sanctioned drift the wiring-lockfile X3 arm and
-// the OpenVEX evidence re-baseline in the same wave). Prior pin 0fafcb46… (scaffold
-// HEAD 7fa286b); superseded baseline 5e74420a… (Wave A as first committed).
-const PINNED_LOCK_SHA256 = "8d84386303c7b63143333dff7322e3d1cf7c8a5f269a8359f80cc9a2d81ffc30";
+// remediation and React-family/safe-area alignment (remediation wave 2) (recorded
+// reason: the scheduled Expo SDK-57/React/RN/tooling bump and its lockfile
+// regeneration — the same sanctioned drift the wiring-lockfile X3 arm and
+// the OpenVEX evidence re-baseline in the same wave). Prior pins 0fafcb46…
+// (scaffold HEAD 7fa286b), 5e74420a… (Wave A first committed), 8d843863… (RN 0.86.3).
+const PINNED_LOCK_SHA256 = "6230a864f6d4b1e934163a427ab5a4fb83c62bca1185cd57ad8a72b22c817946";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

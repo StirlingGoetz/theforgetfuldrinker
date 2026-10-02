@@ -78,6 +78,15 @@ overrides:
   # Expo SDK-57 line the apps/mobile + packages/ui-native manifests now pin, so no stray
   # react-native@0.87.1 tree is auto-resolved for peer-only workspaces.
   "react-native": 0.86.3
+  # Wave A remediation wave 2: force every auto-installed React-family peer context onto
+  # the Expo SDK-57-aligned line (expo@57.0.25 bundledNativeModules: react/react-dom
+  # 19.2.3). Without this, root/uniwind peer contexts auto-resolve react@19.3.0 and drag
+  # a duplicate react-test-renderer@19.3.0 even though jest-expo hard-pins 19.2.3.
+  react: 19.2.3
+  react-dom: 19.2.3
+  react-test-renderer: 19.2.3
+  "@types/react": 19.2.18
+  react-native-safe-area-context: 5.8.1
 # Local image-size mitigation is bound below and tested by test-source-security.sh.
 # These legacy scanner ignores retain their existing expiry; they are not OpenVEX evidence.
 auditConfig:
