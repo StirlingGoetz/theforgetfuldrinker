@@ -21,7 +21,7 @@ const image = find("image-size@1.2.1", "image-size");
 const yaml3 = find("js-yaml@3.15.2", "js-yaml");
 const yaml4 = find("js-yaml@4.3.2", "js-yaml");
 const csvParse = find("csv-parse@7.0.2", "csv-parse");
-const bmad = find("bmad-method@6.10.0", "bmad-method");
+const bmad = find("bmad-method@6.12.0", "bmad-method");
 const requireFromBmad = createRequire(path.join(bmad, "package.json"));
 function child(directory, type, hex, publicApi = false) {
 	const code = `const p=${JSON.stringify(directory)};try {const data=Buffer.from(${JSON.stringify(hex)},'hex');const m=require(p+${JSON.stringify(publicApi ? "/dist/index.js" : "/dist/types/" + type.toLowerCase() + ".js")}); const v=${publicApi ? "(m.imageSize||m.default||m)(data)" : `m[${JSON.stringify(type)}].calculate(data)`};console.log(JSON.stringify({result:v}));}catch(e){console.log(JSON.stringify({error:e.message,name:e.name}));}`;
@@ -109,17 +109,17 @@ test("normal PNG parsing remains intact", () => {
 	assert.equal(result.height, 1);
 	assert.equal(result.type, "png");
 });
-for (const version of ["0.8.15", "0.9.12"])
+// 2026-10-02 Wave A consolidates the XML parser override onto the 0.9 line: the
+// 0.8-range target moves from 0.8.15 to 0.9.12, so only the single 0.9.12 line
+// remains installed (the former 0.8 branch is retired).
+for (const version of ["0.9.12"])
 	test(`xmldom ${version} rejects entity-name injection and preserves valid XML`, () => {
 		const module = find("@xmldom+xmldom@" + version, "@xmldom/xmldom");
 		const { DOMImplementation, DOMParser, XMLSerializer } = require(module);
 		const doc = new DOMImplementation().createDocument(null, "root", null),
 			serializer = new XMLSerializer();
 		assert.throws(() => doc.createEntityReference("safe; <injected/> &x"));
-		const strict = (node) =>
-			version.startsWith("0.8.")
-				? serializer.serializeToString(node, false, undefined, { requireWellFormed: true })
-				: serializer.serializeToString(node, { requireWellFormed: true });
+		const strict = (node) => serializer.serializeToString(node, { requireWellFormed: true });
 		const ref = doc.createEntityReference("valid");
 		assert.equal(strict(ref), "&valid;");
 		ref.nodeName = "safe; <injected/> &x";
@@ -144,13 +144,11 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 	});
 }
 
-// Version 6 re-baseline (2026-09-22): story 7.5's sanctioned dependency wave
-// changed the lockfile (the SDK-57-aligned expo-document-picker@57.0.2 direct
-// add — the OS document-picker restore path, exact pin from expo@57.0.12's
-// bundledNativeModules resolution, registry-only, release age 11 days — plus
-// the zod@3.25.76 importer addition for the restore envelope validation, which
-// resolves to the version already in the graph); the image-size patch and every
-// statement are unchanged.
+// Version 7 re-baseline (2026-10-02): the Wave A routine app/library dependency
+// upgrade moved the Expo SDK-57 patch line, the React/RN line, and the root
+// tooling (bmad-method 6.10.0 -> 6.12.0 included); the lock sha re-bound and the
+// brace-expansion/XMLError override targets advanced. The image-size patch hash
+// and every statement are unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -161,8 +159,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 6);
-	assert.equal(vex.timestamp, "2026-09-22T23:30:00Z");
+	assert.equal(vex.version, 7);
+	assert.equal(vex.timestamp, "2026-10-02T00:00:00Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);

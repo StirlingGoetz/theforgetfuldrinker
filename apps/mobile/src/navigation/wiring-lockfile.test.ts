@@ -73,7 +73,26 @@ const REPO = join(import.meta.dirname, "../../../..");
 // version, or package movement (R-011 watchpoint cleared). Receipt:
 // security/dependency-change-story7-5.json; the OpenVEX version-6 re-baseline
 // landed in the SAME wave, BEFORE tree-keyed certification.
-const BASELINE_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// RE-BASELINED for the 2026-10-02 Wave A routine app/library dependency upgrade
+// (recorded deviation, same house pattern): the scheduled patch-train refresh moves the
+// Expo SDK-57 patch line (@expo/metro-runtime 57.0.9→57.0.16, expo 57.0.12→57.0.25,
+// expo-crypto 57.0.1→57.0.3, expo-file-system 57.0.2→57.0.7, expo-router 57.0.12→57.0.23,
+// expo-secure-store 57.0.1→57.0.4, expo-sharing 57.0.11→57.0.22, expo-sqlite 57.0.1→57.0.3),
+// the React/RN line (react 19.2.3→19.3.0, react-native 0.86.2→0.87.1,
+// react-native-safe-area-context 5.8.1→5.10.0, uniwind 1.10.1→1.12.0), the test/runtime tooling
+// (@types/react 19.2.18→19.3.0, jest-expo 57.0.4→57.0.5, @types/react-test-renderer→19.3.0,
+// react-test-renderer→19.3.0), and the root tooling (@biomejs/biome 2.5.11→2.5.14,
+// @types/node 24.13.3→24.13.6, bmad-method 6.10.0→6.12.0, turbo 2.10.12→2.11.3). The graph also
+// consolidates the XML parser override onto the 0.9 line (@xmldom/xmldom 0.8-range target
+// 0.8.15→0.9.12) and lifts brace-expansion to 5.0.12; react-dom auto-resolves as the aligned
+// 19.3.0 peer (react 19.3.0). HOLD set unchanged: drizzle-orm 0.45.2, drizzle-kit 0.31.10,
+// @babel/parser 7.29.8. Proof per this arm's oracle rule: `pnpm install --frozen-lockfile` is
+// green "Already up to date" (byte-stable) after the regeneration; the complete baseline→HEAD
+// diff is the enumerated importer version movement plus the propagated transitive snapshots —
+// the frozen image-size mitigation chain is untouched (no UNUSED_PATCH reported). OpenVEX
+// version-7 re-baseline (lock sha re-bound) landed in the SAME wave, BEFORE tree-keyed
+// certification.
+const BASELINE_LOCK_SHA256 = "5e74420a23bf54adb4e6b8a18aaff3f99abf18d429e70cc13d57f0a08e7305b3";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

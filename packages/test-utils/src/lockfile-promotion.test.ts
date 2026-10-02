@@ -19,11 +19,14 @@ import { test } from "node:test";
 // triggered). Whether peers must be declared EXPLICITLY in test-utils is a step-5 decision surface —
 // D-26-4 leaves it to DEV verification against installed metadata; this arm pins the four packages.
 
+// 2026-10-02 Wave A: jest-expo 57.0.4→57.0.5, react 19.2.3→19.3.0, @types/react
+// 19.2.18→19.3.0. RNTL does NOT move in Wave A (it moves in Wave B), so its pin
+// stays 13.3.3 — only the members that actually resolve are updated.
 const PROMOTION_SET = {
 	"@testing-library/react-native": "13.3.3",
-	"jest-expo": "57.0.4",
-	react: "19.2.3",
-	"@types/react": "19.2.18",
+	"jest-expo": "57.0.5",
+	react: "19.3.0",
+	"@types/react": "19.3.0",
 } as const;
 
 const MANIFEST = new URL("../package.json", import.meta.url);
