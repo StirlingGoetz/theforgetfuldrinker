@@ -57,9 +57,7 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 	for (const line of lock.split("\n")) {
 		if (/^ {2}\S/.test(line)) currentPackage = line.trim().replace(/:$/, "");
 		if (line === `      zod: ${EXPECTED_TRANSITIVE_ZOD_VERSION}`) {
-			const id = currentPackage
-				.replace(/^'/, "")
-				.match(/^(@[^/]+\/[^@]+|[^@]+)@([^(]+)/);
+			const id = currentPackage.replace(/^'/, "").match(/^(@[^/]+\/[^@]+|[^@]+)@([^(]+)/);
 			if (id) requesterIds.add(`${id[1]}@${id[2]}`);
 		}
 	}
