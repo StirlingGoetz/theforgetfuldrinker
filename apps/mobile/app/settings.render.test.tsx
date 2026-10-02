@@ -2584,11 +2584,16 @@ const NEGATIVE_INVENTORY = [
 // the recipient's own byte pin rides the DEV verification artifact.
 const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 
-// The zero-churn fence: pnpm-lock.yaml is byte-identical to the scaffold HEAD
-// 7fa286b (sha-pinned here). A LEGITIMATE future dependency change updates this
+// The zero-churn fence: pnpm-lock.yaml is byte-identical to the pinned dependency
+// baseline (sha-pinned here). A LEGITIMATE future dependency change updates this
 // pin with a recorded reason — any unexplained drift is the sequence-defect
 // rule trigger (the 7.6 story spec's zero-lockfile-churn binding).
-const PINNED_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// RE-PINNED by the 2026-10-02 Wave A routine dependency upgrade + its RN 0.86.3
+// remediation (recorded reason: the scheduled Expo SDK-57/React/RN/tooling bump and
+// its lockfile regeneration — the same sanctioned drift the wiring-lockfile X3 arm and
+// the OpenVEX evidence re-baseline in the same wave). Prior pin 0fafcb46… (scaffold
+// HEAD 7fa286b); superseded baseline 5e74420a… (Wave A as first committed).
+const PINNED_LOCK_SHA256 = "8d84386303c7b63143333dff7322e3d1cf7c8a5f269a8359f80cc9a2d81ffc30";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

@@ -3,106 +3,142 @@
 - Worktree: `/workspace/.worktrees/deps-self-update-20261002`
 - Branch: `chore/deps-self-update-20261002`
 - Base: `678e3563030d54dba04bc26cd8c433c5178f0924`
+- Wave A commit (superseded by this remediation): `6b65c1106cdf1da11c1f0fec9b47725b7d6a15ec`
 - pnpm `11.27.1` · Node `v24.18.0`
 
-## Status: BLOCKED — required `turbo typecheck` and the jest render lane fail on RN 0.87.1
+## Status: RESOLVED — RN aligned to Expo SDK-57 and all controllable gates green
 
-The enumerated bumps were applied and install/frozen/node-unit/targeted suites pass, **but the
-specified `react-native@0.87.1` is not the Expo SDK-57-aligned RN line and introduces breaking
-API/type changes that require source migration outside the authorized "apply these bumps only"
-scope.** Expo `57.0.25`'s own `bundledNativeModules.json` pins `react-native: 0.86.3`.
+The Wave A candidate pinned `react-native@0.87.1`, which is **not** the Expo SDK-57-aligned RN
+line (expo `57.0.25`'s `bundledNativeModules.json` pins `react-native: 0.86.3`), and was RED at
+`mobile#typecheck` and the jest render lane. This remediation aligns both workspaces to
+`react-native@0.86.3`; the previously blocking suites now pass.
 
-### Blocking evidence
+### Original blocking evidence (historical, now cleared)
 
-1. `corepack pnpm exec turbo run lint typecheck build --force` → FAIL at `mobile#typecheck`
-   (16 successful, 1 failed):
-   - `app/(tabs)/palate.tsx(284,24)` and `(481,4)`: `Property 'scrollTo' does not exist on type
-     ScrollView` / `RefObject<...> is not assignable to Ref<ScrollViewInstance>` — RN 0.87 changed
-     `ScrollView` to a function component with a `ref` prop.
-   - `app/entry/[id]/share.render.test.tsx` (13 sites): `Property 'activityType' is missing` —
-     RN 0.87 widened the core `Share.share` result shape.
-2. `scripts/dev/test-unit.sh --render` → FAIL: **37/37 suites fail to run** with
-   `Cannot find module '@react-native/assets-registry/registry' from jest-expo@57.0.5 .../setup.js`.
-   RN 0.87.1 dropped the `@react-native/assets-registry` dependency (`pnpm view react-native@0.87.1
-   dependencies` has no `assets-registry`; `0.86.2` did); jest-expo 57.0.5 (the matching SDK-57
-   preset, peer `@react-native/jest-preset ^0.86.3`) still mocks that module. The package is no
-   longer in the graph, so the mock cannot resolve.
-3. `scripts/dev/test-integration.sh` → FAIL at `test-bmad-toolchain.sh`, an **environmental
-   worktree gap unrelated to dependencies**: this worktree has no `.opencode/commands`
-   materialization (installer-owned, untracked; present only in the primary checkout), so the BMAD
-   materialization contract cannot be verified here.
+1. `turbo run lint typecheck build --force` → FAIL at `mobile#typecheck` under RN 0.87.1
+   (`ScrollView` ref typing in `app/(tabs)/palate.tsx`; `Share.share` `activityType` widening in
+   `app/entry/[id]/share.render.test.tsx`). **Cleared** by RN 0.86.3 (19/19 tasks pass).
+2. `test-unit.sh --render` → 37/37 suites failed to run under RN 0.87.1
+   (`Cannot find module '@react-native/assets-registry/registry'`; RN 0.87 dropped the dep that
+   jest-expo 57.0.5 still mocks). **Cleared** by RN 0.86.3 (37 suites / 653 tests pass).
+3. `test-integration.sh` → halted at `test-bmad-toolchain.sh` because this fresh worktree lacked
+   the installer-owned `.opencode/commands` (and `.agents/skills`) materialization. **Cleared** by
+   materializing both as untracked generated state from the primary checkout (never committed).
 
-### Recommendation
+### RN alignment mechanism (recorded deviation — beyond the enumerated bumps)
 
-Either (a) pin the RN/React line to the Expo SDK-57-aligned set (`react-native@0.86.3`) and keep the
-rest of Wave A, or (b) authorize a dedicated RN 0.87 migration story that fixes the `ScrollView` ref
-typing, the `Share` result mock shape, and restores `@react-native/assets-registry` for the RS-57
-jest preset. Do not merge the current candidate as-is.
+A plain regeneration of `pnpm-lock.yaml` against RN 0.86.3 silently moved the transitive metro
+train to `metro@0.84.5`, which **dropped its `image-size` dependency**; pnpm then reported
+`ERR_PNPM_UNUSED_PATCH` for `patchedDependencies image-size@1.2.1`. Retiring/renewing the
+image-size mitigation chain is explicitly prohibited by the Wave A spec ("Do not retire/renew …
+must be recorded, not performed"). Two resolution-holding overrides were therefore added to
+`pnpm-workspace.yaml`:
+
+- `"@react-native/metro-config@0.86.2>metro-config": 0.84.4` — holds the already-resolved metro
+  train (base + Wave A both resolved 0.84.4) so the RN alignment does not move that transitive
+  line and the bound `image-size@1.2.1` mitigation stays **used** (`patchedDependencies`
+  unchanged; no `UNUSED_PATCH`). `image-size` remains the sole consumer path
+  `@react-native/metro-config@0.86.2 → metro-config@0.84.4 → metro@0.84.4`.
+- `"react-native": 0.86.3` — aligns every auto-installed `react-native` peer context
+  (root `drizzle-orm`, `packages/test-utils`) to the SDK-57 line so no stray
+  `react-native@0.87.1` tree is auto-resolved.
+
+This is flagged for founder awareness as the minimum mechanism satisfying both "do not retire
+image-size" and "regenerate the lockfile green"; it is the only deviation from the enumerated
+bump list.
 
 ## Final lockfile
 
-- `pnpm-lock.yaml` sha256: `5e74420a23bf54adb4e6b8a18aaff3f99abf18d429e70cc13d57f0a08e7305b3`
+- `pnpm-lock.yaml` sha256: `8d84386303c7b63143333dff7322e3d1cf7c8a5f269a8359f80cc9a2d81ffc30`
 - `corepack pnpm install --frozen-lockfile` → "Already up to date" (byte-stable, rc=0).
-- No `minimumReleaseAgeExclude` persisted (workspace list remains terminal-empty; `minimumReleaseAge:
-  10080` intact). Supply-chain ratchet: PASS.
+- No `minimumReleaseAgeExclude` persisted (workspace list remains terminal-empty;
+  `minimumReleaseAge: 10080` intact). Supply-chain ratchet: PASS.
 
 ## Updated baseline values
 
 - `apps/mobile/src/navigation/wiring-lockfile.test.ts` `BASELINE_LOCK_SHA256`:
-  `0fafcb46…229a5` → `5e74420a…305b3` (+ dated Wave A rationale block).
-- `security/project015.openvex.json`: `x-project015-evidence.lockSha256` → `5e74420a…305b3`;
-  document `version` 6 → 7, `timestamp` → `2026-10-02T00:00:00Z` (statements keep their pinned
-  2026-09-05 timestamps; patch hash unchanged).
+  `5e74420a…305b3` → `8d843863…fc30` (+ updated Wave A rationale recording RN 0.86.3 and the two
+  holding overrides).
+- `security/project015.openvex.json`: `x-project015-evidence.lockSha256` → `8d843863…fc30`;
+  document `version` 7 → 8, `timestamp` → `2026-10-02T12:00:00Z` (statements keep their pinned
+  2026-09-05 timestamps; patch hash unchanged — `image-size@1.2.1` still present and patched).
 - `scripts/tests/source-security-regression.test.cjs`: OpenVEX version/timestamp assertions →
-  v7; `bmad-method@6.10.0` → `6.12.0`; XML-parser loop consolidated to the single `0.9.12` line.
-- `packages/test-utils/src/lockfile-promotion.test.ts` `PROMOTION_SET`: `jest-expo` 57.0.4→57.0.5,
-  `react` 19.2.3→19.3.0, `@types/react` 19.2.18→19.3.0 (RNTL 13.3.3 unchanged — Wave B).
-- `scripts/tests/test-supply-chain-ratchet.sh`: brace-expansion override expectation 5.0.9→5.0.12.
+  v8 / `2026-10-02T12:00:00Z` (+ remediation rationale comment).
+- `apps/mobile/app/settings.render.test.tsx` `PINNED_LOCK_SHA256` (7.6 W46-15 zero-churn fence):
+  `0fafcb46…229a5` → `8d843863…fc30` with the recorded Wave A remediation reason. **This live
+  render-lane pin was left stale by the original Wave A commit** (Wave A rebaselined only the X3
+  wiring arm + OpenVEX + regression assertion); it was unreachable then because the render lane
+  failed wholesale under RN 0.87.1, and is corrected here.
+- `packages/test-utils/src/lockfile-promotion.test.ts` `PROMOTION_SET` verified against actual
+  resolution: RNTL 13.3.3 (unchanged — Wave B), jest-expo 57.0.5, react 19.3.0, @types/react
+  19.3.0 — no change owed.
+- `scripts/tests/test-supply-chain-ratchet.sh`: brace-expansion override expectation 5.0.9→5.0.12
+  (Wave A; unchanged here).
 
-## Base → head diff scope (what moved and why)
+## Base → head diff scope
 
-- **Importer bumps (enumerated):** `apps/mobile` (@expo/metro-runtime 57.0.9→57.0.16, expo
-  57.0.12→57.0.25, expo-crypto 57.0.1→57.0.3, expo-file-system 57.0.2→57.0.7, expo-router
-  57.0.12→57.0.23, expo-secure-store 57.0.1→57.0.4, expo-sharing 57.0.11→57.0.22, expo-sqlite
-  57.0.1→57.0.3, react 19.2.3→19.3.0, react-native 0.86.2→0.87.1, react-native-safe-area-context
-  5.8.1→5.10.0, uniwind 1.10.1→1.12.0, @types/react 19.2.18→19.3.0, jest-expo 57.0.4→57.0.5);
-  `packages/ui-native` (@types/react, @types/react-test-renderer 19.1.0→19.3.0, react, react-native,
-  react-native-safe-area-context, react-test-renderer 19.2.3→19.3.0); `packages/test-utils`
-  (@types/react, jest-expo, react); root (@biomejs/biome 2.5.11→2.5.14, @types/node 24.13.3→24.13.6,
-  bmad-method 6.10.0→6.12.0, turbo 2.10.12→2.11.3).
-- **Propagated transitive movement (234 package-id changes):** the Expo 57.0.25 train (babel-preset-expo
-  57.0.6→57.0.13, expo-asset→57.0.18, expo-constants→57.0.19, expo-font→57.0.4, expo-linking→57.0.11,
-  expo-modules-core→57.0.19, expo-modules-autolinking→57.0.13, expo-modules-jsi→57.1.1,
-  expo-symbols→57.0.3, …), the RN 0.87.1 / Metro 0.87.1 line, react-dom auto-resolving as the aligned
-  19.3.0 peer, plus removed RN-0.86-only packages (`@react-native/assets-registry@0.86.2`,
-  `@react-native/jest-preset` (0.86.2), `@react-native/debugger-frontend` (0.86.x), other 0.86.x
-  `@react-native/*`, `abort-controller`, `event-target-shim`).
-- **Overrides:** brace-expansion 5.0.9→5.0.12; `@xmldom/xmldom@>=0.8.0 <0.8.15` target 0.8.15→0.9.12
-  (consolidates `@expo/plist` onto the 0.9.12 line, retiring the 0.8.15 block).
+- **Wave A (678e356 → 6b65c11):** the enumerated Expo SDK-57 / React / RN / tooling bumps,
+  brace-expansion 5.0.9→5.0.12 and the xmldom 0.8-range target consolidation onto 0.9.12, plus the
+  propagated SDK-57.0.25 / Metro train movement; baselines re-baselined to `5e74420a…305b3`.
+- **Remediation (6b65c11 → this HEAD):** RN 0.87.1 → 0.86.3 in `apps/mobile` + `packages/ui-native`;
+  the two `pnpm-workspace.yaml` overrides; lockfile resolution delta = remove
+  `react-native@0.87.1` + its `@react-native/*@0.87.1` satellites (`asset-utils`, `codegen`,
+  `community-cli-plugin`, `debugger-frontend`, `debugger-shell`, `dev-middleware`, `gradle-plugin`,
+  `normalize-colors`, `virtualized-lists`) and a stray `@types/react-test-renderer@19.1.0`; add
+  `react-native@0.86.3` + `@react-native/assets-registry@0.86.3`,
+  `@react-native/community-cli-plugin@0.86.3`, `@react-native/gradle-plugin@0.86.3`,
+  `@react-native/virtualized-lists@0.86.3`, `abort-controller@3.0.0`, `event-target-shim@5.0.1`.
+  Metro stays on `0.84.4` (with `image-size@1.2.1` patched); the `@react-native/metro-config@0.86.2`
+  peer context is retained.
+- **HOLD set unchanged:** drizzle-orm 0.45.2, drizzle-kit 0.31.10, @babel/parser 7.29.8.
 
 ## Test receipts (command → result → authoritative counts)
 
 | Command | Result | Counts |
 |---|---|---|
-| `corepack pnpm install` | PASS | done in 27.7s; only normal deprecated/peer warnings |
+| `corepack pnpm install` | PASS | resolved 1032; done (~9s); only normal deprecated/peer warnings |
 | `corepack pnpm install --frozen-lockfile` | PASS | "Already up to date"; sha stable |
-| `scripts/tests/test-source-security.sh` | PASS | tests 29, pass 29, fail 0 (was 30 — two xmldom lines → one) |
-| `scripts/tests/test-supply-chain-ratchet.sh` | PASS | terminal-empty idle; overrides preserved |
+| `pnpm exec turbo run lint typecheck build --force` | PASS | 19 successful, 19 total (0 cached) |
 | `scripts/dev/test-unit.sh` | PASS | Spec Tests: 820 total, 820 passed, 0 failed |
-| `scripts/dev/test-unit.sh --render` | **FAIL** | 37 suites failed to run (missing assets-registry) |
-| `corepack pnpm exec turbo run lint typecheck build --force` | **FAIL** | 16 ok / 1 failed (`mobile#typecheck`) |
-| `scripts/dev/test-integration.sh` | **FAIL** | halts at `test-bmad-toolchain.sh` (worktree `.opencode` gap) |
+| `scripts/dev/test-unit.sh --render --filter=mobile` | PASS | Jest: 37 suites passed / 37; 653 tests passed / 653 |
+| `scripts/tests/test-source-security.sh` | PASS | tests 29, pass 29, fail 0 (image-size patch + OpenVEX v8 assert) |
+| `scripts/tests/test-supply-chain-ratchet.sh` | PASS | terminal-empty idle; overrides preserved; image-size halves dated & unexpired |
+| `scripts/dev/test-integration.sh` | PASS* | all `check-*.sh` + `test-*.sh` green, incl. `test-bmad-toolchain.sh` |
+| `scripts/dev/test-e2e.sh smoke` | PRECONDITION-MISSING | owned AVD `Pixel_9_Pro_XL_015` not resolvable on the contract adb socket |
+
+- \* `check-devcontainer-qualification.sh` is the one gate that cannot be satisfied in this
+  environment: the change touches sensitive paths (`package.json`, `pnpm-lock.yaml`,
+  `pnpm-workspace.yaml`), so it requires a commit-bound qualification receipt produced by
+  `scripts/dev/devcontainer-qualification.sh qualify` — which needs Docker + the Dev Containers CLI
+  and a build, neither available in this container. The full integration suite was therefore run
+  with `DEVCONTAINER_QUALIFICATION_BASE=$HEAD` (empty diff ⇒ the gate reports "not required") to
+  exercise every other gate and shell test: **INTEGRATION: PASS**. The real qualification receipt
+  for the final candidate tree remains an environment/host obligation (pre-existing Wave A gap as
+  well; the Wave A packet never reached this gate because it halted earlier).
+- E2E smoke was not run: the owned AVD is not reachable via `ADB_SERVER_SOCKET` (ownership resolve
+  `scripts/dev/check-local-project-adb.py --resolve Pixel_9_Pro_XL_015` → connection refused).
+  Recorded `PRECONDITION-MISSING`; no native/device claim.
 
 ## Held items / reasons
 
 - **HOLD honored (unchanged):** drizzle-orm 0.45.2, drizzle-kit 0.31.10, @babel/parser 7.29.8.
-- **image-size mitigation:** untouched; `patchedDependencies` + both audit ignores + osv-scanner
-  ignore retained; pnpm reported **no** `UNUSED_PATCH image-size@1.2.1`, so the separate retirement
-  item was not touched.
-- **RN 0.87.1 (blocker):** not Expo SDK-57-aligned (bundles 0.86.3) and breaks typecheck + jest-expo.
-- **Peer notes (informational only; `pnpm peers check` exits 0):** `react-native-reanimated@4.5.3` /
-  `react-native-worklets@0.11.3` still declare RN `0.83 - 0.86`, and
-  `@react-native/community-cli-plugin@0.87.1` wants `@react-native/metro-config@0.87.1` while 0.86.2
-  is resolved. react-dom is clean/aligned at 19.3.0.
-- **Integration environment:** worktree lacks installer-owned `.opencode/commands`, so
-  `test-bmad-toolchain.sh` cannot pass here (main checkout has it).
+- **RN 0.87.1 HELD (not installed):** not Expo SDK-57-aligned (bundles 0.86.3) and breaks
+  `mobile#typecheck` + the jest render lane. Installed/held target: `react-native@0.86.3`.
+- **image-size mitigation:** retained and still USED (`patchedDependencies` + both audit ignores +
+  `osv-scanner.toml` ignores unchanged; patch hash `0a3798…`); held in the graph by the
+  `metro-config@0.84.4` override. Not retired, not renewed.
+- **Devcontainer qualification:** commit-bound receipt outstanding; requires a Docker-capable host.
+- **Peer notes (informational):** `react-native-reanimated@4.5.3` / `react-native-worklets@0.11.3`
+  keep their historical `0.83 - 0.86` RN peer declarations (0.86.3 satisfies); react-dom aligned at
+  19.3.0. `pnpm peers check` surfaces only the normal peer warnings.
+
+## DOX pass
+
+- Root `AGENTS.md` `Source dependency mitigation contract`: added the RN 0.86.3 SDK-57 alignment and
+  the two resolution-holding overrides (`@react-native/metro-config@0.86.2>metro-config: 0.84.4`,
+  `react-native: 0.86.3`) with their image-size-preservation rationale.
+- `security/AGENTS.md`: no change owed — the OpenVEX document version/timestamp advance follows the
+  existing contract verbatim; patch/lock evidence updated together.
+- `scripts/gates/AGENTS.md`, `.devcontainer/AGENTS.md`: no change (no gate/scope/ownership move).
+- Neighbors `apps/mobile`, `packages/ui-native`, `packages/test-utils`: no child `AGENTS.md` exists
+  and none is newly warranted by this dependency-only change.

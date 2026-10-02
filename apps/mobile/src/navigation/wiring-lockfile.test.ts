@@ -78,7 +78,10 @@ const REPO = join(import.meta.dirname, "../../../..");
 // Expo SDK-57 patch line (@expo/metro-runtime 57.0.9→57.0.16, expo 57.0.12→57.0.25,
 // expo-crypto 57.0.1→57.0.3, expo-file-system 57.0.2→57.0.7, expo-router 57.0.12→57.0.23,
 // expo-secure-store 57.0.1→57.0.4, expo-sharing 57.0.11→57.0.22, expo-sqlite 57.0.1→57.0.3),
-// the React/RN line (react 19.2.3→19.3.0, react-native 0.86.2→0.87.1,
+// the React/RN line (react 19.2.3→19.3.0, react-native 0.86.2→0.86.3 — the Expo
+// SDK-57-aligned line; the originally-specified 0.87.1 is HELD because it is not
+// SDK-57-aligned and breaks mobile#typecheck (ScrollView ref, Share activityType) plus the
+// jest render lane (@react-native/assets-registry removed),
 // react-native-safe-area-context 5.8.1→5.10.0, uniwind 1.10.1→1.12.0), the test/runtime tooling
 // (@types/react 19.2.18→19.3.0, jest-expo 57.0.4→57.0.5, @types/react-test-renderer→19.3.0,
 // react-test-renderer→19.3.0), and the root tooling (@biomejs/biome 2.5.11→2.5.14,
@@ -88,11 +91,18 @@ const REPO = join(import.meta.dirname, "../../../..");
 // 19.3.0 peer (react 19.3.0). HOLD set unchanged: drizzle-orm 0.45.2, drizzle-kit 0.31.10,
 // @babel/parser 7.29.8. Proof per this arm's oracle rule: `pnpm install --frozen-lockfile` is
 // green "Already up to date" (byte-stable) after the regeneration; the complete baseline→HEAD
-// diff is the enumerated importer version movement plus the propagated transitive snapshots —
-// the frozen image-size mitigation chain is untouched (no UNUSED_PATCH reported). OpenVEX
-// version-7 re-baseline (lock sha re-bound) landed in the SAME wave, BEFORE tree-keyed
-// certification.
-const BASELINE_LOCK_SHA256 = "5e74420a23bf54adb4e6b8a18aaff3f99abf18d429e70cc13d57f0a08e7305b3";
+// diff is the enumerated importer version movement plus the propagated transitive snapshots.
+// WAVE A REMEDIATION (2026-10-02, same house pattern): the RN 0.87.1 → 0.86.3 alignment is
+// accompanied by TWO resolution-holding overrides so the alignment does not silently move
+// transitive lines: `@react-native/metro-config@0.86.2>metro-config: 0.84.4` holds the
+// already-resolved metro train (base + Wave A both resolved 0.84.4) and therefore the bound
+// image-size 1.2.1 mitigation (a fresh resolve would bump metro to 0.84.5, which dropped its
+// image-size dependency and would force an out-of-scope image-size retirement — prohibited by
+// the Wave A spec); `react-native: 0.86.3` aligns every auto-installed react-native peer context
+// (root drizzle-orm, packages/test-utils) so no stray react-native@0.87.1 tree is resolved.
+// The image-size patch remains USED. OpenVEX version-8 re-baseline (lock sha re-bound) landed in
+// the SAME wave, BEFORE tree-keyed certification.
+const BASELINE_LOCK_SHA256 = "8d84386303c7b63143333dff7322e3d1cf7c8a5f269a8359f80cc9a2d81ffc30";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

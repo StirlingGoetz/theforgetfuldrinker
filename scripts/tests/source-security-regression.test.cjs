@@ -144,11 +144,13 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 	});
 }
 
-// Version 7 re-baseline (2026-10-02): the Wave A routine app/library dependency
-// upgrade moved the Expo SDK-57 patch line, the React/RN line, and the root
-// tooling (bmad-method 6.10.0 -> 6.12.0 included); the lock sha re-bound and the
-// brace-expansion/XMLError override targets advanced. The image-size patch hash
-// and every statement are unchanged.
+// Version 8 re-baseline (2026-10-02, Wave A remediation): the routine app/library
+// dependency upgrade moved the Expo SDK-57 patch line, the React/RN line (aligned to the
+// SDK-57 react-native 0.86.3, not the non-aligned 0.87.1), and the root tooling
+// (bmad-method 6.10.0 -> 6.12.0 included); the lock sha re-bound and the
+// brace-expansion/XMLError override targets advanced. Two resolution-holding overrides
+// keep the transitive metro train and the image-size 1.2.1 mitigation exactly as Wave A
+// resolved them. The image-size patch hash and every statement are unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -159,8 +161,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 7);
-	assert.equal(vex.timestamp, "2026-10-02T00:00:00Z");
+	assert.equal(vex.version, 8);
+	assert.equal(vex.timestamp, "2026-10-02T12:00:00Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
