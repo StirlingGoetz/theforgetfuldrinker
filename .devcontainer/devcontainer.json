@@ -46,7 +46,7 @@
   "remoteUser": "node",
   "updateRemoteUserUID": true,
   "userEnvProbe": "loginInteractiveShell",
-  "overrideCommand": true,
+  "overrideCommand": false,
   "runArgs": [
     "--name",
     "015-dev-container",
@@ -59,7 +59,9 @@
     "--label",
     "devcontainer.workspace=015",
     "--security-opt",
-    "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp-bwrap.json"
+    "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp-bwrap.json",
+    "--restart",
+    "unless-stopped"
   ],
   "containerEnv": {
     "CODEX_HOME": "/home/node/.codex",
@@ -109,5 +111,6 @@
         }
       }
     }
-  }
+  },
+  "init": true
 }

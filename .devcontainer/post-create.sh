@@ -240,4 +240,10 @@ main() {
   bash .devcontainer/install-bmad.sh ensure --workspace /workspace
 }
 
+# Serialize the container command and an editor/CLI post-create hook using the
+# existing script inode, without creating a writable lock-file path.
+if [[ -z "${1:-}" ]]; then
+  exec 8<"${BASH_SOURCE[0]}"
+  flock -w 600 8 || { printf '%s\n' 'post-create: initialization lock timed out' >&2; exit 1; }
+fi
 main "$@"

@@ -275,3 +275,6 @@ LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
 
 USER node
 WORKDIR /workspace
+
+# Docker owns headless initialization and the T3 lifecycle.
+CMD ["/usr/bin/bash", "/workspace/.devcontainer/post-start.sh", "--foreground"]

@@ -49,7 +49,7 @@ if (process.env.FAKE_HANG === '1') {
   http.createServer((request, response) => {
     response.setHeader('content-type', 'application/json');
     response.end(JSON.stringify({environmentId, serverVersion: '0.0.44'}));
-  }).listen(port, '0.0.0.0');
+  }).listen(port, '0.0.0.0', () => console.log('fixture-service-ready'));
 }
 NODE
 cat >"${FOREIGN}" <<'NODE'
@@ -161,6 +161,38 @@ kill -0 "${health_pid}" || fail 'foreign health listener was killed'
 if kill -0 "${hung_pid}" 2>/dev/null; then fail 'unhealthy exact process was not cleaned up'; fi
 kill "${health_pid}"
 wait "${health_pid}" 2>/dev/null || true
+PIDS=()
+
+# The foreground owner must coexist with hooks, forward diagnostics, terminate
+# cleanly, and reject a killed service instead of keeping the container alive.
+"${MANAGER}" serve >"${TMP}/serve.out" 2>&1 & serve_pid=$!
+PIDS+=("${serve_pid}")
+deadline=$((SECONDS + 20))
+until manager status >/dev/null 2>&1 && grep -q 'fixture-service-ready' "${TMP}/serve.out"; do
+  (( SECONDS < deadline )) || fail 'foreground readiness/output deadline'
+  sleep .1
+done
+first="$(record)"; manager start >/dev/null
+[[ "$(record)" == "$first" ]] || fail 'hook changed foreground service identity'
+kill -TERM "$serve_pid"
+wait "$serve_pid" || fail 'foreground SIGTERM did not exit cleanly'
+if manager status >/dev/null 2>&1; then fail 'foreground shutdown left a service'; fi
+PIDS=()
+"${MANAGER}" serve >"${TMP}/serve-failure.out" 2>&1 & serve_pid=$!
+PIDS+=("${serve_pid}")
+deadline=$((SECONDS + 20))
+until manager status >/dev/null 2>&1; do
+  (( SECONDS < deadline )) || fail 'second foreground readiness deadline'
+  sleep .1
+done
+read -r victim _ <"${RUNTIME}/server.pid"
+kill -KILL "$victim"
+deadline=$((SECONDS + 15))
+while kill -0 "$serve_pid" 2>/dev/null; do
+  (( SECONDS < deadline )) || fail 'foreground owner did not fail after service death'
+  sleep .1
+done
+if wait "$serve_pid"; then fail 'foreground owner accepted a failed service'; fi
 PIDS=()
 
 printf '%s\n' 'PASS [T3 manager]: idempotence, locking, executable identity, stale metadata, listener ownership, and safe stop'
