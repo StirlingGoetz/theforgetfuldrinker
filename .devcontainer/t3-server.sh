@@ -435,6 +435,36 @@ status_server() {
   return 1
 }
 
+# Leave the manager lock to short start/stop operations. The foreground owner
+# observes the exact process identity and exits for Docker recovery on failure.
+serve_container() {
+  local self record pid start_time log_pid
+  self="$(readlink -f "${BASH_SOURCE[0]}")"
+  if ! /usr/bin/bash "$self" start; then
+    [[ ! -f "${SERVER_LOG}" ]] || cat "${SERVER_LOG}" >&2
+    return 1
+  fi
+  record="$(read_pid_record)" || return 1
+  read -r pid start_time <<<"${record}"
+  tail -n +1 --follow=name --retry "${SERVER_LOG}" &
+  log_pid=$!
+  trap 'trap - TERM INT; /usr/bin/bash "$self" stop; kill "$log_pid" 2>/dev/null || true; wait "$log_pid" 2>/dev/null || true; exit 0' TERM INT
+  while healthy_process "$pid" "$start_time"; do
+    sleep 5 & wait $!
+  done
+  warn 'T3 identity or readiness failed; exiting for Docker recovery'
+  /usr/bin/bash "$self" stop || true
+  kill "$log_pid" 2>/dev/null || true
+  wait "$log_pid" 2>/dev/null || true
+  trap - TERM INT
+  return 1
+}
+
+if [[ "${ACTION}" == serve ]]; then
+  serve_container
+  exit $?
+fi
+
 prepare_directories
 exec 9>"${LOCK_FILE}"
 if ! flock -w 10 9; then
@@ -447,7 +477,7 @@ case "${ACTION}" in
   stop) stop_server ;;
   status) status_server ;;
   *)
-    warn "usage: $0 <start|stop|status>"
+    warn "usage: $0 <start|stop|status|serve>"
     exit 2
     ;;
 esac
