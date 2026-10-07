@@ -11,7 +11,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | Node.js | 24.18.0 (image digest sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d, `node:24.18.0-bookworm-slim`) | build + post-create |
 | Debian snapshot | 20260920T000000Z (snapshot.debian.org, bookworm) | build (dated apt sources) |
 | Corepack | 0.35.0 | build + post-create |
-| pnpm | 11.27.1 (Corepack sha512 a81d4c21b9b09a4b0aebf90ef5e527d4262bdda322d26082978cb549023ac6d9cafc98b19fffaa5c71db438a65f70224edb78d7311187861ff96480d1cdca23c) | build + post-create |
+| pnpm | 11.28.2 (Corepack sha512 755ce2fe3c05bfd7bb412b42aff3c5c55cd38c529c6eca810475497ae36746c571e4b6e1814e6e7e4b97d7ee864b8a0e44673c3b297a50e0ac28771c5ce15d27) | build + post-create |
 | Python | 3.14.6 (image digest sha256:86f975aca15cf04a40b399eebede9aea7c82eae084d1f1a0a6ef6bcaae871a30, `python:3.14.6-slim-bookworm`) | build + post-create |
 | uv | 0.11.31 (image digest sha256:ecd4de2f060c64bea0ff8ecb182ddf46ba3fcccdc8a60cfdbaf20d1a047d7437) | build + post-create |
 | BMAD Loop | 0.9.0 (immutable commit 72551742617b4e1c9cb72d2038dc67ce973f7eea) | build + post-create |
