@@ -100,7 +100,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F044](#f044) | Medium | M5 | `apps/mobile/app/log/intensity-sliders.render.test.tsx:139` | Fixed awaiting review |
 | [F045](#f045) | Medium | M5 | `apps/mobile/app/log/real-save-wiring.render.test.tsx:118` | Fixed awaiting review |
 | [F046](#f046) | Medium | M5 | `apps/mobile/app/log/verdict-save.render.test.tsx:172` | Fixed awaiting review |
-| [F047](#f047) | Medium | M5 | `apps/mobile/app/settings.render.test.tsx:468` | Open |
+| [F047](#f047) | Medium | M5 | `apps/mobile/app/settings.render.test.tsx:468` | Fixed awaiting review |
 | [F048](#f048) | Medium | M3 | `apps/mobile/app/settings.render.test.tsx:3478` | Open |
 | [F049](#f049) | Medium | M4 | `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147` | Open |
 | [F050](#f050) | Medium | M4 | `apps/mobile/src/data/connection-open.test.ts:66` | Open |
@@ -2031,7 +2031,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/settings.render.test.tsx:468](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/settings.render.test.tsx:468>).
 **Additional cited lines:** 484, 516, 538, 568, 688, 695, 740, 744, 774, 855, 1014, 1024, 1049, 1050, 1093, 1158, 1201, 1312, 1325, 1326, 1355, 1360, 1383, 1406, 1435, 1462, 1468, 1491, 1598, 1612, 1626, 1628, 1639, 1690, 1692, 1697, 1702, 1753, 1755, 1759, 1815, 1823, 1839, 1876, 1902, 1925, 1943, 1945, 1973, 1975, 1997, 1999, 2008, 2023, 2033, 2045, 2074, 2078, 2080, 2085, 2087, 2100, 2140, 2142, 2238, 2241, 2283, 2288, 2298, 2312, 2334, 2336, 2343, 2366, 2370, 2402, 2404, 2406, 2434, 2436, 2439, 2462, 2465, 2800, 2817, 2834, 2836, 2850, 2892, 2908, 2925, 2927, 2940, 3136, 3186, 3220, 3231, 3250, 3281, 3296, 3310, 3312, 3335, 3367, 3416, 3419, 3432, 3435, 3457, 3466, 3639, 3656, 3673, 3675, 3686, 3758.
@@ -2058,9 +2058,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -2068,7 +2068,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`, code commit `6976b14` — the commit message names F048 as a sibling, but F048 is the same file's M3 separation finding and REMAINS Open; the code change in `6976b14` is THIS finding's whole-file M5 conversion). New location: `apps/mobile/app/settings.render.test.tsx` — ALL 117 press sites in the file convert to `await user().press(…)` over a module-scope fresh-instance helper (the F038/F046 house shape), covering this finding's cited settings arms and the whole-file audit. TWO M5-documented restructures: the W31-4 rapid-press edge holds the FIRST change pipeline at an armed `deferredOutcome` picker seam (the user-level press drains on its own event cascade — the held pick, released with the granted PICKED_REFERENCE so the ONE-enqueue census still lands, re-establishes the rapid-double-tap observable), and the W41-4 edge holds the FIRST composition through the `armExporterDouble` harness's additive optional `holdFirstRun` parameter (existing callers unchanged). `fireEvent` drops from the import (no typing/scroll/responder sites existed; nothing retained raw; no timers). Scenario/discovery mapping: all 78 tests in the file, same describes, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `78 passed, 78 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `CtaButton` host (`packages/ui-native/src/components/cta-button.tsx`, onPress preserved) — the awaited user presses refused the disabled control and 38 CTA-dependent settings arms failed (the change-folder/restore-entry flows never fired; `38 failed, 40 passed, 78 total`), the exact false-proof class (raw `fireEvent.press` bypasses `disabled`); restored via checkout byte-identical (empty diff) and re-proved `78 passed, 78 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F048
 
