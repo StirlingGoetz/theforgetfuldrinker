@@ -103,19 +103,19 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F047](#f047) | Medium | M5 | `apps/mobile/app/settings.render.test.tsx:468` | Fixed awaiting review |
 | [F048](#f048) | Medium | M3 | `apps/mobile/app/settings.render.test.tsx:3478` | Fixed awaiting review |
 | [F049](#f049) | Medium | M4 | `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147` | Fixed awaiting review |
-| [F050](#f050) | Medium | M4 | `apps/mobile/src/data/connection-open.test.ts:66` | Open |
-| [F051](#f051) | Medium | M4 | `apps/mobile/src/data/debounce-timing.test.ts:75` | Open |
-| [F052](#f052) | Medium | M4 | `apps/mobile/src/data/debounce.test.ts:41` | Open |
-| [F053](#f053) | Medium | M4 | `apps/mobile/src/data/draft-read.test.ts:46` | Open |
-| [F054](#f054) | Medium | M4 | `apps/mobile/src/data/draft-runtime.test.ts:60` | Open |
-| [F055](#f055) | Medium | M4 | `apps/mobile/src/data/draft-singleton.test.ts:19` | Open |
+| [F050](#f050) | Medium | M4 | `apps/mobile/src/data/connection-open.test.ts:66` | Fixed awaiting review |
+| [F051](#f051) | Medium | M4 | `apps/mobile/src/data/debounce-timing.test.ts:75` | Fixed awaiting review |
+| [F052](#f052) | Medium | M4 | `apps/mobile/src/data/debounce.test.ts:41` | Fixed awaiting review |
+| [F053](#f053) | Medium | M4 | `apps/mobile/src/data/draft-read.test.ts:46` | Fixed awaiting review |
+| [F054](#f054) | Medium | M4 | `apps/mobile/src/data/draft-runtime.test.ts:60` | Fixed awaiting review |
+| [F055](#f055) | Medium | M4 | `apps/mobile/src/data/draft-singleton.test.ts:19` | Fixed awaiting review |
 | [F056](#f056) | Medium | M5 | `apps/mobile/src/data/init-failure-boundary.render.test.tsx:88` | Fixed awaiting review |
-| [F057](#f057) | Medium | M4 | `apps/mobile/src/data/key-lifecycle-wiring.test.ts:78` | Open |
-| [F058](#f058) | Medium | M4 | `apps/mobile/src/data/key-lifecycle.test.ts:27` | Open |
-| [F059](#f059) | Medium | M4 | `apps/mobile/src/data/meta-errors.test.ts:44` | Open |
-| [F060](#f060) | Medium | M4 | `apps/mobile/src/data/meta.test.ts:40` | Open |
-| [F061](#f061) | Medium | M4 | `apps/mobile/src/data/migrations-bookkeeping.test.ts:21` | Open |
-| [F062](#f062) | Medium | M4 | `apps/mobile/src/data/migrations-rollback.test.ts:61` | Open |
+| [F057](#f057) | Medium | M4 | `apps/mobile/src/data/key-lifecycle-wiring.test.ts:78` | Fixed awaiting review |
+| [F058](#f058) | Medium | M4 | `apps/mobile/src/data/key-lifecycle.test.ts:27` | Fixed awaiting review |
+| [F059](#f059) | Medium | M4 | `apps/mobile/src/data/meta-errors.test.ts:44` | Fixed awaiting review |
+| [F060](#f060) | Medium | M4 | `apps/mobile/src/data/meta.test.ts:40` | Fixed awaiting review |
+| [F061](#f061) | Medium | M4 | `apps/mobile/src/data/migrations-bookkeeping.test.ts:21` | Fixed awaiting review |
+| [F062](#f062) | Medium | M4 | `apps/mobile/src/data/migrations-rollback.test.ts:61` | Fixed awaiting review |
 | [F063](#f063) | Medium | M4 | `apps/mobile/src/data/palate-evidence.test.ts:175` | Open |
 | [F064](#f064) | Medium | M4 | `apps/mobile/src/data/pragma-key.test.ts:18` | Open |
 | [F065](#f065) | Medium | M4 | `apps/mobile/src/data/schema.test.ts:18` | Open |
@@ -2152,7 +2152,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/connection-open.test.ts:66](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/connection-open.test.ts:66>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2171,9 +2171,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2181,13 +2181,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/connection-open.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("connection: memoized open + statement-order recording double (A2/S2/S3)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (4), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ connection: memoized open + statement-order recording double (A2/S2/S3)`) with every real arm still green (`tests 5, pass 4, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F051
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/debounce-timing.test.ts:75](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/debounce-timing.test.ts:75>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2206,9 +2206,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2216,13 +2216,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/debounce-timing.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("draft debounce timing window: the 500 ms trailing edge (6a-timing)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (10), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ draft debounce timing window: the 500 ms trailing edge (6a-timing)`) with every real arm still green (`tests 11, pass 10, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F052
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/debounce.test.ts:41](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/debounce.test.ts:41>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2241,9 +2241,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2251,13 +2251,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/debounce.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("draft debounce scheduler: the E-section 500 ms coalescing window (A2)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (6), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ draft debounce scheduler: the E-section 500 ms coalescing window (A2)`) with every real arm still green (`tests 7, pass 6, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F053
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/draft-read.test.ts:46](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-read.test.ts:46>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2275,9 +2275,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2285,13 +2285,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/draft-read.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("draft read seam: absent/empty semantics (B9, D-24-3)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (3), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ draft read seam: absent/empty semantics (B9, D-24-3)`) with every real arm still green (`tests 4, pass 3, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F054
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/draft-runtime.test.ts:60](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-runtime.test.ts:60>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2310,9 +2310,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2320,13 +2320,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/draft-runtime.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("draft runtime failure observer sessions (F-7-3)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (5), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ draft runtime failure observer sessions (F-7-3)`) with every real arm still green (`tests 6, pass 5, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F055
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/draft-singleton.test.ts:19](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-singleton.test.ts:19>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2344,9 +2344,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2354,7 +2354,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/draft-singleton.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("draft singleton upsert statement (A2/A2-updatedat)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (3), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ draft singleton upsert statement (A2/A2-updatedat)`) with every real arm still green (`tests 4, pass 3, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F056
 
@@ -2403,7 +2403,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/key-lifecycle-wiring.test.ts:78](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/key-lifecycle-wiring.test.ts:78>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2422,9 +2422,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2432,13 +2432,13 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/key-lifecycle-wiring.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("key lifecycle wiring through the decision-table orchestration (F-7-1)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (6), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ key lifecycle wiring through the decision-table orchestration (F-7-1)`) with every real arm still green (`tests 7, pass 6, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F058
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/key-lifecycle.test.ts:27](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/key-lifecycle.test.ts:27>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2457,9 +2457,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2467,13 +2467,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/key-lifecycle.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("keygen + key-lifecycle decision table (A1/R-010/A3)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (7), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ keygen + key-lifecycle decision table (A1/R-010/A3)`) with every real arm still green (`tests 8, pass 7, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F059
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/meta-errors.test.ts:44](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/meta-errors.test.ts:44>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2492,9 +2492,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2502,13 +2502,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/meta-errors.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("meta seam error and edge classes (6a-meta)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (6), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ meta seam error and edge classes (6a-meta)`) with every real arm still green (`tests 7, pass 6, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F060
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/meta.test.ts:40](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/meta.test.ts:40>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2526,9 +2526,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2536,13 +2536,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/meta.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("meta get/set seam (A2-meta)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (3), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ meta get/set seam (A2-meta)`) with every real arm still green (`tests 4, pass 3, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F061
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/migrations-bookkeeping.test.ts:21](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/migrations-bookkeeping.test.ts:21>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2561,9 +2561,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2571,13 +2571,13 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/migrations-bookkeeping.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("migration bookkeeping: forward-only continuation (A3)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (5), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ migration bookkeeping: forward-only continuation (A3)`) with every real arm still green (`tests 6, pass 5, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F062
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/data/migrations-rollback.test.ts:61](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/migrations-rollback.test.ts:61>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2596,9 +2596,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2606,7 +2606,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/migrations-rollback.test.ts` — every ungrouped test wrapped in ONE module-titled suite subject `describe("migration rollback purity + guarded bookkeeping (A3/F-7-4/F-7-5)")` with interleaved harness defs riding inside the describe scope (eval order preserved); node:test describe/test imports; every test name and assertion byte-preserved; no tests moved or deleted (run count identical). Scenario/discovery mapping: the same arms grouped per M4. Command: direct file `node --test` + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — `suites 1`, per-file tests unchanged (5), lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-M4-control` arm planted INSIDE the new describe failed `assert.equal(1, 2)` and the failure line PRINTED THE NEW SUITE SUBJECT (`✖ migration rollback purity + guarded bookkeeping (A3/F-7-4/F-7-5)`) with every real arm still green (`tests 6, pass 5, fail 1` — only the planted arm), removed after the run; byte-restore verified via `git diff`. Batch note: one of the 12-file mobile data M4 batch (F050–F055, F057–F062) sharing one fresh lane run; plant/control per file. Biome: error-level clean. `tsc --noEmit` clean. Independent TEA result: pending.
 
 ### F063
 
