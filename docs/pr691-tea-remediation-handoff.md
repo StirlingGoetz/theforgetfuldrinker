@@ -83,7 +83,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Fixed awaiting review |
 | [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Open |
 | [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Fixed awaiting review |
-| [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Open |
+| [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Fixed awaiting review |
 | [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Open |
 | [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Open |
 | [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Open |
@@ -1300,7 +1300,7 @@ bash scripts/dev/test-integration.sh
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/(tabs)/_layout.render.test.tsx:105](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/_layout.render.test.tsx:105>).
 **Additional cited lines:** 128, 132, 138, 149, 176, 179, 211.
@@ -1327,9 +1327,9 @@ bash scripts/dev/test-integration.sh
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1337,7 +1337,7 @@ bash scripts/dev/test-integration.sh
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/(tabs)/_layout.render.test.tsx` — EVERY ordinary press in the file converts to the held-RNTL userEvent house idiom (the flavor-tagging/distillery-picker precedent: `import { userEvent }` from RNTL, `const user = userEvent.setup()`, `await user.press(el)` — the awaited user-level action owns its act wrapper, so the old `await act(() => { fireEvent.press(el) })` double-act blocks are removed with it): S3's ⚙ settings door (1), S3b's four fast-press dedupe steps, S4's two active-tab reselects, S5's inactive-tab press — all eight cited dispatch sites plus the whole-file audit, leaving ZERO `fireEvent` usages and dropping it from the import. No responder/layout/scroll/lifecycle or synthetic-negatives existed in this file (nothing raw retained; no bulk-replacement outside ordinary presses); no timer work is involved (no fake-clock change, no wall-clock sleeps introduced — the retained `act(() => { __control.setSegments/focus })` calls are the mocked-router §F harness channel, not user interactions). RNTL/React/RN versions untouched. Scenario/discovery mapping: same five arms (S2/S3/S3b/S4/S5), same describe, all assertions and callback-count expectations byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force` run); direct `_layout` pair `2 suites; 14 passed, 14 total` re-proved after the control restore. Negative control: a TEMP `disabled` on the REAL ⚙ `Pressable` in `packages/ui-native/src/components/global-header.tsx` (onPress preserved) — the awaited `user.press` RESPECTED the pressability state (no handler fired) and S3 + S3b failed at their pinned push-count asserts (`expect(pushes).toHaveLength(1)` — received 0), the EXACT false-proof class the finding names: the raw `fireEvent.press` dispatch bypasses disabled/pressability and would still have called `onPress` (green) — the user-level pipeline is provably load-bearing; the plant was restored byte-identical (`git checkout`, empty diff vs HEAD) before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F031
 
