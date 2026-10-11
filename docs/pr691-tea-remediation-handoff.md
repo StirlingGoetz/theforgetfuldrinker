@@ -101,7 +101,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F045](#f045) | Medium | M5 | `apps/mobile/app/log/real-save-wiring.render.test.tsx:118` | Fixed awaiting review |
 | [F046](#f046) | Medium | M5 | `apps/mobile/app/log/verdict-save.render.test.tsx:172` | Fixed awaiting review |
 | [F047](#f047) | Medium | M5 | `apps/mobile/app/settings.render.test.tsx:468` | Fixed awaiting review |
-| [F048](#f048) | Medium | M3 | `apps/mobile/app/settings.render.test.tsx:3478` | Open |
+| [F048](#f048) | Medium | M3 | `apps/mobile/app/settings.render.test.tsx:3478` | Fixed awaiting review |
 | [F049](#f049) | Medium | M4 | `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147` | Open |
 | [F050](#f050) | Medium | M4 | `apps/mobile/src/data/connection-open.test.ts:66` | Open |
 | [F051](#f051) | Medium | M4 | `apps/mobile/src/data/debounce-timing.test.ts:75` | Open |
@@ -2074,7 +2074,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Separate unrelated test subjects**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M3 (multi-concern-test).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M3 (multi-concern-test).
 
 **Reviewed location:** [apps/mobile/app/settings.render.test.tsx:3478](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/settings.render.test.tsx:3478>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2101,9 +2101,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each of the three concerns reports its own failure and is executed independently of the other two.
-- [ ] Preserve exact one-openURL, prohibited-form/telemetry checks, full registry membership and strict lock SHA256 equality.
-- [ ] If F007 moves these tests, retain a W46-15 lineage mapping and correct the relative filesystem paths.
+- [x] Each of the three concerns reports its own failure and is executed independently of the other two.
+- [x] Preserve exact one-openURL, prohibited-form/telemetry checks, full registry membership and strict lock SHA256 equality.
+- [x] If F007 moves these tests, retain a W46-15 lineage mapping and correct the relative filesystem paths.
 
 **Owning validation command:**
 
@@ -2111,7 +2111,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/settings.render.test.tsx` — the single W46-15 static census splits into three INDEPENDENT tests, every assertion and pinned baseline byte-preserved: W46-15a (the page-source Linking seam + EXACTLY ONE openURL + no-in-app-form TextInput + the six banned telemetry tokens), W46-15b (the zero-nag registry's exact three recorded entries + never-names-settings), and W46-15c (pnpm-lock.yaml byte-identical to PINNED_LOCK_SHA256). An in-place M3/F048 comment records the lineage mapping and the F007 instruction (retain the W46-15 a/b/c lineage + __dirname-relative paths when the H5 split moves them; F007 is not yet done, so nothing moved in this fix). Scenario/discovery mapping: same describe, same suite; the file's test count grows 78→80 (one test becomes three). Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 655 passed, 655 total` (fresh uncached `--force` — the +2 over the usual 653 is exactly the split); direct file `80 passed, 80 total`; `tsc --noEmit` clean. Negative control (the concern-independence property): a TEMP zeroed PINNED_LOCK_SHA256 plant — exactly W46-15c fails RED while 15a and 15b stay GREEN in the same run (`3 passed → 2 pass/1 fail under the -t W46-15 filter`), proving each subject executes and reports independently (the old single test failed all three under one label); restored byte-identical and the file re-proved `80 passed, 80 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F049
 

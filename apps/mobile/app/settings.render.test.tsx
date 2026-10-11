@@ -3506,7 +3506,13 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		}
 	});
 
-	test("7.6-COMP-001 W46-15 [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport — the network-ban gate's consumption), no in-app form, zero telemetry tokens, the zero-nag registry UNCHANGED, and pnpm-lock.yaml byte-identical to the pinned dependency baseline — RED: the mailto: seam is not wired yet", () => {
+	// M3/F048: the former single W46-15 static census is split into three
+	// INDEPENDENT subjects (page-source transport/form/telemetry, the zero-nag
+	// registry membership, the dependency-lock baseline) — each failure now
+	// reports and executes on its own. W46-15 lineage: a/b/c below. If the
+	// H5 file split (F007) moves these, retain this lineage mapping and the
+	// __dirname-relative paths unchanged.
+	test("7.6-COMP-001 W46-15a [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport — the network-ban gate's consumption), no in-app form, zero telemetry tokens — RED: the mailto: seam is not wired yet", () => {
 		const pageSource = readFileSync(join(__dirname, "settings.tsx"), "utf8");
 		// The landed RN core Linking seam: the import + EXACTLY ONE openURL
 		// call site.
@@ -3526,9 +3532,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		]) {
 			expect(pageSource.includes(banned)).toBe(false);
 		}
-		// The zero-nag registry is UNCHANGED: the gate's registry stays EXACTLY
-		// its three recorded entries and never names the settings page (the
-		// feedback control is a user-initiated ACTION).
+	});
+
+	test("7.6-COMP-001 W46-15b [P0] static census: the zero-nag registry stays EXACTLY its three recorded entries and never names the settings page (the feedback control is a user-initiated ACTION)", () => {
 		const registrySource = readFileSync(
 			join(__dirname, "..", "..", "..", "scripts/gates/lib/check-zero-nag-prompts.mjs"),
 			"utf8",
@@ -3541,8 +3547,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			expect(registrySource).toContain(`file: "${recorded}"`);
 		}
 		expect(registrySource).not.toContain('file: "apps/mobile/app/settings.tsx"');
-		// Zero unexplained lockfile churn: pnpm-lock.yaml is byte-identical to the
-		// recorded dependency baseline (the exact sha-pinned fence above).
+	});
+
+	test("7.6-COMP-001 W46-15c [P0] static census: zero unexplained lockfile churn — pnpm-lock.yaml is byte-identical to the recorded dependency baseline (the exact sha-pinned fence)", () => {
 		const lockBytes = readFileSync(join(__dirname, "..", "..", "..", "pnpm-lock.yaml"));
 		expect(createHash("sha256").update(lockBytes).digest("hex")).toBe(PINNED_LOCK_SHA256);
 	});
