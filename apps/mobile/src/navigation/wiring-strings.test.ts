@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 // ATDD Story 2.4 — X1 strings additive contract (test-design-story-2-4.md §C;
 // Coverage Plan X1-strings-additive). The 2.4-copy story in the one externalized
@@ -52,86 +52,91 @@ assert.ok(
 	'strings/en.ts: ZERO key→value pairs parsed — the module shape is not `key: "value"` lines anymore; every arm below is vacuous (RED naming the emptiness, never a pass)',
 );
 
-test("X1-group1: the 4 FR-18 CONTRACT keys are present with the EXACT contract values", () => {
-	const contract: [string, string][] = [
-		["tabCatalogLabel", "Catalog"],
-		["tabPalateLabel", "Palate"],
-		["logActionLabel", "Log a pour"],
-		["settingsActionLabel", "Settings"],
-	];
-	for (const [key, value] of contract) {
-		assert.ok(
-			pairs.has(key),
-			`contract key ABSENT from the strings module: ${key} (FR-18 contract string; the BottomBar/GlobalHeader wiring + the flow all consume it — step 5 additive keys pending)`,
+// F081 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("contract/placeholder/error cell pins (X1)", () => {
+	test("X1-group1: the 4 FR-18 CONTRACT keys are present with the EXACT contract values", () => {
+		const contract: [string, string][] = [
+			["tabCatalogLabel", "Catalog"],
+			["tabPalateLabel", "Palate"],
+			["logActionLabel", "Log a pour"],
+			["settingsActionLabel", "Settings"],
+		];
+		for (const [key, value] of contract) {
+			assert.ok(
+				pairs.has(key),
+				`contract key ABSENT from the strings module: ${key} (FR-18 contract string; the BottomBar/GlobalHeader wiring + the flow all consume it — step 5 additive keys pending)`,
+			);
+			assert.equal(
+				pairs.get(key),
+				value,
+				`contract value drifted: ${key} = ${JSON.stringify(pairs.get(key))} (expected exactly ${JSON.stringify(value)} — FR-18 contract string, 2.1 RNTL-asserted)`,
+			);
+		}
+		console.log(`[X1-group1] contract keys checked: ${contract.length}`);
+	});
+
+	test("X1-group2: the 5 placeholder-body keys are present with non-empty values", () => {
+		const bodyKeys = [
+			"catalogPlaceholderBody",
+			"palatePlaceholderBody",
+			"logPlaceholderBody",
+			"entryDetailPlaceholderBody",
+			"settingsPlaceholderBody",
+		];
+		const missing = bodyKeys.filter((k) => !pairs.has(k));
+		assert.deepEqual(
+			missing,
+			[],
+			`placeholder-body keys ABSENT (named in full): ${missing.join(", ")} (step 5 additive keys pending — the 2.4 flow asserts their values, single-sourced by the M4 extractor)`,
 		);
+		for (const k of bodyKeys) {
+			const v = pairs.get(k) as string;
+			assert.ok(
+				v.trim().length > 0,
+				`${k}: value must be non-empty (key-anchored; the VALUE voice is DEV-final under the voice rules — auto-covered by the existing voice/content suites)`,
+			);
+		}
+		console.log(`[X1-group2] placeholder-body keys checked: ${bodyKeys.length}`);
+	});
+
+	test("X1-group3 (GREEN GUARD): the 12 seeded ERROR cells are BYTE-IDENTICAL (NFR-10 frozen-copy parity)", () => {
+		// Baseline (frozen, 2.2-seeded) values — copied verbatim at ATDD baseline 8f218cb.
+		const frozen: [string, string][] = [
+			["errorEntryWriteLog", "Couldn't save — free up space and tap again."],
+			["errorEntryWriteEdit", "Couldn't save. Your changes are still here."],
+			["errorEntryWriteEditAction", "Try again"],
+			["errorEntryNotFound", "This entry can't be found."],
+			["errorEntryNotFoundAction", "Back"],
+			["errorPalateDerive", "Your pours are still here — the palate view couldn't be drawn."],
+			["errorPalateDeriveAction", "Go to Catalog"],
+			["errorShareCompose", "This entry can't be read."],
+			["errorShareComposeAction", "Back to entry"],
+			["errorRestoreInvalidSentence", "Your current record was not changed."],
+			["errorStoreRead", "Couldn't load your record."],
+			["errorStoreReadAction", "Try again"],
+		];
+		let parity = 0;
+		for (const [key, value] of frozen) {
+			assert.equal(
+				pairs.get(key),
+				value,
+				`FROZEN cell drifted (NFR-10, founder-level): ${key} = ${JSON.stringify(pairs.get(key))} (expected byte-identical ${JSON.stringify(value)})`,
+			);
+			parity += 1;
+		}
+		console.log(
+			`[X1-group3] frozen ERROR cells byte-identical: ${parity}/12 (guard held — additive-only, R-010)`,
+		);
+	});
+
+	test("X1-appTitle (GREEN GUARD): the appTitle cell is untouched (additive-only discipline)", () => {
 		assert.equal(
-			pairs.get(key),
-			value,
-			`contract value drifted: ${key} = ${JSON.stringify(pairs.get(key))} (expected exactly ${JSON.stringify(value)} — FR-18 contract string, 2.1 RNTL-asserted)`,
+			pairs.get("appTitle"),
+			"The Forgetful Drinker — placeholder",
+			"appTitle cell modified — additive-only discipline: 2.4 never edits a seeded cell (the boot surface retires its RENDERING in step 5, not the cell)",
 		);
-	}
-	console.log(`[X1-group1] contract keys checked: ${contract.length}`);
-});
-
-test("X1-group2: the 5 placeholder-body keys are present with non-empty values", () => {
-	const bodyKeys = [
-		"catalogPlaceholderBody",
-		"palatePlaceholderBody",
-		"logPlaceholderBody",
-		"entryDetailPlaceholderBody",
-		"settingsPlaceholderBody",
-	];
-	const missing = bodyKeys.filter((k) => !pairs.has(k));
-	assert.deepEqual(
-		missing,
-		[],
-		`placeholder-body keys ABSENT (named in full): ${missing.join(", ")} (step 5 additive keys pending — the 2.4 flow asserts their values, single-sourced by the M4 extractor)`,
-	);
-	for (const k of bodyKeys) {
-		const v = pairs.get(k) as string;
-		assert.ok(
-			v.trim().length > 0,
-			`${k}: value must be non-empty (key-anchored; the VALUE voice is DEV-final under the voice rules — auto-covered by the existing voice/content suites)`,
-		);
-	}
-	console.log(`[X1-group2] placeholder-body keys checked: ${bodyKeys.length}`);
-});
-
-test("X1-group3 (GREEN GUARD): the 12 seeded ERROR cells are BYTE-IDENTICAL (NFR-10 frozen-copy parity)", () => {
-	// Baseline (frozen, 2.2-seeded) values — copied verbatim at ATDD baseline 8f218cb.
-	const frozen: [string, string][] = [
-		["errorEntryWriteLog", "Couldn't save — free up space and tap again."],
-		["errorEntryWriteEdit", "Couldn't save. Your changes are still here."],
-		["errorEntryWriteEditAction", "Try again"],
-		["errorEntryNotFound", "This entry can't be found."],
-		["errorEntryNotFoundAction", "Back"],
-		["errorPalateDerive", "Your pours are still here — the palate view couldn't be drawn."],
-		["errorPalateDeriveAction", "Go to Catalog"],
-		["errorShareCompose", "This entry can't be read."],
-		["errorShareComposeAction", "Back to entry"],
-		["errorRestoreInvalidSentence", "Your current record was not changed."],
-		["errorStoreRead", "Couldn't load your record."],
-		["errorStoreReadAction", "Try again"],
-	];
-	let parity = 0;
-	for (const [key, value] of frozen) {
-		assert.equal(
-			pairs.get(key),
-			value,
-			`FROZEN cell drifted (NFR-10, founder-level): ${key} = ${JSON.stringify(pairs.get(key))} (expected byte-identical ${JSON.stringify(value)})`,
-		);
-		parity += 1;
-	}
-	console.log(
-		`[X1-group3] frozen ERROR cells byte-identical: ${parity}/12 (guard held — additive-only, R-010)`,
-	);
-});
-
-test("X1-appTitle (GREEN GUARD): the appTitle cell is untouched (additive-only discipline)", () => {
-	assert.equal(
-		pairs.get("appTitle"),
-		"The Forgetful Drinker — placeholder",
-		"appTitle cell modified — additive-only discipline: 2.4 never edits a seeded cell (the boot surface retires its RENDERING in step 5, not the cell)",
-	);
-	console.log("[X1-appTitle] appTitle untouched (guard held)");
+		console.log("[X1-appTitle] appTitle untouched (guard held)");
+	});
 });
