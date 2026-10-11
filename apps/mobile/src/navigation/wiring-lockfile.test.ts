@@ -73,7 +73,10 @@ const REPO = join(import.meta.dirname, "../../../..");
 // version, or package movement (R-011 watchpoint cleared). Receipt:
 // security/dependency-change-story7-5.json; the OpenVEX version-6 re-baseline
 // landed in the SAME wave, BEFORE tree-keyed certification.
-const BASELINE_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// Reconciled PR691: only Biome 2.5.14, Turbo 2.11.3 and workspace Zod 4.6.5 move.
+// security/dependency-change-pr691-reconciled.json enumerates the exact graph delta;
+// the held baseline peer contexts, tooling closure and mitigation remain unchanged.
+const BASELINE_LOCK_SHA256 = "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

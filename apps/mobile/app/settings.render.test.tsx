@@ -2584,11 +2584,16 @@ const NEGATIVE_INVENTORY = [
 // the recipient's own byte pin rides the DEV verification artifact.
 const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 
-// The zero-churn fence: pnpm-lock.yaml is byte-identical to the scaffold HEAD
-// 7fa286b (sha-pinned here). A LEGITIMATE future dependency change updates this
+// The zero-churn fence: pnpm-lock.yaml is byte-identical to the pinned dependency
+// baseline. A LEGITIMATE future dependency change updates this
 // pin with a recorded reason — any unexplained drift is the sequence-defect
 // rule trigger (the 7.6 story spec's zero-lockfile-churn binding).
-const PINNED_LOCK_SHA256 = "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5";
+// Re-pinned for Project017 PR691 reconciliation: only Biome 2.5.14, Turbo 2.11.3
+// and the two workspace Zod 4.6.5 declarations change the baseline graph.
+// security/dependency-change-pr691-reconciled.json records the exact prior/current
+// lock hashes and delta; OpenVEX v11 and the X3 lockfile fence bind the same bytes.
+// BMAD, held dependency contexts and security overrides remain unchanged.
+const PINNED_LOCK_SHA256 = "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {
@@ -3470,7 +3475,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		}
 	});
 
-	test("7.6-COMP-001 W46-15 [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport — the network-ban gate's consumption), no in-app form, zero telemetry tokens, the zero-nag registry UNCHANGED, and pnpm-lock.yaml byte-identical to the scaffold HEAD — RED: the mailto: seam is not wired yet", () => {
+	test("7.6-COMP-001 W46-15 [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport — the network-ban gate's consumption), no in-app form, zero telemetry tokens, the zero-nag registry UNCHANGED, and pnpm-lock.yaml byte-identical to the pinned dependency baseline — RED: the mailto: seam is not wired yet", () => {
 		const pageSource = readFileSync(join(__dirname, "settings.tsx"), "utf8");
 		// The landed RN core Linking seam: the import + EXACTLY ONE openURL
 		// call site.
@@ -3505,8 +3510,8 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			expect(registrySource).toContain(`file: "${recorded}"`);
 		}
 		expect(registrySource).not.toContain('file: "apps/mobile/app/settings.tsx"');
-		// Zero lockfile churn: pnpm-lock.yaml is byte-identical to the scaffold
-		// HEAD (the sha-pinned fence; the sequence-defect rule trigger).
+		// Zero unexplained lockfile churn: pnpm-lock.yaml is byte-identical to the
+		// recorded dependency baseline (the exact sha-pinned fence above).
 		const lockBytes = readFileSync(join(__dirname, "..", "..", "..", "pnpm-lock.yaml"));
 		expect(createHash("sha256").update(lockBytes).digest("hex")).toBe(PINNED_LOCK_SHA256);
 	});

@@ -101,9 +101,9 @@ banned repo-wide for shared components by that gate.
 |---|---|---|
 | typescript | `7.0.2` | spine Stack |
 | node | `24.x` engines; `.nvmrc`/`.node-version` = `24.18.0` | spine Stack |
-| pnpm | `11.15.0` via `packageManager` (Corepack) | spine Stack |
-| turbo | `2.10.9` | latest stable at init |
-| @biomejs/biome | `2.5.7` | latest stable at init |
+| pnpm | `11.28.2` via `packageManager` (Corepack) | current main; toolchain migration held |
+| turbo | `2.11.3` | reconciled PR #691 |
+| @biomejs/biome | `2.5.14` | reconciled PR #691 |
 | expo | `57.0.12` (SDK 57) | spine Stack |
 | expo-router | `6.0.24` | SDK 57 stable |
 | expo-status-bar | `57.0.1` | SDK 57 stable |
@@ -113,6 +113,14 @@ banned repo-wide for shared components by that gate.
 | drizzle-kit | `0.31.10` | matching stable 0.x line |
 | @types/node / @types/react | `24.13.3` / `19.2.18` | type pins for Node 24 / React 19.2 |
 | bmad-method | `6.10.0` | dev tooling installer (never an app dependency) |
+
+PR #691 is reconciled through Project 017 from current main. Its independent Biome/Turbo
+updates and Zod 4.6.5 acceptance migration are retained. Expo, Jest, the React/RN
+family, safe-area, RNTL, type packages, BMAD and the existing security overrides
+keep their baseline versions and dependency contexts. The Zod 3.25.76 transitive
+of `@expo/cli@57.0.14` remains; only the two direct workspace Zod declarations move.
+The original combined candidate remains historical evidence, not qualification
+for this new graph. Exact source bindings: `security/dependency-change-pr691-reconciled.json`.
 
 **Drizzle 0.x-stable pin rationale (verbatim, 2026-08-05 founder-delegated planning
 decision):** stable line over 1.0-RC per project principles — exact pins, stability over
@@ -173,7 +181,7 @@ Tasks: `build` (explicit `dependsOn: ["^build"]`, outputs `dist/**` — cached),
 `test`, `lint` (explicit empty `dependsOn`). Local cache only; 1.4 considers remote cache.
 Proven: repeat runs hit `FULL TURBO`.
 
-## Biome (single root `biome.json`, v2.5.7)
+## Biome (single root `biome.json`, v2.5.14)
 
 Formatter (tab indent) + linter (`preset: recommended`) + import organization; covers the
 whole workspace via per-package `lint` tasks through the root config. Excludes vendored
