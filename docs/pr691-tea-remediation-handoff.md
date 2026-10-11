@@ -94,7 +94,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Fixed awaiting review |
 | [F039](#f039) | Medium | M5 | `apps/mobile/app/log/distillery-picker.render.test.tsx:145` | Fixed awaiting review |
 | [F040](#f040) | Medium | M5 | `apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81` | Fixed awaiting review |
-| [F041](#f041) | Medium | M5 | `apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231` | Open |
+| [F041](#f041) | Medium | M5 | `apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231` | Fixed awaiting review |
 | [F042](#f042) | Medium | M5 | `apps/mobile/app/log/draft-continuity.render.test.tsx:265` | Open |
 | [F043](#f043) | Medium | M5 | `apps/mobile/app/log/expression-autocomplete.render.test.tsx:113` | Open |
 | [F044](#f044) | Medium | M5 | `apps/mobile/app/log/intensity-sliders.render.test.tsx:139` | Open |
@@ -1773,7 +1773,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231>).
 **Additional cited lines:** 282, 284.
@@ -1800,9 +1800,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1810,7 +1810,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/log/draft-continuity.render.test.tsx` — the cited typing site (3.8-C07's user-input-lands-before-deferred-restore race) converts to clear+type on a local `const user = userEvent.setup()` over the expression input host (sequential awaits: the typed value provably lands BEFORE `releaseDraftRead`, preserving the arm's ordering contract). RETAINED-RAW, documented in place: the `tapSliderAxis` helper's BipolarSlider track dispatches (the measured `layout` + `responderGrant`/`responderRelease` with synthesized touch coordinates — real responder contracts userEvent cannot represent; the pre-existing fake-timer adapter usage in sibling arms untouched). No other dispatch sites; no timers introduced. Scenario/discovery mapping: all 15 tests, same describes, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `15 passed, 15 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `editable={false}` on the real expression input (`apps/mobile/src/log/expression-autocomplete.tsx`, handler preserved) — the user-level `clear`/`type` refused the non-editable host (the installed-source-verified `isEditableTextInput` gate) and exactly the converted arm failed (3.8-C07 — `Typed First` never landed; `1 failed, 14 passed, 15 total`), while the old raw `changeText` bypasses `editable` (the exact false-proof class); restored via checkout byte-identical (empty diff) and re-proved `15 passed, 15 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F042
 

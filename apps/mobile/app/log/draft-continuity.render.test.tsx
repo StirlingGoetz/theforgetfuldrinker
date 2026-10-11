@@ -136,6 +136,9 @@ function seedRuntime(options: SeedOptions = {}): {
 }
 
 function tapSliderAxis(axis: number, locationX: number): void {
+	// M5/F041 retained-raw: BipolarSlider track taps are measurement-set
+	// (layout) + responderGrant/responderRelease contracts with synthesized
+	// touch coordinates — real responder events userEvent cannot represent.
 	const ids = ["sweet-dry", "light-full", "smooth-punchy"];
 	const track = screen.getByTestId(`log-flow-slider-${ids[axis]}-track`);
 	fireEvent(track, "layout", { nativeEvent: { layout: { x: 30, y: 0, width: 200, height: 48 } } });
@@ -262,7 +265,10 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 	test("3.8-C07 [P0] user input landing before the async mount read wins; the stale restore discards", async () => {
 		const { releaseDraftRead } = seedRuntime({ deferDraftRead: true });
 		render(<LogNew />);
-		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Typed First");
+		const user = userEvent.setup();
+		const expressionField = screen.getByTestId("log-flow-expression-input");
+		await user.clear(expressionField);
+		await user.type(expressionField, "Typed First");
 		if (!releaseDraftRead) throw new Error("Story 3.8 harness: deferred read gate missing");
 		releaseDraftRead([
 			{
