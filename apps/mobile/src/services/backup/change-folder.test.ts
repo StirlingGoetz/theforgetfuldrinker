@@ -55,6 +55,7 @@ import type {
 	FolderPickerOutcome,
 	MetaBookkeepingPort,
 } from "./ports.ts";
+import { createSnapshotWriterCore, type SnapshotWriterCore } from "./queue.ts";
 import { ROUND_TRIP_PROBE_FILE_NAME } from "./round-trip.ts";
 import {
 	isAppOwnedSnapshotText,
@@ -204,6 +205,16 @@ interface Scenario {
 	pickInvocations: () => number;
 	boundReferences: BackupFolderReference[];
 	enqueuedRequests: SnapshotWriteRequest[];
+	/** H1/F016 — resolves once the observed writer core has accepted `target`
+	 *  enqueue calls (from the flow's delegate or a 7.2 auto leg). */
+	untilEnqueueCount: (target: number) => Promise<void>;
+	/** H1/F016 — resolves when every accepted writer request's run promise has
+	 *  settled (the committed result resolves only after bookkeeping settles —
+	 *  the observed boundary replacing every wall-clock settle). */
+	untilCoreSettled: () => Promise<void>;
+	/** H1/F016 — resolves once `target` picker invocations have happened (the
+	 *  held-picker mid-flight stage signal). */
+	untilPickCount: (target: number) => Promise<void>;
 	deps: ChangeFolderFlowDeps;
 	flow: ReturnType<typeof createChangeFolderFlow>;
 	armPicker: (outcomes: Promise<FolderPickerOutcome>[]) => void;
@@ -240,14 +251,60 @@ async function buildScenario(): Promise<Scenario> {
 	);
 	const pickOutcomes: Promise<FolderPickerOutcome>[] = [];
 	let pickCount = 0;
+	const pickWaiters: Array<{ target: number; resolve: () => void }> = [];
 	const boundReferences: BackupFolderReference[] = [];
 	const enqueuedRequests: SnapshotWriteRequest[] = [];
-	// THE writer instance: lazy first access through the module-local holder.
+	// H1/F016 — the observed writer core: installed as THE process-level writer
+	// (both this scenario's flow delegate and every 7.2 auto leg enqueue into
+	// it), so accepted enqueue calls and run settlements are awaited as events
+	// instead of the recorded wall-clock settles.
+	const baseWriter = createSnapshotWriterCore();
+	let enqueueCalls = 0;
+	let corePending = 0;
+	const enqueueWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const coreSettleWaiters: Array<() => void> = [];
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
+	const coreDecrement = (): void => {
+		corePending -= 1;
+		if (corePending === 0) {
+			const ws = coreSettleWaiters.splice(0);
+			for (const w of ws) w();
+		}
+	};
+	const observedCore: SnapshotWriterCore = {
+		enqueue(ports, request) {
+			enqueueCalls += 1;
+			corePending += 1;
+			const p = baseWriter.enqueue(ports, request);
+			p.then(coreDecrement, coreDecrement);
+			fireTargetWaiters(enqueueWaiters, () => enqueueCalls);
+			return p;
+		},
+		enqueueCount: () => baseWriter.enqueueCount(),
+	};
+	setSnapshotWriterRuntime(observedCore);
+	// THE writer instance: the observed process-level holder access.
 	const realWriter = getSnapshotWriterRuntime();
 	const deps: ChangeFolderFlowDeps = {
 		picker: {
 			pickFolder: async () => {
 				pickCount += 1;
+				// H1/F016: the pick-call boundary latch (the held-picker
+				// mid-flight stage), fired from the tested flow's own seam.
+				fireTargetWaiters(pickWaiters, () => pickCount);
 				const next =
 					pickOutcomes.length > 0
 						? (pickOutcomes.shift() as Promise<FolderPickerOutcome>)
@@ -284,6 +341,24 @@ async function buildScenario(): Promise<Scenario> {
 		pickInvocations: () => pickCount,
 		boundReferences,
 		enqueuedRequests,
+		untilEnqueueCount: (target: number) =>
+			enqueueCalls >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						enqueueWaiters.push({ target, resolve });
+					}),
+		untilCoreSettled: () =>
+			corePending === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						coreSettleWaiters.push(resolve);
+					}),
+		untilPickCount: (target: number) =>
+			pickCount >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						pickWaiters.push({ target, resolve });
+					}),
 		deps,
 		flow,
 		armPicker: (outcomes) => {
@@ -297,12 +372,6 @@ async function buildScenario(): Promise<Scenario> {
 		},
 	};
 }
-
-const settle = async (): Promise<void> => {
-	// The 7.2 recorded wall-time settle: grants real-fs threadpool I/O the
-	// wall time it needs under load (never a setImmediate spin that races I/O).
-	await new Promise((resolve) => setTimeout(resolve, 250));
-};
 
 /** The auto-composition leg's eligibility seed (the consumed 7.2 adapter). */
 function autoMetaSeed(): Record<string, string> {
@@ -538,7 +607,11 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				writeQueue: createWriteQueue(),
 			});
 			enqueuer.onRealSave();
-			await settle();
+			// H1/F016 — the AUTO leg's fire-and-forget chain is awaited at its
+			// own committed-write boundary (observed enqueue call #1 → run
+			// settle), never wall-clock time.
+			await s.untilEnqueueCount(1);
+			await s.untilCoreSettled();
 			assert.equal(
 				await autoDir.bytesOf(SNAPSHOT_FINAL_FILE_NAME),
 				COMMITTED_BYTES(),
@@ -560,7 +633,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				writeQueue: createWriteQueue(),
 			});
 			remountedAuto.onRealSave();
-			await settle();
+			// H1/F016 — leg 2's boundary: observed enqueue call #2, then settle.
+			await s.untilEnqueueCount(2);
+			await s.untilCoreSettled();
 			// THE change composition root (leg 3 — the RED leg): the change trigger
 			// enqueues into THE same writer across the remount boundary.
 			s.armPicker([Promise.resolve({ granted: true, reference: NEW_REFERENCE })]);
@@ -580,7 +655,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			);
 			assertWave1Bookkeeping(s.meta);
 		} finally {
-			await settle();
+			// H1/F016 — the resource-removal boundary: the observed writer
+			// has settled; never a wall-clock sleep.
+			await s.untilCoreSettled();
 			await rm(autoDir.dir, { recursive: true, force: true });
 			await s.cleanup();
 		}
@@ -602,9 +679,17 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				releaseWrites = resolve;
 			});
 			const autoMeta = metaDouble(autoMetaSeed());
+			let signalWriteReached: () => void = () => undefined;
+			const writeReached = new Promise<void>((resolve) => {
+				signalWriteReached = resolve;
+			});
 			const gatedPort: FileSystemPort = {
 				...autoDir.port,
 				async write(name, content) {
+					// H1/F016 — the busy-boundary stage signal: the auto run
+					// has reached the held write (deliberately held in flight),
+					// never assumed by wall-clock time.
+					signalWriteReached();
 					await writeGate;
 					await autoDir.port.write(name, content);
 				},
@@ -619,7 +704,10 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 				writeQueue: createWriteQueue(),
 			});
 			enqueuer.onRealSave();
-			await new Promise((resolve) => setTimeout(resolve, 50));
+			// H1/F016 — the busy machine's stage boundary: the auto run is
+			// HELD at the write gate (observed), so the change trigger provably
+			// enqueues into a BUSY machine — never a 50 ms assumption.
+			await writeReached;
 			// The change trigger enqueues into the BUSY machine: planned T-Q6
 			// (exactly ONE queued follow-up) — the cross-path coalescing.
 			s.armPicker([Promise.resolve({ granted: true, reference: NEW_REFERENCE })]);
@@ -639,7 +727,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			);
 			// PLANNED CONTRACT (binds at DEV):
 			assert.deepEqual(commit, { arm: "committed", reference: NEW_REFERENCE, timestamp: CLOCK });
-			await settle();
+			// H1/F016 — the observed settle (both the released busy run and the
+			// coalesced change run have settled; the commit already implies it).
+			await s.untilCoreSettled();
 			assert.equal(
 				await s.fresh.bytesOf(SNAPSHOT_FINAL_FILE_NAME),
 				COMMITTED_BYTES(),
@@ -653,7 +743,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			assertWave1Bookkeeping(s.meta);
 		} finally {
 			releaseWrites();
-			await settle();
+			// H1/F016 — the resource-removal boundary: the observed writer
+			// settles (never a sleep under an idempotent no-op release).
+			await s.untilCoreSettled();
 			await rm(autoDir.dir, { recursive: true, force: true });
 			await s.cleanup();
 		}
@@ -986,7 +1078,12 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 					// the rejections are re-observed (and shim-converted) at the await.
 					first.catch(() => undefined);
 					repeat.catch(() => undefined);
-					await new Promise((resolve) => setTimeout(resolve, 50));
+					// H1/F016 — the mid-flight stage boundary: the FIRST
+					// trigger's picker invocation has happened (the run is
+					// in flight at the held picker), observed — never a
+					// 50 ms assumption. The repeat trigger settles with the
+					// ONE in-flight run's outcome (the re-entry guard).
+					await s.untilPickCount(1);
 					const midFlightPicks = s.pickInvocations();
 					releasePick();
 					releasePick = () => undefined;
@@ -1017,7 +1114,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			);
 		} finally {
 			releasePick();
-			await settle();
+			// H1/F016 — the observed settle before cleanup (the idempotent
+			// no-op release is preserved; never a wall-clock sleep).
+			await s.untilCoreSettled();
 			await s.cleanup();
 		}
 	});
@@ -1211,7 +1310,10 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 					// Silence the unhandled-rejection window over the real-I/O delay:
 					// the rejection is re-observed (and shim-converted) at the await.
 					inFlight.catch(() => undefined);
-					await new Promise((resolve) => setTimeout(resolve, 50));
+					// H1/F016 — the mid-flight stage boundary: the run has
+					// reached the held picker (observed), so the display drop
+					// provably happens mid-flight — never a 50 ms assumption.
+					await s.untilPickCount(1);
 					// "Leaving the page": the display holder is DROPPED mid-flight.
 					const dropped = heldDisplay;
 					releasePick();
@@ -1243,7 +1345,9 @@ describe("Story 7.3 change-folder flow over the consumed engine (7.3-UNIT-001…
 			);
 		} finally {
 			releasePick();
-			await settle();
+			// H1/F016 — the observed settle before cleanup (the idempotent
+			// no-op release is preserved; never a wall-clock sleep).
+			await s.untilCoreSettled();
 			await s.cleanup();
 		}
 	});

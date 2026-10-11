@@ -69,7 +69,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F013](#f013) | High | H1 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:392` | Fixed awaiting review |
 | [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Fixed awaiting review |
 | [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Open |
-| [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Open |
+| [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Fixed awaiting review |
 | [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Open |
 | [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Open |
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Open |
@@ -732,7 +732,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:304](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder.test.ts:304>).
 **Additional cited lines:** 622, 989, 1214.
@@ -3309,9 +3309,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] While the first read is deliberately held, the adapter read count remains exactly zero; do not await the held writer before this assertion.
-- [ ] After release, await the first writer and the coalesced follow-up; assert exactly one adapter read and an existing committed snapshot.
-- [ ] Assertion failures still release the gate and join all owned asynchronous work before directory cleanup. Rejections remain observable; no dropped promise or background work survives test completion.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -3319,7 +3319,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/change-folder.test.ts` — the cited 250 ms `settle()` helper is DELETED and all four cited sites (304, 622, 989, 1214) plus the seven additional `settle()` cleanup/settle sites are re-pointed (zero `setTimeout` in the file). Harness: `buildScenario()` installs an OBSERVED process-level writer core exposing `untilEnqueueCount(n)`/`untilCoreSettled()`, and the picker double gains a pick-call LATCH `untilPickCount(n)`. Site mapping: (a) R31-5 auto legs 1/2 → `untilEnqueueCount(1|2)`+`untilCoreSettled()`; (b) R31-6's mid-flight site → a `writeReached` deferred fired at the gated port's `write()` ENTRY (the auto run provably HELD at the write gate before the change trigger — "hold deliberately, observe, release") and the post-commit/settles → `untilCoreSettled()`; (c) H31-2's mid-flight site → `untilPickCount(1)` (the first trigger's picker invocation observed mid-flight before sampling); (d) H31-7's mid-flight site → `untilPickCount(1)` (the run provably in flight at the held picker before the display drop); (e) every `finally` settle → `untilCoreSettled()` (resource removal awaits the owned chains' settle; idempotent no-op releases preserved). All assertions byte-identical; gate semantics (pickGate/writeGate/failWriteFor/failSetsAt) unchanged. Scenario/discovery mapping: all 21 tests in the file, same describes; direct file run `pass 21; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `Tasks: 1 successful` (fresh uncached runs before and after the control). Negative control: the fire-and-forget macrotask-delayed timestamp-bookkeeping plant (the load-mask the old 50/250 ms sleeps covered) failed the run at 13 sites including THIS file's R31-1/R31-2/H31-5/H31-6 bookkeeping-order pins (`Spec Tests: 700 total, 687 passed, 13 failed`), proving the observed boundaries have teeth; restored byte-identical before committing (`atomicity.ts` clean vs HEAD). Biome: error-level clean. Independent TEA result: pending.
 
 ### F083
 
