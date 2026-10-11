@@ -78,7 +78,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Fixed awaiting review |
 | [F023](#f023) | High | H5 | `apps/mobile/src/strings/content.test.ts:1` | Open |
 | [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Fixed awaiting review |
-| [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Open |
+| [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Fixed awaiting review |
 | [F026](#f026) | High | H1 | `packages/ui-native/src/components/cta-button.render.test.tsx:198` | Fixed awaiting review |
 | [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Fixed awaiting review |
 | [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Fixed awaiting review |
@@ -1095,7 +1095,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [packages/domain/src/share-payload.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/domain/src/share-payload.test.ts:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -1116,9 +1116,9 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -1126,7 +1126,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 1136-line file splits at the existing describe boundaries — `packages/domain/src/share-payload.test.ts` keeps the friend-artifact, AI-templates, and forbidden-content suites (770 lines), and the NEW `packages/domain/src/share-payload-boundary.test.ts` carries the sparse-degradation, fail-closed-scaffold, and purity suites (276 lines); the shared harness (the per-test `loadComposer` named-RED loader, snap/options builders, resolver label maps, SHORT_MONTHS, VERDICT_LOOP) extracts to the non-test helper `packages/domain/src/share-payload-fixtures.ts` (129 lines). The purity arms' filesystem-relative reads are unchanged (both files share the same directory), and no mock-evaluation order exists (pure per-test loaders). In-file lineage comments record the split on both sides. Every results file is under the 1000-line limit (770/276/129). Scenario/discovery mapping: the same 26 tests across 6 describes, zero assertions changed. Command: `bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain`. Counts/result: green — `Spec Tests: 68 total, 68 passed, 0 failed` (fresh uncached `--force`); direct two-file run `tests 26; suites 6; pass 26; fail 0`; `tsc --noEmit` clean. Negative control: a TEMP planted `shareFriendIntroLoved` cell corruption in the shared fixtures — exactly the arms pinning that byte failed on BOTH sides of the split under their OWN suite subjects (six `U01-*` arms under `friend artifact` plus `U04-3/U04-4` under `sparse degradation`; `8 failed, 18 passed, 26 total`), proving the split preserves independent discovery and full detection teeth through the shared helper; removed byte-identical and re-proved `26 pass`. Biome: error-level clean after one formatting pass. Independent TEA result: pending.
 
 ### F026
 
