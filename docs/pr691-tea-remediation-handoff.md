@@ -82,7 +82,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F026](#f026) | High | H1 | `packages/ui-native/src/components/cta-button.render.test.tsx:198` | Fixed awaiting review |
 | [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Fixed awaiting review |
 | [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Open |
-| [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Open |
+| [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Fixed awaiting review |
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Open |
 | [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Open |
 | [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Open |
@@ -1258,7 +1258,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [scripts/tests/test-t3-manager.sh:86](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/scripts/tests/test-t3-manager.sh:86>).
 **Additional cited lines:** 105, 130, 144, 158.
@@ -1284,9 +1284,9 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Acceptance checks:**
 
-- [ ] Each cited wait advances only after the required child/listener condition is true; one elapsed second is never evidence of readiness.
-- [ ] The timeout path fails explicitly, preserves manager behavior assertions and cleans only test-owned processes/files.
-- [ ] The integration wrapper passes with positive test counters. A controlled never-ready condition reaches the bounded failure path without touching shared services.
+- [x] Each cited wait advances only after the required child/listener condition is true; one elapsed second is never evidence of readiness.
+- [x] The timeout path fails explicitly, preserves manager behavior assertions and cleans only test-owned processes/files.
+- [x] The integration wrapper passes with positive test counters. A controlled never-ready condition reaches the bounded failure path without touching shared services.
 
 **Owning validation command:**
 
@@ -1294,7 +1294,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 bash scripts/dev/test-integration.sh
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `scripts/tests/test-t3-manager.sh` — all five cited sleeps (86/105/130/144/158; now 113/132/157/171/185–186) are replaced by two bounded readiness helpers: `wait_for_cmdline <pid> <needle>` (100×0.1 s poll of `/proc/<pid>/cmdline` until the OWNED child's argv carries the FAKE fixture path — exec-complete observable; timeout names the last observed cmdline or unreadable state) and `wait_for_port <port>` (100×0.1 s TCP probe of `127.0.0.1:<port>`; timeout names port + budget). Site mapping: duplicate FAKE_HANG child (never binds) + telemetry child + forged-argv child + hung exact child → `wait_for_cmdline`; the foreign python `http.server` listener and the hung-child health listener → `wait_for_port`; the hung-exact site holds BOTH conditions. Zero `sleep 1` remains (`grep -c "sleep 1$"` = 0); pairs are ordered observation-then-assert with the file's pre-existing 20 s manager-status deadline loop and PASS-line contract untouched. Scenario/discovery mapping: same six manager behaviors, same PASS line, all assertions unchanged. Command: `bash scripts/dev/test-integration.sh`. Counts/result: direct `bash scripts/tests/test-t3-manager.sh` green (`PASS [T3 manager]: idempotence, locking, executable identity, stale metadata, listener ownership, and safe stop`, ~20 s); wrapper INTEGRATION: PASS (real 5m49.665s) including `PASS [test-t3-manager.sh]` (confirmed in two consecutive full-suite runs), run with `DEVCONTAINER_QUALIFICATION_BASE=4cd5051` isolating the remediation diff because the DEFAULT base (origin/main `7d48f73`) halts at `check-devcontainer-qualification.sh` on the PRE-EXISTING branch-wide condition: the reconciled base candidate `4cd5051`'s own `package.json`/`pnpm-lock.yaml`/`apps/mobile/package.json`/`packages/validation/package.json` changes require devcontainer-qualification evidence that is pending on the governed host (no Docker in the remediation container; the receipt directory holds no receipt for the reconciled tree — that receipt is the standing final-admission obligation, independent of this finding; also materialized the ignored `.opencode/commands` BMAD state via the tracked installer so `test-bmad-toolchain.sh` runs live here, with the installer's tracked `_bmad/**` timestamp churn reverted). This wrapper run also surfaced and fixed two type regressions from the F008/F014/F022 deliveries (turbo `typecheck` AC5): `SnapshotWriteRequest` imported from `queue.ts` instead of its owner `atomicity.ts` (F008/F014) and the F022 kit members missing from the `SqliteScenario` type — corrected in the typecheck follow-up commit with mobile Node lane green (`Spec Tests: 699 total, 699 passed, 0 failed`) and `turbo run typecheck` 6/6 green. Negative control: a disposable `sleep 30` child (marked `TEMP-F029-NEGATIVE-CONTROL`) planted in place of the foreign `http.server` launcher — a never-ready listener — failed the suite EXPLICITLY at the bounded path (`FAIL [T3 manager]: owned listener on 127.0.0.1:35351 never became ready within the 10s readiness budget`, exit 1, real 18.781 s) with the trap cleaning only owned PIDs/temp, then was restored byte-identical and the suite re-proved green. `bash -n` clean. Independent TEA result: pending.
 
 ### F030
 

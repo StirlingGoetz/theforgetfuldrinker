@@ -22,6 +22,33 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 fail() { printf 'FAIL [T3 manager]: %s\n' "$*" >&2; exit 1; }
 
+# H1/F029 — observable readiness waits (bounded poll, never a fixed sleep):
+# one elapsed second was never evidence that the owned child exec'd or the
+# owned listener bound. Each helper polls its OWNED child's exact observable
+# condition under one bounded deadline and fails explicitly (naming the
+# observed state) on timeout — the trap still cleans only test-owned PIDs.
+wait_for_cmdline() { # <pid> <needle> — until /proc/<pid>/cmdline carries the needle (exec complete)
+  local pid="$1" needle="$2" i cmdline=""
+  for ((i = 0; i < 100; i++)); do
+    cmdline="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
+    if [[ "${cmdline}" == *"${needle}"* ]]; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  fail "owned child (pid ${pid}) never exposed its ${needle} argv within the 10s readiness budget (last observed cmdline: ${cmdline:-unreadable})"
+}
+wait_for_port() { # <port> — until 127.0.0.1:<port> accepts a TCP connection
+  local port="$1" i
+  for ((i = 0; i < 100; i++)); do
+    if (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  fail "owned listener on 127.0.0.1:${port} never became ready within the 10s readiness budget"
+}
+
 PORT="$(python3 - <<'PY'
 import socket
 s = socket.socket()
@@ -83,7 +110,7 @@ first="$(record)"
 T3CODE_TELEMETRY_ENABLED=false FAKE_HANG=1 setsid "${NODE}" "${FAKE}" start "${WORKSPACE}" --mode web --host 0.0.0.0 --port "${PORT}" --base-dir "${STATE}" --no-browser --auto-bootstrap-project-from-cwd >/dev/null 2>&1 &
 duplicate_pid=$!
 PIDS+=("${duplicate_pid}")
-sleep 1
+wait_for_cmdline "${duplicate_pid}" "${FAKE}"
 if manager status >"${TMP}/duplicate.out" 2>&1; then fail 'duplicate exact process was accepted'; fi
 kill -- "-${duplicate_pid}"
 wait "${duplicate_pid}" 2>/dev/null || true
@@ -102,7 +129,7 @@ manager stop >/dev/null
 python3 -m http.server "${PORT}" --bind 127.0.0.1 >"${TMP}/foreign.log" 2>&1 &
 foreign_pid=$!
 PIDS+=("${foreign_pid}")
-sleep 1
+wait_for_port "${PORT}"
 if manager start >"${TMP}/collision.out" 2>&1; then fail 'foreign listener was accepted'; fi
 kill -0 "${foreign_pid}" || fail 'foreign listener was killed'
 kill "${foreign_pid}"
@@ -127,7 +154,7 @@ expected=(
 T3CODE_TELEMETRY_ENABLED=true FAKE_HANG=1 setsid "${expected[@]}" >"${TMP}/telemetry-enabled.log" 2>&1 &
 telemetry_pid=$!
 PIDS+=("${telemetry_pid}")
-sleep 1
+wait_for_cmdline "${telemetry_pid}" "${FAKE}"
 manager start >/dev/null
 kill -0 "${telemetry_pid}" || fail 'telemetry-enabled foreign process was signaled'
 manager stop >/dev/null
@@ -141,7 +168,7 @@ chmod 0700 "${foreign_node}"
 T3CODE_TELEMETRY_ENABLED=false FAKE_HANG=1 setsid bash -c 'exec -a "$1" "$2" "${@:3}"' _ "${NODE}" "${foreign_node}" "${expected[@]:1}" >/dev/null 2>&1 &
 forged_pid=$!
 PIDS+=("${forged_pid}")
-sleep 1
+wait_for_cmdline "${forged_pid}" "${FAKE}"
 manager start >/dev/null
 kill -0 "${forged_pid}" || fail 'forged-argv foreign process was signaled'
 manager stop >/dev/null
@@ -155,7 +182,8 @@ PIDS+=("${hung_pid}")
 setsid "${NODE}" "${FOREIGN}" "${PORT}" >"${TMP}/foreign-health.log" 2>&1 &
 health_pid=$!
 PIDS+=("${health_pid}")
-sleep 1
+wait_for_cmdline "${hung_pid}" "${FAKE}"
+wait_for_port "${PORT}"
 if manager start >"${TMP}/misassociation.out" 2>&1; then fail 'foreign health listener was associated with the exact process'; fi
 kill -0 "${health_pid}" || fail 'foreign health listener was killed'
 if kill -0 "${hung_pid}" 2>/dev/null; then fail 'unhealthy exact process was not cleaned up'; fi
