@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 import type { PalateDerivation, PalateIntensityAxis } from "@forgetfuldrinker/domain";
 
@@ -172,321 +172,326 @@ const ENDPOINT_WORDS: Record<PalateIntensityAxis, readonly [string, string]> = {
 	smoothPunchy: ["Smooth", "Punchy"],
 };
 
-test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Loved rows, n = the locked derivation observations verbatim — a fixture where naive per-tag counting diverges — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1");
-	// Smoke: r1 carries TWO same-family tags yet counts ONCE (membership set);
-	// naive per-tag counting would claim k=3/n=4. Wood: one Loved of three.
-	const rows = [
-		row(["smoke-a", "peat-a"], "Loved"),
-		row(["smoke-a"], "Liked"),
-		row(["smoke-a"], "Loved"),
-		row(["oak-a"], null),
-		row(["oak-a"], "Loved"),
-		row(["oak-a"], "Liked"),
-	];
-	const decision = fullDecision(6, [
-		familySubsection("Smoke", 3, true),
-		familySubsection("Wood", 3, true),
-	]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [familyClaim("Smoke", 3), familyClaim("Wood", 3)], leaning: "Smoke" },
-		intensity: emptyDerivation().intensity,
-	};
-	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-	assert.deepEqual(out, [
-		{ family: "Smoke", loved: 2, observations: 3 },
-		{ family: "Wood", loved: 1, observations: 3 },
-	]);
-});
+// F063 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U01)", () => {
+	test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Loved rows, n = the locked derivation observations verbatim — a fixture where naive per-tag counting diverges — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1");
+		// Smoke: r1 carries TWO same-family tags yet counts ONCE (membership set);
+		// naive per-tag counting would claim k=3/n=4. Wood: one Loved of three.
+		const rows = [
+			row(["smoke-a", "peat-a"], "Loved"),
+			row(["smoke-a"], "Liked"),
+			row(["smoke-a"], "Loved"),
+			row(["oak-a"], null),
+			row(["oak-a"], "Loved"),
+			row(["oak-a"], "Liked"),
+		];
+		const decision = fullDecision(6, [
+			familySubsection("Smoke", 3, true),
+			familySubsection("Wood", 3, true),
+		]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [familyClaim("Smoke", 3), familyClaim("Wood", 3)], leaning: "Smoke" },
+			intensity: emptyDerivation().intensity,
+		};
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [
+			{ family: "Smoke", loved: 2, observations: 3 },
+			{ family: "Wood", loved: 1, observations: 3 },
+		]);
+	});
 
-// 5.3 remediation wave 1 (membership-set-cross-family-row-unpinned): the
-// cross-family sibling the U01 fixtures never instantiated — ONE entry whose
-// tags resolve to TWO different families (smoke + oak) is an ordinary
-// reachable row through palate-read.ts. The delivered membership-set builder
-// counts that row's Loved verdict in BOTH families' k (the engine already
-// counts it in both families' observations), so k <= n holds per family.
-// Mutation-in-head: a first-family-wins builder yields Wood loved 0 and this
-// arm fails.
-test("5.3-UNIT-001 U01-1 sibling [P0] cross-family membership (5.3 remediation wave 1): an entry resolving to TWO families counts in BOTH families' supporting sets — its Loved verdict contributes k to each family it supports — RED at the remediation base 18949d9 by design, GREEN only with the delivered membership-set builder", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1 sibling");
-	const rows = [
-		row(["smoke-a", "oak-a"], "Loved"),
-		row(["smoke-a"], "Loved"),
-		row(["oak-a"], null),
-	];
-	const decision = fullDecision(3, [
-		familySubsection("Smoke", 2, true),
-		familySubsection("Wood", 2, true),
-	]);
-	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-	assert.deepEqual(out, [
-		{ family: "Smoke", loved: 2, observations: 2 },
-		{ family: "Wood", loved: 1, observations: 2 },
-	]);
-});
+	// 5.3 remediation wave 1 (membership-set-cross-family-row-unpinned): the
+	// cross-family sibling the U01 fixtures never instantiated — ONE entry whose
+	// tags resolve to TWO different families (smoke + oak) is an ordinary
+	// reachable row through palate-read.ts. The delivered membership-set builder
+	// counts that row's Loved verdict in BOTH families' k (the engine already
+	// counts it in both families' observations), so k <= n holds per family.
+	// Mutation-in-head: a first-family-wins builder yields Wood loved 0 and this
+	// arm fails.
+	test("5.3-UNIT-001 U01-1 sibling [P0] cross-family membership (5.3 remediation wave 1): an entry resolving to TWO families counts in BOTH families' supporting sets — its Loved verdict contributes k to each family it supports — RED at the remediation base 18949d9 by design, GREEN only with the delivered membership-set builder", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1 sibling");
+		const rows = [
+			row(["smoke-a", "oak-a"], "Loved"),
+			row(["smoke-a"], "Loved"),
+			row(["oak-a"], null),
+		];
+		const decision = fullDecision(3, [
+			familySubsection("Smoke", 2, true),
+			familySubsection("Wood", 2, true),
+		]);
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [
+			{ family: "Smoke", loved: 2, observations: 2 },
+			{ family: "Wood", loved: 1, observations: 2 },
+		]);
+	});
 
-test("5.3-UNIT-001 U01-2 [P0] k <= n invariant: multi-tag same-family entries count ONCE; every-supporting-row-Loved still satisfies k == n; seeded sweep asserts k <= n for every family — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-2");
-	const rows = [
-		row(["smoke-a", "peat-a"], "Loved"),
-		row(["smoke-a"], "Loved"),
-		row(["smoke-a"], "Loved"),
-	];
-	const decision = fullDecision(3, [familySubsection("Smoke", 3, true)]);
-	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-	assert.deepEqual(out, [{ family: "Smoke", loved: 3, observations: 3 }]);
-	for (const evidence of out) {
+	test("5.3-UNIT-001 U01-2 [P0] k <= n invariant: multi-tag same-family entries count ONCE; every-supporting-row-Loved still satisfies k == n; seeded sweep asserts k <= n for every family — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-2");
+		const rows = [
+			row(["smoke-a", "peat-a"], "Loved"),
+			row(["smoke-a"], "Loved"),
+			row(["smoke-a"], "Loved"),
+		];
+		const decision = fullDecision(3, [familySubsection("Smoke", 3, true)]);
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [{ family: "Smoke", loved: 3, observations: 3 }]);
+		for (const evidence of out) {
+			assert.ok(
+				evidence.loved <= evidence.observations,
+				`k <= n must hold for every family (got ${evidence.loved} > ${evidence.observations})`,
+			);
+		}
+	});
+
+	test("5.3-UNIT-001 U01-3 [P0] absent/null verdict = absence: such rows stay inside n (supporting membership) but never enter k; nothing is invented as Loved — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-3");
+		const rows = [
+			row(["oak-a"], "Loved"),
+			row(["oak-a"], "Liked"),
+			row(["oak-a"], "Fine"),
+			row(["oak-a"], null),
+		];
+		const decision = fullDecision(4, [familySubsection("Wood", 4, true)]);
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [{ family: "Wood", loved: 1, observations: 4 }]);
+	});
+
+	test("5.3-UNIT-001 U01-4 [P0] retired/unknown tags contribute nothing: unresolved ids join no family — no k, no n, and NO fraction row for a family with zero supporting entries — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-4");
+		const rows = [
+			row(["ghost-a"], "Loved"),
+			row(["ghost-a"], "Loved"),
+			row(["oak-a"], "Loved"),
+			row(["oak-a"], "Loved"),
+			row(["oak-a"], "Loved"),
+		];
+		// The engine never emits a family claim with zero supporting entries, so the
+		// decision carries NO subsection for the unresolved tags' would-be family.
+		const decision = fullDecision(5, [familySubsection("Wood", 3, true)]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [familyClaim("Wood", 3)], leaning: "Wood" },
+			intensity: emptyDerivation().intensity,
+		};
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [{ family: "Wood", loved: 3, observations: 3 }]);
 		assert.ok(
-			evidence.loved <= evidence.observations,
-			`k <= n must hold for every family (got ${evidence.loved} > ${evidence.observations})`,
+			!out.some((evidence) => evidence.family !== "Wood"),
+			"no fraction row may be fabricated for a family with zero supporting entries",
 		);
-	}
-});
-
-test("5.3-UNIT-001 U01-3 [P0] absent/null verdict = absence: such rows stay inside n (supporting membership) but never enter k; nothing is invented as Loved — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-3");
-	const rows = [
-		row(["oak-a"], "Loved"),
-		row(["oak-a"], "Liked"),
-		row(["oak-a"], "Fine"),
-		row(["oak-a"], null),
-	];
-	const decision = fullDecision(4, [familySubsection("Wood", 4, true)]);
-	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-	assert.deepEqual(out, [{ family: "Wood", loved: 1, observations: 4 }]);
-});
-
-test("5.3-UNIT-001 U01-4 [P0] retired/unknown tags contribute nothing: unresolved ids join no family — no k, no n, and NO fraction row for a family with zero supporting entries — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-4");
-	const rows = [
-		row(["ghost-a"], "Loved"),
-		row(["ghost-a"], "Loved"),
-		row(["oak-a"], "Loved"),
-		row(["oak-a"], "Loved"),
-		row(["oak-a"], "Loved"),
-	];
-	// The engine never emits a family claim with zero supporting entries, so the
-	// decision carries NO subsection for the unresolved tags' would-be family.
-	const decision = fullDecision(5, [familySubsection("Wood", 3, true)]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [familyClaim("Wood", 3)], leaning: "Wood" },
-		intensity: emptyDerivation().intensity,
-	};
-	const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-	assert.deepEqual(out, [{ family: "Wood", loved: 3, observations: 3 }]);
-	assert.ok(
-		!out.some((evidence) => evidence.family !== "Wood"),
-		"no fraction row may be fabricated for a family with zero supporting entries",
-	);
-});
-
-test("5.3-UNIT-001 U01-5 [P0] pole verbatim passthrough: intensity row inputs carry the locked engine pole verbatim (no recomputation from rows, no fork) — the builder receives NO rows at all — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-5");
-	const decision = fullDecision(7, [
-		axisSubsection("sweetDry", 4, true),
-		axisSubsection("lightFull", 2, true),
-		axisSubsection("smoothPunchy", 3, true),
-	]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [], leaning: null },
-		intensity: [
-			intensityClaim("sweetDry", 4, "low"),
-			intensityClaim("lightFull", 2, null),
-			intensityClaim("smoothPunchy", 3, "high"),
-		],
-	};
-	const out = mod.buildIntensityEvidenceRows({
-		decision,
-		derivation,
-		endpointWords: ENDPOINT_WORDS,
 	});
-	assert.deepEqual(out, [
-		{
-			axis: "sweetDry",
-			pole: "low",
-			answered: 4,
-			entryCount: 7,
-			leaningWord: "Sweet",
-			oppositeWord: "Dry",
-		},
-		{
-			axis: "smoothPunchy",
-			pole: "high",
-			answered: 3,
-			entryCount: 7,
-			leaningWord: "Punchy",
-			oppositeWord: "Smooth",
-		},
-	]);
-});
 
-test("5.3-UNIT-001 U01-6 [P0] row-gating predicate: intensity inputs exist ONLY while claimAllowed AND pole != null — a tie (pole null) yields NO input; a below-floor axis yields NO input regardless of pole — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-6");
-	const decision = fullDecision(9, [
-		axisSubsection("sweetDry", 4, true),
-		axisSubsection("lightFull", 3, true),
-		axisSubsection("smoothPunchy", 2, false),
-	]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [], leaning: null },
-		intensity: [
-			intensityClaim("sweetDry", 4, "high"),
-			intensityClaim("lightFull", 3, null),
-			intensityClaim("smoothPunchy", 2, "low"),
-		],
-	};
-	const out = mod.buildIntensityEvidenceRows({
-		decision,
-		derivation,
-		endpointWords: ENDPOINT_WORDS,
-	});
-	assert.deepEqual(
-		out.map((evidence) => evidence.axis),
-		["sweetDry"],
-	);
-});
-
-test("5.3-UNIT-001 U01-7 [P0] answered denominators: k = that slider's engine answered count verbatim; n = entryCount, NEVER the answered count (a crossed swap fails: 4 answered vs 7 entries) — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-7");
-	const decision = fullDecision(7, [axisSubsection("sweetDry", 4, true)]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [], leaning: null },
-		intensity: [intensityClaim("sweetDry", 4, "high")],
-	};
-	const out = mod.buildIntensityEvidenceRows({
-		decision,
-		derivation,
-		endpointWords: ENDPOINT_WORDS,
-	});
-	assert.deepEqual(out, [
-		{
-			axis: "sweetDry",
-			pole: "high",
-			answered: 4,
-			entryCount: 7,
-			leaningWord: "Dry",
-			oppositeWord: "Sweet",
-		},
-	]);
-	assert.notEqual(
-		out[0]!.answered,
-		out[0]!.entryCount,
-		"fixture keeps k != n so a denominator swap cannot pass",
-	);
-});
-
-test("5.3-UNIT-001 U01-8 [P0] positional composition inputs: (leaning, opposite) map from the INJECTED endpoint cells per axis with engine low = the left/lower endpoint, for BOTH poles on all three locked axes — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-8");
-	const build = (poles: readonly ("low" | "high" | null)[]) =>
-		mod.buildIntensityEvidenceRows({
-			decision: fullDecision(6, [
-				axisSubsection("sweetDry", 3, true),
-				axisSubsection("lightFull", 3, true),
-				axisSubsection("smoothPunchy", 3, true),
-			]),
-			derivation: {
-				flavor: { families: [], leaning: null },
-				intensity: [
-					intensityClaim("sweetDry", 3, poles[0] ?? null),
-					intensityClaim("lightFull", 3, poles[1] ?? null),
-					intensityClaim("smoothPunchy", 3, poles[2] ?? null),
-				],
-			},
+	test("5.3-UNIT-001 U01-5 [P0] pole verbatim passthrough: intensity row inputs carry the locked engine pole verbatim (no recomputation from rows, no fork) — the builder receives NO rows at all — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-5");
+		const decision = fullDecision(7, [
+			axisSubsection("sweetDry", 4, true),
+			axisSubsection("lightFull", 2, true),
+			axisSubsection("smoothPunchy", 3, true),
+		]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [], leaning: null },
+			intensity: [
+				intensityClaim("sweetDry", 4, "low"),
+				intensityClaim("lightFull", 2, null),
+				intensityClaim("smoothPunchy", 3, "high"),
+			],
+		};
+		const out = mod.buildIntensityEvidenceRows({
+			decision,
+			derivation,
 			endpointWords: ENDPOINT_WORDS,
 		});
-	const lowHighLow = build(["low", "high", "low"]);
-	assert.deepEqual(
-		lowHighLow.map((evidence) => [evidence.axis, evidence.leaningWord, evidence.oppositeWord]),
-		[
-			["sweetDry", "Sweet", "Dry"],
-			["lightFull", "Full", "Light"],
-			["smoothPunchy", "Smooth", "Punchy"],
-		],
-	);
-	const highLowHigh = build(["high", "low", "high"]);
-	assert.deepEqual(
-		highLowHigh.map((evidence) => [evidence.axis, evidence.leaningWord, evidence.oppositeWord]),
-		[
-			["sweetDry", "Dry", "Sweet"],
-			["lightFull", "Light", "Full"],
-			["smoothPunchy", "Punchy", "Smooth"],
-		],
-	);
-});
+		assert.deepEqual(out, [
+			{
+				axis: "sweetDry",
+				pole: "low",
+				answered: 4,
+				entryCount: 7,
+				leaningWord: "Sweet",
+				oppositeWord: "Dry",
+			},
+			{
+				axis: "smoothPunchy",
+				pole: "high",
+				answered: 3,
+				entryCount: 7,
+				leaningWord: "Punchy",
+				oppositeWord: "Smooth",
+			},
+		]);
+	});
 
-test("5.3-UNIT-001 U01-9 [P0] below-floor evidence-or-silence (UX-DR6): a below-floor family subsection produces NO fraction input and a below-floor axis produces NO intensity input — silence at the data layer, never invented copy — RED: the evidence module does not exist", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-9");
-	const rows = [row(["smoke-a"], "Loved"), row(["oak-a"], null)];
-	const decision = fullDecision(2, [
-		familySubsection("Smoke", 1, false),
-		familySubsection("Wood", 1, false),
-		axisSubsection("sweetDry", 1, false),
-		axisSubsection("lightFull", 0, false),
-		axisSubsection("smoothPunchy", 0, false),
-	]);
-	const derivation: PalateDerivation = {
-		flavor: { families: [familyClaim("Smoke", 1), familyClaim("Wood", 1)], leaning: "Smoke" },
-		intensity: [
-			intensityClaim("sweetDry", 1, "low"),
-			intensityClaim("lightFull", 0, null),
-			intensityClaim("smoothPunchy", 0, null),
-		],
-	};
-	assert.deepEqual(mod.buildFamilyEvidenceRows({ rows, decision, familyForTag }), []);
-	assert.deepEqual(
-		mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS }),
-		[],
-	);
-});
+	test("5.3-UNIT-001 U01-6 [P0] row-gating predicate: intensity inputs exist ONLY while claimAllowed AND pole != null — a tie (pole null) yields NO input; a below-floor axis yields NO input regardless of pole — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-6");
+		const decision = fullDecision(9, [
+			axisSubsection("sweetDry", 4, true),
+			axisSubsection("lightFull", 3, true),
+			axisSubsection("smoothPunchy", 2, false),
+		]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [], leaning: null },
+			intensity: [
+				intensityClaim("sweetDry", 4, "high"),
+				intensityClaim("lightFull", 3, null),
+				intensityClaim("smoothPunchy", 2, "low"),
+			],
+		};
+		const out = mod.buildIntensityEvidenceRows({
+			decision,
+			derivation,
+			endpointWords: ENDPOINT_WORDS,
+		});
+		assert.deepEqual(
+			out.map((evidence) => evidence.axis),
+			["sweetDry"],
+		);
+	});
 
-// 5.3 remediation wave 1 (ornament-gate-disguise-breadth-gap): the extended
-// rendering-gate detectors are Node-lane provable — the rank class also covers
-// ordinal ranks SPELLED OUT and the chart class also covers the styled-bars
-// SIBLING STRUCTURE (>=2 children each carrying style.height, carrier names
-// irrelevant). Mutation-in-head: both planted trees stay green at the
-// remediation base 18949d9 (the canonical-only detectors match neither), so
-// these arms are the class closures' proving checks. The state-driven count-up
-// residual rides no serializable carrier and is recorded, never arm-planted.
-test("5.3-UNIT-001 U01-gate sibling [P0] extended rendering-gate detectors (5.3 remediation wave 1): a spelled ordinal rank throws VIOLATION: rank and a neutral-carrier styled-bars tree throws VIOLATION: chart, while the honest composed rows and a lone height-bearing child stay clean", async () => {
-	const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-gate sibling");
-	assert.throws(
-		() =>
+	test("5.3-UNIT-001 U01-7 [P0] answered denominators: k = that slider's engine answered count verbatim; n = entryCount, NEVER the answered count (a crossed swap fails: 4 answered vs 7 entries) — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-7");
+		const decision = fullDecision(7, [axisSubsection("sweetDry", 4, true)]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [], leaning: null },
+			intensity: [intensityClaim("sweetDry", 4, "high")],
+		};
+		const out = mod.buildIntensityEvidenceRows({
+			decision,
+			derivation,
+			endpointWords: ENDPOINT_WORDS,
+		});
+		assert.deepEqual(out, [
+			{
+				axis: "sweetDry",
+				pole: "high",
+				answered: 4,
+				entryCount: 7,
+				leaningWord: "Dry",
+				oppositeWord: "Sweet",
+			},
+		]);
+		assert.notEqual(
+			out[0]!.answered,
+			out[0]!.entryCount,
+			"fixture keeps k != n so a denominator swap cannot pass",
+		);
+	});
+
+	test("5.3-UNIT-001 U01-8 [P0] positional composition inputs: (leaning, opposite) map from the INJECTED endpoint cells per axis with engine low = the left/lower endpoint, for BOTH poles on all three locked axes — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-8");
+		const build = (poles: readonly ("low" | "high" | null)[]) =>
+			mod.buildIntensityEvidenceRows({
+				decision: fullDecision(6, [
+					axisSubsection("sweetDry", 3, true),
+					axisSubsection("lightFull", 3, true),
+					axisSubsection("smoothPunchy", 3, true),
+				]),
+				derivation: {
+					flavor: { families: [], leaning: null },
+					intensity: [
+						intensityClaim("sweetDry", 3, poles[0] ?? null),
+						intensityClaim("lightFull", 3, poles[1] ?? null),
+						intensityClaim("smoothPunchy", 3, poles[2] ?? null),
+					],
+				},
+				endpointWords: ENDPOINT_WORDS,
+			});
+		const lowHighLow = build(["low", "high", "low"]);
+		assert.deepEqual(
+			lowHighLow.map((evidence) => [evidence.axis, evidence.leaningWord, evidence.oppositeWord]),
+			[
+				["sweetDry", "Sweet", "Dry"],
+				["lightFull", "Full", "Light"],
+				["smoothPunchy", "Smooth", "Punchy"],
+			],
+		);
+		const highLowHigh = build(["high", "low", "high"]);
+		assert.deepEqual(
+			highLowHigh.map((evidence) => [evidence.axis, evidence.leaningWord, evidence.oppositeWord]),
+			[
+				["sweetDry", "Dry", "Sweet"],
+				["lightFull", "Light", "Full"],
+				["smoothPunchy", "Punchy", "Smooth"],
+			],
+		);
+	});
+
+	test("5.3-UNIT-001 U01-9 [P0] below-floor evidence-or-silence (UX-DR6): a below-floor family subsection produces NO fraction input and a below-floor axis produces NO intensity input — silence at the data layer, never invented copy — RED: the evidence module does not exist", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-9");
+		const rows = [row(["smoke-a"], "Loved"), row(["oak-a"], null)];
+		const decision = fullDecision(2, [
+			familySubsection("Smoke", 1, false),
+			familySubsection("Wood", 1, false),
+			axisSubsection("sweetDry", 1, false),
+			axisSubsection("lightFull", 0, false),
+			axisSubsection("smoothPunchy", 0, false),
+		]);
+		const derivation: PalateDerivation = {
+			flavor: { families: [familyClaim("Smoke", 1), familyClaim("Wood", 1)], leaning: "Smoke" },
+			intensity: [
+				intensityClaim("sweetDry", 1, "low"),
+				intensityClaim("lightFull", 0, null),
+				intensityClaim("smoothPunchy", 0, null),
+			],
+		};
+		assert.deepEqual(mod.buildFamilyEvidenceRows({ rows, decision, familyForTag }), []);
+		assert.deepEqual(
+			mod.buildIntensityEvidenceRows({ decision, derivation, endpointWords: ENDPOINT_WORDS }),
+			[],
+		);
+	});
+
+	// 5.3 remediation wave 1 (ornament-gate-disguise-breadth-gap): the extended
+	// rendering-gate detectors are Node-lane provable — the rank class also covers
+	// ordinal ranks SPELLED OUT and the chart class also covers the styled-bars
+	// SIBLING STRUCTURE (>=2 children each carrying style.height, carrier names
+	// irrelevant). Mutation-in-head: both planted trees stay green at the
+	// remediation base 18949d9 (the canonical-only detectors match neither), so
+	// these arms are the class closures' proving checks. The state-driven count-up
+	// residual rides no serializable carrier and is recorded, never arm-planted.
+	test("5.3-UNIT-001 U01-gate sibling [P0] extended rendering-gate detectors (5.3 remediation wave 1): a spelled ordinal rank throws VIOLATION: rank and a neutral-carrier styled-bars tree throws VIOLATION: chart, while the honest composed rows and a lone height-bearing child stay clean", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-gate sibling");
+		assert.throws(
+			() =>
+				mod.auditEvidenceRendering({
+					type: "Text",
+					props: {},
+					children: ["Second most poured spirit"],
+				}),
+			/VIOLATION: rank/,
+		);
+		assert.throws(
+			() =>
+				mod.auditEvidenceRendering({
+					type: "View",
+					props: { testID: "palate-evidence-bars" },
+					children: [
+						{ type: "View", props: { style: { height: 24 } }, children: [] },
+						{ type: "View", props: { style: { height: 48 } }, children: [] },
+					],
+				}),
+			/VIOLATION: chart/,
+		);
+		// Pass controls: the sanctioned composed shapes carry no ordinal word and no
+		// height style; a lone height-bearing sibling is not a chart (>=2 threshold).
+		assert.doesNotThrow(() =>
+			mod.auditEvidenceRendering({ type: "Text", props: {}, children: ["Smoke — 2 of 2 Loved"] }),
+		);
+		assert.doesNotThrow(() =>
 			mod.auditEvidenceRendering({
 				type: "Text",
 				props: {},
-				children: ["Second most poured spirit"],
+				children: ["You lean Dry over Sweet (3 of 14 answered)"],
 			}),
-		/VIOLATION: rank/,
-	);
-	assert.throws(
-		() =>
+		);
+		assert.doesNotThrow(() =>
 			mod.auditEvidenceRendering({
 				type: "View",
-				props: { testID: "palate-evidence-bars" },
-				children: [
-					{ type: "View", props: { style: { height: 24 } }, children: [] },
-					{ type: "View", props: { style: { height: 48 } }, children: [] },
-				],
+				props: { testID: "palate-evidence-bar" },
+				children: [{ type: "View", props: { style: { height: 24 } }, children: [] }],
 			}),
-		/VIOLATION: chart/,
-	);
-	// Pass controls: the sanctioned composed shapes carry no ordinal word and no
-	// height style; a lone height-bearing sibling is not a chart (>=2 threshold).
-	assert.doesNotThrow(() =>
-		mod.auditEvidenceRendering({ type: "Text", props: {}, children: ["Smoke — 2 of 2 Loved"] }),
-	);
-	assert.doesNotThrow(() =>
-		mod.auditEvidenceRendering({
-			type: "Text",
-			props: {},
-			children: ["You lean Dry over Sweet (3 of 14 answered)"],
-		}),
-	);
-	assert.doesNotThrow(() =>
-		mod.auditEvidenceRendering({
-			type: "View",
-			props: { testID: "palate-evidence-bar" },
-			children: [{ type: "View", props: { style: { height: 24 } }, children: [] }],
-		}),
-	);
+		);
+	});
 });
