@@ -73,7 +73,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Fixed awaiting review |
 | [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Fixed awaiting review |
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Open |
-| [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Open |
+| [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Fixed awaiting review |
 | [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Open |
 | [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Open |
 | [F023](#f023) | High | H5 | `apps/mobile/src/strings/content.test.ts:1` | Open |
@@ -894,7 +894,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/restore-flow.test.ts:619](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-flow.test.ts:619>).
 **Additional cited lines:** 624, 666, 668, 672, 1099, 1177.
@@ -931,7 +931,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/restore-flow.test.ts` — zero `setTimeout` in the file after the fix; all seven cited sleep sites (619/624/666/668/672/1099 + the wave-2 `sleep()` helper at 1177) are re-pointed. Kit: the harness gains event-count LATCHES — `untilEvent(name, n)` waiters resolved by a `pushEvent`/`recordEvent` seam on every recorded boundary — plus a NEW `writer:hold` ENTRY marker fired at the gated write call BEFORE the gate await (the parked stage the old 25 ms sleeps bought; a plain read-latch provably hung, diagnosed by trace and replaced), and a fixed `drainOne()` setImmediate boundary used ONLY by the three T-Q coalescing negatives (C45-2/C45-3 busy-runtime "no FIFO job"; both correct-world no-event sits). Mapping: C45-2/C45-3/C45-13 run-start sits → `untilEvent("snapshot-read", 1)`; C45-3's runB slot-decision sleep removed with a recorded reason (synchronous T-Q decision inside core.enqueue); the wave-2 four-round contention choreography → per-stage hold/write latches (round 1 sentinel held → `writer:hold` 1; C1 held → 2; loop cars → hold 3/4; round 4 → `writer:write` 4); C45-16's sleep removed with a recorded reason (the scripted core's enqueue evaluated synchronously inside the drain's first await). All 19 C45-* assertions byte-identical (the two added event markers never enter any asserted range). Direct file run: `tests 19; pass 19; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs before and after the control). Negative control: a disposable `writer-runtime.ts` plant making the drain report quiescence after the FIRST settle (the exact straggler-window regression the settle-and-recheck loop exists to prevent) failed 4 arms deterministically — C45-13's straggler-settle ordering, C45-14's exhaustion accounting, C45-15's `{attempts: 4, exhausted: true}` → observed `{attempts: 1}` (15 pass / 4 fail direct run), C45-16's continued-loop `{attempts: 2}` → 1; restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F021
 

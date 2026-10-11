@@ -273,6 +273,24 @@ function buildFlowHarness() {
 	let folderConfigured = false;
 	let writerGate: { promise: Promise<void>; release: () => void } | null = null;
 	let discardCalls = 0;
+	// H1/F020 — the event-boundary LATCHES: waiters resolved when named event
+	// counts reach their targets (event-driven, never a timer).
+	const eventWaiters: Array<{ name: string; target: number; resolve: () => void }> = [];
+	const fireEventWaiters = (): void => {
+		const remaining: Array<{ name: string; target: number; resolve: () => void }> = [];
+		for (const w of eventWaiters.splice(0)) {
+			if (events.filter((event) => event === w.name).length >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) eventWaiters.push(w);
+	};
+	const pushEvent = (name: string): void => {
+		events.push(name);
+		fireEventWaiters();
+	};
 
 	const fifo = {
 		enqueue: async <T>(job: () => Promise<T>): Promise<T> => {
@@ -329,14 +347,18 @@ function buildFlowHarness() {
 	};
 
 	const readEntriesPort = async (): Promise<readonly unknown[]> => {
-		events.push("snapshot-read");
+		pushEvent("snapshot-read");
 		return [];
 	};
 
 	const createFilePort = (): FileSystemPort => ({
 		write: async () => {
+			// H1/F020 — the write-ENTRY marker: fired the moment the write
+			// call is entered, BEFORE the gate await, so a held run's parked
+			// stage is observable (never a timer).
+			pushEvent("writer:hold");
 			if (writerGate) await writerGate.promise;
-			events.push("writer:write");
+			pushEvent("writer:write");
 		},
 		read: async () => "",
 		delete: async () => undefined,
@@ -389,6 +411,15 @@ function buildFlowHarness() {
 		// observable so the runs' temp writes can HOLD on it (the choreography
 		// the arms' comments describe).
 		writerGatePending: (): Promise<void> | null => writerGate?.promise ?? null,
+		untilEvent: (name: string, target: number) =>
+			events.filter((event) => event === name).length >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						eventWaiters.push({ name, target, resolve });
+					}),
+		recordEvent: (name: string): void => {
+			pushEvent(name);
+		},
 		releaseWriterGate: () => {
 			const held = writerGate;
 			writerGate = null;
@@ -461,15 +492,17 @@ function plannedFlowOptions(h: FlowHarness): PlannedFlowOptions {
 function rawWriterPorts(h: FlowHarness): SnapshotWritePorts {
 	return {
 		readEntries: async () => {
-			h.events.push("snapshot-read");
+			h.recordEvent("snapshot-read");
 			return [];
 		},
 		serialize: (entries, exportedAt, recordMeta) =>
 			serializeSnapshot(entries, exportedAt, recordMeta),
 		filePort: {
 			write: async () => {
+				// H1/F020 — the write-ENTRY marker (see createFilePort).
+				h.recordEvent("writer:hold");
 				if (h.writerGatePending()) await h.writerGatePending();
-				h.events.push("writer:write");
+				h.recordEvent("writer:write");
 			},
 			read: async () => "",
 			delete: async () => undefined,
@@ -507,6 +540,15 @@ function recordingCore(h: FlowHarness, script: Array<"settled" | "rejected">): S
 		},
 	};
 }
+
+/**
+ * H1/F020 — ONE fixed macrotask boundary (Node drains the entire microtask
+ * queue before any setImmediate callback): used ONLY by the T-Q coalescing
+ * NEGATIVE sits where the correct world fires NO observable event, so a
+ * regressed concurrent dispatch provably lands (and REDs the still-held
+ * assert) before the sample. Never a timer.
+ */
+const drainOne = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
 
 function eventIndex(events: string[], name: string): number {
 	return events.indexOf(name);
@@ -616,12 +658,17 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			// Make the runtime BUSY: run A is in flight, held at its temp write.
 			h.armWriterGate();
 			const runA = core.enqueue(rawWriterPorts(h), { folderReference: null });
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — the run-start boundary: run A's run-time read landed
+			// (observed event latch), never a 25 ms guess.
+			await h.untilEvent("snapshot-read", 1);
 			assert.ok(h.events.includes("snapshot-read"), "control: run A started (in flight)");
 			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
 			await instance.pickAndValidate();
 			const confirmPromise = instance.confirmRestore();
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — the busy-runtime NEGATIVE: one fixed macrotask boundary
+			// settles the confirm cascade (and any regressed FIFO dispatch would
+			// provably have landed), then the still-held assert samples it.
+			await drainOne();
 			// The replace CANNOT start while the runtime is busy: the sentinel is
 			// THE queued follow-up and has not settled (and its own FIFO-riding
 			// DB read has not dispatched either).
@@ -663,13 +710,18 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		try {
 			h.armWriterGate();
 			const runA = core.enqueue(rawWriterPorts(h), { folderReference: null });
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — the run-start boundary (observed event latch).
+			await h.untilEvent("snapshot-read", 1);
 			const runB = core.enqueue(rawWriterPorts(h), { folderReference: null });
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — run B's T-Q slot decision is synchronous inside the
+			// core's enqueue (busy → THE one queued slot); no stage to await.
 			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
 			await instance.pickAndValidate();
 			const confirmPromise = instance.confirmRestore();
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — the queued-runtime NEGATIVE: one fixed macrotask
+			// boundary settles the confirm cascade; the still-held assert
+			// samples it deterministically.
+			await drainOne();
 			assert.equal(
 				eventIndex(h.events, "fifo:job"),
 				-1,
@@ -1096,7 +1148,8 @@ describe("Story 7.5 remediation wave 1: the settle-and-recheck drain (7.5-UNIT-0
 			// gate): the sentinel is IN FLIGHT when the straggler lands.
 			h.armWriterGate();
 			const drainPromise = drainSnapshotWriterForRestore(rawWriterPorts(h));
-			await new Promise((resolve) => setTimeout(resolve, 25));
+			// H1/F020 — the sentinel-start boundary (observed event latch).
+			await h.untilEvent("snapshot-read", 1);
 			assert.ok(h.events.includes("snapshot-read"), "control: the sentinel started");
 			// The straggler: a SECOND request enqueued while the sentinel runs —
 			// it becomes THE fresh queued slot (T-Q6) and settles after it.
@@ -1172,10 +1225,10 @@ describe("Story 7.5 remediation wave 1: the settle-and-recheck drain (7.5-UNIT-0
 // contention leg (a rejection under contention does not end the loop).
 // ---------------------------------------------------------------------------
 describe("Story 7.5 remediation wave 2: the bounded drain EXHAUSTION terminal leg (7.5-UNIT-002 C45-14…16)", () => {
-	const sleep = (): Promise<void> =>
-		new Promise((resolve) => {
-			setTimeout(resolve, 25);
-		});
+	// H1/F020 — the choreography's stage waits are observed event latches
+	// (the sentinel's/carriers' run-time reads and committed writes), never
+	// timers: each await below names exactly the stage the follow-up
+	// contender landing depends on.
 
 	/**
 	 * The four contended sentinel lifetimes (the exhaustion choreography).
@@ -1195,16 +1248,29 @@ describe("Story 7.5 remediation wave 2: the bounded drain EXHAUSTION terminal le
 		h: FlowHarness,
 		landContender: (round: number) => void,
 	): Promise<void> {
-		await sleep(); // round 1: the drain's first sentinel holds at its temp write
+		// Round 1: the sentinel is provably HELD at its gated temp write.
+		await h.untilEvent("writer:hold", 1);
 		landContender(1); // C1 → THE queued slot (T-Q6)
 		h.releaseWriterGate();
 		h.armWriterGate();
-		await sleep(); // S1 settles; attempt 2 coalesces into C1; C1 runs and holds
+		// S1 settles; attempt 2 coalesces into C1; C1 provably reaches its
+		// held write (the 2nd observed hold event).
+		await h.untilEvent("writer:hold", 2);
 		for (let round = 2; round <= 4; round += 1) {
 			landContender(round); // C_round → queued during the carrier's hold
 			h.releaseWriterGate();
 			if (round < 4) h.armWriterGate();
-			await sleep(); // the carrier completes; its coalesced sentinel settles CONTENDED; the next carrier runs and holds
+			// The carrier completes; its coalesced sentinel settles CONTENDED; the
+			// next carrier provably reaches its held write (hold 3 then 4);
+			// round 4's observable is C3's committed write (the arm's own
+			// awaits complete the exhausted drain and the straggler's work).
+			if (round === 2) {
+				await h.untilEvent("writer:hold", 3);
+			} else if (round === 3) {
+				await h.untilEvent("writer:hold", 4);
+			} else {
+				await h.untilEvent("writer:write", 4);
+			}
 		}
 	}
 
@@ -1400,7 +1466,11 @@ describe("Story 7.5 remediation wave 2: the bounded drain EXHAUSTION terminal le
 		setSnapshotWriterRuntime(core);
 		try {
 			const drainPromise = drainSnapshotWriterForRestore(rawWriterPorts(h));
-			await sleep(); // attempt 1 is in flight (held)
+			// H1/F020 — attempt 1's enqueue ran ALREADY: the scripted core's
+			// enqueue call is evaluated synchronously inside the drain's first
+			// await expression (attempt 1 is HELD and in flight — calls === 1
+			// the moment drainPromise exists), so no stage wait exists to await
+			// and the old 25 ms sleep is removed.
 			// The contender lands DURING the rejected sentinel's lifetime: the
 			// count check after the rejected settle must still see contention.
 			void core.enqueue(rawWriterPorts(h), { folderReference: null });
