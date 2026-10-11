@@ -58,7 +58,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F002](#f002) | High | H5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:1` | Fixed awaiting review |
 | [F003](#f003) | High | H5 | `apps/mobile/app/entry/[id].render.test.tsx:1` | Fixed awaiting review |
 | [F004](#f004) | High | H3 | `apps/mobile/app/entry/[id].render.test.tsx:112` | Fixed awaiting review |
-| [F005](#f005) | High | H5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:1` | Open |
+| [F005](#f005) | High | H5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:1` | Fixed awaiting review |
 | [F006](#f006) | High | H5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:1` | Open |
 | [F007](#f007) | High | H5 | `apps/mobile/app/settings.render.test.tsx:1` | Open |
 | [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Fixed awaiting review |
@@ -304,7 +304,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -322,9 +322,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -332,7 +332,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 2293-line file split along its EXISTING describe boundaries — `apps/mobile/app/entry/[id]/edit.render.test.tsx` keeps the C05 stub + 4.7 editability describes (25 arms); NEW `app/entry/[id]/edit-save.render.test.tsx` (same route dir, the `.render.test.tsx`-suffix sibling form) takes the 4.8 save/cancel/failure/interruption describe (25 arms). The harness rides per file as the VERBATIM twin header; the carried region is the original file's own INTER-DESCRIBE SPAN (both gap regions between the C05/4.7/4.8 describes — 294 + 154 lines) copied VERBATIM in original order: zero block surgery (the first per-def-block scanner mishandled line-spanning function signatures and was discarded in favor of the byte-verbatim gap carry). Scenario/discovery mapping: the same 50 arms, whole describes, zero test-count delta. Command: `pnpm exec jest edit.render edit-save.render` + `bash scripts/dev/test-unit.sh --render --filter=mobile` fresh `--force`. Counts/result: green — direct `Suites: 2, Tests: 50 passed`; lane `Test Suites: 41 passed, 41 total; Tests: 655 passed, 655 total` (+1 suite, zero test delta). Negative control: a `TEMP-F005-control` arm planted inside the moved 4.8 describe alone failed `expect(1).toBe(2)` (`Tests: 1 failed, 25 passed, 26 total`), removed and re-proved `25 passed, 25 total`. Biome: error-level clean; tsc: `--noEmit` clean. Independent TEA result: pending.
 
 ### F006
 
