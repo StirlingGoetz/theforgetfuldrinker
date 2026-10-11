@@ -627,9 +627,20 @@ describe("Story 4.2 Catalog search data acceptance (active RED)", () => {
 			verdictIcon: "⭐",
 			accessibilityLabel: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July",
 		});
-		const adapted = (await mod!.adaptCatalogFixture!(
-			generateCatalogFixture(41, 4) as never,
-		)) as Array<Record<string, unknown>>;
+		const fixtureInput = generateCatalogFixture(41, 4);
+		const adapted = (await mod!.adaptCatalogFixture!(fixtureInput as never)) as Array<
+			Record<string, unknown>
+		>;
+		assert.equal(
+			adapted.length,
+			4,
+			"H3/F010: the adapter returns all four supplied rows — an empty or dropped-row adaptation is never a vacuous pass over the loop",
+		);
+		assert.deepEqual(
+			adapted.map((row) => row.id),
+			fixtureInput.map((entry) => entry.id),
+			"the adapted rows preserve the supplied fixture identity in input order",
+		);
 		for (const row of adapted) {
 			assert.equal(
 				row.notes,

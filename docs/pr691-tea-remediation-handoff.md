@@ -63,7 +63,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F007](#f007) | High | H5 | `apps/mobile/app/settings.render.test.tsx:1` | Open |
 | [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Open |
 | [F009](#f009) | High | H5 | `apps/mobile/src/data/catalog-read.atdd.test.ts:1` | Open |
-| [F010](#f010) | High | H3 | `apps/mobile/src/data/catalog-read.atdd.test.ts:633` | Open |
+| [F010](#f010) | High | H3 | `apps/mobile/src/data/catalog-read.atdd.test.ts:633` | Fixed awaiting review |
 | [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Open |
 | [F012](#f012) | High | H5 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:1` | Open |
 | [F013](#f013) | High | H1 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:392` | Open |
@@ -496,7 +496,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Make the assertion unconditional and non-vacuous**
 
-**Status:** Open. **Severity:** High. **Rule:** H3 (conditional-assertion).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
 **Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:633](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/catalog-read.atdd.test.ts:633>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -523,8 +523,8 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Assert the result length is exactly four before iterating. Preserve every existing field/default assertion.
-- [ ] An empty result or a dropped input row fails the test, even when no loop body would otherwise run.
+- [x] Assert the result length is exactly four before iterating. Preserve every existing field/default assertion.
+- [x] An empty result or a dropped input row fails the test, even when no loop body would otherwise run.
 
 **Owning validation command:**
 
@@ -532,7 +532,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/catalog-read.atdd.test.ts` inside the unchanged `4.2-U04` test — the fixture input is named, then `assert.equal(adapted.length, 4, …)` and `assert.deepEqual(adapted.map(row => row.id), fixtureInput.map(entry => entry.id), …)` (ordered identity derived from the explicit input fixture) now precede the preserved per-row notes/`flavor_tags` loop. Scenario/discovery mapping: same test, same describe (`Story 4.2 Catalog search data acceptance`), all prior assertions byte-preserved; one formatter-only reflow of the adapted-call lines (biome), no other edits. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `suites 89; pass 699; fail 0` (fresh uncached run, 10.4 s). Negative control: a disposable row-dropping `adaptCatalogFixture` plant failed the run at the new `H3/F010` count assertion (`AssertionError: H3/F010: the adapter returns all four supplied rows…`, 4.2-U04 failing; the plant's 512-row sibling pin also tripped — broad row-drop detection) and was fully restored before committing (`apps/mobile/src/data/catalog-read.ts` byte-identical to HEAD). Biome: error-level clean; only pre-existing noNonNullAssertion warnings remain. Independent TEA result: pending.
 
 ### F011
 
