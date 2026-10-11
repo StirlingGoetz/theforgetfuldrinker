@@ -91,7 +91,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Fixed awaiting review |
 | [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Fixed awaiting review |
 | [F037](#f037) | Medium | M5 | `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151` | Fixed awaiting review |
-| [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Open |
+| [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Fixed awaiting review |
 | [F039](#f039) | Medium | M5 | `apps/mobile/app/log/distillery-picker.render.test.tsx:145` | Open |
 | [F040](#f040) | Medium | M5 | `apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81` | Open |
 | [F041](#f041) | Medium | M5 | `apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231` | Open |
@@ -1644,7 +1644,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/entry/\[id\]/share.render.test.tsx:484](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/share.render.test.tsx:484>).
 **Additional cited lines:** 485, 525, 654, 704, 759, 798, 804, 837, 1117, 1139, 1189, 1274, 1275, 1394, 1760, 1851, 1854, 1876, 1887, 1914, 1917, 1922, 1951, 1954, 1959, 1990, 1993, 1996, 2004, 2030, 2036, 2044, 2105, 2109, 2116, 2144, 2147, 2150, 2154, 2173, 2176, 2179, 2204, 2210, 2213, 2216, 2283, 2285, 2286, 2299, 2301, 2317, 2322, 2324, 2346, 2349, 2352, 2416, 2434, 2437, 2440, 2444, 2447, 2450, 2532, 2535, 2538, 2542, 2545, 2548, 2596, 2599, 2602, 2620, 2782, 2810, 2813, 2817, 2840, 2889, 2918, 2936, 2939, 2943, 2961, 2965, 2968, 2971, 2977, 3006, 3043, 3077, 3140, 3298, 3308, 3328, 3350, 3420, 3488.
@@ -1671,9 +1671,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1681,7 +1681,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/entry/[id]/share.render.test.tsx` — all 100 cited dispatch sites convert: every ordinary press (the target radios via `getByTestId`, the sparse-note link, both QuietError actions, the ✎ Edit toggle and the 6.4 send control) to `await user().press(…)`, and every typing site to clear+type over a NEW labeled-host editor query (`editorHost()` — the composed `✎ Edit` name's multiline TextInput, disambiguated from the identically-labeled toggle; the UNSAFE type-lookup nodes fail RNTL 13.3.3's host-TextInput check). The suite's tree-walk finds (`findEditToggle63`/`findSendControl64`) return the Pressable COMPOSITE — a non-host per the verified RNTL source — so those presses resolve the rendered host through a documented `hostOf()` walk (string-typed element; a minimal probe test in this suite's environment confirmed raw-Pressable testID queries return hosts while the tree-walk finds return composites). `fireEvent` drops from the import (whole-file audit: zero other dispatch sites; zero retained-raw; no timers). Scenario/discovery mapping: all 75 tests across the 6.1–6.4 describes, every assertion byte-identical (the toggle/census/properties assertions consume nodes via the retained helpers, never the converted sites). Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `75 passed, 75 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the target radios (`apps/mobile/app/entry/[id]/share.tsx` Pressable, onPress preserved) — the awaited `user().press` refused the disabled controls and 15 radio-dependent arms failed (selection switches/formats/seam-consumption asserts), the exact false-proof class (raw `fireEvent.press` bypasses `disabled`); restored via checkout byte-identical (empty diff) and re-proved `75 passed, 75 total`. Biome: error-level clean after one formatter pass. Independent TEA result: pending.
 
 ### F039
 

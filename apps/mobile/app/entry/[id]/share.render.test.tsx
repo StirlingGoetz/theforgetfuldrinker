@@ -28,7 +28,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 declare const __hoistFreeze62: unique symbol;
 
 import { composeSharePayload, VERDICTS } from "@forgetfuldrinker/domain";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
 import {
 	AccessibilityInfo,
@@ -481,8 +481,8 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)
 		render(<EntryShare61 />);
 		await flushRead61();
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
-		fireEvent.press(screen.getByTestId("share-target-friend"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-friend"));
 		expectZeroWriteEngagement61(spies);
 		// Exit leaves the store untouched.
 		__control.reset();
@@ -522,7 +522,7 @@ describe("Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)
 		render(<EntryShare61 />);
 		await flushRead61();
 		expect(screen.queryByTestId("share-target-friend")).not.toBeNull();
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		expectZeroWriteEngagement61(spies);
 	});
 });
@@ -651,7 +651,7 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			const callsBefore = __control.calls.length;
 			const errorAction = within(screen.getByTestId("quiet-error")).getByRole("button");
 			expect(errorAction.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
-			fireEvent.press(errorAction);
+			await user().press(errorAction);
 			expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
 			arm.unmount();
 			checked += 1;
@@ -701,7 +701,7 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			).toBe(true);
 		}
 		// Single-select: switching moves the selected control state.
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		expect(
 			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
 		).toMatchObject({ selected: true });
@@ -756,7 +756,7 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 			selected: true,
 		});
 		// A remount resets to Tell a friend (no module memory).
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		first.unmount();
 		const second = render(<EntryShare61 />);
 		await flushRead61();
@@ -795,13 +795,13 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		expect(mockProjectShareInputs61.mock.calls[0]![0]).toMatchObject({ distillery: "Ardbeg" });
 		// ON EVERY SWITCH: the SAME re-read snapshot recomposes for the tapped
 		// target — the structural reset (no edit-carry input exists at the seam).
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(2);
 		expect(mockProjectShareInputs61.mock.calls[1]![1]).toBe("ai-find-similar");
 		expect(mockProjectShareInputs61.mock.calls[1]![0]).toBe(
 			mockProjectShareInputs61.mock.calls[0]![0],
 		);
-		fireEvent.press(screen.getByTestId("share-target-friend"));
+		await user().press(screen.getByTestId("share-target-friend"));
 		expect(mockProjectShareInputs61).toHaveBeenCalledTimes(3);
 		expect(mockProjectShareInputs61.mock.calls[2]![1]).toBe("friend");
 		expect(mockProjectShareInputs61.mock.calls[2]![0]).toBe(
@@ -834,7 +834,7 @@ describe("Story 6.1 share: body render matrix (6.1-COMP-002)", () => {
 		});
 		// Move the selection away from the default (find-similar): the seam
 		// recomposes for it (open + switch = two recorded calls so far).
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		expect(
 			screen.getByTestId("share-target-ai-find-similar").props.accessibilityState,
 		).toMatchObject({ selected: true });
@@ -1114,7 +1114,7 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		render(<EntryShare61 />);
 		await flushRead61();
 		const note = screen.getByText(NOTE_BYTES_62);
-		fireEvent.press(note);
+		await user().press(note);
 		const pushes = __control.calls.filter((call) => call.method === "push");
 		expect(pushes).toHaveLength(1);
 		expect(pushes[0]!.args).toHaveLength(1);
@@ -1136,7 +1136,7 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		await flushRead61();
 		expect(mockRead61).toHaveBeenCalledTimes(1);
 		// hold a non-default target
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		// first focus (the mock-model initial focus) is the guard's no-op
 		await act(async () => __control.focus("root"));
 		await flushRead61();
@@ -1186,7 +1186,7 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		// focused at mount, so the scenario is unchanged: leave (blur) →
 		// return (refocus) → the landing-class re-read for the HELD target.
 		// All behavioral assertions below are unchanged.
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await act(async () => __control.focus("root"));
 		await flushRead61();
 		__control.focus(null);
@@ -1271,8 +1271,8 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		await flushRead61();
 		// traverse all three targets so the byte-compare covers the REAL
 		// production mapping (the options object is rebuilt per compose call)
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
-		fireEvent.press(screen.getByTestId("share-target-ai-buy"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-buy"));
 		expect(mockCompose62.mock.calls.length).toBeGreaterThanOrEqual(3);
 		const recordedTargets = [
 			...new Set(mockCompose62.mock.calls.map((call) => call[1] as string)),
@@ -1391,7 +1391,7 @@ describe("share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 
 		await flushRead61();
 		expect(mockRead61).toHaveBeenCalledTimes(1);
 		// hold a non-default target so the held-target recompose is observable
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await act(async () => __control.focus("root")); // first focus: the guard's no-op
 		await flushRead61();
 		expect(mockRead61).toHaveBeenCalledTimes(1);
@@ -1590,6 +1590,49 @@ function previewTexts63(): string[] {
  * [] on an empty tree, so both the non-empty and the zero assertions keep
  * their exact semantics.
  */
+/**
+ * M5/F038: the user-level interaction seam — one fresh config-stateless
+ * userEvent.setup() per call. userEvent typing requires HOST TextInputs, so
+ * typing sites query the labeled editor host below (the UNSAFE type-lookup
+ * nodes fail RNTL 13.3.3's host-component check).
+ */
+function user() {
+	return userEvent.setup();
+}
+
+/**
+ * M5/F038: user.press requires HOST elements — this suite's ✎/send controls
+ * are located by tree-walk finds over accessibility props, which return the
+ * Pressable composite (a non-host). hostOf resolves the rendered host beneath.
+ */
+function hostOf(node: Instance63) {
+	let current: unknown = node;
+	while (current && typeof (current as { type?: unknown }).type !== "string") {
+		const children = (current as { children?: unknown[] }).children;
+		current = Array.isArray(children) && children.length > 0 ? children[0] : undefined;
+	}
+	if (!current) {
+		throw new Error("M5/F038: no host element under the pressed control");
+	}
+	return current as unknown as Instance63;
+}
+
+/** The preview editor's labeled host — the composed frozen-cell name (✎ Edit). */
+function editorHost() {
+	const matches = screen.getAllByLabelText(
+		`${strings.sharePreviewEditIcon} ${strings.sharePreviewEditLabel}`,
+	);
+	// The composed name labels BOTH the ✎ toggle and the editor; the editor is
+	// the MULTILINE TextInput host.
+	const input = matches.find(
+		(node) => (node as unknown as { props: { multiline?: boolean } }).props.multiline === true,
+	);
+	if (!input) {
+		throw new Error("M5/F038: the multiline editor host was not found");
+	}
+	return input as unknown as Instance63;
+}
+
 function editorNodes63(): Instance63[] {
 	return screen.UNSAFE_queryAllByType(TextInput as never) as unknown as Instance63[];
 }
@@ -1757,7 +1800,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		// A target switch moves the SINGLE held value: the carrier follows the
 		// seam's NEW recorded return (no forked preview state, no second
 		// composition path).
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		const nextPayload = lastComposeReturn63();
 		expect(nextPayload).not.toBeNull();
 		expect(nextPayload).not.toBe(payload);
@@ -1848,10 +1891,10 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			expect(child.props.accessible).toBe(false);
 		}
 		// Entering AND exiting edit announce nothing (D2: same control).
-		fireEvent.press(toggleNode);
+		await user().press(hostOf(toggleNode));
 		const toggleAgain = findEditToggle63();
 		expect(toggleAgain).not.toBeNull();
-		fireEvent.press(toggleAgain as Instance63);
+		await user().press(hostOf(toggleAgain as Instance63));
 		expect(announceSpy).not.toHaveBeenCalled();
 	});
 
@@ -1873,7 +1916,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		};
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		// The editor: page-local multiline TextInput prefilled with the
 		// current payload value (the 4.7 notes precedent; no DS text-field —
 		// UX-DR9).
@@ -1884,7 +1927,8 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		// The live text IS the preview: typing holds page-local and the stale
 		// composed payload text unmounts (the editor re-queried after the
 		// re-render so the controlled value is the committed truth).
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_A_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_A_63);
 		const editorAfter = editorNodes63();
 		expect(editorAfter.length).toBeGreaterThan(0);
 		expect(editorAfter[0]!.props.value).toBe(EDIT_MARKER_A_63);
@@ -1911,15 +1955,16 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		};
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		// Toggle-off commits: back to the read-only preview on the EDITED
 		// value — byte-exact, single carrier, no editor.
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		expect(editorNodes63().length).toBe(0);
 		requirePayloadCarrier63(EDIT_MARKER_B_63);
 		// The seam was NOT re-run by the commit (the hold never feeds it).
@@ -1948,15 +1993,16 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		};
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_PADDED_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_PADDED_63);
 		// Toggle-off commits: back to the read-only preview on the EDITED
 		// value — the padded bytes verbatim, single carrier, no editor.
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		expect(editorNodes63().length).toBe(0);
 		requirePayloadCarrier63(EDIT_MARKER_PADDED_63);
 		// The commit is never transformed: the trimmed variant is not a
@@ -1987,13 +2033,14 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_H_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_H_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		// The commit landed: the held override is the preview + send value.
 		expect(editorNodes63().length).toBe(0);
 		requirePayloadCarrier63(EDIT_MARKER_H_63);
@@ -2001,7 +2048,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		// held value, never a regression to the composed payload.
 		const toggleReenter = findEditToggle63();
 		expect(toggleReenter).not.toBeNull();
-		fireEvent.press(toggleReenter as Instance63);
+		await user().press(hostOf(toggleReenter as Instance63));
 		const editorReentered = editorNodes63();
 		expect(editorReentered.length).toBeGreaterThan(0);
 		expect(editorReentered[0]!.props.value).toBe(EDIT_MARKER_H_63);
@@ -2027,13 +2074,14 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			const payload63 = payload as string;
 			const toggle = findEditToggle63();
 			expect(toggle).not.toBeNull();
-			fireEvent.press(toggle as Instance63);
+			await user().press(hostOf(toggle as Instance63));
 			const editors = editorNodes63();
 			expect(editors.length).toBeGreaterThan(0);
 			// Mid-typing whitespace never hijacks live editing: the editor
 			// holds the whitespace and the composed payload is NOT forced
 			// back while editing (re-queried after the re-render).
-			fireEvent.changeText(editors[0] as Instance63, armText);
+			await user().clear(editorHost());
+			await user().type(editorHost(), armText);
 			const editorMid = editorNodes63();
 			expect(editorMid.length).toBeGreaterThan(0);
 			expect(editorMid[0]!.props.value).toBe(armText);
@@ -2041,7 +2089,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			// Edit-mode exit: the quiet revert to the composed payload.
 			const toggleOff = findEditToggle63();
 			expect(toggleOff).not.toBeNull();
-			fireEvent.press(toggleOff as Instance63);
+			await user().press(hostOf(toggleOff as Instance63));
 			expect(editorNodes63().length).toBe(0);
 			requirePayloadCarrier63(payload63);
 			// A whitespace-only value never became the send value: no rendered
@@ -2102,18 +2150,19 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 			const payload63 = payload as string;
 			const toggle = findEditToggle63();
 			expect(toggle).not.toBeNull();
-			fireEvent.press(toggle as Instance63);
+			await user().press(hostOf(toggle as Instance63));
 			const editors = editorNodes63();
 			expect(editors.length).toBeGreaterThan(0);
 			// Mid-typing the zero-width edit is held live (never hijacked).
-			fireEvent.changeText(editors[0] as Instance63, armText);
+			await user().clear(editorHost());
+			await user().type(editorHost(), armText);
 			const editorMid = editorNodes63();
 			expect(editorMid.length).toBeGreaterThan(0);
 			expect(editorMid[0]!.props.value).toBe(armText);
 			// Edit-mode exit: the quiet revert to the composed payload.
 			const toggleOff = findEditToggle63();
 			expect(toggleOff).not.toBeNull();
-			fireEvent.press(toggleOff as Instance63);
+			await user().press(hostOf(toggleOff as Instance63));
 			expect(editorNodes63().length).toBe(0);
 			requirePayloadCarrier63(payload63);
 			// The Cf-only edit never became the send value: no rendered node
@@ -2141,17 +2190,18 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_C_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_C_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		requirePayloadCarrier63(EDIT_MARKER_C_63);
 		// The switch discards the edit: the carrier is the seam's NEW
 		// recorded return for the new target, never the held edit.
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		const recomposed = lastComposeReturn63();
 		expect(recomposed).not.toBeNull();
 		expect(recomposed).not.toBe(EDIT_MARKER_C_63);
@@ -2170,13 +2220,14 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_D_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_D_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		requirePayloadCarrier63(EDIT_MARKER_D_63);
 		// A param-change landing is a NEW open: default target, composed
 		// payload for the NEW snapshot, edit discarded.
@@ -2201,19 +2252,20 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		render(<EntryShare61 />);
 		await flushRead61();
 		// Hold a non-default target, then the first-focus guard's no-op.
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await act(async () => __control.focus("root"));
 		await flushRead61();
 		// Enter edit and commit a non-whitespace edit.
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_E_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_E_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		requirePayloadCarrier63(EDIT_MARKER_E_63);
 		// The genuine focus return: recomposed for the HELD target, edit
 		// discarded.
@@ -2280,10 +2332,11 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		let toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		expect(editorNodes63().length).toBeGreaterThan(0);
-		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_G_63);
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		assertArm63([row61().data, "ai-find-similar"]);
 		armA.unmount();
 		__control.reset();
@@ -2296,9 +2349,10 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		expect(editorNodes63().length).toBeGreaterThan(0);
-		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_G_63);
 		mockRead61.mockResolvedValue(secondRow61());
 		__control.setParams({ id: FIXT_ID_61_SECOND });
 		await flushRead61();
@@ -2314,14 +2368,15 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		__control.setParams({ id: FIXT_ID_61 });
 		const armC = render(<EntryShare61 />);
 		await flushRead61();
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await act(async () => __control.focus("root"));
 		await flushRead61();
 		toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		expect(editorNodes63().length).toBeGreaterThan(0);
-		fireEvent.changeText(editorNodes63()[0] as Instance63, EDIT_MARKER_G_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_G_63);
 		__control.focus(null);
 		await flushRead61();
 		await act(async () => __control.focus("root"));
@@ -2343,13 +2398,14 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_F_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_F_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		requirePayloadCarrier63(EDIT_MARKER_F_63);
 		// Screen exit: the session dies by construction; a fresh mount starts
 		// from the composed payload (no edit carry across ANY boundary).
@@ -2413,7 +2469,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		expect(editorNodes63().length).toBeGreaterThan(0);
 	});
 
@@ -2431,23 +2487,25 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		};
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		// Re-enter and exit through the whitespace-revert path too.
 		const toggleIn = findEditToggle63();
 		expect(toggleIn).not.toBeNull();
-		fireEvent.press(toggleIn as Instance63);
+		await user().press(hostOf(toggleIn as Instance63));
 		const editorsAgain = editorNodes63();
 		expect(editorsAgain.length).toBeGreaterThan(0);
-		fireEvent.changeText(editorsAgain[0] as Instance63, WHITESPACE_ONLY_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), WHITESPACE_ONLY_63);
 		const toggleOffAgain = findEditToggle63();
 		expect(toggleOffAgain).not.toBeNull();
-		fireEvent.press(toggleOffAgain as Instance63);
+		await user().press(hostOf(toggleOffAgain as Instance63));
 		// The seam NEVER saw the held edit and NEVER re-ran.
 		expect(mockProjectShareInputs61.mock.calls.length).toBe(seamCallsBefore.project);
 		expect(mockCompose62.mock.calls.length).toBe(seamCallsBefore.compose);
@@ -2529,23 +2587,25 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		// Whitespace arm through the revert path.
 		const toggleIn = findEditToggle63();
 		expect(toggleIn).not.toBeNull();
-		fireEvent.press(toggleIn as Instance63);
+		await user().press(hostOf(toggleIn as Instance63));
 		const editorsAgain = editorNodes63();
 		expect(editorsAgain.length).toBeGreaterThan(0);
-		fireEvent.changeText(editorsAgain[0] as Instance63, WHITESPACE_ONLY_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), WHITESPACE_ONLY_63);
 		const toggleOffAgain = findEditToggle63();
 		expect(toggleOffAgain).not.toBeNull();
-		fireEvent.press(toggleOffAgain as Instance63);
+		await user().press(hostOf(toggleOffAgain as Instance63));
 		// 6.3 SCAFFOLD CORRECTION (recorded, explicit reason — never silent):
 		// the scaffold queried the loading-state census AFTER `arm.unmount()`,
 		// which throws "Unable to find node on an unmounted component" against
@@ -2593,13 +2653,14 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const toggleOff = findEditToggle63();
 		expect(toggleOff).not.toBeNull();
-		fireEvent.press(toggleOff as Instance63);
+		await user().press(hostOf(toggleOff as Instance63));
 		expect(
 			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
 		).toHaveLength(0);
@@ -2617,7 +2678,7 @@ describe("share: preview byte-identity, session-local edit, whitespace revert (6
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
 		const editor = editors[0]!;
@@ -2779,7 +2840,7 @@ describe("share: send mechanics — sheet-only path (6.4-COMP-001 + 6.4-COMP-004
 		const control = findSendControl64();
 		// RED: the 6.3 body owns no send path — the control is absent.
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(sheetShare).toHaveBeenCalledTimes(1);
 		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
@@ -2807,14 +2868,15 @@ describe("share: send mechanics — sheet-only path (6.4-COMP-001 + 6.4-COMP-004
 		const held64 = held as string;
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const control = findSendControl64();
 		// RED: the 6.3 body owns no send path — the control is absent.
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(sheetShare).toHaveBeenCalledTimes(1);
 		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
@@ -2837,7 +2899,7 @@ describe("share: send mechanics — sheet-only path (6.4-COMP-001 + 6.4-COMP-004
 		const control = findSendControl64();
 		// RED: the 6.3 body owns no send path — the control is absent.
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(sheetShare).toHaveBeenCalledTimes(1);
 		const content = sheetShare.mock.calls[0]![0] as unknown as Record<string, unknown>;
@@ -2886,7 +2948,7 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 			const control = findSendControl64();
 			// RED: no sheet invocation exists whose promise could settle.
 			expect(control).not.toBeNull();
-			fireEvent.press(control as Instance63);
+			await user().press(hostOf(control as Instance63));
 			await flushRead61();
 			// Zero navigation of ANY kind.
 			expect(__control.calls.slice(callsBefore)).toHaveLength(0);
@@ -2915,7 +2977,7 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		// RED: no sheet invocation exists whose promise could settle.
 		expect(controlA).not.toBeNull();
 		const callsBeforeA = __control.calls.length;
-		fireEvent.press(controlA as Instance63);
+		await user().press(hostOf(controlA as Instance63));
 		await flushRead61();
 		expect(__control.calls.slice(callsBeforeA)).toHaveLength(0);
 		expect(screen.queryByTestId("quiet-error")).toBeNull();
@@ -2933,14 +2995,15 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		await flushRead61();
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		const editors = editorNodes63();
 		expect(editors.length).toBeGreaterThan(0);
-		fireEvent.changeText(editors[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const controlB = findSendControl64();
 		expect(controlB).not.toBeNull();
 		const callsBeforeB = __control.calls.length;
-		fireEvent.press(controlB as Instance63);
+		await user().press(hostOf(controlB as Instance63));
 		await flushRead61();
 		expect(__control.calls.slice(callsBeforeB)).toHaveLength(0);
 		expect(screen.queryByTestId("quiet-error")).toBeNull();
@@ -2958,23 +3021,24 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		__control.setParams({ id: FIXT_ID_61 });
 		const armC = render(<EntryShare61 />);
 		await flushRead61();
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await flushRead61();
 		const toggleC = findEditToggle63();
 		expect(toggleC).not.toBeNull();
-		fireEvent.press(toggleC as Instance63);
+		await user().press(hostOf(toggleC as Instance63));
 		const editorsC = editorNodes63();
 		expect(editorsC.length).toBeGreaterThan(0);
-		fireEvent.changeText(editorsC[0] as Instance63, EDIT_MARKER_B_63);
+		await user().clear(editorHost());
+		await user().type(editorHost(), EDIT_MARKER_B_63);
 		const toggleOffC = findEditToggle63();
 		expect(toggleOffC).not.toBeNull();
-		fireEvent.press(toggleOffC as Instance63);
+		await user().press(hostOf(toggleOffC as Instance63));
 		// The override committed as the held preview + send value.
 		requirePayloadCarrier63(EDIT_MARKER_B_63);
 		const controlC = findSendControl64();
 		expect(controlC).not.toBeNull();
 		const callsBeforeC = __control.calls.length;
-		fireEvent.press(controlC as Instance63);
+		await user().press(hostOf(controlC as Instance63));
 		await flushRead61();
 		// Zero navigation, zero error surface — the calm arm.
 		expect(__control.calls.slice(callsBeforeC)).toHaveLength(0);
@@ -3003,7 +3067,7 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		// RED: no sheet invocation exists whose promise could settle.
 		expect(control).not.toBeNull();
 		const callsBefore = __control.calls.length;
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(__control.calls.slice(callsBefore)).toHaveLength(0);
 		expect(screen.queryByTestId("quiet-error")).toBeNull();
@@ -3040,7 +3104,7 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 			const control = findSendControl64();
 			expect(control).not.toBeNull();
 			const callsBefore = __control.calls.length;
-			fireEvent.press(control as Instance63);
+			await user().press(hostOf(control as Instance63));
 			await flushRead61();
 			// Zero navigation of ANY kind; zero announcement; zero error
 			// surface of EITHER arm (a shape rejection never steals the
@@ -3074,7 +3138,7 @@ describe("share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 re
 		const control = findSendControl64();
 		// RED: no sheet invocation exists whose promise could settle.
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(screen.queryByTestId("quiet-error")).toBeNull();
 		const pressables = onPressNodes61(screen.root);
@@ -3137,7 +3201,7 @@ describe("share: compose-failure arm + funnel re-partition (6.4-COMP-003 red sca
 		const callsBefore = __control.calls.length;
 		const errorAction = within(screen.getByTestId("quiet-error")).getByRole("button");
 		expect(errorAction.props.accessibilityLabel).toBe(strings.errorShareComposeAction);
-		fireEvent.press(errorAction);
+		await user().press(errorAction);
 		expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
 		arm.unmount();
 	});
@@ -3295,7 +3359,7 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		expect(control).not.toBeNull();
 		expectNeverDisabled64(control as Instance63);
 		// Post-switch (the same body, another reachable render).
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await flushRead61();
 		control = findSendControl64();
 		expect(control).not.toBeNull();
@@ -3305,7 +3369,7 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		// D3's invariance is pinned across ALL THREE targets, never
 		// find-similar alone; the named buy target is selectable, so this arm
 		// is reachable).
-		fireEvent.press(screen.getByTestId("share-target-ai-buy"));
+		await user().press(screen.getByTestId("share-target-ai-buy"));
 		await flushRead61();
 		control = findSendControl64();
 		expect(control).not.toBeNull();
@@ -3325,7 +3389,7 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		// Edit mode open.
 		const toggle = findEditToggle63();
 		expect(toggle).not.toBeNull();
-		fireEvent.press(toggle as Instance63);
+		await user().press(hostOf(toggle as Instance63));
 		control = findSendControl64();
 		expect(control).not.toBeNull();
 		expectNeverDisabled64(control as Instance63);
@@ -3347,7 +3411,7 @@ describe("share: send control state + completed-send outcome (6.4-COMP-001 C01-2
 		const callsBefore = __control.calls.length;
 		const control = findSendControl64();
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		// EXACTLY one back-navigation (never push/navigate).
 		expect(__control.calls.slice(callsBefore).map((call) => call.method)).toEqual(["back"]);
@@ -3417,7 +3481,7 @@ describe("share: negative inventory (6.4-COMP-004 C04-2…C04-4 DEV arms)", () =
 		await flushRead61();
 		const control = findSendControl64();
 		expect(control).not.toBeNull();
-		fireEvent.press(control as Instance63);
+		await user().press(hostOf(control as Instance63));
 		await flushRead61();
 		expect(sheetShare).toHaveBeenCalledTimes(1);
 		expectZeroWriteEngagement61(spies);
@@ -3485,7 +3549,7 @@ describe("share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 
 		await flushRead61();
 		expect(mockCompose62.mock.calls.length).toBeGreaterThan(0);
 		// A target switch recomposes over the SAME snapshot.
-		fireEvent.press(screen.getByTestId("share-target-ai-find-similar"));
+		await user().press(screen.getByTestId("share-target-ai-find-similar"));
 		await flushRead61();
 		// A genuine focus return re-reads and recomposes (first focus is the
 		// guard's no-op; the D10 path owns every later focus).
