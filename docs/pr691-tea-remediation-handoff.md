@@ -62,7 +62,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F006](#f006) | High | H5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:1` | Open |
 | [F007](#f007) | High | H5 | `apps/mobile/app/settings.render.test.tsx:1` | Open |
 | [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Fixed awaiting review |
-| [F009](#f009) | High | H5 | `apps/mobile/src/data/catalog-read.atdd.test.ts:1` | Open |
+| [F009](#f009) | High | H5 | `apps/mobile/src/data/catalog-read.atdd.test.ts:1` | Fixed awaiting review |
 | [F010](#f010) | High | H3 | `apps/mobile/src/data/catalog-read.atdd.test.ts:633` | Fixed awaiting review |
 | [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Fixed awaiting review |
 | [F012](#f012) | High | H5 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:1` | Open |
@@ -461,7 +461,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/catalog-read.atdd.test.ts:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -480,9 +480,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -490,7 +490,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 1021-line file split along its EXISTING story-describe boundaries — `apps/mobile/src/data/catalog-read.atdd.test.ts` keeps the 4.1/4.2 read-acceptance describes; NEW `apps/mobile/src/data/catalog-read.atdd.filter-states.test.ts` takes the 4.3 verdict-filter + 4.4 states/continuity describes; the shared `rawRow`/`projectionOptions` fixtures extract verbatim to new non-test `catalog-read-atdd-harness.ts` (never lane-discovered). ENGINEERING DISCOVERY (the repo's own `static-corpus.test.ts` expo-resolution gate): the shared `loadCatalogModule` helper's COMPUTED dynamic-import specifier (`import(modulePath)`) is RED BY CONSTRUCTION in a non-test corpus module — first full-lane run failed with the named violation `catalog-read-atdd-harness.ts: COMPUTED dynamicImport specifier (Identifier)`. Resolution preserving the ledger: `loadCatalogModule` rides VERBATIM inside EACH test file (test-file-local, exactly as pre-split; zero ledger edits, zero new resolution sites) and the harness exports only the pure fixture data + the `CatalogModule` type. Scenario/discovery mapping: the same 17 arms (no renumbering; 4 describes → 2+2 files, suites 4). Command: direct `node --test` both files + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — direct `tests 17, suites 4, pass 17, fail 0`; lane `Spec Tests: 699 total, 699 passed, 0 failed` (the static-corpus gate now green in the same run that first caught the computed-import site). Negative control: a `TEMP-F009-control` arm planted inside the moved 4.3 describe failed `assert.equal(1, 2)` alone (`tests 18, pass 17, fail 1` — only the planted arm), proving the split files arm/run independently; removed and both files re-proved `pass 17, fail 0` byte-identical via `git diff` review. Biome: error-level clean; tsc: `--noEmit` clean. Independent TEA result: pending.
 
 ### F010
 
