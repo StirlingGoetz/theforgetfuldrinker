@@ -54,7 +54,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | ID | Severity | Rule | Original source location | Status |
 | --- | --- | --- | --- | --- |
 
-| [F001](#f001) | High | H5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:1` | Open |
+| [F001](#f001) | High | H5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:1` | Fixed awaiting review |
 | [F002](#f002) | High | H5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:1` | Open |
 | [F003](#f003) | High | H5 | `apps/mobile/app/entry/[id].render.test.tsx:1` | Open |
 | [F004](#f004) | High | H3 | `apps/mobile/app/entry/[id].render.test.tsx:112` | Fixed awaiting review |
@@ -155,7 +155,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/catalog.render.test.tsx:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -175,9 +175,9 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -185,7 +185,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 2271-line file split along its EXISTING story-describe boundaries — `apps/mobile/app/(tabs)/catalog.render.test.tsx` keeps the 4.1 populated/4.2 search/4.3 filter describes (25 arms); NEW `catalog-states.render.test.tsx` takes the 4.4 query-state continuity + FR-17 states describe and the 5.4 claim-landing describe (20 arms). DISCOVERY (lane glob): the render lane's testMatch `**/*.render.test.{ts,tsx}` requires the `.render.test.tsx` SUFFIX — the first sibling attempt (`catalog.render.states.test.tsx`) was not discovered by jest and was renamed `catalog-states.render.test.tsx` (verified through jest --listTests), the house sibling-naming form for every render split. The harness (jest.mock hoist discipline, fixture rows, mock consts, helpers) rides per file as the VERBATIM twin header — no mock or import pruning, nothing hoisting-sensitive moved. Scenario/discovery mapping: the same 45 arms, whole describes, test names and assertions byte-preserved. Command: `pnpm exec jest catalog.render catalog-states.render` + `bash scripts/dev/test-unit.sh --render --filter=mobile` fresh `--force`. Counts/result: green — direct `Suites: 2, Tests: 45 passed`; lane `Test Suites: 38 passed, 38 total; Tests: 655 passed, 655 total` (+1 suite, zero test delta — the split is discovery-identical). Negative control: a `TEMP-F001-control` arm planted inside the moved 4.4 describe in the states file alone failed `expect(1).toBe(2)` (`Tests: 1 failed, 20 passed, 21 total` — the original file's 45 other arms stayed green in its own suite), removed and re-proved `20 passed, 20 total`. Biome: error-level clean; tsc: `--noEmit` clean. Independent TEA result: pending.
 
 ### F002
 
