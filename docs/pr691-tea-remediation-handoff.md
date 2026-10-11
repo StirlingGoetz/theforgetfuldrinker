@@ -85,7 +85,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Fixed awaiting review |
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Fixed awaiting review |
 | [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Fixed awaiting review |
-| [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Open |
+| [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Fixed awaiting review |
 | [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Open |
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Open |
 | [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Open |
@@ -1386,7 +1386,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/(tabs)/palate.render.test.tsx:567](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/palate.render.test.tsx:567>).
 **Additional cited lines:** 757, 774, 1271, 1479, 1490, 1522, 1543, 1620, 1641, 1657, 1672, 1691, 1704, 1905, 1996, 2052, 2088, 2188.
@@ -1413,9 +1413,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1423,7 +1423,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/(tabs)/palate.render.test.tsx` — all 19 `fireEvent.press` sites across 18 tests convert to `await user.press(…)` with one `const user = userEvent.setup()` per affected test (zero `fireEvent` remains; the import drops it); the two non-interactive NEGATIVE-probe arms keep their exact zero-push/zero-write semantics through the user-level tap (verified against the installed 13.3.3 source: `user.press` delegates to host parents exactly as `fireEvent`'s handler walk does — claim-row child-Text presses reach the claim Pressable, and non-claim row presses land on their nearest responder, changing nothing the pinned negatives observe), and the two comments that NAMED `fireEvent` as the probe now name the user-level press. ONE observation-timing correction with an in-file reason (5.5-C01-8): the planted dismissal-write failure now REJECTS ON A CONTROLLED DEFERRED — the user-sequenced press drains its own event cascade, so an immediately-rejected write would already have reverted the optimistic hide inside `await user.press`; holding the rejection re-observes the SAME pinned sequence (optimistic hide visible while the write is held → revert on reject while the epoch is current → flag absent → exactly ONE write → no auto-retry) with every assertion byte-identical. No responder/layout/scroll/lifecycle dispatch sites existed; no timers introduced anywhere; RNTL/React/RN untouched. Scenario/discovery mapping: all 58 tests in the file, same describes. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `58 passed, 58 total` (re-proved after the control restore); `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `CtaButton` host (`packages/ui-native/src/components/cta-button.tsx`, onPress preserved) — the awaited `user.press` refused the disabled control and exactly the two CTA-dependent arms failed — `5.2-COMP-001 C01-3` (near-empty [Log a pour] → push never recorded) and `5.5-COMP-001 C01-3` (milestone CTA → `/settings` push never recorded) — `2 failed, 56 passed`, the exact false-proof class the finding names (raw `fireEvent.press` bypasses `disabled` and would still call `onPress`); restored byte-identical (empty diff vs HEAD) and re-proved `58 passed, 58 total`. Biome: error-level clean (one formatter pass removed a stray trailing blank). Independent TEA result: pending.
 
 ### F033
 

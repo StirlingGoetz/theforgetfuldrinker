@@ -20,7 +20,7 @@ declare const biomeImportOrderBarrier: true;
 import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { derivePalate } from "@forgetfuldrinker/domain";
 import { CtaButton } from "@forgetfuldrinker/ui-native";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	ActivityIndicator,
@@ -564,7 +564,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(ctas).toHaveLength(1);
 		expect(ctas[0]?.props.variant).toBe("empty-state");
 		expect(ctas[0]?.props.label).toBe(NEAR_EMPTY_CTA);
-		fireEvent.press(screen.getByRole("button", { name: NEAR_EMPTY_CTA }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: NEAR_EMPTY_CTA }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/log/new"] }]);
 		// NO headline, NO claims, NO context lines.
 		expect(screen.queryByText(/From your|Early signal from/)).toBeNull();
@@ -754,7 +755,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		const texts = collectTexts(view.toJSON());
 		expect(texts.some((t) => /ERR_/.test(t))).toBe(false);
 		// Recovery is navigation only: exactly /catalog, no params.
-		fireEvent.press(screen.getByRole("button", { name: strings.errorPalateDeriveAction }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: strings.errorPalateDeriveAction }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		view.unmount();
 	});
@@ -771,7 +773,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		expect(screen.queryByRole("button", { name: strings.errorPalateDeriveAction })).toBeNull();
 		// No auto-retry: exactly one read so far; the press is the one user action.
 		expect(mockReadPalateRows).toHaveBeenCalledTimes(1);
-		fireEvent.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
 		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(2));
 		view.unmount();
 	});
@@ -893,7 +896,7 @@ function groupIndexOf(container: TreeNode, match: string | RegExp): number | nul
  * Pressable destructures `onPress` and forwards only responder handlers to its
  * host View, so the host carries no serialized `onPress` either. Composite
  * tappability (the sanctioned mechanism) is pinned BEHAVIORALLY
- * (fireEvent.press is dispatch-real — zero pushes, zero envelope writes) and by
+ * (the user-level press is dispatch-real — zero pushes, zero envelope writes) and by
  * the button role census over the non-claim body; see 5.4-COMP-003 C03-1/C03-2.
  * The w1 plant proof (recorded, reverted): with a real Pressable wired around
  * an intensity answered-count row, BOTH the old probe and this probe stay
@@ -1268,7 +1271,8 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 		if (!familyNode) throw new Error("the family container must exist");
 		expect(countRolesIn(familyNode, "button")).toBe(1);
 		expect(countRolesIn(familyNode, "header")).toBe(0);
-		fireEvent.press(screen.getByText(FRACTION_SMOKE));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(FRACTION_SMOKE));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1476,7 +1480,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		// Fixture truth guard: the Smoke & Earth row is a claimAllowed NON-leaning
 		// claim row (the leaning Fruit headline is C01-4's arm).
 		expect(screen.getByText(CLAIM_SMOKE)).toBeTruthy();
-		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_SMOKE));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1487,7 +1492,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		expect(screen.getByText(CLAIM_SMOKE)).toBeTruthy();
-		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_SMOKE));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1519,7 +1525,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		expect(mockReadPalateRows).toHaveBeenCalledTimes(2);
 		// Tap the HELD Fruit claim row while the recompute is pending.
-		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_FRUIT));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		// Resolve into the swapped corpus: a mid-recompute re-derivation would
 		// compose "Smoke & Earth" — the landed query must stay the HELD label.
@@ -1540,7 +1547,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		expect(screen.getByText(HEADLINE_FRUIT)).toBeTruthy();
-		fireEvent.press(screen.getByText(HEADLINE_FRUIT));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(HEADLINE_FRUIT));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		// w1 remediation (headline-tap-composition-unpinned): the composition half.
 		// The landed query must be the LEANING FAMILY LABEL — never the composed
@@ -1608,7 +1616,7 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		// a composite Pressable (toJSON serializes host nodes only, and RN 0.86.2
 		// Pressable never forwards onPress to its host), so the prohibition rides
 		// dispatch-real behavior + serialized semantics:
-		//   - fireEvent.press on the row is a SILENT no-op while nothing is
+		//   - the user-level user.press probe on the row is a SILENT no-op while nothing is
 		//     tappable — zero router pushes AND ZERO claim-intent envelope writes;
 		//   - the tallies census carries ZERO button roles (the 5.2 re-pin proves
 		//     the census sees serialized accessibilityRole on real hosts).
@@ -1617,7 +1625,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		// envelope holds the payload, and the census counts 1 — while the old
 		// type/onPress probe stayed green (89/89 at the planted run).
 		takeClaimIntent(); // drain any stale intent from an earlier arm (last-write-wins cell)
-		fireEvent.press(screen.getByText(INTENSITY_ROW_54));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(INTENSITY_ROW_54));
 		expect(__control.calls).toEqual([]);
 		expect(takeClaimIntent()).toBeNull();
 		expect(countRolesIn(requireTestNode("palate-tallies"), "button")).toBe(0);
@@ -1638,7 +1647,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		// writes, and neither the demoted container nor the tallies carries a
 		// button role.
 		takeClaimIntent(); // drain any stale intent from an earlier arm
-		fireEvent.press(screen.getByText(BELOW_FLOOR_FAMILY));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(BELOW_FLOOR_FAMILY));
 		expect(__control.calls).toEqual([]);
 		expect(takeClaimIntent()).toBeNull();
 		expect(countRolesIn(demoted, "button")).toBe(0);
@@ -1654,7 +1664,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		// 5.3's display-only pin is re-pinned for the claim surfaces only: the claim
 		// row and the headline carry the affordance (RED today).
-		fireEvent.press(screen.getByText(CLAIM_SMOKE));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_SMOKE));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		// The prohibition stays byte-intact everywhere else.
 		expect(pressabilityViolations(requireTestNode("palate-tallies"))).toEqual([]);
@@ -1669,7 +1680,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		expect(screen.getByText(CLAIM_FRUIT)).toBeTruthy();
-		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_FRUIT));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1688,7 +1700,8 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
-		fireEvent.press(screen.getByText(CLAIM_FRUIT));
+		const user = userEvent.setup();
+		await user.press(screen.getByText(CLAIM_FRUIT));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -1701,7 +1714,7 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
 		// The landed doorway: rows open Entry Detail normally (ID-only, no params).
-		fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+		await user.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
 		expect(__control.calls).toEqual([
 			{ method: "push", args: ["/(tabs)/catalog"] },
 			{ method: "push", args: ["/entry/e1"] },
@@ -1902,7 +1915,8 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
 		// RED: the banner (and its CTA) does not exist.
 		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
-		fireEvent.press(screen.getByRole("button", { name: CTA }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: CTA }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/settings"] }]);
 		// The push is NOT a dismissal: zero meta writes through the observed seam.
 		expect(fake.sets).toEqual([]);
@@ -1993,7 +2007,8 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		const texts = collectTexts(view.toJSON());
 		expect(texts.some((t) => /ERR_/.test(t))).toBe(false);
 		// Try again = exactly one user-initiated re-read (no auto-retry).
-		fireEvent.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: strings.errorStoreReadAction }));
 		await waitFor(() => expect(mockReadPalateRows).toHaveBeenCalledTimes(2));
 		await act(async () => __control.focus(null));
 		view.unmount();
@@ -2049,7 +2064,8 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the pressed host is
 		// looked up by its action-composed SR name — the same name a screen
 		// reader activates — not the bare headline.
-		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: HOST_SR_NAME }));
 		expect(fake.sets).toEqual([{ key: DISMISSAL_KEY, value: "1" }]);
 		expect(screen.queryByText(HEADLINE)).toBeNull();
 		// A re-open re-reads persisted truth and never re-fires (U02-2 companion).
@@ -2079,16 +2095,28 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 		expect(screen.queryAllByText(HEADLINE)).toHaveLength(1);
 		// Plant the write failure AFTER landing: the eligibility-only open writes
 		// nothing (U02-1's negative half), so the tap attempts EXACTLY one write.
-		fake.store.set = async (key: string, value: string) => {
+		// M5/F032: the planted write REJECTS ON A DEFERRED WE CONTROL — the
+		// user-level press drains its own event cascade, so an IMMEDIATELY
+		// rejected write would already have reverted the optimistic hide by the
+		// time await user.press resolves. Holding the rejection re-observes the
+		// SAME pinned sequence (optimistic hide → revert while the epoch is
+		// current) through the user-sequenced tap.
+		let rejectWrite!: (reason: Error) => void;
+		fake.store.set = (key: string, value: string) => {
 			fake.sets.push({ key, value });
-			throw new Error("planted dismissal write failure");
+			return new Promise<never>((_, reject) => {
+				rejectWrite = reject;
+			});
 		};
 		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the pressed host is
 		// looked up by its action-composed SR name, not the bare headline.
-		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
-		// The optimistic hide is synchronous...
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: HOST_SR_NAME }));
+		// The optimistic hide is synchronous — observable while the planted
+		// write is HELD unresolved...
 		expect(screen.queryByText(HEADLINE)).toBeNull();
 		// ...and the rejection reverts it while the epoch is still current.
+		rejectWrite(new Error("planted dismissal write failure"));
 		await act(async () => {});
 		expect(screen.queryByText(HEADLINE)).not.toBeNull();
 		// 5.5 REMEDIATION WAVE 1 re-pin (explicit reason): the reverted host is
@@ -2185,7 +2213,8 @@ describe("Story 5.5 one-time milestone suggestion (ATDD RED scaffold)", () => {
 			});
 		};
 		// The tap: the optimistic hide plus the in-flight dismissal write.
-		fireEvent.press(screen.getByRole("button", { name: HOST_SR_NAME }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: HOST_SR_NAME }));
 		expect(screen.queryByText(HEADLINE)).toBeNull();
 		// A newer epoch starts and COMMITS from the PRE-write persisted truth
 		// (the flag is still absent): the banner re-shows — the newer epoch's
