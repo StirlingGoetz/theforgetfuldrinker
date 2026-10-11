@@ -68,7 +68,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F012](#f012) | High | H5 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:1` | Fixed awaiting review |
 | [F013](#f013) | High | H1 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:392` | Fixed awaiting review |
 | [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Fixed awaiting review |
-| [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Open |
+| [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Fixed awaiting review |
 | [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Fixed awaiting review |
 | [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Fixed awaiting review |
 | [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Fixed awaiting review |
@@ -700,7 +700,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder.test.ts:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -716,9 +716,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -726,7 +726,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 1354-line file (ONE describe) split along its EXISTING unit-arm boundaries — `apps/mobile/src/services/backup/change-folder.test.ts` keeps UNIT-001 (the R31-1…6 pipeline arms) + UNIT-003 (the F31-1…3 committed-file/composition proofs) under an honest re-titled describe; NEW `change-folder.failures.test.ts` takes UNIT-002 (the O31-1…5 old-folder/failure arms) + UNIT-004 (the H31-1…6 failure/surface arms) under its own honestly re-titled describe. The shared harness (fixture references, seeded entries, `metaDouble`/`buildScenario`/`plannedChangeCall` doubles, `COMMITTED_BYTES`/`assertWave1Bookkeeping` assertions) moves VERBATIM to test-support `change-folder.test.helpers.ts` (the `.test.helpers.ts` dot-joined suffix: outside lane discovery, under the censuses' `.test.`-substring exclusion — the lawful F012-learned name class). Scenario/discovery mapping: the same 21 arms (9 + 12), every test name and assertion byte-preserved, no renumbering. Command: direct `node --test` both files + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — direct `tests 21, suites 2, pass 21, fail 0`; lane `Spec Tests: 699 total, 699 passed, 0 failed` (the 7.1-STAT-001 ST1-2 engine-core census green on the helpers module — no store-data imports reachable through the dot-joined name). Negative control: a `TEMP-F015-control` arm planted inside the failures file's describe failed `assert.equal(1, 2)` alone (`pass 21, fail 1`), removed and re-proved `pass 21, fail 0`. Biome: error-level clean; tsc: `--noEmit` clean. Independent TEA result: pending.
 
 ### F016
 
