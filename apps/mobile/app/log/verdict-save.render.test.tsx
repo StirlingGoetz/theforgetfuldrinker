@@ -1,7 +1,7 @@
 import { VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Animated, Vibration } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -66,8 +66,19 @@ function pinReduceMotion(enabled: boolean) {
 }
 
 // Story 3.6 stationary-tap driver: measure the track, commit on release.
+/**
+ * M5/F046: the user-level interaction seam — one fresh config-stateless
+ * userEvent.setup() per call.
+ */
+function user() {
+	return userEvent.setup();
+}
+
 function tapIntensity(axis: number, locationX: number) {
 	const track = screen.getByTestId(`log-flow-slider-${SLIDER_IDS[axis]}-track`);
+	// M5/F046 retained-raw: the measured layout + responder sequence with
+	// synthesized touch coordinates is a real responder contract userEvent
+	// cannot represent (the F041/F044 slider-tap class).
 	fireEvent(track, "layout", { nativeEvent: { layout: { x: 30, y: 0, width: 200, height: 48 } } });
 	const event = {
 		nativeEvent: {
@@ -169,7 +180,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		await act(async () => {});
 		expect(screen.getByLabelText(copy.logTypeScotch)).toBeTruthy();
 		const liked = screen.getByLabelText(srLabel("Liked"));
-		fireEvent.press(liked);
+		await user().press(liked);
 		await act(async () => {});
 		expect(vibrate).toHaveBeenCalled();
 		const insertIndex = harness.statements.findIndex((s) => /^INSERT INTO "entries"/.test(s.sql));
@@ -213,7 +224,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		render(<LogNew />);
 		await act(async () => {});
 		const liked = screen.getByLabelText(srLabel("Liked"));
-		fireEvent.press(liked);
+		await user().press(liked);
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		expect(screen.getByLabelText(copy.logTypeScotch)).toBeTruthy();
@@ -221,11 +232,11 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(harness.statements.every((s) => !/^DELETE FROM "draft"/.test(s.sql))).toBe(true);
 		expect(screen.getByLabelText(copy.logDiscardEntryActionLabel)).toBeTruthy();
 		expect(alertSpy).not.toHaveBeenCalled();
-		fireEvent.press(liked);
+		await user().press(liked);
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		harness.setFailEntryInsert(false);
-		fireEvent.press(screen.getByText(RECOVERY_ACTION));
+		await user().press(screen.getByText(RECOVERY_ACTION));
 		await act(async () => {});
 		expect(harness.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql))).toBe(true);
 		expect(spring.spy).toHaveBeenCalledTimes(1);
@@ -241,7 +252,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		render(<LogNew />);
 		await act(async () => {});
 		const loved = screen.getByLabelText(srLabel("Loved"));
-		fireEvent.press(loved);
+		await user().press(loved);
 		await act(async () => {});
 		expect(within(loved).queryByText(/✓\s*Saved/)).toBeTruthy();
 		// OB-5: the reduced-motion pin holds at the animation boundary — the
@@ -263,11 +274,11 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		await act(async () => {});
 		const chip = () =>
 			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" });
-		fireEvent.press(chip());
+		await user().press(chip());
 		tapIntensity(1, 100);
 		await act(async () => {});
 		expect(chip()).toHaveAccessibilityState({ selected: true });
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		expect(chip()).toHaveAccessibilityState({ selected: true });
@@ -277,7 +288,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 			null,
 		]);
 		expect(screen.getByTestId("log-flow-slider-light-full-marker")).toBeTruthy();
-		fireEvent.press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		await user().press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
 		await act(async () => {});
 		expect(alertSpy).toHaveBeenCalledTimes(1);
 		const alertArgs = alertSpy.mock.calls[0];
@@ -309,7 +320,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const harness = seedRuntime();
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		// The save confirmation rides the house serializer (OB-3); the failure
 		// copy is never spoken on the success path (OB-2 outcome-distinctness).
@@ -323,7 +334,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const other = screen.getByLabelText(srLabel("Loved"));
 		expect(other.props.accessibilityState).toEqual({ selected: false, disabled: false });
 		// The committed control never re-saves.
-		fireEvent.press(saved);
+		await user().press(saved);
 		await act(async () => {});
 		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
 		expect(spring.spy).toHaveBeenCalledTimes(1);
@@ -344,7 +355,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		seedRuntime({ failEntryInsert: true });
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		expect(announce).toHaveBeenCalledWith(copy.errorEntryWriteLog);
@@ -367,16 +378,16 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		render(<LogNew />);
 		await act(async () => {});
 		// Make the form dirty so ✕ gates the discard confirmation.
-		fireEvent.press(
+		await user().press(
 			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" }),
 		);
 		// Verdict tap: the save enters its async mint window and holds there.
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		expect(mintSpy).toHaveBeenCalledTimes(1);
 		expect(harness.statements).toEqual([]);
 		// ✕ → Discard while the save is still in flight.
-		fireEvent.press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		await user().press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
 		expect(alertSpy).toHaveBeenCalledTimes(1);
 		const actions = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
 			text: string;
@@ -407,7 +418,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const verdictOnly = seedRuntime();
 		const firstRender = render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		const insertA = verdictOnly.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
 		expect(insertA?.params[1]).toBe("other");
@@ -415,8 +426,8 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const typed = seedRuntime();
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(copy.logTypeScotch));
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(copy.logTypeScotch));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		const insertB = typed.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
 		expect(insertB?.params[1]).toBe("scotch");
@@ -433,10 +444,10 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		render(<LogNew />);
 		await act(async () => {});
 		const liked = screen.getByLabelText(srLabel("Liked"));
-		fireEvent.press(liked);
-		fireEvent.press(liked);
+		await user().press(liked);
+		await user().press(liked);
 		await act(async () => {});
-		fireEvent.press(liked);
+		await user().press(liked);
 		await act(async () => {});
 		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
 		expect(spring.spy).toHaveBeenCalledTimes(1);
