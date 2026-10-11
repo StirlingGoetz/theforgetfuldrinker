@@ -25,7 +25,7 @@ import { typeScale } from "@forgetfuldrinker/design-tokens";
 // "full-page"` pin — the 4.4-C05 component-pin precedent; consumed UNMODIFIED).
 import { QuietError } from "@forgetfuldrinker/ui-native";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 // Story 4.5 additive imports (the 2.4 describes above are untouched).
 import {
 	AccessibilityInfo,
@@ -926,7 +926,8 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(backIndex).toBeGreaterThan(messageIndex);
 		// Exactly one recovery control inside the error surface: Back routes back.
 		const errorRegion = screen.getByTestId("quiet-error");
-		fireEvent.press(
+		const user = userEvent.setup();
+		await user.press(
 			within(errorRegion).getByRole("button", { name: strings.errorEntryNotFoundAction }),
 		);
 		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
@@ -1245,7 +1246,8 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 	test("4.6-C05 [P1] Share tap (T7) pushes exactly the encoded entry-ID-only path to the placeholder destination — no query params, exactly one push; the encoding is real (unsafe id characters never leak raw)", async () => {
 		await renderFound46(FULL_ROW, FIXT_ID_NEEDS_ENCODING);
 		// RED: no Share action exists to tap (R5).
-		fireEvent.press(screen.getByTestId("action-bar-action-share"));
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-share"));
 		expect(__control.calls[__control.calls.length - 1]).toEqual({
 			method: "push",
 			args: [`/entry/${encodeURIComponent(FIXT_ID_NEEDS_ENCODING)}/share`],
@@ -1263,7 +1265,8 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 	test("4.6-C05 [P1] Edit tap (T8) pushes exactly the encoded entry-ID-only path; the encoding is real (unsafe id characters never leak raw)", async () => {
 		await renderFound46(FULL_ROW, FIXT_ID_NEEDS_ENCODING);
 		// RED: no Edit action exists to tap (R5).
-		fireEvent.press(screen.getByTestId("action-bar-action-edit"));
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-edit"));
 		expect(__control.calls[__control.calls.length - 1]).toEqual({
 			method: "push",
 			args: [`/entry/${encodeURIComponent(FIXT_ID_NEEDS_ENCODING)}/edit`],
@@ -1337,7 +1340,8 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		await renderFound46(FULL_ROW);
 		const readsAtStart = mockRead.mock.calls.length;
 		// RED: no Edit action exists — the return-from-Edit arm cannot start (R7).
-		fireEvent.press(screen.getByTestId("action-bar-action-edit"));
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-edit"));
 		// The press is a push, not a re-read (the child owns the stack).
 		expect(mockRead.mock.calls.length).toBe(readsAtStart);
 		expect(__control.calls[__control.calls.length - 1]).toEqual({
