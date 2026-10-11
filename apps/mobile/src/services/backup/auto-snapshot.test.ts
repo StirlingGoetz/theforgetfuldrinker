@@ -42,6 +42,11 @@ import { createWriteQueue } from "../../data/writer.ts";
 import type { SnapshotWritePorts, SnapshotWriteRequest } from "./atomicity.ts";
 import { SNAPSHOT_FINAL_FILE_NAME } from "./atomicity.ts";
 import type { BackupFolderReference, FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
+import {
+	createSnapshotWriterCore,
+	type SnapshotQueuePorts,
+	type SnapshotWriterCore,
+} from "./queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
@@ -233,7 +238,28 @@ interface AutoHarness {
 	database: { runAsync(sql: string, params: readonly unknown[]): Promise<unknown> };
 	draft: ReturnType<typeof createDraftRuntime>;
 	drain: () => Promise<void>;
+	/**
+	 * H1/F013 — the wall-clock settle's replacement, same call-site name, new
+	 * event-driven semantics: (1) `drain()` grants every microtask cascade
+	 * birthed by the awaited save / direct onRealSave call (the eligibility
+	 * reads; the enqueue hand-off to THE writer core) — setImmediate boundaries
+	 * guarantee ALL pending microtasks have run; (2) every accepted writer-core
+	 * request's promise — coalesced callers included — has settled (the
+	 * committed result resolves only after the bookkeeping upserts settle); and
+	 * (3) the observed store FIFO holds no active job. Never a timer.
+	 */
 	settle: () => Promise<void>;
+	/** Resolves once the observed writer core has accepted `target` enqueue
+	 *  calls (mid-flight stage signal for busy-singleton coalescing arms). */
+	untilEnqueueCount: (target: number) => Promise<void>;
+	/** The observed writer core's accepted enqueue-call count. */
+	coreEnqueueCount: () => number;
+	/** Resolves once the adapter's silent `onEnqueueFailure` observer has
+	 *  fired `target` times (the failure-count boundary — the run wrapper's
+	 *  post-settle bookkeeping microtasks are not racy). */
+	untilEnqueueFailures: (target: number) => Promise<void>;
+	/** Resolves when the observed store FIFO holds no active job. */
+	queueIdle: () => Promise<void>;
 	setClock: (iso: string) => void;
 	deps: (failures: unknown[]) => PlannedAdapterOptions;
 	editInput: (overrides?: {
@@ -332,7 +358,73 @@ function autoHarness(): AutoHarness {
 		},
 	};
 
-	const writeQueue = createWriteQueue();
+	// H1/F013 — the observed FIFO: an active counter wraps the promise chain so
+	// `queueIdle()` awaits "no active job" as an event, never a poll. Behavior
+	// (FIFO serialization, per-job results, tail absorbing rejections) is the
+	// wrapped queue's own, untouched.
+	const baseQueue = createWriteQueue();
+	let fifoActive = 0;
+	const fifoIdleWaiters: Array<() => void> = [];
+	const drainWaiters = (waiters: Array<() => void>): void => {
+		const ws = waiters.splice(0);
+		for (const w of ws) w();
+	};
+	const fifoDecrement = (): void => {
+		fifoActive -= 1;
+		if (fifoActive === 0) drainWaiters(fifoIdleWaiters);
+	};
+	const writeQueue: ReturnType<typeof createWriteQueue> = {
+		enqueue<T>(job: () => Promise<T>): Promise<T> {
+			fifoActive += 1;
+			const run = baseQueue.enqueue(job);
+			run.then(fifoDecrement, fifoDecrement);
+			return run;
+		},
+	};
+	// H1/F013 — the observed writer core, installed as THE process-level runtime:
+	// every enqueue call (coalesced callers included) is counted and its promise
+	// tracked; `untilCoreSettled()` (inside settle()) awaits true run completion.
+	// The committed result resolves only AFTER the bookkeeping upserts settle,
+	// so core-settle is the committed-file+timestamp boundary for eligible runs
+	// and the failed-result boundary for the failWrites/failSets arms.
+	const baseCore = createSnapshotWriterCore();
+	let enqueueCalls = 0;
+	let corePending = 0;
+	let enqueueFailureEvents = 0;
+	const enqueueWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const coreSettleWaiters: Array<() => void> = [];
+	const failureWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
+	const coreDecrement = (): void => {
+		corePending -= 1;
+		if (corePending === 0) drainWaiters(coreSettleWaiters);
+	};
+	const observedCore: SnapshotWriterCore = {
+		enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest) {
+			enqueueCalls += 1;
+			corePending += 1;
+			const p = baseCore.enqueue(ports, request);
+			p.then(coreDecrement, coreDecrement);
+			fireTargetWaiters(enqueueWaiters, () => enqueueCalls);
+			return p;
+		},
+		enqueueCount: () => baseCore.enqueueCount(),
+	};
+	setSnapshotWriterRuntime(observedCore);
+
 	const draft = createDraftRuntime({
 		database,
 		writeQueue,
@@ -381,15 +473,25 @@ function autoHarness(): AutoHarness {
 		await new Promise((resolve) => setImmediate(resolve));
 		await new Promise((resolve) => setImmediate(resolve));
 	};
+	// H1/F013 — the wall-clock settle is REPLACED (zero setTimeout in this
+	// harness): drain() completes every microtask cascade born before it
+	// (setImmediate boundaries run only after the microtask queue fully
+	// drains — the awaited save's post-commit hook, the eligibility reads and
+	// the enqueue hand-off are all microtask-bound), then the observed core's
+	// request promises settle, then the observed FIFO drains. Every step is an
+	// event from the tested path; never a timer, never a retry loop.
 	const settle = async (): Promise<void> => {
-		// Scaffold-mechanics correction (recorded, never silent): a fixed
-		// setImmediate spin grants the event loop no wall time for real-fs
-		// threadpool I/O, so the multi-run chains (hung-release + coalesced
-		// follow-up) raced the I/O clock and the follow-up's write/rename could
-		// land after the budget under load. The planned wall-time settle keeps
-		// the same intent — every in-flight chain has settled — without
-		// racing the I/O clock.
-		await new Promise((resolve) => setTimeout(resolve, 250));
+		await drain();
+		if (corePending > 0) {
+			await new Promise<void>((resolve) => {
+				coreSettleWaiters.push(resolve);
+			});
+		}
+		if (fifoActive > 0) {
+			await new Promise<void>((resolve) => {
+				fifoIdleWaiters.push(resolve);
+			});
+		}
 	};
 
 	const meta = metaDouble({}, sequence);
@@ -465,6 +567,25 @@ function autoHarness(): AutoHarness {
 		draft,
 		drain,
 		settle,
+		untilEnqueueCount: (target: number) =>
+			enqueueCalls >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						enqueueWaiters.push({ target, resolve });
+					}),
+		coreEnqueueCount: () => enqueueCalls,
+		untilEnqueueFailures: (target: number) =>
+			enqueueFailureEvents >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						failureWaiters.push({ target, resolve });
+					}),
+		queueIdle: () =>
+			fifoActive === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						fifoIdleWaiters.push(resolve);
+					}),
 		setClock: (iso: string) => {
 			clockIso = iso;
 		},
@@ -482,6 +603,10 @@ function autoHarness(): AutoHarness {
 			writeQueue,
 			onEnqueueFailure: (error: unknown) => {
 				failures.push(error);
+				// H1/F013: the failure-count boundary latch — the S01 arms
+				// await the observed failure event instead of wall-clock time.
+				enqueueFailureEvents += 1;
+				fireTargetWaiters(failureWaiters, () => enqueueFailureEvents);
 			},
 		}),
 		editInput: (overrides = {}) => ({
@@ -819,7 +944,12 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 				h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
 				const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
 				enqueuer.onRealSave();
-				await h.settle();
+				// The busy-singleton coalescing boundary: the direct flush (drain)
+				// lands the adapter's request at THE core — observed call #2
+				// (the hung enqueue above was #1) — while the singleton stays
+				// busy. Never a timer.
+				await h.drain();
+				await h.untilEnqueueCount(2);
 				assert.equal(
 					h.reads(),
 					0,
@@ -1242,6 +1372,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			h.failWrites(true);
 			const outcome = await edits.saveEdits(h.editInput({ notes: "Edited note." }));
 			await h.settle();
+			await h.untilEnqueueFailures(1);
 			assert.equal(
 				outcome,
 				"saved",
@@ -1277,6 +1408,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			h.failWrites(true);
 			await edits.saveEdits(h.editInput({ notes: "Edited note." }));
 			await h.settle();
+			await h.untilEnqueueFailures(1);
 			assert.equal(
 				edits.saveErrorCount(),
 				0,
@@ -1312,6 +1444,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			h.failWrites(true);
 			await capture.saveEntry(h.captureInput());
 			await h.settle();
+			await h.untilEnqueueFailures(1);
 			assert.equal(
 				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
 				false,
@@ -1334,6 +1467,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			h.failWrites(true);
 			await capture.saveEntry(h.captureInput({ type: "scotch" }));
 			await h.settle();
+			await h.untilEnqueueFailures(1);
 			assert.equal(enqueuer.enqueueFailureCount(), 1, "the first write failed silently");
 			assert.equal(h.reads(), 1, "one run happened");
 			h.failWrites(false);
@@ -1415,6 +1549,7 @@ describe("Story 7.2 failure-silent + retry-at-next-save (7.2-UNIT-004 S01)", () 
 			h.meta.failSets(true);
 			const outcome = await edits.saveEdits(h.editInput({ notes: "Edited note." }));
 			await h.settle();
+			await h.untilEnqueueFailures(1);
 			assert.equal(
 				outcome,
 				"saved",
