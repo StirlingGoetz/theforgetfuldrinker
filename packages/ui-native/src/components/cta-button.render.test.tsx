@@ -1,6 +1,6 @@
 import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 import type { CtaButtonProps } from "../index.ts";
@@ -68,10 +68,11 @@ describe("CtaButton — variant matrix (DS spec §Variants)", () => {
 			expect(screen.getAllByLabelText(LABEL).length).toBe(1);
 		});
 
-		test(`variant "${variant}" presses through to onPress exactly once`, () => {
+		test(`variant "${variant}" presses through to onPress exactly once`, async () => {
 			const onPress = jest.fn();
 			render(<CtaButton variant={variant} label={LABEL} onPress={onPress} />);
-			fireEvent.press(screen.getByLabelText(LABEL));
+			const user = userEvent.setup();
+			await user.press(screen.getByLabelText(LABEL));
 			expect(onPress).toHaveBeenCalledTimes(1);
 		});
 	}
