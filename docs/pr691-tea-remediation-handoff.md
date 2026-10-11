@@ -84,7 +84,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Open |
 | [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Fixed awaiting review |
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Fixed awaiting review |
-| [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Open |
+| [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Fixed awaiting review |
 | [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Open |
 | [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Open |
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Open |
@@ -1343,7 +1343,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:229](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/catalog.render.test.tsx:229>).
 **Additional cited lines:** 311, 477, 482, 501, 503, 519, 560, 564, 584, 603, 732, 736, 740, 744, 746, 762, 766, 769, 772, 775, 802, 808, 818, 820, 822, 826, 827, 839, 910, 926, 931, 934, 938, 939, 962, 966, 970, 971, 976, 977, 990, 991, 1008, 1022, 1030, 1036, 1059, 1071, 1219, 1220, 1224, 1273, 1274, 1325, 1326, 1336, 1385, 1433, 1437, 1446, 1447, 1469, 1470, 1512, 1565, 1616, 1617, 1623, 1626, 1653, 1661, 1662, 1717, 1737, 1742, 1743, 1779, 2016, 2058, 2164, 2179.
@@ -1370,9 +1370,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1380,7 +1380,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/(tabs)/catalog.render.test.tsx` — 81 ordinary dispatch sites across 30 tests convert to the held-RNTL userEvent idiom (13.3.3, verified against installed local declarations): all 55 `fireEvent.press` sites (rows/doorways, verdict chips, All/Clear CTAs, retry, tab action, the 5.4 claim rows; incl. the three multiline presses and the `for (…verdict…) fireEvent.press` loop arm → `{ await user.press(chip(verdict)) }`) become `await user.press(…)`; all 26 ordinary `fireEvent.changeText` sites become `await user.clear(…); await user.type(…)` (wholesale-replace semantics preserved — clear+type, never append; per-char typing respects the TextInput maxLength, same visible outcome for every 120-cap arm); each affected test creates one `const user = userEvent.setup()`. RETAINED-RAW, individually documented at the sites (3): the `>maxLength` bulk `changeText(field, overCap)` (a synthetic event userEvent cannot emit — it alone drives the page's DEFENSIVE truncation half of the twice-enforced 120 cap) and the two `fireEvent.scroll(FlatList…, {contentOffset})` uses inside the `fireScroll` trial helpers (synthetic native-virtualized momentum events userEvent cannot express — the FR-16 offset-capture machinery). No responder/layout/lifecycle sites beyond those; RNTL/React/RN versions untouched; no timers involved anywhere. Scenario/discovery mapping: all 45 tests in the file, same describes, every assertion and read-census expectation byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `45 passed, 45 total` (re-proved after the control restore); `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the REAL catalog ✕ Pressable in `apps/mobile/app/(tabs)/catalog.tsx` (onPress preserved) — the awaited `user.press` RESPECTED the pressability state and the suite failed at exactly the two ✕-dependent arms — `4.2-C03` (✕ empties/restores/dismisses) and `4.3-C04` (the clear step of the AND-matrix arm) — `2 failed, 43 passed, 45 total`, the exact false-proof class the finding names (raw `fireEvent.press` would still invoke `clearSearch` through `disabled` and turn green); restored via checkout byte-identical (empty diff vs HEAD) and the file re-proved `45 passed, 45 total`. Biome: error-level clean (one formatter pass expanded the RNTL import). Independent TEA result: pending.
 
 ### F032
 

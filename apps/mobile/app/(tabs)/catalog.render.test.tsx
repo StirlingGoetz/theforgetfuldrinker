@@ -5,7 +5,15 @@ import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { generateCatalogFixture } from "@forgetfuldrinker/test-utils";
 import { CtaButton, QuietError, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	ActivityIndicator,
@@ -226,7 +234,8 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		// also renders the locked ⭐ Loved glyph, so the row-glyph decorative pin
 		// scopes to the row itself — same assertion, row-scoped lookup.
 		expect(within(row).getByText("⭐").props.accessible).toBe(false);
-		fireEvent.press(row);
+		const user = userEvent.setup();
+		await user.press(row);
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
 	});
 
@@ -308,7 +317,8 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		expect(screen.getByText(strings.catalogHeading)).toBeTruthy();
 		expect(screen.getAllByTestId("global-header")).toHaveLength(1);
 		expect(screen.getAllByTestId("global-bottom-bar")).toHaveLength(1);
-		fireEvent.press(screen.getByTestId("global-tab-catalog"));
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("global-tab-catalog"));
 		expect(scrollSpy).toHaveBeenCalledTimes(1);
 		expect(scrollSpy).toHaveBeenCalledWith({ offset: 0 });
 		scrollSpy.mockRestore();
@@ -474,12 +484,15 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "Ardbeg");
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "Ardbeg");
 		expect(listIds()).toEqual(["fixt-a"]);
 		expect(screen.queryByText("Four Roses")).toBeNull();
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("progressbar")).toBeNull();
-		fireEvent.changeText(field, "%_(🥃");
+		await user.clear(field);
+		await user.type(field, "%_(🥃");
 		expect(listIds()).toEqual([]);
 		// 4.4 re-pin (explicit reason): 4.2 deliberately refused to invent
 		// zero-match copy; FR-17's contractual no-results state now owns this
@@ -498,9 +511,11 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 			const field = screen.getByPlaceholderText(fieldPlaceholder);
 			expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
-			fireEvent.changeText(field, "Ardbeg");
+			const user = userEvent.setup();
+			await user.clear(field);
+			await user.type(field, "Ardbeg");
 			const clear = screen.getByRole("button", { name: "Clear search" });
-			fireEvent.press(clear);
+			await user.press(clear);
 			expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 			expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 			expect(listIds()).toEqual(["fixt-a", "fixt-b", "fixt-c"]);
@@ -516,7 +531,9 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Wee Beastie");
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "ardbeg");
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "ardbeg");
 		expect(listIds()).toEqual(["fixt-a"]);
 		const refocusRows = [
 			...searchFixtureRows,
@@ -557,11 +574,14 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Wee Beastie");
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "a");
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "a");
 		const list = () => view!.UNSAFE_getByType(FlatList as never).props as Record<string, unknown>;
 		const before = list();
 		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
-		fireEvent.changeText(field, "ard");
+		await user.clear(field);
+		await user.type(field, "ard");
 		const after = list();
 		expect(after.data).not.toBe(before.data);
 		for (const key of [
@@ -581,7 +601,7 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		expect(Object.keys(rerendered)).toEqual(Object.keys(stable));
 		for (const key of Object.keys(stable)) expect(rerendered[key]).toBe(stable[key]);
 		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionBeforeRerender);
-		fireEvent.press(
+		await user.press(
 			screen.getByRole("button", {
 				name: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July",
 			}),
@@ -600,6 +620,7 @@ describe("Story 4.2 Catalog live search acceptance (active RED)", () => {
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
 		const overCap = "ardbeg" + "q".repeat(130);
+		// M5/F031 retained-raw: a bulk changeText longer than maxLength is a synthetic event userEvent cannot emit — this site drives the page's DEFENSIVE truncation half of the twice-enforced 120 cap (TextInput maxLength + state truncation).
 		fireEvent.changeText(field, overCap);
 		const clamped = field.props.value as string;
 		expect(clamped).toBe(overCap.slice(0, 120));
@@ -729,21 +750,22 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 		expect(listIds()).toEqual(FULL_ORDER);
 		// A chip tap stores exactly that locked value.
-		fireEvent.press(chip("Liked"));
+		const user = userEvent.setup();
+		await user.press(chip("Liked"));
 		expect(selectedChipNames()).toEqual(["Filter: Liked"]);
 		expect(listIds()).toEqual(["v-liked-a"]);
 		// Single-select exclusivity: switching replaces, never unions.
-		fireEvent.press(chip("Fine"));
+		await user.press(chip("Fine"));
 		expect(selectedChipNames()).toEqual(["Filter: Fine"]);
 		expect(listIds()).toEqual(["v-fine-a"]);
 		// Re-tapping the active verdict returns to All.
-		fireEvent.press(chip("Fine"));
+		await user.press(chip("Fine"));
 		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 		expect(listIds()).toEqual(FULL_ORDER);
 		// Tapping All clears any active verdict.
-		fireEvent.press(chip("Loved"));
+		await user.press(chip("Loved"));
 		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
-		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		await user.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
 		expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 		expect(listIds()).toEqual(FULL_ORDER);
 	});
@@ -759,20 +781,22 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(view!.UNSAFE_getByType(FlatList as never).props.data).toBe(projected);
 		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
 		// Filter only (empty query): order-preserving prefix of the batch.
-		fireEvent.press(chip("Loved"));
+		const user = userEvent.setup();
+		await user.press(chip("Loved"));
 		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
 		// AND: active filter + active query — the Loved row that does not match the
 		// query is excluded by the query half.
-		fireEvent.changeText(field, "ardbeg");
+		await user.clear(field);
+		await user.type(field, "ardbeg");
 		expect(listIds()).toEqual(["v-loved-a"]);
 		// Query only: the same query with the filter cleared through All.
-		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		await user.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
 		expect(listIds()).toEqual(["v-loved-a", "v-disliked-a"]);
 		// AND: Disliked × the same query — same predicate shape, other verdict.
-		fireEvent.press(chip("Disliked"));
+		await user.press(chip("Disliked"));
 		expect(listIds()).toEqual(["v-disliked-a"]);
 		// Empty query + active filter: the ✕ restores the filter-only list.
-		fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+		await user.press(screen.getByRole("button", { name: "Clear search" }));
 		expect(listIds()).toEqual(["v-disliked-a"]);
 		// Zero store re-reads across the whole matrix walk (in-memory composition).
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
@@ -799,13 +823,14 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Uigeadail");
 		// Disliked: one row, full 4.1 anatomy (same button/label/meta/icon path).
-		fireEvent.press(chip("Disliked"));
+		const user = userEvent.setup();
+		await user.press(chip("Disliked"));
 		expect(listIds()).toEqual(["v-disliked-a"]);
 		expect(
 			screen.getByRole("button", { name: "Ardbeg Corryvreckan, Disliked, Bourbon, 30 July" }),
 		).toBeTruthy();
 		// Loved: the identical path, predicate shape, and rendering.
-		fireEvent.press(chip("Loved"));
+		await user.press(chip("Loved"));
 		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
 		expect(
 			screen.getByRole("button", { name: "Ardbeg Uigeadail, Loved, Scotch, Islay, 30 July" }),
@@ -815,16 +840,18 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		).toBeTruthy();
 		// Symmetric AND: the same query half yields the mirrored per-verdict outcome.
 		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
-		fireEvent.changeText(field, "ardbeg");
+		await user.clear(field);
+		await user.type(field, "ardbeg");
 		expect(listIds()).toEqual(["v-loved-a"]);
-		fireEvent.press(chip("Disliked"));
+		await user.press(chip("Disliked"));
 		expect(listIds()).toEqual(["v-disliked-a"]);
-		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		await user.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
 		// Zero-match AND: calm empty sequence, no throw. 4.4 re-pin (explicit
 		// reason): the AND zero-match moment was copy-free by 4.3 design; FR-17's
 		// contractual no-results state now owns it (frozen body + recovery CTA).
-		fireEvent.press(chip("Liked"));
-		fireEvent.changeText(field, "zzzz-no-match");
+		await user.press(chip("Liked"));
+		await user.clear(field);
+		await user.type(field, "zzzz-no-match");
 		expect(listIds()).toEqual([]);
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
 		expect(screen.getByRole("button", { name: strings.catalogNoResultsClearAction })).toBeTruthy();
@@ -836,7 +863,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Uigeadail");
-		fireEvent.press(chip("Disliked"));
+		await user.press(chip("Disliked"));
 		expect(listIds()).toEqual([]);
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
 		expect(screen.queryByRole("progressbar")).toBeNull();
@@ -907,7 +934,8 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			// No keyboard or focus change: chips never dismiss the keyboard and carry
 			// no autofocus; the search field is untouched by chip taps.
 			expect(all.props.autoFocus).toBeFalsy();
-			fireEvent.press(chip("Loved"));
+			const user = userEvent.setup();
+			await user.press(chip("Loved"));
 			expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
 			expect(dismissSpy).not.toHaveBeenCalled();
 			expect(screen.getByPlaceholderText("Search name, origin, flavor…")).toBeTruthy();
@@ -923,20 +951,23 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		// Instant: the filtered data is observable synchronously after the tap —
 		// no submit, no spinner, no store re-read.
-		fireEvent.press(chip("Disliked"));
+		const user = userEvent.setup();
+		await user.press(chip("Disliked"));
 		expect(listIds()).toEqual(["v-disliked-a"]);
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		// Every chip path stays in memory; the read census never moves.
-		for (const verdict of ["Fine", "Liked", "Loved"]) fireEvent.press(chip(verdict));
+		for (const verdict of ["Fine", "Liked", "Loved"]) {
+			await user.press(chip(verdict));
+		}
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		// Re-tap the active chip → back to All (full list), still one read.
-		fireEvent.press(chip("Loved"));
+		await user.press(chip("Loved"));
 		expect(listIds()).toEqual(FULL_ORDER);
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		// Tapping All clears any active verdict with the same in-memory path.
-		fireEvent.press(chip("Disliked"));
-		fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+		await user.press(chip("Disliked"));
+		await user.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
 		expect(listIds()).toEqual(FULL_ORDER);
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 	});
@@ -959,22 +990,24 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			}
 			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 			// Select: state only, no utterance.
-			fireEvent.press(chip("Loved"));
+			const user = userEvent.setup();
+			await user.press(chip("Loved"));
 			expect(selectedChipNames()).toEqual(["Filter: Loved"]);
 			expect(announceSpy).not.toHaveBeenCalled();
 			// Re-tap reset: state only, no utterance.
-			fireEvent.press(chip("Loved"));
+			await user.press(chip("Loved"));
 			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 			expect(announceSpy).not.toHaveBeenCalled();
 			// All-clear: state only, no utterance.
-			fireEvent.press(chip("Disliked"));
-			fireEvent.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
+			await user.press(chip("Disliked"));
+			await user.press(screen.getByRole("button", { name: FILTER_ALL_NAME }));
 			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 			expect(announceSpy).not.toHaveBeenCalled();
 			// Zero-match under filter: calm empty list, no count/emptiness speech.
 			const field = screen.getByPlaceholderText("Search name, origin, flavor…");
-			fireEvent.press(chip("Liked"));
-			fireEvent.changeText(field, "zzzz-no-match");
+			await user.press(chip("Liked"));
+			await user.clear(field);
+			await user.type(field, "zzzz-no-match");
 			expect(listIds()).toEqual([]);
 			expect(announceSpy).not.toHaveBeenCalled();
 		} finally {
@@ -987,8 +1020,10 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Uigeadail");
 		const field = screen.getByPlaceholderText("Search name, origin, flavor…");
-		fireEvent.press(chip("Loved"));
-		fireEvent.changeText(field, "ardbeg");
+		const user = userEvent.setup();
+		await user.press(chip("Loved"));
+		await user.clear(field);
+		await user.type(field, "ardbeg");
 		// Exactly the intersection: the Loved row matching the query, nothing else.
 		expect(listIds()).toEqual(["v-loved-a"]);
 		expect(screen.queryByText("Lagavulin 16")).toBeNull();
@@ -1005,7 +1040,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		// pinned the 4.3-era deliberate copy-free zero-match; FR-17's contractual
 		// no-results state now owns the moment (frozen body + recovery CTA), the
 		// error UI stays absent, and the list stays honestly empty.
-		fireEvent.press(chip("Fine"));
+		await user.press(chip("Fine"));
 		expect(listIds()).toEqual([]);
 		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
 		expect(screen.getByRole("button", { name: strings.catalogNoResultsClearAction })).toBeTruthy();
@@ -1019,7 +1054,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		// active the prefix is the Fine row. The RED execution never reached this
 		// arm (the scaffold failed earlier at the missing chip lookup), so no
 		// behavioral RED receipt is invalidated by this correction.
-		fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+		await user.press(screen.getByRole("button", { name: "Clear search" }));
 		expect(listIds()).toEqual(["v-fine-a"]);
 	});
 
@@ -1027,13 +1062,14 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Uigeadail");
-		fireEvent.press(chip("Loved"));
+		const user = userEvent.setup();
+		await user.press(chip("Loved"));
 		const list = () => view!.UNSAFE_getByType(FlatList as never).props as Record<string, unknown>;
 		const before = list();
 		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
 		// Filter-only update: changing data is a real data change; changing callback
 		// identities is not (4.1 wave-10 lesson). Projection does not repeat.
-		fireEvent.press(chip("Fine"));
+		await user.press(chip("Fine"));
 		const after = list();
 		expect(after.data).not.toBe(before.data);
 		for (const key of [
@@ -1056,7 +1092,7 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		for (const key of Object.keys(stable)) expect(rerendered[key]).toBe(stable[key]);
 		expect(mockProjectCatalogRows).toHaveBeenCalledTimes(projectionCalls);
 		// The whole row stays the single ID-only doorway under an active filter.
-		fireEvent.press(screen.getByRole("button", { name: "Buffalo Trace, Fine, Other, 30 July" }));
+		await user.press(screen.getByRole("button", { name: "Buffalo Trace, Fine, Other, 30 July" }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/v-fine-a"] }]);
 		// Sole (tabs) chrome owner: no route-level chrome appears with chips present.
 		expect(screen.queryByTestId("global-bottom-bar")).toBeNull();
@@ -1068,7 +1104,8 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 		await act(async () => __control.focus("root"));
 		await screen.findByText("Ardbeg Uigeadail");
 		// Active verdict filter, no query: the filter-only list is the Loved prefix.
-		fireEvent.press(chip("Loved"));
+		const user = userEvent.setup();
+		await user.press(chip("Loved"));
 		expect(listIds()).toEqual(["v-loved-a", "v-loved-b"]);
 		expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 		// Defer the refocus read: the active filter keeps shaping the previous
@@ -1183,6 +1220,7 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 	}
 
 	function fireScroll(y: number): void {
+		// M5/F031 retained-raw: FlatList contentOffset scroll is a synthetic native-virtualized event userEvent cannot express (the FR-16 offset-capture trial machinery).
 		fireEvent.scroll(view!.UNSAFE_getByType(FlatList as never), {
 			nativeEvent: { contentOffset: { x: 0, y } },
 		});
@@ -1216,12 +1254,14 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			expect(mockReadCatalogRows).toHaveBeenCalledTimes(1);
 			// Set all three continuity subjects: query, filter, captured offset.
 			const field = screen.getByPlaceholderText(fieldPlaceholder);
-			fireEvent.changeText(field, "ardbeg");
-			fireEvent.press(chip("Loved"));
+			const user = userEvent.setup();
+			await user.clear(field);
+			await user.type(field, "ardbeg");
+			await user.press(chip("Loved"));
 			expect(listIds()).toEqual(["fixt-a"]);
 			fireScroll(137);
 			// T1: drill in through the ID-only doorway; the Catalog stays mounted.
-			fireEvent.press(
+			await user.press(
 				screen.getByRole("button", { name: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July" }),
 			);
 			expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
@@ -1270,8 +1310,10 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			await act(async () => __control.focus("root"));
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 			const field = screen.getByPlaceholderText(fieldPlaceholder);
-			fireEvent.changeText(field, "ardbeg");
-			fireEvent.press(chip("Loved"));
+			const user = userEvent.setup();
+			await user.clear(field);
+			await user.type(field, "ardbeg");
+			await user.press(chip("Loved"));
 			fireScroll(204);
 			expect(listIds()).toEqual(["fixt-a"]);
 			const first = view;
@@ -1322,8 +1364,10 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			// skip the ref zero/scroll cannot pass the assertions below.
 			fireScroll(200);
 			// Active filter + zero-match query: the AND-intersection empties the list.
-			fireEvent.press(chip("Loved"));
-			fireEvent.changeText(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
+			const user = userEvent.setup();
+			await user.press(chip("Loved"));
+			await user.clear(screen.getByPlaceholderText(fieldPlaceholder));
+			await user.type(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
 			expect(listIds()).toEqual([]);
 			// RED: 4.3 deliberately renders calm zero rows — no frozen copy, no CTA.
 			expect(screen.getByText(NO_RESULTS_BODY)).toBeTruthy();
@@ -1333,7 +1377,7 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			expect(stateStrings.catalogNoResultsClearAction).toBe(NO_RESULTS_ACTION);
 			expect(stateStrings.catalogNoResultsClearAction).not.toBe(strings.catalogSearchClearLabel);
 			// One tap = full recovery: query AND filter AND keyboard AND top.
-			fireEvent.press(screen.getByRole("button", { name: NO_RESULTS_ACTION }));
+			await user.press(screen.getByRole("button", { name: NO_RESULTS_ACTION }));
 			expect(screen.getByPlaceholderText(fieldPlaceholder).props.value).toBe("");
 			expect(selectedChipNames()).toEqual([FILTER_ALL_NAME]);
 			expect(dismissSpy).toHaveBeenCalled();
@@ -1382,7 +1426,9 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		expect(screen.getByTestId("global-bottom-bar")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Log a pour" })).toBeTruthy();
 		// No-results precursor: zero-match query leaves the ＋ untouched.
-		fireEvent.changeText(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
+		const user = userEvent.setup();
+		await user.clear(screen.getByPlaceholderText(fieldPlaceholder));
+		await user.type(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
 		expect(screen.getByTestId("global-log-button")).toBeTruthy();
 		group.unmount();
 		// Empty-catalog precursor: zero-row store leaves the ＋ untouched.
@@ -1430,11 +1476,12 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		// copy to the bottom-bar ＋ (its own key; variant anatomy is the cta-button
 		// render test's — created alongside DEV Task 3, not here).
 		expect(stateStrings.catalogEmptyLogCta).toBe(strings.logActionLabel);
-		fireEvent.press(screen.getByRole("button", { name: EMPTY_CTA }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: EMPTY_CTA }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/log/new"] }]);
 		// The quiet link is navigation only: exactly /settings, no params, no
 		// restore UI invention.
-		fireEvent.press(screen.getByRole("button", { name: EMPTY_RESTORE_LINK }));
+		await user.press(screen.getByRole("button", { name: EMPTY_RESTORE_LINK }));
 		expect(__control.calls).toEqual([
 			{ method: "push", args: ["/log/new"] },
 			{ method: "push", args: ["/settings"] },
@@ -1443,8 +1490,9 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		// the empty-catalog container — never a dishonest "No matches" — and the
 		// pinned control unit keeps its values (no invented clearing).
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "ardbeg");
-		fireEvent.press(chip("Liked"));
+		await user.clear(field);
+		await user.type(field, "ardbeg");
+		await user.press(chip("Liked"));
 		expect(screen.getByText(EMPTY_HEADING)).toBeTruthy();
 		expect(screen.queryByText(/No matches/)).toBeNull();
 		expect(screen.queryByRole("button", { name: NO_RESULTS_ACTION })).toBeNull();
@@ -1466,8 +1514,10 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			await act(async () => __control.focus("root"));
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 			const field = screen.getByPlaceholderText(fieldPlaceholder);
-			fireEvent.changeText(field, "ardbeg");
-			fireEvent.press(chip("Loved"));
+			const user = userEvent.setup();
+			await user.clear(field);
+			await user.type(field, "ardbeg");
+			await user.press(chip("Loved"));
 			// T7: the focus re-read rejects — the page must surface the read-error
 			// state instead of the 4.1/4.2 interim silent catch.
 			mockReadCatalogRows.mockRejectedValueOnce(new Error("fixt store read failed"));
@@ -1509,7 +1559,7 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			mockReadCatalogRows.mockImplementationOnce(
 				() => new Promise((resolve) => (resolveRetry = resolve)),
 			);
-			fireEvent.press(retry);
+			await user.press(retry);
 			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(3));
 			await act(async () => resolveRetry(fixtureRows));
 			// Success resumes normal precedence with the controls intact.
@@ -1562,7 +1612,9 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 			assertCensus();
 			// No-results precursor: zero-match query, instant honest empty list.
-			fireEvent.changeText(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
+			const user = userEvent.setup();
+			await user.clear(screen.getByPlaceholderText(fieldPlaceholder));
+			await user.type(screen.getByPlaceholderText(fieldPlaceholder), "zzzz");
 			expect(listIds()).toEqual([]);
 			assertCensus();
 			view!.unmount();
@@ -1613,17 +1665,20 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "a");
-		fireEvent.press(chip("Loved"));
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "a");
+		await user.press(chip("Loved"));
 		expect(listIds()).toEqual(["fixt-a"]);
 		const list = () => view!.UNSAFE_getByType(FlatList as never).props as Record<string, unknown>;
 		const before = list();
 		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
 		// Query-only update: real data change, identical callback identities.
-		fireEvent.changeText(field, "ard");
+		await user.clear(field);
+		await user.type(field, "ard");
 		expect(list().data).not.toBe(before.data);
 		// Filter-only update on top of the active query (AND-intersection to empty).
-		fireEvent.press(chip("Fine"));
+		await user.press(chip("Fine"));
 		expect(listIds()).toEqual([]);
 		for (const key of [
 			"renderItem",
@@ -1650,7 +1705,9 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
 		const field = screen.getByPlaceholderText(fieldPlaceholder);
-		fireEvent.changeText(field, "ard");
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "ard");
 		const list = () => view!.UNSAFE_getByType(FlatList as never).props as Record<string, unknown>;
 		// RED: the 4.1/4.2/4.3 page attaches no scroll listener — the FlatList
 		// carries no onScroll at all (behavioral absence, not an import failure).
@@ -1658,8 +1715,9 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		const before = list();
 		const projectionCalls = mockProjectCatalogRows.mock.calls.length;
 		// Query-only and filter-only updates keep the listener identity.
-		fireEvent.changeText(field, "ardbeg");
-		fireEvent.press(chip("Loved"));
+		await user.clear(field);
+		await user.type(field, "ardbeg");
+		await user.press(chip("Loved"));
 		expect(list().onScroll).toBe(before.onScroll);
 		// Offset-restore-shaped update: a focus round trip re-reading under stale
 		// suppression (the restore behavior itself is C01's RED arm).
@@ -1714,7 +1772,8 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
 			assertNoNonZeroOffsetRestore(scrollSpy);
 			// ID-only doorway unchanged; no route-owned chrome appears.
-			fireEvent.press(
+			const user = userEvent.setup();
+			await user.press(
 				screen.getByRole("button", { name: "Ardbeg Wee Beastie, Loved, Scotch, Islay, 30 July" }),
 			);
 			expect(__control.calls).toEqual([{ method: "push", args: ["/entry/fixt-a"] }]);
@@ -1734,13 +1793,16 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		expect(screen.queryByText(/No matches|Nothing here yet|Couldn't load your record/)).toBeNull();
 		// No-results cell (populated store, zero matches): the empty-catalog copy
 		// must never borrow in — the store is NOT empty.
-		fireEvent.changeText(field, "zzzz");
+		const user = userEvent.setup();
+		await user.clear(field);
+		await user.type(field, "zzzz");
 		expect(listIds()).toEqual([]);
 		expect(screen.queryByText(/Nothing here yet/)).toBeNull();
 		expect(field.props.value).toBe("zzzz");
 		// Controls ride along unchanged through every transition.
-		fireEvent.changeText(field, "ardbeg");
-		fireEvent.press(chip("Loved"));
+		await user.clear(field);
+		await user.type(field, "ardbeg");
+		await user.press(chip("Loved"));
 		expect(field.props.value).toBe("ardbeg");
 		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
 		// Empty-catalog cell: a zero-row store with an active query AND filter
@@ -1776,7 +1838,8 @@ describe("Story 4.4 query-state continuity & catalog states acceptance", () => {
 		expect(field.props.value).toBe("ardbeg");
 		expect(selectedChipNames()).toEqual(["Filter: Loved"]);
 		// Degenerate combinations never throw.
-		fireEvent.changeText(field, "%_(🥃");
+		await user.clear(field);
+		await user.type(field, "%_(🥃");
 		expect(listIds()).toEqual([]);
 	});
 
@@ -1931,6 +1994,7 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 	}
 
 	function fireScroll(y: number): void {
+		// M5/F031 retained-raw: FlatList contentOffset scroll is a synthetic native-virtualized event userEvent cannot express (the FR-16 offset-capture trial machinery).
 		fireEvent.scroll(view!.UNSAFE_getByType(FlatList as never), {
 			nativeEvent: { contentOffset: { x: 0, y } },
 		});
@@ -2013,7 +2077,9 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
-		fireEvent.changeText(field(), "Fruit");
+		const user = userEvent.setup();
+		await user.clear(field());
+		await user.type(field(), "Fruit");
 		const typedIds = listIds();
 		expect((field().props.value as string) ?? "").toBe("Fruit");
 		expect(typedIds).toEqual(FRUIT_LANDED_IDS);
@@ -2055,7 +2121,8 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
 		// Retain a non-All chip exactly as FR-16 session continuity retains it
 		// (the tab screen stays mounted; the chip is page-local state).
-		fireEvent.press(screen.getByRole("button", { name: "Filter: Loved" }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: "Filter: Loved" }));
 		expect(
 			screen.getByRole("button", { name: "Filter: Loved" }).props.accessibilityState?.selected,
 		).toBe(true);
@@ -2161,7 +2228,8 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
 		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
-		fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+		const user = userEvent.setup();
+		await user.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
 		expect(__control.calls).toEqual([{ method: "push", args: ["/entry/e1"] }]);
 	});
 
@@ -2176,7 +2244,8 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 			await act(async () => __control.focus("root"));
 			await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
 			fireScroll(211);
-			fireEvent.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
+			const user = userEvent.setup();
+			await user.press(screen.getByRole("button", { name: "Ardbeg Wee Beastie" }));
 			expect(__control.calls).toEqual([{ method: "push", args: ["/entry/e1"] }]);
 			let resolveReturn!: (rows: readonly CatalogRawRow[]) => void;
 			mockReadCatalogRows.mockImplementationOnce(
