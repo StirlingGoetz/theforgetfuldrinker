@@ -102,7 +102,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F046](#f046) | Medium | M5 | `apps/mobile/app/log/verdict-save.render.test.tsx:172` | Fixed awaiting review |
 | [F047](#f047) | Medium | M5 | `apps/mobile/app/settings.render.test.tsx:468` | Fixed awaiting review |
 | [F048](#f048) | Medium | M3 | `apps/mobile/app/settings.render.test.tsx:3478` | Fixed awaiting review |
-| [F049](#f049) | Medium | M4 | `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147` | Open |
+| [F049](#f049) | Medium | M4 | `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147` | Fixed awaiting review |
 | [F050](#f050) | Medium | M4 | `apps/mobile/src/data/connection-open.test.ts:66` | Open |
 | [F051](#f051) | Medium | M4 | `apps/mobile/src/data/debounce-timing.test.ts:75` | Open |
 | [F052](#f052) | Medium | M4 | `apps/mobile/src/data/debounce.test.ts:41` | Open |
@@ -2117,7 +2117,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2136,9 +2136,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -2146,7 +2146,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts` — the 10 ungrouped T/R/N/G arms group under two suite subjects at their existing coherent boundary: `describe("taxonomy artifacts: shipped-shape contracts (T1-T6)")` (the census/provenance, flavor conformance, family integrity, origin keying, preselect, distilleries arms) and `describe("taxonomy artifacts: integrity and consumption proofs (R4, N2, T7, G3)")` (zero-retired, no-network-literals, the uniqueness census, and the generation-consumption proof with its co-located TEST_UTILS_SPEC const). `node:test` describe/test imports added; every test name and assertion byte-preserved; no hooks existed (module-scope harness untouched, mock order irrelevant — pure FS-safe loaders); M4/F049 lineage comments mark both groups. Scenario/discovery mapping: the same 10 tests, now 2 suites. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached `--force`); direct file `tests 10; suites 2; pass 10; fail 0` (re-proved after the control restore); `tsc --noEmit` clean. Negative control: a TEMP planted absent artifact name in the ARTIFACTS list — the consumers failed under their OWN suite subjects in the same run (`T1` under `shipped-shape contracts`, `N2` under `integrity and consumption proofs`), proving the per-subject failure labels the grouping exists to provide; removed byte-identical and re-proved `10 pass`. Biome: error-level clean after one formatting pass. Independent TEA result: pending.
 
 ### F050
 
