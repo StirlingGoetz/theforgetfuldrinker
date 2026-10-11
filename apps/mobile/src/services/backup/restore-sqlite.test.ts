@@ -39,7 +39,7 @@ import {
 	type SnapshotWriteRequest,
 } from "./atomicity.ts";
 import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
-import { createSnapshotWriterCore } from "./queue.ts";
+import { createSnapshotWriterCore, type SnapshotWriterCore } from "./queue.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import { setSnapshotWriterRuntime } from "./writer-runtime.ts";
@@ -256,7 +256,77 @@ function buildScenario(): SqliteScenario {
 		},
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
 	});
-	const writeQueue = createWriteQueue();
+	// H1/F022 — the observed store FIFO: enqueue-count latch + active counter;
+	// wrapped behavior (FIFO serialization, per-job results, tail absorbing
+	// rejections) is the wrapped queue's own.
+	const baseQueue = createWriteQueue();
+	let queueEnqueues = 0;
+	let fifoActive = 0;
+	const queueEnqueueWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const fifoIdleWaiters: Array<() => void> = [];
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
+	const fifoDecrement = (): void => {
+		fifoActive -= 1;
+		if (fifoActive === 0) {
+			const ws = fifoIdleWaiters.splice(0);
+			for (const w of ws) w();
+		}
+	};
+	const writeQueue = {
+		enqueue<T>(job: () => Promise<T>): Promise<T> {
+			queueEnqueues += 1;
+			fireTargetWaiters(queueEnqueueWaiters, () => queueEnqueues);
+			fifoActive += 1;
+			const run = baseQueue.enqueue(job);
+			run.then(fifoDecrement, fifoDecrement);
+			return run;
+		},
+	} satisfies SnapshotFifoQueue;
+	// H1/F022 — the observed writer core, installed as THE process-level
+	// runtime: default-runtime consumers (the drain sentinel, the post-restore
+	// final write) are observable as run-settle events; tests that install
+	// their own core override it (the lane-reset discipline stays theirs).
+	const baseCore = createSnapshotWriterCore();
+	let corePending = 0;
+	const coreSettleWaiters: Array<() => void> = [];
+	const coreDecrement = (): void => {
+		corePending -= 1;
+		if (corePending === 0) {
+			const ws = coreSettleWaiters.splice(0);
+			for (const w of ws) w();
+		}
+	};
+	const observedCore: SnapshotWriterCore = {
+		enqueue(ports, request) {
+			corePending += 1;
+			const p = baseCore.enqueue(ports, request);
+			p.then(coreDecrement, coreDecrement);
+			return p;
+		},
+		enqueueCount: () => baseCore.enqueueCount(),
+	};
+	setSnapshotWriterRuntime(observedCore);
+	// H1/F022 — the COMMIT-gate ENTRY latch: fired the moment a COMMIT
+	// statement is entered while a gate is armed (the held mid-transaction
+	// stage the settles used to buy; never a timer).
+	let commitHoldsEntered = 0;
+	const commitHoldWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const fireCommitHoldWaiters = (): void => {
+		fireTargetWaiters(commitHoldWaiters, () => commitHoldsEntered);
+	};
 	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
@@ -264,9 +334,11 @@ function buildScenario(): SqliteScenario {
 				if (/^COMMIT$/i.test(sql)) {
 					// Capture the gate locally: releaseCommit() nulls the field before
 					// releasing, and the resumed continuation must still see this
-					// gate's fail flag (the 7.2 recorded mechanics).
+					// gate's fail flag.
 					const held = commitGate;
 					if (held) {
+						commitHoldsEntered += 1;
+						fireCommitHoldWaiters();
 						await held.promise;
 						if (held.fail) {
 							throw new Error("7.5 harness: COMMIT failure (injected, the job ROLLBACKs)");
@@ -404,6 +476,37 @@ function buildScenario(): SqliteScenario {
 		queryRows,
 		draft,
 		drainDraft,
+		/** H1/F022 — resolves once `target` COMMITs entered an armed gate. */
+		untilCommitHold: (target: number) =>
+			commitHoldsEntered >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						commitHoldWaiters.push({ target, resolve });
+					}),
+		/** H1/F022 — the observed store FIFO's accepted-enqueue count. */
+		queueEnqueueCount: () => queueEnqueues,
+		/** H1/F022 — resolves once the observed FIFO accepted `target` calls. */
+		untilQueueEnqueues: (target: number) =>
+			queueEnqueues >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						queueEnqueueWaiters.push({ target, resolve });
+					}),
+		/** H1/F022 — resolves when every accepted writer-core request's
+		 *  promise has settled (the written-files + bookkeeping boundary). */
+		untilCoreSettled: () =>
+			corePending === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						coreSettleWaiters.push(resolve);
+					}),
+		/** H1/F022 — resolves when the observed store FIFO holds no active job. */
+		queueIdle: () =>
+			fifoActive === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						fifoIdleWaiters.push(resolve);
+					}),
 		holdCommit: () => {
 			let release!: () => void;
 			const promise = new Promise<void>((resolve) => {
@@ -533,10 +636,14 @@ function pickerText(s: SqliteScenario): string {
 	}
 }
 
-/** The planned wall-time settle (the 7.2 recorded I/O-clock-safe settle). */
-async function settle(): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, 250));
-}
+/**
+ * H1/F022 — ONE fixed macrotask boundary (Node drains the entire microtask
+ * queue before any setImmediate callback): used ONLY by the T-Q busy/queued
+ * NEGATIVE sits where the correct world fires NO observable event, so any
+ * regressed concurrent dispatch provably lands before the still-held count
+ * assert samples. Never a timer.
+ */
+const drainOne = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
 
 describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 	test("7.5-I01 I45-1 [P0] the full restore over the REAL migrated store: a valid snapshot validates, gates, and replaces as ONE transaction — the post-restore DATABASE count equals the restored rows and replace-NEVER-merge holds — RED: the planned flow module is absent", async () => {
@@ -613,7 +720,10 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				.catch(() => {
 					settled = true;
 				});
-			await settle();
+			// H1/F022 — the held-replace boundary: the replace's COMMIT entered
+			// the armed gate (observed), so 'settled' below is a mid-transaction
+			// sample, never a wall-clock guess.
+			await s.untilCommitHold(1);
 			assert.equal(settled, false, "the replace is held mid-transaction (the COMMIT gate)");
 			s.releaseCommit(true);
 			await assert.rejects(run, /COMMIT failure/, "the injected failure surfaces to the caller");
@@ -701,11 +811,19 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 					releaseInFlight = resolve;
 				});
 				const busyPorts = s.realWriterPorts();
+				// H1/F022 — the busy-run boundary: a local write-ENTRY latch fires
+				// the moment the in-flight run reaches its gated write (never a
+				// wall-clock guess).
+				let signalBusyWrite: () => void = () => undefined;
+				const busyWriteReached = new Promise<void>((resolve) => {
+					signalBusyWrite = resolve;
+				});
 				const busyPortsFaulted = {
 					...busyPorts,
 					filePort: {
 						...busyPorts.filePort,
 						write: async (name: string, content: string) => {
+							signalBusyWrite();
 							await inFlightGate;
 							await busyPorts.filePort.write(name, content);
 						},
@@ -714,7 +832,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				const inFlight = core.enqueue(busyPortsFaulted as never, {
 					folderReference: null,
 				} satisfies SnapshotWriteRequest);
-				await settle();
+				await busyWriteReached;
 				const restored = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
 				s.writeSnapshotFile(snapshotTextFor(restored));
 				const instance = flow.createRestoreFlow(
@@ -736,7 +854,11 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				);
 				await instance.pickAndValidate();
 				const confirm = instance.confirmRestore();
-				await settle();
+				// H1/F022 — the busy-writer NEGATIVE: one fixed macrotask boundary
+				// settles the confirm cascade; a regressed early replace would
+				// provably change the row count inside it. The correct world
+				// records no event here by design.
+				await drainOne();
 				assert.equal(
 					s.countRows(),
 					2,
@@ -774,11 +896,16 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				);
 				await midReplace.pickAndValidate();
 				const midRun = midReplace.confirmRestore();
-				await settle();
+				// H1/F022 — the replace reached its armed COMMIT gate (observed;
+				// the enqueue below then provably lands mid-window).
+				await s.untilCommitHold(1);
 				const observer = core.enqueue(s.realWriterPorts() as never, {
 					folderReference: null,
 				} satisfies SnapshotWriteRequest);
-				await settle();
+				// H1/F022 — the parked-read NEGATIVE: one fixed macrotask boundary
+				// settles the observer's enqueue cascade; the still-held count
+				// assert below cannot race a regressed direct read.
+				await drainOne();
 				assert.equal(
 					s.countRows(),
 					1,
@@ -1012,7 +1139,10 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				// its upsert job queues BEHIND the replace job on the FIFO.
 				s2.holdCommit();
 				const confirm2 = instance2.confirmRestore();
-				await settle();
+				// H1/F022 — the held-replace boundary: the COMMIT gate entry is
+				// observed, so the drafted write below provably queues BEHIND the
+				// open transaction (mid-window, never a wall-clock guess).
+				await s2.untilCommitHold(1);
 				s2.draft.scheduleWrite('{"type":"mead"}');
 				await s2.drainDraft();
 				s2.releaseCommit(false);
@@ -1080,7 +1210,8 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				assert.ok(s3.draftRow() !== null, "control: the draft row exists pre-replace");
 				s3.holdCommit();
 				const confirm3 = instance3.confirmRestore();
-				await settle();
+				// H1/F022 — the held-replace boundary before the failed release.
+				await s3.untilCommitHold(1);
 				s3.releaseCommit(true);
 				const run3 = await confirm3;
 				assert.equal(run3.outcome, "failed", "the injected failure fails the restore");
@@ -1180,7 +1311,9 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 					throw error;
 				}
 			});
-			await settle();
+			// H1/F022 — the held-save boundary: the save's COMMIT entered the
+			// armed gate (BEGIN+INSERT executed; the row is uncommitted).
+			await s.untilCommitHold(1);
 			const midOptions = plannedFlowOptions(s, {
 				validate: [
 					{
@@ -1204,15 +1337,21 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			midOptions.readCurrentCount = async () =>
 				await s.writeQueue.enqueue(async () => s.countRows());
 			const midInstance = flow.createRestoreFlow(midOptions);
+			const enqueuesBefore = s.queueEnqueueCount();
 			const midGatePromise = midInstance.pickAndValidate();
-			await settle();
+			// H1/F022 — the mid-window staged-read boundary: the gate read's
+			// FIFO job has been accepted by the observed queue (it pools behind
+			// the open transaction), observed — never a wall-clock guess.
+			await s.untilQueueEnqueues(enqueuesBefore + 1);
 			assert.equal(
 				s.countRows(),
 				3,
 				"control: the uncommitted row IS visible on the shared connection mid-transaction",
 			);
 			s.releaseCommit(true);
-			await settle();
+			// H1/F022 — the release-side chains are the awaited promises below
+			// (the held save's rejection and the gate read's resolution); the
+			// redundant wall-clock settle is removed.
 			await heldSave.catch(() => undefined);
 			const midGate = await midGatePromise;
 			assert.equal(midGate.outcome, "gate", "the valid file still reaches the gate mid-window");
@@ -1262,7 +1401,11 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			await instance.pickAndValidate();
 			const run = await instance.confirmRestore();
 			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
-			await settle();
+			// H1/F022 — the post-restore final write's boundary: the observed
+			// writer core settles (the file rename + bookkeeping committed)
+			// and the FIFO drains, before the bytes are read.
+			await s.untilCoreSettled();
+			await s.queueIdle();
 			const bytes = s.finalSnapshotBytes();
 			assert.ok(bytes !== null, "the post-restore final snapshot wrote real bytes");
 			const payload = JSON.parse(bytes) as {
@@ -1531,7 +1674,10 @@ describe("E7 automation expansion: the composed E7-JOURNEY-001 restore hop", () 
 			// set meta truth is the flag traveled, the device-local reference
 			// byte-untouched, and the timestamp the ENGINE's committed-write
 			// bookkeeping (never a restore-written value).
-			await settle();
+			// H1/F022 — the runs' settle is the observed core boundary, and the
+			// FIFO drains, before the meta truth is read.
+			await s.untilCoreSettled();
+			await s.queueIdle();
 			assert.deepEqual(
 				await s.allMetaRows(),
 				[

@@ -75,7 +75,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Open |
 | [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Fixed awaiting review |
 | [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Open |
-| [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Open |
+| [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Fixed awaiting review |
 | [F023](#f023) | High | H5 | `apps/mobile/src/strings/content.test.ts:1` | Open |
 | [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Fixed awaiting review |
 | [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Open |
@@ -971,7 +971,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:538](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-sqlite.test.ts:538>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -1007,7 +1007,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/restore-sqlite.test.ts` — the cited 250 ms `settle()` helper is DELETED (zero `setTimeout` in the file); all 12 former settle sites are re-pointed at observed boundaries installed in `buildScenario`: an observed store FIFO (enqueue-count latch `queueEnqueueCount()`/`untilQueueEnqueues(n)` + active-job `queueIdle()`), an OBSERVED process-level writer core installed as the runtime (`untilCoreSettled()` — serves default-runtime consumers: the drain sentinel and the post-restore final write; tests overriding with their own core keep their lane-reset), and a COMMIT-GATE ENTRY latch (`untilCommitHold(n)`) fired where a COMMIT statement is entered while the gate is armed. Mapping: I45-2's held replace and I45-4-B's mid-window replace and I45-6's two held confirms and I45-7's held save → `untilCommitHold(1)`; I45-4-A's busy run → a local write-ENTRY latch on the faulted port (F016 precedent); I45-4's two negatives (busy-writer replace-not-started; parked observer) → one fixed `drainOne()` setImmediate boundary each (correct-world no-event sits); I45-7's mid-window {m} read → relative `untilQueueEnqueues(before+1)` (the read job provably pooled behind the open transaction) with the post-release settle removed (the awaited `heldSave`/`midGatePromise` are the boundaries); I45-8's final-write bytes and I45-9's composed meta truth → `untilCoreSettled()+queueIdle()`. All I45 assertions byte-identical (the added entry markers never enter any asserted value). Direct file run: `tests 10; pass 10; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs before and after the control). Negative control: a disposable `restore-flow.ts` plant starting the replace WITHOUT draining the writer (the exact drain-before-replace property the settle sites guard) failed I45-4 deterministically through the new boundaries (`pass 9, fail 1` direct run); restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F023
 
