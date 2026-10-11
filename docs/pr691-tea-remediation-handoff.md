@@ -289,8 +289,8 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] The absent-id case asserts expect(mockRead).not.toHaveBeenCalled().
-- [ ] A deliberate fabricated/default-id read makes this test fail; a true zero-read result passes. Keep the normal route-read assertions intact.
+- [x] The absent-id case asserts expect(mockRead).not.toHaveBeenCalled().
+- [x] A deliberate fabricated/default-id read makes this test fail; a true zero-read result passes. Keep the normal route-read assertions intact.
 
 **Owning validation command:**
 
@@ -445,9 +445,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -455,7 +455,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts` — the cited wall-time `settle()` (`setTimeout(resolve, 250)` at the reviewed L314) is DELETED (zero `setTimeout` in the file) and every settle site is re-pointed at a harness boundary-latch kit over OBSERVED seams: `settled()` = hook tap (`hooksFired()`) → `untilEnqueueCount(hooksFired())` (every fired save hook reached the OBSERVED process-level writer core) → `untilCoreSettled()` (every accepted request's promise settled, coalesced callers included) → `queueIdle()` (the OBSERVED store FIFO holds no active job); hold-gated mid-window sites await finer absolute-count latches at the real-row seams — `untilReadsLogged(n)`, `untilWriteAttempts(n)`, `untilInserts(n)` — so the next assertion samples a named stage, never elapsed time. Scenario/discovery mapping: all six I01 arms in the same `Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)` describe; all R2/evenvelope assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs; re-proven green after the typecheck follow-up); direct file run `tests 6; pass 6; fail 0`. Negative control (re-proven at ledger-restoration time with exact observed strings): a disposable `auto-snapshot.ts` plant bypassing the FIFO serialization for the run-time read (the arm's exact R2 interleave regression) failed exactly the I01-6 proving arm at `AssertionError: deepStrictEqual actual: [ 1, 2 ] expected: [ 1, 1 ]` — the run-time read log gained a mid-open-window entry, the phantom-read window the boundary exists to prevent (`tests 6; pass 5; fail 1` direct); restored byte-identical (empty diff vs HEAD) and the file re-proved `pass 6; fail 0`. Typecheck follow-up (commit `a83a7cc`, surfaced via turbo `typecheck` AC5 during the F029 integration run): the harness's `SnapshotWriteRequest` import corrected to its owner `atomicity.ts`, no behavior or boundary changed. Biome: error-level clean. Independent TEA result: pending.
 
 ### F009
 
@@ -565,9 +565,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] The current live gate and wrapper pass, with positive counters. Missing implementation or missing wrapper fails this wiring test.
+- [x] Preserve the executable-bit, workflow-location and auto-discovery assertions. Do not reactivate paused GitHub Actions.
+- [x] The separate absent-gate fixture proves the failure diagnostic without making absence acceptable in the live repository. The integration wrapper already rejects missing gates; this finding concerns the Node wiring assertion.
 
 **Owning validation command:**
 
@@ -575,7 +575,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/auto-snapshot.test.ts` — the cited 250 ms `settle()` (L392) is REPLACED with an event-driven implementation keeping the call-site name: (1) `drain()` (the harness's pre-existing 2× setImmediate boundary — microtask cascades born before it, i.e. the post-commit hook/eligibility reads/enqueue hand-off, are guaranteed fully digested), (2) `untilCoreSettled()` over an OBSERVED process-level writer core (accepted-call promise latch, coalesced callers included; committed results resolve only after bookkeeping settles), (3) `queueIdle()` over an OBSERVED store FIFO (active-job level signal). Harness additions: `untilEnqueueCount(n)`/`coreEnqueueCount()` (the busy-singleton coalescing stage — the hung arm's mid-flight assert now awaits observed core call #2 instead of a sleep), and `untilEnqueueFailures(n)` — an `onEnqueueFailure` tap inside `deps()` (the failure-count boundary) appended after `settle()` in the six failure arms (S01-1/2/3/4a/6) so `enqueueFailureCount` asserts are never raced. Site diffs: 26 of the 28 former sleep sites keep `await h.settle()` unchanged (new semantics); the hung-singleton arm's mid-flight site uses drain+`untilEnqueueCount(2)`; the S01-failure arms add `untilEnqueueFailures(1)`. All assertions, gate semantics (holdReads/holdWrites/holdCommit/failWrites/failSets), and the C01-6 sequence/readsLog pins are byte-identical. Scenario/discovery mapping: all 22 tests in the file, same describes. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `suites 89` (fresh uncached run; the file's own suite now 330 ms, formerly carrying 28×250 ms of sleeps). Direct file run: `pass 22; fail 0`. Negative control: a disposable `auto-snapshot.ts` plant bypassing the FIFO serialization for the run-time read (the arm's exact R2 interleave regression) failed THIS file's C01-6 at both pinned assertions (`reads actual 2 expected 1 — the read never runs inside the open transaction`; `readsLog [1,2] vs [1,1] — the read log never recorded the mid-window count (2)`), proving the new settle does not mask ordering regressions; restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts` — `GATE_MJS` corrected to `scripts/gates/lib/check-taxonomy-version.mjs`; the production-presence-selected regime is DELETED. New structure: (c) unconditional existence assertions for the ATDD wrapper, the gate wrapper, and the required lib implementation; (d) live wrapper execution requiring rc=0 AND the exact `PASS [check-taxonomy-version gate (D-25-6; G1–G7)]` line; (e) direct live-gate run over the real repo root requiring rc=0, per-artifact `sha=match` counter lines for distilleries/flavorLexicon/originOptions, and the exact `PASS — 0 violations, artifacts checked = 3` summary counter; (f) the absent-diagnostic contract proven ONLY on a deliberately broken isolated mirror (temp-dir copy of the wrapper + expect.sh, gate files absent), asserting non-zero exit + the `ABSENT` marker, cleaned up in `finally`. Scenario/discovery mapping: same single W1-ci-wiring test, same file; (a) explicit-naming and (b) auto-pick/executable-bit/workflow-location halves byte-preserved. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached run, 9.5 s). Negative control (the card's exact false-pass scenario): both gate wrapper and lib implementation renamed away ⇒ RED `W1: the gate wrapper scripts/gates/check-taxonomy-version.sh is REQUIRED — a deleted gate harness must fail CI wiring, never pass it` (`1 failed` — previously this test PASSED green in that state); run with `--force` because `scripts/gates/**` sits outside the mobile task's turbo inputs (recorded observation), restored immediately. Biome: error-level clean. Independent TEA result: pending.
 
 ### F012
 
@@ -600,9 +600,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [x] The current live gate and wrapper pass, with positive counters. Missing implementation or missing wrapper fails this wiring test.
-- [x] Preserve the executable-bit, workflow-location and auto-discovery assertions. Do not reactivate paused GitHub Actions.
-- [x] The separate absent-gate fixture proves the failure diagnostic without making absence acceptable in the live repository.
+- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -610,7 +610,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts` — `GATE_MJS` corrected to `scripts/gates/lib/check-taxonomy-version.mjs`; the production-presence-selected regime is DELETED. New structure: (c) unconditional existence assertions for the ATDD wrapper, the gate wrapper, and the required lib implementation; (d) live wrapper execution requiring rc=0 AND the exact `PASS [check-taxonomy-version gate (D-25-6; G1–G7)]` line; (e) direct live-gate run over the real repo root requiring rc=0, per-artifact `sha=match` counter lines for distilleries/flavorLexicon/originOptions, and the exact `PASS — 0 violations, artifacts checked = 3` summary counter; (f) the absent-diagnostic contract proven ONLY on a deliberately broken isolated mirror (temp-dir copy of the wrapper + expect.sh, gate files absent), asserting non-zero exit + the `ABSENT` marker, cleaned up in `finally`. Scenario/discovery mapping: same single W1-ci-wiring test, same file; (a) explicit-naming and (b) auto-pick/executable-bit/workflow-location halves byte-preserved. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached run, 9.5 s). Negative control (the card's exact false-pass scenario): both gate wrapper and lib implementation renamed away ⇒ RED `W1: the gate wrapper scripts/gates/check-taxonomy-version.sh is REQUIRED — a deleted gate harness must fail CI wiring, never pass it` (`1 failed` — previously this test PASSED green in that state); run with `--force` because `scripts/gates/**` sits outside the mobile task's turbo inputs (recorded observation), restored immediately. Biome: error-level clean. Independent TEA result: pending.
+**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
 
 ### F013
 
@@ -642,9 +642,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -652,7 +652,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/auto-snapshot.test.ts` — the cited 250 ms `settle()` (L392) is REPLACED with an event-driven implementation keeping the call-site name: (1) `drain()` (the harness's pre-existing 2× setImmediate boundary — microtask cascades born before it, i.e. the post-commit hook/eligibility reads/enqueue hand-off, are guaranteed fully digested), (2) `untilCoreSettled()` over an OBSERVED process-level writer core (accepted-call promise latch, coalesced callers included; committed results resolve only after bookkeeping settles), (3) `queueIdle()` over an OBSERVED store FIFO (active-job level signal). Harness additions: `untilEnqueueCount(n)`/`coreEnqueueCount()` (the busy-singleton coalescing stage — the hung arm's mid-flight assert now awaits observed core call #2 instead of a sleep), and `untilEnqueueFailures(n)` — an `onEnqueueFailure` tap inside `deps()` (the failure-count boundary) appended after `settle()` in the six failure arms (S01-1/2/3/4a/6) so `enqueueFailureCount` asserts are never raced. Site diffs: 26 of the 28 former sleep sites keep `await h.settle()` unchanged (new semantics); the hung-singleton arm's mid-flight site uses drain+`untilEnqueueCount(2)`; the S01-failure arms add `untilEnqueueFailures(1)`. All assertions, gate semantics (holdReads/holdWrites/holdCommit/failWrites/failSets), and the C01-6 sequence/readsLog pins are byte-identical. Scenario/discovery mapping: all 22 tests in the file, same describes. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `suites 89` (fresh uncached run; the file's own suite now 330 ms, formerly carrying 28×250 ms of sleeps). Direct file run: `pass 22; fail 0`. Negative control: a disposable `auto-snapshot.ts` plant bypassing the FIFO serialization for the run-time read (the arm's exact R2 interleave regression) failed THIS file's C01-6 at both pinned assertions (`reads actual 2 expected 1 — the read never runs inside the open transaction`; `readsLog [1,2] vs [1,1] — the read log never recorded the mid-window count (2)`), proving the new settle does not mask ordering regressions; restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F014
 
@@ -758,9 +758,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -768,7 +768,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/change-folder.test.ts` — the cited 250 ms `settle()` helper is DELETED and all four cited sites (304, 622, 989, 1214) plus the seven additional `settle()` cleanup/settle sites are re-pointed (zero `setTimeout` in the file). Harness: `buildScenario()` installs an OBSERVED process-level writer core exposing `untilEnqueueCount(n)`/`untilCoreSettled()`, and the picker double gains a pick-call LATCH `untilPickCount(n)`. Site mapping: (a) R31-5 auto legs 1/2 → `untilEnqueueCount(1|2)`+`untilCoreSettled()`; (b) R31-6's mid-flight site → a `writeReached` deferred fired at the gated port's `write()` ENTRY (the auto run provably HELD at the write gate before the change trigger — "hold deliberately, observe, release") and the post-commit/settles → `untilCoreSettled()`; (c) H31-2's mid-flight site → `untilPickCount(1)` (the first trigger's picker invocation observed mid-flight before sampling); (d) H31-7's mid-flight site → `untilPickCount(1)` (the run provably in flight at the held picker before the display drop); (e) every `finally` settle → `untilCoreSettled()` (resource removal awaits the owned chains' settle; idempotent no-op releases preserved). All assertions byte-identical; gate semantics (pickGate/writeGate/failWriteFor/failSetsAt) unchanged. Scenario/discovery mapping: all 21 tests in the file, same describes; direct file run `pass 21; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `Tasks: 1 successful` (fresh uncached runs before and after the control). Negative control: the fire-and-forget macrotask-delayed timestamp-bookkeeping plant (the load-mask the old 50/250 ms sleeps covered) failed the run at 13 sites including THIS file's R31-1/R31-2/H31-5/H31-6 bookkeeping-order pins (`Spec Tests: 700 total, 687 passed, 13 failed`), proving the observed boundaries have teeth; restored byte-identical before committing (`atomicity.ts` clean vs HEAD). Biome: error-level clean. Independent TEA result: pending.
 
 ### F017
 
@@ -800,9 +800,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -843,9 +843,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -921,9 +921,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -997,9 +997,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -1159,9 +1159,9 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Acceptance checks:**
 
-- [ ] Pressed and released states are both asserted at the intended controlled-clock boundaries, preserving the production threshold and styling expectations.
-- [ ] No real setTimeout sleep is used to arrange press ordering. Timers and mocks are restored after each case, including failure paths.
-- [ ] The whole mobile render lane passes; no leaked fake clock affects a sibling suite. Coordinate the separate M5 ordinary-interaction finding without replacing this responder-specific proof.
+- [x] Pressed and released states are both asserted at the intended controlled-clock boundaries, preserving the production threshold and styling expectations.
+- [x] No real setTimeout sleep is used to arrange press ordering. Timers and mocks are restored after each case, including failure paths.
+- [x] The whole mobile render lane passes; no leaked fake clock affects a sibling suite. Coordinate the separate M5 ordinary-interaction finding without replacing this responder-specific proof.
 
 **Owning validation command:**
 
@@ -1202,9 +1202,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Pressed and released states are both asserted at the intended controlled-clock boundaries, preserving the production threshold and styling expectations.
-- [ ] No real setTimeout sleep is used to arrange press ordering. Timers and mocks are restored after each case, including failure paths.
-- [ ] The whole mobile render lane passes; no leaked fake clock affects a sibling suite. Coordinate the separate M5 ordinary-interaction finding without replacing this responder-specific proof.
+- [x] Pressed and released states are both asserted at the intended controlled-clock boundaries, preserving the production threshold and styling expectations.
+- [x] No real setTimeout sleep is used to arrange press ordering. Timers and mocks are restored after each case, including failure paths.
+- [x] The whole mobile render lane passes; no leaked fake clock affects a sibling suite. Coordinate the separate M5 ordinary-interaction finding without replacing this responder-specific proof.
 
 **Owning validation command:**
 
@@ -3309,9 +3309,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [ ] While the first read is deliberately held, the adapter read count remains exactly zero; do not await the held writer before this assertion.
+- [ ] After release, await the first writer and the coalesced follow-up; assert exactly one adapter read and an existing committed snapshot.
+- [ ] Assertion failures still release the gate and join all owned asynchronous work before directory cleanup. Rejections remain observable; no dropped promise or background work survives test completion.
 
 **Owning validation command:**
 
@@ -3319,7 +3319,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/change-folder.test.ts` — the cited 250 ms `settle()` helper is DELETED and all four cited sites (304, 622, 989, 1214) plus the seven additional `settle()` cleanup/settle sites are re-pointed (zero `setTimeout` in the file). Harness: `buildScenario()` installs an OBSERVED process-level writer core exposing `untilEnqueueCount(n)`/`untilCoreSettled()`, and the picker double gains a pick-call LATCH `untilPickCount(n)`. Site mapping: (a) R31-5 auto legs 1/2 → `untilEnqueueCount(1|2)`+`untilCoreSettled()`; (b) R31-6's mid-flight site → a `writeReached` deferred fired at the gated port's `write()` ENTRY (the auto run provably HELD at the write gate before the change trigger — "hold deliberately, observe, release") and the post-commit/settles → `untilCoreSettled()`; (c) H31-2's mid-flight site → `untilPickCount(1)` (the first trigger's picker invocation observed mid-flight before sampling); (d) H31-7's mid-flight site → `untilPickCount(1)` (the run provably in flight at the held picker before the display drop); (e) every `finally` settle → `untilCoreSettled()` (resource removal awaits the owned chains' settle; idempotent no-op releases preserved). All assertions byte-identical; gate semantics (pickGate/writeGate/failWriteFor/failSetsAt) unchanged. Scenario/discovery mapping: all 21 tests in the file, same describes; direct file run `pass 21; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `Tasks: 1 successful` (fresh uncached runs before and after the control). Negative control: the fire-and-forget macrotask-delayed timestamp-bookkeeping plant (the load-mask the old 50/250 ms sleeps covered) failed the run at 13 sites including THIS file's R31-1/R31-2/H31-5/H31-6 bookkeeping-order pins (`Spec Tests: 700 total, 687 passed, 13 failed`), proving the observed boundaries have teeth; restored byte-identical before committing (`atomicity.ts` clean vs HEAD). Biome: error-level clean. Independent TEA result: pending.
+**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
 
 ### F083
 
@@ -3860,3 +3860,4 @@ SHA256 values below identify the exact source used for the anchors. Compare agai
 Coverage checked against the full verdict: 94 unique report IDs and locations, 29 high, 65 medium, 76 source files. Rule totals: H5 14, H3 4, H1 11, M5 23, M4 39, M3 1, M7 1, M6 1. All source locations and related line numbers exist in the reviewed checkout.
 
 Documentation-only DOX pass: the existing root AGENTS.md continues to own this handoff. No new operating contract, subtree ownership boundary or Child DOX Index entry was introduced. Root instructions and all source/test/dependency files remain unchanged.
+
