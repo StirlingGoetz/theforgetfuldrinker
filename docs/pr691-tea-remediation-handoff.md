@@ -88,7 +88,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Fixed awaiting review |
 | [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Fixed awaiting review |
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Fixed awaiting review |
-| [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Open |
+| [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Fixed awaiting review |
 | [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Open |
 | [F037](#f037) | Medium | M5 | `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151` | Open |
 | [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Open |
@@ -1515,7 +1515,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:925](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:925>).
 **Additional cited lines:** 1244, 1262, 1336.
@@ -1542,9 +1542,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1552,7 +1552,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`, code commit `eccae90`). New location: `apps/mobile/app/entry/[id].render.test.tsx` — all four cited dispatch sites convert to `await user.press(…)` with a local `const user = userEvent.setup()`: the 4.6-T2b error-surface Back (the within(errorRegion) getByRole button multiline press), the 4.6-C05 Share tap, the 4.6-C05 Edit tap, and the 4.6-C08 return-from-Edit handoff tap; `fireEvent` drops from the import (whole-file audit: no other dispatch sites; nothing raw retained; no timers involved). All pinned encodings, push semantics, and referentially-stable-closure expectations unchanged. Scenario/discovery mapping: all 27 tests, same describe, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `27 passed, 27 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `ActionBar` action chip (`packages/ui-native/src/components/action-bar.tsx`, onPress preserved) — the awaited `user.press` refused the disabled control and exactly the three ActionBar-dependent arms failed (4.6-C05 Share push, 4.6-C05 Edit push, 4.6-C08 return-from-Edit handoff — the pushes never recorded; `3 failed, 24 passed, 27 total`), the exact false-proof class (raw `fireEvent.press` bypasses `disabled`); restored via checkout byte-identical and re-proved `27 passed, 27 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F036
 
