@@ -1,6 +1,6 @@
 import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 import type { QuietErrorProps } from "../index.ts";
@@ -71,7 +71,7 @@ describe("QuietError — variant matrix (§F fixed points)", () => {
 				expect(screen.getAllByLabelText(ACTION_LABEL).length).toBe(1);
 			});
 
-			test("pressing the recovery action fires onPress exactly once", () => {
+			test("pressing the recovery action fires onPress exactly once", async () => {
 				const onPress = jest.fn();
 				render(
 					<QuietError
@@ -80,7 +80,8 @@ describe("QuietError — variant matrix (§F fixed points)", () => {
 						action={{ label: ACTION_LABEL, onPress }}
 					/>,
 				);
-				fireEvent.press(screen.getByLabelText(ACTION_LABEL));
+				const user = userEvent.setup();
+				await user.press(screen.getByLabelText(ACTION_LABEL));
 				expect(onPress).toHaveBeenCalledTimes(1);
 			});
 
