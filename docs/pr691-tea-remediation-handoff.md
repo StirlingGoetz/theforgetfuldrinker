@@ -90,7 +90,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Fixed awaiting review |
 | [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Fixed awaiting review |
 | [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Fixed awaiting review |
-| [F037](#f037) | Medium | M5 | `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151` | Open |
+| [F037](#f037) | Medium | M5 | `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151` | Fixed awaiting review |
 | [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Open |
 | [F039](#f039) | Medium | M5 | `apps/mobile/app/log/distillery-picker.render.test.tsx:145` | Open |
 | [F040](#f040) | Medium | M5 | `apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81` | Open |
@@ -1601,7 +1601,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/entry/\[id\]/real-save-wiring.render.test.tsx:151](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151>).
 **Additional cited lines:** 153, 181, 182, 205, 206.
@@ -1628,9 +1628,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1638,7 +1638,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx` — all six cited dispatch sites convert: the three save-tap presses (W01-1/W01-3/W01-4) to `await user.press(…)` over one local `const user = userEvent.setup()` per test, and the three notes typings to clear+type over the LABELED host query (`getByLabelText(strings.entryDetailNotesLabel)` — the F036 host-check finding: UNSAFE type-lookup nodes fail RNTL 13.3.3's host-TextInput gate); `fireEvent` drops from the import (whole-file audit: no other dispatch sites; nothing raw retained; no timers involved). The post-press pinned drains (2×Promise microtask settle before the UPDATE/back assertions) are unchanged and the user-press cascade only deepens them. Scenario/discovery mapping: all 10 tests in the file's 4 arms, same describe, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `10 passed, 10 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `ActionBar` Save host (`packages/ui-native/src/components/action-bar.tsx`, onPress preserved) — the awaited `user.press` refused the disabled control and the two save-tap arms failed (the W01-1 committed-save and the W01-3 census save never recorded their UPDATE/exits; `2 failed, 8 passed, 10 total`), the exact false-proof class; restored via checkout byte-identical and re-proved `10 passed, 10 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F038
 
