@@ -27,7 +27,7 @@
 // lines below are byte-identical; this line + the appended describe block(s) ARE the whole extension diff.
 import { BottomBar } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
@@ -125,9 +125,8 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		await waitFor(() => {
 			expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
 		});
-		await act(async () => {
-			fireEvent.press(screen.getByText(strings.errorStoreReadAction));
-		});
+		const user = userEvent.setup();
+		await user.press(screen.getByText(strings.errorStoreReadAction));
 		expect(mockInit).toHaveBeenCalledTimes(2);
 		await act(async () => {
 			defers[1]?.resolve({ ok: true, runtime: FAKE_RUNTIME });
@@ -191,9 +190,8 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		await waitFor(() => {
 			expect(screen.queryByText(strings.errorStoreRead)).toBeTruthy();
 		});
-		await act(async () => {
-			fireEvent.press(screen.getByText(strings.errorStoreReadAction));
-		});
+		const user = userEvent.setup();
+		await user.press(screen.getByText(strings.errorStoreReadAction));
 		expect(mockInit).toHaveBeenCalledTimes(2);
 		await act(async () => {
 			(defers[1] as ReturnType<typeof makeDeferred>).resolve({
@@ -374,3 +372,4 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 		);
 	});
 });
+

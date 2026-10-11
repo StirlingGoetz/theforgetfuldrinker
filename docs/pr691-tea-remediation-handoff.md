@@ -86,7 +86,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Fixed awaiting review |
 | [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Fixed awaiting review |
 | [F032](#f032) | Medium | M5 | `apps/mobile/app/(tabs)/palate.render.test.tsx:567` | Fixed awaiting review |
-| [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Open |
+| [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Fixed awaiting review |
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Open |
 | [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Open |
 | [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Open |
@@ -1429,7 +1429,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/_layout.render.test.tsx:129](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/_layout.render.test.tsx:129>).
 **Additional cited lines:** 195.
@@ -1456,9 +1456,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1466,7 +1466,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/_layout.render.test.tsx` — both cited `fireEvent.press` sites (the boot-failure `Try again` recovery action at the reviewed 129/195) convert from `await act(async () => { fireEvent.press(…) })` double-act blocks to `await user.press(…)` (the user-level action owns its act wrapper), one `const user = userEvent.setup()` per affected test; `fireEvent` drops out of the import — the file's whole-file audit found NO other dispatch sites (no typing/scroll/responder sites; nothing raw retained). No timer work; RNTL/React/RN untouched. Scenario/discovery mapping: same 9 retry/journey arms, same describe, all assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `9 passed, 9 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `QuietError` recovery action (`packages/ui-native/src/components/quiet-error.tsx`, onPress preserved) — the awaited `user.press` refused the disabled control and both retry arms failed (retry re-invocation never fired: `retry: TRY AGAIN re-invokes the init seam…` and `retry again: a 2nd failed init…` — `2 failed, 7 passed, 9 total`), the exact false-proof class the finding names (raw `fireEvent.press` bypasses `disabled`); restored via checkout byte-identical (empty diff vs HEAD) and re-proved `9 passed, 9 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F034
 
