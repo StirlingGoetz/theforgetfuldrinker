@@ -119,7 +119,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F063](#f063) | Medium | M4 | `apps/mobile/src/data/palate-evidence.test.ts:175` | Open |
 | [F064](#f064) | Medium | M4 | `apps/mobile/src/data/pragma-key.test.ts:18` | Open |
 | [F065](#f065) | Medium | M4 | `apps/mobile/src/data/schema.test.ts:18` | Open |
-| [F066](#f066) | Medium | M7 | `apps/mobile/src/data/share-payload-wiring.test.ts:284` | Open |
+| [F066](#f066) | Medium | M7 | `apps/mobile/src/data/share-payload-wiring.test.ts:284` | Fixed awaiting review |
 | [F067](#f067) | Medium | M4 | `apps/mobile/src/data/taxonomy-loader.test.ts:96` | Open |
 | [F068](#f068) | Medium | M4 | `apps/mobile/src/data/wiring-config.test.ts:29` | Open |
 | [F069](#f069) | Medium | M4 | `apps/mobile/src/data/wiring-docs.test.ts:25` | Open |
@@ -2716,7 +2716,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Flatten the nested case matrix**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M7 (excessive-nesting).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M7 (excessive-nesting).
 
 **Reviewed location:** [apps/mobile/src/data/share-payload-wiring.test.ts:284](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/share-payload-wiring.test.ts:284>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -2743,8 +2743,8 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] The resulting census is exactly 4 * 4 * 4 * 3 = 192 combinations, including all 64 identity combinations and each target.
-- [ ] Keep the original availability/projection parity assertions for every combination. Assertion nesting is no more than three block levels; useful case labels identify all four inputs.
+- [x] The resulting census is exactly 4 * 4 * 4 * 3 = 192 combinations, including all 64 identity combinations and each target.
+- [x] Keep the original availability/projection parity assertions for every combination. Assertion nesting is no more than three block levels; useful case labels identify all four inputs.
 
 **Owning validation command:**
 
@@ -2752,7 +2752,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/share-payload-wiring.test.ts` (the W01-4 seam-parity arm) — the 4×4×4×3 corpus is now GENERATED as a flat table (each entry pre-computes its snapshot/availability/target and carries a 4-input label `facts @ target`), then the parity assertion runs in ONE flat loop — assertion nesting is at most two block levels; a new `assert.equal(parityCases.length, 192, …)` pins the exact 192-combination census up front and the 64 buy census remains (per ai-buy case). Every original parity assertion value/message shape preserved (the message now names all four inputs); the fail-closed non-string boundary block was already at most three levels and stays untouched. Scenario/discovery mapping: same single W01-4 test, same describe, same modules. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached `--force`); direct file `tests 5; pass 5; fail 0` (re-proved after the control restore); `tsc --noEmit` clean. Negative control: a TEMP drift in `isPresentFact` (`apps/mobile/src/data/share-decisions.ts` — a whitespace-only fact counts present while the domain predicate trims) — the exact parity-drift class this arm exists for — failed the file at the flat loop's NAMED label (`seam parity failed for {"nameOverride":null,"distillery":null,"expression":"  "} @ ai-buy`; `2 failed, 3 passed` — the W01-4 arm plus the non-vacuity consequence), proving the flattened table still has full per-case teeth; restored via checkout byte-identical (empty diff) and re-proved `5 pass`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F067
 
