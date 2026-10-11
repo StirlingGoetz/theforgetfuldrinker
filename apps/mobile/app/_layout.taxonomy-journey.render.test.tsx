@@ -18,7 +18,7 @@
 // the deviation recorded (2.4 assumption-3 pattern), never silently.
 
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { LIVE_SHAPE, SHAPES } from "../src/navigation/live-shape-pin.ts";
@@ -139,9 +139,8 @@ for (const [shapeId, pins] of Object.entries(SHAPES)) {
 				taxonomy: {},
 				versions: { distilleries: 1, flavorLexicon: 1, originOptions: 1 },
 			};
-			await act(async () => {
-				fireEvent.press(screen.getByText(cellText(pins.actionKey)));
-			});
+			const user = userEvent.setup();
+			await user.press(screen.getByText(cellText(pins.actionKey)));
 			expect(mockInit.mock.calls.length).toBe(initCallsAfterFailure); // stage-keyed retry (LIVE_SHAPE B shares the store code — init must NOT re-run)
 			await waitFor(
 				() => {
