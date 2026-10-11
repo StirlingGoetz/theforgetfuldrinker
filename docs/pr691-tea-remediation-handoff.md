@@ -74,7 +74,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Fixed awaiting review |
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Fixed awaiting review |
 | [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Fixed awaiting review |
-| [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Open |
+| [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Fixed awaiting review |
 | [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Fixed awaiting review |
 | [F023](#f023) | High | H5 | `apps/mobile/src/strings/content.test.ts:1` | Fixed awaiting review |
 | [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Fixed awaiting review |
@@ -937,7 +937,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-sqlite.test.ts:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -955,9 +955,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -965,7 +965,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: the 1738-line file split along its EXISTING describe boundaries — `apps/mobile/src/services/backup/restore-sqlite.test.ts` keeps the whole 7.5-I01 real-migrated-SQLite describe; NEW `restore-sqlite.journeys.test.ts` takes the wave-1 I45-9 describe + the composed E7-JOURNEY-001 restore-hop describe (whole describes, zero body surgery). The shared harness (the `SqliteScenario` scenario builder + `plannedFlowOptions`/`pickerText` script tables, entry seeds, `openMigratedDb`, `drainOne`) moves VERBATIM to test-support `restore-sqlite.test.helpers.ts` (the lawful `.test.helpers.ts` dot-joined suffix: outside lane discovery, under the censuses' `.test.`-substring exclusion). Scenario/discovery mapping: the same 10 arms across the same 3 describes, no renumbering; the real-SQLite provenance (migrated store, FIPO-drained) rides the shared harness untouched. Command: direct `node --test` both files + `bash scripts/dev/test-unit.sh --filter=mobile` fresh `--force`. Counts/result: green — direct `tests 10, suites 3, pass 10, fail 0`; lane `Spec Tests: 699 total, 699 passed, 0 failed`. Negative control: a `TEMP-F021-control` arm planted inside the moved wave-1 describe failed `assert.equal(1, 2)` alone (`pass 10, fail 1`), removed and re-proved `pass 10, fail 0`. Biome: error-level clean; tsc: `--noEmit` clean. Independent TEA result: pending.
 
 ### F022
 
