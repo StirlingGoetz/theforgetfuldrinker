@@ -64,7 +64,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Open |
 | [F009](#f009) | High | H5 | `apps/mobile/src/data/catalog-read.atdd.test.ts:1` | Open |
 | [F010](#f010) | High | H3 | `apps/mobile/src/data/catalog-read.atdd.test.ts:633` | Fixed awaiting review |
-| [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Open |
+| [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Fixed awaiting review |
 | [F012](#f012) | High | H5 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:1` | Open |
 | [F013](#f013) | High | H1 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:392` | Open |
 | [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Open |
@@ -538,7 +538,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Make the assertion unconditional and non-vacuous**
 
-**Status:** Open. **Severity:** High. **Rule:** H3 (conditional-assertion).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
 **Reviewed location:** [apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -600,9 +600,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] The current live gate and wrapper pass, with positive counters. Missing implementation or missing wrapper fails this wiring test.
+- [x] Preserve the executable-bit, workflow-location and auto-discovery assertions. Do not reactivate paused GitHub Actions.
+- [x] The separate absent-gate fixture proves the failure diagnostic without making absence acceptable in the live repository.
 
 **Owning validation command:**
 
@@ -610,7 +610,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts` — `GATE_MJS` corrected to `scripts/gates/lib/check-taxonomy-version.mjs`; the production-presence-selected regime is DELETED. New structure: (c) unconditional existence assertions for the ATDD wrapper, the gate wrapper, and the required lib implementation; (d) live wrapper execution requiring rc=0 AND the exact `PASS [check-taxonomy-version gate (D-25-6; G1–G7)]` line; (e) direct live-gate run over the real repo root requiring rc=0, per-artifact `sha=match` counter lines for distilleries/flavorLexicon/originOptions, and the exact `PASS — 0 violations, artifacts checked = 3` summary counter; (f) the absent-diagnostic contract proven ONLY on a deliberately broken isolated mirror (temp-dir copy of the wrapper + expect.sh, gate files absent), asserting non-zero exit + the `ABSENT` marker, cleaned up in `finally`. Scenario/discovery mapping: same single W1-ci-wiring test, same file; (a) explicit-naming and (b) auto-pick/executable-bit/workflow-location halves byte-preserved. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached run, 9.5 s). Negative control (the card's exact false-pass scenario): both gate wrapper and lib implementation renamed away ⇒ RED `W1: the gate wrapper scripts/gates/check-taxonomy-version.sh is REQUIRED — a deleted gate harness must fail CI wiring, never pass it` (`1 failed` — previously this test PASSED green in that state); run with `--force` because `scripts/gates/**` sits outside the mobile task's turbo inputs (recorded observation), restored immediately. Biome: error-level clean. Independent TEA result: pending.
 
 ### F013
 
