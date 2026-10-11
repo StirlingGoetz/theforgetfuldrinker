@@ -107,18 +107,22 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		expect(copy.logExpressionPlaceholder).toBe("Which bottling? (optional)");
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
 		await flushSeamRead();
 		// TR-3.2-02 pattern: per-keystroke assertions — a deferred narrowing leaves a
 		// stale intermediate census and fails the step it missed BY NAME.
-		fireEvent.changeText(input, "1");
+		await user.clear(input);
+		await user.type(input, "1");
 		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
 		expect(suggestionRowLabels()).toEqual(["12 Year Old", "18 Year Old"]);
-		fireEvent.changeText(input, "18");
+		await user.clear(input);
+		await user.type(input, "18");
 		expect(suggestionRowLabels()).toEqual(["18 Year Old"]);
-		fireEvent.changeText(input, "");
+		await user.clear(input);
 		expect(suggestionRowLabels()).toEqual([...OWN_EXPRESSIONS]);
 		// bundled artifacts contain no expressions: no corpus name may leak into the row
-		fireEvent.changeText(input, "Glen");
+		await user.clear(input);
+		await user.type(input, "Glen");
 		for (const name of BUNDLED_DISTILLERY_NAMES) {
 			expect(screen.queryByLabelText(name)).toBeNull();
 		}
@@ -128,8 +132,10 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		mockOwnExpressions = [...EMPTY_CATALOG];
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
 		await flushSeamRead();
-		fireEvent.changeText(input, "12");
+		await user.clear(input);
+		await user.type(input, "12");
 		await flushSeamRead();
 		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
 		expect(input.props.value).toBe("12");
@@ -138,11 +144,18 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 	test("3.3-COMP-003 [P0] Return and keyboard dismiss each keep the exact entered text", async () => {
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
-		fireEvent.changeText(input, "FIXT Cask 12");
+		const user = userEvent.setup();
+		await user.clear(input);
+		await user.type(input, "FIXT Cask 12");
+		// M5/F043 retained-raw: a standalone submitEditing dispatch is an
+		// independent IME-submit event userEvent cannot fire by itself (type()
+		// only couples it to a typing pass).
 		fireEvent(input, "submitEditing");
 		expect(input.props.value).toBe("FIXT Cask 12");
-		fireEvent.changeText(input, "FIXT Cask 13");
+		await user.clear(input);
+		await user.type(input, "FIXT Cask 13");
 		Keyboard.dismiss();
+		// M5/F043 retained-raw: blur is a lifecycle event outside any userEvent API.
 		fireEvent(input, "blur");
 		expect(input.props.value).toBe("FIXT Cask 13");
 	});
@@ -150,11 +163,15 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 	test("3.3-COMP-004 [P0] the 80-char cap is enforced at the onChangeText boundary (79/80/81), never an error", async () => {
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
-		fireEvent.changeText(input, "x".repeat(79));
+		const user = userEvent.setup();
+		await user.clear(input);
+		await user.type(input, "x".repeat(79));
 		expect(input.props.value).toHaveLength(79);
-		fireEvent.changeText(input, "x".repeat(80));
+		await user.clear(input);
+		await user.type(input, "x".repeat(80));
 		expect(input.props.value).toHaveLength(80);
-		fireEvent.changeText(input, "x".repeat(81));
+		await user.clear(input);
+		await user.type(input, "x".repeat(81));
 		expect(input.props.value).toHaveLength(80);
 	});
 
@@ -182,7 +199,8 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			await flushSeamRead();
 			// re-key arm
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
-			fireEvent.changeText(input, "12");
+			await user.clear(input);
+			await user.type(input, "12");
 			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
 			await user.press(screen.getByLabelText(copy.logTypeRum));
 			expect(input.props.value).toBe("");
@@ -190,7 +208,8 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			drainAnnouncements();
 			expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
 			// deselect arm (ChipGroup single-select toggle: re-press clears)
-			fireEvent.changeText(input, "12");
+			await user.clear(input);
+			await user.type(input, "12");
 			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
 			await user.press(screen.getByLabelText(copy.logTypeRum));
 			expect(input.props.value).toBe("");
@@ -204,8 +223,10 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 	test("3.3-COMP-006 [P1] non-empty catalog with no match: the row is hidden and the entered text is retained", async () => {
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
 		await flushSeamRead();
-		fireEvent.changeText(input, "zzz no bottling");
+		await user.clear(input);
+		await user.type(input, "zzz no bottling");
 		await flushSeamRead();
 		expect(screen.queryByTestId("log-flow-expression-suggestions")).toBeNull();
 		expect(input.props.value).toBe("zzz no bottling");
@@ -217,9 +238,11 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
 		expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
 		await flushSeamRead();
-		fireEvent.changeText(input, "1");
+		await user.clear(input);
+		await user.type(input, "1");
 		const row = await screen.findByTestId("log-flow-expression-suggestions");
 		for (const suggestion of within(row).getAllByRole("button")) {
 			expect(suggestion.props.accessibilityLabel).toBeTruthy();
@@ -241,7 +264,8 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		const input = screen.getByTestId("log-flow-expression-input");
 		await flushSeamRead();
 		// no-match text keeps the suggestion row unmounted, isolating the reset arm
-		fireEvent.changeText(input, "zzz no bottling");
+		await user.clear(input);
+		await user.type(input, "zzz no bottling");
 		expect(input.props.value).toBe("zzz no bottling");
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
 		expect(input.props.value).toBe("");
@@ -264,12 +288,15 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			.mockImplementation(() => {});
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
 		await flushSeamRead();
-		fireEvent.changeText(input, "1");
+		await user.clear(input);
+		await user.type(input, "1");
 		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
 		expect(announce).toHaveBeenCalledTimes(1);
 		expect(announce).toHaveBeenCalledWith(copy.logExpressionSuggestionsAnnouncement);
-		fireEvent.changeText(input, "18");
+		await user.clear(input);
+		await user.type(input, "18");
 		expect(suggestionRowLabels()).toEqual(["18 Year Old"]);
 		expect(announce).toHaveBeenCalledTimes(1);
 	});
@@ -314,16 +341,20 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			await flushSeamRead();
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
 			const input = screen.getByTestId("log-flow-expression-input");
-			fireEvent.changeText(input, "18");
+			await user.clear(input);
+			await user.type(input, "18");
 			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
-			fireEvent(input, "submitEditing");
+			// M5/F043 retained-raw: a standalone submitEditing dispatch is an
+		// independent IME-submit event userEvent cannot fire by itself (type()
+		// only couples it to a typing pass).
+		fireEvent(input, "submitEditing");
 			expect(input.props.value).toBe("18");
 			await user.press(screen.getByLabelText(copy.logTypeRum));
 			expect(input.props.value).toBe("");
 			// Story 3.8 (FR-10): the form is dirty — the exit gates the frozen
 			// discard confirmation; Discard completes the composed exit journey.
 			const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-			fireEvent.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
+			await user.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
 			expect(alertSpy).toHaveBeenCalledTimes(1);
 			const discardButtons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
 				text: string;
