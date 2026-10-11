@@ -31,6 +31,7 @@ import {
 	BACKUP_META_KEY_FOLDER_REFERENCE,
 	BACKUP_META_KEY_LAST_TIMESTAMP,
 	SNAPSHOT_FINAL_FILE_NAME,
+	type SnapshotWriteRequest,
 } from "./atomicity.ts";
 import { createAutoSnapshotEnqueuer } from "./auto-snapshot.ts";
 import { CHANGE_FOLDER_SCAFFOLD_MARKER, createChangeFolderFlow } from "./change-folder-flow.ts";
@@ -43,7 +44,6 @@ import type {
 import {
 	createSnapshotWriterCore,
 	type SnapshotQueuePorts,
-	type SnapshotWriteRequest,
 	type SnapshotWriterCore,
 } from "./queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";

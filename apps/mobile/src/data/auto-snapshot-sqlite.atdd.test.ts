@@ -20,12 +20,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, test } from "node:test";
-import { SNAPSHOT_FINAL_FILE_NAME } from "../services/backup/atomicity.ts";
+import {
+	SNAPSHOT_FINAL_FILE_NAME,
+	type SnapshotWriteRequest,
+} from "../services/backup/atomicity.ts";
 import type { FileSystemPort } from "../services/backup/ports.ts";
 import {
 	createSnapshotWriterCore,
 	type SnapshotQueuePorts,
-	type SnapshotWriteRequest,
 	type SnapshotWriterCore,
 } from "../services/backup/queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "../services/backup/serializer.ts";

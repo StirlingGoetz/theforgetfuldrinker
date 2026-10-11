@@ -222,6 +222,17 @@ type SqliteScenario = {
 	queryRows: (sql: string, params: readonly unknown[]) => Promise<readonly unknown[]>;
 	draft: DraftRuntime;
 	drainDraft: () => Promise<void>;
+	/** H1/F022 — resolves once `target` COMMITs entered an armed gate. */
+	untilCommitHold: (target: number) => Promise<void>;
+	/** H1/F022 — the observed store FIFO's accepted-enqueue count. */
+	queueEnqueueCount: () => number;
+	/** H1/F022 — resolves once the observed FIFO accepted `target` calls. */
+	untilQueueEnqueues: (target: number) => Promise<void>;
+	/** H1/F022 — resolves when every accepted writer-core request's promise
+	 *  has settled (the written-files + bookkeeping boundary). */
+	untilCoreSettled: () => Promise<void>;
+	/** H1/F022 — resolves when the observed store FIFO holds no active job. */
+	queueIdle: () => Promise<void>;
 	holdCommit: () => void;
 	releaseCommit: (fail?: boolean) => void;
 	seedEntries: (rows: readonly EntrySeed[]) => Promise<void>;
