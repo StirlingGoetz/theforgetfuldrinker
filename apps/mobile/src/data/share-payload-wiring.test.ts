@@ -306,15 +306,15 @@ describe("share payload wiring and hold (6.2 W01)", () => {
 				}
 			}
 		}
-		assert.equal(parityCases.length, 192, "non-vacuity: exactly the 4×4×4×3 = 192 combination table");
+		assert.equal(
+			parityCases.length,
+			192,
+			"non-vacuity: exactly the 4×4×4×3 = 192 combination table",
+		);
 		let buyNamed = 0;
 		let buyDisabled = 0;
 		for (const { label, snapshot, target, available } of parityCases) {
-			assert.equal(
-				composeOrThrow(snapshot, target),
-				!available,
-				`seam parity failed for ${label}`,
-			);
+			assert.equal(composeOrThrow(snapshot, target), !available, `seam parity failed for ${label}`);
 			if (target === "ai-buy") {
 				if (available) buyNamed += 1;
 				else buyDisabled += 1;

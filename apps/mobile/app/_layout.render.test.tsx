@@ -372,4 +372,3 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 		);
 	});
 });
-

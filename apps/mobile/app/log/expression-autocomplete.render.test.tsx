@@ -345,9 +345,9 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			await user.type(input, "18");
 			expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
 			// M5/F043 retained-raw: a standalone submitEditing dispatch is an
-		// independent IME-submit event userEvent cannot fire by itself (type()
-		// only couples it to a typing pass).
-		fireEvent(input, "submitEditing");
+			// independent IME-submit event userEvent cannot fire by itself (type()
+			// only couples it to a typing pass).
+			fireEvent(input, "submitEditing");
 			expect(input.props.value).toBe("18");
 			await user.press(screen.getByLabelText(copy.logTypeRum));
 			expect(input.props.value).toBe("");
