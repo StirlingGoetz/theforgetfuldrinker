@@ -10,7 +10,7 @@
 // `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx`.
 
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Animated } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -115,7 +115,8 @@ describe("Story 7.2 capture composition-root wiring + render silence (7.2-COMP-0
 		expect(factory).toHaveBeenCalledTimes(1);
 		// Green prelude: the save path is untouched — the verdict tap still saves
 		// locally (INSERT lands, morph settles, catalog navigation fires).
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		const user = userEvent.setup();
+		await user.press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		expect(
 			harness.statements.some((statement) => /^INSERT INTO "entries"/.test(statement.sql)),
@@ -141,7 +142,8 @@ describe("Story 7.2 capture composition-root wiring + render silence (7.2-COMP-0
 		seedRuntime();
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		const user = userEvent.setup();
+		await user.press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		for (const surface of BACKUP_SURFACES) {
 			expect(screen.queryByText(surface)).toBeNull();
@@ -166,7 +168,8 @@ describe("Story 7.2 capture composition-root wiring + render silence (7.2-COMP-0
 		});
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Loved")));
+		const user = userEvent.setup();
+		await user.press(screen.getByLabelText(srLabel("Loved")));
 		await act(async () => {});
 		expect(
 			harness.statements.some((statement) => /^INSERT INTO "entries"/.test(statement.sql)),
@@ -203,7 +206,8 @@ describe("Story 7.2 capture composition-root wiring + render silence (7.2-COMP-0
 		seedRuntime();
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.press(screen.getByLabelText(srLabel("Liked")));
+		const user = userEvent.setup();
+		await user.press(screen.getByLabelText(srLabel("Liked")));
 		await act(async () => {});
 		expect(alertSpy).not.toHaveBeenCalled();
 		for (const surface of BACKUP_SURFACES) {
