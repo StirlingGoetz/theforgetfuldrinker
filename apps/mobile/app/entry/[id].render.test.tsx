@@ -103,15 +103,19 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 		expect(screen.queryByTestId("global-header")).toBeNull();
 	});
 
-	test("no route params ⇒ no seam call with an id (the doorway is id-driven — vacuous ids never reach the store)", () => {
+	test("no route params ⇒ no seam call with an id (the doorway is id-driven — vacuous ids never reach the store)", async () => {
 		__control.setParams({});
 		render(<EntryDetail />);
-		act(() => {
+		await act(async () => {
 			__control.focus("root");
+			// let any pending read resolution settle so a fabricated/default-id
+			// call cannot escape past the assertion window (H3/F004: the
+			// expectation is an unconditional zero-call, never a per-call loop)
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
 		});
-		for (const call of mockRead.mock.calls) {
-			expect(call[1]).not.toBeUndefined();
-		}
+		expect(mockRead).not.toHaveBeenCalled();
 	});
 
 	// EC-5 (step-7 finding, the spec's "on mount/focus re-reads" pin; AD-13
