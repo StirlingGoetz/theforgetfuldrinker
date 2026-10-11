@@ -70,7 +70,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Fixed awaiting review |
 | [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Open |
 | [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Fixed awaiting review |
-| [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Open |
+| [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Fixed awaiting review |
 | [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Open |
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Open |
 | [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Open |
@@ -774,7 +774,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/export-sqlite.test.ts:309](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/export-sqlite.test.ts:309>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -810,7 +810,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/export-sqlite.test.ts` — the cited 250 ms `settle()` helper is DELETED (zero `setTimeout` in the file); all five former settle sites are re-pointed. Design: the two redundant settles after ALREADY-AWAITED operations (the step-0 save/export and I41-2's save) are removed outright (the awaited settled promise IS the boundary); the step-1 mid-window site now cuts at `drainOne()` — ONE fixed setImmediate macrotask boundary (Node drains the whole microtask queue first, so the held job's BEGIN→INSERT cascade is provably complete) with the byte-identical `midWindowCount === 2` assert carrying the INSERT-stage pin; the step-2 mid-window site cuts at `drainOne()` plus a NEW observed-queue counter assert (`queueEnqueueCount() === before + 1` — the export's run-time read composed through the store FIFO) ahead of the byte-identical `readsLog [1]` parked-read assert. The counter assert is deliberately deterministic in BOTH worlds (compliant: exactly one new FIFO job; a regressed direct read: the counter never moves AND readsLog gains a mid-transaction entry — clean bounded RED, never the unbounded latch wait an initial draft produced and replaced). Harness: the scenario writeQueue is wrapped by an enqueue-counting observer (`satisfies SnapshotFifoQueue`, wrapped behavior untouched). Scenario/discovery mapping: both I41 tests byte-identical; direct file run `pass 2; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs before and after the control). Negative control: a disposable `manual-export.ts` plant making the export read bypass the FIFO (this arm's exact interleave regression) failed the run at the new boundary assert — `AssertionError: the mid-window export composed its run-time read through the observed store FIFO (dispatch-to-queue observed)` (counter expected 3, actual 2) in I41-1 — restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F018
 

@@ -107,6 +107,9 @@ type SqliteScenario = {
 	queryRows: (sql: string, params: readonly unknown[]) => Promise<Array<Record<string, unknown>>>;
 	readEntries: () => Promise<readonly unknown[]>;
 	readsLog: () => number[];
+	/** H1/F017 — the observed store FIFO's accepted-enqueue count (the
+	 *  parked mid-window read's dispatch-to-queue stage counter). */
+	queueEnqueueCount: () => number;
 	holdCommit: () => void;
 	releaseCommit: (fail?: boolean) => void;
 	cacheTemp: {
@@ -136,7 +139,17 @@ function buildScenario(): SqliteScenario {
 		},
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
 	});
-	const writeQueue = createWriteQueue();
+	// H1/F017 — the observed store FIFO: every enqueue is counted (the
+	// parked-read stage counter); behavior (FIFO serialization, per-job
+	// results, tail absorbing rejections) is the wrapped queue's own.
+	const baseQueue = createWriteQueue();
+	let queueEnqueues = 0;
+	const writeQueue = {
+		enqueue<T>(job: () => Promise<T>): Promise<T> {
+			queueEnqueues += 1;
+			return baseQueue.enqueue(job);
+		},
+	} satisfies SnapshotFifoQueue;
 	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
@@ -200,6 +213,7 @@ function buildScenario(): SqliteScenario {
 		queryRows,
 		readEntries,
 		readsLog: () => [...readsLog],
+		queueEnqueueCount: () => queueEnqueues,
 		holdCommit: () => {
 			let release!: () => void;
 			const promise = new Promise<void>((resolve) => {
@@ -304,10 +318,15 @@ async function allMetaRows(s: SqliteScenario): Promise<Array<{ key: string; valu
 	return rows.map((row) => ({ key: String(row.key), value: String(row.value) }));
 }
 
-/** The planned wall-time settle (the 7.2 recorded I/O-clock-safe settle). */
-async function settle(): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, 250));
-}
+/**
+ * H1/F017 — ONE macrotask boundary: every microtask cascade born before it
+ * (the FIFO dispatch-to-tail hops, a save job's BEGIN→INSERT execution, an
+ * export's read-job enqueue) is guaranteed complete when a setImmediate
+ * continuation runs, because Node drains the entire microtask queue before
+ * any setImmediate callback. A fixed boundary, never a wall-clock guess and
+ * never a retry loop.
+ */
+const drainOne = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
 
 describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 	test("7.4-I01 I41-1 [P0] the FIFO-serialized export read arm (the R2 run-time-truth property, re-proven for the export artifact class): pause a save between INSERT and COMMIT, run the export mid-window, fail the COMMIT (ROLLBACK) — the export read executes only AFTER the save settles and the exported bytes contain NO phantom row — RED: the planned adapter is absent", async () => {
@@ -321,22 +340,27 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 			// transcribes ("its own run completes cleanly") was dropped in the
 			// transcription; the step-0 export run is restored here and every
 			// original assertion stays byte-identical).
+			// H1/F017 — both boundaries are the awaited operations themselves:
+			// the save job and the export run are fully settled promises (the
+			// old wall-clock settle was redundant here and is removed).
 			await enqueueSave(s, "save-1", "scotch");
-			await settle();
 			const exporter = adapter.createManualExporter(plannedOptions(s));
 			assert.equal(
 				await exporter.exportNow(),
 				"show-transient",
 				"the step-0 export completed cleanly",
 			);
-			await settle();
 			assert.equal(entryCount(s), 1, "committed truth: one real row");
 
 			// Step 1 — hold the NEXT save's COMMIT: BEGIN→INSERT execute on the real
 			// connection (the row exists uncommitted), the transaction is OPEN.
 			s.holdCommit();
 			const failingSave = enqueueSave(s, "save-2", "rum");
-			await settle();
+			// H1/F017 — the mid-transaction stage boundary: one macrotask
+			// boundary completes the held job's BEGIN→INSERT cascade, so the
+			// midWindow count below observes the uncommitted row
+			// deterministically (never a 250 ms guess).
+			await drainOne();
 			const midWindowCount = (
 				s.db.prepare("SELECT COUNT(*) AS n FROM entries").get() as { n: number }
 			).n;
@@ -349,8 +373,21 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 
 			// Step 2 — fire the export MID-WINDOW: the FIFO-queued read must NOT
 			// dispatch inside the open transaction.
+			const enqueuesBefore = s.queueEnqueueCount();
 			const exportRun = exporter.exportNow();
-			await settle();
+			// H1/F017 — the parked-read stage boundary: one macrotask boundary
+			// completes the export's composition cascade, and the observed
+			// queue counter below is deterministic in BOTH worlds — the
+			// compliant one (exactly one NEW FIFO job accepted: the parked
+			// run-time read) and a regressed direct-read one (a mid-transaction
+			// read lands in readsLog and the counter never moves). Never a
+			// 250 ms guess, never an unbounded wait.
+			await drainOne();
+			assert.equal(
+				s.queueEnqueueCount(),
+				enqueuesBefore + 1,
+				"the mid-window export composed its run-time read through the observed store FIFO (dispatch-to-queue observed)",
+			);
 			assert.deepEqual(
 				s.readsLog(),
 				[1],
@@ -413,8 +450,9 @@ describe("Story 7.4 manual export over real migrated SQLite (7.4-I01)", () => {
 			// committed timestamp the ENGINE owns (never the export path).
 			await s.metaSet(BACKUP_META_KEY_FOLDER_REFERENCE, STORED_REFERENCE_JSON);
 			await s.metaSet(BACKUP_META_KEY_LAST_TIMESTAMP, "2026-09-21T09:00:00.000Z");
+			// H1/F017 — the save job is an awaited (settled) promise; the
+			// redundant wall-clock settle is removed.
 			await enqueueSave(s, "save-1", "scotch");
-			await settle();
 			const metaBefore = await allMetaRows(s);
 			const entryIdsBefore = entryIds(s);
 			assert.deepEqual(META_SEED_ROWS, [], "consumed byte-green: META_SEED_ROWS stays []");
