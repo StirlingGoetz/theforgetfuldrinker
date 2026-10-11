@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 import { colors, platformConstants, spacing, typeScale } from "./index.ts";
 
@@ -77,27 +77,32 @@ function assertExactRecord(
 	console.log(`[${setName}] tokens scanned: ${actualKeys.length} (all values asserted)`);
 }
 
-test("design-tokens exports exactly the 12 UX-DR1 color tokens with exact hex values", () => {
-	assertExactRecord(colors, EXPECTED_COLORS, "colors");
-});
+// F085 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("design tokens: the UX-DR1 pinned scales + platform constants", () => {
+	test("design-tokens exports exactly the 12 UX-DR1 color tokens with exact hex values", () => {
+		assertExactRecord(colors, EXPECTED_COLORS, "colors");
+	});
 
-test("design-tokens exports exactly the 9-token spacing scale with exact values", () => {
-	assertExactRecord(spacing, EXPECTED_SPACING, "spacing");
-});
+	test("design-tokens exports exactly the 9-token spacing scale with exact values", () => {
+		assertExactRecord(spacing, EXPECTED_SPACING, "spacing");
+	});
 
-test("design-tokens exports exactly the 9-token type scale with exact values", () => {
-	assertExactRecord(typeScale, EXPECTED_TYPE, "typeScale");
-});
+	test("design-tokens exports exactly the 9-token type scale with exact values", () => {
+		assertExactRecord(typeScale, EXPECTED_TYPE, "typeScale");
+	});
 
-test("baselines: space-md = 16 and text-md = 16", () => {
-	assert.equal(spacing["space-md"], 16);
-	assert.equal(typeScale["text-md"], 16);
-});
+	test("baselines: space-md = 16 and text-md = 16", () => {
+		assert.equal(spacing["space-md"], 16);
+		assert.equal(typeScale["text-md"], 16);
+	});
 
-test("platform constants: the only sanctioned raw dp/pt (UX-DR3)", () => {
-	assert.equal(platformConstants.tapTarget.minPt, 44);
-	assert.equal(platformConstants.tapTarget.minDp, 48);
-	assert.equal(platformConstants.chromeHeightDp, 56);
-	assert.equal(platformConstants.breakpoint.compactDp, 360);
-	assert.equal(platformConstants.breakpoint.expandedDp, 480);
+	test("platform constants: the only sanctioned raw dp/pt (UX-DR3)", () => {
+		assert.equal(platformConstants.tapTarget.minPt, 44);
+		assert.equal(platformConstants.tapTarget.minDp, 48);
+		assert.equal(platformConstants.chromeHeightDp, 56);
+		assert.equal(platformConstants.breakpoint.compactDp, 360);
+		assert.equal(platformConstants.breakpoint.expandedDp, 480);
+	});
 });
