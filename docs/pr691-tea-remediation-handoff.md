@@ -67,7 +67,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Fixed awaiting review |
 | [F012](#f012) | High | H5 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:1` | Open |
 | [F013](#f013) | High | H1 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:392` | Fixed awaiting review |
-| [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Open |
+| [F014](#f014) | High | H1 | `apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191` | Fixed awaiting review |
 | [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Open |
 | [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Open |
 | [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Open |
@@ -658,7 +658,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -684,9 +684,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
-- [ ] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
-- [ ] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -694,7 +694,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/change-folder-sqlite.test.ts` — the cited 250 ms `settle()` helper is DELETED (zero `setTimeout` in the file). `buildScenario()` now installs an OBSERVED process-level writer core (wrapping a fresh real core; the scenario's `writer` dependency delegates into it) exposing `untilEnqueueCount(n)` and `untilCoreSettled()`. The AUTO-leg site (I31-5) is re-pointed: `await s.untilEnqueueCount(1)` (the fire-and-forget hook has reached THE writer — the waiter registers synchronously in the same block as the `onRealSave()` call, latch-delivered) then `await s.untilCoreSettled()` (the committed result resolves only after the timestamp bookkeeping settles) before the reference-untouched/timestamp-refreshed/FIFO-census assertions; the cleanup site (the `finally` before `rmSync(autoDir)`) now awaits `untilCoreSettled()` — the resource-removal boundary is the observed chain settle, never a sleep. All five I31 assertions byte-identical; only one import reordered (biome organizeImports). Scenario/discovery mapping: all 5 tests in the file, same describe; direct file run `pass 5; fail 0` after the edit. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs both before and after the negative control). Negative control: a disposable `atomicity.ts` plant making the timestamp bookkeeping fire-and-forget behind a setImmediate macrotask (the exact "under load the assertion observes an earlier stage" mask — the OLD 250 ms sleep covered it; the observed boundary does not) failed the run at 13 sites including THIS file's I31-2/I31-5 (`Spec Tests: 700 total, 687 passed, 13 failed`, timestamp assertions + the C01-6 FIFO-order pins), proving the new boundary has teeth; restored byte-identical before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F015
 
