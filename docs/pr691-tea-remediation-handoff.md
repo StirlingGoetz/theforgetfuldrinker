@@ -71,7 +71,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F015](#f015) | High | H5 | `apps/mobile/src/services/backup/change-folder.test.ts:1` | Open |
 | [F016](#f016) | High | H1 | `apps/mobile/src/services/backup/change-folder.test.ts:304` | Fixed awaiting review |
 | [F017](#f017) | High | H1 | `apps/mobile/src/services/backup/export-sqlite.test.ts:309` | Fixed awaiting review |
-| [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Open |
+| [F018](#f018) | High | H1 | `apps/mobile/src/services/backup/queue.test.ts:294` | Fixed awaiting review |
 | [F019](#f019) | High | H5 | `apps/mobile/src/services/backup/restore-flow.test.ts:1` | Open |
 | [F020](#f020) | High | H1 | `apps/mobile/src/services/backup/restore-flow.test.ts:619` | Open |
 | [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Open |
@@ -816,7 +816,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/services/backup/queue.test.ts:294](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/queue.test.ts:294>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -853,7 +853,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/queue.test.ts` — the cited `flush()` (`setTimeout(resolve, 0)`) is DELETED (zero `setTimeout` in the file); all 10 flush sites are re-pointed at the gated harness's own dissolved boundaries. Kit: `untilReadCalls(n)`/`untilWrites(n)` LATCHES fired at the harness ports' read/write ENTRY points (before gates/faults, so a held run's mid-window is provably reached) for every POSITIVE stage site (TQ1-1 run-start, TQ2-1 read→write windows, TQ4-1 mid-write zero-meta window, TQ6-1/TQ7-1/fatal-fan-out run-in-flight); the two T-Q coalescing NEGATIVE sites (TQ1-1's "still 1 read"; the runtime-singleton test's "flow B wrote nothing") use one FIXED `drainOne()` setImmediate boundary — Node drains the entire microtask queue before any setImmediate callback, so a regressed concurrent run's first op settles deterministically before the still-held assert — plus the runtime-singleton test's flow-A site uses a local write-ENTRY latch on its gated wrapper. All T-Q assertions byte-identical; gates/unaffected arms untouched. Scenario/discovery mapping: all 10 tests in the file, same describes; direct file run `pass 10; fail 0`. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached runs before and after the control). Negative control: a disposable `queue.ts` plant breaking T-Q1 (busy → start a second concurrent run instead of queueing) failed 13 sites deterministically, including BOTH new negative boundaries — TQ1-1's `readEntriesCalls` actual 2 vs expected 1 after `drainOne()` and the singleton arm's flow-B ops non-empty while flow A held (13 failing assertions in the direct file run); restored byte-identical before committing (`queue.ts` clean vs HEAD). Biome: error-level clean. Independent TEA result: pending.
 
 ### F019
 
