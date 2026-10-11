@@ -5,7 +5,7 @@ import {
 	type VerdictSelectorProps,
 } from "@forgetfuldrinker/ui-native";
 import { describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
 // Story 3.9 ATDD freeze — the shared VerdictSelector four-mode matrix (C05).
@@ -69,14 +69,15 @@ function assertSelected(word: string, selected: boolean): void {
 }
 
 describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
-	test("3.9-C05 [P0] capture mode: every option is a pinned save gesture firing immediately with word+icon and caller SR labels — RED: wrong at baseline", () => {
+	test("3.9-C05 [P0] capture mode: every option is a pinned save gesture firing immediately with word+icon and caller SR labels — RED: wrong at baseline", async () => {
 		const onSelect = mount({ mode: "capture" });
+		const user = userEvent.setup();
 		for (const [index, word] of WORDS.entries()) {
 			const node = button(word);
 			expect(within(node).getByText(WORDS[index] ?? word)).toBeTruthy();
 			expect(within(node).getByText(ICONS[index] ?? "")).toBeTruthy();
 			expect(node.props.accessibilityLabel).toBe(LOCKED_LABEL(word));
-			fireEvent.press(node);
+			await user.press(node);
 			expect(onSelect).toHaveBeenCalledWith(word);
 		}
 		expect(onSelect).toHaveBeenCalledTimes(WORDS.length);
@@ -93,10 +94,11 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 		}
 	});
 
-	test("3.9-C05 [P0] filter mode: chip-style single-select with the All default (null ⇒ nothing selected) — RED: wrong at baseline", () => {
+	test("3.9-C05 [P0] filter mode: chip-style single-select with the All default (null ⇒ nothing selected) — RED: wrong at baseline", async () => {
 		const onSelect = mount({ mode: "filter", value: null });
+		const user = userEvent.setup();
 		for (const word of WORDS) assertSelected(word, false);
-		fireEvent.press(button("Liked"));
+		await user.press(button("Liked"));
 		expect(onSelect).toHaveBeenCalledWith("Liked");
 		expect(onSelect).toHaveBeenCalledTimes(1);
 	});
@@ -108,12 +110,13 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 		assertSelected("Loved", false);
 	});
 
-	test("3.9-C05 [P0] display mode: read-only word/icon for the recorded value — pressing never fires — RED: wrong at baseline", () => {
+	test("3.9-C05 [P0] display mode: read-only word/icon for the recorded value — pressing never fires — RED: wrong at baseline", async () => {
 		const onSelect = mount({ mode: "display", value: "Loved" });
 		const node = button("Loved");
 		expect(within(node).getByText("Loved")).toBeTruthy();
 		expect(within(node).getByText("⭐")).toBeTruthy();
-		fireEvent.press(node);
+		const user = userEvent.setup();
+		await user.press(node);
 		expect(onSelect).not.toHaveBeenCalled();
 	});
 
@@ -137,10 +140,11 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 		expect(within(merged).getByText("Loved").props.accessible).toBe(false);
 	});
 
-	test("3.9-C05 [P0] edit mode: pre-selected at the recorded value; a single tap changes it immediately — RED: wrong at baseline", () => {
+	test("3.9-C05 [P0] edit mode: pre-selected at the recorded value; a single tap changes it immediately — RED: wrong at baseline", async () => {
 		const onSelect = mount({ mode: "edit", value: "Fine" });
+		const user = userEvent.setup();
 		assertSelected("Fine", true);
-		fireEvent.press(button("Loved"));
+		await user.press(button("Loved"));
 		expect(onSelect).toHaveBeenCalledWith("Loved");
 		expect(onSelect).toHaveBeenCalledTimes(1);
 	});
@@ -175,6 +179,9 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 			const assertPressed = (word: string) => {
 				const flatten = () =>
 					(StyleSheet.flatten(button(word).props.style as never) ?? {}) as Record<string, unknown>;
+				// M5/F092 retained-raw: the real responder grant/release probes are
+				// Pressability contracts measured on the fake clock (F027) — userEvent
+				// cannot represent the raw responder sequence.
 				fireEvent(button(word), "responderGrant", touch);
 				expect(flatten().backgroundColor).toBe(colors.bgRaised);
 				fireEvent(button(word), "responderRelease", touch);
