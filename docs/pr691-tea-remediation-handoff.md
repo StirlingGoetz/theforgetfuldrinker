@@ -81,7 +81,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Open |
 | [F026](#f026) | High | H1 | `packages/ui-native/src/components/cta-button.render.test.tsx:198` | Fixed awaiting review |
 | [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Fixed awaiting review |
-| [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Open |
+| [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Fixed awaiting review |
 | [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Fixed awaiting review |
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Fixed awaiting review |
 | [F031](#f031) | Medium | M5 | `apps/mobile/app/(tabs)/catalog.render.test.tsx:229` | Fixed awaiting review |
@@ -147,7 +147,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F091](#f091) | Medium | M5 | `packages/ui-native/src/components/quiet-error.render.test.tsx:83` | Fixed awaiting review |
 | [F092](#f092) | Medium | M5 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:79` | Fixed awaiting review |
 | [F093](#f093) | Medium | M4 | `packages/validation/src/retirement-helpers.test.ts:43` | Open |
-| [F094](#f094) | Medium | M4 | `packages/validation/src/taxonomy.test.ts:212` | Open |
+| [F094](#f094) | Medium | M4 | `packages/validation/src/taxonomy.test.ts:212` | Fixed awaiting review |
 
 ## Individual remediation cards
 
@@ -1218,7 +1218,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Split the oversized test file**
 
-**Status:** Open. **Severity:** High. **Rule:** H5 (oversize-test-file).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
 **Reviewed location:** [packages/validation/src/taxonomy.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/validation/src/taxonomy.test.ts:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -1242,9 +1242,9 @@ No describe/context headings were found; the following existing cases provide st
 
 **Acceptance checks:**
 
-- [ ] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
-- [ ] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
-- [ ] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
+- [x] Every resulting test file is at most 1000 physical lines; do not meet the limit by minifying, dropping acceptance comments/assertions, or excluding files from discovery.
+- [x] Map every original test/story ID to its new file. All original scenarios and assertions still execute, with no skip/only and no zero-work success.
+- [x] New render files retain *.render.test.tsx or *.render.test.ts discovery; shared helpers do not register duplicate tests. Verify per-file mock, timer and hook isolation after splitting.
 
 **Owning validation command:**
 
@@ -1252,7 +1252,7 @@ No describe/context headings were found; the following existing cases provide st
 bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`; one shared H5/F028+M4/F094 pass). New location: the 1157-line file splits at coherent S-series boundaries — S1-S8 stay in `packages/validation/src/taxonomy.test.ts` (301 lines, the pinned-artifact-exactness suite) and S9-S16 move to the NEW `packages/validation/src/taxonomy-mutations.test.ts` (722 lines, the mutation-acceptance suite); the shared §C/§B harness (loaders, locked-set pins, legal fixtures, setEq/optionNames) extracts to the NON-TEST helper `packages/validation/src/taxonomy-fixtures.ts` (200 lines, import-only — never part of discovery). No mock-evaluation order exists (pure absence-red loaders), and filesystem-relative imports stay identical (`./index.ts` via the helper, same directory). In-file lineage comments record the split + the M4/F094 grouping on both sides. Both results files are under the 1000-line limit (301/722/200). Scenario/discovery mapping: the same 16 tests, zero assertions changed (S9-S16 consumed `assertCustomReject`/`SafeParseOutcome` moved intact with them; one import-line addition `setEq` to the mutations file where S15 needs it). Command: `bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation`. Counts/result: green — `Spec Tests: 21 total, 21 passed, 0 failed` (fresh uncached `--force`); direct two-file run `tests 16; suites 2; pass 16; fail 0`; mobile/domain lanes green (`699`/`68`); `tsc --noEmit` clean. Negative control: the TEMP starter-pin drift (F094's control, shared run) failed ONLY the consuming arm under its suite subject while the other file stayed green — the split preserves per-file independence and full detection teeth. Biome: error-level clean after one formatting pass. Independent TEA result: pending.
 
 ### F029
 
@@ -3741,7 +3741,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Group the suite by subject**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
 **Reviewed location:** [packages/validation/src/taxonomy.test.ts:212](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/validation/src/taxonomy.test.ts:212>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -3760,9 +3760,9 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Acceptance checks:**
 
-- [ ] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
-- [ ] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
-- [ ] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
+- [x] All existing cases are discoverable under meaningful subject groups, with no lost or duplicated cases.
+- [x] Setup/teardown still runs with the original per-test/per-suite semantics. Any before/after hooks, singleton resets and temporary resources remain isolated.
+- [x] The owning wrapper passes with positive executed tests; any changed total is explained by an explicit old-to-new mapping.
 
 **Owning validation command:**
 
@@ -3770,7 +3770,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`; one shared H5/F028+M4/F094 pass, same commit). New location: the file's 16 S-tests are grouped under the H5/F028 split's two suite subjects — `taxonomy.test.ts` wraps S1-S8 in `describe("taxonomy pinned artifact exactness (§B locked sets + §C surface, S1-S8)")` and the new `taxonomy-mutations.test.ts` wraps S9-S16 in `describe("taxonomy schema mutation-acceptance matrix (uniqueness + closedness, S9-S16)")` (the `assertCustomReject`/`SafeParseOutcome` helpers moved WITH their S9-S16 consumers; `node:test` describe/test imports; every test name and assertion byte-preserved; no hooks existed so no hook-scope change). Scenario/discovery mapping: the same 16 tests, now two files with per-subject describes (each discovered by the Node lane: the validation package run counts the split files together). Command: `bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation`. Counts/result: green — `Spec Tests: 21 total, 21 passed, 0 failed` (fresh uncached `--force`); direct two-file run `tests 16; suites 2; pass 16; fail 0`; mobile/domain lanes re-proved green (`699 total`/`68 total`); `tsc --noEmit` clean. Negative control (the subject-report + independence property): a TEMP extra `TEMP-F028-CONTROL-EXTRA` starter entry planted in the shared fixtures — the S1 arm failed while its failure line carried the SUITE SUBJECT (`✖ taxonomy pinned artifact exactness (§B locked sets + §C surface, S1-S8)`) AND the mutations file's suite stayed GREEN in the same run (`15 pass, 1 fail`), proving the per-subject failure label and the split's independent execution; removed byte-identical and re-proved `16 pass`. Biome: error-level clean after one formatting pass. Independent TEA result: pending.
 
 ## Original file identities
 
