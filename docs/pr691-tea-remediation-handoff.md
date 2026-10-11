@@ -109,7 +109,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F053](#f053) | Medium | M4 | `apps/mobile/src/data/draft-read.test.ts:46` | Open |
 | [F054](#f054) | Medium | M4 | `apps/mobile/src/data/draft-runtime.test.ts:60` | Open |
 | [F055](#f055) | Medium | M4 | `apps/mobile/src/data/draft-singleton.test.ts:19` | Open |
-| [F056](#f056) | Medium | M5 | `apps/mobile/src/data/init-failure-boundary.render.test.tsx:88` | Open |
+| [F056](#f056) | Medium | M5 | `apps/mobile/src/data/init-failure-boundary.render.test.tsx:88` | Fixed awaiting review |
 | [F057](#f057) | Medium | M4 | `apps/mobile/src/data/key-lifecycle-wiring.test.ts:78` | Open |
 | [F058](#f058) | Medium | M4 | `apps/mobile/src/data/key-lifecycle.test.ts:27` | Open |
 | [F059](#f059) | Medium | M4 | `apps/mobile/src/data/meta-errors.test.ts:44` | Open |
@@ -2360,7 +2360,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/src/data/init-failure-boundary.render.test.tsx:88](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/init-failure-boundary.render.test.tsx:88>).
 **Additional cited lines:** 92, 102, 107.
@@ -2387,9 +2387,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -2397,7 +2397,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/init-failure-boundary.render.test.tsx` — all four cited retry-action presses (the per-press init-seam count arm and the fail-then-succeed re-arm arm) convert to `await user.press(action)` over one local `const user = userEvent.setup()` per test placed after the action lookup; `fireEvent` drops from the import (whole-file audit: no other dispatch sites; nothing retained raw; no timers). The retried-count and re-arm censuses keep their waits verbatim. Scenario/discovery mapping: all 8 tests, same describe, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `8 passed, 8 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `QuietError` recovery action (`packages/ui-native/src/components/quiet-error.tsx`, onPress preserved) — the awaited user presses refused the disabled control and the two retry arms failed (the init seam never re-invoked; `2 failed, 6 passed, 8 total`), the exact false-proof class; restored via checkout byte-identical (empty diff) and re-proved `8 passed, 8 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F057
 

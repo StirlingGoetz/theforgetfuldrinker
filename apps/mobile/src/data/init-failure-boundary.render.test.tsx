@@ -10,7 +10,7 @@
 
 import { QuietError } from "@forgetfuldrinker/ui-native";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { useState } from "react";
 import { strings } from "../strings/en.ts";
 
@@ -85,11 +85,12 @@ describe("A2-retry (P1): Try again re-invokes the init seam — failure re-arms,
 		retrySpy.mockClear().mockResolvedValue(undefined);
 		render(<Harness succeedOnAttempt={2} />);
 		const action = screen.getByText(strings.errorStoreReadAction);
-		fireEvent.press(action);
+		const user = userEvent.setup();
+		await user.press(action);
 		await waitFor(() => {
 			expect(retrySpy).toHaveBeenCalledTimes(1);
 		});
-		fireEvent.press(action);
+		await user.press(action);
 		await waitFor(() => {
 			expect(retrySpy).toHaveBeenCalledTimes(2);
 		});
@@ -99,12 +100,13 @@ describe("A2-retry (P1): Try again re-invokes the init seam — failure re-arms,
 		render(<Harness succeedOnAttempt={2} />);
 		expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
 		const action = screen.getByText(strings.errorStoreReadAction);
-		fireEvent.press(action);
+		const user = userEvent.setup();
+		await user.press(action);
 		// first attempt fails: view re-armed (message still present — never blank, never a crash)
 		await waitFor(() => {
 			expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
 		});
-		fireEvent.press(action);
+		await user.press(action);
 		// second attempt succeeds: the Quiet Error clears, normal path renders
 		await waitFor(() => {
 			expect(screen.queryByText(strings.errorStoreRead)).toBeNull();
