@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	ActivityIndicator,
@@ -149,6 +149,14 @@ jest.mock("../src/services/backup/restore-flow.ts", () => ({
 
 import { createRestoreFlow } from "../src/services/backup/restore-flow.ts";
 
+/**
+ * M5/F047/F048: the user-level interaction seam — one fresh config-stateless
+ * userEvent.setup() per call.
+ */
+function user() {
+	return userEvent.setup();
+}
+
 const mockCreateFolderPickerPort = jest.mocked(createFolderPickerPort);
 const mockGetSnapshotWriterRuntime = jest.mocked(getSnapshotWriterRuntime);
 const mockVerifySnapshotTargetOwnership = jest.mocked(verifySnapshotTargetOwnership);
@@ -163,7 +171,11 @@ const mockCreateRestoreFlow = jest.mocked(createRestoreFlow);
 // outcome fails before the handoff. The double NEVER touches expo. ───
 type ExportScriptEntry = "show-transient" | "stay-calm" | Error;
 
-function armExporterDouble(script: ExportScriptEntry[] = ["show-transient"]) {
+function armExporterDouble(
+	script: ExportScriptEntry[] = ["show-transient"],
+	failCount = false,
+	holdFirstRun?: Promise<void>,
+) {
 	const sheetCalls: number[] = [];
 	const compositions: number[] = [];
 	let index = 0;
@@ -178,6 +190,9 @@ function armExporterDouble(script: ExportScriptEntry[] = ["show-transient"]) {
 				return "stay-calm";
 			}
 			if (gate) await gate;
+			// M5/F047: the optional composition hold — the rapid-double-tap arms
+			// keep the first run in flight across the second awaited tap.
+			if (holdFirstRun && compositions.length === 1) await holdFirstRun;
 			// The sheet handoff happened (shared or dismissed — the sheet was
 			// invoked either way; the OS owns the actual save).
 			sheetCalls.push(sheetCalls.length + 1);
@@ -465,7 +480,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		const view = render(<Settings />);
 		// RED: unable to find the "Choose a backup folder" button (the placeholder
 		// body renders no section-2 control).
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(pickFolder).toHaveBeenCalledTimes(1);
 		expect(mockCreateFolderPickerPort).toHaveBeenCalledTimes(1);
@@ -481,7 +496,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		try {
 			const view = render(<Settings />);
 			// RED: unable to find the CTA — the orchestration cannot even start.
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			// State B: the status row renders the REAL committed timestamp — the one
 			// the doubles committed, never invented (the relative-date composition is
@@ -513,7 +528,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		armPickerSequence([gate.promise]);
 		const view = render(<Settings />);
 		// RED: unable to find the CTA — no State E flow exists.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The spinner REPLACES the label (never rendered beside it) and is section 2's
 		// ONLY loading state.
@@ -535,7 +550,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		armFailedPathDoubles();
 		const view = render(<Settings />);
 		// RED: unable to find the CTA — the failure path cannot even start.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The inline panel carries the frozen reason VERBATIM.
 		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
@@ -565,7 +580,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		try {
 			const view = render(<Settings />);
 			// RED: unable to find the CTA — the cancel path cannot even start.
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			// Silent no-op: zero navigation…
 			expect(__control.calls).toEqual([]);
@@ -685,14 +700,14 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 			}),
 		);
 		const view = render(<Settings />);
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// State E: the busy button is up, the picker is out to the user.
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
 		// The user presses again while attempt 1 is in flight: the re-entry guard
 		// makes the press a silent NO-OP — no second picker invocation (the wave-1
 		// second-writer path is structurally gone), no epoch bump, no state change.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(pickSpy).toHaveBeenCalledTimes(1);
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
@@ -737,11 +752,11 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		const view = render(<Settings />);
 		// First press: the flow starts (picker pending) and State E's busy button
 		// replaces the label.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
 		// The rapid second press on the STILL-LIVE busy button: a silent no-op.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The flow completes: the picker resolves once, the proof runs once, and
 		// EXACTLY ONE enqueue happened — no second pipeline existed to race it.
@@ -771,7 +786,7 @@ describe("settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold)", 
 		}>("../src/services/backup/setup-decisions.ts");
 		mockDecideSetupOutcome.mockImplementation(realSetupDecisions.decideSetupOutcome);
 		const view = render(<Settings />);
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The frozen reason panel; the proof and the writer runtime were never
 		// consulted (the guard refused before either could run).
@@ -852,7 +867,7 @@ describe("settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)
 		armFailedPathDoubles();
 		const view = render(<Settings />);
 		// RED: unable to find the CTA — the failure path cannot even start.
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The failure surface rendered: the frozen reason, the live button.
 		expect(screen.queryByText(FAILURE_REASON)).not.toBeNull();
@@ -1011,7 +1026,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 		// start (expected the pressable control, received none; the State E edge
 		// binds at DEV: the spinner REPLACES the label on the invoked control,
 		// the accessible name persists, and the repeat press is the guard no-op).
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 		await act(async () => {});
 		// PLANNED CONTRACT (binds at DEV):
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
@@ -1021,7 +1036,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 		const busyControl = screen.getByRole("button", { name: CHANGE_LABEL });
 		const busyState = busyControl.props.accessibilityState as { disabled?: boolean } | undefined;
 		expect(busyState?.disabled ?? false).toBe(false);
-		fireEvent.press(busyControl);
+		await user().press(busyControl);
 		await act(async () => {});
 		gate.resolve({ granted: false });
 		await act(async () => {});
@@ -1041,13 +1056,21 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			}),
 		);
 		armHappyPathDoubles();
+		// M5/F047: the user-level press drains on its own event cascade, so the
+		// first run would already be settled when the second awaited tap lands.
+		// Hold the FIRST pipeline at the picker seam until both taps are in —
+		// the same rapid-double-tap observable as the raw back-to-back dispatch.
+		const heldPick = deferredOutcome<FolderPickerOutcome>();
+		armPickerSequence([heldPick.promise]);
 		const view = render(<Settings />);
 		await act(async () => {});
 		// RED: unable to find the planned control (expected the pressable control,
 		// received none — the rapid-press edge binds at DEV: exactly ONE pipeline,
 		// ONE picker invocation, ONE runtime consumption, ONE enqueue).
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		heldPick.resolve({ granted: true, reference: PICKED_REFERENCE });
+		await act(async () => {});
 		await act(async () => {});
 		// PLANNED CONTRACT (binds at DEV):
 		expect(mockCreateFolderPickerPort).toHaveBeenCalledTimes(1);
@@ -1090,7 +1113,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			// received none — the success-commit edge binds at DEV: the NEW display
 			// name + the committed timestamp ride the status row; the ONE composed
 			// announcement rides the existing frozen cells, never new copy).
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV):
 			expect(screen.queryByText(`Folder: ${NEW_PICKED_REFERENCE.displayName}`)).not.toBeNull();
@@ -1155,7 +1178,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			await act(async () => {});
 			// RED: unable to find the planned control (expected the pressable control,
 			// received none — the failure-held edge binds at DEV).
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV): the ONE inline panel with the frozen
 			// reason bytes; the status row STAYS (State B held — the State-A fallback
@@ -1198,7 +1221,7 @@ describe("settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold
 			await act(async () => {});
 			// RED: unable to find the planned control (expected the pressable control,
 			// received none — the silent-remain edge binds at DEV).
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV): zero error, zero message, zero
 			// announcement, zero state change, zero enqueues (picker dismissal
@@ -1309,7 +1332,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		const exportDouble = armExporterDouble();
 		// The composition + handoff: exactly ONE exportNow run and ONE sheet
 		// invocation per tap (the recorded DEV-binding carry, now bound).
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(exportDouble.compositions()).toBe(1);
 		expect(exportDouble.sheetCalls()).toBe(1);
@@ -1320,10 +1343,18 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		const exportDouble = armExporterDouble();
+		// M5/F047: hold the FIRST composition until both taps are in (the
+		// user-level press drains on its own cascade; without the hold the first
+		// run settles before the second awaited tap lands).
+		let releaseFirstComposition!: () => void;
+		const firstCompositionHeld = new Promise<void>((resolve) => {
+			releaseFirstComposition = resolve;
+		});
+		const exportDouble = armExporterDouble(["show-transient"], false, firstCompositionHeld);
 		// Two rapid presses: the page's re-entry guard starts no second run.
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		releaseFirstComposition();
 		await act(async () => {});
 		// Exactly ONE composition and ONE sheet invocation across the rapid
 		// presses; the control stays live (the W41-2 never-disabled census
@@ -1352,12 +1383,12 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			// Enter State E on the EXISTING change-folder control (the landed 7.3
 			// surface): the picker promise is held, the page is locked.
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			// The export tap while the page is locked: zero compositions, zero
 			// sheet calls (the recorded DEV-binding carry, now bound); export
 			// never triggered State E.
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
 			expect(exportDouble.compositions()).toBe(0);
 			expect(exportDouble.sheetCalls()).toBe(0);
@@ -1380,7 +1411,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 			// composing the frozen transient cell (✓ never carries meaning alone
 			// — the composed cell bytes ride the words).
 			armExporterDouble(["show-transient"]);
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
 			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
 			expect(announceSpy).toHaveBeenCalledTimes(1);
@@ -1403,7 +1434,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 			// page-level calm arm — the adapter's own ×6 matrix is the Node lane's
 			// proof): ZERO error surface, no announcement.
 			armExporterDouble(["stay-calm"]);
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
 			// Zero error surface in every non-success arm — the failure reason
 			// panel NEVER renders for the export path (ERR_BACKUP_FAILED's only
@@ -1432,7 +1463,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 			jest.useFakeTimers();
 			try {
 				armExporterDouble(["show-transient"]);
-				fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+				await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 				await act(async () => {});
 				// The transient is visible, then the pinned delay elapses and it
 				// is GONE — automatically, with no user action and NO announcement
@@ -1459,13 +1490,13 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		await act(async () => {});
 		const exportDouble = armExporterDouble(["show-transient", "show-transient"]);
 		// First tap: success commit (the transient shows).
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
 		// The re-tap during the transient: a FRESH composition + handoff (the
 		// recorded DEV-binding carry, now bound); the transient is superseded/
 		// re-armed by the fresh run's outcome.
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(exportDouble.compositions()).toBe(2);
 		expect(exportDouble.sheetCalls()).toBe(2);
@@ -1488,7 +1519,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 			const exportDouble = armExporterDouble(["show-transient"]);
 			exportDouble.setGate(gate);
 			// The tap starts a run that stays in flight across the unmount.
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			view.unmount();
 			// The late sheet resolution: the run continued fire-and-forget but
 			// commits nothing visible and announces nothing.
@@ -1595,7 +1626,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		armPickerSequence([heldPicker.promise]);
 		const stateE = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
 		expect(screen.getByRole("button", { name: RESTORE_CTA_LABEL })).toBeTruthy();
@@ -1609,7 +1640,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		]);
 		const gateState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
 		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
@@ -1623,9 +1654,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		);
 		const successState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
@@ -1636,7 +1667,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
 		const invalidState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
 		expect(screen.getAllByRole("button", { name: RESTORE_CTA_LABEL })).toHaveLength(1);
@@ -1687,19 +1718,19 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		restore.setConfirmGate(confirmHold);
 		const runView = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		// The invoked control shows the spinner; a repeat press QUEUES BEHIND
 		// (spinner-on-tapped throughout; the pick seam is NOT invoked yet).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(1);
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.confirms()).toBe(1);
 		expect(restore.picks()).toBe(1);
 		// The OTHER write action is inert during the window (single-operation).
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(exportDouble.compositions()).toBe(0);
 		expect(exportDouble.sheetCalls()).toBe(0);
@@ -1750,13 +1781,13 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		restore2.setConfirmGate(queueHold);
 		const queueView = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		// The entry-point tap during the window: queued behind (spinner on the
 		// tapped control), never disabled.
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 		await act(async () => {});
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(2);
 		const changeControl = screen.getByRole("button", { name: CHANGE_LABEL });
@@ -1812,7 +1843,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// pickAndValidate IS the picker step — the single deferred binding is
 		// census-pinned by ST45-3; the render lane rides the armed mock).
 		const restore = armRestoreFlowDouble(["hold"]);
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.picks()).toBe(1);
 		// A repeat tap while the picker/validation phase is in flight: no second
@@ -1820,7 +1851,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// the tap QUEUES BEHIND the in-flight restore with the spinner on the
 		// tapped control; the queued tap's own pick starts only after the
 		// settle, pinned by W45-2's queue-behind segment).
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.picks()).toBe(1);
 		view.unmount();
@@ -1836,7 +1867,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			const restore = armRestoreFlowDouble([{ outcome: "canceled" }]);
 			const view = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
 			// Silent no-op: zero surface (no gate, no panel, no toast)…
 			expect(screen.queryByText(RESTORE_GATE_TITLE)).toBeNull();
@@ -1873,7 +1904,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			mountRuntime(rejectedFake);
 			const rejectedView = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
 			expect(pickCalls).toBe(1);
 			// Zero surface: no gate, no invalid panel, no toast.
@@ -1899,7 +1930,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		]);
 		const view = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		// The frozen gate copy: the title verbatim and the {m}/{n}/{date} body
 		// COMPOSED from the committed count (3), the file count (2), and the
@@ -1922,7 +1953,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		]);
 		const emptyView = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(composeGateBody(3, 0, GATE_DATE))).not.toBeNull();
 		emptyView.unmount();
@@ -1940,9 +1971,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			]);
 			const view = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CANCEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_GATE_CANCEL }));
 			await act(async () => {});
 			expect(announceSpy).not.toHaveBeenCalled();
 			expect(screen.queryByText(RESTORE_GATE_TITLE)).toBeNull();
@@ -1970,9 +2001,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		restore.setConfirmGate(confirmHold);
 		const view = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		// The spinner REPLACES the label on the invoked control while the
 		// accessible name persists.
@@ -1994,9 +2025,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		);
 		const view = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		// The proof is the post-restore DATABASE count (6), NEVER the file's
 		// entryCount echo (2) — the composed frozen cell bytes.
@@ -2005,7 +2036,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		expect(screen.queryByText(composeBackupDate(GATE_DATE))).not.toBeNull();
 		expect(screen.queryByText(composeProof(2))).toBeNull();
 		// [View my catalog] pushes EXACTLY /(tabs)/catalog with NO params (R14).
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_VIEW_CATALOG }));
+		await user().press(screen.getByRole("button", { name: RESTORE_VIEW_CATALOG }));
 		await act(async () => {});
 		expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 		view.unmount();
@@ -2020,7 +2051,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		]);
 		const view = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
 		expect(screen.queryByText(RESTORE_FAILURE_REASON)).not.toBeNull();
@@ -2030,7 +2061,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		expect(screen.queryByText(/ERR_RESTORE_INVALID/)).toBeNull();
 		expect(fake.sets).toEqual([]);
 		// [Try another file] re-opens the picker (the R12 re-entry loop).
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_TRY_ANOTHER }));
+		await user().press(screen.getByRole("button", { name: RESTORE_TRY_ANOTHER }));
 		await act(async () => {});
 		expect(restore.picks()).toBe(2);
 		view.unmount();
@@ -2042,7 +2073,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		]);
 		const versionView = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_VERSION_REASON)).not.toBeNull();
 		expect(screen.queryByText(RESTORE_FAILURE_REASON)).toBeNull();
@@ -2071,20 +2102,20 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			// No announcement on render (the green half, byte-green now).
 			expect(announceSpy).not.toHaveBeenCalled();
 			// The canceled picker: silent.
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
 			expect(announceSpy).not.toHaveBeenCalled();
 			// The gate: render + Cancel are silent.
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CANCEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_GATE_CANCEL }));
 			await act(async () => {});
 			expect(announceSpy).not.toHaveBeenCalled();
 			// The success outcome: EXACTLY ONE announcement composing the frozen
 			// overlay cells (the DB-count proof, never a file echo).
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+			await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 			await act(async () => {});
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const successUtterance = announceSpy.mock.calls[0]?.[0] ?? "";
@@ -2097,7 +2128,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			// success utterance (the paired-announcement truncation remediation) —
 			// the queued flush rides the inter-utterance gap timer (fake timers
 			// armed before the presses; the W41-8 arming-order precedent).
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
 			act(() => {
 				jest.advanceTimersByTime(120000);
@@ -2137,9 +2168,9 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			const view = render(<Settings />);
 			await act(async () => {});
 			// Start the restore, unmount mid-run.
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+			await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 			await act(async () => {});
 			expect(restore.confirms()).toBe(1);
 			view.unmount();
@@ -2235,10 +2266,10 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(0);
 		// Drive the WHOLE restore flow: zero meta writes anywhere app-side (the
 		// flow is the mocked seam; the page itself persists nothing).
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(fake.sets).toEqual([]);
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(fake.sets).toEqual([]);
 		expect(restore.confirms()).toBe(1);
@@ -2280,12 +2311,12 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		const view = render(<Settings />);
 		await act(async () => {});
 		// Hold the pick.
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restore.picks()).toBe(1);
 		// Tap Change folder while the pick is in flight: queued behind (the
 		// entry-point queue-behind semantics; the change flow has NOT started).
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 		await act(async () => {});
 		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(0);
 		// Settle the pick to the gate: the bridge starts the queued change.
@@ -2295,7 +2326,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
 		// Tap [Restore] while the change flow is running: the confirm begins
 		// (a concurrent holder — the gate is the write-authorization point).
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(restore.confirms()).toBe(1);
 		// Settle the change flow (its pipeline completes; State B stays held).
@@ -2309,7 +2340,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// token — the confirm window is still open, so an export tap is a
 		// SILENT no-op (under the old shared boolean this tap started an
 		// export mid-restore-write).
-		fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(exportDouble.compositions()).toBe(0);
 		expect(exportDouble.sheetCalls()).toBe(0);
@@ -2331,16 +2362,16 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		restoreA.setConfirmGate(confirmHoldA.promise);
 		const viewA = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		// The confirm window is open (the sections render with the restore
 		// spinner): the setup tap is a SILENT no-op — no picker factory call,
 		// no second spinner, no State-E busy button. (The factory count is
 		// cumulative across this test's segments — assert UNCHANGED.)
 		const pickerCallsBeforeSetupTap = mockCreateFolderPickerPort.mock.calls.length;
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(mockCreateFolderPickerPort.mock.calls.length).toBe(pickerCallsBeforeSetupTap);
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBe(1);
@@ -2363,11 +2394,11 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		const restoreA = armRestoreFlowDouble([{ outcome: "canceled" }]);
 		const viewA = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		// The setup write is in flight (its picker pending); the Restore tap
 		// queues behind it.
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(restoreA.picks()).toBe(0);
 		viewA.unmount();
@@ -2399,11 +2430,11 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		restoreB.setConfirmGate(confirmHoldB.promise);
 		const viewB = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+		await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 		await act(async () => {});
 		viewB.unmount();
 		// The confirm settles AFTER the unmount: the queued change flow is
@@ -2431,12 +2462,12 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		);
 		const viewC = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		await act(async () => {});
 		// The EXACT no-param back call (the no-params census; nothing app-side
 		// records the exit) and zero writes.
@@ -2459,10 +2490,10 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
 		const viewD = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		await act(async () => {});
 		expect(__control.calls).toEqual([
 			{ method: "back", args: [] },
@@ -2797,7 +2828,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armPickerSequence([heldPicker.promise]);
 		const stateE = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
 		// Section 4 rides THROUGH State E (landed — present "Always").
@@ -2814,7 +2845,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		]);
 		const gateState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
 		// Section 4 rides THROUGH the gate overlay (landed).
@@ -2831,9 +2862,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		);
 		const successState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 		// Section 4 rides THROUGH the State C overlay (landed).
@@ -2847,7 +2878,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
 		const invalidState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
 		// Section 4 rides THROUGH the State D overlay (landed).
@@ -2889,7 +2920,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armPickerSequence([heldPicker.promise]);
 		const stateE = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expectNegativeBytesAbsent76();
 		expect(screen.getAllByRole("button")).toHaveLength(4);
@@ -2905,7 +2936,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		]);
 		const gateState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
 		expectNegativeBytesAbsent76();
@@ -2922,9 +2953,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		);
 		const successState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 		expectNegativeBytesAbsent76();
@@ -2937,7 +2968,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
 		const invalidState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.queryByText(RESTORE_FAILURE_TITLE)).not.toBeNull();
 		expectNegativeBytesAbsent76();
@@ -3133,7 +3164,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			.mockImplementation(() => undefined);
 		try {
 			const view = render(<Settings />);
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
@@ -3183,7 +3214,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
@@ -3217,7 +3248,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			armPickerSequence([Promise.resolve({ granted: false })]);
 			const cancelView = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			expect(renderSpy).not.toHaveBeenCalled();
 			cancelView.unmount();
@@ -3228,7 +3259,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			mountRuntime(makeFakeMeta());
 			armHappyPathDoubles();
 			const view = render(<Settings />);
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			expect(renderSpy).toHaveBeenCalledTimes(1);
 			const utterance = renderSpy.mock.calls[0]?.[0] ?? "";
@@ -3247,7 +3278,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			.mockImplementation(() => undefined);
 		try {
 			const view = render(<Settings />);
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			// The VISIBLE row keeps the frozen cell bytes (CPIN-7.1a byte-green):
 			// ✓ + the colon-prefixed relative line + the folder line.
@@ -3278,7 +3309,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			.mockImplementation(() => undefined);
 		try {
 			const view = render(<Settings />);
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
@@ -3293,7 +3324,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			armExporterDouble(["show-transient"]);
 			const exportView = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
 			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
 			expect(screen.queryByText("✓")).toBeNull();
@@ -3307,9 +3338,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			);
 			const restoreView = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+			await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 			await act(async () => {});
 			expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 			expect(screen.queryByText("✓")).toBeNull();
@@ -3332,7 +3363,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			const view = render(<Settings />);
 			await act(async () => {});
 			// The landed control: the mailto: handoff link renders in section 4.
-			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV): EXACTLY ONE openURL call whose URL
 			// is the bounded composition — mailto: + the DEV-pinned recipient
@@ -3364,7 +3395,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			const view = render(<Settings />);
 			await act(async () => {});
 			// The landed stateless instant-handoff control.
-			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 			await act(async () => {});
 			// PLANNED CONTRACT (binds at DEV): the page state is untouched.
 			expect(openURLSpy).toHaveBeenCalledTimes(1);
@@ -3413,10 +3444,10 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			armPickerSequence([heldPicker.promise]);
 			const stateE = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+			await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 			await act(async () => {});
 			expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never).length).toBeGreaterThan(0);
-			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 			await act(async () => {});
 			expect(openURLSpy).toHaveBeenCalledTimes(1);
 			stateE.unmount();
@@ -3429,10 +3460,10 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			]);
 			const gateState = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 			await act(async () => {});
 			expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
-			fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+			await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 			await act(async () => {});
 			expect(openURLSpy).toHaveBeenCalledTimes(2);
 			gateState.unmount();
@@ -3454,7 +3485,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 				const view = render(<Settings />);
 				await act(async () => {});
 				// The landed control starts the calm arm.
-				fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+				await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 				await act(async () => {});
 				// PLANNED CONTRACT (binds at DEV): the rejected handoff is CALM.
 				expect(openURLSpy).toHaveBeenCalledTimes(1);
@@ -3463,7 +3494,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 				expect(screen.queryByText(/ERR_/)).toBeNull();
 				expect(announceSpy).not.toHaveBeenCalled();
 				// The control stays live for the next tap.
-				fireEvent.press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
+				await user().press(screen.getByRole("link", { name: FEEDBACK_LABEL }));
 				await act(async () => {});
 				expect(openURLSpy).toHaveBeenCalledTimes(2);
 				view.unmount();
@@ -3636,7 +3667,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armPickerSequence([heldPicker.promise]);
 		const stateE = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: CHOOSE_CTA }));
+		await user().press(screen.getByRole("button", { name: CHOOSE_CTA }));
 		await act(async () => {});
 		expect(screen.getAllByRole("header", { name: SECTION_LABEL })).toHaveLength(1);
 		expect(screen.getAllByRole("header", { name: EXPORT_SECTION_LABEL })).toHaveLength(1);
@@ -3653,7 +3684,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		]);
 		const gateState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.getAllByRole("header", { name: RESTORE_GATE_TITLE })).toHaveLength(1);
 		expect(screen.queryAllByRole("header", { name: SECTION_LABEL })).toHaveLength(0);
@@ -3670,9 +3701,9 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		);
 		const successState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
+		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
 		expect(screen.getAllByRole("header", { name: RESTORE_SUCCESS_TITLE })).toHaveLength(1);
 		expect(screen.getAllByRole("header", { name: ABOUT_SECTION_LABEL })).toHaveLength(1);
@@ -3683,7 +3714,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armRestoreFlowDouble([{ outcome: "invalid", reasonKey: "settingsRestoreFailureReason" }]);
 		const invalidState = render(<Settings />);
 		await act(async () => {});
-		fireEvent.press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
 		await act(async () => {});
 		expect(screen.getAllByRole("header", { name: RESTORE_FAILURE_TITLE })).toHaveLength(1);
 		expect(screen.getAllByRole("header", { name: ABOUT_SECTION_LABEL })).toHaveLength(1);
@@ -3755,7 +3786,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			fireEvent.press(screen.getByRole("button", { name: CHANGE_LABEL }));
+			await user().press(screen.getByRole("button", { name: CHANGE_LABEL }));
 			await act(async () => {});
 			expect(announceSpy).toHaveBeenCalledTimes(1);
 			const utterance = announceSpy.mock.calls[0]?.[0] ?? "";
