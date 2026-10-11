@@ -142,10 +142,10 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F086](#f086) | Medium | M4 | `packages/domain/src/errors.test.ts:102` | Open |
 | [F087](#f087) | Medium | M4 | `packages/test-utils/src/catalog-fixture.test.ts:43` | Open |
 | [F088](#f088) | Medium | M4 | `packages/test-utils/src/perf-scaffold.test.ts:59` | Open |
-| [F089](#f089) | Medium | M5 | `packages/ui-native/src/components/bottom-bar.render.test.tsx:82` | Open |
-| [F090](#f090) | Medium | M5 | `packages/ui-native/src/components/cta-button.render.test.tsx:74` | Open |
-| [F091](#f091) | Medium | M5 | `packages/ui-native/src/components/quiet-error.render.test.tsx:83` | Open |
-| [F092](#f092) | Medium | M5 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:79` | Open |
+| [F089](#f089) | Medium | M5 | `packages/ui-native/src/components/bottom-bar.render.test.tsx:82` | Fixed awaiting review |
+| [F090](#f090) | Medium | M5 | `packages/ui-native/src/components/cta-button.render.test.tsx:74` | Fixed awaiting review |
+| [F091](#f091) | Medium | M5 | `packages/ui-native/src/components/quiet-error.render.test.tsx:83` | Fixed awaiting review |
+| [F092](#f092) | Medium | M5 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:79` | Fixed awaiting review |
 | [F093](#f093) | Medium | M4 | `packages/validation/src/retirement-helpers.test.ts:43` | Open |
 | [F094](#f094) | Medium | M4 | `packages/validation/src/taxonomy.test.ts:212` | Open |
 
@@ -3535,7 +3535,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [packages/ui-native/src/components/bottom-bar.render.test.tsx:82](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/bottom-bar.render.test.tsx:82>).
 **Additional cited lines:** 83.
@@ -3562,9 +3562,9 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -3572,13 +3572,13 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/ui-native/src/components/bottom-bar.render.test.tsx` — the two cited tab presses (the reselection wasActive reporting arm) convert to `await user.press(…)` over a local setup; `fireEvent` drops from the import (whole-file audit: no other dispatch sites; nothing retained raw; no timers); the recorded `[tab, wasActive]` census unchanged. Scenario/discovery mapping: same tests/describes as reviewed, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct bottom-bar suite re-proved green after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the tab Pressable host (`packages/ui-native/src/components/bottom-bar.tsx`, onPress preserved) — the awaited user presses refused the disabled control and the reselection arm failed (the onTabPress census never recorded; `1 failed, 9 passed, 10 total`), the exact false-proof class; restored via checkout byte-identical (empty diff) and re-proved `10 passed, 10 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F090
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [packages/ui-native/src/components/cta-button.render.test.tsx:74](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/cta-button.render.test.tsx:74>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -3605,9 +3605,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -3615,13 +3615,13 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/ui-native/src/components/cta-button.render.test.tsx` — the cited variant-matrix press converts to `await user.press(…)` over a local setup with the enclosing templated test asyncified (the exactly-once onPress census unchanged); `fireEvent` drops from the import (whole-file audit: no other dispatch sites; the F026 fake-clock pressed-secondary arm's responder probes were ALREADY raw responder dispatches and stay untouched); no timers. Scenario/discovery mapping: same tests/describes as reviewed, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct cta-button suite re-proved green after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the CtaButton host (`packages/ui-native/src/components/cta-button.tsx`, onPress preserved) — the awaited user press refused the disabled control and the variant-press arms failed (onPress never fired; `2 failed, 14 passed, 16 total`), the exact false-proof class; restored via checkout byte-identical (empty diff) and re-proved `16 passed, 16 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F091
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [packages/ui-native/src/components/quiet-error.render.test.tsx:83](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/quiet-error.render.test.tsx:83>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -3648,9 +3648,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -3658,13 +3658,13 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/ui-native/src/components/quiet-error.render.test.tsx` — the cited recovery-action press (the variant-matrix firing arm) converts to `await user.press(…)` over a local setup with the enclosing templated test asyncified (the exactly-once census unchanged); `fireEvent` drops from the import (whole-file audit: no other dispatch sites; nothing retained raw; no timers). Scenario/discovery mapping: same tests/describes as reviewed, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct quiet-error suite re-proved green after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the recovery-action host (`packages/ui-native/src/components/quiet-error.tsx`, onPress preserved) — the awaited user press refused the disabled control and the recovery arms failed (onPress never fired; `2 failed, 20 passed, 22 total`), the exact false-proof class; restored via checkout byte-identical (empty diff) and re-proved `22 passed, 22 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F092
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:79](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/verdict-selector.render.test.tsx:79>).
 **Additional cited lines:** 99, 116, 143.
@@ -3691,9 +3691,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -3701,7 +3701,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/ui-native/src/components/verdict-selector.render.test.tsx` — all four cited presses (capture-mode loop tap, filter-mode tap, display-mode read-only negative, edit-mode tap) convert to `await user.press(…)` over per-test setups with the four enclosings asyncified; the display-mode negative keeps its zero-onSelect observable through the user-level tap. RETAINED-RAW, documented in place: the pressed-state arm's real responderGrant/responderRelease probes (the F027 fake-clock Pressability contracts). No timers introduced. Scenario/discovery mapping: same tests/describes as reviewed, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct verdict-selector suite re-proved green after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the option host (`packages/ui-native/src/components/verdict-selector.tsx`, onPress preserved) — the awaited user presses refused the disabled control and the mode-matrix tap arms failed (`4 failed, 4 passed, 8 total`), the exact false-proof class; restored via checkout byte-identical (empty diff) and re-proved `8 passed, 8 total`. Biome: error-level clean. Independent TEA result: pending.
 
 ### F093
 
