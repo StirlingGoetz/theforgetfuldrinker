@@ -89,7 +89,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F033](#f033) | Medium | M5 | `apps/mobile/app/_layout.render.test.tsx:129` | Fixed awaiting review |
 | [F034](#f034) | Medium | M5 | `apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143` | Fixed awaiting review |
 | [F035](#f035) | Medium | M5 | `apps/mobile/app/entry/[id].render.test.tsx:925` | Fixed awaiting review |
-| [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Open |
+| [F036](#f036) | Medium | M5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:651` | Fixed awaiting review |
 | [F037](#f037) | Medium | M5 | `apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151` | Open |
 | [F038](#f038) | Medium | M5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:484` | Open |
 | [F039](#f039) | Medium | M5 | `apps/mobile/app/log/distillery-picker.render.test.tsx:145` | Open |
@@ -1558,7 +1558,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Use the available user-level interaction API**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
 **Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:651](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:651>).
 **Additional cited lines:** 661, 666, 671, 675, 770, 789, 809, 824, 843, 857, 868, 887, 900, 1006, 1200, 1217, 1239, 1258, 1262, 1297, 1299, 1335, 1596, 1616, 1617, 1642, 1659, 1660, 1661, 1685, 1687, 1699, 1726, 1730, 1737, 1749, 1750, 1770, 1771, 1799, 1800, 1822, 1826, 1857, 1861, 1886, 1902, 1903, 1904, 1930, 1932, 1938, 1969, 1975, 1976, 2004, 2008, 2041, 2045, 2059, 2082, 2083, 2096, 2126, 2157, 2163, 2181, 2214.
@@ -1585,9 +1585,9 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
-- [ ] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
-- [ ] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
+- [x] Ordinary actions await their full interaction sequence before outcome assertions. Preserve callback counts, accessibility queries, disabled states and interaction intent.
+- [x] Document retained raw-event sites individually with the native/synthetic contract they prove; do not bulk-replace responder/layout/scroll events.
+- [x] Keep existing RNTL and React/RN versions. Verify local declarations and existing userEvent examples; handle fake timers through the supported adapter without introducing wall-clock sleeps.
 
 **Owning validation command:**
 
@@ -1595,7 +1595,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/app/entry/[id]/edit.render.test.tsx` — 67 ordinary sites convert to awaited userEvent actions: every ordinary press (`await user().press(…)`) incl. the multiline quiet-error Back, type chips, verdict options, Save taps, and the drill-in exit; every typing site (`await user().clear/type(…)`) over three NEW labeled-host queries (`nameFieldHost`/`notesFieldHost`/`priceFieldHost` via `getByLabelText` — the UNSAFE type-lookup nodes fail RNTL 13.3.3's host-TextInput check, verified against the installed `user-event` source) with wholesale-replace semantics (clear+type; an empty changeText becomes a single clear); the module-scope `user()` helper returns a fresh config-stateless `userEvent.setup()` per call, avoiding per-test scope placement entirely. RETAINED-RAW, documented at each site: the 4.8-C04 S9 arm's Save+exit presses (the ENQUEUED-NOT-YET-STARTED interleaving oracle — an awaited user press drains the write queue on its own cascade, making the zero-statement census unprovable; the arm comment is extended with the M5 reason), the two BipolarSlider `accessibilityAction` dispatches (an AT/synthetic contract RNTL 13.3.3 has no user API for), the `layout` lifecycle dispatches (the 4.8 layout-blanket arms), and the focus/blur lifecycle drives (the keyboard seams). No responder/scroll/lifecycle site is bulk-replaced; no timers introduced; RNTL/React/RN untouched. Scenario/discovery mapping: all 50 tests, same describes, assertions byte-identical. Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force`); direct file `50 passed, 50 total` re-proved after the control restore; `tsc --noEmit` clean. Negative control: a TEMP `disabled` on the shared `VerdictSelector` option host (`packages/ui-native/src/components/verdict-selector.tsx`, onPress preserved) — the awaited `user().press` refused the disabled control and the verdict-tap arm failed (4.7-C06 field independence: the verdict change never fired; `1 failed, 49 passed`), the exact false-proof class (raw `fireEvent.press` bypasses `disabled`); restored via checkout byte-identical (empty diff) and re-proved `50 passed, 50 total`. Biome: error-level clean after one formatter pass. Independent TEA result: pending.
 
 ### F037
 

@@ -36,7 +36,7 @@ import { platformConstants } from "@forgetfuldrinker/design-tokens";
 import { deriveEntryName, VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ComponentType } from "react";
 // Story 4.8 render-lane additions (Alert/AppState/BackHandler are the 3.8
 // dual-path/lifecycle simulation levers; ScrollView pins the one scroll
@@ -648,7 +648,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// never a label or value).
 		expect(textInputs47()[0]!.placeholder).toBe(placeholderFor("Scotch"));
 		// T4: an untouched re-key recomposes the placeholder to the NEW type.
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		expect(textInputs47()[0]!.placeholder).toBe(placeholderFor("Rum"));
 		// Until-touched: the first input removes the hint — the field carries the
 		// user's value. Wave-1 remediation pin: the FREEZE is asserted, not
@@ -658,21 +658,21 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// on every render and fails this arm).
 		const nameNode = textInputNodes47()[0];
 		expect(nameNode).toBeDefined();
-		fireEvent.changeText(nameNode as never, "Ardbeg Corryvreckan");
+		await user().type(nameFieldHost(), "Ardbeg Corryvreckan");
 		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
 		expect(textInputs47()[0]!.placeholder).toBeUndefined();
 		// The freeze survives a type-chip interaction AFTER input: the selected
 		// Rum chip's re-tap (the T3 no-op class) leaves the hint gone.
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		expect(textInputs47()[0]!.placeholder).toBeUndefined();
 		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
 		// ...and a real re-key after input recomposes nothing either — the
 		// until-touched gate is total once touched.
-		fireEvent.press(screen.getByLabelText("Scotch"));
+		await user().press(screen.getByLabelText("Scotch"));
 		expect(textInputs47()[0]!.placeholder).toBeUndefined();
 		expect(textInputs47()[0]!.value).toBe("Ardbeg Corryvreckan");
 		// Clearing to empty is VALID everywhere (empty field, empty accepted).
-		fireEvent.changeText(nameNode as never, "");
+		await user().clear(nameFieldHost());
 		expect(textInputs47()[0]!.value).toBe("");
 		// The price field is empty-valid too; notes carries NO placeholder.
 		const notes = textInputs47()[1]!;
@@ -767,7 +767,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate: no chips exist on the stub.
 		const scotch = screen.queryByLabelText("Scotch");
 		expect(scotch).not.toBeNull();
-		fireEvent.press(scotch as never);
+		await user().press(scotch as never);
 		const type = typeGroup47();
 		expect(type).toBeDefined();
 		expect(type!.selectedValues).toEqual(["scotch"]);
@@ -786,7 +786,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByLabelText("Rye")).not.toBeNull();
 		// bourbon→rye: "bourbon" is valid under both corpora — preserved.
 		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
-		fireEvent.press(screen.getByLabelText("Rye"));
+		await user().press(screen.getByLabelText("Rye"));
 		const origin = originGroup47()!;
 		expect(origin.selectedValues).toEqual(["bourbon"]);
 		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
@@ -806,7 +806,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		expect(originGroup47()!.selectedValues).toEqual([]);
 		expect(rekeyCalls47(announce)).toHaveLength(0);
 	});
@@ -821,7 +821,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate.
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
 		expect(screen.getByLabelText("Islay")).toHaveAccessibilityState({ selected: true });
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		// Visible lift in the SAME transition: the stale chip is gone, no chip is
 		// selected, the rum corpus renders in artifact order.
 		expect(screen.queryByLabelText("Islay")).toBeNull();
@@ -840,7 +840,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		expect(originGroup47()!.selectedValues).toEqual([]);
 		expect(rekeyCalls47(announce)).toHaveLength(1);
 	});
@@ -854,7 +854,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate.
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
 		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		// The cascade is component-owned clear-only-invalid — sliders untouched.
 		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
 		// Hollow preservation: from sparse, unset rows stay hollow until touched.
@@ -865,7 +865,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(sliderValues47()).toEqual([null, null, null]);
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		expect(sliderValues47()).toEqual([null, null, null]);
 	});
 
@@ -884,7 +884,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
 		expect(flavors.options.some((option) => option.id === "retired-oak-1983")).toBe(false);
 		// Toggling a visible chip appends/filters AROUND the held ids.
-		fireEvent.press(screen.getByLabelText("Smoke"));
+		await user().press(screen.getByLabelText("Smoke"));
 		expect(flavorGroup47()!.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
 		// Expansion: the (+ more) expander reveals the families; the expansion
 		// announcement fires exactly once on the false→true commit (and not on
@@ -897,7 +897,9 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(
 			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
 		).toHaveStyle({ minWidth: expanderTarget, minHeight: expanderTarget });
-		fireEvent.press(screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }));
+		await user().press(
+			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
+		);
 		expect(announce).toHaveBeenCalledTimes(1);
 		expect(announce).toHaveBeenCalledWith(strings.logFlavorsExpandedAnnouncement);
 		view.rerender(<EntryEdit47 />);
@@ -1003,7 +1005,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		);
 		expect(backs).toHaveLength(1);
 		expect(backs[0]!.props.accessibilityLabel).toBe(strings.errorEntryNotFoundAction);
-		fireEvent.press(
+		await user().press(
 			within(screen.getByTestId("quiet-error")).getByRole("button", {
 				name: strings.errorEntryNotFoundAction,
 			}),
@@ -1197,7 +1199,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// re-tap yields [] and the page's T3 guard keeps it a NO-OP — the
 		// required type is never cleared, the corpus stays open, and the
 		// selection remains [other] until a deliberate family pick.
-		fireEvent.press(screen.getByLabelText(strings.logTypeOtherExpanded));
+		await user().press(screen.getByLabelText(strings.logTypeOtherExpanded));
 		expect(typeGroup47()!.selectedValues).toEqual(["other"]);
 		expect(typeGroup47()!.options.map((option) => option.id)).toContain("japanese");
 		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
@@ -1214,7 +1216,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
-		fireEvent.press(screen.getByLabelText("Rum"));
+		await user().press(screen.getByLabelText("Rum"));
 		const expectedIds = getOriginOptionsForType("rum").map((label) => originIdFromLabel(label));
 		expect(expectedIds.length).toBeGreaterThan(0);
 		const origin = originGroup47()!;
@@ -1236,7 +1238,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await flushRead47();
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// Verdict tap: only the verdict moves.
-		fireEvent.press(screen.getByLabelText(strings.entryEditVerdictOptionFine));
+		await user().press(screen.getByLabelText(strings.entryEditVerdictOptionFine));
 		expect(verdictSelector47()!.props.value).toBe("Fine");
 		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
 		expect(originGroup47()!.selectedValues).toEqual(["islay"]);
@@ -1248,6 +1250,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// Slider commit FROM SET: only the touched axis moves (stored 0.25 →
 		// 0.35 tenths; the component owns the touch/adjustable semantics — this
 		// arm pins the PAGE's per-axis state wiring).
+		// M5/F036 retained-raw: an adjustable's accessibilityAction is an AT/synthetic contract userEvent cannot express (RNTL 13.3.3 has no adjustable API).
 		fireEvent(screen.getByRole("adjustable", { name: "Sweet to Dry" }), "accessibilityAction", {
 			nativeEvent: { actionName: "increment" },
 		});
@@ -1255,11 +1258,12 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(textInputs47()[1]!.value).toBe("Sherry depth\nwith a long finish.");
 		// Notes and price edits: only the touched field changes; clearing price
 		// to empty stays accepted (C04's cleared-accepted clause, rich instance).
-		fireEvent.changeText(textInputNodes47()[1] as never, "New note line");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "New note line");
 		expect(textInputs47()[1]!.value).toBe("New note line");
 		expect(textInputs47()[0]!.value).toBe("The Last Pour");
 		expect(textInputs47()[2]!.value).toBe("£85");
-		fireEvent.changeText(textInputNodes47()[2] as never, "");
+		await user().clear(priceFieldHost());
 		expect(textInputs47()[2]!.value).toBe("");
 		expect(textInputs47()[1]!.value).toBe("New note line");
 		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
@@ -1275,6 +1279,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		mockRead47.mockResolvedValue(SPARSE_47);
 		render(<EntryEdit47 />);
 		await flushRead47();
+		// M5/F036 retained-raw: an adjustable's accessibilityAction is an AT/synthetic contract userEvent cannot express (RNTL 13.3.3 has no adjustable API).
 		fireEvent(screen.getByRole("adjustable", { name: "Light to Full" }), "accessibilityAction", {
 			nativeEvent: { actionName: "increment" },
 		});
@@ -1294,9 +1299,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await flushRead47();
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// An uncommitted session edit exists when the exit fires.
-		fireEvent.changeText(textInputNodes47()[0] as never, "Unsaved session edit");
+		await user().clear(nameFieldHost());
+		await user().type(nameFieldHost(), "Unsaved session edit");
 		const alertSpy = jest.spyOn(Alert, "alert");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		// The gate precedes any exit: the confirm shows and NO back fired yet.
 		expect(alertSpy.mock.calls.length).toBeGreaterThan(0);
 		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
@@ -1332,7 +1338,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		expect(mockRead47).toHaveBeenCalledTimes(1);
 		// An uncommitted session edit exists when the focus return fires.
-		fireEvent.changeText(textInputNodes47()[0] as never, "Focus-return survivor");
+		await user().clear(nameFieldHost());
+		await user().type(nameFieldHost(), "Focus-return survivor");
 		// The drill-in round trip's focus return: blur, then refocus the screen
 		// context (the same __control focus model the detail/catalog suites use).
 		await act(async () => {
@@ -1433,6 +1440,29 @@ function seedStoreRuntime48(options: { hangUpdate?: boolean; failUpdate?: boolea
 		draft,
 	} as unknown as StoreRuntime);
 	return { statements, gated };
+}
+
+/**
+ * M5/F036: the user-level interaction seam — one fresh userEvent instance per
+ * call (RNTL 13.3.3 instances are config-stateless), avoiding per-test scope
+ * placement entirely. Typing APIs require HOST TextInputs, so typing sites
+ * query the labeled hosts below (the UNSAFE type-lookup nodes fail RNTL's
+ * host-component check).
+ */
+function user() {
+	return userEvent.setup();
+}
+
+function nameFieldHost() {
+	return screen.getByLabelText(strings.entryEditNameLabel);
+}
+
+function notesFieldHost() {
+	return screen.getByLabelText(strings.entryDetailNotesLabel);
+}
+
+function priceFieldHost() {
+	return screen.getByLabelText(strings.entryDetailPricePaidLabel);
 }
 
 function notesNode48(): {
@@ -1593,7 +1623,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 		expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
 		expect(announce).not.toHaveBeenCalled();
@@ -1613,8 +1643,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Dirty gate edit");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Dirty gate edit");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		// Story 4.8 RED: no gate exists — captureAlert48 throws the named
 		// absence and the exit already recorded router.back() with no dialog.
 		const { title, buttons } = captureAlert48();
@@ -1639,7 +1670,8 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Hardware back edit");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Hardware back edit");
 		const subscription = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress");
 		// Story 4.8 RED: the page subscribes no hardware-back handler yet.
 		expect(subscription).toBeTruthy();
@@ -1656,9 +1688,10 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Double back edit");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Double back edit");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const alertSpy = jest.spyOn(Alert, "alert");
 		expect(alertSpy.mock.calls).toHaveLength(1); // Story 4.8 RED: 0 shown, 0 expected pre-gate
 	});
@@ -1682,9 +1715,10 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Dismissal survivor");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Dismissal survivor");
 		// First gated exit: the ONE frozen confirm shows.
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const alertSpy = jest.spyOn(Alert, "alert");
 		expect(alertSpy.mock.calls).toHaveLength(1);
 		expect(alertSpy.mock.calls[0]?.[0]).toBe(DISCARD_TITLE_ORACLE_48);
@@ -1696,7 +1730,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(notesNode48().props.value).toBe("Dismissal survivor");
 		// The re-armed gate: the next dirty exit re-confirms — RED at the latch
 		// (the second exit was silently swallowed: 1 call, never 2).
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		expect(alertSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
 		expect(alertSpy.mock.calls[1]?.[0]).toBe(DISCARD_TITLE_ORACLE_48);
 		// The re-shown confirm closes through the same native dismissal seam
@@ -1723,18 +1757,19 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Saving gate edit");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Saving gate edit");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {});
 		// tq48.save-never-disabled-single-state: Save is NEVER disabled during
 		// the Saving window either (mirrors C01's clean-state check; the bar
 		// exposes no busy/disabled state — 2.3 §11).
 		const savingState = (saveAction48()?.props.accessibilityState ?? {}) as Record<string, unknown>;
 		expect(savingState.disabled ?? false).toBe(false);
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
 	});
 
@@ -1746,8 +1781,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Keep-editing survivor");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Keep-editing survivor");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
 		const keep = buttons.find((button) => button.text === KEEP_ACTION_ORACLE_48);
 		expect(keep).toBeTruthy();
@@ -1767,8 +1803,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Discarded edit");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Discarded edit");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
 		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
 		expect(discard).toBeTruthy();
@@ -1796,8 +1833,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Verb cells edit");
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Verb cells edit");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48(); // Story 4.8 RED: not shown
 		expect(buttons.map((button) => button.text)).toEqual([
 			KEEP_ACTION_ORACLE_48,
@@ -1819,11 +1857,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Touched-only correction");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Touched-only correction");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {});
 		// The composed UPDATE names the touched column only; one attempt.
 		const updates = seeded.statements.filter((statement) =>
@@ -1854,11 +1893,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Committed correction");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Committed correction");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -1883,7 +1923,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
 		// The untouched half: save with zero edits.
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -1899,9 +1939,11 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "typed then reverted");
-		fireEvent.changeText(notesNode48() as never, "Sherry depth\nwith a long finish.");
-		fireEvent.press(saveAction48() as never);
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "typed then reverted");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Sherry depth\nwith a long finish.");
+		await user().press(saveAction48() as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -1927,15 +1969,15 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// The facts-join display name is pre-filled (no override — the join is
 		// the name), so clearing it is a real user edit.
 		expect(textInputs47()[0]!.value).toBe("Ardbeg Uigeadail");
-		fireEvent.changeText(textInputNodes47()[0] as never, "");
+		await user().clear(nameFieldHost());
 		// Dirty: the exit now confirms instead of exiting instantly.
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const { title, buttons } = captureAlert48();
 		expect(title).toBe(DISCARD_TITLE_ORACLE_48);
 		buttons.find((button) => button.text === KEEP_ACTION_ORACLE_48)!.onPress?.();
 		await act(async () => {});
 		// Save with the cleared name: the zero-diff save is the harmless no-op.
-		fireEvent.press(saveAction48() as never);
+		await user().press(saveAction48() as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -1966,12 +2008,18 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Racing the discard");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Racing the discard");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		// The three decisions complete synchronously — no microtask drain may
-		// precede the Discard, or the job would already have started.
+		// M5/F036 retained-raw (both presses): the arm's oracle is the
+		// ENQUEUED-NOT-YET-STARTED interleaving window — an awaited user-level
+		// press drains the write queue on its own event cascade, so the job
+		// would already sit in BEGIN→UPDATE before the Discard lands, making
+		// the zero-statement census unprovable. The three decisions complete
+		// synchronously — no microtask drain may precede the Discard, or the
+		// job would already have started.
 		fireEvent.press(save as never);
 		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48();
@@ -2001,11 +2049,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Held correction");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Held correction");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -2038,11 +2087,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Retry-held correction");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Retry-held correction");
 		const save = saveAction48();
 		// Story 4.8 RED: the pinned Save bar does not exist yet.
 		expect(save).not.toBeNull();
-		fireEvent.press(save as never);
+		await user().press(save as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -2056,7 +2106,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 			seeded.statements.filter((statement) => statement.sql.startsWith('UPDATE "entries"')).length,
 		).toBe(attemptsAfterFailure);
 		// The user-initiated retry: exactly one more attempt of the HELD input.
-		fireEvent.press(screen.getByText(strings.errorEntryWriteEditAction));
+		await user().press(screen.getByText(strings.errorEntryWriteEditAction));
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -2079,8 +2129,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Retry race edit");
-		fireEvent.press(saveAction48() as never);
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Retry race edit");
+		await user().press(saveAction48() as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -2093,7 +2144,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		// The failure page is the full-page Quiet Error with the chrome exit
 		// still present and GATED (the held edits are still dirty).
 		expect(screen.queryByTestId("quiet-error")).not.toBeNull();
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		const { buttons } = captureAlert48();
 		const discard = buttons.find((button) => button.text === DISCARD_ACTION_ORACLE_48);
 		expect(discard).toBeTruthy();
@@ -2123,10 +2174,12 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Layout survivor");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Layout survivor");
 		// Simulated rotation: a layout change on the one scroll container.
 		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0];
 		expect(scroll).toBeTruthy();
+		// M5/F036 retained-raw: a layout event is a lifecycle event outside any user-event API (the 4.8 layout-blanket arms).
 		fireEvent(scroll as never, "layout", {
 			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
 		});
@@ -2137,6 +2190,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 			(appStateChange?.[1] as ((state: string) => void) | undefined)?.("active");
 		});
 		// Simulated keyboard dismiss: the field blurs (the component boundary).
+		// M5/F036 retained-raw: focus/blur lifecycle events driven directly (the 4.8 keyboard-focus/dismiss seam).
 		fireEvent(notesNode48() as never, "blur");
 		await act(async () => {});
 		// Nothing cleared: the typed value survives; no exit, no dialog.
@@ -2154,13 +2208,15 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Rotation gate survivor");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Rotation gate survivor");
 		// Simulated rotation: a layout change on the one scroll container.
 		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0];
+		// M5/F036 retained-raw: a layout event is a lifecycle event outside any user-event API (the 4.8 layout-blanket arms).
 		fireEvent(scroll as never, "layout", {
 			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
 		});
-		fireEvent.press(screen.getByTestId("drill-in-header-exit"));
+		await user().press(screen.getByTestId("drill-in-header-exit"));
 		// Story 4.8 RED: no gate exists — the layout event bypassed nothing
 		// because there is no gate at all; the confirm must still appear.
 		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
@@ -2178,10 +2234,13 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
-		fireEvent.changeText(notesNode48() as never, "Keyboard toggle survivor");
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "Keyboard toggle survivor");
 		// The toggle cycle on the name field: focus opens, blur dismisses.
 		const nameField = textInputNodes47()[0]!;
+		// M5/F036 retained-raw: focus/blur lifecycle events driven directly (the 4.8 keyboard-focus/dismiss seam).
 		fireEvent(nameField as never, "focus");
+		// M5/F036 retained-raw: focus/blur lifecycle events driven directly (the 4.8 keyboard-focus/dismiss seam).
 		fireEvent(nameField as never, "blur");
 		await act(async () => {});
 		// Nothing cleared: the typed value survives the toggle; no exit, no dialog.
@@ -2211,7 +2270,7 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(quiet).not.toBeNull();
 		expect(screen.getByText(strings.errorEntryNotFound)).toBeTruthy();
 		expect(screen.queryByText(strings.entryEditVerdictLabel)).toBeNull();
-		fireEvent.press(screen.getByText(strings.errorEntryNotFoundAction));
+		await user().press(screen.getByText(strings.errorEntryNotFoundAction));
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
 	});
 
