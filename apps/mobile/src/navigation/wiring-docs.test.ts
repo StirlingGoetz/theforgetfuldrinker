@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 // ATDD Story 2.4 — AC3 M6 docs/ci-cd.md rows + P2 X7 docs/monorepo.md layout rows
 // (test-design-story-2-4.md §I; Coverage Plan M6-docs-cicd, X7-docs-monorepo).
@@ -26,45 +26,50 @@ function readDoc(rel: string): { text: string; lines: number } {
 	return { text, lines };
 }
 
-test("M6-tripwire-row: docs/ci-cd.md §Maestro tripwire names the REAL flow (shell-smoke.yaml)", () => {
-	const { text } = readDoc("docs/ci-cd.md");
-	assert.ok(
-		text.includes("shell-smoke.yaml"),
-		"docs/ci-cd.md §Maestro tripwire: the real flow (.maestro/shell-smoke.yaml) is not yet named in the contract section (row update pending — step 5)",
-	);
-});
+// F080 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("docs wiring tripwires (M6/X7)", () => {
+	test("M6-tripwire-row: docs/ci-cd.md §Maestro tripwire names the REAL flow (shell-smoke.yaml)", () => {
+		const { text } = readDoc("docs/ci-cd.md");
+		assert.ok(
+			text.includes("shell-smoke.yaml"),
+			"docs/ci-cd.md §Maestro tripwire: the real flow (.maestro/shell-smoke.yaml) is not yet named in the contract section (row update pending — step 5)",
+		);
+	});
 
-test("M6-inventory-row: docs/ci-cd.md mobile-e2e inventory names the shell flow + the new L3 cold-start script", () => {
-	const { text } = readDoc("docs/ci-cd.md");
-	assert.ok(
-		text.includes("run-shell-cold-start-arms.sh"),
-		"docs/ci-cd.md: the mobile-e2e inventory row does not name scripts/e2e/run-shell-cold-start-arms.sh (the shell-cold-start L3 arm at dispatch + weekly cadence — row update pending, step 5)",
-	);
-});
+	test("M6-inventory-row: docs/ci-cd.md mobile-e2e inventory names the shell flow + the new L3 cold-start script", () => {
+		const { text } = readDoc("docs/ci-cd.md");
+		assert.ok(
+			text.includes("run-shell-cold-start-arms.sh"),
+			"docs/ci-cd.md: the mobile-e2e inventory row does not name scripts/e2e/run-shell-cold-start-arms.sh (the shell-cold-start L3 arm at dispatch + weekly cadence — row update pending, step 5)",
+		);
+	});
 
-test("M6-known-defects (GREEN GUARD): the 2.6 known-defects register is INTACT verbatim — this story does not close it", () => {
-	const { text } = readDoc("docs/ci-cd.md");
-	assert.ok(
-		text.includes("debug variants carry no JS bundle"),
-		"docs/ci-cd.md known-defects register: the debug-variant bundle entry is missing/modified (2.6 owns the closure — 2.4 must not touch the register)",
-	);
-	assert.ok(
-		text.includes("break on interpolated copy (use regex forms in `.maestro` flows)"),
-		"docs/ci-cd.md known-defects register: the exact-match/interpolated-copy entry is missing/modified (2.6 owns the closure — the 2.4 flow asserts STATIC string-keyed copy, so exact-match stays safe today)",
-	);
-	console.log(
-		"[M6-known-defects] both register entries intact verbatim (guard held — 2.6's to close)",
-	);
-});
+	test("M6-known-defects (GREEN GUARD): the 2.6 known-defects register is INTACT verbatim — this story does not close it", () => {
+		const { text } = readDoc("docs/ci-cd.md");
+		assert.ok(
+			text.includes("debug variants carry no JS bundle"),
+			"docs/ci-cd.md known-defects register: the debug-variant bundle entry is missing/modified (2.6 owns the closure — 2.4 must not touch the register)",
+		);
+		assert.ok(
+			text.includes("break on interpolated copy (use regex forms in `.maestro` flows)"),
+			"docs/ci-cd.md known-defects register: the exact-match/interpolated-copy entry is missing/modified (2.6 owns the closure — the 2.4 flow asserts STATIC string-keyed copy, so exact-match stays safe today)",
+		);
+		console.log(
+			"[M6-known-defects] both register entries intact verbatim (guard held — 2.6's to close)",
+		);
+	});
 
-test("X7-monorepo (P2): docs/monorepo.md layout gains the app/ route tree + src/navigation/ rows", () => {
-	const { text } = readDoc("docs/monorepo.md");
-	assert.ok(
-		text.includes("src/navigation") || text.includes("src/navigation/"),
-		"docs/monorepo.md layout: the src/navigation/ row (launch decision · first-open · scroll registry · boot) is absent (layout row pending — step 5)",
-	);
-	assert.ok(
-		text.includes("(tabs)/catalog"),
-		"docs/monorepo.md layout: the app/ route tree block (Structural-Seed: (tabs)/catalog · (tabs)/palate · log/new · entry/[id] · settings) is absent (layout row pending — step 5)",
-	);
+	test("X7-monorepo (P2): docs/monorepo.md layout gains the app/ route tree + src/navigation/ rows", () => {
+		const { text } = readDoc("docs/monorepo.md");
+		assert.ok(
+			text.includes("src/navigation") || text.includes("src/navigation/"),
+			"docs/monorepo.md layout: the src/navigation/ row (launch decision · first-open · scroll registry · boot) is absent (layout row pending — step 5)",
+		);
+		assert.ok(
+			text.includes("(tabs)/catalog"),
+			"docs/monorepo.md layout: the app/ route tree block (Structural-Seed: (tabs)/catalog · (tabs)/palate · log/new · entry/[id] · settings) is absent (layout row pending — step 5)",
+		);
+	});
 });
