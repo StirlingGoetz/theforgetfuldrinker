@@ -135,7 +135,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F079](#f079) | Medium | M4 | `apps/mobile/src/navigation/wiring-consumers.test.ts:41` | Open |
 | [F080](#f080) | Medium | M4 | `apps/mobile/src/navigation/wiring-docs.test.ts:29` | Open |
 | [F081](#f081) | Medium | M4 | `apps/mobile/src/navigation/wiring-strings.test.ts:55` | Open |
-| [F082](#f082) | Medium | M6 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:814` | Open |
+| [F082](#f082) | Medium | M6 | `apps/mobile/src/services/backup/auto-snapshot.test.ts:814` | Fixed awaiting review |
 | [F083](#f083) | Medium | M4 | `apps/mobile/src/strings/content.test.ts:17` | Open |
 | [F084](#f084) | Medium | M4 | `apps/mobile/src/strings/voice.test.ts:41` | Open |
 | [F085](#f085) | Medium | M4 | `packages/design-tokens/src/tokens.test.ts:80` | Open |
@@ -3282,7 +3282,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Await the snapshot writer and follow-up completion**
 
-**Status:** Open. **Severity:** Medium. **Rule:** M6 (unawaited-async).
+**Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M6 (unawaited-async).
 
 **Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:814](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/auto-snapshot.test.ts:814>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -3309,9 +3309,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] While the first read is deliberately held, the adapter read count remains exactly zero; do not await the held writer before this assertion.
-- [ ] After release, await the first writer and the coalesced follow-up; assert exactly one adapter read and an existing committed snapshot.
-- [ ] Assertion failures still release the gate and join all owned asynchronous work before directory cleanup. Rejections remain observable; no dropped promise or background work survives test completion.
+- [x] While the first read is deliberately held, the adapter read count remains exactly zero; do not await the held writer before this assertion.
+- [x] After release, await the first writer and the coalesced follow-up; assert exactly one adapter read and an existing committed snapshot.
+- [x] Assertion failures still release the gate and join all owned asynchronous work before directory cleanup. Rejections remain observable; no dropped promise or background work survives test completion.
 
 **Owning validation command:**
 
@@ -3319,7 +3319,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/services/backup/auto-snapshot.test.ts` — the G01-6 behavioral half over the cite (the discarded `void getSnapshotWriterRuntime().enqueue(hungPorts, …)`): the singleton's enqueue promise is now RETAINED (`hungEnqueue`) and JOINED bare inside the try right after the busy-assert (the observable rejection point); a NEW read-start ENTRY latch on the hung port's `readEntries` (fired synchronously at call entry, awaited before the seeds/adapter flow) proves the first read is DELIBERATELY HELD before the busy-state is asserted — without ever awaiting the held writer itself; `hungGate` + `hungEnqueue` are scoped OUTSIDE the inner try so the `finally` ALWAYS releases the gate (idempotent resolve) and JOINS the writer (non-masking `.catch(() => undefined)` — the bare await above is where a rejection is observed) BEFORE `rm(hungDir)`, so cleanup can never race live work and an assertion failure can never leave a closed gate or a dangling writer. The static factory census half and the coalescing boundary (`drain()` + `untilEnqueueCount(2)`, F013's kit) are unchanged; the follow-up is observed through its own completion (`await hungEnqueue` then `h.settle()` = core settled + queue idle) before the reads()==1 and `SNAPSHOT_FINAL_FILE_NAME`-exists asserts and before directory removal. Scenario/discovery mapping: the same single G01-6 test and describe; every assertion byte-identical. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed` (fresh uncached `--force` run after the edit); direct file run `tests 22; pass 22; fail 0` (re-proved after the control restore). Typecheck: `tsc --noEmit` clean. Negative control: a disposable `queue.ts` T-Q6 plant (busy → start a SECOND CONCURRENT RUN instead of queueing the follow-up — the exact regression the busy boundary guards) failed the arm at the NAMED busy-assert — `AssertionError: Story 7.2 RED: while THE singleton is busy, the adapter's request must COALESCE into it — a second pipeline would have run immediately (expected 0 reads, received >0)` — plus the five sibling C01 arms (`tests 22; pass 16; fail 6` direct), with ZERO unhandled-rejection lines in the reporter output: the finally's always-release+always-join provably contained the failure path's owned work (no closed gate, no dangling writer past cleanup on a RED exit). Restored byte-identical (empty diff vs HEAD) immediately after. Biome: error-level clean (one formatter pass collapsed the widened type import). Independent TEA result: pending.
 
 ### F083
 

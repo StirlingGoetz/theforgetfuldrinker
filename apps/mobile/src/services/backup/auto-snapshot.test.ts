@@ -39,7 +39,7 @@ import { createEditUpdateRuntime } from "../../data/entry-update.ts";
 import { createEntrySaveRuntime, type EntrySaveInput } from "../../data/entry-write.ts";
 import { flavorOptions } from "../../data/flavor-options.ts";
 import { createWriteQueue } from "../../data/writer.ts";
-import type { SnapshotWritePorts, SnapshotWriteRequest } from "./atomicity.ts";
+import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } from "./atomicity.ts";
 import { SNAPSHOT_FINAL_FILE_NAME } from "./atomicity.ts";
 import type { BackupFolderReference, FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
 import {
@@ -908,10 +908,25 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 			}
 			// Behavioral half: seed THE singleton with a hung run in its OWN temp dir.
 			const hungDir = mkdtempSync(join(tmpdir(), "fd-backup-72-hung-"));
+			// M6/F082: the gate and the enqueue promise are scoped OUTSIDE the
+			// try so the finally can ALWAYS release the gate and JOIN the
+			// writer on every exit path — the singleton's promise is RETAINED,
+			// never a void discard, so no work outlives the checks or races
+			// the directory cleanup below.
+			const hungGate = gate();
+			let hungEnqueue: Promise<SnapshotWriteResult> | undefined;
 			try {
-				const hungGate = gate();
+				// M6/F082: an explicit READ-START entry latch on the hung port —
+				// the busy-state assertion below samples a PROVEN parked run
+				// (its first read is deliberately held), never an assumed one,
+				// and deliberately does NOT await the held writer itself.
+				let signalHungReadStart!: () => void;
+				const hungReadStart = new Promise<void>((resolve) => {
+					signalHungReadStart = resolve;
+				});
 				const hungPorts: SnapshotWritePorts = {
 					readEntries: async () => {
+						signalHungReadStart();
 						await hungGate.promise;
 						return [];
 					},
@@ -936,10 +951,10 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 					meta: metaDouble().port,
 					clock: () => CLOCK,
 				};
-				void getSnapshotWriterRuntime().enqueue(hungPorts, {
+				hungEnqueue = getSnapshotWriterRuntime().enqueue(hungPorts, {
 					folderReference: REFERENCE,
 				} satisfies SnapshotWriteRequest);
-				await h.drain();
+				await hungReadStart;
 				h.meta.seed(SENTINEL_KEY, "1");
 				h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
 				const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
@@ -956,6 +971,10 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 					"Story 7.2 RED: while THE singleton is busy, the adapter's request must COALESCE into it — a second pipeline would have run immediately (expected 0 reads, received >0)",
 				);
 				hungGate.release();
+				// M6/F082: JOIN the retained writer's completion — its rejection
+				// (if any) surfaces at the test boundary here, never past the
+				// assertions or the cleanup.
+				await hungEnqueue;
 				await h.settle();
 				assert.equal(
 					h.reads(),
@@ -968,6 +987,17 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 					"the follow-up committed the snapshot through the adapter's file port",
 				);
 			} finally {
+				// M6/F082: always release and always join on EVERY exit path — an
+				// assertion failure can never leave the gate closed or the
+				// writer writing into the directory this cleanup removes. The
+				// join is deliberately non-masking here: a writer rejection is
+				// OBSERVED at the bare await above inside the try; this
+				// best-effort copy must never override the original failure.
+				hungGate.release();
+				const pendingHungEnqueue = hungEnqueue;
+				if (pendingHungEnqueue) {
+					await pendingHungEnqueue.catch(() => undefined);
+				}
 				await rm(hungDir, { recursive: true, force: true });
 			}
 		} finally {
