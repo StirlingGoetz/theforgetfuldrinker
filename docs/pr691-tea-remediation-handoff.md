@@ -80,7 +80,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Fixed awaiting review |
 | [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Open |
 | [F026](#f026) | High | H1 | `packages/ui-native/src/components/cta-button.render.test.tsx:198` | Fixed awaiting review |
-| [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Open |
+| [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Fixed awaiting review |
 | [F028](#f028) | High | H5 | `packages/validation/src/taxonomy.test.ts:1` | Open |
 | [F029](#f029) | High | H1 | `scripts/tests/test-t3-manager.sh:86` | Open |
 | [F030](#f030) | Medium | M5 | `apps/mobile/app/(tabs)/_layout.render.test.tsx:105` | Open |
@@ -1175,7 +1175,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:176](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/verdict-selector.render.test.tsx:176>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -1212,7 +1212,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 bash scripts/dev/test-unit.sh --render --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/ui-native/src/components/verdict-selector.render.test.tsx` (the 3.9-C05 pressed-state arm, now inside `jest.useFakeTimers()` try/finally spanning BOTH mounts) — the cited real `setTimeout(resolve, 200)` sleep after `responderRelease` is replaced by `jest.advanceTimersByTime(200)` inside a synchronous `act`: the deferred press-out advances past Pressability's production minimum press duration (130 ms) on a controlled clock, and the reset assert (`backgroundColor` undefined) samples the intended boundary. The real-responder contract stays byte-identical (`fireEvent ... responderGrant/responderRelease` probes unchanged; the sibling M5 finding F092's ordinary interactions untouched); `jest.useRealTimers()` restores the clock in `finally` on every path including assertion failures. Scenario/discovery mapping: same single test, same describe, both mounts (capture + filter) and all assertions identical; the `assertPressed` helper lost its `async` (the wait is now synchronous clock advance — same discovery). Command: `bash scripts/dev/test-unit.sh --render --filter=mobile`. Counts/result: green — `Test Suites: 37 passed, 37 total; Tests: 653 passed, 653 total` (fresh uncached `--force` run, 10.5 s). Negative control: a disposable zero-advance plant (`advanceTimersByTime(0)` — below the threshold) failed exactly the reset assert (`Received: <still-pressed bgRaised #26201A>`, `expect(flatten().backgroundColor).toBeUndefined()`; `1 failed, 652 passed, 653 total`), proving the clock boundary is load-bearing; restored before committing. Biome: error-level clean. Independent TEA result: pending.
 
 ### F028
 

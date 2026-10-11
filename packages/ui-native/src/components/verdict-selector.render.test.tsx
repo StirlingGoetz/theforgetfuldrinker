@@ -150,42 +150,55 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 	// pressable target resolves the pressed background for capture buttons and
 	// filter chips alike, driven through the real responder on the host view.
 	test("3.9-C05 [P0] pressed state: capture buttons and filter chips resolve the pressed background through the shared target", async () => {
-		const touch = {
-			nativeEvent: {
-				locationX: 0,
-				locationY: 0,
-				pageX: 0,
-				pageY: 0,
-				identifier: "1",
-				target: "verdict-target",
-				timestamp: 1,
-				touches: [],
-				changedTouches: [],
-			},
-			currentTarget: { measure: () => {} },
-			persist: () => {},
-		};
-		const assertPressed = async (word: string) => {
-			const flatten = () =>
-				(StyleSheet.flatten(button(word).props.style as never) ?? {}) as Record<string, unknown>;
-			fireEvent(button(word), "responderGrant", touch);
-			expect(flatten().backgroundColor).toBe(colors.bgRaised);
-			fireEvent(button(word), "responderRelease", touch);
-			// Pressability defers press-out past its 130 ms minimum press duration.
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 200));
-			});
-			expect(flatten().backgroundColor).toBeUndefined();
-		};
-		const capture = render(
-			<VerdictSelector mode="capture" options={options} value={null} onSelect={() => {}} />,
-		);
-		await assertPressed("Liked");
-		capture.unmount();
-		const filter = render(
-			<VerdictSelector mode="filter" options={options} value={null} onSelect={() => {}} />,
-		);
-		await assertPressed("Liked");
-		filter.unmount();
+		// H1/F027 — the deferred press-out is advanced by a CONTROLLED clock
+		// (Jest fake timers past Pressability's production minimum press
+		// duration), never real elapsed time; the clock restores in finally on
+		// every path so no fake timer leaks across the two mounts or to a
+		// sibling suite.
+		jest.useFakeTimers();
+		try {
+			const touch = {
+				nativeEvent: {
+					locationX: 0,
+					locationY: 0,
+					pageX: 0,
+					pageY: 0,
+					identifier: "1",
+					target: "verdict-target",
+					timestamp: 1,
+					touches: [],
+					changedTouches: [],
+				},
+				currentTarget: { measure: () => {} },
+				persist: () => {},
+			};
+			const assertPressed = (word: string) => {
+				const flatten = () =>
+					(StyleSheet.flatten(button(word).props.style as never) ?? {}) as Record<string, unknown>;
+				fireEvent(button(word), "responderGrant", touch);
+				expect(flatten().backgroundColor).toBe(colors.bgRaised);
+				fireEvent(button(word), "responderRelease", touch);
+				// Pressability defers press-out past its 130 ms minimum press
+				// duration: the controlled clock advances deterministically past
+				// it inside act, so the reset assert samples the intended
+				// boundary — never a 200 ms wall-clock guess.
+				act(() => {
+					jest.advanceTimersByTime(200);
+				});
+				expect(flatten().backgroundColor).toBeUndefined();
+			};
+			const capture = render(
+				<VerdictSelector mode="capture" options={options} value={null} onSelect={() => {}} />,
+			);
+			assertPressed("Liked");
+			capture.unmount();
+			const filter = render(
+				<VerdictSelector mode="filter" options={options} value={null} onSelect={() => {}} />,
+			);
+			assertPressed("Liked");
+			filter.unmount();
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 });
