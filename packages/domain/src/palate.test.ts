@@ -182,6 +182,11 @@ describe("Story 5.1 derivePalate contract (ATDD RED scaffold vs deliberately-wro
 		);
 		assert.deepEqual(Object.keys(result), ["flavor", "intensity"]);
 		assert.deepEqual(Object.keys(result.flavor), ["families", "leaning"]);
+		assert.deepEqual(
+			result.flavor.families.map((claim) => claim.family),
+			["smoke"],
+			"H3/F024: the seeded smoke-tag input derives EXACTLY one family claim (the smoke family per the fixture mapping) — an empty families array never vacuously passes the per-claim shape check",
+		);
 		for (const claim of result.flavor.families) {
 			assert.deepEqual(Object.keys(claim), ["family", "observations", "tags"]);
 		}

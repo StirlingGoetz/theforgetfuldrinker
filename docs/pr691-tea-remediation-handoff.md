@@ -77,7 +77,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F021](#f021) | High | H5 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:1` | Open |
 | [F022](#f022) | High | H1 | `apps/mobile/src/services/backup/restore-sqlite.test.ts:538` | Open |
 | [F023](#f023) | High | H5 | `apps/mobile/src/strings/content.test.ts:1` | Open |
-| [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Open |
+| [F024](#f024) | High | H3 | `packages/domain/src/palate.test.ts:185` | Fixed awaiting review |
 | [F025](#f025) | High | H5 | `packages/domain/src/share-payload.test.ts:1` | Open |
 | [F026](#f026) | High | H1 | `packages/ui-native/src/components/cta-button.render.test.tsx:198` | Open |
 | [F027](#f027) | High | H1 | `packages/ui-native/src/components/verdict-selector.render.test.tsx:176` | Open |
@@ -1053,7 +1053,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Make the assertion unconditional and non-vacuous**
 
-**Status:** Open. **Severity:** High. **Rule:** H3 (conditional-assertion).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
 **Reviewed location:** [packages/domain/src/palate.test.ts:185](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/domain/src/palate.test.ts:185>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -1080,8 +1080,8 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] An empty families array fails even when all remaining axis assertions pass.
-- [ ] Preserve the per-claim shape, intensity-axis, immutability and freeze assertions; the correct seeded family set passes.
+- [x] An empty families array fails even when all remaining axis assertions pass.
+- [x] Preserve the per-claim shape, intensity-axis, immutability and freeze assertions; the correct seeded family set passes.
 
 **Owning validation command:**
 
@@ -1089,7 +1089,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `packages/domain/src/palate.test.ts` inside the unchanged `5.1-UNIT-002 P02-3` shape test — a new `assert.deepEqual(result.flavor.families.map((claim) => claim.family), ["smoke"], …)` (exact cardinality + expected family ID from the seeded smoke-tag fixture mapping) now runs BEFORE the preserved per-claim keys loop. Scenario/discovery mapping: same test, same describe, all prior keys/axis/freeze assertions byte-preserved. Command: `bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain`. Counts/result: green — `Spec Tests: 68 total, 68 passed, 0 failed`; `suites 8; pass 68; fail 0` (fresh uncached run). Negative control: a disposable `familyOrder.slice(0, 0)` plant in `packages/domain/src/palate.ts` (empty families, all other assertions intact) failed the run at the new `H3/F024` assertion in P02-3 (`5 failed, 63 passed, 68 total`; the plant also tripped sibling family pins — broad empty-family detection), fully restored before committing (`palate.ts` byte-identical to HEAD). Biome: error-level clean. Independent TEA result: pending.
 
 ### F025
 
