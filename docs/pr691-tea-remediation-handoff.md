@@ -61,7 +61,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 | [F005](#f005) | High | H5 | `apps/mobile/app/entry/[id]/edit.render.test.tsx:1` | Open |
 | [F006](#f006) | High | H5 | `apps/mobile/app/entry/[id]/share.render.test.tsx:1` | Open |
 | [F007](#f007) | High | H5 | `apps/mobile/app/settings.render.test.tsx:1` | Open |
-| [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Open |
+| [F008](#f008) | High | H1 | `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314` | Fixed awaiting review |
 | [F009](#f009) | High | H5 | `apps/mobile/src/data/catalog-read.atdd.test.ts:1` | Open |
 | [F010](#f010) | High | H3 | `apps/mobile/src/data/catalog-read.atdd.test.ts:633` | Fixed awaiting review |
 | [F011](#f011) | High | H3 | `apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87` | Fixed awaiting review |
@@ -419,7 +419,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Replace timer-based ordering**
 
-**Status:** Open. **Severity:** High. **Rule:** H1 (hard-wait).
+**Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
 **Reviewed location:** [apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
@@ -565,9 +565,9 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Acceptance checks:**
 
-- [ ] The current live gate and wrapper pass, with positive counters. Missing implementation or missing wrapper fails this wiring test.
-- [ ] Preserve the executable-bit, workflow-location and auto-discovery assertions. Do not reactivate paused GitHub Actions.
-- [ ] The separate absent-gate fixture proves the failure diagnostic without making absence acceptable in the live repository. The integration wrapper already rejects missing gates; this finding concerns the Node wiring assertion.
+- [x] Each cited ordering assumption is replaced by a named observable stage/completion signal; longer sleeps, repeated flush loops or blanket retries do not close this item.
+- [x] Preserve the original FIFO/coalescing/rollback or concurrency scenario and its intermediate-state assertions. The signal must originate from the tested path, not an unrelated timer.
+- [x] All gates release in finally, all owned promises settle before resource removal, and the owning wrapper passes with positive executed tests.
 
 **Owning validation command:**
 
@@ -575,7 +575,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 bash scripts/dev/test-unit.sh --filter=mobile
 ```
 
-**Closure evidence:** Fix commit: pending. New location: pending. Scenario/discovery mapping: pending. Command, counts and result: pending. Independent TEA result: pending.
+**Closure evidence:** Fix commit: see git history (branch `codex/pr691-tea-remediation-20261011`). New location: `apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts` — the single cited 250 ms `settle()` helper is DELETED (zero `setTimeout` in the file) and all 16 call sites were re-pointed at a harness signal kit installed on the tested path itself: an observed FIFO wrapper (`queueIdle()` level signal), an observed process-level snapshot-writer core (`untilEnqueueCount(n)` latch + `untilCoreSettled()` — run completion, coalesced callers included), a hook tap in `enqueuerOver` (`settled()` = every fired hook reached the core AND settled AND FIFO drained), and read/write-attempt/INSERT boundary LATCHES (`untilReadsLogged(n)`/`untilWriteAttempts(n)`/`untilInserts(n)`) whose absolute targets are the counts each arm's `readsLog` pins. Mid-window sites keep the hold-gate intermediate-state assertions (I01-4 held-write coalescing `[1]`→`[1,3]`; I01-6 held-COMMIT INSERT boundary + parked-read proof `untilEnqueueCount(hooksFired)`), unchanged in wording. Latches (not edge-waiters) are load-bearing: the first direct-run trace showed the post-rollback read completing INSIDE the `assert.rejects` drain — an edge-waiter registered afterwards would hang exactly like the wall-clock race the review named; the latch target resolves regardless of registration time. Scenario/discovery mapping: all six I01 tests, byte-identical assertions; only the awaited stage signals changed. Command: `bash scripts/dev/test-unit.sh --filter=mobile`. Counts/result: green — `Spec Tests: 699 total, 699 passed, 0 failed`; `suites 89; pass 699` (fresh uncached run, 10.2 s; the file's own suite now runs in 56 ms vs the former 16×250 ms sleeps). Negative control: a disposable `auto-snapshot.ts` plant making the run-time read bypass the store FIFO (the exact interleave regression the arm pins) failed the run at BOTH pinned assertions (`readsLog [1,2] received vs [1,1] — the read log never recorded the mid-window count (2)…` and `the mid-window run is enqueued but its FIFO read job has NOT dispatched…`), proving the new signal chain does not mask ordering regressions; the plant was fully restored before committing (byte-identical to HEAD). Biome: error-level clean after one formatter pass. Independent TEA result: pending.
 
 ### F012
 

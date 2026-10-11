@@ -22,6 +22,12 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, test } from "node:test";
 import { SNAPSHOT_FINAL_FILE_NAME } from "../services/backup/atomicity.ts";
 import type { FileSystemPort } from "../services/backup/ports.ts";
+import {
+	createSnapshotWriterCore,
+	type SnapshotQueuePorts,
+	type SnapshotWriteRequest,
+	type SnapshotWriterCore,
+} from "../services/backup/queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "../services/backup/serializer.ts";
 import { setSnapshotWriterRuntime } from "../services/backup/writer-runtime.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
@@ -146,7 +152,40 @@ interface SqliteHarness {
 	filePort: FileSystemPort;
 	fileExists: (name: string) => Promise<boolean>;
 	readSnapshot: () => Promise<string>;
-	settle: () => Promise<void>;
+	/**
+	 * H1/F008 named boundary signals — event-driven LATCHES at the harness-
+	 * observable seams (hook → writer core → run completion → FIFO drain).
+	 * `settled()` covers the "await the whole fire-and-forget chain" sites;
+	 * hold-gated mid-window sites await the finer per-boundary latch counts
+	 * the next assertion depends on. Never wall-clock, never a retry loop.
+	 */
+	/** Every save hook fired so far has reached the writer core (enqueue count)
+	 *  and every accepted request's promise — coalesced callers included — has
+	 *  settled (committed file + bookkeeping included), and the store FIFO holds
+	 *  no active job. */
+	settled: () => Promise<void>;
+	/** Resolves when `target` run-time reads have completed and been logged
+	 *  (the read boundary LATCH — the count is pinned by each arm's expected
+	 *  readsLog, so a waiter registered after the event still resolves). */
+	untilReadsLogged: (target: number) => Promise<void>;
+	/** Resolves when `target` file-port write attempts have settled — completion
+	 *  OR failure (the write boundary LATCH; covers the failWrites arm). */
+	untilWriteAttempts: (target: number) => Promise<void>;
+	/** Resolves when `target` save INSERT statements have executed on the real
+	 *  shared connection (the held-COMMIT window's INSERT boundary LATCH). */
+	untilInserts: (target: number) => Promise<void>;
+	/** Resolves when the writer core has accepted `target` enqueue calls. */
+	untilEnqueueCount: (target: number) => Promise<void>;
+	/** Resolves when every accepted writer-core request's promise has settled
+	 *  — the run-completion boundary (coalesced callers share the run). */
+	untilCoreSettled: () => Promise<void>;
+	/** The monotonic count of fired real-save hooks (direct onRealSave calls
+	 *  included). */
+	hooksFired: () => number;
+	/** Internal: the hook tap consumed by `enqueuerOver`. */
+	noteHook: () => void;
+	/** Resolves when the store FIFO holds no active job (the drain boundary). */
+	queueIdle: () => Promise<void>;
 	setClock: (iso: string) => void;
 	seedEligibility: () => Promise<void>;
 	captureRuntime: (onRealSave: () => void) => ReturnType<typeof createEntrySaveRuntime>;
@@ -171,7 +210,83 @@ function sqliteHarness(): SqliteHarness {
 		},
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])) as unknown[],
 	});
-	const writeQueue = createWriteQueue();
+	// H1/F008 — the observed FIFO: one active-counter wraps the promise chain so
+	// `queueIdle()` can await "no active job" as an event, never a poll.
+	const baseQueue = createWriteQueue();
+	let fifoActive = 0;
+	const fifoIdleWaiters: Array<() => void> = [];
+	const drainWaiters = (waiters: Array<() => void>): void => {
+		const ws = waiters.splice(0);
+		for (const w of ws) w();
+	};
+	const fifoDecrement = (): void => {
+		fifoActive -= 1;
+		if (fifoActive === 0) drainWaiters(fifoIdleWaiters);
+	};
+	const writeQueue: { enqueue<T>(job: () => Promise<T>): Promise<T> } = {
+		enqueue<T>(job: () => Promise<T>): Promise<T> {
+			fifoActive += 1;
+			const run = baseQueue.enqueue(job);
+			run.then(fifoDecrement, fifoDecrement);
+			return run;
+		},
+	};
+	// H1/F008 — the observed writer core: installed as THE process-level runtime
+	// so every adapter enqueue (coalesced callers included) is counted and its
+	// promise tracked; `untilCoreSettled()` awaits true run completion (the
+	// committed result resolves only AFTER the bookkeeping upserts settle).
+	const baseCore = createSnapshotWriterCore();
+	let enqueueCalls = 0;
+	let corePending = 0;
+	let hooksFiredCount = 0;
+	const enqueueWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const coreSettleWaiters: Array<() => void> = [];
+	const fireEnqueueWaiters = (): void => {
+		enqueueWaiters.splice(0).forEach((w) => {
+			if (enqueueCalls >= w.target) w.resolve();
+			else enqueueWaiters.push(w);
+		});
+	};
+	const coreDecrement = (): void => {
+		corePending -= 1;
+		if (corePending === 0) drainWaiters(coreSettleWaiters);
+	};
+	const observedCore: SnapshotWriterCore = {
+		enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest) {
+			enqueueCalls += 1;
+			corePending += 1;
+			const p = baseCore.enqueue(ports, request);
+			p.then(coreDecrement, coreDecrement);
+			fireEnqueueWaiters();
+			return p;
+		},
+		enqueueCount: () => baseCore.enqueueCount(),
+	};
+	setSnapshotWriterRuntime(observedCore);
+	// H1/F008 — the INSERT/write-attempt LATCHES (event-driven counters; a
+	// waiter registered after the boundary still resolves) + the FIFO idle/core
+	// settle LEVEL signals. All drained from the tested path itself, never a
+	// timer, never a retry loop.
+	const insertWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const readWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const writeAttemptWaiters: Array<{ target: number; resolve: () => void }> = [];
+	let insertEvents = 0;
+	let loggedReads = 0;
+	let writeAttemptEvents = 0;
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
 	let commitGate: { promise: Promise<void>; release: () => void; fail: boolean } | null = null;
 	const database = {
 		async runAsync(sql: string, params: readonly unknown[]) {
@@ -192,6 +307,12 @@ function sqliteHarness(): SqliteHarness {
 				return undefined;
 			}
 			db.prepare(sql).run(...(params as never[]));
+			// H1/F008: the INSERT boundary LATCH — the held-COMMIT window's
+			// "INSERT executed mid-transaction" stage signal.
+			if (/^\s*INSERT\b/i.test(sql)) {
+				insertEvents += 1;
+				fireTargetWaiters(insertWaiters, () => insertEvents);
+			}
 			return undefined;
 		},
 	};
@@ -222,6 +343,10 @@ function sqliteHarness(): SqliteHarness {
 		// log the release-time state, contradicting the planned arm values.
 		const rows = await realReader.readEntries();
 		readsLog.push(rows.length);
+		// H1/F008: the read boundary — a LATCH (completed-reads counter), so a
+		// waiter registered after the event still resolves; never wall-clock.
+		loggedReads += 1;
+		fireTargetWaiters(readWaiters, () => loggedReads);
 		if (readGate) await readGate;
 		return rows;
 	};
@@ -230,9 +355,16 @@ function sqliteHarness(): SqliteHarness {
 	let releaseWrites: (() => void) | null = null;
 	const filePort: FileSystemPort = {
 		async write(name, content) {
-			if (failWrites) throw new Error("7.2 harness: destination write failure");
-			if (writeGate) await writeGate;
-			await writeFile(join(dir, name), content, "utf8");
+			try {
+				if (failWrites) throw new Error("7.2 harness: destination write failure");
+				if (writeGate) await writeGate;
+				await writeFile(join(dir, name), content, "utf8");
+			} finally {
+				// H1/F008: the write-attempt boundary LATCH — completion OR
+				// failure (the failWrites arm's deterministic settling stage).
+				writeAttemptEvents += 1;
+				fireTargetWaiters(writeAttemptWaiters, () => writeAttemptEvents);
+			}
 		},
 		async read(name) {
 			return await readFile(join(dir, name), "utf8");
@@ -304,14 +436,68 @@ function sqliteHarness(): SqliteHarness {
 		filePort,
 		fileExists: async (name: string) => (await readdir(dir)).includes(name),
 		readSnapshot: async () => await readFile(join(dir, SNAPSHOT_FINAL_FILE_NAME), "utf8"),
-		settle: async () => {
-			// Scaffold-mechanics correction (recorded, never silent): a fixed
-			// setImmediate spin grants the event loop no wall time for real-fs
-			// threadpool I/O (snapshot write/rename) and sqlite work, so the
-			// multi-run chains raced the I/O clock under load. The planned
-			// wall-time settle keeps the same intent — every in-flight chain
-			// has settled — without racing the I/O clock.
-			await new Promise((resolve) => setTimeout(resolve, 250));
+		settled: async () => {
+			// H1/F008: the wall-clock settle is REPLACED by the tested path's own
+			// completion events — every fired hook has reached the writer core
+			// (enqueue count), every accepted request's promise has settled (the
+			// committed result resolves only after the bookkeeping upserts do),
+			// and the store FIFO drains. Event-driven, never a timer.
+			const target = hooksFiredCount;
+			if (enqueueCalls < target) {
+				await new Promise<void>((resolve) => {
+					enqueueWaiters.push({ target, resolve });
+				});
+			}
+			if (corePending > 0) {
+				await new Promise<void>((resolve) => {
+					coreSettleWaiters.push(resolve);
+				});
+			}
+			if (fifoActive > 0) {
+				await new Promise<void>((resolve) => {
+					fifoIdleWaiters.push(resolve);
+				});
+			}
+		},
+		untilReadsLogged: (target: number) =>
+			loggedReads >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						readWaiters.push({ target, resolve });
+					}),
+		untilWriteAttempts: (target: number) =>
+			writeAttemptEvents >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						writeAttemptWaiters.push({ target, resolve });
+					}),
+		untilInserts: (target: number) =>
+			insertEvents >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						insertWaiters.push({ target, resolve });
+					}),
+		untilEnqueueCount: (target: number) =>
+			enqueueCalls >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						enqueueWaiters.push({ target, resolve });
+					}),
+		untilCoreSettled: () =>
+			corePending === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						coreSettleWaiters.push(resolve);
+					}),
+		hooksFired: () => hooksFiredCount,
+		queueIdle: () =>
+			fifoActive === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						fifoIdleWaiters.push(resolve);
+					}),
+		noteHook: () => {
+			hooksFiredCount += 1;
 		},
 		setClock: (iso: string) => {
 			clockIso = iso;
@@ -342,7 +528,7 @@ function sqliteHarness(): SqliteHarness {
 }
 
 function enqueuerOver(h: SqliteHarness, adapter: PlannedAdapter): PlannedEnqueuer {
-	return adapter.createAutoSnapshotEnqueuer({
+	const enqueuer = adapter.createAutoSnapshotEnqueuer({
 		meta: h.meta,
 		readEntries: h.readEntries,
 		readRecordMeta: () => readRecordOwnedSnapshotMeta(h.meta),
@@ -354,6 +540,16 @@ function enqueuerOver(h: SqliteHarness, adapter: PlannedAdapter): PlannedEnqueue
 		// them on the real shared connection (the I01-6 proving arm).
 		writeQueue: h.writeQueue,
 	});
+	// H1/F008: the hook tap — every real-save hook (and every direct
+	// onRealSave call) is counted synchronously so `settled()` can await
+	// "every fired hook has reached the writer core".
+	return {
+		onRealSave: () => {
+			h.noteHook();
+			enqueuer.onRealSave();
+		},
+		enqueueFailureCount: () => enqueuer.enqueueFailureCount(),
+	};
 }
 
 describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () => {
@@ -370,7 +566,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			const enqueuer = enqueuerOver(h, adapter);
 			const capture = h.captureRuntime(enqueuer.onRealSave);
 			await capture.saveEntry(captureInput({ type: "scotch" }));
-			await h.settle();
+			await h.settled();
 			assert.equal(
 				await h.fileExists(SNAPSHOT_FINAL_FILE_NAME),
 				true,
@@ -405,7 +601,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			const capture = h.captureRuntime(enqueuer.onRealSave);
 			await h.meta.set(MILESTONE_KEY, "1");
 			await capture.saveEntry(captureInput());
-			await h.settle();
+			await h.settled();
 			let payload = JSON.parse(await h.readSnapshot()) as {
 				meta: Record<string, string>;
 			};
@@ -417,7 +613,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			// A stray value is absence — the next snapshot never invents the flag.
 			await h.meta.set(MILESTONE_KEY, "2");
 			await capture.saveEntry(captureInput({ type: "rum" }));
-			await h.settle();
+			await h.settled();
 			payload = JSON.parse(await h.readSnapshot()) as { meta: Record<string, string> };
 			assert.deepEqual(
 				payload.meta,
@@ -452,7 +648,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			const enqueuer = enqueuerOver(h, adapter);
 			const capture = h.captureRuntime(enqueuer.onRealSave);
 			await capture.saveEntry(captureInput());
-			await h.settle();
+			await h.settled();
 			const payload = JSON.parse(await h.readSnapshot()) as {
 				entryCount: number;
 				entries: Array<Record<string, unknown>>;
@@ -498,18 +694,26 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			// Every asserted value is unchanged.
 			h.holdWrites();
 			await capture.saveEntry(captureInput({ type: "scotch" }));
-			await h.settle();
+			// The held run's read boundary: the first pipeline has read its rows
+			// and is parked at the write gate (the mid-flight stage) — the first
+			// logged read, pinned by the readsLog expectation below.
+			await h.untilReadsLogged(1);
 			await capture.saveEntry(captureInput({ type: "rum" }));
-			await h.settle();
+			await h.untilEnqueueCount(h.hooksFired());
 			await capture.saveEntry(captureInput({ type: "rye" }));
-			await h.settle();
+			await h.untilEnqueueCount(h.hooksFired());
 			assert.deepEqual(
 				h.readsLog(),
 				[1],
 				"one running pipeline; the later saves coalesced behind it",
 			);
 			h.releaseWrites();
-			await h.settle();
+			// Release side: the follow-up run's read boundary (the 2nd logged
+			// read) first …
+			await h.untilReadsLogged(2);
+			// … then the WHOLE chain settles (both runs committed + drained).
+			await h.untilCoreSettled();
+			await h.queueIdle();
 			assert.deepEqual(h.readsLog(), [1, 3], "exactly one queued follow-up re-read at run time");
 			const payload = JSON.parse(await h.readSnapshot()) as { entryCount: number };
 			assert.equal(
@@ -521,7 +725,12 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			// catalog stays byte-intact throughout.
 			h.failWrites(true);
 			await capture.saveEntry(captureInput({ type: "gin" }));
-			await h.settle();
+			// The failed-write chain: the 3rd logged read, then the 3rd write
+			// attempt settles by REJECTION (failWrites), then the FIFO drain —
+			// the absence assertions below hold with the chain fully failed.
+			await h.untilReadsLogged(3);
+			await h.untilWriteAttempts(3);
+			await h.queueIdle();
 			assert.equal(
 				await h.fileExists(SNAPSHOT_FINAL_FILE_NAME),
 				true,
@@ -535,7 +744,9 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			const countAfterFailure = h.entryCount();
 			h.failWrites(false);
 			await capture.saveEntry(captureInput({ type: "vodka" }));
-			await h.settle();
+			await h.untilReadsLogged(4);
+			await h.untilCoreSettled();
+			await h.queueIdle();
 			assert.equal(h.entryCount(), countAfterFailure + 1, "the catalog kept growing locally");
 			const final = JSON.parse(await h.readSnapshot()) as { entryCount: number };
 			assert.equal(
@@ -561,7 +772,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			await capture.saveEntry(captureInput({ type: "rum" }));
 			h.setClock("2026-09-08T10:00:00.000Z");
 			await capture.saveEntry(captureInput({ type: "rye" }));
-			await h.settle();
+			await h.settled();
 			const text = await h.readSnapshot();
 			const payload = JSON.parse(text) as Record<string, unknown>;
 			assert.deepEqual(
@@ -597,7 +808,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 
 			// Step 0 — a committed save establishes committed truth (1 real row).
 			await capture.saveEntry(captureInput({ type: "scotch" }));
-			await h.settle();
+			await h.settled();
 			assert.equal(h.entryCount(), 1, "committed truth: one real row");
 
 			// Step 1 — hold the NEXT save's COMMIT: BEGIN→INSERT execute on the
@@ -605,7 +816,10 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			// OPEN, the save job is paused mid-window.
 			h.holdCommit();
 			const failingSave = capture.saveEntry(captureInput({ type: "rum" }));
-			await h.settle();
+			// The INSERT boundary: the paused save's INSERT has executed (the
+			// 2nd INSERT — step 0's save was the 1st) — the mid-transaction
+			// state is real, not assumed by wall time.
+			await h.untilInserts(2);
 			// Control (the hazard made real): a same-connection SELECT issued
 			// INSIDE the open transaction sees the uncommitted row — this is
 			// exactly what an unwired snapshot read would have serialized.
@@ -627,7 +841,10 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 			// shape): the wave-1 FIFO dispatch holds the run's read behind the
 			// open transaction instead of reading inside it.
 			enqueuer.onRealSave();
-			await h.settle();
+			// The mid-window run has REACHED the writer core: its FIFO read job
+			// is parked behind the open transaction (proven dispatched-to-queue,
+			// never assumed by wall time).
+			await h.untilEnqueueCount(h.hooksFired());
 			assert.deepEqual(
 				h.readsLog(),
 				[1],
@@ -643,7 +860,13 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 				/COMMIT failure/,
 				"the save's own COMMIT failure surfaces to the save caller — the snapshot machinery changed nothing about the save outcome",
 			);
-			await h.settle();
+			// The post-rollback chain: the parked FIFO read job dispatches (the
+			// 2nd logged read — the LATCH resolves even though the read may have
+			// already completed inside the drain), the run settles (core), then
+			// the FIFO drains.
+			await h.untilReadsLogged(2);
+			await h.untilCoreSettled();
+			await h.queueIdle();
 			assert.equal(h.entryCount(), 1, "the ROLLBACK removed the uncommitted row (real)");
 			assert.deepEqual(
 				h.readsLog(),
@@ -679,7 +902,7 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 
 			// Step 5 — retry-at-next-save stays intact over real rows.
 			await capture.saveEntry(captureInput({ type: "rye" }));
-			await h.settle();
+			await h.settled();
 			const final = JSON.parse(await h.readSnapshot()) as { entryCount: number };
 			assert.equal(
 				final.entryCount,
