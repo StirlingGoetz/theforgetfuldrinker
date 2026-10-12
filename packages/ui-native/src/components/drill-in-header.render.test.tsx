@@ -99,9 +99,10 @@ describe("DrillInHeader — mode matrix (DS components/navigation/drill-in-heade
 	// label as its accessible name; the glyph Text child is excluded from
 	// separate traversal (never a separately focusable duplicate).
 	test("exit action is one merged accessibility element: accessible control, glyph child not separately traversable", () => {
-		for (const kind of ["back", "cancel"] as const) {
-			const label = kind === "back" ? "Back" : "Cancel";
-			const glyph = kind === "back" ? "←" : "✕";
+		for (const { kind, label, glyph } of [
+			{ kind: "back", label: "Back", glyph: "←" },
+			{ kind: "cancel", label: "Cancel", glyph: "✕" },
+		] as const) {
 			const { unmount } = render(
 				<DrillInHeader exit={{ kind, accessibilityLabel: label, onPress: () => {} }} />,
 			);

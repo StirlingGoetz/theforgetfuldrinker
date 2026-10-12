@@ -35,6 +35,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { milestoneInput } from "../test-fixtures/milestone-input.ts";
 
 const DISMISSAL_KEY = "milestone_backup_suggestion_dismissed";
 const SUPPRESSION_KEY = "backup_auto_configured";
@@ -132,23 +133,13 @@ describe("Story 5.5 one-time milestone suggestion decision core (active RED)", (
 	test("5.5-UNIT-001 U01-1 [P0] eligibility: not-dismissed + not-suppressed + read-ok + Full View → suggest; ANY non-Full five-state arm never suggests (rows 1/8)", async () => {
 		const mod = await requireMilestoneModule("5.5-U01-1");
 		assert.deepEqual(
-			mod.decideMilestoneSuggestion({
-				readOk: true,
-				palateState: "full",
-				dismissedValue: null,
-				suppressedValue: null,
-			}),
+			mod.decideMilestoneSuggestion(milestoneInput({})),
 			"show",
 			"the first eligible Full View read suggests exactly once",
 		);
 		for (const state of ["zero", "near-empty", "emerging", "read-failed", "derive-failed"]) {
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: true,
-					palateState: state,
-					dismissedValue: null,
-					suppressedValue: null,
-				}),
+				mod.decideMilestoneSuggestion(milestoneInput({ palateState: state })),
 				"hidden-not-full",
 				`the banner is display-state-gated INSIDE the page: "${state}" never suggests`,
 			);
@@ -158,12 +149,7 @@ describe("Story 5.5 one-time milestone suggestion decision core (active RED)", (
 	test("5.5-UNIT-001 U01-2 [P0] precedence matrix: suppression > dismissal > eligibility — suppression wins over BOTH S0 and S1 (row 4); dismissed → hidden; eligible+undismissed → show", async () => {
 		const mod = await requireMilestoneModule("5.5-U01-2");
 		const decide = (dismissedValue: string | null, suppressedValue: string | null) =>
-			mod.decideMilestoneSuggestion({
-				readOk: true,
-				palateState: "full",
-				dismissedValue,
-				suppressedValue,
-			});
+			mod.decideMilestoneSuggestion(milestoneInput({ dismissedValue, suppressedValue }));
 		assert.equal(decide(null, SENTINEL), "hidden-suppressed", "S0 + suppression → suppressed wins");
 		assert.equal(
 			decide(SENTINEL, SENTINEL),
@@ -219,65 +205,42 @@ describe("Story 5.5 one-time milestone suggestion decision core (active RED)", (
 		}) =>
 			mod.decideMilestoneSuggestion(input as Parameters<typeof mod.decideMilestoneSuggestion>[0]);
 		assert.doesNotThrow(
-			() =>
-				decide({ readOk: false, palateState: "full", dismissedValue: null, suppressedValue: null }),
+			() => decide(milestoneInput({ readOk: false })),
 			"a meta read failure never crashes the decision",
 		);
 		assert.equal(
-			decide({ readOk: false, palateState: "full", dismissedValue: null, suppressedValue: null }),
+			decide(milestoneInput({ readOk: false })),
 			"unavailable",
 			"row 7: a failed read shows NOTHING and writes NOTHING — it never invents a dismissal",
 		);
 		assert.equal(
-			decide({ readOk: true, palateState: "full", dismissedValue: null, suppressedValue: "0" }),
+			decide(milestoneInput({ suppressedValue: "0" })),
 			"show",
 			"only the exact '1' suppresses: a stray '0' suppression row is not-set (absent = not configured)",
 		);
 		assert.equal(
-			decide({ readOk: true, palateState: "full", dismissedValue: "0", suppressedValue: null }),
+			decide(milestoneInput({ dismissedValue: "0" })),
 			"show",
 			"only the exact '1' dismisses: a stray '0' dismissal row never fabricates a dismissal",
 		);
 		for (const garbage of [1, true, {}, [], null]) {
 			assert.doesNotThrow(
-				() =>
-					decide({
-						readOk: true,
-						palateState: "full",
-						dismissedValue: garbage,
-						suppressedValue: garbage,
-					}),
+				() => decide(milestoneInput({ dismissedValue: garbage, suppressedValue: garbage })),
 				`non-string meta values (${String(garbage)}) never crash the decision`,
 			);
 			assert.equal(
-				decide({
-					readOk: true,
-					palateState: "full",
-					dismissedValue: garbage,
-					suppressedValue: garbage,
-				}),
+				decide(milestoneInput({ dismissedValue: garbage, suppressedValue: garbage })),
 				"show",
 				`non-string meta values (${String(garbage)}) are not-set — they never fabricate dismissal or suppression`,
 			);
 		}
 		for (const badState of ["nonsense", 123, {}, null, undefined]) {
 			assert.doesNotThrow(
-				() =>
-					decide({
-						readOk: true,
-						palateState: badState as string,
-						dismissedValue: null,
-						suppressedValue: null,
-					}),
+				() => decide(milestoneInput({ palateState: badState as string })),
 				`a malformed palate state (${String(badState)}) never crashes the decision`,
 			);
 			assert.notEqual(
-				decide({
-					readOk: true,
-					palateState: badState as string,
-					dismissedValue: null,
-					suppressedValue: null,
-				}),
+				decide(milestoneInput({ palateState: badState as string })),
 				"show",
 				`a malformed palate state (${String(badState)}) resolves to the safe arm — it never suggests`,
 			);

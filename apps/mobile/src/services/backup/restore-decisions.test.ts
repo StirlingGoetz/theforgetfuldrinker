@@ -40,7 +40,7 @@
 // the planned module imports nothing Expo/RN/store and owns no copy bytes.
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, mock, test } from "node:test";
 import type { FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
 import { DEVICE_LOCAL_SNAPSHOT_EXCLUDED_META_KEYS, serializeSnapshot } from "./serializer.ts";
 
@@ -773,17 +773,25 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 		// decision never throws past the catch).
 		const oversizedText = "x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH + 1);
 		assert.equal(oversizedText.length, RESTORE_MAX_FILE_TEXT_LENGTH + 1);
-		const oversized = await observedValidate(oversizedText);
-		assert.deepEqual(
-			oversized.decision,
-			{ ok: false, reasonKey: "settingsRestoreFailureReason" },
-			"an over-cap file text is the invalid decision before any parse",
-		);
-		// Exactly at the cap the text still parses (the cap is a bound, not an
-		// off-by-one) — a padded-but-parsable at-cap string lands the generic
-		// malformed arm, never a TypeError.
-		const atCap = await observedValidate(`["${"x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH - 4)}"]`);
-		assert.equal(atCap.decision.ok, false, "an at-cap non-envelope stays the invalid arm");
+		const parses = mock.method(JSON, "parse");
+		try {
+			const oversized = await observedValidate(oversizedText);
+			assert.deepEqual(
+				oversized.decision,
+				{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+				"an over-cap file text is the invalid decision before any parse",
+			);
+			assert.equal(parses.mock.callCount(), 0, "over-cap text never reaches JSON.parse");
+			// At the exact boundary, a valid JSON array still reaches parsing.
+			const atCapText = JSON.stringify(["x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH - 4)]);
+			assert.equal(atCapText.length, RESTORE_MAX_FILE_TEXT_LENGTH);
+			const atCap = await observedValidate(atCapText);
+			assert.equal(atCap.decision.ok, false, "an at-cap non-envelope stays the invalid arm");
+			assert.equal(parses.mock.callCount(), 1, "at-cap text reaches JSON.parse once");
+			assert.deepEqual(parses.mock.calls[0]?.arguments, [atCapText]);
+		} finally {
+			parses.mock.restore();
+		}
 		// 2. The exportedAt length cap: an 81-char PARSEABLE exportedAt exceeds
 		// the 64-char timestamp cap — the LENGTH cap rejects it (the parseable
 		// refine alone would pass), and the gate is never reached.
@@ -803,37 +811,48 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 		// 3. The entries cardinality cap: 100_001 minimal VALID-shaped entries
 		// exceed RESTORE_MAX_ENTRIES — the array-length cap rejects the file
 		// (fail-closed, zero writes) before any gate composition.
-		const minimalEntry = {
+		const minimalEntry = canonicalEntry({
 			id: "e",
-			type: "scotch",
 			distillery: null,
 			expression: null,
-			name_override: null,
 			origin: null,
 			flavor_tags: [],
 			slider_sweet_dry: null,
-			slider_light_full: null,
 			slider_smooth_punchy: null,
-			verdict: "Loved",
 			notes: null,
 			price_paid: null,
-			logged_at: "2026-09-01T10:00:00.000Z",
-			activity_at: "2026-09-01T10:00:00.000Z",
-		};
-		const overCapEntries = Array.from({ length: RESTORE_MAX_ENTRIES + 1 }, () => minimalEntry);
-		const overCapText = JSON.stringify({
-			format: "forgetfuldrinker-backup",
-			version: 1,
-			exportedAt: EXPORTED_AT,
-			entryCount: overCapEntries.length,
-			entries: overCapEntries,
-			meta: {},
 		});
-		const overCap = await observedValidate(overCapText);
+		// Unique, otherwise-valid rows isolate the cardinality bound from
+		// duplicate-ID rejection. The exact boundary is the positive control.
+		const boundedEntries = Array.from({ length: RESTORE_MAX_ENTRIES + 1 }, (_, index) => ({
+			...minimalEntry,
+			id: index.toString(36),
+		}));
+		const atEntryCapText = canonicalCorpusText(boundedEntries.slice(0, RESTORE_MAX_ENTRIES));
+		const overCapText = canonicalCorpusText(boundedEntries);
+		assert.ok(
+			overCapText.length <= RESTORE_MAX_FILE_TEXT_LENGTH,
+			"cardinality fixture stays below the separate text cap",
+		);
+		const atEntryCap = await observedValidate(atEntryCapText);
 		assert.equal(
-			overCap.decision.ok,
-			false,
-			"an entries array over the cardinality cap is the invalid arm (never a gate)",
+			atEntryCap.decision.ok,
+			true,
+			"otherwise-valid unique rows exactly at the cardinality cap validate",
+		);
+		if (!atEntryCap.decision.ok) assert.fail("cardinality boundary control must validate");
+		assert.equal(atEntryCap.decision.snapshot.entryCount, RESTORE_MAX_ENTRIES);
+		assert.equal(atEntryCap.decision.snapshot.entries.length, RESTORE_MAX_ENTRIES);
+		assert.equal(atEntryCap.decision.snapshot.entries[0]?.id, "0");
+		assert.equal(
+			atEntryCap.decision.snapshot.entries.at(-1)?.id,
+			(RESTORE_MAX_ENTRIES - 1).toString(36),
+		);
+		const overCap = await observedValidate(overCapText);
+		assert.deepEqual(
+			overCap.decision,
+			{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+			"otherwise-valid unique rows above the cardinality cap reject without writes",
 		);
 		// 4. The KEPT per-field caps are producer-bound (sampled): an over-cap
 		// distillery (257 > the 256 cap held ~3× above the capture's ENFORCED

@@ -16,6 +16,9 @@ const controls = () => screen.UNSAFE_getAllByType(BipolarSlider);
 const values = () => controls().map((node) => node.props.value);
 function tap(axis: number, locationX: number) {
 	const track = screen.getByTestId(`log-flow-slider-${ids[axis]}-track`);
+	// M5/F044 retained-raw: the measured layout + responderGrant/Release
+	// sequence with synthesized touch coordinates is a real responder contract
+	// userEvent cannot represent.
 	fireEvent(track, "layout", { nativeEvent: { layout: { x: 30, y: 0, width: 200, height: 48 } } });
 	const event = {
 		nativeEvent: {
@@ -136,7 +139,9 @@ describe("Story 3.6 capture intensity sliders", () => {
 		await user.press(screen.getByRole("button", { name: "Islay" }));
 		await user.press(screen.getByTestId("log-flow-distillery-field"));
 		await user.press(screen.getByLabelText("Ardbeg"));
-		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Fixture Cask");
+		// M5/F044: wholesale typing on the expression host (clear+type).
+		await user.clear(screen.getByTestId("log-flow-expression-input"));
+		await user.type(screen.getByTestId("log-flow-expression-input"), "Fixture Cask");
 		expect(values()).toEqual([0.5, null, 0]);
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Fixture Cask");
@@ -208,6 +213,8 @@ describe("Story 3.6 capture intensity sliders", () => {
 				["increment", 1, right],
 			] as const) {
 				for (let step = 0; step < 5; step++)
+					// M5/F044 retained-raw: an adjustable's accessibilityAction is an
+					// AT/synthetic contract userEvent cannot express (RNTL 13.3.3).
 					fireEvent(control(), "accessibilityAction", { nativeEvent: { actionName } });
 				expect(values()[axis]).toBe(expected);
 				expect(control()).toHaveAccessibilityValue({ text });

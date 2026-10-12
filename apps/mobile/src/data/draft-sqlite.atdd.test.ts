@@ -81,39 +81,44 @@ function oracleSerialize(state: DraftCaptureState): string {
 	return JSON.stringify(payload);
 }
 
+type DraftStateOverrides = Omit<Partial<DraftCaptureState>, "intensity"> & {
+	intensity?: Partial<DraftCaptureState["intensity"]>;
+};
+function draftState(overrides: DraftStateOverrides = {}): DraftCaptureState {
+	return {
+		type: null,
+		origin: null,
+		distillery: "",
+		expression: "",
+		...overrides,
+		flavors: [...(overrides.flavors ?? [])],
+		intensity: { sweetDry: null, lightFull: null, smoothPunchy: null, ...overrides.intensity },
+	};
+}
+
 const fixtures: Array<{ name: string; state: DraftCaptureState }> = [
 	{
 		name: "type+origin+starter flavor+one answered axis",
-		state: {
+		state: draftState({
 			type: "scotch",
 			origin: "islay",
 			flavors: [starter.id],
-			intensity: { sweetDry: null, lightFull: 0.5, smoothPunchy: null },
-			distillery: "",
-			expression: "",
-		},
+			intensity: { lightFull: 0.5 },
+		}),
 	},
 	{
 		name: "fully populated with non-starter flavor and Other-text distillery",
-		state: {
+		state: draftState({
 			type: "american_single_malt",
-			origin: null,
 			flavors: [starter.id, nonStarter.id],
 			intensity: { sweetDry: 0, lightFull: 0.5, smoothPunchy: 1 },
 			distillery: "Independent bottler, Speyside",
 			expression: "10 Year",
-		},
+		}),
 	},
 	{
 		name: "intensity-only with one axis 0 and one axis 1",
-		state: {
-			type: null,
-			origin: null,
-			flavors: [],
-			intensity: { sweetDry: null, lightFull: 0, smoothPunchy: 1 },
-			distillery: "",
-			expression: "",
-		},
+		state: draftState({ intensity: { lightFull: 0, smoothPunchy: 1 } }),
 	},
 ];
 

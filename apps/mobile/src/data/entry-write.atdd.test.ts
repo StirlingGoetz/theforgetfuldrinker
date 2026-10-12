@@ -297,24 +297,18 @@ describe("Story 3.9 entry save seam (U01–U05)", () => {
 		await h.drain();
 		const beginIdx = h.beginIndex();
 		assert.ok(beginIdx >= 0, "Story 3.9 RED: the transaction boundary is absent at baseline");
-		for (const [index, statement] of h.statements.entries()) {
-			if (/INSERT INTO "draft"/.test(statement.sql)) {
-				assert.ok(
-					index < beginIdx,
-					"Story 3.9 RED: a pending payload may deliver (harmlessly) before the transaction but never at or after it",
-				);
-			}
-		}
+		assert.deepEqual(
+			h.statements.slice(beginIdx).filter((statement) => /INSERT INTO "draft"/.test(statement.sql)),
+			[],
+			"Story 3.9 RED: a pending payload may deliver (harmlessly) before the transaction but never at or after it",
+		);
 		h.fireTimer();
 		await h.drain();
-		for (const [index, statement] of h.statements.entries()) {
-			if (/INSERT INTO "draft"/.test(statement.sql)) {
-				assert.ok(
-					index < beginIdx,
-					"Story 3.9 RED: the late trailing edge resurrected the cleared draft — deliver-or-cancel + suppression absent at baseline",
-				);
-			}
-		}
+		assert.deepEqual(
+			h.statements.slice(beginIdx).filter((statement) => /INSERT INTO "draft"/.test(statement.sql)),
+			[],
+			"Story 3.9 RED: the late trailing edge resurrected the cleared draft — deliver-or-cancel + suppression absent at baseline",
+		);
 	});
 
 	test("3.9-U03 [P0] the saving session suppresses scheduling and the boundary flush until beginDraftSession re-arms — RED: absent at baseline", async () => {

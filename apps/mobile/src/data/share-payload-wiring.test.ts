@@ -279,23 +279,39 @@ describe("share payload wiring and hold (6.2 W01)", () => {
 			logged_at: "2026-07-30T23:30:00.000Z",
 		};
 		const factValues = [null, "", "  ", "Ardbeg"] as const;
+		// M7/F066 (review finding excessive-nesting): the 4×4×4×3 Cartesian
+		// corpus is generated as a FLAT table first, then the parity assertion
+		// runs in ONE loop — assertion nesting never exceeds three block
+		// levels, and every case's label names all four inputs.
+		const namesAndDistilleries = factValues.flatMap((nameOverride) =>
+			factValues.map((distillery) => ({ nameOverride, distillery })),
+		);
+		const facts = namesAndDistilleries.flatMap(({ nameOverride, distillery }) =>
+			factValues.map((expression) => ({ nameOverride, distillery, expression })),
+		);
+		const parityCases = facts.flatMap(({ nameOverride, distillery, expression }) => {
+			const snapshot = { ...baseSnapshot, name_override: nameOverride, distillery, expression };
+			const availability = decideTargetAvailability(snapshot);
+			const factsLabel = JSON.stringify({ nameOverride, distillery, expression });
+			return (["friend", "ai-find-similar", "ai-buy"] as const).map((target) => ({
+				label: `${factsLabel} @ ${target}`,
+				snapshot,
+				target,
+				available: availability[target].available,
+			}));
+		});
+		assert.equal(
+			parityCases.length,
+			192,
+			"non-vacuity: exactly the 4×4×4×3 = 192 combination table",
+		);
 		let buyNamed = 0;
 		let buyDisabled = 0;
-		for (const nameOverride of factValues) {
-			for (const distillery of factValues) {
-				for (const expression of factValues) {
-					const snapshot = { ...baseSnapshot, name_override: nameOverride, distillery, expression };
-					const availability = decideTargetAvailability(snapshot);
-					for (const target of ["friend", "ai-find-similar", "ai-buy"] as const) {
-						assert.equal(
-							composeOrThrow(snapshot, target),
-							!availability[target].available,
-							`seam parity failed for ${target} with ${JSON.stringify({ nameOverride, distillery, expression })}`,
-						);
-					}
-					if (availability["ai-buy"].available) buyNamed += 1;
-					else buyDisabled += 1;
-				}
+		for (const { label, snapshot, target, available } of parityCases) {
+			assert.equal(composeOrThrow(snapshot, target), !available, `seam parity failed for ${label}`);
+			if (target === "ai-buy") {
+				if (available) buyNamed += 1;
+				else buyDisabled += 1;
 			}
 		}
 		assert.equal(buyNamed + buyDisabled, 64, "non-vacuity: the complete 4×4×4 corpus ran");

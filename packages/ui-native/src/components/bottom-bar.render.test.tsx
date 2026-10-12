@@ -1,6 +1,6 @@
 import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -70,7 +70,7 @@ describe("BottomBar — mode matrix (DS components/navigation/bottom-bar)", () =
 		expect(label.color).toBe(colors.accent);
 	});
 
-	test("active-tab tap reports reselection (tap-to-top channel for 2.4 page wiring): onTabPress receives wasActive", () => {
+	test("active-tab tap reports reselection (tap-to-top channel for 2.4 page wiring): onTabPress receives wasActive", async () => {
 		const calls: Array<[string, boolean]> = [];
 		render(
 			<BottomBar
@@ -79,8 +79,9 @@ describe("BottomBar — mode matrix (DS components/navigation/bottom-bar)", () =
 				onTabPress={(tab, wasActive) => calls.push([tab, wasActive])}
 			/>,
 		);
-		fireEvent.press(screen.getByTestId("global-tab-catalog"));
-		fireEvent.press(screen.getByTestId("global-tab-palate"));
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("global-tab-catalog"));
+		await user.press(screen.getByTestId("global-tab-palate"));
 		expect(calls).toEqual([
 			["catalog", true],
 			["palate", false],

@@ -7,18 +7,19 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 ## Ownership
 
 - `project015.openvex.json` records only dispositions supported by this repository's exact patched dependency graph.
-- The root pnpm policy/lock and `patches/` remain root-owned; runtime service configuration belongs to Project 016.
+- The root pnpm policy/lock and `patches/` remain root-owned; runtime service configuration is governed by Project 017.
 
 ## Local Contracts
 
 - A source disposition applies only to an immutable commit containing the declared patch and lock hashes. Never apply it to an unpatched installation or another project's findings.
 - Every OpenVEX document content change advances its document version and issue timestamp. When unchanged statements previously inherited the document timestamp, pin that prior timestamp on each statement before advancing the document metadata.
 - `dependency-change-gate3d.json` binds the intentional lockfile ratchet update to its prior baseline and reviewed graph delta.
+- `dependency-change-pr691-reconciled.json` binds only the narrow Biome/Turbo/Zod reconciliation; qualification results remain separate native evidence.
 - `dependency-change-story4-1-wave6.json` is historical: validate its graph/policy hashes at its explicit `candidateCommit`, never against a later merged graph. Current-source OpenVEX still binds the current exact lock and patch.
 - Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
 - Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
 - Do not add unsupported risk acceptance, blanket suppression, or new expiry exceptions.
-- Project 016 must explicitly enable and validate Project 015 VEX consumption before operational reporting may use this document; source-only candidate scans do not change the current service configuration.
+- Project 017 must explicitly enable and validate Project 015 VEX consumption before operational reporting may use this document; source-only candidate scans do not change the current service configuration.
 
 ## Work Guidance
 

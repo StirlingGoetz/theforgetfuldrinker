@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 
 import { __control, Stack } from "../../src/__mocks__/expo-router.ts";
@@ -78,7 +78,8 @@ describe("Story 3.8 automation expansion (C05 swipe-pop, I01 pre-boot rejection)
 		expect(exit).toBeTruthy();
 
 		// Fresh form is empty: the ✕ exits immediately with no prompt.
-		fireEvent.press(exit);
+		const user = userEvent.setup();
+		await user.press(exit);
 		// TQ-2 remediation: the POSITIVE exit arm — a dead exit handler after a
 		// rejected read must not pass as "fresh" (absence arms alone are not an
 		// exit oracle).

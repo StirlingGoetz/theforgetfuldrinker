@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 // ATDD Story 2.5 — AC2 Then (R family, retirement-contract helpers; Coverage Plan R1–R3).
 // The AD-6 mechanism ships HERE in packages/validation (derivation itself lands with E5 —
@@ -40,66 +40,71 @@ const RETIRED_FIXTURE = {
 
 // ── R1–R3 (P0/P1; NAMED reds at baseline) ──
 
-test("R1-resolution-covers-retired: resolveTagLabel returns the VERBATIM label for a retired id (exact match — AD-6 verbatim-as-text)", async () => {
-	const mod = await namedEntry();
-	assert.ok(
-		mod.resolveTagLabel !== undefined,
-		"R1 NAMED RED: export 'resolveTagLabel' absent from the validation public entry — retirement helpers land step 5",
-	);
-	const label = mod.resolveTagLabel(RETIRED_FIXTURE, "FIXT-retired-peat");
-	assert.equal(
-		label,
-		"Peat",
-		"R1: a retired id must resolve to its VERBATIM stored label (never null, never a throw)",
-	);
-	console.log("[R1] retired id resolved verbatim = 1/1 ('Peat')");
-});
+// F093 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("retirement-helpers resolution surface (R1-R3)", () => {
+	test("R1-resolution-covers-retired: resolveTagLabel returns the VERBATIM label for a retired id (exact match — AD-6 verbatim-as-text)", async () => {
+		const mod = await namedEntry();
+		assert.ok(
+			mod.resolveTagLabel !== undefined,
+			"R1 NAMED RED: export 'resolveTagLabel' absent from the validation public entry — retirement helpers land step 5",
+		);
+		const label = mod.resolveTagLabel(RETIRED_FIXTURE, "FIXT-retired-peat");
+		assert.equal(
+			label,
+			"Peat",
+			"R1: a retired id must resolve to its VERBATIM stored label (never null, never a throw)",
+		);
+		console.log("[R1] retired id resolved verbatim = 1/1 ('Peat')");
+	});
 
-test("R2-active-excludes-retired: activeTags EXCLUDES the retired id AND includes all others (counters printed, excluded id named)", async () => {
-	const mod = await namedEntry();
-	assert.ok(
-		mod.activeTags !== undefined,
-		"R2 NAMED RED: export 'activeTags' absent from the validation public entry — retirement helpers land step 5",
-	);
-	const active = mod.activeTags(RETIRED_FIXTURE);
-	const ids = new Set(active.map((t) => t.id));
-	assert.equal(
-		ids.has("FIXT-retired-peat"),
-		false,
-		"R2: the ACTIVE set must EXCLUDE the retired id (AD-6 derivation-ignore mechanism)",
-	);
-	assert.ok(
-		ids.has("FIXT-smoke") && ids.has("FIXT-honey"),
-		"R2: all non-retired tags must remain in the active projection",
-	);
-	const excluded = ["FIXT-retired-peat"].filter((id) => !ids.has(id));
-	console.log(
-		`[R2] active seen = ${active.length}/3; excluded retired ids named = [${excluded.join(", ")}]`,
-	);
-});
+	test("R2-active-excludes-retired: activeTags EXCLUDES the retired id AND includes all others (counters printed, excluded id named)", async () => {
+		const mod = await namedEntry();
+		assert.ok(
+			mod.activeTags !== undefined,
+			"R2 NAMED RED: export 'activeTags' absent from the validation public entry — retirement helpers land step 5",
+		);
+		const active = mod.activeTags(RETIRED_FIXTURE);
+		const ids = new Set(active.map((t) => t.id));
+		assert.equal(
+			ids.has("FIXT-retired-peat"),
+			false,
+			"R2: the ACTIVE set must EXCLUDE the retired id (AD-6 derivation-ignore mechanism)",
+		);
+		assert.ok(
+			ids.has("FIXT-smoke") && ids.has("FIXT-honey"),
+			"R2: all non-retired tags must remain in the active projection",
+		);
+		const excluded = ["FIXT-retired-peat"].filter((id) => !ids.has(id));
+		console.log(
+			`[R2] active seen = ${active.length}/3; excluded retired ids named = [${excluded.join(", ")}]`,
+		);
+	});
 
-test("R3-absent-id (P1): resolveTagLabel on a never-seen FIXT-class id ⇒ null (unknown ≠ retired; no throw)", async () => {
-	const mod = await namedEntry();
-	assert.ok(
-		mod.resolveTagLabel !== undefined,
-		"R3 NAMED RED: export 'resolveTagLabel' absent from the validation public entry — retirement helpers land step 5",
-	);
-	let result: string | null = "UNSET";
-	let threw = false;
-	try {
-		result = mod.resolveTagLabel(RETIRED_FIXTURE, "FIXT-never-seen");
-	} catch {
-		threw = true;
-	}
-	assert.equal(
-		threw,
-		false,
-		"R3: resolveTagLabel THREW on an unknown id — the contract is null, never a throw",
-	);
-	assert.equal(
-		result,
-		null,
-		"R3: an unknown (never-seen) id must resolve to null — unknown ≠ retired",
-	);
-	console.log("[R3] unknown id → null without throwing = 1/1");
+	test("R3-absent-id (P1): resolveTagLabel on a never-seen FIXT-class id ⇒ null (unknown ≠ retired; no throw)", async () => {
+		const mod = await namedEntry();
+		assert.ok(
+			mod.resolveTagLabel !== undefined,
+			"R3 NAMED RED: export 'resolveTagLabel' absent from the validation public entry — retirement helpers land step 5",
+		);
+		let result: string | null = "UNSET";
+		let threw = false;
+		try {
+			result = mod.resolveTagLabel(RETIRED_FIXTURE, "FIXT-never-seen");
+		} catch {
+			threw = true;
+		}
+		assert.equal(
+			threw,
+			false,
+			"R3: resolveTagLabel THREW on an unknown id — the contract is null, never a throw",
+		);
+		assert.equal(
+			result,
+			null,
+			"R3: an unknown (never-seen) id must resolve to null — unknown ≠ retired",
+		);
+		console.log("[R3] unknown id → null without throwing = 1/1");
+	});
 });

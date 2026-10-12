@@ -125,7 +125,13 @@ describe("share-send: error-vocabulary absence (6.4-NODE-002 V01)", () => {
 	test("V01-2 the token ERR_SHARE_SEND_FAILED is absent from every production source and every vocabulary export (AD-9)", () => {
 		// The vocabulary export surface: no export key and no serialized export
 		// value carries the forbidden token.
-		for (const [key, value] of Object.entries(domain as Record<string, unknown>)) {
+		const exports = Object.entries(domain as Record<string, unknown>);
+		assert.ok(exports.length > 0, "the vocabulary export sweep must inspect exports");
+		assert.ok(
+			exports.some(([key]) => key === "ERR_SHARE_COMPOSE_FAILED"),
+			"the expected compose-failure export anchors this sweep",
+		);
+		for (const [key, value] of exports) {
 			assert.notEqual(key, "ERR_SHARE_SEND_FAILED");
 			assert.ok(
 				!String(value).includes("ERR_SHARE_SEND_FAILED"),

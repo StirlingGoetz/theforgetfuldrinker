@@ -103,6 +103,23 @@ function detailRow(overrides: Record<string, unknown> = {}): DetailRow {
 	};
 }
 
+/** Section-absence defaults layered onto the existing complete detail-row factory. */
+function sectionlessDetailRow(data: Record<string, unknown> = {}): DetailRow {
+	return detailRow({
+		data: {
+			flavor_tags: "[]",
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			notes: null,
+			price_paid: null,
+			expression: null,
+			origin: null,
+			...data,
+		},
+	});
+}
+
 const projectionOptions = {
 	typeLabels: { scotch: "Scotch", other: "Other" },
 	fallbackTemplate: "Untitled {type}",
@@ -212,21 +229,12 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 		// Only sweetDry present; flavors/notes/price/other sliders absent.
 		assert.deepEqual(
 			project(
-				detailRow({
-					data: {
-						type: "scotch",
-						verdict: "Liked",
-						flavor_tags: "[]",
-						slider_sweet_dry: 0.25,
-						slider_light_full: null,
-						slider_smooth_punchy: null,
-						notes: null,
-						price_paid: null,
-						distillery: null,
-						expression: null,
-						name_override: "Lagavulin 16",
-						origin: "islay",
-					},
+				sectionlessDetailRow({
+					verdict: "Liked",
+					slider_sweet_dry: 0.25,
+					distillery: null,
+					name_override: "Lagavulin 16",
+					origin: "islay",
 				}),
 				projectionOptions,
 			),
@@ -245,47 +253,14 @@ describe("Story 4.5 entry detail projection data acceptance (U01/U02)", () => {
 		// Zero is a value (the answered endpoint — never absence); the midpoint is a
 		// value; explicit null is absence (never a midpoint).
 		const zeroAndMidpoint = project(
-			detailRow({
-				data: {
-					type: "scotch",
-					verdict: "Loved",
-					flavor_tags: "[]",
-					slider_sweet_dry: null,
-					slider_light_full: 0,
-					slider_smooth_punchy: 0.5,
-					notes: null,
-					price_paid: null,
-					distillery: "Ardbeg",
-					expression: null,
-					name_override: null,
-					origin: null,
-				},
-			}),
+			sectionlessDetailRow({ slider_light_full: 0, slider_smooth_punchy: 0.5 }),
 			projectionOptions,
 		);
 		assert.deepEqual(zeroAndMidpoint?.intensity, [
 			{ id: "lightFull", value: 0 },
 			{ id: "smoothPunchy", value: 0.5 },
 		]);
-		const allUnanswered = project(
-			detailRow({
-				data: {
-					type: "scotch",
-					verdict: "Loved",
-					flavor_tags: "[]",
-					slider_sweet_dry: null,
-					slider_light_full: null,
-					slider_smooth_punchy: null,
-					notes: null,
-					price_paid: null,
-					distillery: "Ardbeg",
-					expression: null,
-					name_override: null,
-					origin: null,
-				},
-			}),
-			projectionOptions,
-		);
+		const allUnanswered = project(sectionlessDetailRow(), projectionOptions);
 		assert.deepEqual(allUnanswered?.intensity, []);
 	});
 

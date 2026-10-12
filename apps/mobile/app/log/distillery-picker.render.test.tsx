@@ -142,12 +142,14 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		// state) — a deferred/microtask narrowing would leave a stale intermediate
 		// census and fail the step it missed BY NAME.
 		for (const prefix of ["G", "Gl", "Gle"]) {
-			fireEvent.changeText(filter, prefix);
+			await user.clear(filter);
+			await user.type(filter, prefix);
 			expect(pickerRowLabels()).toEqual(narrow(prefix));
 		}
-		fireEvent.changeText(filter, "Glen");
+		await user.clear(filter);
+		await user.type(filter, "Glen");
 		expect(pickerRowLabels()).toEqual(["Glenfiddich", "Glenmorangie"]);
-		fireEvent.changeText(filter, "");
+		await user.clear(filter);
 		expect(pickerRowLabels()).toEqual(EXPECTED_SCOTCH_ROWS);
 	});
 
@@ -169,12 +171,19 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		await user.press(screen.getByTestId("log-flow-distillery-field"));
 		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
 		const input = await screen.findByTestId("log-flow-distillery-other-input");
-		fireEvent.changeText(input, "x".repeat(79));
+		await user.clear(input);
+		await user.type(input, "x".repeat(79));
 		expect(input.props.value).toHaveLength(79);
-		fireEvent.changeText(input, "x".repeat(80));
+		await user.clear(input);
+		await user.type(input, "x".repeat(80));
 		expect(input.props.value).toHaveLength(80);
-		fireEvent.changeText(input, "x".repeat(81));
+		await user.clear(input);
+		await user.type(input, "x".repeat(81));
 		expect(input.props.value).toHaveLength(80);
+		// Callback-boundary witness: userEvent honors native maxLength and
+		// cannot deliver an overlength onChangeText payload to the handler.
+		fireEvent.changeText(input, "y".repeat(81));
+		expect(input.props.value).toBe("y".repeat(80));
 	});
 
 	test("3.2-COMP-005 [P0] type re-key visibly resets the picker selection and filter and announces once", async () => {
@@ -282,7 +291,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
 			const filter = await screen.findByTestId("log-flow-distillery-filter");
-			fireEvent.changeText(filter, "Ard");
+			await user.clear(filter);
+			await user.type(filter, "Ard");
 			await user.press(screen.getByLabelText("Ardbeg"));
 			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 			// single-select re-press deselects (ChipGroup toggle contract), exercising the
@@ -368,7 +378,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
 			await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
 			const input = await screen.findByTestId("log-flow-distillery-other-input");
-			fireEvent.changeText(input, "FIXT Other Name");
+			await user.clear(input);
+			await user.type(input, "FIXT Other Name");
 			// The open modal sheet traps SR focus (its accessibilityViewIsModal hides
 			// the backdrop — the correct F-H semantics); the drill-in header exit
 			// remains a sighted-tap target above the bottom-anchored sheet, so the
@@ -376,7 +387,10 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			// Story 3.8 (FR-10): the form is dirty — the exit gates the frozen
 			// discard confirmation; Discard completes the exit over the sheet.
 			const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-			fireEvent.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
+			// The exit remains a REAL sighted tap target (the modal sheet hides it
+			// from SR only — never pointer-events), so the user-level press is the
+			// honest shape for this composed journey.
+			await user.press(screen.getByTestId("drill-in-header-exit", { includeHiddenElements: true }));
 			expect(alertSpy).toHaveBeenCalledTimes(1);
 			const discardButtons = (alertSpy.mock.calls[0]?.[2] ?? []) as Array<{
 				text: string;
@@ -443,22 +457,29 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(field).toHaveTextContent("Ardbeg");
 	});
 
-	test("3.2-COMP-004b [P1] the sheet is modal, scroll-bounded, and keyboard-avoiding (CR-3.2-02 / A11Y-3.2-04 static arms)", async () => {
-		const user = userEvent.setup();
-		render(<LogNew />);
-		await user.press(screen.getByTestId("log-flow-distillery-field"));
-		const picker = await screen.findByTestId("log-flow-distillery-picker");
-		// A11Y-3.2-04 static: the sheet container carries modal semantics
-		expect(picker.props.accessibilityViewIsModal).toBe(true);
-		// CR-3.2-02: the sheet renders inside KeyboardAvoidingView (iOS padding)…
-		const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView);
-		expect(avoiding.props.behavior).toBe(Platform.OS === "ios" ? "padding" : undefined);
-		// …and the row territory is a bounded ScrollView (row overflow scrolls)
-		const rowsList = screen.getByTestId("log-flow-distillery-rows");
-		const rowsStyle = StyleSheet.flatten(rowsList.props.style);
-		expect(typeof rowsStyle?.maxHeight).toBe("number");
-		expect(rowsStyle?.maxHeight).toBeGreaterThan(0);
-	});
+	test.each([
+		{ platform: "ios", keyboardBehavior: "padding" },
+		{ platform: "android", keyboardBehavior: undefined },
+	] as const)(
+		"3.2-COMP-004b [P1] the sheet is modal, scroll-bounded, and keyboard-avoiding (CR-3.2-02 / A11Y-3.2-04 static arms)",
+		async ({ platform, keyboardBehavior }) => {
+			jest.replaceProperty(Platform, "OS", platform);
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			const picker = await screen.findByTestId("log-flow-distillery-picker");
+			// A11Y-3.2-04 static: the sheet container carries modal semantics
+			expect(picker.props.accessibilityViewIsModal).toBe(true);
+			// CR-3.2-02: the sheet renders inside KeyboardAvoidingView (iOS padding)…
+			const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView);
+			expect(avoiding.props.behavior).toBe(keyboardBehavior);
+			// …and the row territory is a bounded ScrollView (row overflow scrolls)
+			const rowsList = screen.getByTestId("log-flow-distillery-rows");
+			const rowsStyle = StyleSheet.flatten(rowsList.props.style);
+			expect(typeof rowsStyle?.maxHeight).toBe("number");
+			expect(rowsStyle?.maxHeight).toBeGreaterThan(0);
+		},
+	);
 
 	test("3.2-COMP-007c [P1] section/field/filter/Other-input labels are four DISTINCT keys and corpus rows expose a non-color selected state (A11Y-3.2-01/02, CR-3.2-03)", async () => {
 		// copy-level distinction first (never one shared key across controls)

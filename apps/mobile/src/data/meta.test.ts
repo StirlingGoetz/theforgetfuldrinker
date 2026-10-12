@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 
 // ATDD Story 2.3 — AC2 A2-meta arm (P1; test-design-story-2-3.md Coverage Plan:
 // "get/set seam round-trip via recording double; meta seeded-empty at init (zero
@@ -37,35 +37,40 @@ function recordingMetaDb() {
 	};
 }
 
-test("A2-meta: seeded EMPTY at init — zero key rows (R-012 consumer-key pre-creation discipline)", () => {
-	assert.ok(Array.isArray(META_SEED_ROWS), "META_SEED_ROWS is an array");
-	assert.equal(
-		META_SEED_ROWS.length,
-		0,
-		"meta ships seeded-empty: consumer keys belong to 2.5/5.5/7.x — 2.3 ships the table + seam ONLY",
-	);
-	console.log(`[A2-meta] seed rows: ${META_SEED_ROWS.length}`);
-});
+// F060 (M4): the file's arms grouped under one module subject
+// (suite-level failure label; interleaved harness defs ride inside the
+// describe scope; assertions byte-preserved, nothing moved).
+describe("meta get/set seam (A2-meta)", () => {
+	test("A2-meta: seeded EMPTY at init — zero key rows (R-012 consumer-key pre-creation discipline)", () => {
+		assert.ok(Array.isArray(META_SEED_ROWS), "META_SEED_ROWS is an array");
+		assert.equal(
+			META_SEED_ROWS.length,
+			0,
+			"meta ships seeded-empty: consumer keys belong to 2.5/5.5/7.x — 2.3 ships the table + seam ONLY",
+		);
+		console.log(`[A2-meta] seed rows: ${META_SEED_ROWS.length}`);
+	});
 
-test("A2-meta: get/set seam round-trips a value byte-equal via the recording double", async () => {
-	const db = recordingMetaDb();
-	const store = createMetaStore({ exec: db.exec, queryRows: db.queryRows });
-	await store.set("FIXT.meta/device-local-alpha", "stand-in-value");
-	const got = await store.get("FIXT.meta/device-local-alpha");
-	assert.equal(got, "stand-in-value", "byte-equal round-trip through the seam");
-	assert.ok(db.log.writes.length > 0 && db.log.reads.length > 0, "write+read channels recorded");
-});
+	test("A2-meta: get/set seam round-trips a value byte-equal via the recording double", async () => {
+		const db = recordingMetaDb();
+		const store = createMetaStore({ exec: db.exec, queryRows: db.queryRows });
+		await store.set("FIXT.meta/device-local-alpha", "stand-in-value");
+		const got = await store.get("FIXT.meta/device-local-alpha");
+		assert.equal(got, "stand-in-value", "byte-equal round-trip through the seam");
+		assert.ok(db.log.writes.length > 0 && db.log.reads.length > 0, "write+read channels recorded");
+	});
 
-test("A2-meta: set upserts — writing the same key overwrites rather than duplicates", async () => {
-	const db = recordingMetaDb();
-	const store = createMetaStore({ exec: db.exec, queryRows: db.queryRows });
-	await store.set("FIXT.meta/overwrite", "first");
-	await store.set("FIXT.meta/overwrite", "second");
-	const got = await store.get("FIXT.meta/overwrite");
-	assert.equal(got, "second");
-	assert.equal(
-		[...db.rows.keys()].filter((k) => k === "FIXT.meta/overwrite").length,
-		1,
-		"one row per key (PK discipline — never a second row)",
-	);
+	test("A2-meta: set upserts — writing the same key overwrites rather than duplicates", async () => {
+		const db = recordingMetaDb();
+		const store = createMetaStore({ exec: db.exec, queryRows: db.queryRows });
+		await store.set("FIXT.meta/overwrite", "first");
+		await store.set("FIXT.meta/overwrite", "second");
+		const got = await store.get("FIXT.meta/overwrite");
+		assert.equal(got, "second");
+		assert.equal(
+			[...db.rows.keys()].filter((k) => k === "FIXT.meta/overwrite").length,
+			1,
+			"one row per key (PK discipline — never a second row)",
+		);
+	});
 });

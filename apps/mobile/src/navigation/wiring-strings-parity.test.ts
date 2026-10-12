@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import { strings } from "../strings/en.ts";
 import { LIVE_SHAPE, SHAPES } from "./live-shape-pin.ts";
 
@@ -23,43 +23,52 @@ const FROZEN_CELLS: Record<string, string> = {
 	errorStoreReadAction: "Try again",
 };
 
-test("X2-strings-parity-additive: frozen cells byte-identical per-cell in BOTH shapes + additive taxonomy keys present iff LIVE_SHAPE=A", () => {
-	const table = strings as unknown as Record<string, string>;
-	let parityHeld = 0;
-	for (const [key, pinned] of Object.entries(FROZEN_CELLS)) {
+const TAXONOMY_KEYS = ["errorTaxonomyLoad", "errorTaxonomyLoadAction"] as const;
+function assertKeyContract(
+	table: Record<string, string>,
+	present: readonly string[],
+	absent: readonly string[],
+): void {
+	for (const key of present) {
+		assert.equal(typeof table[key], "string", key + ": required externalized cell");
+		assert.ok((table[key] as string).length > 0, key + ": required nonempty cell");
+	}
+	for (const key of absent) assert.equal(key in table, false, key + ": forbidden additive cell");
+}
+describe("taxonomy strings: shipped parity and explicit fallback", () => {
+	test("X2-strings-parity-additive: shipped A is pinned; frozen cells remain byte-identical and taxonomy cells are present", () => {
 		assert.equal(
-			table[key],
-			pinned,
-			`X2 NAMED RED: frozen cell '${key}' is NOT byte-identical to the seeded value — NFR-10 parity broken in shape ${LIVE_SHAPE}`,
+			LIVE_SHAPE,
+			"A",
+			"The shipped founder-controlled shape remains A; a deliberate ruling must re-anchor the oracle.",
 		);
-		parityHeld += 1;
-	}
-	console.log(
-		`[X2] frozen cells verified byte-identical = ${parityHeld}/${Object.keys(FROZEN_CELLS).length} (shape-invariant)`,
-	);
-
-	const pins = SHAPES[LIVE_SHAPE];
-	if (LIVE_SHAPE === "A") {
-		for (const key of [pins.messageKey, pins.actionKey]) {
-			assert.ok(
-				table[key] !== undefined &&
-					typeof table[key] === "string" &&
-					(table[key] as string).length > 0,
-				`X2 NAMED RED: the additive taxonomy-journey key '${key}' is ABSENT/empty while LIVE_SHAPE='A' — it lands step 5 with the shape-A extension`,
-			);
-		}
-		console.log(
-			`[X2] LIVE_SHAPE='A': additive keys present and non-empty (${pins.messageKey}, ${pins.actionKey})`,
+		assert.deepEqual(SHAPES.A, {
+			code: "ERR_TAXONOMY_LOAD_FAILED",
+			messageKey: "errorTaxonomyLoad",
+			actionKey: "errorTaxonomyLoadAction",
+		});
+		const table = strings as unknown as Record<string, string>;
+		for (const [key, pinned] of Object.entries(FROZEN_CELLS))
+			assert.equal(table[key], pinned, key + ": frozen byte identity");
+		assertKeyContract(table, TAXONOMY_KEYS, []);
+	});
+	test("X2 explicit B counterfactual: fallback reuses seeded cells and rejects residual A keys", () => {
+		assert.deepEqual(SHAPES.B, {
+			code: "ERR_STORE_READ_FAILED",
+			messageKey: "errorStoreRead",
+			actionKey: "errorStoreReadAction",
+		});
+		const fallback = { ...FROZEN_CELLS };
+		assertKeyContract(fallback, ["errorStoreRead", "errorStoreReadAction"], TAXONOMY_KEYS);
+		assert.throws(
+			() =>
+				assertKeyContract(
+					{ ...fallback, errorTaxonomyLoad: "planted residual A cell" },
+					["errorStoreRead", "errorStoreReadAction"],
+					TAXONOMY_KEYS,
+				),
+			assert.AssertionError,
+			"the same B absence oracle must reject an incomplete flip-revert",
 		);
-	} else {
-		for (const key of [SHAPES.A.messageKey, SHAPES.A.actionKey]) {
-			assert.ok(
-				!(key in table),
-				`X2 NAMED RED: LIVE_SHAPE='B' but shape-A additive key '${key}' is still present in the strings surface (src/strings/en.ts) — an unratified or incomplete flip-revert left it behind; shape B reuses 2.3's seeded copy and adds nothing`,
-			);
-		}
-		console.log(
-			`[X2] LIVE_SHAPE='B': shape-A additive keys (${SHAPES.A.messageKey}, ${SHAPES.A.actionKey}) absent from the strings surface — the fallback reuses 2.3's seeded copy and adds nothing`,
-		);
-	}
+	});
 });

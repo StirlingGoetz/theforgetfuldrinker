@@ -1,9 +1,8 @@
-import { colors, platformConstants, typeScale } from "@forgetfuldrinker/design-tokens";
+import { colors, typeScale } from "@forgetfuldrinker/design-tokens";
 import { describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 
-import type { CtaButtonProps } from "../index.ts";
 import { CtaButton } from "../index.ts";
 
 // Story 4.4 C09 — the DS-spec render test for the tenth built component
@@ -68,10 +67,11 @@ describe("CtaButton — variant matrix (DS spec §Variants)", () => {
 			expect(screen.getAllByLabelText(LABEL).length).toBe(1);
 		});
 
-		test(`variant "${variant}" presses through to onPress exactly once`, () => {
+		test(`variant "${variant}" presses through to onPress exactly once`, async () => {
 			const onPress = jest.fn();
 			render(<CtaButton variant={variant} label={LABEL} onPress={onPress} />);
-			fireEvent.press(screen.getByLabelText(LABEL));
+			const user = userEvent.setup();
+			await user.press(screen.getByLabelText(LABEL));
 			expect(onPress).toHaveBeenCalledTimes(1);
 		});
 	}
@@ -100,10 +100,8 @@ describe("CtaButton — token styling and tap target (DS spec §Rules)", () => {
 		for (const variant of BOTH_VARIANTS) {
 			const { unmount } = render(<CtaButton variant={variant} label={LABEL} onPress={noop} />);
 			const control = screen.getByLabelText(LABEL);
-			const expectedMin =
-				Platform.OS === "ios"
-					? platformConstants.tapTarget.minPt
-					: platformConstants.tapTarget.minDp;
+			expect(Platform.OS).toBe("ios");
+			const expectedMin = 44;
 			const flat = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
 			expect(flat.minHeight).toBeGreaterThanOrEqual(expectedMin);
 			expect(flat.minWidth).toBeGreaterThanOrEqual(expectedMin);
@@ -155,8 +153,8 @@ describe("CtaButton — page-action SECONDARY emphasis axis (Story 7.4; DS hub L
 		// the anatomy is shared: the variant placement, tap target and SR name
 		// ride unchanged under the secondary emphasis
 		expect(flat.alignSelf).toBe("stretch");
-		const expectedMin =
-			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+		expect(Platform.OS).toBe("ios");
+		const expectedMin = 44;
 		expect(flat.minHeight).toBeGreaterThanOrEqual(expectedMin);
 		expect(screen.getByLabelText(LABEL)).toBeTruthy();
 		const labelFlat = StyleSheet.flatten(screen.getByText(LABEL).props.style) as Record<
@@ -168,60 +166,48 @@ describe("CtaButton — page-action SECONDARY emphasis axis (Story 7.4; DS hub L
 	});
 
 	test("the pressed secondary steps one up on the surface scale (bgRaised) and never turns amber; release restores the calm surface", async () => {
-		render(<CtaButton variant="page-action" emphasis="secondary" label={LABEL} onPress={noop} />);
-		const control = screen.getByTestId("cta-button");
-		// RNTL 13.x exposes no pressIn/pressOut helpers: Pressable's pressed state
-		// rides Pressability's responder lifecycle on the host View, so the arm
-		// drives the host's responder contract directly. With delayPressIn 0 the
-		// DELAY signal is synchronous inside the grant, so the pressed style
-		// callback runs within the act flush.
-		const gestureEvent = {
-			persist: () => {},
-			currentTarget: {
-				// Pressability measures the responder region at grant; the stub
-				// delivers a non-empty rect so the region is recorded.
-				measure: (callback: (...args: number[]) => void) => callback(0, 0, 120, 44, 0, 0),
-			},
-			nativeEvent: {},
-		} as never;
-		act(() => {
-			control.props.onStartShouldSetResponder?.();
-			(control.props.onResponderGrant as (event: never) => void)(gestureEvent);
-		});
-		const pressed = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
-		expect(pressed.backgroundColor).toBe(colors.bgRaised);
-		expect(pressed.backgroundColor).not.toBe(colors.accent);
-		expect(pressed.backgroundColor).not.toBe(colors.accentPress);
-		// Pressability's minPressDuration (the 130 ms default) gates the press-out:
-		// holding past it makes the release deactivate synchronously.
-		await act(async () => {
-			await new Promise((resolve) => setTimeout(resolve, 140));
-			(control.props.onResponderRelease as (event: never) => void)(gestureEvent);
-		});
-		const released = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
-		expect(released.backgroundColor).toBe(colors.bgSurface);
-	});
-});
-
-describe("CtaButton — no invented API (DS spec is closed: two variants, no icons, no urgency)", () => {
-	test("a third variant is a compile error", () => {
-		const inventedVariant: CtaButtonProps = {
-			// @ts-expect-error — only "empty-state" | "page-action" exist; an invented variant is a compile error
-			variant: "urgent",
-			label: LABEL,
-			onPress: noop,
-		};
-		void inventedVariant;
-	});
-
-	test("an icon prop does not exist (compile error)", () => {
-		const inventedIcon: CtaButtonProps = {
-			variant: "empty-state",
-			label: LABEL,
-			onPress: noop,
-			// @ts-expect-error — CtaButtonProps carries no `icon` member; DS spec has none
-			icon: "⭐",
-		};
-		void inventedIcon;
+		// H1/F026 — the press-out is ordered by a CONTROLLED clock (Jest fake
+		// timers advanced past the production threshold), never real elapsed
+		// time; the responder contract stays driven directly (this arm's
+		// intentional proof), and the clock is restored on every path (the
+		// release probe included) so no fake clock leaks to a sibling suite.
+		jest.useFakeTimers();
+		try {
+			render(<CtaButton variant="page-action" emphasis="secondary" label={LABEL} onPress={noop} />);
+			const control = screen.getByTestId("cta-button");
+			// RNTL 13.x exposes no pressIn/pressOut helpers: Pressable's pressed state
+			// rides Pressability's responder lifecycle on the host View, so the arm
+			// drives the host's responder contract directly. With delayPressIn 0 the
+			// DELAY signal is synchronous inside the grant, so the pressed style
+			// callback runs within the act flush.
+			const gestureEvent = {
+				persist: () => {},
+				currentTarget: {
+					// Pressability measures the responder region at grant; the stub
+					// delivers a non-empty rect so the region is recorded.
+					measure: (callback: (...args: number[]) => void) => callback(0, 0, 120, 44, 0, 0),
+				},
+				nativeEvent: {},
+			} as never;
+			act(() => {
+				control.props.onStartShouldSetResponder?.();
+				(control.props.onResponderGrant as (event: never) => void)(gestureEvent);
+			});
+			const pressed = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
+			expect(pressed.backgroundColor).toBe(colors.bgRaised);
+			expect(pressed.backgroundColor).not.toBe(colors.accent);
+			expect(pressed.backgroundColor).not.toBe(colors.accentPress);
+			// Pressability's minPressDuration (the 130 ms default) gates the
+			// press-out: the controlled clock advances deterministically past it,
+			// so the release deactivates synchronously at the intended boundary.
+			act(() => {
+				jest.advanceTimersByTime(140);
+				(control.props.onResponderRelease as (event: never) => void)(gestureEvent);
+			});
+			const released = StyleSheet.flatten(control.props.style) as Record<string, unknown>;
+			expect(released.backgroundColor).toBe(colors.bgSurface);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 });

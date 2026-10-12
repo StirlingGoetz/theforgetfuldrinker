@@ -46,16 +46,16 @@ const expectedIds = (labels: string[]) =>
 		.map((tag) => tag.id)
 		.sort();
 
-function expectClosedInventory(expected: typeof active) {
+function expectClosedInventory(expected: typeof active, expanderCount: number) {
 	expect(options().map(({ id, label }) => ({ id, label }))).toEqual(
 		expected.map(({ id, label }) => ({ id, label })),
 	);
 	// Count every interactive control, not just labels matching the oracle.
 	const buttons = within(section()).getAllByRole("button");
-	const expander = within(section()).queryByRole("button", {
-		name: copy.logFlavorsMoreAccessibilityLabel,
-	});
-	expect(buttons).toHaveLength(expected.length + (expander ? 1 : 0));
+	expect(
+		within(section()).queryAllByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }),
+	).toHaveLength(expanderCount);
+	expect(buttons).toHaveLength(expected.length + expanderCount);
 	expect(within(section()).UNSAFE_queryAllByType(TextInput)).toHaveLength(0);
 	for (const group of groups()) expect(group.props.mode).toBe("multi-select");
 }
@@ -78,7 +78,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 		expect(sections.indexOf("log-flow-flavors")).toBeGreaterThan(
 			sections.indexOf("log-flow-origin-section"),
 		);
-		expectClosedInventory(starters);
+		expectClosedInventory(starters, 1);
 		expect(screen.getByTestId("log-flow-flavor-chips")).toBeTruthy();
 		for (const tag of starters) {
 			expect(chip(tag.label)).toHaveAccessibilityState({ selected: false });
@@ -102,7 +102,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 			groups().map((group) => group.props.options.map((option: { id: string }) => option.id)),
 		).toEqual(familyOptions.map((tags) => tags.map((tag) => tag.id)));
 		for (const family of FLAVOR_FAMILIES) expect(within(section()).getByText(family)).toBeTruthy();
-		expectClosedInventory(familyOptions.flat());
+		expectClosedInventory(familyOptions.flat(), 0);
 		expect(selected()).toEqual([]);
 		expect(screen.UNSAFE_getAllByType(ScrollView)).toHaveLength(1);
 		expect(screen.UNSAFE_queryAllByType(Modal)).toHaveLength(0);
@@ -135,10 +135,11 @@ describe("Story 3.5 closed-lexicon flavor acceptance", () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
 		expect(screen.queryByTestId("log-flow-flavors")).not.toBeNull();
-		expectClosedInventory(starters);
+		expectClosedInventory(starters, 1);
 		await user.press(screen.getByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }));
 		expectClosedInventory(
 			FLAVOR_FAMILIES.flatMap((family) => active.filter((tag) => tag.family === family)),
+			0,
 		);
 		const accumulated: string[] = [];
 		for (const tag of active) {
@@ -175,9 +176,12 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		expect(screen.queryByTestId(`chip-checkmark-${id}`)).toBeNull();
 	});
 
-	test.each(["ios", "android"] as const)(
+	test.each([
+		{ platform: "ios", target: 44 },
+		{ platform: "android", target: 48 },
+	] as const)(
 		"3.5-C06 %s expander target, label scaling and inline reveal",
-		async (platform) => {
+		async ({ platform, target }) => {
 			jest.replaceProperty(Platform, "OS", platform);
 			const announce = jest
 				.spyOn(AccessibilityInfo, "announceForAccessibility")
@@ -194,8 +198,6 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			const expander = screen.getByRole("button", {
 				name: copy.logFlavorsMoreAccessibilityLabel,
 			});
-			const target =
-				platform === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
 			expect(expander).toHaveAccessibilityState({ expanded: false });
 			expect(expander.props.accessibilityLabel).toBe(copy.logFlavorsMoreAccessibilityLabel);
 			expect(expander).toHaveStyle({ minWidth: target, minHeight: target });

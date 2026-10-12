@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -22,7 +32,10 @@ const WORKFLOW_DIR = execFileSync(
 ).trim();
 const WRAPPER_REL = "scripts/tests/test-check-taxonomy-version.sh";
 const GATE_SH = "scripts/gates/check-taxonomy-version.sh";
-const GATE_MJS = "scripts/gates/check-taxonomy-version.mjs";
+// H3/F011: the required implementation lives in scripts/gates/lib (the wrapper+lib gate
+// shape); the previously recorded scripts/gates/check-taxonomy-version.mjs path never
+// existed, which let a deleted gate flip this test into an "absent" regime that PASSES.
+const GATE_MJS = "scripts/gates/lib/check-taxonomy-version.mjs";
 
 function readDoc(rel: string): { text: string; lines: number } {
 	const path = join(REPO, rel);
@@ -69,36 +82,122 @@ test("W1-ci-wiring: ci.yml Quality job names the harness EXPLICITLY + local auto
 		`[W1] auto-pick corpus: test-*.sh wrappers = ${wrappers.length}; ours present + executable`,
 	);
 
-	// (c) Execution half — run OUR wrapper once and hold it to the no-false-green #1 contract:
-	// pre-step-5 it must exit non-zero AND name the absent harness; post-step-5 it must pass.
-	const regime =
-		existsSync(join(REPO, GATE_SH)) || existsSync(join(REPO, GATE_MJS))
-			? "harness-present"
-			: "harness-absent";
-	let rc = 0;
+	// (c) H3/F011 — REQUIRED harness existence is UNCONDITIONAL: a missing wrapper, gate,
+	// or required implementation FAILS this wiring test. There is no production-presence-
+	// selected success criterion; absence never re-selects the expected outcome.
+	assert.ok(
+		existsSync(join(REPO, WRAPPER_REL)),
+		`W1: the ATDD wrapper ${WRAPPER_REL} is REQUIRED — its absence fails this wiring test (never a regime-selected pass)`,
+	);
+	assert.ok(
+		existsSync(join(REPO, GATE_SH)),
+		`W1: the gate wrapper ${GATE_SH} is REQUIRED — a deleted gate harness must fail CI wiring, never pass it`,
+	);
+	assert.ok(
+		existsSync(join(REPO, GATE_MJS)),
+		`W1: the required gate implementation ${GATE_MJS} is REQUIRED — a deleted implementation must fail CI wiring, never pass it`,
+	);
+
+	// (d) Execution half — the live wrapper must pass and name its gate (no-false-green #1:
+	// a green run must evidence WHAT passed, never a bare exit 0).
+	let rc = 1;
 	let out = "";
 	try {
-		out = execFileSync("bash", [join(REPO, WRAPPER_REL)], { encoding: "utf8", timeout: 120_000 });
+		out = execFileSync("bash", [join(REPO, WRAPPER_REL)], {
+			encoding: "utf8",
+			timeout: 120_000,
+		});
+		rc = 0;
 	} catch (e) {
 		const err = e as { status?: number; stdout?: string; stderr?: string };
 		rc = err.status ?? 1;
 		out = `${err.stdout ?? ""}${err.stderr ?? ""}`;
 	}
-	if (regime === "harness-absent") {
+	assert.equal(
+		rc,
+		0,
+		`W1: the wrapper FAILED with the required harness present — the live gate/G1–G7 matrix is broken (never regime-selected): ${out.slice(0, 300)}`,
+	);
+	assert.ok(
+		out.includes("PASS [check-taxonomy-version gate (D-25-6; G1–G7)]"),
+		"W1: the wrapper's green output must NAME the passing gate (the existing non-vacuous pass line for the D-25-6 matrix)",
+	);
+	console.log("[W1] execution: wrapper exited rc=0 naming the D-25-6 gate (G1–G7 green)");
+
+	// (e) Live counters — run the gate itself once over the real repo root and require its
+	// existing per-artifact + summary counters (positive, non-vacuous evidence the live
+	// artifacts/actually got checked — a silent gate must never pass the wiring test).
+	let gateRc = 1;
+	let gateOut = "";
+	try {
+		gateOut = execFileSync("bash", [join(REPO, GATE_SH), REPO], {
+			encoding: "utf8",
+			timeout: 120_000,
+		});
+		gateRc = 0;
+	} catch (e) {
+		const err = e as { status?: number; stdout?: string; stderr?: string };
+		gateRc = err.status ?? 1;
+		gateOut = `${err.stdout ?? ""}${err.stderr ?? ""}`;
+	}
+	assert.equal(
+		gateRc,
+		0,
+		`W1: the live gate FAILED over the real repo root (the bundled taxonomy data is drifting): ${gateOut.slice(0, 300)}`,
+	);
+	for (const artifact of ["distilleries", "flavorLexicon", "originOptions"]) {
+		const artifactCounterLine = gateOut
+			.split("\n")
+			.some((line) => line.includes(`] ${artifact}:`) && line.includes("sha=match"));
+		assert.ok(
+			artifactCounterLine,
+			`W1: the live gate's counters must evidence artifact '${artifact}' was checked and matched (a per-artifact sha=match line)`,
+		);
+	}
+	assert.ok(
+		gateOut.includes("PASS — 0 violations, artifacts checked = 3"),
+		"W1: the live gate's summary counter must be the existing non-vacuous form 'PASS — 0 violations, artifacts checked = 3'",
+	);
+	console.log(`[W1] live gate counters: ${gateOut.split("\n").at(-2) ?? ""}`);
+
+	// (f) Absent-diagnostic fixture — the wrapper's fail-loudly contract (absent gate ⇒
+	// non-zero exit NAMING the absence) stays proven ONLY on a deliberately broken
+	// isolated mirror under a temp dir; the live repository never treats absence as a
+	// legal regime for this wiring test.
+	const mirror = mkdtempSync(join(tmpdir(), "w1-taxonomy-absent-"));
+	try {
+		mkdirSync(join(mirror, "scripts/tests/lib"), { recursive: true });
+		cpSync(
+			join(REPO, "scripts/tests/test-check-taxonomy-version.sh"),
+			join(mirror, "scripts/tests/test-check-taxonomy-version.sh"),
+		);
+		cpSync(join(REPO, "scripts/tests/lib/expect.sh"), join(mirror, "scripts/tests/lib/expect.sh"));
+		let absentRc = 0;
+		let absentOut = "";
+		try {
+			absentOut = execFileSync(
+				"bash",
+				[join(mirror, "scripts/tests/test-check-taxonomy-version.sh")],
+				{ encoding: "utf8", timeout: 120_000 },
+			);
+		} catch (e) {
+			const err = e as { status?: number; stdout?: string; stderr?: string };
+			absentRc = err.status ?? 1;
+			absentOut = `${err.stdout ?? ""}${err.stderr ?? ""}`;
+		}
 		assert.notEqual(
-			rc,
+			absentRc,
 			0,
-			`W1: the wrapper exited 0 while the D-25-6 harness is ABSENT — a silent pass over the named precondition (no-false-green #1 violation)`,
+			"W1 fixture: the wrapper exited 0 while the D-25-6 harness is ABSENT in the isolated mirror — a silent pass over the absence contract (no-false-green #1 violation)",
 		);
 		assert.ok(
-			out.includes("ABSENT"),
-			"W1: the wrapper's red output must NAME the absent harness ('...ABSENT' marker)",
+			absentOut.includes("ABSENT"),
+			"W1 fixture: the wrapper's red output must NAME the absent harness ('ABSENT' marker) — the fail-loudly contract",
 		);
 		console.log(
-			`[W1] execution regime = ${regime}: wrapper exited rc=${rc} naming the absent D-25-6 harness (fail-loudly contract held)`,
+			`[W1] absent-diagnostic fixture: wrapper exited rc=${absentRc} naming the absent harness (fail-loudly contract holds on the isolated mirror)`,
 		);
-	} else {
-		assert.equal(rc, 0, `W1: the wrapper FAILED with the harness present: ${out.slice(0, 300)}`);
-		console.log(`[W1] execution regime = ${regime}: wrapper exited rc=0 (gate + cases green)`);
+	} finally {
+		rmSync(mirror, { recursive: true, force: true });
 	}
 });

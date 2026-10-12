@@ -308,9 +308,12 @@ describe("Story 4.5 entry detail fresh-read data acceptance (I01, real migrated 
 				true,
 				`statement ${index} targets the entries table`,
 			);
-			const expectedId = index === 0 ? FIXT_ID : FIXT_ID_SECOND;
-			assert.deepEqual(statement.params, [expectedId], "the id travels as EXACTLY ONE parameter");
 		}
+		assert.deepEqual(
+			statements.map((statement) => statement.params),
+			[[FIXT_ID], [FIXT_ID_SECOND]],
+			"each read carries its declared single id parameter",
+		);
 		assert.deepEqual(dumpEntries(db), before, "reads leave every stored row byte-identical");
 	});
 

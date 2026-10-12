@@ -5,7 +5,7 @@
 // {time}"); the spec's "Last backup today, 21:14" anchors the wording.
 // Absent/malformed stored timestamps NEVER compose a display (absent = no
 // composition, never invented); the composition is deterministic and
-// input-immutability-proven; EN-only per the story record.
+// uses immutable string inputs; EN-only per the story record.
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -80,15 +80,12 @@ describe("Story 7.1 relative-date composition acceptance (7.1-NODE-002)", () => 
 		assert.equal(parseBackupTimestampIso("2026-02-30T12:00:00.000Z"), null);
 	});
 
-	test("7.1-NODE-002 R01-6 [P1] determinism + input immutability over the injected now (EN-only vocabulary)", () => {
+	test("7.1-NODE-002 R01-6 [P1] determinism over the injected now (EN-only vocabulary)", () => {
 		const stored = "2026-09-20T12:07:00.000Z";
 		const now = "2026-09-20T21:14:00.000Z";
 		const first = composeBackupLastBackupLine(stored, now, TEMPLATE);
 		const second = composeBackupLastBackupLine(stored, now, TEMPLATE);
 		assert.equal(first, second, "same stored + now in, same display out — deterministic");
 		assert.equal(first, "Last backup: today, 12:07");
-		// The inputs are never mutated by the composition.
-		assert.equal(stored, "2026-09-20T12:07:00.000Z");
-		assert.equal(now, "2026-09-20T21:14:00.000Z");
 	});
 });

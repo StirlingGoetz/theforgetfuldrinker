@@ -122,11 +122,14 @@ const FOLDER_NAME = "Drive/forgetfuldrinker";
 const STORED = "2026-09-20T12:07:00.000Z";
 const NOW = "2026-09-20T21:14:00.000Z";
 
-function options() {
+function options(
+	overrides: Partial<Parameters<PlannedAnnouncement["composeBackupStatusAnnouncement"]>[3]> = {},
+) {
 	return {
 		titleWord: TITLE_WORD,
 		relativeTemplate: RELATIVE_TEMPLATE,
 		folderTemplate: FOLDER_TEMPLATE,
+		...overrides,
 	};
 }
 
@@ -224,31 +227,28 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		// 6.2 composer precedent) — never a silent malformed utterance.
 		assert.throws(
 			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: 123 as unknown as string,
-					relativeTemplate: RELATIVE_TEMPLATE,
-					folderTemplate: FOLDER_TEMPLATE,
-				}),
+				composeBackupStatusAnnouncement(
+					STORED,
+					NOW,
+					FOLDER_NAME,
+					options({ titleWord: 123 as unknown as string }),
+				),
 			TypeError,
 			"a non-string titleWord fails closed",
 		);
 		assert.throws(
 			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: TITLE_WORD,
-					relativeTemplate: null as unknown as string,
-					folderTemplate: FOLDER_TEMPLATE,
-				}),
+				composeBackupStatusAnnouncement(
+					STORED,
+					NOW,
+					FOLDER_NAME,
+					options({ relativeTemplate: null as unknown as string }),
+				),
 			TypeError,
 			"a non-string relativeTemplate fails closed",
 		);
 		assert.throws(
-			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: "",
-					relativeTemplate: RELATIVE_TEMPLATE,
-					folderTemplate: FOLDER_TEMPLATE,
-				}),
+			() => composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, options({ titleWord: "" })),
 			TypeError,
 			"a blank titleWord (the meaning carrier) fails closed",
 		);
@@ -270,33 +270,31 @@ describe("Story 7.6 announcement composition acceptance (7.6-COMP-001 N46-1, Par
 		// nonblank strings — never a silent malformed utterance).
 		assert.throws(
 			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: TITLE_WORD,
-					relativeTemplate: "",
-					folderTemplate: FOLDER_TEMPLATE,
-				}),
+				composeBackupStatusAnnouncement(
+					STORED,
+					NOW,
+					FOLDER_NAME,
+					options({ relativeTemplate: "" }),
+				),
 			TypeError,
 			"a blank relativeTemplate fails closed",
 		);
 		// Non-string folderTemplate fails closed.
 		assert.throws(
 			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: TITLE_WORD,
-					relativeTemplate: RELATIVE_TEMPLATE,
-					folderTemplate: 123 as unknown as string,
-				}),
+				composeBackupStatusAnnouncement(
+					STORED,
+					NOW,
+					FOLDER_NAME,
+					options({ folderTemplate: 123 as unknown as string }),
+				),
 			TypeError,
 			"a non-string folderTemplate fails closed",
 		);
 		// Blank folderTemplate fails closed.
 		assert.throws(
 			() =>
-				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, {
-					titleWord: TITLE_WORD,
-					relativeTemplate: RELATIVE_TEMPLATE,
-					folderTemplate: "",
-				}),
+				composeBackupStatusAnnouncement(STORED, NOW, FOLDER_NAME, options({ folderTemplate: "" })),
 			TypeError,
 			"a blank folderTemplate fails closed",
 		);

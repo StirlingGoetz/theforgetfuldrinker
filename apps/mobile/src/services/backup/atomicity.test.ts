@@ -386,7 +386,13 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 	});
 
 	test("7.1-UNIT-003 A01-7 [P0] the death shape at the NEW bookkeeping boundaries (fatal, no cleanup — the absorbed-boundary advisory fixed while restructuring the block): a fatal fault at after-bookkeeping-reference/flag RETHROWS the original error, and the state is exactly the death shape (the writes that landed stay, nothing else runs)", async () => {
-		for (const at of ["after-bookkeeping-reference", "after-bookkeeping-flag"] as const) {
+		for (const { at, expectedKeys } of [
+			{ at: "after-bookkeeping-reference", expectedKeys: [BACKUP_META_KEY_FOLDER_REFERENCE] },
+			{
+				at: "after-bookkeeping-flag",
+				expectedKeys: [BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_AUTO_CONFIGURED],
+			},
+		] as const) {
 			const harness = await makeHarness();
 			try {
 				let caught: unknown;
@@ -410,12 +416,7 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 				// writes that landed before the fault stay; no cleanup ran.
 				assert.deepEqual(await listNames(harness.dir), [SNAPSHOT_FINAL_FILE_NAME]);
 				const landed = harness.metaSets.map((row) => row.key);
-				assert.deepEqual(
-					landed,
-					at === "after-bookkeeping-reference"
-						? [BACKUP_META_KEY_FOLDER_REFERENCE]
-						: [BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_AUTO_CONFIGURED],
-				);
+				assert.deepEqual(landed, expectedKeys);
 			} finally {
 				await cleanup(harness.dir);
 			}

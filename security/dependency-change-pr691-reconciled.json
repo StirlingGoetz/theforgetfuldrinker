@@ -1,0 +1,17 @@
+{
+  "scope": "PR691 governed source reconciliation; execution qualification is recorded separately by Project017.",
+  "baseCommit": "7d48f7336318d14fa2c7fb662f9cd5614a5eb2f5",
+  "originCommit": "1f42c6c194cb18058541bbb80933209a916c40a5",
+  "baseLockSha256": "0fafcb46123d6b2ea3a010dae575070e10653a086fd180d2bdd4d132656229a5",
+  "basePolicySha256": "ca3ba62efc0542d278348b20cc70cd57b86b97aa19b61ae282b532fd7535aa5d",
+  "candidateLockSha256": "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf",
+  "candidatePolicySha256": "ca3ba62efc0542d278348b20cc70cd57b86b97aa19b61ae282b532fd7535aa5d",
+  "reviewedDelta": [
+    "@biomejs/biome 2.5.11 -> 2.5.14 and its eight platform binaries",
+    "turbo 2.10.12 -> 2.11.3 and its six platform binaries",
+    "apps/mobile and packages/validation zod 3.25.76 -> 4.6.5; the existing @expo/cli 57.0.14 dependency remains 3.25.76"
+  ],
+  "lockConstruction": "Exact package metadata and snapshots selected from the original candidate; every other baseline lock entry retained. Fresh frozen installation, release-age and security validation required.",
+  "minimumReleaseAgeMinutes": 10080,
+  "minimumReleaseAgeExclusions": 0
+}

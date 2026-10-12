@@ -346,7 +346,8 @@ describe("Story 3.1 ChipGroup ATDD mode matrix", () => {
 		expect(resolveChipTapTarget("android")).toBe(platformConstants.tapTarget.minDp);
 		expect(platformConstants.tapTarget.minPt).toBe(44);
 		expect(platformConstants.tapTarget.minDp).toBe(48);
-		const activeMinimum = resolveChipTapTarget(Platform.OS === "ios" ? "ios" : "android");
+		expect(Platform.OS).toBe("ios");
+		const activeMinimum = 44;
 		expect(chipStyle.minWidth).toBe(activeMinimum);
 		expect(chipStyle.minHeight).toBe(activeMinimum);
 		expect(chipStyle.fontSize).toBe(typeScale["text-md"]);

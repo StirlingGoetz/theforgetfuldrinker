@@ -27,7 +27,7 @@
 // lines below are byte-identical; this line + the appended describe block(s) ARE the whole extension diff.
 import { BottomBar } from "@forgetfuldrinker/ui-native";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
 import { initStore } from "../src/data/connection.ts";
 import { strings } from "../src/strings/en.ts";
@@ -53,6 +53,15 @@ jest.mock("../src/data/connection.ts", () => {
 const mockInit = jest.mocked(initStore);
 
 /** A gate the test holds: a late-resolving init promise. */
+// Keep named failure diagnostics and TypeScript narrowing while using the suite's Jest dialect.
+function expectCondition(condition: unknown, message: string): asserts condition {
+	try {
+		expect(condition).toBeTruthy();
+	} catch (cause) {
+		throw new Error(message, { cause });
+	}
+}
+
 function makeDeferred() {
 	let resolve: (v: unknown) => void = () => {};
 	const promise = new Promise((r) => {
@@ -125,9 +134,8 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		await waitFor(() => {
 			expect(screen.getByText(strings.errorStoreRead)).toBeTruthy();
 		});
-		await act(async () => {
-			fireEvent.press(screen.getByText(strings.errorStoreReadAction));
-		});
+		const user = userEvent.setup();
+		await user.press(screen.getByText(strings.errorStoreReadAction));
 		expect(mockInit).toHaveBeenCalledTimes(2);
 		await act(async () => {
 			defers[1]?.resolve({ ok: true, runtime: FAKE_RUNTIME });
@@ -191,9 +199,8 @@ describe("B3-boot-mount (the D-ii user-journey, unit-level)", () => {
 		await waitFor(() => {
 			expect(screen.queryByText(strings.errorStoreRead)).toBeTruthy();
 		});
-		await act(async () => {
-			fireEvent.press(screen.getByText(strings.errorStoreReadAction));
-		});
+		const user = userEvent.setup();
+		await user.press(screen.getByText(strings.errorStoreReadAction));
 		expect(mockInit).toHaveBeenCalledTimes(2);
 		await act(async () => {
 			(defers[1] as ReturnType<typeof makeDeferred>).resolve({
@@ -268,7 +275,6 @@ function collectTexts(node: unknown): string[] {
 // H2 stays RED on its planted-scale delta selftest and is a NAMED CONCERNS re-adjudication at close
 // (design concern #2) — NEVER a tolerated green.
 
-import assert from "node:assert/strict";
 import * as testUtils from "@forgetfuldrinker/test-utils"; // D-26a-9 re-anchor (F-S5A-2): STATIC literal import — variable-specified dynamic import() is unsatisfiable in this lane (plain-jest VM carries no ESM import callback; even a literal import("react") throws ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG); post-step-5 promotion the specifier resolves in tsc AND jest, so the baseline-hygiene rationale for the string-typed specifier no longer binds
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -282,9 +288,8 @@ function requireHelper(
 	arm: string,
 ): (ui: unknown, opts?: { fontScale?: number }) => RenderUtils {
 	const h = (mod as Record<string, unknown>)[HELPER_NAME]; // D-26a-9: a static namespace import carries no string index signature — the single cast sits at the delivery site so arm bodies stay clean; the export-absent NAMED stage below is unchanged and stays armed as the post-promotion negative control
-	assert.equal(
-		typeof h,
-		"function",
+	expectCondition(
+		typeof h === "function",
 		`${arm} NAMED RED: export '${HELPER_NAME}' absent from the test-utils public entry — the render-helpers family lands step 5 (design §D)`,
 	);
 	return h as (ui: unknown, opts?: { fontScale?: number }) => RenderUtils;
@@ -331,11 +336,11 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 		// the named metric at scale 1.0 IS the token value (text-lg = 18 — design's pinned example):
 		const m1 = readFontSize("global-tab-catalog-icon");
 		console.log(`[H1] catalog tab icon fontSize @1.0 = ${String(m1)}`);
-		assert.ok(
+		expectCondition(
 			m1 !== null,
 			"H1 NAMED RED: the named text element (global-tab-catalog-icon) carries no readable fontSize in the rendered tree — the metric channel is blind; re-anchor the metric reader or name a CONCERN",
 		);
-		assert.ok(
+		expectCondition(
 			Math.abs(m1 - 18) < 0.01,
 			`H1 NAMED RED: catalog icon fontSize ${m1} ≠ typeScale text-lg (18) at scale 1.0 — real token consumption not honored`,
 		);
@@ -355,20 +360,20 @@ describe("H1/H2 — render helpers at font scale 1.0 AND 1.3 (D-26-3; NFR-12 gro
 		const m2 = readFontSize("global-tab-catalog-icon"); // u1 unmounted — the query sees exactly one tree
 		u2.unmount();
 		console.log(`[H2] catalog icon fontSize 1.0→${String(m1)} · 1.3→${String(m2)}`);
-		assert.ok(
+		expectCondition(
 			m1 !== null && m2 !== null,
 			"H2 NAMED RED: a named text element carries no readable fontSize in the rendered tree — metric channel blind; re-anchor or name a CONCERN",
 		);
 		const expected = 18 * 1.3; // 23.4 — the design's pinned example (text-lg 18 → ≈23.4)
-		assert.ok(
+		expectCondition(
 			Math.abs(m2 - expected) <= 0.75,
 			`H2 NAMED RED: scale-1.3 metric ${m2} outside ×1.3 tolerance band around ${expected} (±0.75 px pinned) — scaling not honored at the observed magnitude`,
 		);
-		assert.ok(
+		expectCondition(
 			m2 - m1 > 0,
 			`H2 NAMED RED (R-003 planted-scale delta selftest): metric DELTA is ZERO or negative (1.0→${m1}, 1.3→${m2}) — the fontScale mechanic no-op'd in jest-expo; scaling was TOLERATED, not honored. Per design concern #2 this is a NAMED CONCERNS re-adjudication at close — NEVER a tolerated green`,
 		);
-		assert.ok(
+		expectCondition(
 			m1 > 0 && Math.abs(m2 / m1 - 1.3) <= 0.05,
 			`H2 NAMED RED: scale ratio ${m2}/${m1} outside ×1.3 ±5% (pinned tolerance band)`,
 		);

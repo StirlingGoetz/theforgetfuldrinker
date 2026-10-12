@@ -1,6 +1,14 @@
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, AppState, BackHandler } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -136,6 +144,9 @@ function seedRuntime(options: SeedOptions = {}): {
 }
 
 function tapSliderAxis(axis: number, locationX: number): void {
+	// M5/F041 retained-raw: BipolarSlider track taps are measurement-set
+	// (layout) + responderGrant/responderRelease contracts with synthesized
+	// touch coordinates — real responder events userEvent cannot represent.
 	const ids = ["sweet-dry", "light-full", "smooth-punchy"];
 	const track = screen.getByTestId(`log-flow-slider-${ids[axis]}-track`);
 	fireEvent(track, "layout", { nativeEvent: { layout: { x: 30, y: 0, width: 200, height: 48 } } });
@@ -171,7 +182,21 @@ function captureAlertButtons(): {
 	return { title: call[0], buttons };
 }
 
-afterEach(() => {
+beforeEach(() => {
+	seedRuntime();
+	__control.reset();
+});
+
+afterEach(async () => {
+	cleanup();
+	const store = runtimeAccess.getStoreRuntime();
+	if (store) {
+		await act(async () => {
+			store.draft.flushWrite();
+			await store.writeQueue.enqueue(async () => {});
+		});
+	}
+	runtimeAccess.setStoreRuntime(null);
 	jest.restoreAllMocks();
 	__control.reset();
 });
@@ -262,7 +287,10 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 	test("3.8-C07 [P0] user input landing before the async mount read wins; the stale restore discards", async () => {
 		const { releaseDraftRead } = seedRuntime({ deferDraftRead: true });
 		render(<LogNew />);
-		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Typed First");
+		const user = userEvent.setup();
+		const expressionField = screen.getByTestId("log-flow-expression-input");
+		await user.clear(expressionField);
+		await user.type(expressionField, "Typed First");
 		if (!releaseDraftRead) throw new Error("Story 3.8 harness: deferred read gate missing");
 		releaseDraftRead([
 			{
@@ -421,9 +449,18 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(dirtyHandler()).toBe(true);
 		expect(captureAlertButtons().title).toBe("Discard this entry?");
 		dirtyView.unmount();
+		await act(async () => {
+			const store = runtimeAccess.getStoreRuntime();
+			if (!store) throw new Error("Story 3.8: dirty mount runtime missing");
+			await store.writeQueue.enqueue(async () => {});
+		});
+		addSpy.mockClear();
+		seedRuntime();
 		const emptyView = render(<LogNew />);
-		const emptySubscription = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress");
-		const emptyHandler = emptySubscription?.[1] as () => boolean;
+		const emptySubscriptions = addSpy.mock.calls.filter(([event]) => event === "hardwareBackPress");
+		expect(emptySubscriptions).toHaveLength(1);
+		const emptyHandler = emptySubscriptions[0]?.[1] as () => boolean;
+		expect(emptyHandler).not.toBe(dirtyHandler);
 		expect(emptyHandler()).toBe(false);
 		emptyView.unmount();
 		expect(remove).toHaveBeenCalledTimes(2);

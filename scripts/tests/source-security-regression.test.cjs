@@ -151,6 +151,8 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // the zod@3.25.76 importer addition for the restore envelope validation, which
 // resolves to the version already in the graph); the image-size patch and every
 // statement are unchanged.
+// Version 11 binds the narrow Project017 PR691 reconciliation: Biome/Turbo/Zod
+// change; all mitigation statements, patches and existing security overrides stay intact.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -161,8 +163,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 6);
-	assert.equal(vex.timestamp, "2026-09-22T23:30:00Z");
+	assert.equal(vex.version, 11);
+	assert.equal(vex.timestamp, "2026-10-11T01:43:46Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -238,4 +240,20 @@ test("the historical dependency-change receipt binds its exact candidate graph a
 			lock,
 			new RegExp(`^  ${packageId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:`, "m"),
 		);
+});
+
+
+test("the PR691 reconciliation receipt binds its exact graph and unchanged policy", () => {
+	const evidence = JSON.parse(
+		fs.readFileSync(path.join(root, "security/dependency-change-pr691-reconciled.json"), "utf8"),
+	);
+	assert.equal(evidence.baseCommit, "7d48f7336318d14fa2c7fb662f9cd5614a5eb2f5");
+	assert.equal(evidence.originCommit, "1f42c6c194cb18058541bbb80933209a916c40a5");
+	const currentDigest = (file) =>
+		createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex");
+	assert.equal(currentDigest("pnpm-lock.yaml"), evidence.candidateLockSha256);
+	assert.equal(currentDigest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
+	assert.equal(evidence.candidatePolicySha256, evidence.basePolicySha256);
+	assert.equal(evidence.minimumReleaseAgeMinutes, 10080);
+	assert.equal(evidence.minimumReleaseAgeExclusions, 0);
 });

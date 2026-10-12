@@ -87,34 +87,34 @@ function subsectionFor(
 	assert.fail(`expected a ${JSON.stringify(probe)} subsection decision in the output`);
 }
 
+function palateInput<T extends object>(overrides: T) {
+	return { stage: "ok" as const, entryCount: 9, derivation: derivationWith([3]), ...overrides };
+}
+
 describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 	test("5.2-U01-1 [P0] PATTERN FLOOR = 3 exact boundary: exactly 3 supporting entries keeps the interpretive claim, 2 suppresses it", () => {
 		// Exactly 3 supporting entries → the claim is allowed (the red hits here).
 		assert.equal(
-			subsectionFor(
-				decidePalateState({ stage: "ok", entryCount: 9, derivation: derivationWith([3]) }),
-				{ subsection: "family", family: "Family 0" },
-			).claimAllowed,
+			subsectionFor(decidePalateState(palateInput({ derivation: derivationWith([3]) })), {
+				subsection: "family",
+				family: "Family 0",
+			}).claimAllowed,
 			true,
 			"exactly 3 supporting entries must keep the interpretive claim",
 		);
 		// 2 supporting entries → the claim is suppressed (never rendered).
 		assert.equal(
-			subsectionFor(
-				decidePalateState({ stage: "ok", entryCount: 9, derivation: derivationWith([2]) }),
-				{ subsection: "family", family: "Family 0" },
-			).claimAllowed,
+			subsectionFor(decidePalateState(palateInput({ derivation: derivationWith([2]) })), {
+				subsection: "family",
+				family: "Family 0",
+			}).claimAllowed,
 			false,
 			"2 supporting entries must suppress the interpretive claim",
 		);
 	});
 
 	test("5.2-U01-2 [P0] INDEPENDENT per-subsection floors: a subsection at 2 supporting entries mutes ONLY itself; a compliant subsection at 3+ keeps its claim", () => {
-		const decision = decidePalateState({
-			stage: "ok",
-			entryCount: 9,
-			derivation: derivationWith([2, 3]),
-		});
+		const decision = decidePalateState(palateInput({ derivation: derivationWith([2, 3]) }));
 		assert.equal(
 			subsectionFor(decision, { subsection: "family", family: "Family 0" }).claimAllowed,
 			false,
@@ -126,11 +126,7 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 			"a compliant subsection at 3+ keeps its claim (below floor never mutes a neighbor)",
 		);
 		// Intensity subsections floor independently too (the ≥3-answered subsection floor).
-		const axes = decidePalateState({
-			stage: "ok",
-			entryCount: 9,
-			derivation: derivationWith([4], [2, 4, 0]),
-		});
+		const axes = decidePalateState(palateInput({ derivation: derivationWith([4], [2, 4, 0]) }));
 		assert.equal(
 			subsectionFor(axes, { subsection: "axis", axis: "sweetDry" }).claimAllowed,
 			false,
@@ -147,11 +143,9 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 		// in U01-1; the axis 2→false / 4→true corpora above skip 3). Exactly 3
 		// answered keeps the claim — the planted `> PALATE_PATTERN_FLOOR` mutation
 		// must fail HERE and only here.
-		const atFloorAxes = decidePalateState({
-			stage: "ok",
-			entryCount: 9,
-			derivation: derivationWith([4], [3, 0, 0]),
-		});
+		const atFloorAxes = decidePalateState(
+			palateInput({ derivation: derivationWith([4], [3, 0, 0]) }),
+		);
 		assert.equal(
 			subsectionFor(atFloorAxes, { subsection: "axis", axis: "sweetDry" }).claimAllowed,
 			true,
@@ -160,19 +154,13 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 	});
 
 	test("5.2-U01-3 [P0] Observations at ANY count incl. 1 and 2 (below floor): counts pass through verbatim and claim suppression never withholds them", () => {
-		const belowFloorFamily = decidePalateState({
-			stage: "ok",
-			entryCount: 9,
-			derivation: derivationWith([1]),
-		});
+		const belowFloorFamily = decidePalateState(palateInput({ derivation: derivationWith([1]) }));
 		const family = subsectionFor(belowFloorFamily, { subsection: "family", family: "Family 0" });
 		assert.equal(family.observations, 1, "the raw supporting count passes through below the floor");
 		assert.equal(family.claimAllowed, false, "the claim stays withheld below the floor");
-		const belowFloorAxis = decidePalateState({
-			stage: "ok",
-			entryCount: 9,
-			derivation: derivationWith([4], [2, 0, 0]),
-		});
+		const belowFloorAxis = decidePalateState(
+			palateInput({ derivation: derivationWith([4], [2, 0, 0]) }),
+		);
 		const axis = subsectionFor(belowFloorAxis, { subsection: "axis", axis: "sweetDry" });
 		assert.equal(axis.observations, 2, "the raw answered count passes through below the floor");
 		assert.equal(axis.claimAllowed, false, "the axis claim stays withheld below the floor");
@@ -180,8 +168,8 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 
 	test("5.2-U01-4 [P0] FULL VIEW = 10 boundary: entry count exactly 10 maps Full, 9 maps Emerging", () => {
 		const derivation = derivationWith([4], [4, 0, 0]);
-		assert.equal(decidePalateState({ stage: "ok", entryCount: 10, derivation }).state, "full");
-		assert.equal(decidePalateState({ stage: "ok", entryCount: 9, derivation }).state, "emerging");
+		assert.equal(decidePalateState(palateInput({ entryCount: 10, derivation })).state, "full");
+		assert.equal(decidePalateState(palateInput({ derivation })).state, "emerging");
 	});
 
 	test("5.2-U01-5 [P0] the 5.1 engine output is consumed UNMODIFIED: family order/counts, locked axis order/answered counts, and the leaning pass through verbatim — no fork, no re-derivation", () => {
@@ -201,7 +189,7 @@ describe("Story 5.2 palate states (5.2-UNIT-001 RED scaffold)", () => {
 			],
 			familyForTag: (tagId: string) => FIXTURE_FAMILY_BY_TAG[tagId],
 		});
-		const decision = decidePalateState({ stage: "ok", entryCount: 5, derivation });
+		const decision = decidePalateState(palateInput({ entryCount: 5, derivation }));
 		assert.equal(decision.state, "emerging");
 		const subsections = "subsections" in decision ? decision.subsections : [];
 		// Family subsections mirror the engine families exactly (first-discovery
@@ -237,7 +225,7 @@ describe("Story 5.2 palate states (5.2-UNIT-002 RED scaffold)", () => {
 	test("5.2-U02-1 [P0] exact state boundary corpus: 0 → Zero; 1, 2 → Near-empty; 3, 9 → Emerging; 10, 11 → Full (off-by-one guard)", () => {
 		const derivation = derivationWith([], []);
 		const stateFor = (entryCount: number) =>
-			decidePalateState({ stage: "ok", entryCount, derivation }).state;
+			decidePalateState(palateInput({ entryCount, derivation })).state;
 		assert.equal(stateFor(0), "zero");
 		assert.equal(stateFor(1), "near-empty");
 		assert.equal(stateFor(2), "near-empty");
@@ -268,11 +256,7 @@ describe("Story 5.2 palate states (5.2-UNIT-002 RED scaffold)", () => {
 	// numbers whose guards are purely runtime).
 	test("5.2-U02-4 [P0] fail-closed guards: malformed entry counts and derivations raise the module's OWN fail-closed TypeError at every guard — never a fabricated state (remediation wave-2 advisory A1: the assert bodies were implemented-but-unasserted)", () => {
 		const entryCountArm = (entryCount: number) =>
-			decidePalateState({
-				stage: "ok",
-				entryCount,
-				derivation: derivationWith([3]),
-			});
+			decidePalateState(palateInput({ entryCount, derivation: derivationWith([3]) }));
 		assert.throws(
 			() => entryCountArm(-1),
 			/^TypeError: Palate state decision received a malformed entry count$/,
@@ -284,38 +268,38 @@ describe("Story 5.2 palate states (5.2-UNIT-002 RED scaffold)", () => {
 			"entryCount 1.5 must raise the fail-closed entry-count TypeError",
 		);
 		assert.throws(
-			() => decidePalateState({ stage: "ok", entryCount: 3, derivation: null as never }),
+			() => decidePalateState(palateInput({ entryCount: 3, derivation: null as never })),
 			/^TypeError: Palate state decision received a malformed derivation$/,
 			"a null derivation must raise the fail-closed derivation TypeError",
 		);
 		const base = derivationWith([3]);
 		assert.throws(
 			() =>
-				decidePalateState({
-					stage: "ok",
-					entryCount: 3,
-					derivation: { ...base, flavor: { ...base.flavor, families: "nope" } } as never,
-				}),
+				decidePalateState(
+					palateInput({
+						entryCount: 3,
+						derivation: { ...base, flavor: { ...base.flavor, families: "nope" } } as never,
+					}),
+				),
 			/^TypeError: Palate state decision received a malformed derivation$/,
 			"non-array flavor.families must raise the fail-closed derivation TypeError",
 		);
 		assert.throws(
 			() =>
-				decidePalateState({
-					stage: "ok",
-					entryCount: 3,
-					derivation: { ...base, intensity: "nope" } as never,
-				}),
+				decidePalateState(
+					palateInput({ entryCount: 3, derivation: { ...base, intensity: "nope" } as never }),
+				),
 			/^TypeError: Palate state decision received a malformed derivation$/,
 			"non-array intensity must raise the fail-closed derivation TypeError",
 		);
 		assert.throws(
 			() =>
-				decidePalateState({
-					stage: "ok",
-					entryCount: 3,
-					derivation: { ...base, flavor: { ...base.flavor, leaning: 123 } } as never,
-				}),
+				decidePalateState(
+					palateInput({
+						entryCount: 3,
+						derivation: { ...base, flavor: { ...base.flavor, leaning: 123 } } as never,
+					}),
+				),
 			/^TypeError: Palate state decision received a malformed derivation$/,
 			"a non-string leaning must raise the fail-closed derivation TypeError",
 		);
@@ -346,8 +330,24 @@ describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
 		// Determinism + input-immutability guards (the sanctioned protective halves).
 		const derivation = derivationWith([2, 3], [1, 4, 0]);
 		const before = JSON.stringify(derivation);
-		const first = decidePalateState({ stage: "ok", entryCount: 9, derivation });
-		const second = decidePalateState({ stage: "ok", entryCount: 9, derivation });
+		const first = decidePalateState(palateInput({ derivation }));
+		const second = decidePalateState(palateInput({ derivation }));
+		assert.deepEqual(
+			first,
+			{
+				state: "emerging",
+				entryCount: 9,
+				leaning: null,
+				subsections: [
+					{ subsection: "family", family: "Family 0", observations: 2, claimAllowed: false },
+					{ subsection: "family", family: "Family 1", observations: 3, claimAllowed: true },
+					{ subsection: "axis", axis: "sweetDry", observations: 1, claimAllowed: false },
+					{ subsection: "axis", axis: "lightFull", observations: 4, claimAllowed: true },
+					{ subsection: "axis", axis: "smoothPunchy", observations: 0, claimAllowed: false },
+				],
+			},
+			"seeded input yields the complete independently declared emerging decision",
+		);
 		assert.deepEqual(JSON.stringify(first), JSON.stringify(second), "same input, same decision");
 		assert.equal(JSON.stringify(derivation), before, "the decision never mutates its input");
 		// Copy-free output: no decision string is a strings-table cell value.
@@ -361,6 +361,10 @@ describe("Story 5.2 palate states (5.2-UNIT-002 decision purity)", () => {
 			if (typeof value === "object" && value !== null) Object.values(value).forEach(walk);
 		};
 		walk(first);
+		assert.ok(
+			outputStrings.length > 0,
+			"the emerging decision has strings to inspect for copy leakage",
+		);
 		for (const text of outputStrings) {
 			assert.ok(
 				!copyCells.has(text),

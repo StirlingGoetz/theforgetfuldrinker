@@ -6,7 +6,14 @@
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$REPO_ROOT/scripts/tests/lib/expect.sh"
+. "$REPO_ROOT/scripts/tests/lib/repository-fingerprint.sh"
 cd "$REPO_ROOT"
+HEAD_BEFORE="$(git rev-parse HEAD)"
+TREE_BEFORE="$(git status --porcelain)"
+if ! CONTENT_BEFORE="$(repository_fingerprint)"; then
+  FAILURES+=("could not collect repository fingerprint before gate probes")
+  summarize "gates hardness"
+fi
 
 GATES=("$REPO_ROOT"/scripts/gates/check-*.sh)
 EMPTY="$(mktemp -d)"
@@ -35,6 +42,12 @@ for gate in "${GATES[@]}"; do
     FAILURES+=("$name: failed when invoked with a relative target root")
   fi
 done
+[ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || FAILURES+=("HEAD moved during initial gate probes")
+if ! CONTENT_AFTER="$(repository_fingerprint)"; then
+  FAILURES+=("could not collect repository fingerprint after initial gate probes")
+elif [ "$CONTENT_AFTER" != "$CONTENT_BEFORE" ]; then
+  FAILURES+=("repository content or index changed during initial gate probes")
+fi
 
 # (b) read-only + idempotent: two full gate passes leave no side effects, same verdicts
 run_gates() {
@@ -44,11 +57,16 @@ run_gates() {
   done
   echo "$verdicts"
 }
-TREE_BEFORE="$(git status --porcelain)"
 V1="$(run_gates)"
 V2="$(run_gates)"
 [ "$V1" = "$V2" ] || FAILURES+=("non-identical gate verdicts across two runs: [$V1] vs [$V2]")
 printf '%s' "$V1" | grep -q 'FAIL' && FAILURES+=("a gate FAILED on the real repo:$V1")
 [ "$(git status --porcelain)" = "$TREE_BEFORE" ] || FAILURES+=("working tree/index polluted by gate runs")
+[ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || FAILURES+=("HEAD moved during gate runs")
+if ! CONTENT_AFTER="$(repository_fingerprint)"; then
+  FAILURES+=("could not collect repository fingerprint after gate runs")
+elif [ "$CONTENT_AFTER" != "$CONTENT_BEFORE" ]; then
+  FAILURES+=("repository content or index changed during gate runs")
+fi
 
 summarize "gates hardness (non-vacuity, read-only idempotence, runtime budget)"

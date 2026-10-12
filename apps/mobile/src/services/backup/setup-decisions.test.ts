@@ -70,6 +70,11 @@ function attemptWith(
 	return { picker, proof: null, snapshot: null, bookkeeping: null, ...overrides };
 }
 
+/** Unknown overrides let malformed fixtures bypass typing without losing default legs. */
+function rawAttempt(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+	return { ...attemptWith(grantedWellFormed), ...overrides };
+}
+
 const FAILED_ARM: SetupDecision = {
 	arm: "failed",
 	reasonKey: SETUP_FAILURE_REASON_KEY,
@@ -273,66 +278,30 @@ describe("Story 7.1 setup decision arms acceptance (7.1-UNIT-004 ATDD RED scaffo
 			assert.equal(SETUP_FAILURE_REASON_KEY, "settingsBackupFailureReason");
 			// The malformed-input corpus: every structurally invalid record fails
 			// closed with TypeError.
+			const missingPicker = rawAttempt();
+			delete missingPicker.picker;
 			const malformed: Array<[string, unknown]> = [
 				["non-object attempt", null],
 				["array attempt", []],
 				["string attempt", "granted"],
-				["picker missing", { proof: null, snapshot: null, bookkeeping: null }],
-				[
-					"picker non-object",
-					{ picker: "granted", proof: null, snapshot: null, bookkeeping: null },
-				],
-				[
-					"granted non-boolean",
-					{ picker: { granted: "yes" }, proof: null, snapshot: null, bookkeeping: null },
-				],
-				[
-					"proof non-object",
-					{ picker: grantedWellFormed, proof: "proven", snapshot: null, bookkeeping: null },
-				],
-				[
-					"proof unknown status",
-					{
-						picker: grantedWellFormed,
-						proof: { status: "maybe" },
-						snapshot: null,
-						bookkeeping: null,
-					},
-				],
-				[
-					"snapshot non-object",
-					{ picker: grantedWellFormed, proof: PROVEN, snapshot: 7, bookkeeping: null },
-				],
+				["picker missing", missingPicker],
+				["picker non-object", rawAttempt({ picker: "granted" })],
+				["granted non-boolean", rawAttempt({ picker: { granted: "yes" } })],
+				["proof non-object", rawAttempt({ proof: "proven" })],
+				["proof unknown status", rawAttempt({ proof: { status: "maybe" } })],
+				["snapshot non-object", rawAttempt({ proof: PROVEN, snapshot: 7 })],
 				[
 					"snapshot committed non-boolean",
-					{
-						picker: grantedWellFormed,
-						proof: PROVEN,
-						snapshot: { committed: "yes" },
-						bookkeeping: null,
-					},
+					rawAttempt({ proof: PROVEN, snapshot: { committed: "yes" } }),
 				],
 				[
 					"snapshot committed without timestamp",
-					{
-						picker: grantedWellFormed,
-						proof: PROVEN,
-						snapshot: { committed: true },
-						bookkeeping: null,
-					},
+					rawAttempt({ proof: PROVEN, snapshot: { committed: true } }),
 				],
-				[
-					"bookkeeping non-object",
-					{ picker: grantedWellFormed, proof: PROVEN, snapshot: null, bookkeeping: [] },
-				],
+				["bookkeeping non-object", rawAttempt({ proof: PROVEN, bookkeeping: [] })],
 				[
 					"bookkeeping committed non-boolean",
-					{
-						picker: grantedWellFormed,
-						proof: PROVEN,
-						snapshot: null,
-						bookkeeping: { committed: 1 },
-					},
+					rawAttempt({ proof: PROVEN, bookkeeping: { committed: 1 } }),
 				],
 			];
 			for (const [label, attempt] of malformed) {

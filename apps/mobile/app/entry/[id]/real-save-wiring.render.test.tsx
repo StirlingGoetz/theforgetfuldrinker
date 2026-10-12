@@ -10,7 +10,7 @@
 // capture half lives in `apps/mobile/app/log/real-save-wiring.render.test.tsx`.
 
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, TextInput } from "react-native";
 
 import { __control } from "../../../src/__mocks__/expo-router.ts";
@@ -148,9 +148,12 @@ describe("Story 7.2 edit composition-root wiring + render silence (7.2-COMP-001,
 		expect(factory).toHaveBeenCalledTimes(1);
 		// Green prelude: the save path is untouched — a committed real save still
 		// writes the UPDATE and exits to the re-rendered Detail.
-		fireEvent.changeText(notesNode() as never, "Committed correction");
-		const save = screen.getAllByLabelText(SAVE_ORACLE)[0];
-		fireEvent.press(save as never);
+		const notes = screen.getByLabelText(strings.entryDetailNotesLabel);
+		const user = userEvent.setup();
+		await user.clear(notes);
+		await user.type(notes, "Committed correction");
+		const save = screen.getAllByLabelText(SAVE_ORACLE)[0]!;
+		await user.press(save as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -178,8 +181,11 @@ describe("Story 7.2 edit composition-root wiring + render silence (7.2-COMP-001,
 		__control.setParams({ id: FIXT_ID });
 		render(<EntryEdit72 />);
 		await flushRead();
-		fireEvent.changeText(notesNode() as never, "Edited note");
-		fireEvent.press(screen.getAllByLabelText(SAVE_ORACLE)[0] as never);
+		const notes = screen.getByLabelText(strings.entryDetailNotesLabel);
+		const user = userEvent.setup();
+		await user.clear(notes);
+		await user.type(notes, "Edited note");
+		await user.press(screen.getAllByLabelText(SAVE_ORACLE)[0] as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();
@@ -202,8 +208,11 @@ describe("Story 7.2 edit composition-root wiring + render silence (7.2-COMP-001,
 		__control.setParams({ id: FIXT_ID });
 		render(<EntryEdit72 />);
 		await flushRead();
-		fireEvent.changeText(notesNode() as never, "Edited note");
-		fireEvent.press(screen.getAllByLabelText(SAVE_ORACLE)[0] as never);
+		const notes = screen.getByLabelText(strings.entryDetailNotesLabel);
+		const user = userEvent.setup();
+		await user.clear(notes);
+		await user.type(notes, "Edited note");
+		await user.press(screen.getAllByLabelText(SAVE_ORACLE)[0] as never);
 		await act(async () => {
 			await Promise.resolve();
 			await Promise.resolve();

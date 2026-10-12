@@ -1,0 +1,899 @@
+// UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native navigation/routing proof.
+//
+// ATDD Story 4.6 — C05 (4.6-COMP-001 handoff destination; T8): the /edit
+// placeholder stub (4.7 replaces the body; E6 owns /share's counterpart).
+// Created at scaffold time per the brief's step-5 dispatch: the route module
+// does not exist yet, so the arm below fails on the NAMED module-absence
+// oracle (the 4.5 loadProjectionModule precedent — dynamic import, never a
+// load crash); the behavioral green runs land with DEV Task 3.
+//
+// Destination contract under proof (AD-13 ID-only crossing): ID from ROUTE
+// PARAMS ONLY (no props, no store read), back-only DrillInHeader chrome with
+// EXACTLY ONE exit (exit label backActionLabel; title reuses the frozen
+// action-label cell — the settings precedent: one concept, one key), the
+// string-keyed placeholder body (DEV-final one-liner under the voice rules,
+// settingsPlaceholderBody precedent — NOT founder-frozen: the suite pins
+// string-table MEMBERSHIP, never invented copy), token-only styling, ≥44pt/48dp
+// back target, no params mutation, no destination logic.
+//
+// STORY 4.7 RE-PIN (explicit reason — 4.6 placeholder-arm precedent): the
+// C05 stub describe below is the scaffold-phase pin of the stub's chrome
+// contract ONLY (params-only ID, back-only DrillInHeader, no tab chrome).
+// Its placeholder-body membership assertion RETIRES with Story 4.7's DEV
+// Task 4 verified body replacement (`entryEditPlaceholderBody` then holds
+// zero production consumers — remove-or-tombstone with receipts per the
+// frozen-copy table). The chrome pins survive 4.7 byte-for-byte.
+//
+// Story 4.7 ATDD RED scaffolds (Task 1; interleave contract): the
+// "Story 4.7 edit entry: full editability & type re-key" describe below hosts
+// C01–C09 against the CONTRACTED 4.7 behavior while the route still renders
+// the 4.6 placeholder stub — every behavioral arm fails on the named absence
+// (no form, no read, no error surface), never on import/compile/skip/zero-work.
+// The seam mock registers against the same specifier the route imports, so
+// post-DEV the same arms exercise the real page over the mocked seam.
+
+import { platformConstants } from "@forgetfuldrinker/design-tokens";
+import { deriveEntryName, VERDICTS } from "@forgetfuldrinker/domain";
+import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-native";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ComponentType } from "react";
+// Story 4.8 render-lane additions (Alert/AppState/BackHandler are the 3.8
+// dual-path/lifecycle simulation levers; ScrollView pins the one scroll
+// container around the 4.8 bar).
+import {
+	AccessibilityInfo,
+	ActivityIndicator,
+	Alert,
+	AppState,
+	BackHandler,
+	KeyboardAvoidingView,
+	Platform,
+	ScrollView,
+	Text,
+	TextInput,
+} from "react-native";
+
+import { __control } from "../../../src/__mocks__/expo-router.ts";
+import { createDraftRuntime, type StoreRuntime } from "../../../src/data/connection.ts";
+import type { EntryRow } from "../../../src/data/entry-read.ts";
+import { flavorOptions } from "../../../src/data/flavor-options.ts";
+import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
+import * as runtimeAccess from "../../../src/data/runtime-access.ts";
+import { createWriteQueue } from "../../../src/data/writer.ts";
+import { strings } from "../../../src/strings/en.ts";
+
+// The seam double: T1's read-lifecycle proof rides on its recorded call shape
+// (single doorway — the route passes the route-param id and nothing else).
+jest.mock("../../../src/data/entry-read.ts", () => ({
+	readEntryRow: jest.fn(async () => null),
+}));
+
+import { readEntryRow } from "../../../src/data/entry-read.ts";
+import EntryEdit47 from "./edit.tsx";
+
+const mockRead47 = jest.mocked(readEntryRow);
+
+// Frozen action-label copy (PRD FR-22 block; 2.2 spec §7). Story 4.6 wave-1
+// remediation (tq46.string-cell-binding-unpinned): the typed cell exists —
+// the suite binds to the NAMED string-table cell instead of the scaffold's
+// key-agnostic literal.
+const FROZEN_TITLE = strings.entryDetailEditLabel;
+
+type StubModule = { default?: unknown } & Record<string, unknown>;
+
+// 4.6 DEV correction (scaffold-oracle defect class, recorded): jest's dynamic
+// `import()` cannot load an EXISTING module without --experimental-vm-modules
+// (TypeError rethrow — the oracle could only ever produce the RED). The
+// module-absence SEMANTICS are unchanged: `jest.requireActual` resolves the
+// real sibling route and throws the same "Cannot find module" error when it is
+// absent, so null still means exactly "the named route module does not exist".
+function loadStubModule(): StubModule | null {
+	const modulePath = "./edit.tsx";
+	try {
+		return jest.requireActual<StubModule>(modulePath);
+	} catch (error) {
+		if (error instanceof Error && /Cannot find module|ERR_MODULE_NOT_FOUND/.test(error.message))
+			return null;
+		throw error;
+	}
+}
+
+function stringChildren(instance: { props: { children?: unknown } }): string[] {
+	const children = instance.props.children;
+	if (typeof children === "string") return [children];
+	if (Array.isArray(children)) {
+		return children.flatMap((child: unknown) => (typeof child === "string" ? [child] : []));
+	}
+	return [];
+}
+
+// ---------------------------------------------------------------------------
+// Story 4.7 ATDD RED scaffolds — "Story 4.7 edit entry: full editability &
+// type re-key" (C01–C09; brief RED groups R1–R8; interleave-required trio
+// R1★/R2★/R4★). Authored against the CONTRACTED 4.7 behavior (story T1–T8
+// table + FR-23/FR-24 + 2.3 §2–10) at scaffold time (the route rendered the
+// 4.6 placeholder stub): every behavioral arm failed on the NAMED absence —
+// the stub read nothing, painted no form, and painted the placeholder body
+// where the gated error surface belongs. Oracles are independent (story
+// frozen-copy inventory, consumed string-table cells, artifact-derived
+// corpora, the domain naming owner) — never production helpers. The nine NEW
+// additive string cells landed with DEV Task 2 and their byte-exact
+// named-cell halves are bound below exactly as the timing decisions recorded;
+// the pre-implementation copy RED gate was the behavioral absence (R6).
+// ---------------------------------------------------------------------------
+
+const FIXT_ID_47 = "FIXT-ENTRY-4701";
+const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
+
+// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
+// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
+// read-only logged-date line (NOT a SectionLabel); the price field's visible
+// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
+// cells landed with DEV Task 2 — bound byte-exact below.
+const SECTION_LABEL_COUNT_47 = 8;
+
+const CONSUMED_SECTION_LABELS_47 = [
+	strings.entryDetailTastedLabel,
+	strings.entryDetailIntensityLabel,
+	strings.entryDetailNotesLabel,
+	strings.entryDetailDetailsLabel,
+] as const;
+
+// The 4.7 additive section-label cells (DEV Task 2): the four labels 2.2 never
+// shows — one key per control (A11Y-3.2-01), byte-parity values (2.3 contract).
+const EDIT_SECTION_LABELS_47 = [
+	strings.entryEditVerdictLabel,
+	strings.entryEditNameLabel,
+	strings.entryEditTypeLabel,
+	strings.entryEditOriginLabel,
+] as const;
+
+const RETIRED_STUB_BODY_47 = strings.entryEditPlaceholderBody;
+
+// PRD FR-23 not-editable SR string (the DEV Task 2 additive cell composes this
+// exactly for 2026-07-30; scaffold-phase oracle, never rendered copy here).
+const LOGGED_NOT_EDITABLE_SR_47 = "Logged 30 July 2026, not editable";
+// 2.2↔2.3 parity visible date for the same instant (UTC day + short month +
+// full year behind the consumed entryDetailLoggedTemplate cell).
+const LOGGED_VISIBLE_47 = "Logged 30 Jul 2026";
+
+// Artifact-derived corpora rule: never re-typed literals — corpus labels for
+// the census and re-key arms come from the bundled validated artifact through
+// getOriginOptionsForType (wire ids through the shipped originIdFromLabel).
+
+function row47(overrides: Record<string, unknown> = {}): EntryRow {
+	return {
+		id: FIXT_ID_47,
+		data: {
+			type: "scotch",
+			distillery: null,
+			expression: null,
+			name_override: null,
+			origin: null,
+			flavor_tags: null,
+			slider_sweet_dry: null,
+			slider_light_full: null,
+			slider_smooth_punchy: null,
+			verdict: "Loved",
+			notes: null,
+			price_paid: null,
+			logged_at: "2026-07-30T23:30:00.000Z",
+			activity_at: "2026-09-16T00:00:00.000Z",
+			...overrides,
+		},
+	};
+}
+
+// Sparse: every optional field empty — the inverted-sparse rule's fixture.
+const SPARSE_47 = row47();
+// Rich: every field carrying stored truth (override name, set sliders with a
+// stored ZERO — zero is a value — multiline notes, price as entered).
+const RICH_47 = row47({
+	name_override: "The Last Pour",
+	origin: "islay",
+	flavor_tags: JSON.stringify([starter47().id, nonStarter47().id]),
+	slider_sweet_dry: 0.25,
+	slider_light_full: 0.75,
+	slider_smooth_punchy: 0,
+	notes: "Sherry depth\nwith a long finish.",
+	price_paid: "£85",
+});
+// Drift: unknown nonblank type + retired origin + unknown/retired flavor ids —
+// all HELD verbatim (render no chip, never choices), never a crash.
+const DRIFT_47 = row47({
+	type: "moonshine",
+	origin: "retired-speyside-1983",
+	flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]),
+});
+// Facts-join name: no override — the distillery/expression join is the display
+// name (the story's recorded pre-fill decision).
+const FACTS_JOIN_47 = row47({ distillery: "Ardbeg", expression: "Uigeadail" });
+// T4's valid re-key fixture: bourbon + "bourbon" (valid under both corpora).
+const BOURBON_47 = row47({ type: "bourbon", origin: "bourbon" });
+// Automation expansion (4.7-C01 cont.): a stored EXPANDED-family type — the
+// read commit must open the Other (+) corpus silently and pre-select the
+// stored chip (the drift contrast pins no-chip only for UNKNOWN types).
+const EXPANDED_47 = row47({ type: "japanese" });
+// Wave-1 remediation (C01 cont.): a stored `other` type — the 3.9
+// verdict-only-save class. The load opens the Other (+) corpus silently too:
+// the Other chip renders SELECTED, so its re-tap is the single-select []
+// (the page's T3 no-op) and without the load expansion the four
+// expanded-family types would be unreachable without a destructive detour.
+const OTHER_47 = row47({ type: "other" });
+
+const UNREADABLE_47 = [
+	{ name: "blank type", overrides: { type: "" } },
+	{ name: "verdict outside the locked vocabulary", overrides: { verdict: "Transcendent" } },
+	{ name: "unparseable logged_at", overrides: { logged_at: "not-a-timestamp" } },
+] as const;
+
+// The consumed-fact text set for C08's named-cell census: every rendered Text
+// on the page must be a string-table cell value, a member of this set (the
+// rich fixture's consumed data/vocabulary facts), or a flavor-lexicon label —
+// anything else is invented copy (the no-helper-text guard's census half).
+const RICH_DATA_FACTS_47 = new Set<string>([
+	// verdict vocabulary + locked NFR-8 icons (domain/page precedent)
+	...VERDICTS,
+	"👎",
+	"😐",
+	"👍",
+	"⭐",
+	// the scotch corpus's origin labels (artifact order, artifact-derived)
+	...getOriginOptionsForType("scotch"),
+	// stored-truth facts the form pre-fills (rich fixture)
+	"The Last Pour",
+	"£85",
+	"Sherry depth",
+	"with a long finish.",
+	LOGGED_VISIBLE_47,
+]);
+const FLAVOR_LABELS_47 = new Set(flavorOptions.options.map((tag) => tag.label));
+
+function starter47() {
+	return flavorOptions.starters[0]!;
+}
+function nonStarter47() {
+	const starterIds = new Set(flavorOptions.starters.map((tag) => tag.id));
+	return flavorOptions.options.find((tag) => !starterIds.has(tag.id))!;
+}
+
+async function flushRead47() {
+	await act(async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+	});
+}
+
+function announceSpy47() {
+	// Scaffold-oracle correction (4.7 DEV, probe-evidenced): the house announce
+	// channel is a PERSISTENT auto-mock, and jest.spyOn re-wraps an already
+	// mocked property SHARING its cumulative call history — a no-spy test's
+	// direct announce (the C06 slider arm's component-owned re-key fires with
+	// no spy installed) leaked into the NEXT spy's counts. mockClear() at
+	// install isolates every test's spy to its own window.
+	return jest
+		.spyOn(AccessibilityInfo, "announceForAccessibility")
+		.mockClear()
+		.mockImplementation(() => {});
+}
+
+function rekeyCalls47(announce: { mock: { calls: Array<[string]> } }) {
+	return announce.mock.calls.filter((call) => call[0] === strings.logOriginRekeyAnnouncement);
+}
+
+interface ChipProps47 {
+	mode: string;
+	selectionMode?: string;
+	adaptiveKey?: unknown;
+	onResetAnnouncement?: unknown;
+	options: ReadonlyArray<{ id: string; label: string }>;
+	selectedValues: string[];
+	accessibilityLabel?: string;
+	disabled?: boolean;
+}
+
+function chipGroups47(): ChipProps47[] {
+	return (
+		screen.UNSAFE_getAllByType(ChipGroup as never) as unknown as Array<{ props: ChipProps47 }>
+	).map((node) => node.props);
+}
+
+function typeGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "single-select");
+}
+
+function originGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "adaptive-single-select");
+}
+
+function flavorGroup47(): ChipProps47 | undefined {
+	return chipGroups47().find((group) => group.selectionMode === "multi-select");
+}
+
+function sliders47(): Array<{ props: { mode: string; value: number | null } }> {
+	return screen.UNSAFE_getAllByType(BipolarSlider as never) as unknown as Array<{
+		props: { mode: string; value: number | null };
+	}>;
+}
+
+function sliderValues47(): Array<number | null> {
+	return sliders47().map((slider) => slider.props.value);
+}
+
+interface InputProps47 {
+	value?: string;
+	placeholder?: string;
+	multiline?: boolean;
+	editable?: boolean;
+}
+
+function textInputs47(): InputProps47[] {
+	return (
+		screen.UNSAFE_getAllByType(TextInput as never) as unknown as Array<{ props: InputProps47 }>
+	).map((node) => node.props);
+}
+
+/** The host TextInput elements (fireEvent targets), in tree order. */
+function textInputNodes47(): Array<Record<string, unknown>> {
+	return screen.UNSAFE_getAllByType(TextInput as never) as unknown as Array<
+		Record<string, unknown>
+	>;
+}
+
+function verdictSelector47():
+	| {
+			props: {
+				mode: string;
+				value?: string | null;
+				options: ReadonlyArray<{
+					value: string;
+					word: string;
+					icon: string;
+					accessibilityLabel: string;
+				}>;
+			};
+	  }
+	| undefined {
+	const nodes = screen.UNSAFE_getAllByType(VerdictSelector as never) as unknown as Array<{
+		props: {
+			mode: string;
+			value?: string | null;
+			options: ReadonlyArray<{
+				value: string;
+				word: string;
+				icon: string;
+				accessibilityLabel: string;
+			}>;
+		};
+	}>;
+	return nodes[0];
+}
+
+/** Deterministic reading-order oracle: every Text child string in tree order. */
+function orderedTexts47(): string[] {
+	const out: string[] = [];
+	const walk = (node: unknown): void => {
+		if (node === null || node === undefined) return;
+		if (Array.isArray(node)) {
+			for (const child of node) walk(child);
+			return;
+		}
+		if (typeof node === "string") {
+			out.push(node);
+			return;
+		}
+		if (typeof node !== "object") return;
+		// Scaffold-oracle correction (4.7 DEV, two defects): the walk read
+		// `props.children`, but react-test-renderer's toJSON() HOISTS children
+		// to the node's TOP LEVEL (`{type, props, children}` — props carries no
+		// children), so the descent never left the root and every
+		// indexOf-based order assertion compared against an empty array; and
+		// the walk skipped STRING leaves entirely (no push). Both corrected:
+		// the walk descends the toJSON `children` field and collects string
+		// leaves in tree order.
+		const children = (node as { children?: unknown }).children;
+		if (children === undefined) return;
+		walk(children);
+	};
+	walk(screen.toJSON() as never);
+	return out;
+}
+
+describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)", () => {
+	beforeEach(() => {
+		mockRead47.mockReset();
+		mockRead47.mockImplementation(async () => null);
+		__control.reset();
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	// R8 (C07; T1/T2 gate) — no-false-error: bare chrome pre-commit; stale
+	// cancelled read never paints.
+	test("4.7-C07 [P1] no-false-error gate: before the first read commit the page is bare drill-in chrome only (no form, no error, no placeholder); a stale cancelled read never paints over the newer truth", async () => {
+		let resolveStale: ((row: EntryRow | null) => void) | undefined;
+		mockRead47.mockImplementationOnce(
+			() =>
+				new Promise<EntryRow | null>((resolve) => {
+					resolveStale = resolve;
+				}),
+		);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		// Pre-commit: bare drill-in chrome ONLY. RED: the stub paints its
+		// placeholder body immediately — the exact false pre-commit paint the
+		// monotonic firstReadLanded gate fences.
+		expect(screen.queryByTestId("drill-in-header")).toBeTruthy();
+		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		expect(screen.queryAllByTestId("section-label")).toHaveLength(0);
+		expect(screen.queryByTestId("quiet-error")).toBeNull();
+		// Param change: the fresh read for the new id wins; the stale resolution
+		// for the OLD id must never paint (cancelled suppression).
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47_STALE });
+		await flushRead47();
+		resolveStale!(SPARSE_47);
+		await flushRead47();
+		// The rendered truth is the NEW id's rich row — never the stale sparse.
+		expect(textInputs47().some((input) => input.value === "The Last Pour")).toBe(true);
+		view.unmount();
+	});
+
+	// R8 (C09; T7) — discard-on-exit: unmount discards page state; a remount
+	// fresh-reads; nothing persists (zero-write census).
+	test("4.7-C09 [P1] T7 discard: unmount discards the session's edits — a remount fresh-reads the same id exactly once more from stored truth; no draft, no store write, no resurrection (zero-write census)", async () => {
+		const seeded = seedStoreRuntime48();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const first = render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate: the form exists to edit (the stub paints the placeholder).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// STORY 4.8 RE-PIN (explicit reason — the pinned Save bar legitimately
+		// landed): the bar is now present on the found form; the capture flow's
+		// dialog copy still never renders (the 4.8 confirm is Alert-native with
+		// its own cells). The core intent is unchanged: session edits are
+		// page-local and unmount discards them.
+		expect(screen.getByTestId("action-bar")).toBeTruthy();
+		expect(screen.queryByText(strings.logDiscardConfirmTitle)).toBeNull();
+		await user().clear(nameFieldHost());
+		await user().type(nameFieldHost(), "Unsaved discard witness");
+		expect(nameFieldHost().props.value).toBe("Unsaved discard witness");
+		expect(seeded.statements).toHaveLength(0);
+		first.unmount();
+		// Remount: a FRESH read (per landing) — the seam is called once more
+		// with the same id; nothing resurrects from the discarded session.
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(mockRead47).toHaveBeenCalledTimes(2);
+		expect(mockRead47.mock.calls[1]![1]).toBe(FIXT_ID_47);
+		// The remounted form is stored truth again — the session's edits died
+		// with the unmount (no resurrection: the fresh read's values win).
+		const inputs = textInputs47();
+		expect(inputs.some((input) => input.value === "The Last Pour")).toBe(true);
+		expect(nameFieldHost().props.value).toBe("The Last Pour");
+		expect(inputs.some((input) => input.value === "Unsaved discard witness")).toBe(false);
+		expect(seeded.statements).toHaveLength(0);
+	});
+
+	// R4★ (C09 fold) — verdict edit-mode merged elements (structural half).
+	test("4.7-C09 [P1] verdict edit-mode options are ONE merged accessibility element per option: the host carries the caller's SR name and the icon/word children are not separately traversable (byte-exact caller labels bound to the 4.7 cells)", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// RED gate.
+		const selector = verdictSelector47();
+		expect(selector).toBeDefined();
+		// Named-cell binding (DEV Task 2): the four option SR labels ARE the
+		// additive verdict edit-mode cells, in locked vocabulary order.
+		expect(selector!.props.options.map((option) => option.accessibilityLabel)).toEqual([
+			strings.entryEditVerdictOptionDisliked,
+			strings.entryEditVerdictOptionFine,
+			strings.entryEditVerdictOptionLiked,
+			strings.entryEditVerdictOptionLoved,
+		]);
+		// One merged element per option (4.6 wave-1 house rule): each option's
+		// accessible element carries a non-empty caller-owned accessible name
+		// and is the option's ONE accessibility boundary; the icon and word
+		// children are not separately traversable (one key per option —
+		// A11Y-3.2-01).
+		//
+		// Scaffold-oracle correction (4.7 DEV, probe-evidenced): the icon/word
+		// children ride inside the accessible Pressable host — RN collapses the
+		// subtree into the host boundary (Pressable defaults accessible=true),
+		// so they are never separately traversable at runtime. The interactive
+		// path sets no explicit child accessible={false} (only the display
+		// branch composes the explicit exclusion — the 4.5-O1 pin), and the
+		// component is consumed UNMODIFIED per the story's frozen change surface
+		// (zero packages/ui-native diffs — the G01 census): the ActionBar-style
+		// static exclusion pin is component-owned territory. The contracted
+		// semantics hold and are pinned as such: ONE boundary per option, the
+		// caller's SR label as the host name, children excluded from separate
+		// traversal (props.accessible unset inside the accessible host — probe:
+		// host=true, children=undefined).
+		for (const option of selector!.props.options) {
+			expect(option.accessibilityLabel.length).toBeGreaterThan(0);
+			const host = screen.getByLabelText(option.accessibilityLabel);
+			expect(host.props.accessible).toBe(true);
+			expect(within(host).getByText(option.word).props.accessible).not.toBe(true);
+			expect(within(host).getByText(option.icon).props.accessible).not.toBe(true);
+		}
+	});
+
+	// Automation expansion (2026-09-16) — the brief's planned assertions with no
+	// executable coverage after the DEV pass. Each arm below pins ONE planned
+	// clause that the C01–C09 scaffolds never exercised; no existing assertion
+	// is weakened and no 4.8/E6/native semantics enter.
+
+	// R1 (C01 cont.; T1) — stored expanded-family type opens Other (+) silently.
+	test("4.7-C01 [P1] T1 (cont.) stored expanded-family type: the read commit opens the Other (+) corpus SILENTLY and the stored expanded type pre-selects its chip — stored truth exactly, never a no-chip drift arm, never an utterance", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(EXPANDED_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// The form exists (the retired stub body never renders).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const type = typeGroup47();
+		expect(type).toBeDefined();
+		// The expanded corpus is OPEN at load: the four family chips ride behind
+		// Other (+), which stays visible as the affordance.
+		const optionIds = type!.options.map((option) => option.id);
+		for (const expandedId of ["american_single_malt", "japanese", "canadian", "world_whisky"]) {
+			expect(optionIds).toContain(expandedId);
+		}
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// The stored truth pre-selects its chip (T1: values = stored truth
+		// exactly — the C01-drift no-chip pin is for UNKNOWN types only).
+		expect(type!.selectedValues).toEqual(["japanese"]);
+		// Silent: the load-time expansion never announces (3.8 restore precedent).
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	// Wave-1 remediation (C01 cont.; T1/T3) — a stored `other` type (the 3.9
+	// verdict-only-save class) must not dead-end behind its own selected chip:
+	// the load opens the Other (+) corpus SILENTLY (mirrors the recorded
+	// expanded-family load decision), the re-tap stays the page's T3 no-op,
+	// and the selection stays [other] until a deliberate pick.
+	test("4.7-C01 [P1] T1 (cont.) stored type `other`: the load opens the Other (+) corpus SILENTLY with Other selected — pressing the already-selected Other (+) stays the T3 no-op (required type never cleared, corpus stays open) and the expanded families are reachable; the selection remains [other] until a deliberate pick", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(OTHER_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		// The form exists (the retired stub body never renders).
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		const type = typeGroup47();
+		expect(type).toBeDefined();
+		// Stored truth pre-selects the Other chip (never a no-chip drift arm —
+		// `other` is a locked vocabulary id, not an unknown type).
+		expect(type!.selectedValues).toEqual(["other"]);
+		// The corpus is OPEN at load: the four expanded-family chips are
+		// reachable behind the selected Other (+) affordance.
+		const optionIds = type!.options.map((option) => option.id);
+		for (const expandedId of ["american_single_malt", "japanese", "canadian", "world_whisky"]) {
+			expect(optionIds).toContain(expandedId);
+		}
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// Silent: the load-time expansion never announces (3.8 restore precedent;
+		// load never clears, never seeds).
+		expect(announce).not.toHaveBeenCalled();
+		// Pressing the already-selected Other (+): the component's single-select
+		// re-tap yields [] and the page's T3 guard keeps it a NO-OP — the
+		// required type is never cleared, the corpus stays open, and the
+		// selection remains [other] until a deliberate family pick.
+		await user().press(screen.getByLabelText(strings.logTypeOtherExpanded));
+		expect(typeGroup47()!.selectedValues).toEqual(["other"]);
+		expect(typeGroup47()!.options.map((option) => option.id)).toContain("japanese");
+		expect(screen.queryByText(strings.logTypeOtherExpanded)).not.toBeNull();
+		// Still silent: the no-op tap fabricates no utterance.
+		expect(announce).not.toHaveBeenCalled();
+		view.unmount();
+	});
+
+	// R4 (C05 cont.; T4) — the re-keyed corpus is the artifact-derived option
+	// set in artifact order (never re-typed literals).
+	test("4.7-C05 [P1] T4 (cont.) the re-keyed origin option set is the artifact-derived corpus in artifact order — wire ids through the shipped normalization, labels byte-identical to the bundled artifact", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByLabelText("Rum")).not.toBeNull();
+		await user().press(screen.getByLabelText("Rum"));
+		const expectedIds = getOriginOptionsForType("rum").map((label) => originIdFromLabel(label));
+		expect(expectedIds.length).toBeGreaterThan(0);
+		const origin = originGroup47()!;
+		expect(origin.options.map((option) => option.id)).toEqual(expectedIds);
+		expect(origin.options.map((option) => option.label)).toEqual(getOriginOptionsForType("rum"));
+		// Nothing selected: empty stays empty (the T4 no-seeding half already
+		// pinned by its own arm — the corpus itself is this arm's subject).
+		expect(origin.selectedValues).toEqual([]);
+	});
+
+	// R5 (C06 cont.; T6) — the remaining field-independence interactions: a
+	// verdict tap, a slider commit (from set AND from hollow), and notes/price
+	// edits each mutate ONLY the touched field.
+	test("4.7-C06 [P1] T6 (cont.) field independence: a verdict tap, a slider commit from set and from hollow, and notes/price edits each mutate ONLY the touched field — no cross-field cascade, no utterance", async () => {
+		const announce = announceSpy47();
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// Verdict tap: only the verdict moves.
+		await user().press(screen.getByLabelText(strings.entryEditVerdictOptionFine));
+		expect(verdictSelector47()!.props.value).toBe("Fine");
+		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
+		expect(originGroup47()!.selectedValues).toEqual(["islay"]);
+		expect(flavorGroup47()!.selectedValues).toEqual([starter47().id, nonStarter47().id]);
+		expect(typeGroup47()!.selectedValues).toEqual(["scotch"]);
+		expect(textInputs47()[0]!.value).toBe("The Last Pour");
+		expect(textInputs47()[1]!.value).toBe("Sherry depth\nwith a long finish.");
+		expect(textInputs47()[2]!.value).toBe("£85");
+		// Slider commit FROM SET: only the touched axis moves (stored 0.25 →
+		// 0.35 tenths; the component owns the touch/adjustable semantics — this
+		// arm pins the PAGE's per-axis state wiring).
+		// M5/F036 retained-raw: an adjustable's accessibilityAction is an AT/synthetic contract userEvent cannot express (RNTL 13.3.3 has no adjustable API).
+		fireEvent(screen.getByRole("adjustable", { name: "Sweet to Dry" }), "accessibilityAction", {
+			nativeEvent: { actionName: "increment" },
+		});
+		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
+		expect(textInputs47()[1]!.value).toBe("Sherry depth\nwith a long finish.");
+		// Notes and price edits: only the touched field changes; clearing price
+		// to empty stays accepted (C04's cleared-accepted clause, rich instance).
+		await user().clear(notesFieldHost());
+		await user().type(notesFieldHost(), "New note line");
+		expect(textInputs47()[1]!.value).toBe("New note line");
+		expect(textInputs47()[0]!.value).toBe("The Last Pour");
+		expect(textInputs47()[2]!.value).toBe("£85");
+		await user().clear(priceFieldHost());
+		expect(textInputs47()[2]!.value).toBe("");
+		expect(textInputs47()[1]!.value).toBe("New note line");
+		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
+		expect(verdictSelector47()!.props.value).toBe("Fine");
+		// No fabricated utterance for any of these interactions (the expansion
+		// announcement is the only page-owned one — flavors' own arm).
+		expect(announce).not.toHaveBeenCalled();
+		// Slider commit FROM HOLLOW: the touched axis answers; the untouched
+		// hollow axes stay hollow and no text field fabricates a value.
+		view.unmount();
+		__control.reset();
+		__control.setParams({ id: FIXT_ID_47 });
+		mockRead47.mockResolvedValue(SPARSE_47);
+		render(<EntryEdit47 />);
+		await flushRead47();
+		// M5/F036 retained-raw: an adjustable's accessibilityAction is an AT/synthetic contract userEvent cannot express (RNTL 13.3.3 has no adjustable API).
+		fireEvent(screen.getByRole("adjustable", { name: "Light to Full" }), "accessibilityAction", {
+			nativeEvent: { actionName: "increment" },
+		});
+		expect(sliderValues47()).toEqual([null, 0.6, null]);
+		expect(textInputs47().every((input) => input.value === "")).toBe(true);
+	});
+
+	// R8 (C09 cont.; T7) — the back-exit half of the discard contract.
+	// STORY 4.8 RE-PIN (explicit reason — the dual-path dirty exit gate
+	// legitimately landed): an uncommitted session edit now GATES the exit —
+	// the ✕ shows the ONE frozen OS-native confirm and ONLY its Discard choice
+	// records the single router.back() (S2 precedes any exit; S4 executes it).
+	test("4.7-C09 [P1] T7 (cont.) back-exit (4.8 re-pin: the dirty exit gate landed): an uncommitted session edit gates the exit behind the frozen confirm — only the Discard choice records exactly one router.back(); the only router traffic is the back (zero-write census); a remount fresh-reads stored truth", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		// An uncommitted session edit exists when the exit fires.
+		await user().clear(nameFieldHost());
+		await user().type(nameFieldHost(), "Unsaved session edit");
+		const alertSpy = jest.spyOn(Alert, "alert");
+		await user().press(screen.getByTestId("drill-in-header-exit"));
+		// The gate precedes any exit: the confirm shows and NO back fired yet.
+		expect(alertSpy.mock.calls.length).toBeGreaterThan(0);
+		expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
+		const lastCall = alertSpy.mock.calls[alertSpy.mock.calls.length - 1];
+		const buttons = (lastCall?.[2] ?? []) as Array<{ text: string; onPress?: () => void }>;
+		buttons.find((button) => button.text === strings.entryEditDiscardConfirmAction)?.onPress?.();
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+		// Zero-write census: push/navigate never fire from this page (nothing
+		// persisted by the discard).
+		expect(
+			__control.calls.filter((call) => call.method === "push" || call.method === "navigate"),
+		).toHaveLength(0);
+		// The discard: a remount fresh-reads the same id from stored truth — the
+		// session's edit died with the exit (no resurrection).
+		view.unmount();
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(mockRead47).toHaveBeenCalledTimes(2);
+		expect(mockRead47.mock.calls[1]![1]).toBe(FIXT_ID_47);
+		expect(textInputs47().some((input) => input.value === "The Last Pour")).toBe(true);
+	});
+
+	// Wave-1 remediation (C09 cont.; T1 read lifecycle) — the NO-focus-return-
+	// re-read pin: the page's read effect keys on the route param ONLY (the
+	// deliberate `useEffect`-not-`useFocusEffect` contract — uncommitted edits
+	// outrank freshness; 4.8 owns durability), so a focus return must neither
+	// re-read nor clobber the session's edit.
+	test("4.7-C09 [P1] focus return: a doorway focus return NEVER re-reads the seam (still EXACTLY one read) and the uncommitted session edit survives the return", async () => {
+		mockRead47.mockResolvedValue(SPARSE_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		// An uncommitted session edit exists when the focus return fires.
+		await user().clear(nameFieldHost());
+		await user().type(nameFieldHost(), "Focus-return survivor");
+		// The drill-in round trip's focus return: blur, then refocus the screen
+		// context (the same __control focus model the detail/catalog suites use).
+		await act(async () => {
+			__control.focus(null);
+			__control.focus("root");
+		});
+		await flushRead47();
+		// The seam was called EXACTLY once — the focus return triggered no
+		// re-read (a focus-return re-read would clobber the uncommitted edit).
+		expect(mockRead47).toHaveBeenCalledTimes(1);
+		// The edited value survives the return verbatim.
+		expect(textInputs47()[0]!.value).toBe("Focus-return survivor");
+		view.unmount();
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Story 4.8 ATDD RED scaffolds — "Story 4.8 edit save/cancel/failure/
+// interruption semantics" (C01–C07; brief RED groups R4★–R9; the interleave
+// contract's REQUIRED quartet owns R4★ here). Authored against the
+// CONTRACTED 4.8 behavior (story S1–S12 + FR-25–FR-28 + 2.3 §1/§11) while the
+// page is still the byte-identical 4.7 body: every behavioral arm fails on
+// the NAMED absence (no Save bar, no dirty gate, no dialog, no failure
+// surface, no lifecycle pins) — never on import/compile/skip/zero-work.
+// Protective guards may be green at scaffold time (recorded as guards, never
+// faked into REDs): R6's clean-exit half, R9's C07 re-pins + censuses.
+//
+// COPY TIMING (brief §176) — DEV Task 2 landed: the four NEW string cells now
+// exist and their byte-exact-from-string-table halves are bound below (the
+// 4.5/4.6/4.7 additive-cell precedent). The scaffold-phase literal oracles are
+// retired in favor of the named cells; values remain byte-identical.
+// ---------------------------------------------------------------------------
+const SAVE_ORACLE_48 = strings.entryEditSaveAction; // PRD FR-25 / 2.3 §11 ("Save")
+const DISCARD_TITLE_ORACLE_48 = strings.entryEditDiscardConfirmTitle; // PRD FR-26 / 2.3 §1
+const DISCARD_ACTION_ORACLE_48 = strings.entryEditDiscardConfirmAction; // 2.3 §Accessibility (verb)
+const KEEP_ACTION_ORACLE_48 = strings.entryEditKeepEditingAction; // 2.3 §Accessibility (verb)
+
+interface Deferred48<T> {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+	reject: (error: unknown) => void;
+}
+
+function deferred48<T>(): Deferred48<T> {
+	let resolve!: (value: T) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+}
+
+interface StatementRecord48 {
+	sql: string;
+	params: unknown[];
+}
+
+/**
+ * The store-runtime seam double (the 3.8 harness pattern; the 3.9
+ * `log/new.tsx` composition precedent): the page composes its 4.8 update
+ * runtime over `getStoreRuntime()`'s shared `database` + `writeQueue`, so the
+ * deferred/failing UPDATE gates open the Saving and failure windows through
+ * the REAL pipeline post-DEV. Pre-DEV the page never touches it.
+ */
+function seedStoreRuntime48(options: { hangUpdate?: boolean; failUpdate?: boolean } = {}) {
+	const statements: StatementRecord48[] = [];
+	const gated: Array<Deferred48<unknown>> = [];
+	const database = {
+		async getAllAsync(): Promise<readonly unknown[]> {
+			return [];
+		},
+		async runAsync(sql: string, params: readonly unknown[]) {
+			statements.push({ sql, params: [...params] });
+			if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) return undefined;
+			if (options.failUpdate && sql.startsWith('UPDATE "entries"')) {
+				throw new Error("4.8 harness: edit save failure");
+			}
+			if (options.hangUpdate && sql.startsWith('UPDATE "entries"')) {
+				const gate = deferred48<unknown>();
+				gated.push(gate);
+				return gate.promise;
+			}
+			return undefined;
+		},
+	};
+	const writeQueue = createWriteQueue();
+	const draft = createDraftRuntime({
+		database,
+		writeQueue,
+		setTimer: (fn: () => void) => setTimeout(fn, 0) as never,
+		clearTimer: (id: unknown) => clearTimeout(id as ReturnType<typeof setTimeout>),
+	});
+	runtimeAccess.setStoreRuntime({
+		database,
+		meta: {},
+		writeQueue,
+		draft,
+	} as unknown as StoreRuntime);
+	return { statements, gated };
+}
+
+/**
+ * M5/F036: the user-level interaction seam — one fresh userEvent instance per
+ * call (RNTL 13.3.3 instances are config-stateless), avoiding per-test scope
+ * placement entirely. Typing APIs require HOST TextInputs, so typing sites
+ * query the labeled hosts below (the UNSAFE type-lookup nodes fail RNTL's
+ * host-component check).
+ */
+function user() {
+	return userEvent.setup();
+}
+
+function nameFieldHost() {
+	return screen.getByLabelText(strings.entryEditNameLabel);
+}
+
+function notesFieldHost() {
+	return screen.getByLabelText(strings.entryDetailNotesLabel);
+}
+
+function priceFieldHost() {
+	return screen.getByLabelText(strings.entryDetailPricePaidLabel);
+}
+
+function notesNode48(): {
+	props: { multiline?: boolean; value?: string };
+} & Record<string, unknown> {
+	const nodes = textInputNodes47() as unknown as Array<{ props: { multiline?: boolean } }>;
+	const notes = nodes.find((node) => node.props.multiline === true);
+	if (!notes) throw new Error("Story 4.8 harness: the notes field is missing");
+	return notes as { props: { multiline?: boolean; value?: string } } & Record<string, unknown>;
+}
+
+function saveAction48(): ReturnType<typeof screen.getByLabelText> | null {
+	const saves = screen.queryAllByLabelText(SAVE_ORACLE_48);
+	if (saves.length === 0) return null;
+	return saves[0]!;
+}
+
+function captureAlert48(): {
+	title: unknown;
+	buttons: Array<{ text: string; style?: string; onPress?: () => void }>;
+} {
+	const alertSpy = jest.spyOn(Alert, "alert");
+	const call = alertSpy.mock.calls[0];
+	if (!call) {
+		throw new Error(
+			"Story 4.8 RED: the dirty-exit confirm was not shown — no dirty gate exists yet",
+		);
+	}
+	const buttons = (call[2] ?? []) as Array<{ text: string; style?: string; onPress?: () => void }>;
+	return { title: call[0], buttons };
+}
+
+function styleLayers48(style: unknown): Array<Record<string, unknown>> {
+	return Array.isArray(style)
+		? (style as Array<Record<string, unknown>>)
+		: style !== null && typeof style === "object"
+			? [style as Record<string, unknown>]
+			: [];
+}
+
+function hardwareBackSpy48() {
+	const remove = jest.fn();
+	const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove } as never);
+	return { addSpy, remove };
+}

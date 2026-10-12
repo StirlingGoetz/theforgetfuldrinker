@@ -1,0 +1,2847 @@
+{
+  "sourceHead": "9416b802cd920df71db4792ae325751c845422dd",
+  "rule": "H5 absolute 1000 physical lines",
+  "findings": [
+    "F001",
+    "F002",
+    "F005",
+    "F006",
+    "F007",
+    "F023"
+  ],
+  "files": [
+    {
+      "original": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+      "originalLines": 1258,
+      "originalSha256": "0620d868096ba87c6ecc2c9886868edd23668331401a54263944e424aa687117",
+      "originalTests": 20,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "lines": 877,
+          "tests": 13
+        },
+        {
+          "path": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "lines": 607,
+          "tests": 7
+        }
+      ],
+      "mapping": [
+        {
+          "test": "4.4-C01 [P1] a doorway round trip restores the query, the active filter, and the captured scroll offset exactly, after the suppressed re-read commits",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 228
+        },
+        {
+          "test": "4.4-C02+U03 [P1] a same-runtime unmount\u2192remount (no resetModules) starts from the calm default \u2014 no module singleton, no storage/route-param/serializer persistence channel, fresh read",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 290
+        },
+        {
+          "test": "4.4-C03 [P1] a zero-match query renders the frozen no-results container and [Clear search & filters] performs the one-tap full recovery (controls AND top AND keyboard) without a re-read or announcement",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 328
+        },
+        {
+          "test": "4.4-C03b [P1] the \uff0b log action stays present in every non-populated state (no-results, empty-catalog, read-error precursors) as untouched group chrome",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 397
+        },
+        {
+          "test": "4.4-C04 [P1] a zero-row store renders the frozen empty-catalog container (heading \u2192 body \u2192 cta-button \u2192 quiet link) which dominates an active query/filter, deep-links /settings only, and keeps controls retained",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 434
+        },
+        {
+          "test": "4.4-C05 [P1] a rejected read renders the shared QuietError read-error state with retained controls, a single-re-read [Try again], calm failure persistence, and the code never rendered",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 489
+        },
+        {
+          "test": "4.4-C06 [P1] the negative census holds across populated, no-results, empty-catalog, and read-error precursors: no loading, no pull-to-refresh, no skeleton, no toast, no raw code, no fabricated announcement",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 573
+        },
+        {
+          "test": "4.4-C06b [P1] a fresh mount renders the bare mounted list until the first read commits \u2014 the uninitialized rows never paint a false empty-catalog (or any invented loading) state",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 628
+        },
+        {
+          "test": "4.4-C07a [P1] with an active query AND filter, the inherited FlatList callback stability holds across query-only, filter-only, and param-only updates with no repeated display projection",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 649
+        },
+        {
+          "test": "4.4-C07b [P1] the new onScroll scroll listener exists and stays referentially stable across query-only, filter-only, offset-restore, and state-only updates while display projection never repeats",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 689
+        },
+        {
+          "test": "4.4-C08 [P1] authorized trials keep the byte-compatible harness path from the default state: offset 0/empty query/null-filter precondition, continuity no-op, ID-only doorway, and sole page-level chrome",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 733
+        },
+        {
+          "test": "4.4-U01 [P1] the derived-state precedence negative-control matrix: empty-catalog dominates an active query, no-results never borrows empty-catalog copy, read-error dominates both, and no state transition ever mutates the controls",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 773
+        },
+        {
+          "test": "4.4-U02 [P1] continuity-ordering suppression negatives: no offset restore fires during authorized trials, tab-top-scroll, read-error, or empty-list returns (the positive ordering pins live in C01)",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states.render.test.tsx",
+          "newLine": 832
+        },
+        {
+          "test": "4.4-C04b [P1] the empty-state [Log a pour] is the shared cta-button empty-state variant consumed at page level (DS first use), not a re-invented control",
+          "scope": [
+            "Story 4.4 query-state continuity & catalog states acceptance"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 235
+        },
+        {
+          "test": "5.4-COMP-001 C01-2 [P0] THE VISIBLE-STATE-ONLY CONTRACT: a claim landing equals the typed-input state exactly, the cell is empty after landing, and post-landing mutation has no authority \u2014 RED: the consume-once envelope does not exist yet",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 410
+        },
+        {
+          "test": "5.4-COMP-001 C01-6 [P0] claim landing ASSIGNS the verdict filter to All \u2014 the payload's required null verdict is an assignment composing the landed state, never leave-untouched: a retained Loved chip (FR-16 session continuity) must not survive a claim landing (w1 remediation: the drain previously overwrote only the query, so the landed set was the Loved k-subset instead of the family's supporting n-set)",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 454
+        },
+        {
+          "test": "5.4-COMP-001 C01-3 [P0] SEEDED-CORPUS EQUALITY: the landed set equals the family's supporting set exactly (k-of-n verifiable, chip stays All); the general-corpus limitation stays an explicitly recorded deviation \u2014 RED: no consumption point exists",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 485
+        },
+        {
+          "test": "5.4-COMP-001 C01-5 [P0] landing sequencing: consumption rides the SAME truncateCatalogQuery path, zeroes the captured scroll offset, and the focus re-read commits after consumption without overwriting the landing \u2014 RED: no consumption point exists",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 519
+        },
+        {
+          "test": "5.4-COMP-002 C02-1 [P0] rows open Entry Detail normally from the landed catalog through the EXISTING ID-only doorway \u2014 RED: no landing exists",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 560
+        },
+        {
+          "test": "5.4-COMP-002 C02-2 [P0] FR-16 continuity over the landed state: back restores query/filter/scroll exactly per the 4.4 pins \u2014 RED: no landing exists",
+          "scope": [
+            "Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-states-part2.render.test.tsx",
+          "newLine": 572
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+      "originalLines": 1177,
+      "originalSha256": "e5377a4948c570b9ba475f12450649cb89784eb1d48e07e5384519a9a32ade6d",
+      "originalTests": 25,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "lines": 885,
+          "tests": 19
+        },
+        {
+          "path": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "lines": 573,
+          "tests": 6
+        }
+      ],
+      "mapping": [
+        {
+          "test": "4.1-C01 [P1] one FlatList preserves repository order, stable IDs, wrapping rows, separators, and no nested/plain mapped scroll body",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 168
+        },
+        {
+          "test": "4.1-C08 [P1] changing only the device trial token preserves every FlatList prop and does no projection work",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 197
+        },
+        {
+          "test": "4.1-C02 [P1] each row is one accessible whole-row button with word Verdict, optional Origin, target floor, and ID-only navigation",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 211
+        },
+        {
+          "test": "4.1-C03 [P1] every focus performs exactly one read and late blur/unmount results cannot update state",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 242
+        },
+        {
+          "test": "4.1-C04 [P1] one boot/runtime survives A unmount to B mount while stale A result/callback cannot win and B refocus rereads",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 258
+        },
+        {
+          "test": "4.1-C05 [P1] group owns Your Record chrome and active Catalog reselection scrolls only the current FlatList to offset zero",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 309
+        },
+        {
+          "test": "4.1-C06 [P1] zero rows and rejected reads remain safe without loading, pull-to-refresh, invented error/retry copy, stale rows, or unhandled promises",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 327
+        },
+        {
+          "test": "4.1-B01 [P1] actual 512-row virtualized Catalog exposes a three-state machine frame receipt rather than synthetic PASS",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 347
+        },
+        {
+          "test": "4.1-B02 [P0] native readiness waits for the authorized delayed seed and its 512-row reread; the generic heading cannot release scroll",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 371
+        },
+        {
+          "test": "preserves the existing route-level no-chrome boundary",
+          "scope": [
+            "Story 4.1 populated Catalog acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 405
+        },
+        {
+          "test": "4.2-C01 [P1] the pinned search field renders page-local above the list with the byte-exact externalized placeholder, decorative \ud83d\udd0d, 120 cap, and no autofocus or submit",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 448
+        },
+        {
+          "test": "4.2-C02 [P1] typing live-filters on the keystroke with zero store re-reads and malformed zero-match input degrades calmly without invented copy",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 481
+        },
+        {
+          "test": "4.2-C03 [P1] the \u2715 exists only with text, empties the field, restores the full catalog, and dismisses the keyboard at the Keyboard seam",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 506
+        },
+        {
+          "test": "4.2-C04 [P1] a refocus re-read lands fresh rows with the active query re-applied while stale results cannot win",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 528
+        },
+        {
+          "test": "4.2-C05 [P1] an active query keeps FlatList callbacks and display projection stable across query-only changes and preserves the harness wiring, doorway, and chrome",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 572
+        },
+        {
+          "test": "4.2-C01b [P1] an over-cap programmatic input is clamped to the 120-character leading prefix in page query state without a store re-read",
+          "scope": [
+            "Story 4.2 Catalog live search acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 617
+        },
+        {
+          "test": "4.3-U01 [P1] the caller-owned single-select state machine: All is the fresh-mount default, a chip tap stores exactly that verdict, switching replaces it, and re-tapping the active verdict and tapping All both return to All",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 745
+        },
+        {
+          "test": "4.3-U02 [P1] the composed projection intersects verdict and query across the full matrix, preserves the authoritative order prefix, and keeps the unfiltered path at the full-batch array identity with zero re-reads",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 773
+        },
+        {
+          "test": "4.3-U03 [P1] Disliked and Loved are retrievable through the identical path with identical rendering, and zero-match filters and AND combinations resolve to a calm empty sequence",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog.render.test.tsx",
+          "newLine": 821
+        },
+        {
+          "test": "4.3-C01 [P1] the pinned chip row composes into the search control unit: byte-exact externalized copy, locked NFR-8 icon/order byte-parity, icon-only verdict options beside a page-local All chip selected on fresh mount, with tap floors and no keyboard or focus change",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 269
+        },
+        {
+          "test": "4.3-C02 [P1] a chip tap applies instantly with zero store re-reads, no submit, and no spinner; re-tapping the active chip and tapping All restore the full list",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 344
+        },
+        {
+          "test": "4.3-C03 [P1] chip selection is exposed only through control state: byte-exact accessible names, exactly-one selected across every transition, and no announcement utterance for select, re-tap reset, All-clear, or zero-match",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 372
+        },
+        {
+          "test": "4.3-C04 [P1] the rendered list is the exact AND-intersection for the filter \u00d7 query matrix with rows keeping exact 4.1 semantics, and AND zero-match stays calm with no invented copy or recovery CTA",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 415
+        },
+        {
+          "test": "4.3-C05 [P1] with an active filter, filter-only updates keep FlatList callbacks and display projection stable, param-only rerenders change nothing, and the ID-only doorway, harness wiring, and chrome boundaries hold",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 458
+        },
+        {
+          "test": "4.3-C05b [P1] a refocus re-read lands fresh rows with the active verdict filter re-applied while stale results cannot win and chip taps stay in memory",
+          "scope": [
+            "Story 4.3 Catalog verdict filter acceptance (active RED)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/catalog-part2.render.test.tsx",
+          "newLine": 499
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+      "originalLines": 1524,
+      "originalSha256": "50635dc23ebbf06b51548c8071c961df2426f4c32d3374122f0776ddf1955e51",
+      "originalTests": 37,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "lines": 889,
+          "tests": 21
+        },
+        {
+          "path": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "lines": 877,
+          "tests": 12
+        },
+        {
+          "path": "apps/mobile/app/(tabs)/palate-evidence-part3.render.test.tsx",
+          "lines": 542,
+          "tests": 4
+        }
+      ],
+      "mapping": [
+        {
+          "test": "5.3-COMP-001 C01-2 [P0] family fraction rows render inline verbatim in engine first-discovery order \u2014 5.4 SANCTIONED RE-PIN (explicit reason): the claim rows now carry the claim-to-catalog tap affordance (5.4-COMP-003 C03-3), so the 5.3 whole-tree no-tap pin narrows to the non-claim surfaces",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 357
+        },
+        {
+          "test": "5.3-COMP-001 C01-3 [P0] intensity row renders the frozen template positionally only for claimAllowed + non-null-pole axes; below-floor arms keep exactly the 5.2 rendering \u2014 RED: no intensity row renders",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 386
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted percentage ornament is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 404
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted score ornament is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 409
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted numeric-rank ornament is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 416
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted chart artifact is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 421
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted radar plot is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 432
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted count-up animation is REJECTED by the rendering gate \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 443
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted DISGUISED spelled ordinal rank is REJECTED (rank word, no numeral \u2014 5.3 remediation wave 1: stays green at 18949d9 by design, green only with the extended ordinal detector)",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 459
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] planted styled-bars chart with a NEUTRAL carrier is REJECTED (proportional sibling heights, no chart word \u2014 5.3 remediation wave 1: stays green at 18949d9 by design, green only with the sibling-structure audit)",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 466
+        },
+        {
+          "test": "5.3-COMP-001 C01-4 [P0] rendered evidence surface contains NONE of the six ornament classes (gate over the real patterns/tallies subtrees) \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 480
+        },
+        {
+          "test": "5.3-COMP-001 C01-5 [P0] adjective gate: an interpretive word rendering WITHOUT its attached count is REJECTED; the frozen composed rows are the pass controls \u2014 RED: no gate exists",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 497
+        },
+        {
+          "test": "5.3-COMP-001 C01-6 [P1] NFR-12 word-form truthful semantics: the claim rows are readable text riding their counts with NO invented announcement \u2014 5.4 SANCTIONED RE-PIN (explicit reason): the rows now carry the tap affordance, so the no-button-role pin becomes the exact per-claimAllowed-row button census",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 509
+        },
+        {
+          "test": "5.3-COMP-002 C02-1 [P0] negative promotion: the claim rows are the page's (render assertions ride the page body) and packages/ui-native stays untouched \u2014 5.4 SANCTIONED RE-PIN (explicit reason): the tap seam now lives on the claim row's host control",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 531
+        },
+        {
+          "test": "5.3-COMP-002 C02-2 [P0] structural preservation: evidence rows render INSIDE the preserved palate-patterns/palate-tallies separation, never as a new shared section \u2014 RED: no evidence rows render",
+          "scope": [
+            "Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 564
+        },
+        {
+          "test": "5.4-COMP-001 C01-1 [P0] tapping a claimAllowed family claim row pushes /(tabs)/catalog with NO params \u2014 RED: no tap affordance exists",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 759
+        },
+        {
+          "test": "5.4-COMP-001 C01-1b [P1] the non-cooperative family landing is honestly empty \u2014 tapping the Smoke & Earth claim row lands the frozen no-results state (the composed family label matches no display fact; w1 remediation: the recorded general-corpus limitation is observable in evidence for the very claim row the fixture renders, never silently treated as exact)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 773
+        },
+        {
+          "test": "5.4-COMP-001 C01-1 [P0] the tap composes the HELD subsection label verbatim during an async recompute and the landing shows it \u2014 RED: no affordance, no consumption",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 798
+        },
+        {
+          "test": "5.4-COMP-001 C01-4 [P0] the rendered headline claim is tappable with the SAME composition \u2014 the tap writes {queryText: leaning family, verdict: null} and the landing filters exactly the leaning family's supporting set with the chip assigned All (w1 remediation: the landing-composition half is pinned, mirroring the held-label arm)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 828
+        },
+        {
+          "test": "5.4-REM-001 T01-1 [P0] BOTH claim tap targets meet the platform minimum touch target \u2014 the family claim row and the headline host each carry minHeight = platformConstants.tapTarget (44pt/48dp, the catalog-row precedent; w1 remediation: the bare-Pressable hosts rendered at the child Text's bare line box, below the floor every other tappable surface enforces)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 856
+        },
+        {
+          "test": "5.4-COMP-001 C01-4 [P0] a leaning WITHOUT its claimAllowed subsection renders NO headline and NO affordance \u2014 a headline tap there would invent a claim (guard: passes while nothing is tappable)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence.render.test.tsx",
+          "newLine": 877
+        },
+        {
+          "test": "5.4-COMP-003 C03-1 [P0] intensity answered-count rows carry NO pressable/handler and NO router push, and no filter axis is fabricated for them \u2014 REAL-TREE teeth (w1 remediation: dispatch-real behavioral press + button census replace the synthetic planted-teeth arms whose matched shapes real rendered output cannot contain)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 429
+        },
+        {
+          "test": "5.4-COMP-003 C03-2 [P0] below-floor demoted family labels and all other body content expose no tap affordance \u2014 REAL-TREE teeth (w1 remediation: dispatch-real behavioral press + button census replace the synthetic planted-teeth arms)",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 459
+        },
+        {
+          "test": "5.4-COMP-003 C03-3 [P0] SANCTIONED RE-PIN (explicit 5.4 reason, 4.7\u21924.8 precedent): claim rows and the headline NOW carry the tap affordance while intensity rows, below-floor labels, and other body content keep the no-tap/no-push prohibition byte-intact \u2014 RED: the affordance half fails",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 483
+        },
+        {
+          "test": "E5-JOURNEY-001 J01-1 [P0] composed hop: seeded pours \u2192 palate claim tap \u2192 filtered catalog \u2014 RED: the hop cannot complete before the affordance and consumption point exist",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 500
+        },
+        {
+          "test": "E5-JOURNEY-001 J01-2 [P0] composed round trip: filtered catalog \u2192 Entry Detail \u2192 back preserves the landed state \u2014 RED: the hop cannot complete",
+          "scope": [
+            "Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 521
+        },
+        {
+          "test": "5.5-COMP-001 planted probe [P0] the banner matchers are live: the frozen headline and CTA are findable by text and by role when planted",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 660
+        },
+        {
+          "test": "5.5-COMP-001 C01-1 [P0] Full-arm banner mounts exactly once with the frozen headline + CTA, composed as the prompt seam's merged element, the CTA at the platform touch target, and NO announcement on render \u2014 RED: no banner exists",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 666
+        },
+        {
+          "test": "5.5-COMP-001 C01-2 [P0] suppression render: `backup_auto_configured` present \u2192 the banner is absent even in the Full arm (row 4; planned passing negative with a planted probe)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 715
+        },
+        {
+          "test": "5.5-COMP-001 C01-3 [P0] deep-link probe: the CTA tap pushes /settings EXACTLY once with NO params and is NOT a dismissal \u2014 zero meta writes, and returning still shows the suggestion (row 3) \u2014 RED: no CTA exists",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 732
+        },
+        {
+          "test": "5.5-COMP-001 C01-4 [P0] non-Full absence census: the banner is absent in EVERY non-Full arm \u2014 Zero, Near-empty, Emerging, derive-failed, read-failed (row 8; planned passing negative with a planted probe)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 754
+        },
+        {
+          "test": "5.5-COMP-001 C01-5 [P1] the read-failure arm owns the surface: the frozen errorStoreRead pair renders unchanged, no banner beside the error, no invented state, Try again is the one user-initiated re-read (row 7)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 815
+        },
+        {
+          "test": "5.5-COMP-001 C01-6 [P0] focus-return re-read + epoch discipline: the persisted milestone gate is re-consulted through the meta seam on EVERY epoch (no module memory, no untracked memo) and a superseded epoch's commit never renders or writes (rows 9/11) \u2014 RED: no meta consumption exists",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part2.render.test.tsx",
+          "newLine": 839
+        },
+        {
+          "test": "5.5-COMP-001 C01-7 [P0] dismiss tap: the banner's host control writes the persisted dismissal exactly once, the banner leaves, and a re-open never re-fires (row 2 render half; U02-2 companion) \u2014 RED: no banner exists",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part3.render.test.tsx",
+          "newLine": 358
+        },
+        {
+          "test": "5.5-COMP-001 C01-8 [P1] write-failure render half: a failed dismissal write reverts the optimistic hide while the epoch is current \u2014 the banner stays visible, the flag stays absent, and no auto-retry fires (row 10 page half; U02-7 companion)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part3.render.test.tsx",
+          "newLine": 391
+        },
+        {
+          "test": "5.5-COMP-001 C01-9 [P0] 5.5 remediation wave 1 \u2014 the commit path re-guards the epoch after the GATE await: a superseded epoch's late gate resolution commits NOTHING (no stale banner, no clobbered display state, zero meta writes) (rows 9/11 two-await/two-guard shape)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part3.render.test.tsx",
+          "newLine": 446
+        },
+        {
+          "test": "5.5-COMP-001 C01-10 [P1] 5.5 remediation wave 1 \u2014 the stale dismissal-write catch neither reverts nor re-hides the newer epoch's display state and never duplicates the write (row 11 write half; C01-6/C01-8 companions)",
+          "scope": [
+            "Story 5.5 one-time milestone suggestion (ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/(tabs)/palate-evidence-part3.render.test.tsx",
+          "newLine": 501
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+      "originalLines": 1347,
+      "originalSha256": "47c105a03ad1f57dcc80e8463bf9bd47bb1082199bb8534a0e159d5a0e4f7a4a",
+      "originalTests": 25,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "lines": 881,
+          "tests": 11
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "lines": 871,
+          "tests": 8
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "lines": 752,
+          "tests": 6
+        }
+      ],
+      "mapping": [
+        {
+          "test": "4.8-C01 [P1] the pinned Save bar: exactly ONE full-width action below the one scroll container labeled 'Save' (scaffold oracle), NEVER disabled, ONE merged accessibility element, last in SR order \u2014 RED: no bar exists",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 582
+        },
+        {
+          "test": "4.8-C01 [P1] the pinned Save bar is structurally bottom-pinned: the bar region carries NO flex share and is the LAST child of the screen container \u2014 its bottom edge is the container's bottom edge",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 637
+        },
+        {
+          "test": "4.8-C01 [P1] the 4.7 body above the Save bar stays byte-identical (protective re-pin: every section label + the read-only date render unchanged)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 659
+        },
+        {
+          "test": "4.8-C02 [P1] S5 clean exit: \u2715 exits instantly \u2014 exactly one router.back, no dialog, no announcement (protective guard: vacuously green pre-gate)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 672
+        },
+        {
+          "test": "4.8-C02 [P1] S1\u2192S2 dirty exit gate (\u2715 path): editing any field arms the gate \u2014 the next exit shows EXACTLY ONE frozen OS-native confirm titled 'Discard changes?' (scaffold oracle) and NO exit precedes the choice",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 686
+        },
+        {
+          "test": "4.8-C02 [P1] S2 dual-path parity: Android hardware back CONSUMES the dirty exit and gates the SAME frozen confirm \u2014 and the clean handler stays the default (RED: no BackHandler subscription exists)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 719
+        },
+        {
+          "test": "4.8-C02 [P1] S2 no stacking: a double-back while dirty still shows exactly ONE dialog (RED: no gate exists \u2014 nothing is shown)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 738
+        },
+        {
+          "test": "4.8-C02 [P1] S2 dismiss-latch re-arm: a native dismissal WITHOUT any button choice resets the gate \u2014 the next dirty exit re-confirms (\u2265 2 alerts) and hardware back still gates",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 764
+        },
+        {
+          "test": "4.8-C02 [P1] S2/S6 the gate stays live during Saving: back while the save is in flight still confirms (RED: no Save action exists to arm the window)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 806
+        },
+        {
+          "test": "4.8-C03 [P1] S3 Keep editing returns to the form STILL dirty with values intact \u2014 nothing cleared, nothing written, no exit (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 830
+        },
+        {
+          "test": "4.8-C03 [P1] S4 Discard exits to the re-rendered Detail with zero writes and no resurrection (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save.render.test.tsx",
+          "newLine": 852
+        },
+        {
+          "test": "4.8-C03 [P1] the confirm's actions are the verb cells \u2014 'Discard changes' destructive, 'Keep editing' safe, never bare OK/Cancel (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 581
+        },
+        {
+          "test": "4.8-C04 [P1] S6 Save composes the touched-only held input and drives exactly ONE save attempt per tap (RED: no Save action exists)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 605
+        },
+        {
+          "test": "4.8-C04 [P1] S7 a committed real save exits to the re-rendered Detail \u2014 router back after the FIFO commit \u2014 with NO toast and NO success announcement (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 639
+        },
+        {
+          "test": "4.8-C04 [P1] S8 a no-op save (untouched; touch-without-change) exits harmlessly with zero writes (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 666
+        },
+        {
+          "test": "4.8-C04 [P1] S8 a facts-join name cleared is dirty yet saves NO-OP \u2014 the save exits harmlessly with zero writes (the diff, not the dirty predicate, is the authority)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 713
+        },
+        {
+          "test": "4.8-C04 [P1] S9 render half: an explicit Discard during Saving makes the enqueued save SKIP at job start \u2014 the save NEVER touches the connection (zero-statement census) and the exit lands",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 755
+        },
+        {
+          "test": "4.8-C05 [P1] S10 an injected save failure commits the full-page QuietError (errorEntryWriteEdit + errorEntryWriteEditAction byte-exact) as the page's ONLY error content \u2014 the gated chrome exit remains; the held input retains the edits (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 797
+        },
+        {
+          "test": "4.8-C05 [P1] S10 Try again is exactly ONE user-initiated retry of the HELD input \u2014 no auto-retry ever fires; the re-attempt carries the held edits verbatim (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part2.render.test.tsx",
+          "newLine": 835
+        },
+        {
+          "test": "4.8-C05 [P1] S10 discard still wins over a retry: exiting the failure page through the gated chrome and choosing Discard exits with the held input never re-attempted",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 584
+        },
+        {
+          "test": "4.8-C06 [P1] S11 layout events clear NOTHING: rotation + backgrounding + keyboard dismiss preserve typed values and dirty state; the Save bar stays reachable; keyboard dismiss never discards input (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 624
+        },
+        {
+          "test": "4.8-C06 [P1] S11 the gate is never bypassed: back after a layout event still confirms when dirty (RED)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 664
+        },
+        {
+          "test": "4.8-C06 [P1] S11 a keyboard toggle (focus then dismiss) clears nothing and the keyboard mechanisms keep the focused field above the pinned bar",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 690
+        },
+        {
+          "test": "4.8-C07 [P1] S12 kept load arms byte-identical: a missing row commits the full-page errorEntryNotFound QuietError as the ONLY content (protective re-pin)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 723
+        },
+        {
+          "test": "4.8-C07 [P1] page-wide negative censuses on the loaded page: no toast, no success announcement, no spinner, no raw ERR_ code (protective guard)",
+          "scope": [
+            "Story 4.8 edit save/cancel/failure/interruption semantics (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-save-part3.render.test.tsx",
+          "newLine": 737
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+      "originalLines": 1515,
+      "originalSha256": "d65324d8a41277f44495f2606ebd44a055a3d4bd1e5ef4a750b316b255110ad8",
+      "originalTests": 25,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "lines": 884,
+          "tests": 7
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "lines": 873,
+          "tests": 9
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "lines": 891,
+          "tests": 9
+        }
+      ],
+      "mapping": [
+        {
+          "test": "4.6-C05 [P1] the edit destination exists with params-only input, back-only chrome, and the frozen action-label title (4.7 re-pin: the verified body replacement retires the placeholder-body membership)",
+          "scope": [
+            "C05 stub destination: /entry/[id]/edit (unit-level)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 127
+        },
+        {
+          "test": "4.7-C01 [P1] T1 pre-fill (sparse): the doorway reads the route-param id EXACTLY once and presents the full form in 2.3 verification order \u2014 verdict pre-selected, every section present, restore SILENT",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 495
+        },
+        {
+          "test": "4.7-C01 [P1] T1 pre-fill (rich): every field pre-filled from stored truth \u2014 name precedence (override \u2192 facts-join \u2192 empty+placeholder), set sliders with stored ZERO, notes line breaks, price as entered",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 558
+        },
+        {
+          "test": "4.7-C01 [P1] T1 name pre-fill precedence: facts-join (no override) and empty+type-aware-placeholder are the stored-truth fallbacks",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 587
+        },
+        {
+          "test": "4.7-C01 [P1] T1 drift: unknown nonblank type holds verbatim with no selected chip; retired origin/unknown flavor ids are HELD in stored order \u2014 never rendered as chips, never choices",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 613
+        },
+        {
+          "test": "4.7-C04 [P1] type-aware name placeholder until touched: composes entryNameFallback with the CURRENT type label; recomposes on an untouched re-key; freezes after input; clearing to empty is accepted",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 642
+        },
+        {
+          "test": "4.7-C02 [P1] inverted sparse: with every optional field empty, all sections render as EMPTY EDITABLE controls under their labels \u2014 never absent furniture; no spinner/toast anywhere",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit.render.test.tsx",
+          "newLine": 689
+        },
+        {
+          "test": "4.7-C03 [P1] logged date read-only: the visible composition is byte-identical to detail (UTC day + short month + full year); the SR exposure is the single non-interactive merged element composing the PRD not-editable string exactly; focus order skips the date",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 416
+        },
+        {
+          "test": "4.7-C05 [P1] T3 idempotent: re-tapping the CURRENT type is a no-op \u2014 option set unchanged, nothing cleared, no utterance",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 448
+        },
+        {
+          "test": "4.7-C05 [P1] T4 valid re-key: the selection survives silently (new chips in artifact order, selected chip stays filled); an EMPTY selection stays empty \u2014 no preselection seeding, no utterance; the untouched placeholder recomposes",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 466
+        },
+        {
+          "test": "4.7-C05 [P1] T5 invalid re-key: the stale selection lifts in the same transition \u2014 never silently \u2014 and the frozen logOriginRekeyAnnouncement fires EXACTLY once through the page announcement serializer (no double-fire on render re-entry); a held retired id clears under the new key too",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 502
+        },
+        {
+          "test": "4.7-C06 [P1] re-key never touches intensity: stored nulls stay hollow, stored values (zero included) stay set across a type re-key",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 536
+        },
+        {
+          "test": "4.7-C06 [P1] T6/T8 field independence: flavor taps/expansion mutate only flavors; held unknown/retired ids survive toggles verbatim \u2014 never chips, never choices; the (+ more) expansion announcement fires on the false\u2192true commit only",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 560
+        },
+        {
+          "test": "4.7-C08 [P1] copy parity: the edit page renders the SAME frozen cells the detail page renders for the same entry \u2014 labels, verdict words, date \u2014 byte-identical, never invented literals",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 597
+        },
+        {
+          "test": "4.7-C08 [P1] negative censuses: zero helper text; notes has NO placeholder; no Save/dirty-dialog/spinner/toast; no ERR_ code ever renders; the page's furniture is exactly the form + back chrome",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 637
+        },
+        {
+          "test": "4.7-C07 [P1] T2 error arms: a missing, unreadable, or rejected read commits the full-page QuietError (errorEntryNotFound + Back \u2192 router.back()) as the ONLY content \u2014 the placeholder never falls back and ERR_ENTRY_NOT_FOUND never renders",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part2.render.test.tsx",
+          "newLine": 674
+        },
+        {
+          "test": "4.7-C07 [P1] no-false-error gate: before the first read commit the page is bare drill-in chrome only (no form, no error, no placeholder); a stale cancelled read never paints over the newer truth",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 417
+        },
+        {
+          "test": "4.7-C09 [P1] T7 discard: unmount discards the session's edits \u2014 a remount fresh-reads the same id exactly once more from stored truth; no draft, no store write, no resurrection (zero-write census)",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 449
+        },
+        {
+          "test": "4.7-C09 [P1] verdict edit-mode options are ONE merged accessibility element per option: the host carries the caller's SR name and the icon/word children are not separately traversable (byte-exact caller labels bound to the 4.7 cells)",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 477
+        },
+        {
+          "test": "4.7-C01 [P1] T1 (cont.) stored expanded-family type: the read commit opens the Other (+) corpus SILENTLY and the stored expanded type pre-selects its chip \u2014 stored truth exactly, never a no-chip drift arm, never an utterance",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 527
+        },
+        {
+          "test": "4.7-C01 [P1] T1 (cont.) stored type `other`: the load opens the Other (+) corpus SILENTLY with Other selected \u2014 pressing the already-selected Other (+) stays the T3 no-op (required type never cleared, corpus stays open) and the expanded families are reachable; the selection remains [other] until a deliberate pick",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 556
+        },
+        {
+          "test": "4.7-C05 [P1] T4 (cont.) the re-keyed origin option set is the artifact-derived corpus in artifact order \u2014 wire ids through the shipped normalization, labels byte-identical to the bundled artifact",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 594
+        },
+        {
+          "test": "4.7-C06 [P1] T6 (cont.) field independence: a verdict tap, a slider commit from set and from hollow, and notes/price edits each mutate ONLY the touched field \u2014 no cross-field cascade, no utterance",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 614
+        },
+        {
+          "test": "4.7-C09 [P1] T7 (cont.) back-exit (4.8 re-pin: the dirty exit gate landed): an uncommitted session edit gates the exit behind the frozen confirm \u2014 only the Discard choice records exactly one router.back(); the only router traffic is the back (zero-write census); a remount fresh-reads stored truth",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 676
+        },
+        {
+          "test": "4.7-C09 [P1] focus return: a doorway focus return NEVER re-reads the seam (still EXACTLY one read) and the uncommitted session edit survives the return",
+          "scope": [
+            "Story 4.7 edit entry: full editability & type re-key (unit-level RED scaffolds)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/edit-part3.render.test.tsx",
+          "newLine": 714
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+      "originalLines": 2956,
+      "originalSha256": "2a5e6271c4a14fde781a6135cfc7e6a46f5b171954df19fea92ed5f695de9c60",
+      "originalTests": 57,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "lines": 863,
+          "tests": 7
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "lines": 836,
+          "tests": 6
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "lines": 895,
+          "tests": 7
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "lines": 884,
+          "tests": 7
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "lines": 880,
+          "tests": 8
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "lines": 881,
+          "tests": 9
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "lines": 894,
+          "tests": 8
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "lines": 666,
+          "tests": 5
+        }
+      ],
+      "mapping": [
+        {
+          "test": "6.2-COMP-001 C01-1 [P1] sparse-name note renders exactly when the locked entryIsUnnamed predicate says unnamed \u2014 RED: the 6.1 body renders no note in any state",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 328
+        },
+        {
+          "test": "6.2-COMP-001 C01-2 [P1] the sparse-name note bytes render and its Edit control pushes exactly /entry/{enc}/edit with no params \u2014 RED: no note, no push",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 364
+        },
+        {
+          "test": "6.2-COMP-001 C01-3 [P1] focus-return re-read: a genuine focus return re-reads (first-focus guard), the held target survives it, and a param-change landing still resets \u2014 RED: the 6.1 body never re-reads on focus",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 385
+        },
+        {
+          "test": "6.2-COMP-001 C01-4 [P1] return-from-Edit recompose: the re-read commits a now-named snapshot, the note disappears, buy unlocks, and the composer recomposes for the HELD target \u2014 RED: none of this exists",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 422
+        },
+        {
+          "test": "6.2-COMP-001 C01-5 [P1] NFR-8 vocabulary parity: the composed payload carries the stored locked verdict word verbatim \u2014 RED: the compose step never runs",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 487
+        },
+        {
+          "test": "6.2-COMP-001 W01-R [P1] composer options wiring byte-parity: every recorded composer call receives the injected options object byte-identical to the frozen cells",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 520
+        },
+        {
+          "test": "6.2-COMP-001 C01-6 [P1] census extension: the note's Edit control is the one admitted additional pressable (unnamed only) \u2014 RED: the control does not exist",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send.render.test.tsx",
+          "newLine": 577
+        },
+        {
+          "test": "6.2-COMP-001 C01-3a [P1] focus-return stale suppression: a superseded focus-return re-read commits NOTHING after a later return already committed (deferred-promise control; automation expansion)",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 333
+        },
+        {
+          "test": "6.2-COMP-001 C01-3b [P1] a failed/unreadable focus-return re-read commits the SAME 4.6 error arm \u2014 rejected and unreadable arms through a genuine focus return (automation expansion)",
+          "scope": [
+            "share: sparse-name note, edit return, vocabulary parity (6.2-COMP-001 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 394
+        },
+        {
+          "test": "6.3-COMP-001 C01-1 [P1] the preview bubble renders the held composed payload verbatim after the radio rows \u2014 byte-exact (including newlines) against the compose spy's recorded return, no trim/normalization/append \u2014 RED: the 6.2 body renders no payload bytes",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 659
+        },
+        {
+          "test": "6.3-COMP-001 C01-2 [P1] the founder-frozen label is display furniture outside the payload \u2014 label/control bytes excluded from the comparison, and the compose spy wraps the REAL composer \u2014 RED: no label, no preview",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 693
+        },
+        {
+          "test": "6.3-COMP-001 C01-3 [P1] the payload-VARIABLE pin: the preview renders the single page-local held value 6.4 will hand to the OS sheet (no fork; the carrier follows the seam across a switch) and no never-adopt sheet alternative exists at 6.4 \u2014 RED: no preview renders",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 727
+        },
+        {
+          "test": "6.3-COMP-001 C01-4 [P1] single-pass-fill honesty: a stored token-shaped byte sequence renders byte-verbatim in the preview \u2014 RED: no preview renders",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part2.render.test.tsx",
+          "newLine": 761
+        },
+        {
+          "test": "6.3-COMP-002 C02-1 [P1] the \u270e Edit toggle is a page-local merged-element control \u2014 button role, composed accessible name, inaccessible children, platform minimum target, no announcement on mode change \u2014 RED: no toggle exists",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 498
+        },
+        {
+          "test": "6.3-COMP-002 C02-2 [P1] entering edit renders the page-local multiline TextInput prefilled with the current payload; the live text IS the preview and text changes never feed the seam \u2014 RED: no toggle, no editor",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 562
+        },
+        {
+          "test": "6.3-COMP-002 C02-3 [P1] toggle-off with non-whitespace text commits the edit as the held preview + send value \u2014 byte-identity re-proves on the edited value, the seam is not re-run \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 604
+        },
+        {
+          "test": "6.3-COMP-002 C02-3a [P1] a padded non-whitespace edit commits VERBATIM \u2014 the padded bytes (leading/trailing spaces included) are the held preview + send value, never trimmed \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 642
+        },
+        {
+          "test": "6.3-COMP-002 C02-3b [P1] re-entering edit after a committed non-whitespace edit prefills the editor with the COMMITTED OVERRIDE \u2014 the held value, never a regression to the composed payload \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 686
+        },
+        {
+          "test": "6.3-COMP-002 C02-4 [P1] whitespace-only quiet revert at edit-mode exit \u2014 empty and whitespace-only arms revert silently to the composed payload, mid-typing whitespace never hijacks live editing \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 720
+        },
+        {
+          "test": "6.3-COMP-002 C02-4b [P1] an edit of ONLY zero-width/invisible Cf format characters (U+200B ZERO WIDTH SPACE, U+2060 WORD JOINER) is whitespace-only at edit-mode exit \u2014 it quietly reverts to the composed payload, silent, never the send value",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part3.render.test.tsx",
+          "newLine": 797
+        },
+        {
+          "test": "6.3-COMP-002 C02-5 [P1] discard arm (a) target switch: the edit is discarded and the preview recomposes for the new target from the snapshot alone \u2014 edits never carry \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 495
+        },
+        {
+          "test": "6.3-COMP-002 C02-6 [P1] discard arm (b) landing/param-change commit: a NEW open resets to the default target and the composed payload \u2014 the edit is discarded \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 525
+        },
+        {
+          "test": "6.3-COMP-002 C02-7 [P1] discard arm (c) focus-return commit: the return recomposes for the HELD target and discards the edit \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 558
+        },
+        {
+          "test": "6.3-COMP-002 C02-5c [P1] the discard arms bind the WHOLE edit hold: a seam commit while editing \u2014 target switch, param-change landing, focus return \u2014 unmounts the editor, discards the un-committed draft (never the send value), and the preview recomposes (automation expansion)",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 612
+        },
+        {
+          "test": "6.3-COMP-002 C02-8 [P1] discard arm (d) screen exit: the session-local edit state is destroyed \u2014 a fresh mount starts from the composed payload with zero write-seam engagement across the whole journey \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 702
+        },
+        {
+          "test": "6.3-COMP-003 C03-1 [P1] the bubble is page-local (UX-DR9): no new DS component anywhere and the editor is the host TextInput primitive \u2014 RED: no editor exists",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 737
+        },
+        {
+          "test": "6.3-COMP-003 C03-2 [P1] the edit hold never feeds the seam: the recompose inputs stay (snapshot, target) and edit interactions never re-run it \u2014 RED: no toggle",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part4.render.test.tsx",
+          "newLine": 788
+        },
+        {
+          "test": "6.3-COMP-003 C03-3 [P1] census extension: the \u270e Edit toggle is the ONLY admitted new control \u2014 every other new onPress node fails, button roles stay chrome-exit-only \u2014 RED: the toggle does not exist",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 498
+        },
+        {
+          "test": "6.3-COMP-003 C03-4 [P1] read-only invariant probes stay green across the full edit journey \u2014 zero write-queue/draft/meta engagement, no spinner/skeleton/toast \u2014 RED: the journey cannot start (no toggle)",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 554
+        },
+        {
+          "test": "6.3-COMP-003 C03-5 [P1] 6.4 boundary negatives (re-pinned): no never-adopt sheet alternative, the push sites stay {sparse-note edit}, and the full edit journey records zero router pushes/navigations",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 611
+        },
+        {
+          "test": "6.3-COMP-003 C03-6 [P1] a11y editor semantics: an externalized-or-derived accessible name, OS font scaling never disabled, no selection state on the editor \u2014 RED: no editor exists",
+          "scope": [
+            "share: preview byte-identity, session-local edit, whitespace revert (6.3-COMP-001/002/003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 646
+        },
+        {
+          "test": "6.4-COMP-001 C01-1 [P1] the send control renders as the bottom ActionBar's single full-width action \u2014 icon + label bytes composed on the merged-element host \u2014 RED: no send control exists in the landed 6.3 body",
+          "scope": [
+            "share: send mechanics \u2014 sheet-only path (6.4-COMP-001 + 6.4-COMP-004 C04-1 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 765
+        },
+        {
+          "test": "6.4-COMP-001 C01-3 [P1] the send tap records EXACTLY ONE Share.share call with content EXACTLY {message: held value} \u2014 byte-identical to the compose spy's recorded return, no re-compose, no seam re-run \u2014 RED: no send control exists",
+          "scope": [
+            "share: send mechanics \u2014 sheet-only path (6.4-COMP-001 + 6.4-COMP-004 C04-1 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 799
+        },
+        {
+          "test": "6.4-COMP-001 C01-6 [P1] sent-value guard: with the edit hold open the sheet still receives the held committed value (never the live draft) and the editing session survives behind the sheet \u2014 RED: no send control exists",
+          "scope": [
+            "share: send mechanics \u2014 sheet-only path (6.4-COMP-001 + 6.4-COMP-004 C04-1 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 832
+        },
+        {
+          "test": "6.4-COMP-004 C04-1 [P1] no link generation: the recorded Share content object carries NO url field ever \u2014 RED: no send control exists",
+          "scope": [
+            "share: send mechanics \u2014 sheet-only path (6.4-COMP-001 + 6.4-COMP-004 C04-1 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part5.render.test.tsx",
+          "newLine": 865
+        },
+        {
+          "test": "6.4-COMP-001 C01-5 [P1] both calm outcomes (dismissedAction + rejected promise): zero navigation, zero error surface, zero announcement \u2014 RED: no sheet invocation exists to resolve or reject",
+          "scope": [
+            "share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 553
+        },
+        {
+          "test": "6.4-COMP-002 C02-1 [P1] dismissedAction preserves the compose state intact \u2014 held value still the preview carrier, target selection kept, the edit hold survives with its draft \u2014 and zero error surface \u2014 RED: no sheet invocation exists",
+          "scope": [
+            "share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 584
+        },
+        {
+          "test": "6.4-COMP-002 C02-2 [P1] a rejected sheet promise takes the identical calm arm \u2014 stay on the page, compose state intact, zero error surface \u2014 RED: no sheet invocation exists",
+          "scope": [
+            "share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 676
+        },
+        {
+          "test": "6.4-COMP-002 C02-2b [P1] a RESOLVED sheet shape the fail-closed outcome decision rejects (unknown action literal / null result) takes the SAME calm arm \u2014 zero navigation, zero error surface, compose state intact, zero announcement",
+          "scope": [
+            "share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 711
+        },
+        {
+          "test": "6.4-COMP-002 C02-3 [P1] negative: no ERR code, error surface, or retry affordance exists for the send path \u2014 the pressable census stays pre-existing controls + the one send control \u2014 RED: no send control exists",
+          "scope": [
+            "share: dismissal is not an error (6.4-COMP-002 + 6.4-COMP-001 C01-5 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 751
+        },
+        {
+          "test": "6.4-COMP-003 C03-1 [P1] a COMPOSE-stage TypeError renders the full-page QuietError with the seeded pair verbatim as the page's ONLY content, the action routing exactly one back \u2014 RED: the compose-stage class still funnels to the entry-not-found arm",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 806
+        },
+        {
+          "test": "6.4-COMP-003 C03-2 [P1] ERR_SHARE_COMPOSE_FAILED and ERR_ENTRY_NOT_FOUND are never rendered on the compose-failure arm (code non-rendering negative)",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 832
+        },
+        {
+          "test": "6.4-COMP-003 C03-3 [P1] re-partition negative direction A: READ-stage failures keep the UNCHANGED errorEntryNotFound arm and never render the compose-failure copy",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 849
+        },
+        {
+          "test": "6.4-COMP-003 C03-4 [P1] re-partition negative direction B: a COMPOSE-stage TypeError NEVER renders the entry-not-found copy \u2014 RED: the classes still share one arm",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part6.render.test.tsx",
+          "newLine": 870
+        },
+        {
+          "test": "6.4-COMP-003 C03-5 [P1] nothing sent, nothing lost: the compose-failure arm carries zero sheet engagement and zero write-seam engagement \u2014 RED: the compose-failure arm does not exist yet",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 562
+        },
+        {
+          "test": "6.4-COMP-003 C03-6 [P1] chrome preservation: the bare-chrome pre-commit gate holds and the DrillInHeader chrome stays across the compose-failure arm with the error state as the ONLY content \u2014 RED: the compose-failure arm does not exist yet",
+          "scope": [
+            "share: compose-failure arm + funnel re-partition (6.4-COMP-003 red scaffold)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 581
+        },
+        {
+          "test": "6.4-COMP-001 C01-2 [P1] the send control is NEVER disabled \u2014 no disabled state in any reachable found-row arm (named, post-switch, unnamed, edit-open)",
+          "scope": [
+            "share: send control state + completed-send outcome (6.4-COMP-001 C01-2/C01-4 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 649
+        },
+        {
+          "test": "6.4-COMP-001 C01-4 [P1] a completed send returns to Entry Detail with EXACTLY one router.back() \u2014 zero announcement, zero loading/toast furniture",
+          "scope": [
+            "share: send control state + completed-send outcome (6.4-COMP-001 C01-2/C01-4 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 699
+        },
+        {
+          "test": "6.4-COMP-004 C04-2 [P1] zero web-preview/link surfaces: no WebView/Linking/navigator.share/Clipboard token in the page source and no new share route module exists",
+          "scope": [
+            "share: negative inventory (6.4-COMP-004 C04-2\u2026C04-4 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 745
+        },
+        {
+          "test": "6.4-COMP-004 C04-3 [P1] zero share history: the write-seam spies stay silent across a send outcome and the page source carries no storage/serializer token",
+          "scope": [
+            "share: negative inventory (6.4-COMP-004 C04-2\u2026C04-4 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 771
+        },
+        {
+          "test": "6.4-COMP-004 C04-4 [P1] zero inbound receiving and the button-role census stays {chrome exit, edit toggle, send control} \u2014 no in-app copy button",
+          "scope": [
+            "share: negative inventory (6.4-COMP-004 C04-2\u2026C04-4 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 795
+        },
+        {
+          "test": "6.4 R01-1 [P1] resolver-closure identity stability: the four injected resolver identities are stable across target-switch and focus-return recomposes (advisory a)",
+          "scope": [
+            "share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+          "newLine": 846
+        },
+        {
+          "test": "6.4 R01-2 [P1] typeLabelFor teeth: unknown nonblank type verbatim; other resolves to the catalogTypeOther cell (real composer)",
+          "scope": [
+            "share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "newLine": 552
+        },
+        {
+          "test": "6.4 R01-3 [P1] originLabelFor teeth: unlisted origin id verbatim; null origin degrades the category to the type label alone (real composer)",
+          "scope": [
+            "share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "newLine": 574
+        },
+        {
+          "test": "6.4 R01-4 [P1] flavorLabelFor teeth: an unresolvable tag id contributes nothing; resolvable tags still fill (real composer)",
+          "scope": [
+            "share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "newLine": 596
+        },
+        {
+          "test": "6.4 R01-5 [P1] dateFor teeth: the unnamed friend intro carries the locked UTC date composition (real composer)",
+          "scope": [
+            "share: resolver-closure identity + teeth (carried advisory a; 6.4 R01 DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "newLine": 616
+        },
+        {
+          "test": "6.4 guard-1 [P1] a paramless mount stays bare chrome, never reaches the store seam, and never crashes (the id === undefined safety net is load-bearing)",
+          "scope": [
+            "share: carried guard dispositions (advisory b DEV arms)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-send-part8.render.test.tsx",
+          "newLine": 654
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+      "originalLines": 1299,
+      "originalSha256": "ec27aa97af9c348926ead3ba6b5699809b372f752e282d6781c1988310580a9c",
+      "originalTests": 18,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "lines": 863,
+          "tests": 8
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "lines": 843,
+          "tests": 6
+        },
+        {
+          "path": "apps/mobile/app/entry/[id]/share-part3.render.test.tsx",
+          "lines": 706,
+          "tests": 4
+        }
+      ],
+      "mapping": [
+        {
+          "test": "4.6-C05 [P1] the share route exists with params-only input, back-only chrome, the frozen action-label title, and no body paint pre-commit (6.1 RPIN-1 re-pin: the stub body was replaced; the placeholder is tombstoned)",
+          "scope": [
+            "C05 destination: /entry/[id]/share (unit-level) \u2014 6.1 RPIN-1 re-pin"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 135
+        },
+        {
+          "test": "6.1-COMP-001 C01-1 [P1] single-push-site census: exactly ONE production navigator of /entry/<id>/share \u2014 the detail action bar's ID-only encodeURIComponent push (entered from nowhere else)",
+          "scope": [
+            "Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 358
+        },
+        {
+          "test": "6.1-COMP-001 C01-2 [P1] route-param-only consumption: the body renders from ITS re-read snapshot, the read double receives exactly (query, id), and a planted passed-in param never reaches the body",
+          "scope": [
+            "Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 411
+        },
+        {
+          "test": "6.1-COMP-001 C01-3 [P1] re-read seam: exactly one fresh read per landing through readEntryRow(createStoreQuery(), id), a param-change re-read, and NO focus-return re-read",
+          "scope": [
+            "Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 441
+        },
+        {
+          "test": "6.1-COMP-001 C01-4 [P1] zero-write invariant: open \u2192 target switches \u2192 exit record ZERO write-queue/draft/meta engagement (planted-probe teeth)",
+          "scope": [
+            "Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 468
+        },
+        {
+          "test": "6.1-COMP-001 C01-5 [P1] zero telemetry: no analytics/telemetry import in the share page + its data modules (planted-teeth static scan) and no instrumentation on open or switch",
+          "scope": [
+            "Story 6.1 share: entry point, read-only, zero telemetry (6.1-COMP-001)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 501
+        },
+        {
+          "test": "6.1-COMP-002 C02-1 [P1] preserved chrome: back-only DrillInHeader titled by the SAME frozen entryDetailShareLabel cell, no tab/global chrome \u2014 byte-identical with the 4.6 stub chrome",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 557
+        },
+        {
+          "test": "6.1-COMP-002 C02-2 [P1] firstReadLanded bare chrome: pre-first-commit the page is bare chrome only (no body paint; no placeholder, no target rows)",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share.render.test.tsx",
+          "newLine": 574
+        },
+        {
+          "test": "6.1-COMP-002 C02-3 [P1] error funnels: missing, rejected, and unreadable re-reads all commit the SAME full-page QuietError as the ONLY content \u2014 exclusivity census, ERR code never rendered, the action routes exactly one back",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 297
+        },
+        {
+          "test": "6.1-COMP-002 C02-4 [P1] three radio rows in FR-36 order with single-select control-state exposure, no announcement on switch, and platform minimum touch targets",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 366
+        },
+        {
+          "test": "6.1-COMP-002 C02-2b [P1] the firstReadLanded gate never resets mid-param-change: with the new landing's re-read still pending, the previous committed body holds (no bare-chrome reversion)",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 419
+        },
+        {
+          "test": "6.1-COMP-002 C02-5 [P1] default-target every open: Tell a friend pre-selected on EVERY open and a remount resets to it; no persistence/route-param/module-memo target memory (import-census negative)",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 448
+        },
+        {
+          "test": "6.1-COMP-002 C02-6 [P1] recompose trigger: the seam fires at open (default target) and on every switch with (snapshot, target) \u2014 synchronous, no store access, no spinner",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 482
+        },
+        {
+          "test": "6.1-COMP-002 C02-5b [P1] a param-change landing is a NEW open: the selection resets to Tell a friend and the seam recomposes consuming the NEW re-read snapshot \u2014 no target memory across a param-change landing",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part2.render.test.tsx",
+          "newLine": 523
+        },
+        {
+          "test": "6.1-COMP-002 C02-7 [P1] disabled buy row: unnamed \u2192 the buy row renders DISABLED with the frozen reason composed into the host's accessible name, friend and find-similar stay enabled and reason-free; named (isolated tree) \u2192 buy enabled and reason-free",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part3.render.test.tsx",
+          "newLine": 286
+        },
+        {
+          "test": "6.1-COMP-002 C02-8 [P1] zero-button-role census over non-target body: every onPress node is the drill-in exit or a target radio row; every button-role node is the chrome exit \u2014 the radio rows are the page's only pressables",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part3.render.test.tsx",
+          "newLine": 345
+        },
+        {
+          "test": "6.1-COMP-002 C02-9 [P1] tombstone: entrySharePlaceholderBody never renders (retained only as a never-renders anti-regression oracle)",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part3.render.test.tsx",
+          "newLine": 399
+        },
+        {
+          "test": "6.1-COMP-002 C02-10 [P1] no-extra-furniture census: no loading spinner, no skeleton, no pull-to-refresh, no toast anywhere in the share body",
+          "scope": [
+            "Story 6.1 share: body render matrix (6.1-COMP-002)"
+          ],
+          "newFile": "apps/mobile/app/entry/[id]/share-part3.render.test.tsx",
+          "newLine": 410
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/settings-matrices.render.test.tsx",
+      "originalLines": 3346,
+      "originalSha256": "b39379b5caed6d0a1829a0955c0b7fc5f98a208db3d3b72f7f1696f4faf76762",
+      "originalTests": 65,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/settings-matrices.render.test.tsx",
+          "lines": 856,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part2.render.test.tsx",
+          "lines": 897,
+          "tests": 3
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "lines": 878,
+          "tests": 6
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "lines": 863,
+          "tests": 5
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part5.render.test.tsx",
+          "lines": 802,
+          "tests": 1
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part6.render.test.tsx",
+          "lines": 887,
+          "tests": 2
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part7.render.test.tsx",
+          "lines": 879,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part8.render.test.tsx",
+          "lines": 883,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part9.render.test.tsx",
+          "lines": 861,
+          "tests": 3
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part10.render.test.tsx",
+          "lines": 892,
+          "tests": 2
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part11.render.test.tsx",
+          "lines": 867,
+          "tests": 3
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part12.render.test.tsx",
+          "lines": 845,
+          "tests": 2
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part13.render.test.tsx",
+          "lines": 884,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "lines": 863,
+          "tests": 6
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part15.render.test.tsx",
+          "lines": 893,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part16.render.test.tsx",
+          "lines": 882,
+          "tests": 4
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "lines": 856,
+          "tests": 6
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part18.render.test.tsx",
+          "lines": 818,
+          "tests": 1
+        },
+        {
+          "path": "apps/mobile/app/settings-matrices-part19.render.test.tsx",
+          "lines": 811,
+          "tests": 1
+        }
+      ],
+      "mapping": [
+        {
+          "test": "7.3-COMP-001 W31-1 [P0] the Change folder control exists ONLY in State B \u2014 State A keeps the primary as its ONLY control (the L42\u201343 reservation honored) \u2014 RED: the planned State B control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices.render.test.tsx",
+          "newLine": 489
+        },
+        {
+          "test": "7.3-COMP-001 W31-2 [P0] never-disabled census: the control is visible+live with NO accessibilityState disabled anywhere, the platform minimum touch target, visible label = accessible name, ONE merged accessible element \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices.render.test.tsx",
+          "newLine": 515
+        },
+        {
+          "test": "7.3-COMP-001 W31-3 [P0] State E on the INVOKED Change folder control (the spinner REPLACES the label; the control stays visible+live; a repeat press is the re-entry-guard SILENT NO-OP \u2014 never a disabled state) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices.render.test.tsx",
+          "newLine": 543
+        },
+        {
+          "test": "7.3-COMP-001 W31-4 [P0] ONE enqueue across rapid presses (the render edge of C2: the re-entry guard starts no second pipeline; THE process-level runtime consumption shape; never a per-press queue factory) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices.render.test.tsx",
+          "newLine": 580
+        },
+        {
+          "test": "7.3-COMP-001 W31-5 [P0] success commit \u2192 the NEW folder display name + the committed timestamp; ONE composed announcement from the recomposed frozen format (7.6 SANCTIONED RE-PIN, explicit reason: the utterance-half pin rode the pre-7.6 visible-cell composition \u2014 the 7.6 announcement fix obligation recomposes the SR utterance bytes page-locally in the frozen format while the VISIBLE cells stay byte-green, and the ONE-call trigger shape stays exactly as this arm binds) (cancel/failure announce nothing)",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part2.render.test.tsx",
+          "newLine": 490
+        },
+        {
+          "test": "7.3-COMP-001 W31-6 [P0] failure \u2192 the ONE inline panel with the frozen reason bytes + State B HELD (the old configuration stays configured and displayed; the control stays live for MANUAL retry; never a State-A clobber) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part2.render.test.tsx",
+          "newLine": 560
+        },
+        {
+          "test": "7.3-COMP-001 W31-7 [P0] canceled picker \u2192 silent remain (no error, no message, no announcement, no state change; nothing enqueued; the current folder stays configured; UX-DR8) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: change-folder control matrix (7.3-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part2.render.test.tsx",
+          "newLine": 617
+        },
+        {
+          "test": "7.4-COMP-001 W41-1 [P0] the section-3 EXPORT / RESTORE label + the export control render in State A AND State B with IDENTICAL presence (the additive page-action secondary; the sheet handoff is the visible handoff feedback \u2014 NO loading state, export NEVER triggers State E) \u2014 RED: the planned section-3 surface does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 508
+        },
+        {
+          "test": "7.4-COMP-001 W41-2 [P0] never-disabled census: the export control is visible+live with NO accessibilityState disabled in ANY arm (incl. backup-failing states \u2014 FR-46/AC2), the platform minimum touch target, ONE merged accessible element \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 538
+        },
+        {
+          "test": "7.4-COMP-001 W41-3 [P0] ONE sheet invocation per tap (the render edge of X1) \u2014 RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry (the manual-export.ts mock registers when the module lands)",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 563
+        },
+        {
+          "test": "7.4-COMP-001 W41-4 [P0] double-tap during composition \u2192 exactly ONE sheet invocation across rapid presses (X2; the re-entry guard starts no second run; the control stays visible + live, NEVER disabled) \u2014 RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 577
+        },
+        {
+          "test": "7.4-COMP-001 W41-5 [P0] tap during setup/change State E \u2192 SILENT NO-OP: zero compositions, zero sheet calls (X3 \u2014 the transition table's primary proof; export never triggers State E itself) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 605
+        },
+        {
+          "test": "7.4-COMP-001 W41-6 [P0] the transient shows on sharedAction ONLY (X4): the visible transient row + ONE polite announcement composing the frozen transient cell; NO announcement on show-failure arms \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part3.render.test.tsx",
+          "newLine": 636
+        },
+        {
+          "test": "7.4-COMP-001 W41-7 [P0] every non-success outcome \u2192 ZERO error surface (dismissed/rejected/fail-closed/composition-failure arms render nothing; no ERR_* code ever rendered; X5's render edge) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "newLine": 509
+        },
+        {
+          "test": "7.4-COMP-001 W41-8 [P0] auto-revert after the DEV-pinned constant (X6): fake timers prove the pinned delay; the transient row disappears; NO announcement on revert; the transient is display furniture, not a prompt \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "newLine": 534
+        },
+        {
+          "test": "7.4-COMP-001 W41-9 [P0] re-tap during the transient starts a FRESH export (X7: newest explicit action wins; the transient superseded/re-armed) \u2014 RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "newLine": 571
+        },
+        {
+          "test": "7.4-COMP-001 W41-10 [P0] unmount mid-run never surfaces anything late (X8's render edge: leaving the page never cancels an in-flight export; the epoch/cancelled suppression commits nothing on a superseded epoch) \u2014 RED: the planned control does not render yet",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "newLine": 591
+        },
+        {
+          "test": "7.4-COMP-001 W41-11 [P1] the 7.4 sanctioned re-pin census (7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface \u2014 the W45 arms own their every-state presence, so the set no longer names the restore byte either; 7.6 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-11 the feedback byte is now the SANCTIONED section-4 mailto: text link \u2014 the W46 arms own its every-state presence, so the set no longer names the feedback byte either; the retained set censuses title-case 'About') \u2014 GREEN at scaffold (never a red receipt)",
+          "scope": [
+            "settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part4.render.test.tsx",
+          "newLine": 619
+        },
+        {
+          "test": "7.5-COMP-001 W45-1 [P0] the Restore from backup control renders in EVERY state (A, B, State E, and the temporary C/D overlays) at the FIXED section-3 position \u2014 never hidden, never disabled (FR-47/AC1; the overlays replace sections 2\u20133 while the control stays present beneath)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part5.render.test.tsx",
+          "newLine": 545
+        },
+        {
+          "test": "7.5-COMP-001 W45-2 [P0] never-disabled census + the single-operation window: the control is visible+live with NO accessibilityState disabled in ANY arm, the platform minimum touch target, ONE merged accessible element; during a restore write the OTHER write actions are INERT while an entry-point tap QUEUES BEHIND with a spinner on the tapped control (the R13 arms; never degraded to disabled controls)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part6.render.test.tsx",
+          "newLine": 546
+        },
+        {
+          "test": "7.5-COMP-001 W45-3 [P0] three-path identical behavior: the \u2699 header door, the 5.5 milestone suggestion CTA, and the catalog empty-state restore link are the EXISTING no-param /settings surfaces, and the SAME control state renders from every landing; the no-params census pins zero new route params/serializer/path-derived state",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part6.render.test.tsx",
+          "newLine": 678
+        },
+        {
+          "test": "7.5-COMP-001 W45-4 [P0] ONE OS document-picker invocation per tap at the single DEFERRED dynamic-import binding (the R1 seam; a canceled picker double feeds W45-5)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part7.render.test.tsx",
+          "newLine": 546
+        },
+        {
+          "test": "7.5-COMP-001 W45-5 [P0] a CANCELED picker is a silent no-op: zero file reads, zero store consults, zero writes, zero surface, zero announcement \u2014 the cancel lands BEFORE any file read or store consult (the R2 arm; UX-DR8/E7-R06); 7.5 remediation wave 1: a REJECTED pick seam lands the SAME silent face (the failed-picker funnel \u2014 the production mapping proven end-to-end over the REAL flow adapter)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part7.render.test.tsx",
+          "newLine": 568
+        },
+        {
+          "test": "7.5-COMP-001 W45-6 [P0] a VALID file renders the frozen confirmation gate with the {m}/{n}/{date} count delta composed from the committed count, the file count, and exportedAt; an empty backup ({n}=0) is VALID and reaches the same gate; NOTHING writes on render (the gate is the ONLY write-authorization point)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part7.render.test.tsx",
+          "newLine": 633
+        },
+        {
+          "test": "7.5-COMP-001 W45-7 [P0] [Cancel] (or a dismissed gate) changes NOTHING and says NOTHING: zero writes, zero announcement, the underlying A/B state unchanged (the R5 arm; UX-DR8)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part7.render.test.tsx",
+          "newLine": 670
+        },
+        {
+          "test": "7.5-COMP-001 W45-8 [P0] [Restore] takes the spinner ON THE INVOKED CONTROL (the label replaced, the accessible name persists) through drain/replace to the success overlay; the OTHER write actions stay inert (the R6/R13 render edge)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part8.render.test.tsx",
+          "newLine": 546
+        },
+        {
+          "test": "7.5-COMP-001 W45-9 [P0] State C renders the success overlay with the post-restore DATABASE-count proof composition ({n} entries restored \u2014 never a file echo) + Backup from {date} + [View my catalog] pushing EXACTLY /(tabs)/catalog with NO params (the R10/R14 arms)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part8.render.test.tsx",
+          "newLine": 575
+        },
+        {
+          "test": "7.5-COMP-001 W45-10 [P0] State D is EXACTLY ONE invalid panel: the frozen Couldn't restore title + the plain reason (the version-mismatch arm carries the founder-ruled version reason) + the SEEDED errorRestoreInvalidSentence bytes consumed verbatim + [Try another file] re-opening the picker; ERR_RESTORE_INVALID is NEVER rendered (NFR-9 one-code-per-surface); zero store writes",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part8.render.test.tsx",
+          "newLine": 600
+        },
+        {
+          "test": "7.5-COMP-001 W45-11 [P0] ONE polite live-region announcement per outcome composed from the frozen overlay cells (success/invalid) and NO announcement on render, on the canceled arms, or on revert",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part8.render.test.tsx",
+          "newLine": 639
+        },
+        {
+          "test": "7.5-COMP-001 W45-12 [P0] unmount mid-run never surfaces anything late: leaving the page never cancels an in-flight restore; the epoch/cancelled suppression commits nothing on a superseded epoch (the R6 cancellation bound) \u2014 7.5 remediation wave 1: the held confirm is RELEASED after the unmount (a controllable gate) and the late settle proves zero announcements, zero meta writes, no crash, and the underlying A/B unchanged on re-mount (a cancel-on-unmount implementation fails this arm)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part9.render.test.tsx",
+          "newLine": 546
+        },
+        {
+          "test": "7.5-COMP-001 W45-13 [P1] the 7.5/7.6 sanctioned re-pin census: the out-of-scope set no longer names the restore bytes (the W45 arms own their every-state presence) and, after the 7.6 SANCTIONED RE-PIN, no longer names the feedback byte (7.6 lands OBJ-5.1-11 \u2014 the W46 arms own the section-4 surface) while title-case 'About' stays censused-absent \u2014 GREEN at scaffold for the 7.5 half (never a red receipt)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part9.render.test.tsx",
+          "newLine": 600
+        },
+        {
+          "test": "7.5-COMP-001 W45-14 [P0] zero-telemetry/zero-nag render negatives: nothing app-side records the restore or its outcome (no storage write, no meta write, no enqueue on render), no toast anywhere, and State E's spinner-on-invoked stays the section's ONLY loading state (no second loading state)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part9.render.test.tsx",
+          "newLine": 654
+        },
+        {
+          "test": "7.5-COMP-001 W45-15 [P0] (7.5 remediation wave 1, f1) the concurrent-holder interleave: hold pick \u2192 tap Change folder (queues) \u2192 settle pick to gate (the change starts) \u2192 tap [Restore] (the confirm begins while the change runs) \u2192 settle the change \u2192 the change's release frees ONLY its own token \u2014 beginExport stays a silent no-op while the confirm window is open, and beginSetup stays silent in its own State A leg",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part10.render.test.tsx",
+          "newLine": 553
+        },
+        {
+          "test": "7.5-COMP-001 W45-16 [P0] (7.5 remediation wave 1) queued-tap-then-unmount starts NOTHING: a Restore tap queued behind a folder write and a Change folder tap queued behind a restore write are both skipped when the page is gone \u2014 zero picker/flow invocations after the settle (the alive gate)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part10.render.test.tsx",
+          "newLine": 651
+        },
+        {
+          "test": "7.5-COMP-001 W45-17 [P0] (7.5 remediation wave 1, R14) the header-back overlay exit from State C and State D: the DrillInHeader exit control fires EXACTLY one no-param router.back, nothing app-side records the exit, zero writes, and the underlying A/B state is intact on return (a fresh mount re-derives it)",
+          "scope": [
+            "settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part11.render.test.tsx",
+          "newLine": 552
+        },
+        {
+          "test": "7.6-COMP-001 W46-4 [P0] planted out-of-scope matcher liveness FIRST: every deliberate-absence matcher AND the About/feedback re-pin bytes are proven LIVE when their bytes render, before the negative arms run \u2014 never vacuous (the C01-7 probe precedent) \u2014 GREEN at scaffold (a probe arm, never a red receipt)",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part11.render.test.tsx",
+          "newLine": 793
+        },
+        {
+          "test": "7.6-COMP-001 W46-1 [P0] State A exact-inventory census: the FR-49 controls EXACTLY \u2014 sections 1/2(setup)/3/4 present, every rendered control maps to a FR-49 row or its frozen cells, NOTHING beyond \u2014 RED: the section-4 About surface is absent (the census asserts the POST-assembly inventory)",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part11.render.test.tsx",
+          "newLine": 820
+        },
+        {
+          "test": "7.6-COMP-001 W46-2 [P0] State B exact-inventory census: the status row (\u2713 title + relative line + folder line, the frozen cell bytes) + Change folder REPLACE the State-A setup control; sections 3/4 unchanged; the census's 'exactly' side holds \u2014 RED: the section-4 About surface is absent",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part12.render.test.tsx",
+          "newLine": 728
+        },
+        {
+          "test": "7.6-COMP-001 W46-3 [P0] section-4 presence through EVERY state: State E (the spinner on the invoked write control) and the temporary gate/C/D panels \u2014 the overlays replace sections 2\u20133 ONLY, section 4 is present 'Always' (spec L118/L194\u2013198) and the feedback control stays default/pressed through them \u2014 RED: the section-4 About surface is absent in every state",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part12.render.test.tsx",
+          "newLine": 780
+        },
+        {
+          "test": "7.6-COMP-001 W46-5 [P0] the zero-surplus census in EVERY state (A/B/E + gate/C/D): the EIGHT negative matchers + the tombstone + title-case 'About' never render, the button-role census admits EXACTLY the state's chrome+FR-49 set, and the feedback link is the ONE link-role control \u2014 RED: the feedback link census counts 0 against today's section-4-absent page",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part13.render.test.tsx",
+          "newLine": 728
+        },
+        {
+          "test": "7.6-COMP-001 N46-1 [P0] no account section (constitution; no OAuth, no server) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part13.render.test.tsx",
+          "newLine": 823
+        },
+        {
+          "test": "7.6-COMP-001 N46-2 [P0] no cloud-brand picker (the OS picker shows the brand, the copy never does) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part13.render.test.tsx",
+          "newLine": 844
+        },
+        {
+          "test": "7.6-COMP-001 N46-3 [P0] no backup-frequency control (every save, always) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part13.render.test.tsx",
+          "newLine": 865
+        },
+        {
+          "test": "7.6-COMP-001 N46-4 [P0] no notifications section (zero-nag) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 728
+        },
+        {
+          "test": "7.6-COMP-001 N46-5 [P0] no telemetry toggle (zero telemetry is the product, never a setting) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 749
+        },
+        {
+          "test": "7.6-COMP-001 N46-6 [P0] no backup-health score (staleness is the notification; no badges, no scores, no gamification) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 770
+        },
+        {
+          "test": "7.6-COMP-001 N46-7 [P0] no encrypted-backup option (founder rule 2026-08-01 \u2014 restoration that succeeds beats encryption that locks out its owner) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 791
+        },
+        {
+          "test": "7.6-COMP-001 N46-8 [P0] no push notifications for failure (the campfire ruling \u2014 silent retry instead) \u2014 GREEN at scaffold: the never-renders negative fence over State A and State B",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 812
+        },
+        {
+          "test": "7.6-COMP-001 W46-6 [P0] the setup-commit announcement composes the EXACT frozen format 'Backed up. Last backup {relative date}, {time}. Folder: {name}' \u2014 word-only title, colon-free relative segment, no \u2713 glyph \u2014 RED: the current utterance carries '\u2713 Backed up' + the colon-prefixed relative line",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+          "newLine": 838
+        },
+        {
+          "test": "7.6-COMP-001 W46-7 [P0] the change-folder-commit announcement: the SAME frozen format, SAME single-call shape (7.3's same-composed-announcement contract \u2014 trigger byte-green, bytes recomposed) \u2014 RED: the current utterance carries '\u2713 Backed up' + the colon-prefixed relative line",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part15.render.test.tsx",
+          "newLine": 728
+        },
+        {
+          "test": "7.6-COMP-001 W46-8 [P0] committed-truth-only: the announcement composes from a COMMITTED timestamp only (never invented) and NOTHING announces on render, on the canceled arms, or from the status row outside a commit \u2014 RED: the frozen-format committed-clock pin fails against today's composition",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part15.render.test.tsx",
+          "newLine": 775
+        },
+        {
+          "test": "7.6-COMP-001 W46-9 [P0] visible-row byte-green + silence discipline: the visible cells render the frozen bytes with colons intact while the utterance is colon-free/glyph-free; exactly one announcement per commit; the composed format is never a seeded en.ts cell \u2014 RED: the utterance/visible contrast fails against today's composition",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part15.render.test.tsx",
+          "newLine": 815
+        },
+        {
+          "test": "7.6-COMP-001 W46-10 [P0] \u2713-never-alone: the word 'Backed up' carries the meaning in the announcement (the \u2713 is decorative-adjacent \u2014 the utterance STARTS with the word-only title); the export transient's 'Copy saved \u2713' and the State-C '\u2713 Record restored' cells ride the words (7.4/7.5 byte-green reruns; never a bare \u2713 anywhere) \u2014 RED: the announcement still opens with the \u2713 glyph",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part15.render.test.tsx",
+          "newLine": 846
+        },
+        {
+          "test": "7.6-COMP-001 W46-11 [P0] seam composition: one feedback tap \u2192 Linking.openURL called EXACTLY once with 'mailto:' + the pinned recipient constant; no in-app form; no URL/title/subject extras \u2014 the mailto: link is the whole handoff \u2014 RED: the planned section-4 control does not render yet",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part16.render.test.tsx",
+          "newLine": 734
+        },
+        {
+          "test": "7.6-COMP-001 W46-12 [P0] fire-and-forget: the handoff composes NO page state (no spinner, no State E, no overlay, no epoch bump, no write-token acquisition, no navigation, no persisted effect) \u2014 RED: the planned section-4 control does not render yet",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part16.render.test.tsx",
+          "newLine": 765
+        },
+        {
+          "test": "7.6-COMP-001 W46-13 [P0] states + liveness: default/pressed ONLY in every state (A/B/E + gate/C/D) \u2014 never loading, never disabled, never a spinner on the link; the tap stays live in State E where the write controls are inert \u2014 RED: the planned section-4 control does not render yet",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part16.render.test.tsx",
+          "newLine": 788
+        },
+        {
+          "test": "7.6-COMP-001 W46-14 [P0] the calm arm: a rejected openURL promise (no mail app / scheme unhandled) \u2192 the CALM SILENT arm \u2014 zero error surface, zero announcement, zero toast, zero ERR code \u2014 and the control stays live for the next tap \u2014 RED: the planned section-4 control does not render yet",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part16.render.test.tsx",
+          "newLine": 850
+        },
+        {
+          "test": "7.6-COMP-001 W46-15a [P0] static census: the page source consumes the RN core Linking seam with EXACTLY ONE openURL call site (OS-owned outward transport \u2014 the network-ban gate's consumption), no in-app form, zero telemetry tokens \u2014 RED: the mailto: seam is not wired yet",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 734
+        },
+        {
+          "test": "7.6-COMP-001 W46-15b [P0] static census: the zero-nag registry stays EXACTLY its three recorded entries and never names the settings page (the feedback control is a user-initiated ACTION)",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 756
+        },
+        {
+          "test": "7.6-COMP-001 W46-15c [P0] static census: zero unexplained lockfile churn \u2014 pnpm-lock.yaml is byte-identical to the recorded dependency baseline (the exact sha-pinned fence)",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 771
+        },
+        {
+          "test": "7.6-COMP-001 W46-16 [P0] the privacy statement renders VERBATIM ('This app collects no data. Everything stays on your device and in your backup folder.' \u2014 spec L187 = L256 OBJ-5.1-10, text-md/weight 400, no em dash in these bytes) \u2014 RED: the section-4 statement is absent",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 780
+        },
+        {
+          "test": "7.6-COMP-001 W46-17 [P0] the ABOUT-label gap disposition + the SANCTIONED OUT_OF_SCOPE_LABELS re-pin BOTH-SIDED: 'Send feedback \u2192' LEAVES the set (7.6 lands OBJ-5.1-11), title-case 'About' STAYS a never-renders negative while the caps 'ABOUT' label renders (the founder-confirmed sketch bytes \u2014 the recorded copy-table gap), and the C01-7 anchor gains the explicit 7.6 re-pin reason \u2014 RED: the arms assert the POST-7.6 shape and fail against today's pre-pin set",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 798
+        },
+        {
+          "test": "7.6-COMP-001 W46-18 [P0] section-4 structure: the set-v-separator-2xl major boundary above the section (2xl space + hairline divider \u2014 the spacing table's second 2xl + divider row, spec L290) and the feedback link's quiet-affordance typography (text-sm/weight 500, spec L295/L188) at the platform minimum touch target \u2014 RED: the section-4 structure is absent",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part17.render.test.tsx",
+          "newLine": 832
+        },
+        {
+          "test": "7.6-COMP-001 W46-19 [P0] remediation wave 1 (ax-1 class fix): every section label exposes the screen-reader header role \u2014 getAllByRole('header') resolves each label by its frozen bytes EXACTLY once, each positioned before its section's first content text, in EVERY state (A/B/E render the section labels; the gate/C/D overlays replace sections 2\u20133 so ONLY the panel title + ABOUT carry the role there; spec 5.1 L233 discipline \u2014 the DS SectionLabel role the page's byte-frozen labels now carry page-locally) \u2014 plant-verified non-vacuous (the W46-4 planted-probe precedent)",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part18.render.test.tsx",
+          "newLine": 728
+        },
+        {
+          "test": "7.6-COMP-001 W46-20 [P0] remediation wave 1 (ca-1/sa-1 class fix): a $-bearing OS folder display name composes VERBATIM at BOTH status-row fills \u2014 the VISIBLE row's 'Folder: {name}' fill and the SR utterance's folder segment over the change-commit path \u2014 never a String.replace replacement-pattern expansion ($&, $`, $', $$); the frozen announcement shape holds around the verbatim fill",
+          "scope": [
+            "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-matrices-part19.render.test.tsx",
+          "newLine": 728
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/app/settings.render.test.tsx",
+      "originalLines": 1208,
+      "originalSha256": "dd06a2b01e23833963eff22b6806fd792c9453c898b45de6024b9f2795299731",
+      "originalTests": 15,
+      "outputs": [
+        {
+          "path": "apps/mobile/app/settings.render.test.tsx",
+          "lines": 899,
+          "tests": 7
+        },
+        {
+          "path": "apps/mobile/app/settings-part2.render.test.tsx",
+          "lines": 894,
+          "tests": 3
+        },
+        {
+          "path": "apps/mobile/app/settings-part3.render.test.tsx",
+          "lines": 866,
+          "tests": 5
+        }
+      ],
+      "mapping": [
+        {
+          "test": "back-only DrillInHeader with EXACTLY ONE leading exit; NO BottomBar/GlobalHeader; the string-keyed placeholder body",
+          "scope": [
+            "S2-drillin chrome: settings (unit-level)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 54
+        },
+        {
+          "test": "7.1-COMP-001 C01-1 [P0] State A renders section 2 ONLY \u2014 frozen section label, headline, body copy, the DS page-action primary; DrillInHeader chrome byte-green; the settingsPlaceholderBody tombstone never renders \u2014 RED: no section-2 body exists",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 458
+        },
+        {
+          "test": "7.1-COMP-001 C01-2 [P0] the cta tap invokes the picker EXACTLY once at the mocked FolderPickerPort render seam \u2014 RED: no CTA exists to press",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 476
+        },
+        {
+          "test": "7.1-COMP-001 C01-3 [P0] granted \u2192 the proof/snapshot orchestration runs \u2192 State B status row (\u2713 + last-backup with the REAL committed timestamp + folder line truncated with ellipsis), ONE SR announcement, \u2713 + word never alone \u2014 RED: no orchestration, no status row",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 495
+        },
+        {
+          "test": "7.1-COMP-001 C01-4 [P0] State E: the invoked button shows the spinner REPLACING the label while the proof/snapshot runs (section 2's ONLY loading state; single-operation semantics) \u2014 RED: no flow exists",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 530
+        },
+        {
+          "test": "7.1-COMP-001 C01-5 [P0] failed setup \u2192 the inline ERR_BACKUP_FAILED panel with the frozen reason verbatim, the button stays live (never disabled), manual retry, NO auto-retry, NO toast; ERR_BACKUP_FAILED itself never rendered \u2014 RED: no failure panel exists",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 547
+        },
+        {
+          "test": "7.1-COMP-001 C01-6 [P0] canceled picker \u2192 silent no-op: zero navigation, zero error/message surface, zero announcement, zero state change, nothing enqueued (UX-DR8) \u2014 RED: no CTA exists to tap",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings.render.test.tsx",
+          "newLine": 572
+        },
+        {
+          "test": "7.1-COMP-001 C01-7 [P0] section-boundary negatives over State A: section 2 ONLY \u2014 the out-of-scope controls never render, no save-hook/enqueue on render, zero-nag unchanged \u2014 RED: the section-2 anchor is absent (7.3 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-06 Change folder is now the SANCTIONED State B control \u2014 the clause below gains the sanctioned-control census while sections 1/3/4 stay never-rendering, the 7.6 negative inventory unchanged; 7.4 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-07/08 the export bytes are now the SANCTIONED section-3 export surface \u2014 the W41 arms own their State A/B presence while section 3's RESTORE portion and section 4 stay never-rendering, the 7.5/7.6 negative inventories unchanged; 7.5 SANCTIONED RE-PIN, explicit reason: OBJ-5.1-09 the restore bytes are now the SANCTIONED section-3 RESTORE surface \u2014 the W45 arms own their every-state presence while section 4's About bytes stay never-rendering, the 7.6 negative inventory unchanged; 7.6 SANCTIONED RE-PIN, explicit reason: 'Send feedback \u2192' is now the SANCTIONED section-4 mailto: feedback text link (OBJ-5.1-11) \u2014 the W46 arms own its EVERY-state presence, its always-live liveness, and the calm arm over a rejected handoff, while title-case 'About' STAYS in the set censused-absent (7.6's section-4 label rides the caps 'ABOUT' bytes \u2014 the case-sensitive matcher must not bite them)",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part2.render.test.tsx",
+          "newLine": 437
+        },
+        {
+          "test": "7.1-COMP-001 C01-8 [P0] re-entry guard + epoch/`cancelled` suppression (SANCTIONED WAVE-1 RE-PIN, explicit reason: the old arm exercised a SECOND concurrent attempt \u2014 the finding class this wave removes; the re-entry guard now makes a mid-flight press a silent no-op, so the pin asserts the no-op and the single attempt's normal commit) \u2014 leaving the page does NOT cancel the engine run; a fresh mount reads persisted truth honestly",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part2.render.test.tsx",
+          "newLine": 513
+        },
+        {
+          "test": "7.1-COMP-001 C01-9 [P0] remediation wave 1: two rapid presses on the live busy button produce exactly ONE enqueue \u2014 the re-entry guard plus THE process-level writer runtime leave no second pipeline (T-Q1 made global)",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part2.render.test.tsx",
+          "newLine": 564
+        },
+        {
+          "test": "7.1-W1-SP-R [P1] remediation wave 1 (sp-7-1-foreign-file-overwrite): a foreign occupant on a fixed target name refuses the folder BEFORE any proof/enqueue \u2014 the frozen failure panel renders, zero deletes, zero writes",
+          "scope": [
+            "settings: backup setup State A\u2192B (7.1-COMP-001 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part3.render.test.tsx",
+          "newLine": 437
+        },
+        {
+          "test": "7.1-COMP-002 C02-1 [P0] relaunch re-open composes State B from the persisted folder reference + committed timestamp ONLY (a fresh mount reads meta, never module memory) \u2014 RED: no State B composition exists",
+          "scope": [
+            "settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part3.render.test.tsx",
+          "newLine": 467
+        },
+        {
+          "test": "7.1-COMP-002 C02-2 [P0] absent/stray/malformed reference or timestamp NEVER fabricates State B \u2014 honest State A (exact-shape counting; a reference present without a timestamp re-opens State A) \u2014 RED: no State A body exists",
+          "scope": [
+            "settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part3.render.test.tsx",
+          "newLine": 490
+        },
+        {
+          "test": "7.1-COMP-002 C02-3 [P0] a committed setup failure never survives a relaunch as configured (no backup_auto_configured write on failure \u2014 the observed meta seam proves it) \u2014 RED: no failure flow exists",
+          "scope": [
+            "settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part3.render.test.tsx",
+          "newLine": 529
+        },
+        {
+          "test": "7.1-COMP-002 C02-4 [P0] State B after relaunch NEVER re-runs the round-trip probe \u2014 the persisted proof is State B's source (staleness is 7.2's signal; 7.3 SANCTIONED RE-PIN, explicit reason: the dead-folder deferral is CONSUMED \u2014 7.3's landed change flow is how a dead folder surfaces, and it is the ONE inline panel with State B HELD + manual retry, never an automatic re-open; the assertions below stay byte-identical)",
+          "scope": [
+            "settings: persisted-reference honesty (7.1-COMP-002 ATDD RED scaffold)"
+          ],
+          "newFile": "apps/mobile/app/settings-part3.render.test.tsx",
+          "newLine": 551
+        }
+      ]
+    },
+    {
+      "original": "apps/mobile/src/strings/content-cpins.test.ts",
+      "originalLines": 1048,
+      "originalSha256": "2bec79813b719ee7bf7664fc0430c49a0efb77125a42d670013378c6ec3bb60a",
+      "originalTests": 22,
+      "outputs": [
+        {
+          "path": "apps/mobile/src/strings/content-cpins.test.ts",
+          "lines": 843,
+          "tests": 18
+        },
+        {
+          "path": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+          "lines": 225,
+          "tests": 4
+        }
+      ],
+      "mapping": [
+        {
+          "test": "Story 5.2 CPIN-1: the frozen palate framing cells are seeded BYTE-EXACT (UX-DR6)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 17
+        },
+        {
+          "test": "Story 5.2 CPIN-2: the near-empty CTA is a DISTINCT third key with byte-identical wording; the four error cells stay consumed exactly once",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 46
+        },
+        {
+          "test": "Story 5.3 CPIN-1: the evidence-honesty claim-row cells are seeded BYTE-EXACT (FR-32; UX-DR6)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 102
+        },
+        {
+          "test": "Story 5.3 CPIN-2: consumed endpoint cells stay untouched; the new cells carry placeholders only (no digit tokens)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 121
+        },
+        {
+          "test": "Story 5.5 CPIN-1: the one-time milestone suggestion cells are seeded BYTE-EXACT exactly once (FR-34; UX-DR6) \u2014 5.5 REMEDIATION W1 re-pin (explicit reason): the dismiss host's SR accessible name must disclose the permanent one-time consequence, so the additive third cell `milestoneSuggestionDismissAction` joins the two frozen prompt cells (three verbatim cells now)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 168
+        },
+        {
+          "test": "Story 5.5 CPIN-2: the consumed failure-arm cells stay byte-exact and are never reworded or reused by the suggestion; the new cells are distinct additions after the palate block",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 204
+        },
+        {
+          "test": "Story 6.1 CPIN-1: the four additive share cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-36; NFR-9) \u2014 RED: the cells do not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 252
+        },
+        {
+          "test": "Story 6.1 CPIN-2: the consumed share cells stay byte-exact and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 300
+        },
+        {
+          "test": "Story 6.2 CPIN-1: the 18 additive payload-template cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-37; NFR-9) \u2014 RED: the cells do not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 355
+        },
+        {
+          "test": "Story 6.2 CPIN-2: the consumed payload-fill cells stay byte-exact and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 419
+        },
+        {
+          "test": "Story 6.3 CPIN-6.3a: the three additive preview cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-38; founder-frozen label) \u2014 RED: the cells do not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 487
+        },
+        {
+          "test": "Story 6.3 CPIN-6.3b: the preview cells are consumed by the share page and the compose-failure pair is CONSUMED by the compose-failed arm (6.4 re-pin \u2014 the continuation clause flips, the consumption pins stay)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 558
+        },
+        {
+          "test": "Story 6.4 CPIN-6.4a: the additive send cell is seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-39; NFR-9)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 599
+        },
+        {
+          "test": "Story 6.4 CPIN-6.4b: the send cell and the compose-failure pair are consumed by the share page (continuity)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 637
+        },
+        {
+          "test": "Story 7.1 CPIN-7.1a: the eight additive backup-setup cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-41; NFR-9)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 676
+        },
+        {
+          "test": "Story 7.1 CPIN-7.1b: the ownership-split header maps ERR_BACKUP_FAILED to the E7-owned cell and the settings page consumes the cells (continuity)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 738
+        },
+        {
+          "test": "Story 7.3 CPIN-7.3a: the ONE additive change-folder cell is seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-44; NFR-9)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 780
+        },
+        {
+          "test": "Story 7.3 CPIN-7.3b: the settings page consumes the change-folder cell; the FR-45 statement cell and the failure-reason cell continuity hold (no duplicate cell, never re-added)",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.test.ts",
+          "newLine": 818
+        },
+        {
+          "test": "Story 7.4 CPIN-7.4a: the THREE additive export cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-46/FR-49; NFR-9; the transient cell's \u2713 rides the words) \u2014 RED: the cells do not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+          "newLine": 33
+        },
+        {
+          "test": "Story 7.4 CPIN-7.4b: the settings page consumes the export cells; the ownership-split header and the 7.1/7.3 cell continuity hold (no duplicate cell, never re-added) \u2014 RED: the page arm does not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+          "newLine": 82
+        },
+        {
+          "test": "Story 7.6 CPIN-7.6a: the THREE additive About cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-49; NFR-9; the section-4 label rides the founder-confirmed sketch caps bytes) \u2014 RED: the cells do not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+          "newLine": 130
+        },
+        {
+          "test": "Story 7.6 CPIN-7.6b: the settings page consumes the About cells; the ownership-split header and the locked ERR vocabulary gain NOTHING (no ERR code rides section 4); the mailto: recipient is release-config data, never a copy cell \u2014 RED: the page arm does not exist yet",
+          "scope": [
+            "story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)"
+          ],
+          "newFile": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+          "newLine": 184
+        }
+      ]
+    }
+  ],
+  "status": "structural correction complete; governed runtime validation and independent TEA pending",
+  "sanctionedInventoryRepin": {
+    "file": "apps/mobile/app/entry/[id]/share-send-part7.render.test.tsx",
+    "case": "6.4 C04-2 share route directory census",
+    "reason": "Further H5 splits add only discovered render-test siblings; share.tsx remains the only production share route",
+    "expected": [
+      "share-part2.render.test.tsx",
+      "share-part3.render.test.tsx",
+      "share-send-part2.render.test.tsx",
+      "share-send-part3.render.test.tsx",
+      "share-send-part4.render.test.tsx",
+      "share-send-part5.render.test.tsx",
+      "share-send-part6.render.test.tsx",
+      "share-send-part7.render.test.tsx",
+      "share-send-part8.render.test.tsx",
+      "share-send.render.test.tsx",
+      "share.render.test.tsx",
+      "share.tsx"
+    ],
+    "testBodyParityException": "Only this exact expected sibling array changes after the byte-parity proof; all behavioral assertions are preserved"
+  }
+}

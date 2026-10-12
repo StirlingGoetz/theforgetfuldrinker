@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, BackHandler } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -228,7 +228,10 @@ describe("Story 3.8 remediation wave 1 (relaunch journeys)", () => {
 			expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 			expect(h.statements).toEqual([]);
 			// One new field: the expression input.
-			fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "New Expression");
+			const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+			const expressionField = screen.getByTestId("log-flow-expression-input");
+			await user.clear(expressionField);
+			await user.type(expressionField, "New Expression");
 			jest.advanceTimersByTime(DRAFT_DEBOUNCE_WINDOW_MS);
 			await act(async () => {});
 			expect((await h.readRow())?.draftEntry).toEqual({
@@ -279,9 +282,12 @@ describe("Story 3.8 remediation wave 1 (relaunch journeys)", () => {
 			// touched); the CR-3.8-02 wiring makes the SELECT carry the same
 			// touched-marking so the tapped value is draft user content on its own
 			// footing, not an untracked overwrite of the controlled field.
-			fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Ard");
+			const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+			const expressionField = screen.getByTestId("log-flow-expression-input");
+			await user.clear(expressionField);
+			await user.type(expressionField, "Ard");
 			expect(screen.getByTestId("log-flow-expression-suggestions")).toBeTruthy();
-			fireEvent.press(screen.getByLabelText("Ardbeg 10"));
+			await user.press(screen.getByLabelText("Ardbeg 10"));
 			expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Ardbeg 10");
 			// The deferred read resolves with a conflicting stored expression —
 			// the tapped value wins the race and the debounced payload carries it.

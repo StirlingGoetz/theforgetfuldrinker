@@ -174,6 +174,13 @@ type GatedHarness = {
 	metaSets: Array<{ key: string; value: string }>;
 	writes: Array<{ name: string; content: string }>;
 	readEntriesCalls: number;
+	/** H1/F018 — resolves once `target` run-time reads have been ENTERED (the
+	 *  read boundary latch; the count assert that follows is the stage pin). */
+	untilReadCalls: (target: number) => Promise<void>;
+	/** H1/F018 — resolves once `target` temp writes have been ENTERED (the
+	 *  write boundary latch — fired BEFORE the write gate/fault, so a held
+	 *  run's mid-write window is provably reached). */
+	untilWrites: (target: number) => Promise<void>;
 	readGate: Deferred | null;
 	writeGate: Deferred | null;
 	writeFault: Error | null;
@@ -190,11 +197,41 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 	const dir = await mkdtemp(join(tmpdir(), "fd-backup-queue-dev-"));
 	let corpus: string[] = ["entry-one"];
 	let run = 0;
+	// H1/F018 — stage-boundary latches: event-driven waiters fired at the
+	// harness's own read/write entry points (never a timer).
+	const readWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const writeWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
 	const h: GatedHarness = {
 		dir,
 		metaSets: [],
 		writes: [],
 		readEntriesCalls: 0,
+		untilReadCalls: (target: number) =>
+			h.readEntriesCalls >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						readWaiters.push({ target, resolve });
+					}),
+		untilWrites: (target: number) =>
+			h.writes.length >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						writeWaiters.push({ target, resolve });
+					}),
 		readGate: null,
 		writeGate: null,
 		writeFault: null,
@@ -216,6 +253,9 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 	const filePort: FileSystemPort = {
 		async write(name, content) {
 			h.writes.push({ name, content });
+			// H1/F018: the write-boundary stage signal — fired BEFORE the
+			// fault/gate so the held mid-write window is provably reached.
+			fireTargetWaiters(writeWaiters, () => h.writes.length);
 			if (h.writeFault) {
 				// Torn-write simulation: partial bytes land, THEN the fault.
 				await writeFile(join(dir, name), content.slice(0, 4), "utf8");
@@ -264,6 +304,8 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 	h.ports = {
 		readEntries: async () => {
 			h.readEntriesCalls += 1;
+			// H1/F018: the read-boundary stage signal.
+			fireTargetWaiters(readWaiters, () => h.readEntriesCalls);
 			if (h.readGate) {
 				// The gate stays REACHABLE after consumption (see the write gate).
 				await h.readGate.promise;
@@ -289,11 +331,16 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 	return h;
 }
 
-async function flush(): Promise<void> {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-}
+/**
+ * H1/F018 — ONE fixed macrotask boundary: Node drains the ENTIRE microtask
+ * queue before any setImmediate callback runs, so every microtask cascade
+ * born before this await (an enqueue's slot decision and a potential start
+ * of a regressed second run) is provably complete when it resolves. Used
+ * ONLY for the negative mid-flight sits where the correct world fires NO
+ * observable event (T-Q coalescing negatives); every positive stage is a
+ * gated port entry LATCH above, never a timer.
+ */
+const drainOne = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
 
 const REQUEST = { folderReference: WELL_FORMED_REFERENCE };
 
@@ -304,12 +351,17 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const first = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the read boundary: the first request's run has entered
+			// the read seam (observed, never a timer).
+			await h.untilReadCalls(1);
 			// The first request STARTED the run (the run-time read happened).
 			assert.equal(h.readEntriesCalls, 1, "idle → run on the first request");
 			// A second request while the writer runs NEVER starts a second run.
 			const second = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the coalescing NEGATIVE: one fixed macrotask boundary
+			// proves the whole enqueue cascade (and any regressed concurrent
+			// run's read) has settled — the still-1 assert below cannot race.
+			await drainOne();
 			assert.equal(h.readEntriesCalls, 1, "only one run may exist — the request queued");
 			h.releaseWrite();
 			const committedFirst = await first;
@@ -335,12 +387,16 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const pending = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the read boundary (held at the read gate).
+			await h.untilReadCalls(1);
 			assert.equal(h.readEntriesCalls, 1, "the run consults the read seam when it RUNS");
 			// The store state CHANGES after enqueue; the run must see the LATEST.
 			h.setCorpus(["fresh-post-enqueue-entry"]);
 			h.releaseRead();
-			await flush();
+			// H1/F018 — the write boundary: the run has entered the temp write
+			// (held at the write gate) — the payload/meta asserts observe a
+			// provably mid-write window.
+			await h.untilWrites(1);
 			// The temp write holds (gated): the serialized payload is observable and
 			// meta is UNTOUCHED during the temp-write window.
 			assert.equal(h.writes.length, 1);
@@ -395,7 +451,9 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const pending = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the write boundary: the run is provably mid-write (held
+			// at the gate) when the zero-meta assert observes the window.
+			await h.untilWrites(1);
 			// Before the commit: ZERO meta writes (a length check — deepEqual against
 			// the empty literal narrows the array type for the later reads).
 			assert.equal(h.metaSets.length, 0);
@@ -470,7 +528,8 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const first = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the read boundary: run 1 is provably in flight.
+			await h.untilReadCalls(1);
 			const second = queue.enqueue(REQUEST); // → the ONE queued follow-up
 			const third = queue.enqueue(REQUEST); // → COALESCES into the queued slot
 			h.setCorpus(["latest-post-enqueue-entry"]);
@@ -509,7 +568,8 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const first = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the read boundary: run 1 is provably in flight.
+			await h.untilReadCalls(1);
 			const second = queue.enqueue(REQUEST);
 			h.setCorpus(["post-enqueue-state-entry"]);
 			h.releaseWrite();
@@ -548,7 +608,8 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const first = queue.enqueue(REQUEST);
-			await flush();
+			// H1/F018 — the read boundary: run 1 is provably in flight.
+			await h.untilReadCalls(1);
 			const second = queue.enqueue(REQUEST); // → the ONE queued follow-up
 			const third = queue.enqueue(REQUEST); // → COALESCES into the queued slot
 			// Arm the fatal shape BEFORE the queued run starts: run 1's clock already
@@ -673,21 +734,32 @@ describe("Story 7.1 remediation wave 1 — the process-level snapshot-writer run
 				// gate from the findings' two-instance probe — now proving the
 				// singleton PREVENTS the interleave instead of demonstrating it).
 				const gateA = makeDeferred();
+				// H1/F018 — flow A's local write-boundary latch: the mid-pipeline
+				// stage is observed at the gated write ENTRY, never by a timer.
+				let signalAReachedWrite: () => void = () => undefined;
+				const aReachedWrite = new Promise<void>((resolve) => {
+					signalAReachedWrite = resolve;
+				});
 				const portsA = makeFlowPorts("A");
 				const gatedWrite = portsA.filePort.write;
 				portsA.filePort.write = async (name, content) => {
+					signalAReachedWrite();
 					await gateA.promise; // stays reachable after release (the DEV-harness rule)
 					await gatedWrite(name, content);
 				};
 				const flowA = runtime.enqueue(portsA, { folderReference: WELL_FORMED_REFERENCE });
-				await flush();
+				await aReachedWrite;
 				// Flow B — a SECOND beginSetup flow with its OWN ports (its own picked
 				// folder binding, exactly the re-entry shape) — lands while A is
 				// mid-pipeline. The shared runtime must NOT start a second pipeline.
 				const flowB = runtime.enqueue(makeFlowPorts("B"), {
 					folderReference: WELL_FORMED_REFERENCE,
 				});
-				await flush();
+				// H1/F018 — the singleton NEGATIVE: one fixed macrotask boundary
+				// proves flow B's enqueue cascade (and any regressed concurrent
+				// pipeline's first op) has settled — the zero-B-ops assert cannot
+				// race. Correct world: no observable event fires, by design.
+				await drainOne();
 				assert.deepEqual(
 					ops.filter((entry) => entry.flow === "B"),
 					[],

@@ -10,17 +10,75 @@ FOREIGN="${TMP}/foreign-health.mjs"
 STATE="${TMP}/state"
 WORKSPACE="${TMP}/workspace"
 RUNTIME="${TMP}/runtime"
+MANAGED_RECORD=""
 PIDS=()
 
 cleanup() {
-  local pid
-  for pid in "${PIDS[@]:-}"; do
-    kill -- "-${pid}" 2>/dev/null || kill "${pid}" 2>/dev/null || true
+  local outcome=$? pid
+  local children=()
+  trap - EXIT HUP INT TERM
+  set +e
+  # The shell job table proves live child ownership, including interrupted
+  # launch-to-registration gaps; never signal a stale/re-used numeric PID.
+  mapfile -t children < <(jobs -pr)
+  for pid in "${children[@]}"; do
+    kill -- "${pid}" 2>/dev/null
+    wait "${pid}" 2>/dev/null
   done
+  if [[ -x "${MANAGER}" ]]; then
+    # A later successful start may have replaced the first owned record.
+    # Stop the current record through the same identity-checked public API.
+    "${MANAGER}" stop >/dev/null 2>&1
+    if [[ -n "${MANAGED_RECORD}" ]]; then
+      printf '%s\n' "${MANAGED_RECORD}" >"${RUNTIME}/server.pid"
+    fi
+    # Public stop checks the saved original PID/start-time/executable/argv.
+    "${MANAGER}" stop >/dev/null 2>&1
+  fi
   rm -rf -- "${TMP}"
+  return "${outcome}"
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 fail() { printf 'FAIL [T3 manager]: %s\n' "$*" >&2; exit 1; }
+
+# H1/F029 — observable readiness waits (bounded poll, never a fixed sleep):
+# one elapsed second was never evidence that the owned child exec'd or the
+# owned listener bound. Each helper polls its OWNED child's exact observable
+# condition under one bounded deadline and fails explicitly (naming the
+# observed state) on timeout — the trap still cleans only test-owned PIDs.
+wait_for_cmdline() { # <pid> <executable> <complete argv...> — final exec identity
+  local pid="$1" executable="$2" i j observed_exe="" matches
+  shift 2
+  local expected_argv=("$@") observed_argv=()
+  for ((i = 0; i < 100; i++)); do
+    observed_exe="$(readlink -f "/proc/${pid}/exe" 2>/dev/null || true)"
+    observed_argv=()
+    if [[ "${observed_exe}" == "${executable}" ]] &&
+      mapfile -d '' -t observed_argv <"/proc/${pid}/cmdline" 2>/dev/null &&
+      [[ "${#observed_argv[@]}" == "${#expected_argv[@]}" ]]; then
+      matches=true
+      for ((j = 0; j < ${#expected_argv[@]}; j++)); do
+        if [[ "${observed_argv[j]}" != "${expected_argv[j]}" ]]; then matches=false; break; fi
+      done
+      if ${matches}; then return 0; fi
+    fi
+    sleep 0.1
+  done
+  fail "owned child (pid ${pid}) never reached executable ${executable} and complete argv within the 10s readiness budget (last executable: ${observed_exe:-unreadable})"
+}
+wait_for_port() { # <port> — until 127.0.0.1:<port> accepts a TCP connection
+  local port="$1" i
+  for ((i = 0; i < 100; i++)); do
+    if (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  fail "owned listener on 127.0.0.1:${port} never became ready within the 10s readiness budget"
+}
 
 PORT="$(python3 - <<'PY'
 import socket
@@ -78,12 +136,18 @@ record() { cat "${RUNTIME}/server.pid"; }
 if FAKE_EMPTY_ID=1 manager start >"${TMP}/empty-environment.out" 2>&1; then fail 'empty environment identity was accepted'; fi
 printf '%s\n' 'test-environment' >"${STATE}/userdata/environment-id"
 
+expected=(
+  "${NODE}" "${FAKE}" start "${WORKSPACE}" --mode web --host 0.0.0.0
+  --port "${PORT}" --base-dir "${STATE}" --no-browser --auto-bootstrap-project-from-cwd
+)
+
 manager start >/dev/null
-first="$(record)"
+MANAGED_RECORD="$(record)"
+first="${MANAGED_RECORD}"
 T3CODE_TELEMETRY_ENABLED=false FAKE_HANG=1 setsid "${NODE}" "${FAKE}" start "${WORKSPACE}" --mode web --host 0.0.0.0 --port "${PORT}" --base-dir "${STATE}" --no-browser --auto-bootstrap-project-from-cwd >/dev/null 2>&1 &
 duplicate_pid=$!
 PIDS+=("${duplicate_pid}")
-sleep 1
+wait_for_cmdline "${duplicate_pid}" "${NODE}" "${expected[@]}"
 if manager status >"${TMP}/duplicate.out" 2>&1; then fail 'duplicate exact process was accepted'; fi
 kill -- "-${duplicate_pid}"
 wait "${duplicate_pid}" 2>/dev/null || true
@@ -102,7 +166,7 @@ manager stop >/dev/null
 python3 -m http.server "${PORT}" --bind 127.0.0.1 >"${TMP}/foreign.log" 2>&1 &
 foreign_pid=$!
 PIDS+=("${foreign_pid}")
-sleep 1
+wait_for_port "${PORT}"
 if manager start >"${TMP}/collision.out" 2>&1; then fail 'foreign listener was accepted'; fi
 kill -0 "${foreign_pid}" || fail 'foreign listener was killed'
 kill "${foreign_pid}"
@@ -120,14 +184,10 @@ kill "${stale_pid}"
 wait "${stale_pid}" 2>/dev/null || true
 PIDS=()
 
-expected=(
-  "${NODE}" "${FAKE}" start "${WORKSPACE}" --mode web --host 0.0.0.0
-  --port "${PORT}" --base-dir "${STATE}" --no-browser --auto-bootstrap-project-from-cwd
-)
 T3CODE_TELEMETRY_ENABLED=true FAKE_HANG=1 setsid "${expected[@]}" >"${TMP}/telemetry-enabled.log" 2>&1 &
 telemetry_pid=$!
 PIDS+=("${telemetry_pid}")
-sleep 1
+wait_for_cmdline "${telemetry_pid}" "${NODE}" "${expected[@]}"
 manager start >/dev/null
 kill -0 "${telemetry_pid}" || fail 'telemetry-enabled foreign process was signaled'
 manager stop >/dev/null
@@ -141,7 +201,7 @@ chmod 0700 "${foreign_node}"
 T3CODE_TELEMETRY_ENABLED=false FAKE_HANG=1 setsid bash -c 'exec -a "$1" "$2" "${@:3}"' _ "${NODE}" "${foreign_node}" "${expected[@]:1}" >/dev/null 2>&1 &
 forged_pid=$!
 PIDS+=("${forged_pid}")
-sleep 1
+wait_for_cmdline "${forged_pid}" "${foreign_node}" "${expected[@]}"
 manager start >/dev/null
 kill -0 "${forged_pid}" || fail 'forged-argv foreign process was signaled'
 manager stop >/dev/null
@@ -155,7 +215,8 @@ PIDS+=("${hung_pid}")
 setsid "${NODE}" "${FOREIGN}" "${PORT}" >"${TMP}/foreign-health.log" 2>&1 &
 health_pid=$!
 PIDS+=("${health_pid}")
-sleep 1
+wait_for_cmdline "${hung_pid}" "${NODE}" "${expected[@]}"
+wait_for_port "${PORT}"
 if manager start >"${TMP}/misassociation.out" 2>&1; then fail 'foreign health listener was associated with the exact process'; fi
 kill -0 "${health_pid}" || fail 'foreign health listener was killed'
 if kill -0 "${hung_pid}" 2>/dev/null; then fail 'unhealthy exact process was not cleaned up'; fi

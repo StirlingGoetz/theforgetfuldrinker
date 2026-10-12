@@ -40,6 +40,10 @@ describe("Story 3.5 flavor adapter", () => {
 	test("3.5-U01 shuffled artifact cannot redefine starter membership/order", () => {
 		const shuffled = parseFlavorOptions({ ...corpus, tags: [...corpus.tags].reverse() });
 		assert.deepEqual(shuffled.starters, flavorOptions.starters);
+		assert.deepEqual(
+			shuffled.families.map((group) => group.family),
+			[...FLAVOR_FAMILIES],
+		);
 		for (const group of shuffled.families) {
 			assert.deepEqual(
 				group.options,

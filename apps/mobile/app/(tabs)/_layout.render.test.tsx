@@ -29,7 +29,7 @@
 // also be landed or the label assertions stay red (interlock recorded).
 
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
@@ -100,10 +100,9 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		await act(() => {
 			__control.focus("catalog");
 		});
+		const user = userEvent.setup();
 		const action = screen.getAllByTestId("global-header-action")[0]!;
-		await act(() => {
-			fireEvent.press(action);
-		});
+		await user.press(action);
 		const pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
 		expect(pushes).toHaveLength(1);
 	});
@@ -122,21 +121,16 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		await act(() => {
 			__control.focus("catalog");
 		});
+		const user = userEvent.setup();
 		const action = screen.getAllByTestId("global-header-action")[0]!;
 		// press 1 from a home page: the pinned push records exactly one entry
-		await act(() => {
-			fireEvent.press(action);
-		});
+		await user.press(action);
 		// press 2 (fast — the route change may not have re-rendered yet): NO duplicate
-		await act(() => {
-			fireEvent.press(action);
-		});
+		await user.press(action);
 		let pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
 		expect(pushes).toHaveLength(1);
 		// press 3 while the route is still on /settings (a covered-layout press): NO duplicate
-		await act(() => {
-			fireEvent.press(action);
-		});
+		await user.press(action);
 		pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
 		expect(pushes).toHaveLength(1);
 		// the back-to-catalog shape (route moves off settings): the guard clears —
@@ -145,9 +139,7 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 			__control.setSegments(["(tabs)", "catalog"]);
 			__control.focus("catalog");
 		});
-		await act(() => {
-			fireEvent.press(action);
-		});
+		await user.press(action);
 		pushes = __control.calls.filter((c) => c.method === "push" && c.args[0] === "/settings");
 		expect(pushes).toHaveLength(2);
 	});
@@ -171,13 +163,10 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		};
 		tabTopScrollRegistry.topScrollFor = spy;
 		try {
+			const user = userEvent.setup();
 			const catalogTab = screen.getByTestId("global-tab-catalog");
-			await act(() => {
-				fireEvent.press(catalogTab);
-			});
-			await act(() => {
-				fireEvent.press(catalogTab);
-			});
+			await user.press(catalogTab);
+			await user.press(catalogTab);
 		} finally {
 			tabTopScrollRegistry.topScrollFor = original;
 		}
@@ -206,10 +195,9 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 			return original(tab);
 		};
 		try {
+			const user = userEvent.setup();
 			const palateTab = screen.getByTestId("global-tab-palate");
-			await act(() => {
-				fireEvent.press(palateTab);
-			});
+			await user.press(palateTab);
 		} finally {
 			tabTopScrollRegistry.topScrollFor = original;
 		}

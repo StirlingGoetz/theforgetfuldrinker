@@ -16,6 +16,17 @@ import { describe, test } from "node:test";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { type PalateRawRow, readPalateRows } from "./palate-read.ts";
 
+/** Raw defaults deliberately omit verdict, preserving the absent-key input class. */
+function rawPalateRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+	return {
+		flavor_tags: "[]",
+		slider_sweet_dry: null,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		...overrides,
+	};
+}
+
 describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 	test("5.1-rem-U01 [P1] one zero-parameter read-only SELECT over the derivation columns PLUS the 5.2-widened verdict column, in the authoritative order", async () => {
 		const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
@@ -210,31 +221,13 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 	test("5.2-rem-U01 [P1] the 5.2-widened verdict column carries the stored-truth defense: absent/null is absence, a locked vocabulary string passes verbatim, anything else rejects the read", async () => {
 		// The widening convention (story Dev Notes "{k}" decision): the counts line's
 		// Loved count rides the SAME boundary discipline as the other columns.
-		const rows = await readPalateRows({
-			queryRows: async () => [
-				{
-					flavor_tags: "[]",
-					slider_sweet_dry: null,
-					slider_light_full: null,
-					slider_smooth_punchy: null,
-					verdict: "Loved",
-				},
-				{
-					flavor_tags: "[]",
-					slider_sweet_dry: null,
-					slider_light_full: null,
-					slider_smooth_punchy: null,
-					verdict: null,
-				},
-				// Absent key = absence (the render harness seeds rows without a verdict).
-				{
-					flavor_tags: "[]",
-					slider_sweet_dry: null,
-					slider_light_full: null,
-					slider_smooth_punchy: null,
-				},
-			],
-		});
+		const inputs = [
+			rawPalateRow({ verdict: "Loved" }),
+			rawPalateRow({ verdict: null }),
+			rawPalateRow(),
+		];
+		assert.equal(Object.hasOwn(inputs[2]!, "verdict"), false, "absent verdict stays an absent key");
+		const rows = await readPalateRows({ queryRows: async () => inputs });
 		assert.deepEqual(
 			rows.map((row) => row.verdict),
 			["Loved", null, null],
@@ -247,15 +240,7 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 			await assert.rejects(
 				() =>
 					readPalateRows({
-						queryRows: async () => [
-							{
-								flavor_tags: "[]",
-								slider_sweet_dry: null,
-								slider_light_full: null,
-								slider_smooth_punchy: null,
-								verdict: malformed,
-							},
-						],
+						queryRows: async () => [rawPalateRow({ verdict: malformed })],
 					}) as never,
 				TypeError,
 				`malformed verdict (${label}) must reject the read`,

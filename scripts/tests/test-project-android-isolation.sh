@@ -9,7 +9,23 @@ REAL_PYTHON="$(command -v python3)"
 export REAL_PYTHON
 
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+cleanup() {
+  local outcome=$? pid
+  local children=()
+  trap - EXIT HUP INT TERM
+  # These are live children of this fixture shell, including a launch
+  # interrupted before PROBE_PID/RESOLVER_PID assignment.
+  mapfile -t children < <(jobs -pr)
+  for pid in "${children[@]}"; do
+    kill -- "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  rm -rf -- "$tmp"
+  return "$outcome"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 cat >"$tmp/adb" <<'FAKEADB'
 #!/usr/bin/env bash
@@ -29,7 +45,18 @@ case "${1:-}" in
     echo device
     ;;
   wait-for-device)
-    [ "${FAKE_ADB_MODE:-good}" = "wait_fail" ] && exit 1
+    if [ "${FAKE_ADB_MODE:-good}" = "wait_fail" ]; then
+      # Each of the runner's two retries must confirm its own emulator launch.
+      expected_launches="$(grep -cF 'wait-for-device' "$FAKE_ADB_LOG")"
+      for ((launch_probe = 0; launch_probe < 100; launch_probe++)); do
+        recorded_launches=0
+        [ ! -f "${FAKE_EMULATOR_PID_FILE:-}" ] || recorded_launches="$(wc -l <"$FAKE_EMULATOR_PID_FILE")"
+        [ "$recorded_launches" -lt "$expected_launches" ] || exit 1
+        sleep 0.05
+      done
+      echo "fake ADB wait failed before a confirmed emulator launch" >&2
+      exit 2
+    fi
     ;;
   shell)
     if [ "${2:-}" = "getprop" ] && [ "${3:-}" = "ro.boot.qemu.avd_name" ]; then
@@ -717,12 +744,20 @@ chmod +x "$sdk/platform-tools/adb" "$sdk/cmdline-tools/latest/bin/avdmanager" "$
 [ ! -s "$tmp/emulator-pids" ] || FAILURES+=("CI smoke runner launched an emulator while its serial was already registered offline")
 
 : >"$tmp/adb.log"; : >"$tmp/identity-count"; : >"$tmp/emulator-pids"
+wait_fail_status=0
 (cd "$tmp/smoke-work" && FAKE_ADB_LOG="$tmp/adb.log" FAKE_ADB_ID_COUNT="$tmp/identity-count" \
   FAKE_ADB_MODE=wait_fail FAKE_EMULATOR_PID_FILE="$tmp/emulator-pids" ANDROID_HOME="$sdk" HOME="$tmp/home" \
-  bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh" >/dev/null 2>&1) || true
-while IFS= read -r pid; do
+  bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh" >"$tmp/smoke-wait-fail.log" 2>&1) || wait_fail_status=$?
+[ "$wait_fail_status" -eq 1 ] || FAILURES+=("wait_fail smoke runner returned $wait_fail_status, expected 1")
+grep -qF 'wait-for-device' "$tmp/adb.log" || FAILURES+=("wait_fail did not reach the intended ADB wait")
+mapfile -t launched_pids <"$tmp/emulator-pids"
+[ "${#launched_pids[@]}" -eq 2 ] || FAILURES+=("wait_fail did not launch one owned emulator per retry")
+[ "$(grep -cF 'wait-for-device' "$tmp/adb.log")" -eq 2 ] || FAILURES+=("wait_fail did not exercise both retry waits")
+[ "$(printf '%s\n' "${launched_pids[@]}" | sort -u | wc -l)" -eq 2 ] || FAILURES+=("wait_fail retry PIDs were not distinct")
+for pid in "${launched_pids[@]}"; do
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || FAILURES+=("wait_fail recorded an invalid emulator PID")
   kill -0 "$pid" 2>/dev/null && FAILURES+=("CI smoke runner orphaned spawned emulator pid $pid after ADB proof failed")
-done <"$tmp/emulator-pids"
+done
 
 for runner in run-store-native-arms.sh run-shell-cold-start-arms.sh; do
   path="$REPO_ROOT/scripts/e2e/$runner"

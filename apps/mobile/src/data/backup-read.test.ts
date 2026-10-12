@@ -13,7 +13,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
-
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -24,6 +23,7 @@ import {
 import type { FileSystemPort } from "../services/backup/ports.ts";
 import { runRoundTripProof } from "../services/backup/round-trip.ts";
 import { decideBackupSetupState } from "../services/backup/setup-state.ts";
+import { milestoneInput } from "../test-fixtures/milestone-input.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
 import { META_SEED_ROWS } from "./meta.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
@@ -300,12 +300,13 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 				assert.equal(gateAfterPartial.ok, true);
 				if (!gateAfterPartial.ok) throw new Error("unreachable");
 				assert.equal(
-					decideMilestoneSuggestion({
-						readOk: gateAfterPartial.ok,
-						palateState: "full",
-						dismissedValue: gateAfterPartial.dismissedValue,
-						suppressedValue: gateAfterPartial.suppressedValue,
-					}),
+					decideMilestoneSuggestion(
+						milestoneInput({
+							readOk: gateAfterPartial.ok,
+							dismissedValue: gateAfterPartial.dismissedValue,
+							suppressedValue: gateAfterPartial.suppressedValue,
+						}),
+					),
 					"show",
 					"a reference without the configured flag never suppresses the milestone suggestion",
 				);
@@ -386,12 +387,13 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 				assert.equal(gateAfterFailed.ok, true);
 				if (!gateAfterFailed.ok) throw new Error("unreachable");
 				assert.equal(
-					decideMilestoneSuggestion({
-						readOk: gateAfterFailed.ok,
-						palateState: "full",
-						dismissedValue: gateAfterFailed.dismissedValue,
-						suppressedValue: gateAfterFailed.suppressedValue,
-					}),
+					decideMilestoneSuggestion(
+						milestoneInput({
+							readOk: gateAfterFailed.ok,
+							dismissedValue: gateAfterFailed.dismissedValue,
+							suppressedValue: gateAfterFailed.suppressedValue,
+						}),
+					),
 					"hidden-suppressed",
 				);
 			} finally {
@@ -410,12 +412,13 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 		assert.equal(before.ok, true);
 		if (!before.ok) throw new Error("unreachable");
 		assert.equal(
-			decideMilestoneSuggestion({
-				readOk: before.ok,
-				palateState: "full",
-				dismissedValue: before.dismissedValue,
-				suppressedValue: before.suppressedValue,
-			}),
+			decideMilestoneSuggestion(
+				milestoneInput({
+					readOk: before.ok,
+					dismissedValue: before.dismissedValue,
+					suppressedValue: before.suppressedValue,
+				}),
+			),
 			"show",
 			"unconfigured backup never suppresses the milestone suggestion",
 		);
@@ -424,12 +427,13 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 		const after = await readMilestoneGate(meta);
 		if (!after.ok) throw new Error("unreachable");
 		assert.equal(
-			decideMilestoneSuggestion({
-				readOk: after.ok,
-				palateState: "full",
-				dismissedValue: after.dismissedValue,
-				suppressedValue: after.suppressedValue,
-			}),
+			decideMilestoneSuggestion(
+				milestoneInput({
+					readOk: after.ok,
+					dismissedValue: after.dismissedValue,
+					suppressedValue: after.suppressedValue,
+				}),
+			),
 			"hidden-suppressed",
 			"the exact-sentinel write flips the suppression arm exactly once",
 		);
@@ -438,12 +442,13 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 		const stray = await readMilestoneGate(meta);
 		if (!stray.ok) throw new Error("unreachable");
 		assert.equal(
-			decideMilestoneSuggestion({
-				readOk: stray.ok,
-				palateState: "full",
-				dismissedValue: stray.dismissedValue,
-				suppressedValue: stray.suppressedValue,
-			}),
+			decideMilestoneSuggestion(
+				milestoneInput({
+					readOk: stray.ok,
+					dismissedValue: stray.dismissedValue,
+					suppressedValue: stray.suppressedValue,
+				}),
+			),
 			"show",
 			"a stray value never counts as configured (never fabricated)",
 		);

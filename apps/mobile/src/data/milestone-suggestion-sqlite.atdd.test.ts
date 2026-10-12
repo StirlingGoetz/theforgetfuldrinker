@@ -25,6 +25,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 import { derivePalate } from "@forgetfuldrinker/domain";
+import { milestoneInput } from "../test-fixtures/milestone-input.ts";
 import { flavorOptions } from "./flavor-options.ts";
 import { createMetaStore } from "./meta.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
@@ -209,12 +210,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			const gate = await mod.readMilestoneGate(meta);
 			assert.ok(gate.ok, "an empty meta reads clean over the real DB");
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: gate.ok,
-					palateState: "full",
-					dismissedValue: gate.ok ? gate.dismissedValue : null,
-					suppressedValue: gate.ok ? gate.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: gate.ok,
+						dismissedValue: gate.ok ? gate.dismissedValue : null,
+						suppressedValue: gate.ok ? gate.suppressedValue : null,
+					}),
+				),
 				"show",
 				"eligible S0 shows once",
 			);
@@ -251,12 +253,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			const gate = await fresh.readMilestoneGate(meta);
 			assert.ok(gate.ok, "the re-opened epoch reads the persisted flag");
 			assert.equal(
-				fresh.decideMilestoneSuggestion({
-					readOk: gate.ok,
-					palateState: "full",
-					dismissedValue: gate.ok ? gate.dismissedValue : null,
-					suppressedValue: gate.ok ? gate.suppressedValue : null,
-				}),
+				fresh.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: gate.ok,
+						dismissedValue: gate.ok ? gate.dismissedValue : null,
+						suppressedValue: gate.ok ? gate.suppressedValue : null,
+					}),
+				),
 				"hidden-dismissed",
 				"the persisted dismissal hides the suggestion on every later open — never module memory",
 			);
@@ -289,12 +292,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the populated-meta gate read stays write-silent (zero sets observed)",
 			);
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: gate.ok,
-					palateState: "full",
-					dismissedValue: gate.ok ? gate.dismissedValue : null,
-					suppressedValue: gate.ok ? gate.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: gate.ok,
+						dismissedValue: gate.ok ? gate.dismissedValue : null,
+						suppressedValue: gate.ok ? gate.suppressedValue : null,
+					}),
+				),
 				"hidden-dismissed",
 				// 5.5 REMEDIATION WAVE 1 (migration finding u02-3-message-overclaims-travel,
 				// explicit reason): the message names the restore-shaped META state only —
@@ -317,12 +321,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			const gate = await mod.readMilestoneGate(meta);
 			assert.ok(gate.ok && gate.dismissedValue === null, "no flag row exists in the restored meta");
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: gate.ok,
-					palateState: "full",
-					dismissedValue: gate.ok ? gate.dismissedValue : null,
-					suppressedValue: gate.ok ? gate.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: gate.ok,
+						dismissedValue: gate.ok ? gate.dismissedValue : null,
+						suppressedValue: gate.ok ? gate.suppressedValue : null,
+					}),
+				),
 				"show",
 				"the other travel direction: without the flag the one-time suggestion may show once again",
 			);
@@ -350,12 +355,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the populated S0 gate read stays write-silent (zero sets observed)",
 			);
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: s0.ok,
-					palateState: "full",
-					dismissedValue: s0.ok ? s0.dismissedValue : null,
-					suppressedValue: s0.ok ? s0.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: s0.ok,
+						dismissedValue: s0.ok ? s0.dismissedValue : null,
+						suppressedValue: s0.ok ? s0.suppressedValue : null,
+					}),
+				),
 				"hidden-suppressed",
 				"suppression wins entirely in S0",
 			);
@@ -370,12 +376,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the populated S1 re-read stays write-silent (zero sets observed)",
 			);
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: s1.ok,
-					palateState: "full",
-					dismissedValue: s1.ok ? s1.dismissedValue : null,
-					suppressedValue: s1.ok ? s1.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: s1.ok,
+						dismissedValue: s1.ok ? s1.dismissedValue : null,
+						suppressedValue: s1.ok ? s1.suppressedValue : null,
+					}),
+				),
 				"hidden-suppressed",
 				"suppression still wins entirely in S1",
 			);
@@ -398,12 +405,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the real-DB read failure maps to the unavailable gate — no invented values",
 			);
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: gate.ok,
-					palateState: "full",
-					dismissedValue: gate.ok ? gate.dismissedValue : null,
-					suppressedValue: gate.ok ? gate.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: gate.ok,
+						dismissedValue: gate.ok ? gate.dismissedValue : null,
+						suppressedValue: gate.ok ? gate.suppressedValue : null,
+					}),
+				),
 				"unavailable",
 				"the safe arm: no suggestion on a failed read",
 			);
@@ -422,12 +430,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 			const before = await mod.readMilestoneGate(meta);
 			assert.ok(before.ok, "the pre-failure read succeeds");
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: before.ok,
-					palateState: "full",
-					dismissedValue: before.ok ? before.dismissedValue : null,
-					suppressedValue: before.ok ? before.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: before.ok,
+						dismissedValue: before.ok ? before.dismissedValue : null,
+						suppressedValue: before.ok ? before.suppressedValue : null,
+					}),
+				),
 				"show",
 				"the suggestion is visible before the failed dismissal",
 			);
@@ -452,12 +461,13 @@ describe("Story 5.5 milestone one-time flag over real migrated SQLite (active RE
 				"the next open re-reads: still not dismissed",
 			);
 			assert.equal(
-				mod.decideMilestoneSuggestion({
-					readOk: after.ok,
-					palateState: "full",
-					dismissedValue: after.ok ? after.dismissedValue : null,
-					suppressedValue: after.ok ? after.suppressedValue : null,
-				}),
+				mod.decideMilestoneSuggestion(
+					milestoneInput({
+						readOk: after.ok,
+						dismissedValue: after.ok ? after.dismissedValue : null,
+						suppressedValue: after.ok ? after.suppressedValue : null,
+					}),
+				),
 				"show",
 				"the next open re-shows the suggestion (retry only via further user action)",
 			);

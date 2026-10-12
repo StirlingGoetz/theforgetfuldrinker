@@ -31,6 +31,7 @@ import {
 	BACKUP_META_KEY_FOLDER_REFERENCE,
 	BACKUP_META_KEY_LAST_TIMESTAMP,
 	SNAPSHOT_FINAL_FILE_NAME,
+	type SnapshotWriteRequest,
 } from "./atomicity.ts";
 import { createAutoSnapshotEnqueuer } from "./auto-snapshot.ts";
 import { CHANGE_FOLDER_SCAFFOLD_MARKER, createChangeFolderFlow } from "./change-folder-flow.ts";
@@ -40,6 +41,11 @@ import type {
 	FolderPickerOutcome,
 	MetaBookkeepingPort,
 } from "./ports.ts";
+import {
+	createSnapshotWriterCore,
+	type SnapshotQueuePorts,
+	type SnapshotWriterCore,
+} from "./queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
@@ -82,6 +88,12 @@ interface SqliteScenario {
 		overrides: Partial<Parameters<typeof createChangeFolderFlow>[0]>,
 	) => Parameters<typeof createChangeFolderFlow>[0];
 	flow: ReturnType<typeof createChangeFolderFlow>;
+	/** H1/F014 — the observed writer core's accepted-enqueue-call latch. */
+	untilEnqueueCount: (target: number) => Promise<void>;
+	/** H1/F014 — resolves when every accepted writer request's promise has
+	 *  settled (the committed result resolves only after the bookkeeping
+	 *  upserts — the observed boundary replacing wall-clock settles). */
+	untilCoreSettled: () => Promise<void>;
 	cleanup: () => Promise<void>;
 }
 
@@ -122,6 +134,49 @@ function buildScenario(): SqliteScenario {
 		serializeSnapshot([], OLD_CLOCK, { [MILESTONE_KEY]: "1" }),
 		"utf8",
 	);
+	// H1/F014 — the observed writer core: installed as THE process-level writer
+	// (the scenario's `writer` dependency delegates into it), so every enqueue
+	// call is counted and its run promise tracked — `untilCoreSettled()` is the
+	// committed-file+bookkeeping boundary replacing the recorded wall-time
+	// settle (real-fs threadpool I/O under load was never the signal).
+	const baseRealWriter = createSnapshotWriterCore();
+	let enqueueCalls = 0;
+	let corePending = 0;
+	const enqueueWaiters: Array<{ target: number; resolve: () => void }> = [];
+	const coreSettleWaiters: Array<() => void> = [];
+	const fireTargetWaiters = (
+		waiters: Array<{ target: number; resolve: () => void }>,
+		counter: () => number,
+	): void => {
+		const remaining: Array<{ target: number; resolve: () => void }> = [];
+		for (const w of waiters.splice(0)) {
+			if (counter() >= w.target) {
+				w.resolve();
+			} else {
+				remaining.push(w);
+			}
+		}
+		for (const w of remaining) waiters.push(w);
+	};
+	const coreDecrement = (): void => {
+		corePending -= 1;
+		if (corePending === 0) {
+			const ws = coreSettleWaiters.splice(0);
+			for (const w of ws) w();
+		}
+	};
+	const observedWriter: SnapshotWriterCore = {
+		enqueue(ports: SnapshotQueuePorts, request: SnapshotWriteRequest) {
+			enqueueCalls += 1;
+			corePending += 1;
+			const p = baseRealWriter.enqueue(ports, request);
+			p.then(coreDecrement, coreDecrement);
+			fireTargetWaiters(enqueueWaiters, () => enqueueCalls);
+			return p;
+		},
+		enqueueCount: () => baseRealWriter.enqueueCount(),
+	};
+	setSnapshotWriterRuntime(observedWriter);
 	const realWriter = getSnapshotWriterRuntime();
 	const queryRows = async (sql: string, params: readonly unknown[]) =>
 		db.prepare(sql).all(...(params as never[])) as Array<Record<string, unknown>>;
@@ -156,6 +211,18 @@ function buildScenario(): SqliteScenario {
 		queryRows,
 		withDeps: (overrides) => ({ ...deps, ...overrides }),
 		flow,
+		untilEnqueueCount: (target: number) =>
+			enqueueCalls >= target
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						enqueueWaiters.push({ target, resolve });
+					}),
+		untilCoreSettled: () =>
+			corePending === 0
+				? Promise.resolve()
+				: new Promise<void>((resolve) => {
+						coreSettleWaiters.push(resolve);
+					}),
 		cleanup: async () => {
 			// The sanctioned lane reset between scenarios (never within one).
 			setSnapshotWriterRuntime(null);
@@ -185,11 +252,6 @@ function newFolderPort(dir: string): FileSystemPort {
 		},
 	};
 }
-
-const settle = async (): Promise<void> => {
-	// The recorded wall-time settle (real-fs threadpool I/O under load).
-	await new Promise((resolve) => setTimeout(resolve, 250));
-};
 
 /**
  * The plannedChangeCall shim (the ports.ts marker convention): every arm fails
@@ -383,7 +445,12 @@ describe("Story 7.3 change-folder re-point over real migrated SQLite (7.3-I01 AT
 				writeQueue,
 			});
 			autoEnqueuer.onRealSave();
-			await settle();
+			// H1/F014 — the AUTO leg's fire-and-forget chain is awaited at its
+			// own committed-write boundary instead of wall-clock time: observed
+			// enqueue call #1, then full run settle (the committed result
+			// resolves only after the timestamp bookkeeping settles).
+			await s.untilEnqueueCount(1);
+			await s.untilCoreSettled();
 			// Consumed byte-green (7.2's proven timestamp-only shape):
 			assert.equal(
 				await s.metaGet(BACKUP_META_KEY_FOLDER_REFERENCE),
@@ -435,7 +502,10 @@ describe("Story 7.3 change-folder re-point over real migrated SQLite (7.3-I01 AT
 			);
 			assert.equal(await s.metaGet(BACKUP_META_KEY_LAST_TIMESTAMP), CLOCK);
 		} finally {
-			await settle();
+			// H1/F014 — the resource-removal boundary is the observed writer
+			// settle (every accepted request's run promise settled), never a
+			// wall-clock sleep: rmSync runs only after the owned chains end.
+			await s.untilCoreSettled();
 			rmSync(autoDir, { recursive: true, force: true });
 			await s.cleanup();
 		}

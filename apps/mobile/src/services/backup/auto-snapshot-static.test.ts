@@ -66,38 +66,51 @@ describe("Story 7.2 static census (7.2-STAT-001 ST1)", () => {
 		}
 	});
 
-	test("7.2-STAT-001 ST1-3 [P1] the save hook is FR-42 automation, never registered with the zero-nag gate; the byte-frozen seams and RQ-4.1 machinery stay untouched", () => {
+	test("7.2-STAT-001 ST1-3a [P1] FR-42 automation remains outside the zero-nag registry", () => {
 		runGate("check-zero-nag-prompts.sh");
-		// Byte-frozen seams: the CATALOG_SELECT keeps its frozen authoritative tail.
+	});
+
+	test("7.2-STAT-001 ST1-3b [P1] catalog SELECT retains its authoritative ordering", () => {
 		const catalog = read("apps/mobile/src/data/catalog-read.ts");
 		assert.match(
 			catalog,
 			/ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC/,
 			"the byte-frozen CATALOG_SELECT order tail is intact (never widened for the backup)",
 		);
+	});
+
+	test("7.2-STAT-001 ST1-3c [P1] the palate read seam remains present", () => {
 		assert.ok(
 			existsSync(join(REPO, "apps/mobile/src/data/palate-read.ts")),
 			"palate-read.ts stays untouched",
 		);
+	});
+
+	test("7.2-STAT-001 ST1-3d [P1] backup SELECT retains its authoritative ordering", () => {
 		const backupRead = read("apps/mobile/src/data/backup-read.ts");
 		assert.match(
 			backupRead,
 			/FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC/,
 			"the dedicated backup read seam keeps its own authoritative-order SELECT",
 		);
+	});
+
+	test("7.2-STAT-001 ST1-3e [P1] RQ-4.1 performance machinery remains present", () => {
 		assert.ok(
 			existsSync(join(REPO, "docs/catalog-performance-release-requirement.json")),
 			"RQ-4.1 machinery stays untouched and unconsumed",
 		);
 	});
 
-	test("7.2-STAT-001 ST1-4 [P1] no workflow registration, no schema/migration change: no workflow file references the 7.2 automation, META_SEED_ROWS stays [], and the schema ownership-split comment still pins the meta keys", () => {
+	test("7.2-STAT-001 ST1-4a [P1] no workflow registers automatic snapshot work", () => {
+		let scannedWorkflows = 0;
 		for (const dir of [".github/workflows", ".github/workflows-disabled"]) {
 			const full = join(REPO, dir);
 			if (!existsSync(full)) continue;
 			for (const name of readdirSync(full)) {
 				if (!/\.(ya?ml)$/.test(name)) continue;
 				const content = readFileSync(join(full, name), "utf8");
+				scannedWorkflows += 1;
 				assert.doesNotMatch(
 					content,
 					/auto-snapshot|7-2-automatic|7\.2-automatic/i,
@@ -105,11 +118,18 @@ describe("Story 7.2 static census (7.2-STAT-001 ST1)", () => {
 				);
 			}
 		}
+		assert.ok(scannedWorkflows > 0, "the workflow census must inspect at least one YAML file");
+	});
+
+	test("7.2-STAT-001 ST1-4b [P1] meta seed rows remain empty", () => {
 		assert.equal(
 			META_SEED_ROWS.length,
 			0,
 			"META_SEED_ROWS stays [] — the engine pre-creates zero consumer key rows",
 		);
+	});
+
+	test("7.2-STAT-001 ST1-4c [P1] schema ownership comments retain the four keys", () => {
 		const schema = read("apps/mobile/src/data/schema.ts");
 		for (const key of [
 			"backup_folder_reference",

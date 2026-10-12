@@ -59,7 +59,10 @@ function subject(
 
 describe("Story 3.6 shared six-cell mode matrix", () => {
 	for (const mode of ["capture", "edit"] as const) {
-		for (const value of [null, 0.23]) {
+		for (const [value, expectedMarkerCount] of [
+			[null, 0],
+			[0.23, 1],
+		] as const) {
 			test(`3.6-C02/C14 [P0] ${mode}/${value}: labels, honest state and no mount/layout/focus emission`, () => {
 				const { onValueChange } = subject(mode, value);
 				expect(screen.queryByText("Sweet")).not.toBeNull();
@@ -68,12 +71,15 @@ describe("Story 3.6 shared six-cell mode matrix", () => {
 				fireEvent(control(), "focus");
 				expect(control()).toHaveAccessibilityValue({ text: wording(value) });
 				expect(onValueChange).not.toHaveBeenCalled();
-				if (value === null) expect(screen.queryByTestId("axis-marker")).toBeNull();
-				else expect(screen.getByTestId("axis-marker")).toBeTruthy();
+				expect(screen.queryAllByTestId("axis-marker")).toHaveLength(expectedMarkerCount);
 			});
 		}
 	}
-	for (const value of [null, 0, 0.23]) {
+	for (const [value, expectedMarkerCount, expectedLeft] of [
+		[null, 0, undefined],
+		[0, 1, "0%"],
+		[0.23, 1, "23%"],
+	] as const) {
 		test(`3.6-C13 [P1] read/${value}: static meaningful text and no adjustment handlers`, () => {
 			subject("read", value);
 			expect(screen.queryByText("Sweet")).not.toBeNull();
@@ -96,9 +102,10 @@ describe("Story 3.6 shared six-cell mode matrix", () => {
 					expect(node.props[handler]).toBeUndefined();
 				expect(node.props.accessibilityActions).toBeUndefined();
 			}
-			if (value === null) expect(screen.queryByTestId("axis-marker")).toBeNull();
-			else
-				expect(screen.getByTestId("axis-marker")).toHaveStyle({ left: value === 0 ? "0%" : "23%" });
+			expect(screen.queryAllByTestId("axis-marker")).toHaveLength(expectedMarkerCount);
+			expect(StyleSheet.flatten(screen.queryByTestId("axis-marker")?.props.style)?.left).toBe(
+				expectedLeft,
+			);
 			expect(screen.queryByText(/\d/)).toBeNull();
 		});
 	}
@@ -146,11 +153,15 @@ for (const mode of ["capture", "edit"] as const) {
 test("3.6-C11 [P0] controlled 0.23 → zero → null → midpoint emits nothing", () => {
 	const { onValueChange, rerender } = subject("edit", 0.23);
 	expect(screen.queryByRole("adjustable")).not.toBeNull();
-	for (const value of [0.23, 0, null, 0.5]) {
+	for (const [value, expectedMarkerCount] of [
+		[0.23, 1],
+		[0, 1],
+		[null, 0],
+		[0.5, 1],
+	] as const) {
 		rerender(<BipolarSlider {...base} mode="edit" value={value} onValueChange={onValueChange} />);
 		expect(control()).toHaveAccessibilityValue({ text: wording(value) });
-		if (value === null) expect(screen.queryByTestId("axis-marker")).toBeNull();
-		else expect(screen.getByTestId("axis-marker")).toBeTruthy();
+		expect(screen.queryAllByTestId("axis-marker")).toHaveLength(expectedMarkerCount);
 	}
 	expect(onValueChange).not.toHaveBeenCalled();
 });

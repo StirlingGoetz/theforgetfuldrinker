@@ -428,25 +428,25 @@ describe("manual export: composition + handoff adapter (7.4-UNIT-002)", () => {
 	test("7.4-UNIT-002 C41-7 [P0] every non-success outcome is SILENT ×6 (sheet dismissed · sheet promise rejected · fail-closed-rejected shape · store-read reject · serialize throw · temp-write failure): zero surface, zero announcements, observed + counted silently, never throws — RED: the planned adapter is absent", async () => {
 		const adapter = await plannedAdapter();
 		// The six non-success classes (X5), each in its OWN fresh harness.
-		const arms: Array<{ name: string; compositionSucceeded: boolean; build: () => Harness }> = [
+		const arms: Array<{ name: string; expectedSheetCalls: number; build: () => Harness }> = [
 			{
 				name: "sheet dismissed",
-				compositionSucceeded: true,
+				expectedSheetCalls: 1,
 				build: () => makeHarness({ shareOutcomes: ["dismissedAction"] }),
 			},
 			{
 				name: "sheet promise rejected",
-				compositionSucceeded: true,
+				expectedSheetCalls: 1,
 				build: () => makeHarness({ shareOutcomes: [new Error("7.4 harness: sheet rejected")] }),
 			},
 			{
 				name: "fail-closed-rejected resolved shape",
-				compositionSucceeded: true,
+				expectedSheetCalls: 1,
 				build: () => makeHarness({ shareOutcomes: ["settle:unknown-shape" as PlannedShareAction] }),
 			},
 			{
 				name: "store-read reject",
-				compositionSucceeded: false,
+				expectedSheetCalls: 0,
 				build: () => {
 					const h = makeHarness();
 					h.reads.setFail(true);
@@ -455,7 +455,7 @@ describe("manual export: composition + handoff adapter (7.4-UNIT-002)", () => {
 			},
 			{
 				name: "serialize throw",
-				compositionSucceeded: false,
+				expectedSheetCalls: 0,
 				build: () => {
 					const h = makeHarness();
 					h.options.serialize = () => {
@@ -466,7 +466,7 @@ describe("manual export: composition + handoff adapter (7.4-UNIT-002)", () => {
 			},
 			{
 				name: "temp-write failure",
-				compositionSucceeded: false,
+				expectedSheetCalls: 0,
 				build: () => {
 					const h = makeHarness();
 					h.cache.setFailWrite(true);
@@ -487,7 +487,7 @@ describe("manual export: composition + handoff adapter (7.4-UNIT-002)", () => {
 			assert.equal(h.failures.length, 1, `${arm.name}: the silent observer saw the failure`);
 			assert.equal(
 				h.sheet.calls().length,
-				arm.compositionSucceeded ? 1 : 0,
+				arm.expectedSheetCalls,
 				`${arm.name}: the sheet handoff happened only where composition succeeded`,
 			);
 			assert.equal(

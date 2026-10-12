@@ -19,7 +19,7 @@
 // pin BOTH channels, WHEN_UNLOCKED negatives, byte-equal reuse/no-write,
 // canonical generation + guard).
 
-import { describe, expect, jest, test } from "@jest/globals";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 const mockSetItemAsync = jest.fn<(key: string, value: string, options?: object) => Promise<void>>();
 const mockGetItemAsync = jest.fn<(key: string, options?: object) => Promise<string | null>>();
@@ -52,6 +52,13 @@ const FIXT_STORED = "FIXT_stored-key-stand-in_0002"; // self-evidently fictional
 const expectedMintedHex = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7) % 256)).toString(
 	"hex",
 );
+
+beforeEach(() => {
+	mockGetItemAsync.mockReset();
+	mockGetItemAsync.mockResolvedValue(null);
+	mockSetItemAsync.mockReset();
+	mockSetItemAsync.mockResolvedValue(undefined);
+});
 
 describe("A1-securestore harness self-proof: red is the missing key module, never a config crash", () => {
 	test("suite imported the pinned seam identifiers (Amendment #1 trio)", () => {
