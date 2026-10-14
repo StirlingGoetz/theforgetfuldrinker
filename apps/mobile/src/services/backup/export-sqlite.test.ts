@@ -23,6 +23,7 @@ import { createBackupSnapshotReader } from "../../data/backup-read.ts";
 import { createMetaStore, META_SEED_ROWS, type MetaStore } from "../../data/meta.ts";
 import { MIGRATION_CHAIN } from "../../data/migrations/chain.ts";
 import { createWriteQueue } from "../../data/writer.ts";
+import { backupFolderReference } from "../../test-fixtures/backup-folder-reference.ts";
 import { BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_LAST_TIMESTAMP } from "./atomicity.ts";
 import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
@@ -84,11 +85,7 @@ async function plannedAdapter(): Promise<PlannedAdapter> {
 }
 
 const CLOCK = "2026-09-22T12:00:00.000Z";
-const STORED_REFERENCE_JSON = JSON.stringify({
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-});
+const STORED_REFERENCE_JSON = JSON.stringify(backupFolderReference());
 
 function openMigratedDb(): DatabaseSync {
 	const db = new DatabaseSync(":memory:");

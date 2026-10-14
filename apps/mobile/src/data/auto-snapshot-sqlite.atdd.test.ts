@@ -32,6 +32,7 @@ import {
 } from "../services/backup/queue.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "../services/backup/serializer.ts";
 import { setSnapshotWriterRuntime } from "../services/backup/writer-runtime.ts";
+import { backupFolderReference } from "../test-fixtures/backup-folder-reference.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
 import { createDraftRuntime } from "./connection.ts";
 import { createEntrySaveRuntime, type EntrySaveInput } from "./entry-write.ts";
@@ -53,11 +54,7 @@ const DEVICE_LOCAL_KEYS = [
 	"first_open_done",
 ] as const;
 
-const REFERENCE = {
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-};
+const REFERENCE = backupFolderReference();
 
 const DECISIONS_PATH = "../services/backup/auto-backup-decisions.ts";
 const ADAPTER_PATH = "../services/backup/auto-snapshot.ts";

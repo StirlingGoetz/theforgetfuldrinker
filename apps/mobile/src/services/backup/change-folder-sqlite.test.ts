@@ -26,6 +26,7 @@ import { flavorOptions } from "../../data/flavor-options.ts";
 import { createMetaStore, META_SEED_ROWS } from "../../data/meta.ts";
 import { MIGRATION_CHAIN } from "../../data/migrations/chain.ts";
 import { createWriteQueue } from "../../data/writer.ts";
+import { backupFolderReference } from "../../test-fixtures/backup-folder-reference.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -60,16 +61,14 @@ const DEVICE_LOCAL_KEYS = [
 	"first_open_done",
 ] as const;
 
-const OLD_REFERENCE: BackupFolderReference = {
-	platform: "android-saf",
+const OLD_REFERENCE: BackupFolderReference = backupFolderReference({
 	uri: "content://com.android.externalstorage.documents/tree/primary%3AOldBackups",
 	displayName: "OldBackups",
-};
-const NEW_REFERENCE: BackupFolderReference = {
-	platform: "android-saf",
+});
+const NEW_REFERENCE: BackupFolderReference = backupFolderReference({
 	uri: "content://com.android.externalstorage.documents/tree/primary%3ANewBackups",
 	displayName: "NewBackups",
-};
+});
 
 const upsertMeta = (db: DatabaseSync, key: string, value: string): void => {
 	db.prepare(

@@ -325,19 +325,14 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		expression: string,
 		verdict: "Disliked" | "Fine" | "Liked" | "Loved",
 		flavor_tags: readonly string[],
-	): CatalogRawRow => ({
-		id,
-		type: "scotch",
-		distillery,
-		expression,
-		name_override: null,
-		origin: "Islay",
-		verdict,
-		logged_at: "2026-07-30T12:00:00.000Z",
-		activity_at: "2026-09-08T03:00:00.000Z",
-		notes: null,
-		flavor_tags: [...flavor_tags],
-	});
+	): CatalogRawRow =>
+		catalogRow({
+			id,
+			distillery,
+			expression,
+			verdict,
+			flavor_tags: [...flavor_tags],
+		});
 
 	const NAV_ROWS_54: readonly CatalogRawRow[] = [
 		navRow("e1", "Ardbeg", "Wee Beastie", "Loved", ["flavor-tropical"]),

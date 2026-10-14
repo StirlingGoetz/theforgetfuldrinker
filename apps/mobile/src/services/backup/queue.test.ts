@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 
+import { backupFolderReference } from "../../test-fixtures/backup-folder-reference.ts";
 import {
 	SNAPSHOT_FINAL_FILE_NAME,
 	SNAPSHOT_TEMP_FILE_NAME,
@@ -52,11 +53,7 @@ async function plannedCall<T>(caseId: string, call: () => Promise<T> | T): Promi
 	}
 }
 
-const WELL_FORMED_REFERENCE: BackupFolderReference = {
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-};
+const WELL_FORMED_REFERENCE: BackupFolderReference = backupFolderReference();
 
 const CLOCK_VALUE = "2026-09-20T12:00:00.000Z";
 
