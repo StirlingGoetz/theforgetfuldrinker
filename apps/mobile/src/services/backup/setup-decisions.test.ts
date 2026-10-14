@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { backupFolderReference } from "../../test-fixtures/backup-folder-reference.ts";
 import { type BackupFolderReference, SCAFFOLD_MARKER_PREFIX } from "./ports.ts";
 import {
 	decideSetupOutcome,
@@ -43,11 +44,7 @@ function plannedCall<T>(caseId: string, call: () => T): T {
 	}
 }
 
-const WELL_FORMED_REFERENCE: BackupFolderReference = {
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-};
+const WELL_FORMED_REFERENCE: BackupFolderReference = backupFolderReference();
 
 const COMMITTED_TIMESTAMP = "2026-09-20T12:00:00.000Z";
 

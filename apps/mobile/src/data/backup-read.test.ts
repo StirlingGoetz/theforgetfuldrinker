@@ -23,6 +23,7 @@ import {
 import type { FileSystemPort } from "../services/backup/ports.ts";
 import { runRoundTripProof } from "../services/backup/round-trip.ts";
 import { decideBackupSetupState } from "../services/backup/setup-state.ts";
+import { backupFolderReference } from "../test-fixtures/backup-folder-reference.ts";
 import { milestoneInput } from "../test-fixtures/milestone-input.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
 import { META_SEED_ROWS } from "./meta.ts";
@@ -30,11 +31,7 @@ import { MIGRATION_CHAIN } from "./migrations/chain.ts";
 import { decideMilestoneSuggestion, readMilestoneGate } from "./milestone-suggestion.ts";
 
 const CLOCK_VALUE = "2026-09-20T12:00:00.000Z";
-const WELL_FORMED_REFERENCE = {
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-} as const;
+const WELL_FORMED_REFERENCE = backupFolderReference();
 
 function openMigratedDb(): DatabaseSync {
 	const db = new DatabaseSync(":memory:");

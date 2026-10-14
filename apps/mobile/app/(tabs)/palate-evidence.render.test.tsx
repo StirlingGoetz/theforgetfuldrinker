@@ -41,6 +41,7 @@ import { type PalateRawRow, readPalateRows } from "../../src/data/palate-read.ts
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
+import { catalogRow } from "../../src/test-fixtures/catalog-row.ts";
 // Story 5.4 composed-journey harness: the landing half renders the catalog page
 // against the same mocked read boundary the catalog render suite mocks (the
 // palate page itself never imports catalog-read — the mock affects only the 5.4
@@ -669,19 +670,14 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		expression: string,
 		verdict: "Disliked" | "Fine" | "Liked" | "Loved",
 		flavor_tags: readonly string[],
-	): CatalogRawRow => ({
-		id,
-		type: "scotch",
-		distillery,
-		expression,
-		name_override: null,
-		origin: "Islay",
-		verdict,
-		logged_at: "2026-07-30T12:00:00.000Z",
-		activity_at: "2026-09-08T03:00:00.000Z",
-		notes: null,
-		flavor_tags: [...flavor_tags],
-	});
+	): CatalogRawRow =>
+		catalogRow({
+			id,
+			distillery,
+			expression,
+			verdict,
+			flavor_tags: [...flavor_tags],
+		});
 
 	// The catalog half of the seeded corpus: the SAME ten pours as NAV_ROWS
 	// (hand-aligned; the equality oracle is the hand-authored supporting id set,

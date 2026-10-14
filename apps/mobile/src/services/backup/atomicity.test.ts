@@ -19,6 +19,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { decideMilestoneSuggestion } from "../../data/milestone-suggestion.ts";
+import { backupFolderReference } from "../../test-fixtures/backup-folder-reference.ts";
+import { milestoneInput } from "../../test-fixtures/milestone-input.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -56,11 +58,7 @@ async function plannedCall<T>(caseId: string, call: () => Promise<T> | T): Promi
 	}
 }
 
-const WELL_FORMED_REFERENCE: BackupFolderReference = {
-	platform: "android-saf",
-	uri: "content://com.android.externalstorage.documents/tree/primary%3ABackups",
-	displayName: "Backups",
-};
+const WELL_FORMED_REFERENCE: BackupFolderReference = backupFolderReference();
 
 const CLOCK_VALUE = "2026-09-20T12:00:00.000Z";
 
@@ -321,12 +319,11 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 			// suggestion stays in its show arm (the setup did not complete — no
 			// suppression may be invented, and none was written).
 			assert.equal(
-				decideMilestoneSuggestion({
-					readOk: true,
-					palateState: "full",
-					dismissedValue: null,
-					suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
-				}),
+				decideMilestoneSuggestion(
+					milestoneInput({
+						suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
+					}),
+				),
 				"show",
 			);
 		} finally {
@@ -372,12 +369,11 @@ describe("Story 7.1 atomicity/interruption acceptance (7.1-UNIT-003 ATDD RED sca
 			// who genuinely just configured backup is the benign failure
 			// direction, and a retry (or 7.2's automation) heals the timestamp.
 			assert.equal(
-				decideMilestoneSuggestion({
-					readOk: true,
-					palateState: "full",
-					dismissedValue: null,
-					suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
-				}),
+				decideMilestoneSuggestion(
+					milestoneInput({
+						suppressedValue: await harness.ports.meta.get(BACKUP_META_KEY_AUTO_CONFIGURED),
+					}),
+				),
 				"hidden-suppressed",
 			);
 		} finally {

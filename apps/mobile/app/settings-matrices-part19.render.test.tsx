@@ -721,11 +721,12 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		// one byte string (every member of $&, $`, $', $$ would mangle under a
 		// string replacement).
 		const dollarName = "Backup $& $` $' $$";
-		const dollarReference = JSON.stringify({
-			platform: "android-saf",
-			uri: "content://com.android.externalstorage.documents/tree/primary%3ADollarBackups",
-			displayName: dollarName,
-		});
+		const dollarReference = JSON.stringify(
+			backupFolderReference({
+				uri: "content://com.android.externalstorage.documents/tree/primary%3ADollarBackups",
+				displayName: dollarName,
+			}),
+		);
 		// The VISIBLE row (State B mounts from the stored reference): the name
 		// is inserted verbatim, never pattern-expanded.
 		mountRuntime(
@@ -752,11 +753,10 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		armPickerSequence([
 			Promise.resolve({
 				granted: true,
-				reference: {
-					platform: "android-saf",
+				reference: backupFolderReference({
 					uri: "content://com.android.externalstorage.documents/tree/primary%3ADollarBackups",
 					displayName: dollarName,
-				},
+				}),
 			}),
 		]);
 		mockVerifySnapshotTargetOwnership.mockResolvedValue({ status: "clear" });
