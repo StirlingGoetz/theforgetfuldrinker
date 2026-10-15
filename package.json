@@ -14,12 +14,12 @@
 		"check-all": "bash scripts/check-all.sh"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.14",
-		"@types/node": "24.13.3",
+		"@biomejs/biome": "2.5.15",
+		"@types/node": "24.19.1",
 		"bmad-method": "6.10.0",
 		"drizzle-kit": "0.31.10",
 		"drizzle-orm": "0.45.2",
-		"turbo": "2.11.3",
+		"turbo": "2.11.7",
 		"typescript": "7.0.2"
 	}
 }

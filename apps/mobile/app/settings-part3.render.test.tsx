@@ -789,7 +789,8 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // security/dependency-change-pr691-reconciled.json records the exact prior/current
 // lock hashes and delta; OpenVEX v11 and the X3 lockfile fence bind the same bytes.
 // BMAD, held dependency contexts and security overrides remain unchanged.
-const PINNED_LOCK_SHA256 = "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf";
+// Authorized maintenance delta and baseline proof: security/dependency-change-maintenance-20261015.json.
+const PINNED_LOCK_SHA256 = "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

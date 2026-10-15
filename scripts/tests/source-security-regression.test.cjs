@@ -153,6 +153,7 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // statement are unchanged.
 // Version 11 binds the narrow Project017 PR691 reconciliation: Biome/Turbo/Zod
 // change; all mitigation statements, patches and existing security overrides stay intact.
+// Version 12 binds the four maintenance updates and React DOM compatibility pin.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -163,8 +164,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 11);
-	assert.equal(vex.timestamp, "2026-10-11T01:43:46Z");
+	assert.equal(vex.version, 12);
+	assert.equal(vex.timestamp, "2026-10-15T17:11:16Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -249,11 +250,33 @@ test("the PR691 reconciliation receipt binds its exact graph and unchanged polic
 	);
 	assert.equal(evidence.baseCommit, "7d48f7336318d14fa2c7fb662f9cd5614a5eb2f5");
 	assert.equal(evidence.originCommit, "1f42c6c194cb18058541bbb80933209a916c40a5");
-	const currentDigest = (file) =>
-		createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex");
-	assert.equal(currentDigest("pnpm-lock.yaml"), evidence.candidateLockSha256);
-	assert.equal(currentDigest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
+	assert.match(evidence.candidateCommit, /^[0-9a-f]{40}$/);
+	const historicalDigest = (file) => {
+		const result = spawnSync("git", ["show", `${evidence.candidateCommit}:${file}`], { cwd: root });
+		assert.equal(result.status, 0, `historical evidence bytes unavailable: ${file}`);
+		return createHash("sha256").update(result.stdout).digest("hex");
+	};
+	assert.equal(historicalDigest("pnpm-lock.yaml"), evidence.candidateLockSha256);
+	assert.equal(historicalDigest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
 	assert.equal(evidence.candidatePolicySha256, evidence.basePolicySha256);
 	assert.equal(evidence.minimumReleaseAgeMinutes, 10080);
 	assert.equal(evidence.minimumReleaseAgeExclusions, 0);
+});
+
+
+test("the maintenance receipt binds the current graph and matching React DOM policy", () => {
+	const evidence = JSON.parse(
+		fs.readFileSync(path.join(root, "security/dependency-change-maintenance-20261015.json"), "utf8"),
+	);
+	const digest = (file) =>
+		createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex");
+	assert.equal(digest("pnpm-lock.yaml"), evidence.candidateLockSha256);
+	assert.equal(digest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
+	const policy = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
+	assert.match(policy, /^  react-dom: 19\.2\.3$/m);
+	const mobile = JSON.parse(fs.readFileSync(path.join(root, "apps/mobile/package.json"), "utf8"));
+	assert.equal(mobile.dependencies.react, "19.2.3");
+	const dom = require(path.join(find("react-dom@19.2.3", "react-dom"), "package.json"));
+	assert.equal(dom.version, "19.2.3");
+	assert.equal(dom.peerDependencies.react, "^19.2.3");
 });

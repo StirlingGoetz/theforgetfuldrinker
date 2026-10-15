@@ -1,0 +1,29 @@
+{
+	"scope": "Project 017 follow-up: four maintenance updates and exact React DOM compatibility; no claim of clean audit or native qualification.",
+	"baseCommit": "6e62794e0cdde8edbd5e44b3ad0d3de8327a3df2",
+	"baseLockSha256": "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf",
+	"candidateLockSha256": "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f",
+	"basePolicySha256": "ca3ba62efc0542d278348b20cc70cd57b86b97aa19b61ae282b532fd7535aa5d",
+	"candidatePolicySha256": "b0059606d29cd616f6565ce45879ee8c46f6f2f915aa6eca1c24da5d5f617778",
+	"reviewedDelta": [
+		"uniwind 1.10.1 -> 1.12.2",
+		"@biomejs/biome 2.5.14 -> 2.5.15",
+		"@types/node 24.13.3 -> 24.19.1",
+		"turbo 2.11.3 -> 2.11.7",
+		"react-dom 19.2.3 added through an exact override matching held react 19.2.3; prevents incompatible auto-installed 19.3.0",
+		"Uniwind resolves Tailwind internal packages to 4.3.3 (matching the existing direct Tailwind pin); enhanced-resolve 5.21.6 -> 5.26.0 and undici-types 7.24.6 added",
+		"Targeted transitive @types/node update aligns Jest/RNTL peer contexts; all Jest/RNTL versions and the full BMAD closure remain unchanged."
+	],
+	"heldResolvedChanges": {
+		"added": [
+			"react-dom@19.2.3"
+		],
+		"removed": []
+	},
+	"bmadClosureUnchanged": true,
+	"minimumReleaseAgeMinutes": 10080,
+	"minimumReleaseAgeExclusions": 0,
+	"releaseAgeCheckedAt": "2026-10-15T17:11:16Z",
+	"newResolvedTupleCount": 35,
+	"auditComparison": "No added or removed advisory identities versus base: 1 critical, 10 high and 3 moderate instances remain. No suppression or acceptance added."
+}
