@@ -59,6 +59,8 @@ minimumReleaseAgeExclude:
 # docs/security-remediation/image-size-revalidation-2026-09-12.md; VEX-scanner
 # migration deferred in docs/ci-cd.md §deferred inventory).
 overrides:
+  # Expo optional web peers must use the same version as the held React runtime.
+  react-dom: 19.2.3
   # GHSA-vcc3-ghjq-m6fr: 0.5.0 is the first published patched release. Its patch changes
   # only the ESM export wrapper to CommonJS for the existing query-string@7.1.3 caller.
   "decode-uri-component@<=0.4.2": 0.5.0

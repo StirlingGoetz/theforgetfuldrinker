@@ -76,7 +76,12 @@ const REPO = join(import.meta.dirname, "../../../..");
 // Reconciled PR691: only Biome 2.5.14, Turbo 2.11.3 and workspace Zod 4.6.5 move.
 // security/dependency-change-pr691-reconciled.json enumerates the exact graph delta;
 // the held baseline peer contexts, tooling closure and mitigation remain unchanged.
-const BASELINE_LOCK_SHA256 = "896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf";
+// Re-baselined for the authorized 2026-10-15 maintenance wave: base 6e62794 has
+// the prior 896e6f99 pin. The exact four updates, compatible React DOM addition
+// and transitive delta are bound in security/dependency-change-maintenance-20261015.json.
+// Frozen install is byte-stable; all 35 new tuples satisfy seven-day age. Existing
+// audit findings remain recorded and unchanged; no clean-audit claim is made.
+const BASELINE_LOCK_SHA256 = "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

@@ -13,5 +13,6 @@
   ],
   "lockConstruction": "Exact package metadata and snapshots selected from the original candidate; every other baseline lock entry retained. Fresh frozen installation, release-age and security validation required.",
   "minimumReleaseAgeMinutes": 10080,
-  "minimumReleaseAgeExclusions": 0
+  "minimumReleaseAgeExclusions": 0,
+  "candidateCommit": "6e62794e0cdde8edbd5e44b3ad0d3de8327a3df2"
 }
