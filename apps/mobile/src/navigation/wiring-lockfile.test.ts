@@ -81,7 +81,14 @@ const REPO = join(import.meta.dirname, "../../../..");
 // and transitive delta are bound in security/dependency-change-maintenance-20261015.json.
 // Frozen install is byte-stable; all 35 new tuples satisfy seven-day age. Existing
 // audit findings remain recorded and unchanged; no clean-audit claim is made.
-const BASELINE_LOCK_SHA256 = "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f";
+// Re-baselined for the user-authorized BMAD maintenance on 2026-10-16.
+// Base d17fc7d6 proves the prior f65a145c pin byte-for-byte. The complete lock
+// delta is bmad-method 6.10.0 -> 6.12.4 and brace-expansion 5.0.9 -> 5.0.12;
+// all existing parser fixes and application dependencies remain unchanged.
+// security/dependency-change-bmad-20261016.json binds the exact source hashes.
+// Frozen install passes all 998 policy entries; the user preapproved the exact
+// BMAD release-age exception. Existing application audit findings stay visible.
+const BASELINE_LOCK_SHA256 = "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

@@ -21,7 +21,7 @@ const image = find("image-size@1.2.1", "image-size");
 const yaml3 = find("js-yaml@3.15.2", "js-yaml");
 const yaml4 = find("js-yaml@4.3.2", "js-yaml");
 const csvParse = find("csv-parse@7.0.2", "csv-parse");
-const bmad = find("bmad-method@6.10.0", "bmad-method");
+const bmad = find("bmad-method@6.12.4", "bmad-method");
 const requireFromBmad = createRequire(path.join(bmad, "package.json"));
 function child(directory, type, hex, publicApi = false) {
 	const code = `const p=${JSON.stringify(directory)};try {const data=Buffer.from(${JSON.stringify(hex)},'hex');const m=require(p+${JSON.stringify(publicApi ? "/dist/index.js" : "/dist/types/" + type.toLowerCase() + ".js")}); const v=${publicApi ? "(m.imageSize||m.default||m)(data)" : `m[${JSON.stringify(type)}].calculate(data)`};console.log(JSON.stringify({result:v}));}catch(e){console.log(JSON.stringify({error:e.message,name:e.name}));}`;
@@ -164,8 +164,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 12);
-	assert.equal(vex.timestamp, "2026-10-15T17:11:16Z");
+	assert.equal(vex.version, 13);
+	assert.equal(vex.timestamp, "2026-10-16T14:31:10.762771+00:00");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -264,12 +264,15 @@ test("the PR691 reconciliation receipt binds its exact graph and unchanged polic
 });
 
 
-test("the maintenance receipt binds the current graph and matching React DOM policy", () => {
+test("the maintenance receipt binds its historical graph and matching React DOM policy", () => {
 	const evidence = JSON.parse(
 		fs.readFileSync(path.join(root, "security/dependency-change-maintenance-20261015.json"), "utf8"),
 	);
-	const digest = (file) =>
-		createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex");
+	const digest = (file) => {
+		const result = spawnSync("git", ["show", `${evidence.candidateCommit}:${file}`], { cwd: root });
+		assert.equal(result.status, 0);
+		return createHash("sha256").update(result.stdout).digest("hex");
+	};
 	assert.equal(digest("pnpm-lock.yaml"), evidence.candidateLockSha256);
 	assert.equal(digest("pnpm-workspace.yaml"), evidence.candidatePolicySha256);
 	const policy = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");

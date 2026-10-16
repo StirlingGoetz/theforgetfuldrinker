@@ -2,8 +2,8 @@
 	"@context": "https://openvex.dev/ns/v0.2.0",
 	"@id": "urn:uuid:cf8f035c-2856-4658-b677-67bcaf70164d",
 	"author": "Project 015 source security maintenance",
-	"timestamp": "2026-10-15T17:11:16Z",
-	"version": 12,
+	"timestamp": "2026-10-16T14:31:10.762771+00:00",
+	"version": 13,
 	"statements": [
 		{
 			"timestamp": "2026-09-05T05:24:45.099597+00:00",
@@ -36,11 +36,11 @@
 	],
 	"x-project015-evidence": {
 		"scope": "Only immutable commits containing this document and the exact bound patch/lock; not an assertion about current main or the running devcontainer.",
-		"sourceBaseCommit": "6e62794e0cdde8edbd5e44b3ad0d3de8327a3df2",
+		"sourceBaseCommit": "d17fc7d68e6d9f06c231d2941a4f8ef2d96dbed9",
 		"patchPath": "patches/image-size-1.2.1.patch",
 		"patchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
 		"lockPath": "pnpm-lock.yaml",
-		"lockSha256": "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f",
+		"lockSha256": "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a",
 		"regressionPath": "scripts/tests/source-security-regression.test.cjs",
 		"verification": "Run the project capped source-security suite against the frozen installed graph; retain negative-control evidence externally."
 	}
