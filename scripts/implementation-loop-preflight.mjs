@@ -25,6 +25,129 @@ export const TASK_EFFORTS = {
 	"implementation-task-narrow-high": "high",
 	"implementation-task-emergency-high": "high",
 };
+// The canonical native layer that governs the installed OpenCode 2.x runtime.
+// Root `opencode.json` remains legacy/base compatibility only.
+export const NATIVE_LAYER = ".opencode/opencode.json";
+export const LEGACY_LAYER = "opencode.json";
+// Four distinct concrete routes (AC4). `requested` is the legacy-root identity;
+// `native` is the effective native `model#variant` selection.
+export const CONCRETE_ROUTES = {
+	"implementation-task-primary-low": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "low",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "low",
+		workload: "routine bounded interpretation",
+	},
+	"implementation-task-primary-medium": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "low",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "low",
+		workload: "ordinary briefs, implementation, scoped repair and bounded revalidation",
+	},
+	"implementation-task-primary-high": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "high",
+		workload: "complex ATDD, diagnosis, substantive review and integrity design",
+	},
+	"implementation-task-primary-max": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "xhigh",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "xhigh",
+		workload: "selective integrity-design escalation after demonstrated difficulty at high",
+	},
+	"implementation-task-narrow-medium": {
+		requested: "synthetic/syn:small:text",
+		resolved: "synthetic/hf:zai-org/GLM-4.7-Flash",
+		aliasOf: "GLM 4.7 Flash",
+		effort: "medium",
+		nativeModel: "synthetic/hf:zai-org/GLM-4.7-Flash",
+		variant: "medium",
+		workload: "independent narrow-medium interpretation and traceability",
+	},
+	"implementation-task-narrow-high": {
+		requested: "synthetic/hf:zai-org/GLM-5.3-Flash",
+		resolved: "synthetic/hf:zai-org/GLM-5.3-Flash",
+		aliasOf: null,
+		effort: "high",
+		nativeModel: "synthetic/hf:zai-org/GLM-5.3-Flash",
+		variant: "high",
+		workload: "independent narrow-high review",
+	},
+	"implementation-task-emergency-high": {
+		requested: "synthetic/hf:moonshotai/Kimi-K3",
+		resolved: "synthetic/hf:moonshotai/Kimi-K3",
+		aliasOf: null,
+		effort: "high",
+		nativeModel: "synthetic/hf:moonshotai/Kimi-K3",
+		variant: "high",
+		workload: "emergency-high escalation after two evidence-confirmed same-cause failures",
+	},
+};
+// Capability evidence: the current provider advertises these efforts per concrete
+// model. Unknown effort stays null; a route whose effort is absent here cannot be
+// represented as supported.
+export const ROUTE_CAPABILITY = {
+	"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash": { efforts: ["low", "high", "xhigh"] },
+	"synthetic/hf:zai-org/GLM-4.7-Flash": { efforts: ["medium"] },
+	"synthetic/hf:zai-org/GLM-5.3-Flash": { efforts: ["high"] },
+	"synthetic/hf:moonshotai/Kimi-K3": { efforts: ["high"] },
+};
+// Legacy per-agent camel/snake-case reasoning fields. OpenCode 2.0.30 IGNORES
+// these; they must be explicitly mapped to a native variant, never silently accepted.
+export const LEGACY_EFFORT_FIELDS = ["reasoningEffort", "reasoning_effort"];
+export const LEGACY_EFFORT_MAPPING = {
+	"implementation-task-primary-low": { ignored: "low", mappedToVariant: "low", mode: "explicit" },
+	"implementation-task-primary-medium": { ignored: "low", mappedToVariant: "low", mode: "explicit" },
+	"implementation-task-primary-high": {
+		ignored: "high",
+		mappedToVariant: "high",
+		mode: "explicit",
+	},
+	"implementation-task-primary-max": {
+		ignored: "xhigh",
+		mappedToVariant: "xhigh",
+		mode: "explicit",
+	},
+	"implementation-task-narrow-medium": {
+		ignored: "medium",
+		mappedToVariant: "medium",
+		mode: "explicit",
+	},
+	"implementation-task-narrow-high": {
+		ignored: "high",
+		mappedToVariant: "high",
+		mode: "explicit",
+	},
+	"implementation-task-emergency-high": {
+		ignored: "high",
+		mappedToVariant: "high",
+		mode: "explicit",
+	},
+};
+// The native ordered permission grammar: last matching rule wins.
+export const NATIVE_PERMISSION_ACTIONS = ["*", "read", "edit", "bash", "subagent", "webfetch", "mcp"];
+export const NATIVE_PERMISSION_RESOURCES = {
+	"*": "*",
+	read: "read",
+	edit: "edit",
+	bash: "bash",
+	webfetch: "webfetch",
+	mcp: "mcp",
+};
+export const NATIVE_PERMISSION_EFFECTS = ["allow", "ask", "deny"];
 const planning = "_bmad-output/planning-artifacts";
 export const ROLE_FILES = {
 	"epic-orchestrator": `${planning}/implementation-loop.md`,
@@ -49,6 +172,8 @@ export const REQUIRED_SKILLS = [
 export const CONTRACT_FILES = [
 	"AGENTS.md",
 	"opencode.json",
+	".opencode/opencode.json",
+	".codex/config.toml",
 	"package.json",
 	"pnpm-lock.yaml",
 	"pnpm-workspace.yaml",
@@ -79,6 +204,238 @@ export function run(command, args, cwd, timeout = 10000) {
 		env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" },
 	});
 }
+
+export function validateNativeHierarchy(config) {
+	const issues = [];
+	const agents = config?.agents;
+	if (!agents || typeof agents !== "object" || Array.isArray(agents)) {
+		issues.push("native-agents-layer-missing");
+		return issues;
+	}
+	// AC2: dropped top-level depth is not an effective control.
+	if (config.subagent_depth !== undefined) issues.push("dropped-top-level-depth-forbidden");
+	if (config.experimental?.subagent_depth !== 2) issues.push("effective-subagent-depth-must-be-two");
+	if (config.autoupdate !== undefined && config.autoupdate !== false)
+		issues.push("automatic-updates-must-remain-disabled");
+	for (const name of ["default_agent", "defaultAgent"]) {
+		if (config[name] !== undefined) issues.push("epic-mode-must-remain-opt-in");
+	}
+	if (config.permission?.task !== undefined) issues.push("global-task-permission-forbidden");
+	if (config.provider !== undefined) issues.push("legacy-provider-layer-forbidden");
+	if (config.default_model !== undefined || config.model !== undefined)
+		issues.push("global-default-model-forbidden");
+	const leafNames = Object.keys(TASK_MODELS);
+	const isLeaf = (name) => leafNames.includes(name);
+	for (const [name, role] of Object.entries(agents)) {
+		if (/q015|route-|canary|temporary/i.test(name)) issues.push(`temporary-agent-forbidden:${name}`);
+		if (!role || typeof role !== "object") {
+			issues.push(`${name}-native-agent-missing`);
+			continue;
+		}
+		const known = ["mode", "description", "prompt", "permissions", "model", "steps"];
+		for (const key of Object.keys(role)) {
+			if (!known.includes(key)) issues.push(`${name}-unsupported-native-field:${key}`);
+		}
+		// AC2/AC4: agent.request is dropped and can never be an effective control.
+		if (role.request !== undefined) issues.push(`${name}-ignored-agent-request-field`);
+		if (role.model !== undefined) issues.push(`${name}-unexpected-agent-model-override`);
+		for (const field of LEGACY_EFFORT_FIELDS) {
+			if (role[field] !== undefined) issues.push(`${name}-ignored-legacy-effort-field:${field}`);
+		}
+		if (role.variant !== undefined || role.options?.reasoningEffort !== undefined) {
+			issues.push(`${name}-leaf-reasoning-overrides-forbidden`);
+		}
+		const expectedLeaf = isLeaf(name);
+		const expectedMode =
+			name === "epic-orchestrator" ? "primary" : "subagent";
+		if (!expectedLeaf && name !== "epic-orchestrator" && name !== "story-orchestrator") {
+			// A catalog agent outside the frozen role set cannot be an effective
+			// control: only the explicit named-leaf routes may delegate/dispatch.
+			issues.push(`${name}-unexpected-agent`);
+		}
+		if (role.mode !== expectedMode) issues.push(`${name}-mode-missing`);
+		if (
+			(name === "story-orchestrator" || expectedLeaf) &&
+			role.prompt !== `{file:./${ROLE_FILES[name]}}`
+		) {
+			issues.push(`${name}-canonical-prompt-missing`);
+		}
+		if (!Array.isArray(role.permissions)) {
+			issues.push(`${name}-native-permissions-missing`);
+			continue;
+		}
+		const rules = [];
+		for (const [index, rule] of role.permissions.entries()) {
+			if (!rule || typeof rule !== "object") {
+				issues.push(`${name}-permission-rule-malformed`);
+				continue;
+			}
+			if (!NATIVE_PERMISSION_ACTIONS.includes(rule.action)) {
+				issues.push(`${name}-unsupported-permission-action:${index}`);
+			}
+			if (!NATIVE_PERMISSION_EFFECTS.includes(rule.effect)) {
+				issues.push(`${name}-unsupported-permission-effect:${index}`);
+			}
+			if (typeof rule.resource !== "string" || !rule.resource.trim()) {
+				issues.push(`${name}-permission-resource-missing:${index}`);
+			}
+			const expectedResource = NATIVE_PERMISSION_RESOURCES[rule.action];
+			if (rule.action !== "subagent" && expectedResource && rule.resource !== "*" && rule.resource !== expectedResource) {
+				issues.push(`${name}-permission-resource-mismatch:${index}`);
+			}
+			rules.push(rule);
+		}
+		// Ordered, last-match-wins semantics.
+		const effective = (action, resource) => {
+			let matched = false;
+			let effect = null;
+			for (const rule of rules) {
+				if (
+					(rule.action === "*" || rule.action === action) &&
+					(rule.resource === "*" || rule.resource === resource)
+				) {
+					matched = true;
+					effect = rule.effect;
+				}
+			}
+			return { matched, effect };
+		};
+		const allowed =
+			name === "epic-orchestrator"
+				? ["story-orchestrator"]
+				: name === "story-orchestrator"
+					? leafNames
+					: [];
+		for (const target of allowed) {
+			const resolved = effective("subagent", target);
+			if (!resolved.matched || resolved.effect !== "allow")
+				issues.push(`${name}-task-allowlist-invalid:${target}`);
+		}
+		if (!allowed.length) {
+			const resolved = effective("subagent", "*");
+			if (!resolved.matched || resolved.effect !== "deny") {
+				issues.push(`${name}-leaf-delegation-must-be-denied`);
+			}
+		}
+	}
+	for (const name of [...Object.keys(ROLE_FILES), ...leafNames]) {
+		if (!agents[name]) issues.push(`${name}-role-missing`);
+	}
+	// AC4: concrete route representation, capability metadata and alias freeze.
+	const variants = config?.providers?.synthetic?.models;
+	if (!variants || typeof variants !== "object") {
+		issues.push("native-provider-variants-missing");
+		return issues;
+	}
+	for (const [name, route] of Object.entries(CONCRETE_ROUTES)) {
+		const model = variants[route.nativeModel.replace(/^synthetic\//, "")];
+		if (!model) {
+			issues.push(`concrete-route-model-missing:${name}`);
+			continue;
+		}
+		const capsule = Array.isArray(model.variants)
+			? model.variants.find((entry) => entry?.id === route.variant)
+			: undefined;
+		if (!capsule) {
+			issues.push(`concrete-route-variant-missing:${name}`);
+			continue;
+		}
+		if (capsule.body?.reasoning_effort !== route.effort) {
+			issues.push(`concrete-route-effort-mismatch:${name}`);
+		}
+		const capability = ROUTE_CAPABILITY[route.nativeModel];
+		if (!capability || !capability.efforts.includes(route.effort)) {
+			issues.push(`concrete-route-effort-unsupported:${name}`);
+		}
+	}
+	const mapping = LEGACY_EFFORT_MAPPING;
+	for (const name of Object.keys(CONCRETE_ROUTES)) {
+		const entry = mapping[name];
+		const route = CONCRETE_ROUTES[name];
+		if (!entry || !route) {
+			issues.push(`legacy-effort-mapping-missing:${name}`);
+			continue;
+		}
+		if (entry.ignored !== TASK_EFFORTS[name]) issues.push(`legacy-effort-mapping-mismatch:${name}`);
+		if (entry.mappedToVariant !== route.variant)
+			issues.push(`legacy-effort-mapping-not-frozen:${name}`);
+	}
+	if (Object.keys(mapping).some((name) => !(name in CONCRETE_ROUTES))) {
+		issues.push("legacy-effort-mapping-extra-entry");
+	}
+	// AC2: adequate native capacity for depth 2 with root at depth 0.
+	const available = Number.isInteger(config.available_capacity) ? config.available_capacity : 3;
+	if (available < 3) issues.push("native-capacity-insufficient");
+	return issues;
+}
+
+export function validateEffectiveHierarchy({ legacy, native } = {}) {
+	const issues = [...validateHierarchy(legacy), ...validateNativeHierarchy(native)];
+	if (!legacy?.subagent_depth) issues.push("legacy-layer-depth-missing");
+	if (LEGACY_LAYER === NATIVE_LAYER) issues.push("native-layer-must-not-be-the-legacy-root");
+	return issues;
+}
+
+// Native Codex 0.163 hierarchy/capacity. The project `.codex/config.toml` owns
+// ONLY `agents.max_depth` and `agents.max_concurrent_threads_per_session`; it
+// must never migrate models or reasoning effort.
+export const CODEX_NATIVE_DEPTH = 2;
+export const CODEX_NATIVE_CAPACITY = 3;
+export function parseCodexAgents(text) {
+	const table = text.match(/^\s*\[agents\]\s*$/m);
+	const known = ["max_depth", "max_concurrent_threads_per_session"];
+	const values = {};
+	const present = [];
+	let inside = false;
+	for (const line of text.split(/\r?\n/)) {
+		const stripped = line.replace(/#.*$/, "").trim();
+		if (!stripped) continue;
+		const section = stripped.match(/^\[([^\]]+)\]$/);
+		if (section) {
+			inside = section[1] === "agents";
+			continue;
+		}
+		const entry = stripped.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
+		if (!entry) continue;
+		if (!inside) present.push(entry[1]);
+		else values[entry[1]] = entry[2].trim();
+	}
+	return { hasAgentsTable: !!table, values, outsideKeys: present };
+}
+
+export function validateCodexHierarchy(text) {
+	const issues = [];
+	if (typeof text !== "string") return ["codex-config-unreadable"];
+	const { hasAgentsTable, values, outsideKeys } = parseCodexAgents(text);
+	if (!hasAgentsTable) issues.push("codex-agents-table-missing");
+	// Model/effort migration is forbidden: only depth and capacity may be set.
+	const allowed = ["max_depth", "max_concurrent_threads_per_session"];
+	for (const key of Object.keys(values)) {
+		if (!allowed.includes(key)) issues.push(`codex-unsupported-agents-control:${key}`);
+	}
+	for (const key of outsideKeys) {
+		if (knownCodexKeys.has(key)) issues.push(`codex-control-outside-agents-table:${key}`);
+	}
+	const depth = Number(values.max_depth);
+	if (values.max_depth === undefined) issues.push("codex-max-depth-missing");
+	else if (!Number.isInteger(depth) || depth !== CODEX_NATIVE_DEPTH) {
+		issues.push("codex-max-depth-must-be-two");
+	}
+	const capacity = Number(values.max_concurrent_threads_per_session);
+	if (values.max_concurrent_threads_per_session === undefined) {
+		issues.push("codex-max-concurrency-missing");
+	} else if (!Number.isInteger(capacity) || capacity < CODEX_NATIVE_CAPACITY) {
+		issues.push("codex-max-concurrency-insufficient");
+	}
+	return issues;
+}
+const knownCodexKeys = new Set([
+	"max_depth",
+	"max_concurrent_threads_per_session",
+	"default_subagent_model",
+	"default_subagent_reasoning_effort",
+]);
+export const CODEX_NATIVE_LAYER = ".codex/config.toml";
 
 export function validateHierarchy(config) {
 	const issues = [];
@@ -294,18 +651,23 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		);
 	}
 	try {
-		const issues = validateHierarchy(
-			JSON.parse(fs.readFileSync(path.join(root, "opencode.json"), "utf8")),
-		);
+		const legacy = JSON.parse(fs.readFileSync(path.join(root, LEGACY_LAYER), "utf8"));
+		const native = JSON.parse(fs.readFileSync(path.join(root, NATIVE_LAYER), "utf8"));
+		const codex = validateCodexHierarchy(fs.readFileSync(path.join(root, CODEX_NATIVE_LAYER), "utf8"));
+		const issues = [...validateEffectiveHierarchy({ legacy, native }), ...codex];
 		record(
 			"tracked-hierarchy",
 			!issues.length,
 			issues.length
 				? issues.join(", ")
-				: "Tracked three-level permissions are valid. Effective overrides still require native verification.",
+				: "Effective native OpenCode 2 and Codex 0.163 hierarchies are valid. Legacy root opencode.json remains base compatibility; effective overrides still require native verification.",
 		);
 	} catch {
-		record("tracked-hierarchy", false, "Tracked OpenCode configuration is missing or invalid.");
+		record(
+			"tracked-hierarchy",
+			false,
+			"Tracked OpenCode native or root, or Codex native configuration is missing or invalid.",
+		);
 	}
 	let pins = {};
 	try {
@@ -349,9 +711,11 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		);
 	}
 	if (executor === "opencode" || executor === "post-rebuild") {
-		const catalog = runner("opencode", ["models", "synthetic"], root, 30000);
-		const available = new Set((catalog.stdout ?? "").split(/\r?\n/).map((line) => line.trim()));
 		const required = [...new Set(Object.values(TASK_MODELS))];
+		// Supported 2.x enumeration: one route per line. The legacy positional
+		// provider filter is unsupported and is never inferred here.
+		const catalog = runner("opencode", ["models", "--standalone"], root, 30000);
+		const available = new Set((catalog.stdout ?? "").split(/\r?\n/).map((line) => line.trim()));
 		const missing = required.filter((model) => !available.has(model));
 		result.catalogDigest = hash(
 			JSON.stringify(required.filter((model) => available.has(model)).sort()),
@@ -360,10 +724,10 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 			"opencode-model-catalog",
 			catalog.status === 0 && !missing.length,
 			catalog.status !== 0
-				? "Synthetic catalog lookup failed or timed out; no raw provider response was retained."
+				? "Supported standalone model enumeration failed or timed out; no raw provider response was retained."
 				: missing.length
 					? `Reviewed routes missing from installed catalog: ${missing.join(", ")}`
-					: "All reviewed Synthetic model routes are listed. This does not prove account access or model execution.",
+					: "All reviewed Synthetic model routes are listed by supported standalone enumeration. This does not prove account access or model execution.",
 		);
 	}
 	const localBmad = installRoots.some((base) => {

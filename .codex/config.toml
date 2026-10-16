@@ -1,0 +1,10 @@
+# Project 015 native Codex hierarchy and capacity only.
+#
+# These are the exact installed Codex 0.163.0 `agents.*` controls that let the
+# canonical implementation loop run epic -> story -> leaf natively without
+# ad-hoc depth/capacity flags. Global/default model and reasoning effort are
+# deliberately NOT set here: normal user/global defaults (model and effort)
+# keep applying unchanged, and there is no model migration.
+[agents]
+max_concurrent_threads_per_session = 3
+max_depth = 2
