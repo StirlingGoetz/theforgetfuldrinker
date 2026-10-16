@@ -525,9 +525,17 @@ export function validateNativeHierarchy(config) {
 			// subtree. Any allow resource other than the exact substring form is
 			// refused: a bare root without `/*` cannot authorize the descendant
 			// construction, a `*`/home/provider-state grant is broader policy.
+			// The participating ACTION is resolved through the installed native
+			// matcher, never by literal equality: `*` and `?` selectors grant the
+			// `external_directory` action exactly as the literal token does, so a
+			// `*`/`*` allow (inserted or a flipped leading deny) is refused here
+			// instead of silently passing while the subtree probe resolves allow.
+			// The RESOURCE stays byte-exact, and the refusal is order-independent:
+			// a broad grant is refused even when a later canonical rule shadows
+			// it, so no ordering can re-legalize broader external reach.
 			for (const rule of rules) {
 				if (
-					rule.action === "external_directory" &&
+					nativePermissionMatching(rule.action, "external_directory") &&
 					rule.effect === "allow" &&
 					rule.resource !== SHARED_SKILL_ROOT
 				) {

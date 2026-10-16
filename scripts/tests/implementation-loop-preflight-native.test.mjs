@@ -12,6 +12,7 @@ import {
 	NATIVE_SYSTEM_PREFIX,
 	ROLE_FILES,
 	SHARED_SKILL_ROOT,
+	SHARED_SKILL_ROOT_DIR,
 	TASK_MODELS,
 	UNSUPPORTED_CAPACITY_FIELDS,
 	requiredSubagentEdges,
@@ -490,6 +491,128 @@ describe("native wildcard action/resource resolution", () => {
 		assert.ok(
 			resourceIssues.includes("implementation-task-canary-action-not-denied:read"),
 			"patterned canary resource grant did not resolve for read",
+		);
+	});
+});
+
+describe("external_directory selector breadth", () => {
+	// Independent literal oracle: this local matcher mirrors the installed native
+	// translation (`*` -> `.*`, `?` -> `.`, anchored, dotall) WITHOUT importing the
+	// production helper or `externalDirectoryResourceAllowed`, so every expected
+	// value below is produced by an independent implementation of the rule set the
+	// runtime applies. Last matching rule wins.
+	const localMatch = (pattern, subject) => {
+		if (typeof pattern !== "string" || typeof subject !== "string") return false;
+		const source = pattern
+			.replaceAll("\\", "/")
+			.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+			.replace(/\*/g, ".*")
+			.replace(/\?/g, ".");
+		return new RegExp(`^${source}$`, "s").test(subject.replaceAll("\\", "/"));
+	};
+	const resolvedEffect = (permissions, action, resource) => {
+		let effect = null;
+		for (const rule of permissions) {
+			if (localMatch(rule.action, action) && localMatch(rule.resource, resource))
+				effect = rule.effect;
+		}
+		return effect;
+	};
+	const breadthIssues = (issues) =>
+		issues.filter((issue) => issue.includes("unsupported-external-directory-allow"));
+	const wildcardBroadGrant = { action: "*", resource: "*", effect: "allow" };
+
+	test("a wildcard-action/resource allow cannot grant broad external reach", () => {
+		for (const [label, mutate] of [
+			[
+				"wildcard allow inserted after the leading deny",
+				(leaf) => leaf.permissions.splice(1, 0, { ...wildcardBroadGrant }),
+			],
+			[
+				"leading deny flipped to a wildcard allow",
+				(leaf) => {
+					leaf.permissions[0] = { ...wildcardBroadGrant };
+				},
+			],
+		]) {
+			const changed = copy(nativeConfig);
+			const leaf = changed.agents["implementation-task-primary-low"];
+			mutate(leaf);
+			// The literal oracle proves arbitrary external resources are granted by
+			// the mutant under installed native semantics, while a literal-action
+			// comparison in the validator sees no `external_directory` allow at all.
+			assert.equal(
+				resolvedEffect(leaf.permissions, "external_directory", "/home/node/.config/*"),
+				"allow",
+				`${label}: literal oracle did not observe the granted external reach`,
+			);
+			assert.equal(
+				resolvedEffect(leaf.permissions, "external_directory", SHARED_SKILL_ROOT),
+				"allow",
+				`${label}: literal oracle did not observe the granted subtree reach`,
+			);
+			const issues = validateNativeHierarchy(changed);
+			assert.ok(
+				issues.includes(
+					"implementation-task-primary-low-unsupported-external-directory-allow:*",
+				),
+				`${label}: broad external_directory grant not refused`,
+			);
+			assert.equal(breadthIssues(issues).length, 1, `${label}: refusal count drifted`);
+		}
+	});
+
+	test("breadth refusal is order-independent and the exact subtree stays valid", () => {
+		// Control: the shipped canonical configuration raises no breadth refusal and
+		// keeps exactly the reviewed shared-subtree allow.
+		assert.equal(breadthIssues(validateNativeHierarchy(nativeConfig)).length, 0);
+		// Breadth, not the action spelling, is the refusal: a wildcard ACTION with
+		// the exact canonical RESOURCE is not broader and is never refused.
+		const wildcardActionExactResource = copy(nativeConfig);
+		wildcardActionExactResource.agents["implementation-task-primary-low"].permissions.splice(13, 0, {
+			action: "*",
+			resource: SHARED_SKILL_ROOT,
+			effect: "allow",
+		});
+		assert.equal(breadthIssues(validateNativeHierarchy(wildcardActionExactResource)).length, 0);
+		// A literal broad grant is refused at ANY position: before the canonical
+		// subtree allow and after it (a later canonical rule may legally shadow the
+		// broad grant under last-match-wins, and the refusal still stands).
+		for (const index of [1, 14]) {
+			const broadened = copy(nativeConfig);
+			broadened.agents["implementation-task-primary-low"].permissions.splice(index, 0, {
+				action: "external_directory",
+				resource: "/home/node/.config",
+				effect: "allow",
+			});
+			assert.ok(
+				validateNativeHierarchy(broadened).includes(
+					"implementation-task-primary-low-unsupported-external-directory-allow:/home/node/.config",
+				),
+				`literal broad grant at index ${index} not refused`,
+			);
+		}
+		// A patterned ACTION selecting external_directory is resolved natively too.
+		const patternedAction = copy(nativeConfig);
+		patternedAction.agents["implementation-task-primary-low"].permissions.splice(1, 0, {
+			action: "external_*",
+			resource: "/home/node/.config",
+			effect: "allow",
+		});
+		assert.ok(
+			validateNativeHierarchy(patternedAction).includes(
+				"implementation-task-primary-low-unsupported-external-directory-allow:/home/node/.config",
+			),
+			"patterned external_directory action grant not refused",
+		);
+		// The reviewed subtree itself still resolves allow under the same oracle.
+		assert.equal(
+			resolvedEffect(
+				nativeConfig.agents["implementation-task-primary-low"].permissions,
+				"external_directory",
+				`${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`,
+			),
+			"allow",
 		);
 	});
 });
