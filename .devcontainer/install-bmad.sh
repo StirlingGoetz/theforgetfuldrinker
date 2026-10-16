@@ -259,6 +259,7 @@ infra_ok() {
 
 verify() {
   local failures=0
+  python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$skills_dir" --skills --verify || failures=1
   if [[ -d "$workspace/node_modules/bmad-method" ]]; then
     python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$workspace/node_modules/bmad-method" --verify || failures=1
   fi
@@ -608,6 +609,10 @@ fi
 runtime_root="$workspace/node_modules/bmad-method"
 if [[ -d "$runtime_root" ]]; then
   python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$runtime_root"
+fi
+
+if [[ -f "$skills_dir/bmad-brainstorming/scripts/brain.py" ]]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$skills_dir" --skills
 fi
 
 # ensure

@@ -24,14 +24,15 @@ AFTER = '''    # Catalogs and JSON overlays are data, not authority to read arbi
         return None
 '''
 runtime = Path(sys.argv[1]).resolve()
-if json.loads((runtime / "package.json").read_text()).get("version") != "6.12.4":
+generated = "--skills" in sys.argv[2:]
+if not generated and json.loads((runtime / "package.json").read_text()).get("version") != "6.12.4":
     raise SystemExit("Unreviewed BMAD runtime version")
-path = runtime / "src/core-skills/bmad-brainstorming/scripts/brain.py"
+path = runtime / ("bmad-brainstorming/scripts/brain.py" if generated else "src/core-skills/bmad-brainstorming/scripts/brain.py")
 if path.is_symlink():
     raise SystemExit("Refusing symlinked brain.py")
 source = path.read_bytes()
 digest = hashlib.sha256(source).hexdigest()
-if len(sys.argv) > 2 and sys.argv[2] == "--verify":
+if "--verify" in sys.argv[2:]:
     if digest != NEW or any(runtime.rglob("*.pyc")):
         raise SystemExit("BMAD runtime security derivation missing")
     raise SystemExit(0)

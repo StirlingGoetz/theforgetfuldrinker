@@ -31,7 +31,15 @@ with tempfile.TemporaryDirectory(prefix="bmad-security-regression-") as temporar
     assert run().returncode!=0 and target.read_bytes()==b"unreviewed"
     package.write_text('{"version":"7.0.0"}')
     assert run().returncode!=0
-print("# tests 6")
-print("# pass 6")
+    generated=temp/"skills"
+    generated_file=generated/"bmad-brainstorming/scripts/brain.py"
+    generated_file.parent.mkdir(parents=True)
+    generated_file.write_bytes(original)
+    generated_run=lambda *args: subprocess.run([sys.executable,str(helper),str(generated),"--skills",*args],capture_output=True)
+    assert generated_run("--verify").returncode!=0 and generated_file.read_bytes()==original
+    assert generated_run().returncode==0 and generated_file.read_bytes()==installed
+    assert generated_run("--verify").returncode==0
+print("# tests 7")
+print("# pass 7")
 print("# fail 0")
 PYTEST
