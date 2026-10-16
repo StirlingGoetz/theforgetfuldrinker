@@ -1,0 +1,310 @@
+// Effective native layer subject suite: depth/mode, ordered permission
+// semantics, canary escape closure, ignored legacy fields, the delegation graph,
+// capacity controls and the native permission grammar.
+// Split from the former single 1053-line file (registry H5) so per-subject
+// failures localize (registry M3) and each subject groups under a describe
+// block (registry M4). Every original assertion is preserved verbatim.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+	NATIVE_AGENT_FIELDS,
+	NATIVE_PERMISSION_ACTIONS,
+	NATIVE_SYSTEM_PREFIX,
+	ROLE_FILES,
+	SHARED_SKILL_ROOT,
+	TASK_MODELS,
+	UNSUPPORTED_CAPACITY_FIELDS,
+	requiredSubagentEdges,
+	validateNativeHierarchy,
+} from "../implementation-loop-preflight.mjs";
+import { copy, nativeConfig } from "./implementation-loop-preflight-fixtures.mjs";
+
+describe("native depth, mode and global-scope controls", () => {
+	test("the effective native layer governs depth, allowlists and leads with deny", () => {
+		assert.deepEqual(validateNativeHierarchy(nativeConfig), []);
+		for (const [reason, mutate] of [
+			["effective-subagent-depth-must-be-two", (c) => delete c.experimental.subagent_depth],
+			["effective-subagent-depth-must-be-two", (c) => {
+				c.experimental.subagent_depth = 1;
+			}],
+			["effective-subagent-depth-must-be-two", (c) => {
+				c.experimental.subagent_depth = "2";
+			}],
+			["dropped-top-level-depth-forbidden", (c) => {
+				c.subagent_depth = 2;
+			}],
+			[
+				"story-orchestrator-task-allowlist-invalid:implementation-task-primary-high",
+				(c) => {
+					c.agents["story-orchestrator"].permissions = c.agents[
+						"story-orchestrator"
+					].permissions.filter((rule) => rule.resource !== "implementation-task-primary-high");
+				},
+			],
+			[
+				"epic-orchestrator-task-allowlist-invalid:story-orchestrator",
+				(c) => {
+					c.agents["epic-orchestrator"].permissions = c.agents[
+						"epic-orchestrator"
+					].permissions.filter((rule) => rule.resource !== "story-orchestrator");
+				},
+			],
+			["leaf-delegation-must-be-denied", (c) => {
+				c.agents["implementation-task-primary-low"].permissions.push({
+					action: "subagent",
+					resource: "*",
+					effect: "allow",
+				});
+			}],
+			["epic-orchestrator-mode-missing", (c) => {
+				c.agents["epic-orchestrator"].mode = "subagent";
+			}],
+			["epic-mode-must-remain-opt-in", (c) => {
+				c.default_agent = "epic-orchestrator";
+			}],
+			["epic-mode-must-remain-opt-in", (c) => {
+				c.defaultAgent = "epic-orchestrator";
+			}],
+			["global-task-permission-forbidden", (c) => {
+				c.permission = { task: "allow" };
+			}],
+			["global-default-model-forbidden", (c) => {
+				c.default_model = "synthetic/syn:large:text";
+			}],
+		]) {
+			const changed = copy(nativeConfig);
+			mutate(changed);
+			assert.ok(
+				validateNativeHierarchy(changed).some((issue) => issue.includes(reason)),
+				`${reason} not raised for ${JSON.stringify(changed).slice(0, 40)}`,
+			);
+		}
+	});
+});
+
+describe("native ordered permission semantics", () => {
+	test("the native ordered permission semantics are last-match-wins, not legacy shape", () => {
+		const shadowed = copy(nativeConfig);
+		// A trailing catch-all subagent allow AFTER a leading deny re-opens delegation.
+		shadowed.agents["implementation-task-primary-low"].permissions.push({
+			action: "subagent",
+			resource: "*",
+			effect: "allow",
+		});
+		assert.ok(
+			validateNativeHierarchy(shadowed).some((issue) => issue.endsWith("leaf-delegation-must-be-denied")),
+		);
+		const reordered = copy(nativeConfig);
+		// The trailing-deny order masks the required allow edges (last match wins).
+		reordered.agents["story-orchestrator"].permissions = [
+			{ action: "*", resource: "*", effect: "deny" },
+			{ action: "subagent", resource: "implementation-task", effect: "allow" },
+			{ action: "subagent", resource: "*", effect: "deny" },
+		];
+		assert.ok(
+			validateNativeHierarchy(reordered).includes(
+				"story-orchestrator-task-allowlist-invalid:implementation-task-primary-low",
+			),
+		);
+		for (const [reason, rule] of [
+			["implementation-task-primary-low-unsupported-permission-action:0", { action: "teleport" }],
+			["implementation-task-primary-low-unsupported-permission-effect:0", { effect: "maybe" }],
+			["implementation-task-primary-low-permission-resource-missing:0", { resource: "" }],
+		]) {
+			const changed = copy(nativeConfig);
+			changed.agents["implementation-task-primary-low"].permissions[0] = {
+				action: "*",
+				resource: "*",
+				effect: "deny",
+				...rule,
+			};
+			assert.ok(validateNativeHierarchy(changed).includes(reason), reason);
+		}
+		const extra = copy(nativeConfig);
+		extra.agents["shortcut-agent"] = {
+			mode: "primary",
+			description: "undocumented shortcut",
+			permissions: [{ action: "*", resource: "*", effect: "allow" }],
+		};
+		assert.ok(validateNativeHierarchy(extra).includes("shortcut-agent-unexpected-agent"));
+	});
+
+	test("native permission grammar uses real shell/skill tokens and refuses legacy bash", () => {
+		const legacyBash = copy(nativeConfig);
+		legacyBash.agents["implementation-task-primary-low"].permissions.splice(
+			legacyBash.agents["implementation-task-primary-low"].permissions.length - 1,
+			0,
+			{ action: "bash", resource: "*", effect: "allow" },
+		);
+		assert.ok(
+			validateNativeHierarchy(legacyBash).some((issue) =>
+				issue.includes("implementation-task-primary-low-legacy-permission-action-forbidden"),
+			),
+		);
+		const realShell = copy(nativeConfig);
+		assert.equal(validateNativeHierarchy(realShell).length, 0);
+		// An exact native external_directory skill-root allow is preserved verbatim.
+		const rules = nativeConfig.agents["implementation-task-primary-low"].permissions;
+		assert.ok(
+			rules.some(
+				(rule) =>
+					rule.action === "external_directory" &&
+					rule.resource === SHARED_SKILL_ROOT &&
+					rule.effect === "allow",
+			),
+		);
+	});
+});
+
+describe("strict-deny canary", () => {
+	test("the strict-deny canary closes later explicit tool allow/ask escapes", () => {
+		// The untouched canary is exactly two trailing deny rules and raises nothing.
+		assert.deepEqual(nativeConfig.agents["implementation-task"].permissions, [
+			{ action: "*", resource: "*", effect: "deny" },
+			{ action: "subagent", resource: "*", effect: "deny" },
+		]);
+		assert.equal(
+			validateNativeHierarchy(nativeConfig).some(
+				(issue) => issue.startsWith("implementation-task-canary"),
+			),
+			false,
+		);
+		// A later explicit allow/ask for any native action would win under ordered
+		// last-match-wins while `*`/`*` still reports deny; every case fails closed.
+		for (const [action, effect] of [
+			["read", "allow"],
+			["edit", "allow"],
+			["write", "allow"],
+			["patch", "allow"],
+			["shell", "allow"],
+			["skill", "allow"],
+			["read", "ask"],
+		]) {
+			const changed = copy(nativeConfig);
+			changed.agents["implementation-task"].permissions.push({
+				action,
+				resource: "*",
+				effect,
+			});
+			const issues = validateNativeHierarchy(changed);
+			assert.ok(
+				issues.includes(`implementation-task-canary-tool-grant-forbidden:2:${action}`),
+				`${action}/${effect} later grant not closed`,
+			);
+			assert.ok(
+				issues.includes(`implementation-task-canary-action-not-denied:${action}`),
+				`${action}/${effect} final resolution not closed`,
+			);
+		}
+		// A later explicit allow for the wildcard action itself is also caught.
+		const wildcardEscape = copy(nativeConfig);
+		wildcardEscape.agents["implementation-task"].permissions.push({
+			action: "*",
+			resource: "*",
+			effect: "allow",
+		});
+		assert.ok(
+			validateNativeHierarchy(wildcardEscape).includes(
+				"implementation-task-canary-tools-must-be-denied",
+			),
+		);
+	});
+});
+
+describe("ignored legacy fields", () => {
+	test("ignored legacy effort fields and dropped agent.request are explicit, never silently accepted", () => {
+		for (const field of ["reasoningEffort", "reasoning_effort"]) {
+			const changed = copy(nativeConfig);
+			changed.agents["implementation-task-primary-low"][field] = "low";
+			assert.ok(
+				validateNativeHierarchy(changed).includes(
+					`implementation-task-primary-low-ignored-legacy-effort-field:${field}`,
+				),
+				field,
+			);
+		}
+		const requested = copy(nativeConfig);
+		requested.agents["implementation-task-primary-low"].request = { reasoning_effort: "low" };
+		assert.ok(
+			validateNativeHierarchy(requested).includes(
+				"implementation-task-primary-low-ignored-agent-request-field",
+			),
+		);
+		const modeled = copy(nativeConfig);
+		modeled.agents["implementation-task-primary-low"].model = "synthetic/syn:large:text";
+		assert.ok(
+			validateNativeHierarchy(modeled).includes(
+				"implementation-task-primary-low-concrete-route-binding-mismatch",
+			),
+		);
+		const canary = copy(nativeConfig);
+		canary.agents["q015-route-canary"] = copy(nativeConfig.agents["implementation-task"]);
+		assert.ok(validateNativeHierarchy(canary).includes("temporary-agent-forbidden:q015-route-canary"));
+	});
+});
+
+describe("delegation graph", () => {
+	test("the whole delegation graph is enumerated: extra and missing edges fail closed", () => {
+		// Every non-required subagent allow edge is forbidden.
+		const extraEdge = copy(nativeConfig);
+		extraEdge.agents["story-orchestrator"].permissions.splice(
+			extraEdge.agents["story-orchestrator"].permissions.length - 1,
+			0,
+			{ action: "subagent", resource: "plan", effect: "allow" },
+		);
+		assert.ok(
+			validateNativeHierarchy(extraEdge).includes("story-orchestrator-forbidden-subagent-edge:plan"),
+		);
+		const epicExtra = copy(nativeConfig);
+		epicExtra.agents["epic-orchestrator"].permissions.splice(
+			epicExtra.agents["epic-orchestrator"].permissions.length - 1,
+			0,
+			{ action: "subagent", resource: "implementation-task", effect: "allow" },
+		);
+		assert.ok(
+			validateNativeHierarchy(epicExtra).includes(
+				"epic-orchestrator-forbidden-subagent-edge:implementation-task",
+			),
+		);
+		// A required edge removed is rejected.
+		const missingEdge = copy(nativeConfig);
+		missingEdge.agents["epic-orchestrator"].permissions = missingEdge.agents[
+			"epic-orchestrator"
+		].permissions.filter((rule) => rule.resource !== "story-orchestrator");
+		assert.ok(
+			validateNativeHierarchy(missingEdge).includes(
+				"epic-orchestrator-task-allowlist-invalid:story-orchestrator",
+			),
+		);
+		// The frozen graph matches the required-edge helper.
+		assert.deepEqual(requiredSubagentEdges("epic-orchestrator"), ["story-orchestrator"]);
+		assert.deepEqual(requiredSubagentEdges("story-orchestrator"), Object.keys(TASK_MODELS));
+		assert.deepEqual(requiredSubagentEdges("implementation-task-primary-low"), []);
+	});
+});
+
+describe("invented capacity controls", () => {
+	test("invented capacity controls are refused instead of fabricated", () => {
+		// The loop never accepts a native capacity field, and there is no fallback.
+		for (const key of UNSUPPORTED_CAPACITY_FIELDS) {
+			const changed = copy(nativeConfig);
+			changed[key] = 3;
+			assert.ok(
+				validateNativeHierarchy(changed).includes(`native-unsupported-capacity-field:${key}`),
+				key,
+			);
+		}
+		assert.equal(validateNativeHierarchy(nativeConfig).includes("native-capacity-insufficient"), false);
+	});
+});
+
+describe("frozen native constants", () => {
+	test("declared native constants reflect the repaired grammar exactly", () => {
+		assert.ok(NATIVE_PERMISSION_ACTIONS.includes("shell"));
+		assert.equal(NATIVE_PERMISSION_ACTIONS.includes("bash"), false);
+		assert.ok(NATIVE_AGENT_FIELDS.includes("system"));
+		assert.equal(NATIVE_AGENT_FIELDS.includes("prompt"), false);
+		assert.equal(NATIVE_SYSTEM_PREFIX, "{file:../");
+		assert.deepEqual(ROLE_FILES["epic-orchestrator"], "_bmad-output/planning-artifacts/implementation-loop.md");
+	});
+});

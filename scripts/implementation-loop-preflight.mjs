@@ -265,6 +265,17 @@ export const SENSITIVE_ENV_RULES = [
 	["*.env.*", "ask"],
 	["*.env.example", "allow"],
 ];
+// CONCRETE env targets per sensitive rule, covering the bare, nested and
+// suffixed shapes the runtime resolves. The static invariant must resolve the
+// FINAL matching rule under the installed native matcher for BOTH action and
+// resource (not literal equality), so a later grant that shadows an ask only
+// through a wildcard action (`r*d`, `re?d`) or resource (`*env*`, `.env`,
+// `*.env*`, `?`) is visible here exactly as it is at runtime.
+export const SENSITIVE_ENV_TARGETS = {
+	"*.env": [".env", "secrets.env", "config/.env"],
+	"*.env.*": [".env.local", "secrets.env.production", "config/.env.staging"],
+	"*.env.example": [".env.example", "secrets.env.example", "config/.env.example"],
+};
 // Native compiled agent fields (installed OpenCode 2.0.30 `/api/agent`).
 // The runtime compiles `system` and has no `prompt` field; `prompt` is legacy.
 export const NATIVE_AGENT_FIELDS = [
@@ -464,15 +475,64 @@ export function validateNativeHierarchy(config) {
 			}
 			return { matched, effect };
 		};
+		// Resolve the FINAL matching rule for one action against a concrete
+		// target under the installed native matcher for BOTH action and
+		// resource. Literal equality misses a grant that shadows an ask only
+		// through a wildcard action (`r*d`, `re?d`) or resource (`*env*`,
+		// `.env`, `*.env*`, `?`), so the sensitive-env invariant resolves
+		// exactly as the runtime does.
+		const effectiveByMatcher = (action, target) => {
+			let matched = false;
+			let effect = null;
+			for (const rule of rules) {
+				if (
+					nativePermissionMatching(rule.action, action) &&
+					nativePermissionMatching(rule.resource, target)
+				) {
+					matched = true;
+					effect = rule.effect;
+				}
+			}
+			return { matched, effect };
+		};
 		// Sensitive `.env` asks must survive any inherited/wildcard read grant.
 		// The strict-deny canary is exempt: deny can never leak a secret.
 		if (!CANARY_ROLES.includes(name)) {
+			const canonicalEnvRules = new Set(
+				SENSITIVE_ENV_RULES.map(([resource, effect]) => `${resource}\u0000${effect}`),
+			);
 			for (const [resource, effect] of SENSITIVE_ENV_RULES) {
-				const resolved = effective("read", resource);
-				if (!resolved.matched || resolved.effect !== effect) {
-					issues.push(`${name}-sensitive-env-read-not-${effect}:${resource}`);
+				for (const target of SENSITIVE_ENV_TARGETS[resource]) {
+					const resolved = effectiveByMatcher("read", target);
+					if (!resolved.matched || resolved.effect !== effect) {
+						issues.push(`${name}-sensitive-env-read-not-${effect}:${resource}`);
+					}
 				}
 			}
+			// Fail UNKNOWN: any read-matching rule after the FIRST canonical env
+			// rule that is not itself one of the canonical env rules is refused,
+			// whether or not it looks env-shaped. Anchoring at the FIRST canonical
+			// rule also closes a grant inserted BETWEEN canonical asks (e.g. before
+			// the `.env.example` allow): that grant is still later than the first
+			// ask and its target shape (`private/.e?v.secret`) may be one no bounded
+			// sample set anticipates, so no heuristic decides safety. This is a
+			// bounded order/whitelist guard, not universal glob coverage.
+			let firstCanonicalEnvIndex = Infinity;
+			rules.forEach((rule, index) => {
+				if (
+					index < firstCanonicalEnvIndex &&
+					canonicalEnvRules.has(`${rule.resource}\u0000${rule.effect}`) &&
+					nativePermissionMatching(rule.action, "read")
+				) {
+					firstCanonicalEnvIndex = index;
+				}
+			});
+			rules.forEach((rule, index) => {
+				if (index <= firstCanonicalEnvIndex) return;
+				if (!nativePermissionMatching(rule.action, "read")) return;
+				if (canonicalEnvRules.has(`${rule.resource}\u0000${rule.effect}`)) return;
+				issues.push(`${name}-sensitive-env-shadowed-later-read-grant:${index}:${rule.resource}`);
+			});
 			// The one permitted external directory is the shared BMAD skill
 			// subtree. Any allow resource other than the exact substring form is
 			// refused: a bare root without `/*` cannot authorize the descendant
@@ -1024,7 +1084,11 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		);
 	}
 	if (executor === "opencode" || executor === "post-rebuild") {
-		const required = [...new Set(Object.values(TASK_MODELS))];
+		// AC3 requires exactly the reviewed CONCRETE routes the effective native
+		// layer binds, not the legacy-root alias ids (`TASK_MODELS`). The aliases
+		// are root-layer identity; the native agents select the concrete
+		// `nativeModel` values, so those are the required catalog entries.
+		const required = [...new Set(Object.values(CONCRETE_ROUTES).map((route) => route.nativeModel))];
 		// Supported 2.x enumeration: one route per line. The legacy positional
 		// provider filter is unsupported and is never inferred here.
 		const catalog = runner("opencode", ["models", "--standalone"], root, 30000);
