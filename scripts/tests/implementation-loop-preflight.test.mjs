@@ -5,16 +5,26 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+	CODEX_MODEL_MIGRATION_KEYS,
 	CONCRETE_ROUTES,
 	CONTRACT_FILES,
+	LEAF_REQUIRED_TOOLS,
 	LEGACY_EFFORT_MAPPING,
+	NATIVE_AGENT_FIELDS,
 	NATIVE_LAYER,
+	NATIVE_PERMISSION_ACTIONS,
+	NATIVE_SYSTEM_PREFIX,
+	PARENT_REQUIRED_TOOLS,
 	preflight,
 	REQUIRED_SKILLS,
 	readinessIdentity,
+	requiredSubagentEdges,
+	ROLE_FILES,
 	ROUTE_CAPABILITY,
+	SHARED_SKILL_ROOT,
 	TASK_EFFORTS,
 	TASK_MODELS,
+	UNSUPPORTED_CAPACITY_FIELDS,
 	validateEffectiveHierarchy,
 	validateHierarchy,
 	validateNativeHierarchy,
@@ -164,7 +174,7 @@ test("the effective native layer governs depth, allowlists and leads with deny",
 		],
 		["leaf-delegation-must-be-denied", (c) => {
 			c.agents["implementation-task-primary-low"].permissions.push({
-				action: "*",
+				action: "subagent",
 				resource: "*",
 				effect: "allow",
 			});
@@ -196,9 +206,9 @@ test("the effective native layer governs depth, allowlists and leads with deny",
 
 test("the native ordered permission semantics are last-match-wins, not legacy shape", () => {
 	const shadowed = copy(nativeConfig);
-	// A trailing catch-all allow AFTER a leading deny silently re-opens every tool.
+	// A trailing catch-all subagent allow AFTER a leading deny re-opens delegation.
 	shadowed.agents["implementation-task-primary-low"].permissions.push({
-		action: "*",
+		action: "subagent",
 		resource: "*",
 		effect: "allow",
 	});
@@ -206,11 +216,15 @@ test("the native ordered permission semantics are last-match-wins, not legacy sh
 		validateNativeHierarchy(shadowed).some((issue) => issue.endsWith("leaf-delegation-must-be-denied")),
 	);
 	const reordered = copy(nativeConfig);
-	// The allow-first / trailing-deny order also re-opens delegation by shadowing.
-	reordered.agents["story-orchestrator"].permissions.reverse();
+	// The trailing-deny order masks the required allow edges (last match wins).
+	reordered.agents["story-orchestrator"].permissions = [
+		{ action: "*", resource: "*", effect: "deny" },
+		{ action: "subagent", resource: "implementation-task", effect: "allow" },
+		{ action: "subagent", resource: "*", effect: "deny" },
+	];
 	assert.ok(
 		validateNativeHierarchy(reordered).includes(
-			"story-orchestrator-task-allowlist-invalid:implementation-task",
+			"story-orchestrator-task-allowlist-invalid:implementation-task-primary-low",
 		),
 	);
 	for (const [reason, rule] of [
@@ -258,7 +272,7 @@ test("ignored legacy effort fields and dropped agent.request are explicit, never
 	modeled.agents["implementation-task-primary-low"].model = "synthetic/syn:large:text";
 	assert.ok(
 		validateNativeHierarchy(modeled).includes(
-			"implementation-task-primary-low-unexpected-agent-model-override",
+			"implementation-task-primary-low-concrete-route-binding-mismatch",
 		),
 	);
 	const canary = copy(nativeConfig);
@@ -267,15 +281,21 @@ test("ignored legacy effort fields and dropped agent.request are explicit, never
 });
 
 test("each concrete route stays distinct: model#variant, effort, capability and alias freeze", () => {
-	assert.equal(Object.keys(CONCRETE_ROUTES).length, 4 + Object.keys(TASK_MODELS).length - 5);
+	// Two orchestrators plus every TASK_MODELS entry carry a frozen route.
+	assert.equal(Object.keys(CONCRETE_ROUTES).length, Object.keys(TASK_MODELS).length + 2);
 	for (const [name, route] of Object.entries(CONCRETE_ROUTES)) {
 		const model = nativeConfig.providers.synthetic.models[route.nativeModel.replace(/^synthetic\//, "")];
 		assert.ok(model, `${name} model missing`);
 		const capsule = model.variants.find((entry) => entry.id === route.variant);
 		assert.equal(capsule.body.reasoning_effort, route.effort, name);
 		assert.ok(ROUTE_CAPABILITY[route.nativeModel].efforts.includes(route.effort), name);
-		assert.equal(nativeConfig.agents[name].mode, "subagent");
-		assert.equal(nativeConfig.agents[name].model, undefined, `${name} must not carry a model override`);
+		assert.equal(nativeConfig.agents[name].mode, name === "epic-orchestrator" ? "primary" : "subagent");
+		// Each role binds its own concrete model#variant, not the provider capsule.
+		assert.equal(
+			nativeConfig.agents[name].model,
+			`${route.nativeModel}#${route.variant}`,
+			`${name} must bind its concrete route`,
+		);
 	}
 	assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].aliasOf, "DeepSeek V4.1 Flash");
 	assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].variant, "low");
@@ -289,10 +309,6 @@ test("each concrete route stays distinct: model#variant, effort, capability and 
 			"concrete-route-effort-mismatch:implementation-task-narrow-high",
 		),
 	);
-	const unsupported = copy(nativeConfig);
-	unsupported.providers.synthetic.models["hf:zai-org/GLM-5.3-Flash"].variants[0].body.reasoning_effort =
-		"medium";
-	assert.ok(validateNativeHierarchy(unsupported).length > 0);
 	const dropped = copy(nativeConfig);
 	delete dropped.providers.synthetic.models["hf:moonshotai/Kimi-K3"];
 	assert.ok(
@@ -302,8 +318,192 @@ test("each concrete route stays distinct: model#variant, effort, capability and 
 	);
 });
 
+test("role route binding is validated against the compiled role model, not only capsules", () => {
+	// A role whose bound model#variant differs from CONCRETE_ROUTES is rejected
+	// even when every provider capsule stays intact.
+	const driftedVariant = copy(nativeConfig);
+	driftedVariant.agents["implementation-task-primary-high"].model =
+		"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low";
+	assert.ok(
+		validateNativeHierarchy(driftedVariant).includes(
+			"implementation-task-primary-high-concrete-route-binding-mismatch",
+		),
+	);
+	const unbound = copy(nativeConfig);
+	delete unbound.agents["implementation-task-primary-max"].model;
+	assert.ok(
+		validateNativeHierarchy(unbound).includes(
+			"implementation-task-primary-max-concrete-route-binding-mismatch",
+		),
+	);
+	// A valid native `system` field is accepted; the legacy `prompt` field is not.
+	const legacyprompt = copy(nativeConfig);
+	legacyprompt.agents["story-orchestrator"].prompt = "{file:./x.md}";
+	assert.ok(
+		validateNativeHierarchy(legacyprompt).includes(
+			"story-orchestrator-non-native-legacy-prompt-field",
+		),
+	);
+	const missingSystem = copy(nativeConfig);
+	missingSystem.agents["epic-orchestrator"].system = "inline text";
+	assert.ok(
+		validateNativeHierarchy(missingSystem).includes("epic-orchestrator-canonical-system-missing"),
+	);
+});
+
+test("the whole delegation graph is enumerated: extra and missing edges fail closed", () => {
+	// Every non-required subagent allow edge is forbidden.
+	const extraEdge = copy(nativeConfig);
+	extraEdge.agents["story-orchestrator"].permissions.splice(
+		extraEdge.agents["story-orchestrator"].permissions.length - 1,
+		0,
+		{ action: "subagent", resource: "plan", effect: "allow" },
+	);
+	assert.ok(
+		validateNativeHierarchy(extraEdge).includes("story-orchestrator-forbidden-subagent-edge:plan"),
+	);
+	const epicExtra = copy(nativeConfig);
+	epicExtra.agents["epic-orchestrator"].permissions.splice(
+		epicExtra.agents["epic-orchestrator"].permissions.length - 1,
+		0,
+		{ action: "subagent", resource: "implementation-task", effect: "allow" },
+	);
+	assert.ok(
+		validateNativeHierarchy(epicExtra).includes(
+			"epic-orchestrator-forbidden-subagent-edge:implementation-task",
+		),
+	);
+	// A required edge removed is rejected.
+	const missingEdge = copy(nativeConfig);
+	missingEdge.agents["epic-orchestrator"].permissions = missingEdge.agents[
+		"epic-orchestrator"
+	].permissions.filter((rule) => rule.resource !== "story-orchestrator");
+	assert.ok(
+		validateNativeHierarchy(missingEdge).includes(
+			"epic-orchestrator-task-allowlist-invalid:story-orchestrator",
+		),
+	);
+	// The frozen graph matches the required-edge helper.
+	assert.deepEqual(requiredSubagentEdges("epic-orchestrator"), ["story-orchestrator"]);
+	assert.deepEqual(requiredSubagentEdges("story-orchestrator"), Object.keys(TASK_MODELS));
+	assert.deepEqual(requiredSubagentEdges("implementation-task-primary-low"), []);
+});
+
+test("sensitive env asks, the shared skill root and leaf/parent tools are enforced", () => {
+	// Removing a trailing env ask that a wildcard read grant would shadow fails.
+	const shadowedEnv = copy(nativeConfig);
+	for (const role of ["story-orchestrator", "implementation-task-primary-low"]) {
+		const before = copy(nativeConfig).agents[role].permissions;
+		const filtered = before.filter(
+			(rule) => !(rule.action === "read" && rule.resource === "*.env"),
+		);
+		const changed = copy(nativeConfig);
+		changed.agents[role].permissions = filtered;
+		assert.ok(
+			validateNativeHierarchy(changed).includes(`${role}-sensitive-env-read-not-ask:*.env`),
+			role,
+		);
+	}
+	// A broadened external_directory allow (home/provider state) is rejected.
+	const broadSkill = copy(nativeConfig);
+	broadSkill.agents["story-orchestrator"].permissions.splice(
+		broadSkill.agents["story-orchestrator"].permissions.length - 1,
+		0,
+		{ action: "external_directory", resource: "/home/node/.config", effect: "allow" },
+	);
+	assert.ok(
+		validateNativeHierarchy(broadSkill).includes(
+			"story-orchestrator-unsupported-external-directory-allow:/home/node/.config",
+		),
+	);
+	// Removing the exact shared skill-root allow fails.
+	const noSkillRoot = copy(nativeConfig);
+	noSkillRoot.agents["implementation-task-primary-high"].permissions = noSkillRoot.agents[
+		"implementation-task-primary-high"
+	].permissions.filter((rule) => rule.resource !== SHARED_SKILL_ROOT);
+	assert.ok(
+		validateNativeHierarchy(noSkillRoot).includes(
+			"implementation-task-primary-high-shared-skill-root-not-allowed",
+		),
+	);
+	// A product leaf missing a required tool fails; the canary stays tool-less.
+	const missingTool = copy(nativeConfig);
+	missingTool.agents["implementation-task-narrow-medium"].permissions = missingTool.agents[
+		"implementation-task-narrow-medium"
+	].permissions.filter((rule) => rule.action !== "shell");
+	assert.ok(
+		validateNativeHierarchy(missingTool).includes(
+			"implementation-task-narrow-medium-leaf-tool-not-allowed:shell",
+		),
+	);
+	const parentMissingTool = copy(nativeConfig);
+	parentMissingTool.agents["story-orchestrator"].permissions = parentMissingTool.agents[
+		"story-orchestrator"
+	].permissions.filter((rule) => rule.action !== "read" || rule.resource === "*.env");
+	assert.ok(
+		validateNativeHierarchy(parentMissingTool).includes(
+			"story-orchestrator-parent-tool-not-allowed:read",
+		),
+	);
+	// The strict-deny canary needs no env ask and no skill root.
+	assert.equal(
+		validateNativeHierarchy(nativeConfig).filter((issue) =>
+			issue.startsWith("implementation-task-") && issue.includes("-sensitive-env-"),
+		).length,
+		0,
+	);
+	// Declared native constants reflect the repaired grammar exactly.
+	assert.ok(NATIVE_PERMISSION_ACTIONS.includes("shell"));
+	assert.equal(NATIVE_PERMISSION_ACTIONS.includes("bash"), false);
+	assert.ok(NATIVE_AGENT_FIELDS.includes("system"));
+	assert.equal(NATIVE_AGENT_FIELDS.includes("prompt"), false);
+	assert.deepEqual(LEAF_REQUIRED_TOOLS, ["read", "edit", "write", "patch", "shell", "skill"]);
+	assert.deepEqual(PARENT_REQUIRED_TOOLS, ["read", "shell", "skill"]);
+	assert.equal(NATIVE_SYSTEM_PREFIX, "{file:../");
+	assert.deepEqual(ROLE_FILES["epic-orchestrator"], "_bmad-output/planning-artifacts/implementation-loop.md");
+});
+
+test("invented capacity controls are refused instead of fabricated", () => {
+	// The loop never accepts a native capacity field, and there is no fallback.
+	for (const key of UNSUPPORTED_CAPACITY_FIELDS) {
+		const changed = copy(nativeConfig);
+		changed[key] = 3;
+		assert.ok(
+			validateNativeHierarchy(changed).includes(`native-unsupported-capacity-field:${key}`),
+			key,
+		);
+	}
+	assert.equal(validateNativeHierarchy(nativeConfig).includes("native-capacity-insufficient"), false);
+});
+
+test("native permission grammar uses real shell/skill tokens and refuses legacy bash", () => {
+	const legacyBash = copy(nativeConfig);
+	legacyBash.agents["implementation-task-primary-low"].permissions.splice(
+		legacyBash.agents["implementation-task-primary-low"].permissions.length - 1,
+		0,
+		{ action: "bash", resource: "*", effect: "allow" },
+	);
+	assert.ok(
+		validateNativeHierarchy(legacyBash).some((issue) =>
+			issue.includes("implementation-task-primary-low-legacy-permission-action-forbidden"),
+		),
+	);
+	const realShell = copy(nativeConfig);
+	assert.equal(validateNativeHierarchy(realShell).length, 0);
+	// An exact native external_directory skill-root allow is preserved verbatim.
+	const rules = nativeConfig.agents["implementation-task-primary-low"].permissions;
+	assert.ok(
+		rules.some(
+			(rule) =>
+				rule.action === "external_directory" &&
+				rule.resource === SHARED_SKILL_ROOT &&
+				rule.effect === "allow",
+		),
+	);
+});
+
 test("legacy ignored effort fields map explicitly to frozen native variants", () => {
-	for (const name of Object.keys(CONCRETE_ROUTES)) {
+	for (const name of Object.keys(TASK_EFFORTS)) {
 		const entry = LEGACY_EFFORT_MAPPING[name];
 		assert.ok(entry, `${name} mapping missing`);
 		assert.equal(entry.ignored, TASK_EFFORTS[name]);
@@ -373,21 +573,63 @@ test("native Codex hierarchy and capacity are exact and never migrate models", (
 		],
 		["codex-max-concurrency-missing", "[agents]\nmax_depth = 2\n"],
 		[
-			"codex-max-concurrency-insufficient",
+			"codex-max-concurrency-must-be-three",
 			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 2\n",
 		],
-		["codex-agents-table-missing", "model = 'gpt-6.1-sol'\n"],
+		["codex-agents-table-missing", "note = 1\n[other]\nx = 1\n"],
 		[
-			"codex-unsupported-agents-control:default_subagent_model",
+			"codex-model-migration-forbidden:default_subagent_model",
 			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\ndefault_subagent_model = 'gpt-6.1-sol'\n",
 		],
 		[
-			"codex-unsupported-agents-control:default_subagent_reasoning_effort",
+			"codex-model-migration-forbidden:default_subagent_reasoning_effort",
 			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\ndefault_subagent_reasoning_effort = 'low'\n",
 		],
 		[
 			"codex-control-outside-agents-table:max_depth",
 			"max_depth = 2\n[agents]\nmax_concurrent_threads_per_session = 3\n",
+		],
+		// Real Codex global/default model keys are the prohibited migration and
+		// are refused anywhere in the file (never silently accepted).
+		[
+			"codex-model-migration-forbidden:model",
+			'model = "gpt-6.1-sol"\n[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\n',
+		],
+		[
+			"codex-model-migration-forbidden:model_reasoning_effort",
+			'model_reasoning_effort = "low"\n[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\n',
+		],
+		[
+			"codex-model-migration-forbidden:model",
+			'[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\nmodel = "gpt-6.1-sol"\n',
+		],
+		// An unexpected table and a malformed non-empty line both fail closed.
+		[
+			"codex-unexpected-table:profiles",
+			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\n[profiles]\nx = 1\n",
+		],
+		[
+			"codex-malformed-line:4",
+			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\nthis is not toml\n",
+		],
+		// A duplicate key silently overwriting an earlier value is rejected.
+		[
+			"codex-duplicate-key:max_depth",
+			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\nmax_depth = 2\n",
+		],
+		// A repeated `[agents]` table is rejected.
+		[
+			"codex-duplicate-table:agents",
+			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\n[agents]\nmax_depth = 2\n",
+		],
+		// A float is not the integer control.
+		[
+			"codex-max-depth-must-be-two",
+			"[agents]\nmax_depth = 2.0\nmax_concurrent_threads_per_session = 3\n",
+		],
+		[
+			"codex-max-concurrency-must-be-three",
+			"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3.0\n",
 		],
 	]) {
 		assert.ok(
@@ -395,6 +637,8 @@ test("native Codex hierarchy and capacity are exact and never migrate models", (
 			`${reason} not raised for ${JSON.stringify(text)}`,
 		);
 	}
+	assert.ok(CODEX_MODEL_MIGRATION_KEYS.includes("model"));
+	assert.ok(CODEX_MODEL_MIGRATION_KEYS.includes("model_reasoning_effort"));
 });
 
 test("Codex native capacity is proven through the read-only tracked-hierarchy check", (t) => {

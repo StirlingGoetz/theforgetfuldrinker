@@ -4,166 +4,208 @@
     "epic-orchestrator": {
       "mode": "primary",
       "description": "Coordinate the requested epic through fresh story orchestrators.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "subagent",
-          "resource": "story-orchestrator",
-          "effect": "allow"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "story-orchestrator", "effect": "allow" }
       ]
     },
     "story-orchestrator": {
       "mode": "subagent",
       "description": "Own one assigned story and dispatch bounded implementation-loop task agents.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-story.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-story.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-primary-low",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-primary-medium",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-primary-high",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-primary-max",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-narrow-medium",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-narrow-high",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "implementation-task-emergency-high",
-          "effect": "allow"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "implementation-task", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-primary-low", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-primary-medium", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-primary-high", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-primary-max", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-narrow-medium", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-narrow-high", "effect": "allow" },
+        { "action": "subagent", "resource": "implementation-task-emergency-high", "effect": "allow" }
       ]
     },
     "implementation-task": {
       "mode": "subagent",
       "description": "Read-only native hierarchy canary; use a named route profile for product tasks.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-primary-low": {
       "mode": "subagent",
       "description": "Routine bounded interpretation with the low native reasoning variant.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-primary-medium": {
       "mode": "subagent",
       "description": "Ordinary work maps to low because the DeepSeek V4.1 Flash concrete target has no medium.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-primary-high": {
       "mode": "subagent",
       "description": "One bounded task with the high native reasoning variant.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#high",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-primary-max": {
       "mode": "subagent",
-      "description": "Selective integrity-design escalation using the high native variant on escalation.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "description": "Selective integrity-design escalation using the xhigh native variant after demonstrated difficulty at high.",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#xhigh",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-narrow-medium": {
       "mode": "subagent",
       "description": "Independent narrow-medium interpretation with the medium native variant.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:zai-org/GLM-4.7-Flash#medium",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-narrow-high": {
       "mode": "subagent",
       "description": "Independent narrow-high review with the high native variant.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:zai-org/GLM-5.3-Flash#high",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "implementation-task-emergency-high": {
       "mode": "subagent",
       "description": "Emergency-high escalation with the high native variant after repeated same-cause failures.",
-      "prompt": "{file:./_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
+      "model": "synthetic/hf:moonshotai/Kimi-K3#high",
       "permissions": [
-        {
-          "action": "*",
-          "resource": "*",
-          "effect": "deny"
-        }
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "write", "resource": "*", "effect": "allow" },
+        { "action": "patch", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     }
   },
@@ -172,55 +214,19 @@
       "models": {
         "hf:deepseek-ai/DeepSeek-V4.1-Flash": {
           "variants": [
-            {
-              "id": "low",
-              "body": {
-                "reasoning_effort": "low"
-              }
-            },
-            {
-              "id": "high",
-              "body": {
-                "reasoning_effort": "high"
-              }
-            },
-            {
-              "id": "xhigh",
-              "body": {
-                "reasoning_effort": "xhigh"
-              }
-            }
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } }
           ]
         },
         "hf:zai-org/GLM-4.7-Flash": {
-          "variants": [
-            {
-              "id": "medium",
-              "body": {
-                "reasoning_effort": "medium"
-              }
-            }
-          ]
+          "variants": [{ "id": "medium", "body": { "reasoning_effort": "medium" } }]
         },
         "hf:zai-org/GLM-5.3-Flash": {
-          "variants": [
-            {
-              "id": "high",
-              "body": {
-                "reasoning_effort": "high"
-              }
-            }
-          ]
+          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
         },
         "hf:moonshotai/Kimi-K3": {
-          "variants": [
-            {
-              "id": "high",
-              "body": {
-                "reasoning_effort": "high"
-              }
-            }
-          ]
+          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
         }
       }
     }
