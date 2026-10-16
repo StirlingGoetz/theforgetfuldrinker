@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import {
+	CODEX_ALLOWED_AGENTS_KEYS,
 	CODEX_MODEL_MIGRATION_KEYS,
 	REQUIRED_SKILLS,
 	preflight,
@@ -105,6 +106,18 @@ describe("native Codex hierarchy and capacity", () => {
 		assert.ok(CODEX_MODEL_MIGRATION_KEYS.includes("model_reasoning_effort"));
 	});
 
+	test("an unknown nonmigration [agents] key is refused by exact issue identity", () => {
+		// `max_parallel_threads` is not one of the two native Codex controls and is
+		// not a model/effort migration key, so it is refused as an unsupported
+		// agents control rather than silently accepted.
+		assert.ok(
+			validateCodexHierarchy(
+				"[agents]\nmax_depth = 2\nmax_concurrent_threads_per_session = 3\nmax_parallel_threads = 4\n",
+			).includes("codex-unsupported-agents-control:max_parallel_threads"),
+		);
+		assert.equal(CODEX_ALLOWED_AGENTS_KEYS.includes("max_parallel_threads"), false);
+	});
+
 	test("Codex native capacity is proven through the read-only tracked-hierarchy check", (t) => {
 		const f = fixture(t);
 		const result = preflight({ cwd: f.repo, executor: "codex", runner: f.runner });
@@ -159,6 +172,30 @@ describe("static readiness", () => {
 		assert.equal(result.status, "not-ready");
 		assert.equal(count, 1);
 		assert.equal(JSON.stringify(result).includes("private failure detail"), false);
+	});
+
+	test("one failed node --check runner result fails its exact syntax check and readiness", (t) => {
+		const f = fixture(t);
+		const result = preflight({
+			cwd: f.repo,
+			executor: "codex",
+			runner: (command, args) =>
+				command === "node" &&
+				args[0] === "--check" &&
+				args[1] === "scripts/implementation-loop.mjs"
+					? { status: 1, stdout: "" }
+					: f.runner(command, args),
+		});
+		assert.equal(result.status, "not-ready");
+		const failed = result.checks.find((check) => check.id === "syntax-implementation-loop.mjs");
+		assert.equal(failed.status, "failed");
+		assert.match(failed.detail, /syntax failed or timed out/);
+		// Only the injected failure is refused; a sibling helper whose check
+		// succeeds stays passed.
+		assert.equal(
+			result.checks.find((check) => check.id === "syntax-implementation-loop-preflight.mjs").status,
+			"passed",
+		);
 	});
 });
 

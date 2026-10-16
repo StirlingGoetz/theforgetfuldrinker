@@ -298,6 +298,67 @@ describe("invented capacity controls", () => {
 	});
 });
 
+describe("unsupported native agent field refusal", () => {
+	test("an unknown native agent field literal is refused by exact issue identity", () => {
+		// `temperature` is not a compiled native agent field. The refusal is
+		// asserted by its exact identity rather than derived from the allowlist,
+		// so a drifted allowlist cannot silently legitimize the field.
+		const changed = copy(nativeConfig);
+		changed.agents["implementation-task-primary-low"].temperature = 1;
+		assert.ok(
+			validateNativeHierarchy(changed).includes(
+				"implementation-task-primary-low-unsupported-native-field:temperature",
+			),
+		);
+		assert.equal(NATIVE_AGENT_FIELDS.includes("temperature"), false);
+	});
+});
+
+describe("native absence cases fail closed", () => {
+	test("an absent entire native agents layer is refused", () => {
+		const changed = copy(nativeConfig);
+		delete changed.agents;
+		assert.deepEqual(validateNativeHierarchy(changed), ["native-agents-layer-missing"]);
+	});
+
+	test("an absent required role is refused by exact issue identity", () => {
+		const changed = copy(nativeConfig);
+		delete changed.agents["implementation-task-primary-high"];
+		assert.ok(
+			validateNativeHierarchy(changed).includes("implementation-task-primary-high-role-missing"),
+		);
+	});
+
+	test("an absent role permissions array is refused by exact issue identity", () => {
+		const changed = copy(nativeConfig);
+		delete changed.agents["implementation-task-primary-low"].permissions;
+		assert.ok(
+			validateNativeHierarchy(changed).includes(
+				"implementation-task-primary-low-native-permissions-missing",
+			),
+		);
+	});
+
+	test("an absent provider variants block is refused by exact issue identity", () => {
+		const changed = copy(nativeConfig);
+		delete changed.providers.synthetic.models;
+		assert.ok(validateNativeHierarchy(changed).includes("native-provider-variants-missing"));
+	});
+
+	test("an absent selected variant capsule is refused by exact issue identity", () => {
+		const changed = copy(nativeConfig);
+		changed.providers.synthetic.models["hf:zai-org/GLM-4.7-Flash"].variants = changed.providers
+			.synthetic.models["hf:zai-org/GLM-4.7-Flash"].variants.filter(
+				(entry) => entry.id !== "medium",
+			);
+		assert.ok(
+			validateNativeHierarchy(changed).includes(
+				"concrete-route-variant-missing:implementation-task-narrow-medium",
+			),
+		);
+	});
+});
+
 describe("frozen native constants", () => {
 	test("declared native constants reflect the repaired grammar exactly", () => {
 		assert.ok(NATIVE_PERMISSION_ACTIONS.includes("shell"));
