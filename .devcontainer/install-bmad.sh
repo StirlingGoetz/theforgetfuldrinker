@@ -173,6 +173,7 @@ PYEOF
 # module content; strict wrapper bodies prevent malformed false greens.
 materialization_ok() {
   local mode="${1:-full}"
+  python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$skills_dir" --skills --verify || return 1
   python3 - "$skill_manifest" "$files_manifest" "$skills_dir" "$opencode_commands_dir" "$mode" <<'PYEOF'
 import csv, hashlib, pathlib, sys
 
@@ -612,7 +613,9 @@ if [[ -d "$runtime_root" ]]; then
 fi
 
 if [[ -f "$skills_dir/bmad-brainstorming/scripts/brain.py" ]]; then
-  python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$skills_dir" --skills
+  if ! python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$skills_dir" --skills; then
+    printf 'Generated BMAD helper requires complete reviewed regeneration.\n' >&2
+  fi
 fi
 
 # ensure
