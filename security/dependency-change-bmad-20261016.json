@@ -1,0 +1,21 @@
+{
+	"scope": "User-authorized BMAD stable6.12.4 and optional module upgrade, with reviewed exact source and local brain detail-path containment patch. No claim of clean application audit.",
+	"baseCommit": "d17fc7d68e6d9f06c231d2941a4f8ef2d96dbed9",
+	"baseLockSha256": "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f",
+	"candidateLockSha256": "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a",
+	"candidatePolicySha256": "792219a14971175a29829b6f53f954eb52d91c8c8b39b5489e04998cf055328b",
+	"reviewedDelta": [
+		"bmad-method6.10.0 ->6.12.4; existing dependency ranges unchanged",
+		"brace-expansion5.0.9 ->5.0.12 security fix; all matching consumers use fixed override",
+		"TEA1.23.4 ->1.27.2; BMB2.2.2 and CIS0.3.2 retained; infrastructure0.6.8 exact release commit",
+		"Core brainstorming brain.py local containment patch; unsigned upstream refs reviewed against downloaded hashes"
+	],
+	"securityEvidence": "Project017 runtime/komodo/maintenance/bmad-upgrade-20261016",
+	"ageException": "User preapproved exact bmad-method@6.12.4 exception through2026-10-21; seven-day baseline retained",
+	"existingMitigations": "js-yaml3.15.2/4.3.2,csv-parse7.0.2,image-size patch retained",
+	"qualification": {
+		"frozenInstall": "pnpm11.28.2 --frozen-lockfile --ignore-scripts;998policyentries passed",
+		"sourceSecurity": "32tests passed",
+		"bmadPersistence": "passed;76skills; all required module anchors"
+	}
+}

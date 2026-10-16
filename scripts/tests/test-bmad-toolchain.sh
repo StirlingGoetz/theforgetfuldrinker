@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ATDD gate — Story 1.3 AC1/AC2 (+ risk R-005): BMAD toolchain persistence.
 # Asserts the functional BMAD skill materialization exists for Codex/OpenCode,
-# the infra-devops community module pin (b867f45, vendored-only) is recorded, and
+# the infra-devops community module pin (33f0795, vendored-only) is recorded, and
 # install-bmad.sh is verify-first (never clobbers a working materialization) and
 # takes a _bmad backup before any module (re)install.
 # Red-phase scaffold: FAILS until install-bmad.sh + manifest/docs pins are authored.
@@ -20,7 +20,7 @@ source "$REPO_ROOT/scripts/tests/lib/expect.sh"
 COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null)" \
   || { FAILURES+=("cannot resolve git common dir"); summarize "$TEST_NAME"; }
 MAIN_ROOT="$(cd "$COMMON_DIR/.." && pwd)"
-SKILLS_DIR="$MAIN_ROOT/.agents/skills"
+SKILLS_DIR="${BMAD_SKILLS_DIR:-$REPO_ROOT/.agents/skills}"
 ENSURE="$REPO_ROOT/.devcontainer/install-bmad.sh"
 
 # --- Functional materialization (AC1) ------------------------------------------
@@ -51,8 +51,8 @@ if [ -f "$MANIFEST" ]; then
     in_infra && /^ides:/ { in_infra = 0 }
     in_infra { print }
   ' "$MANIFEST")"
-  printf '%s' "$infra_block" | grep -qF "b867f45" \
-    || FAILURES+=("manifest: infra module entry does not record pin sha b867f45")
+  printf '%s' "$infra_block" | grep -qF "33f0795" \
+    || FAILURES+=("manifest: infra module entry does not record pin sha 33f0795")
   printf '%s' "$infra_block" | grep -qF "matthew-on-git/bmad-module-infrastructure-devops" \
     || FAILURES+=("manifest: infra module entry does not record repoUrl matthew-on-git/bmad-module-infrastructure-devops")
 fi
@@ -60,8 +60,8 @@ fi
 # Exact module identities and IDE channels are rebuild inputs, not merely
 # descriptive manifest data.
 for required in \
-  'version: v1.23.4' \
-  'sha: f2cb09a5ebc1c16f65a52265bad50e831760c988' \
+  'version: v1.27.2' \
+  'sha: d99ad29c62697c152e3393351406686d5bcd323c' \
   'version: v2.2.2' \
   'sha: 4a1422274a2acb0fb0ec0511753da6263948f072' \
   'version: v0.3.2' \
@@ -73,7 +73,7 @@ grep -A3 '^ides:$' "$MANIFEST" | grep -qE '^  - codex$' \
   || FAILURES+=("manifest: Codex IDE integration missing")
 grep -A3 '^ides:$' "$MANIFEST" | grep -qE '^  - opencode$' \
   || FAILURES+=("manifest: OpenCode IDE integration missing")
-[ -s "$REPO_ROOT/.opencode/commands/bmad-quick-dev.md" ] \
+[ -s "$REPO_ROOT/.opencode/commands/bmad-build.md" ] \
   || FAILURES+=("OpenCode BMAD command wrapper missing or empty")
 
 if ! out="$(python3 - "$REPO_ROOT/_bmad/custom/config.toml" <<'PYEOF'
@@ -102,8 +102,8 @@ PYEOF
 fi
 
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
-  grep -qF "b867f45" "$REPO_ROOT/docs/devcontainer.md" \
-    || FAILURES+=("docs/devcontainer.md: infra pin b867f45 not recorded")
+  grep -qF "33f0795" "$REPO_ROOT/docs/devcontainer.md" \
+    || FAILURES+=("docs/devcontainer.md: infra pin 33f0795 not recorded")
   grep -qF "re-audit" "$REPO_ROOT/docs/devcontainer.md" \
     || FAILURES+=("docs/devcontainer.md: re-audit-on-update rule not recorded")
   grep -qiF "backup" "$REPO_ROOT/docs/devcontainer.md" \
@@ -116,15 +116,15 @@ fi
 [ -f "$ENSURE" ] || { FAILURES+=("missing .devcontainer/install-bmad.sh"); summarize "$TEST_NAME"; }
 grep -qF "_bmad-backup" "$ENSURE" \
   || FAILURES+=("install-bmad.sh: no _bmad-backup step before module (re)install (AC2)")
-grep -qF "b867f45" "$ENSURE" \
-  || FAILURES+=("install-bmad.sh: infra pin b867f45 not baked into the ensure path")
+grep -qF "33f0795" "$ENSURE" \
+  || FAILURES+=("install-bmad.sh: infra pin 33f0795 not baked into the ensure path")
 for required in \
   '--modules bmm,tea,bmb,cis' \
   '--tools codex,opencode' \
-  '--custom-source "$src/skills"' \
-  'tea=$TEA_VERSION' \
-  'bmb=$BMB_VERSION' \
-  'cis=$CIS_VERSION'; do
+  '--custom-source "$tmp/payloads/infra"' \
+  'bmad-reviewed-payloads.py' \
+  'bmad-reviewed-resolver.cjs' \
+  'bmad-security-patch.py'; do
   grep -qF -- "$required" "$ENSURE" \
     || FAILURES+=("install-bmad.sh: missing rebuild argument '$required'")
 done
@@ -217,19 +217,19 @@ if [ -f "$ENSURE" ]; then
   fi
 
   # Truncated skills, malformed wrappers, and retired extra IDs must not pass.
-  cp "$scratch/composite/skills/bmad-quick-dev/SKILL.md" "$scratch/quick-dev.valid.md"
-  printf '%s\n' '---' > "$scratch/composite/skills/bmad-quick-dev/SKILL.md"
+  cp "$scratch/composite/skills/bmad-build/SKILL.md" "$scratch/quick-dev.valid.md"
+  printf '%s\n' '---' > "$scratch/composite/skills/bmad-build/SKILL.md"
   if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
     FAILURES+=("verify passed a one-line SKILL.md front-matter delimiter")
   fi
-  cp "$scratch/quick-dev.valid.md" "$scratch/composite/skills/bmad-quick-dev/SKILL.md"
+  cp "$scratch/quick-dev.valid.md" "$scratch/composite/skills/bmad-build/SKILL.md"
 
-  cp "$scratch/composite/.opencode/commands/bmad-quick-dev.md" "$scratch/quick-command.valid.md"
-  printf '%s\n' '---' '@skills/bmad-quick-dev' > "$scratch/composite/.opencode/commands/bmad-quick-dev.md"
+  cp "$scratch/composite/.opencode/commands/bmad-build.md" "$scratch/quick-command.valid.md"
+  printf '%s\n' '---' '@skills/bmad-build' > "$scratch/composite/.opencode/commands/bmad-build.md"
   if BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" >/dev/null 2>&1; then
     FAILURES+=("verify passed a malformed OpenCode command wrapper")
   fi
-  cp "$scratch/quick-command.valid.md" "$scratch/composite/.opencode/commands/bmad-quick-dev.md"
+  cp "$scratch/quick-command.valid.md" "$scratch/composite/.opencode/commands/bmad-build.md"
 
   mkdir -p "$scratch/composite/skills/retired-wds"
   cp "$scratch/quick-dev.valid.md" "$scratch/composite/skills/retired-wds/SKILL.md"
@@ -243,7 +243,7 @@ if [ -f "$ENSURE" ]; then
   # Exact identity is verified: a syntactically valid stale version cannot
   # produce a false green and must name the affected manifest contract.
   cp "$scratch/composite/_bmad/_config/manifest.yaml" "$scratch/manifest.valid.yaml"
-  sed -i 's/version: v1.23.4/version: v1.19.1/' "$scratch/composite/_bmad/_config/manifest.yaml"
+  sed -i 's/version: v1.27.2/version: v1.19.1/' "$scratch/composite/_bmad/_config/manifest.yaml"
   if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" 2>&1)"; then
     FAILURES+=("verify passed with a stale TEA version — exact module identity is not enforced")
   else

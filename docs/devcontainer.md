@@ -21,12 +21,12 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | OpenCode CLI | 2.0.30 (amd64 sha512 a01c3c76d83d05688a921c8f3b103a18dfa8efcce641f8e0562ec7cfd75ed69259255c8604c2e59189351303de4bebd6c8e0926adcb6171080b181f56cc752da · arm64 sha512 110cd5038d235a46d831019da82df2ec8ec33949f0e736213cfc026b6bc56ff30afc1b8190766a3dcb030010fcd8409a355189a38de4cfcb340a4a1d6fc100e3 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
 | T3 Code | 0.1.0 (six-tuple frozen isolated tool graph) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
-| BMAD Method installer | 6.10.0 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
-| BMAD core + BMM | 6.10.0 (built into the repo-frozen installer) | `install-bmad.sh` manifest contract |
-| BMAD TEA | v1.23.4 (commit f2cb09a5ebc1c16f65a52265bad50e831760c988) | `install-bmad.sh` manifest contract |
+| BMAD Method installer | 6.12.4 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
+| BMAD core + BMM | 6.12.4 (built into the repo-frozen installer) | `install-bmad.sh` manifest contract |
+| BMAD TEA | v1.27.2 (commit d99ad29c62697c152e3393351406686d5bcd323c) | `install-bmad.sh` manifest contract |
 | BMAD Builder | v2.2.2 (commit 4a1422274a2acb0fb0ec0511753da6263948f072) | `install-bmad.sh` manifest contract |
 | BMAD CIS | v0.3.2 (commit 97298b22fee1c7e482710d3a8414adb5cfccccd9) | `install-bmad.sh` manifest contract |
-| BMAD infra-devops module (MIT) | commit b867f450cb66ec758a9926211577610cc35e85b6 (tarball sha256 dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede; tree-manifest sha256 dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3) | `install-bmad.sh` verify (tracked digest anchor + content digest; drift re-vendors from the pinned tarball) |
+| BMAD infra-devops module (MIT) | commit 33f0795dd47afbab0f5c2673f3f329ee69d62ccc (tarball sha256 2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f; tree-manifest sha256 dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3) | `install-bmad.sh` verify (tracked digest anchor + content digest; drift re-vendors from the pinned tarball) |
 
 Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizzle 0.45.2 pins, etc.) are **not** image tools — they live in the repo lockfile (`docs/monorepo.md` pins table), installed frozen at post-create with lifecycle scripts disabled.
 
@@ -72,13 +72,14 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 ## 3. BMAD module install rules (AC2)
 
-- **Exact set:** post-create restores core/BMM 6.10.0, TEA v1.23.4, BMB v2.2.2, CIS v0.3.2, and the pinned infra module for both Codex and OpenCode. WDS and BMAD Loop are not BMAD modules in this set; the independently pinned `bmad-loop` CLI remains an image tool.
-- **Pins:** `_bmad/_config/manifest.yaml` records every external module's source SHA; `install-bmad.sh` asserts the exact six-module order, versions, SHAs, and `codex`/`opencode` IDE records. The infra entry carries `matthew-on-git/bmad-module-infrastructure-devops` @ `b867f45` (full `b867f450cb66ec758a9926211577610cc35e85b6`, tarball sha256 in §1).
+- **Exact set:** post-create restores core/BMM 6.12.4, TEA v1.27.2, BMB v2.2.2, CIS v0.3.2, and the pinned infra module for both Codex and OpenCode. WDS and BMAD Loop are not BMAD modules in this set; the independently pinned `bmad-loop` CLI remains an image tool.
+- **Pins:** `_bmad/_config/manifest.yaml` records every external module's source SHA; `install-bmad.sh` asserts the exact six-module order, versions, SHAs, and `codex`/`opencode` IDE records. The infra entry carries `matthew-on-git/bmad-module-infrastructure-devops` @ `33f0795` (full `33f0795dd47afbab0f5c2673f3f329ee69d62ccc`, tarball sha256 in §1).
 - **Durable answers:** `_bmad/custom/config.toml` is the tracked team override and survives installer regeneration; generated `.agents/skills` and `.opencode/commands` are disposable materializations restored by post-create.
 - **Vendored-only:** the infra module is consumed as markdown/Python assets copied from the pinned, sha256-verified tarball — **never** `npm install` inside the module repo (its `package.json`/`package-lock.json` are module-development tooling and are not consumed).
 - **Backup-before-(re)install:** `install-bmad.sh ensure` copies `_bmad/` plus the generated `.agents/skills` and `.opencode/commands` surfaces to `_bmad-backup/<utc-timestamp>-<pid>/` (gitignored) before any module (re)install — and only then (a verify-passing run takes no backup; an installer-missing abort takes none either).
 - **Re-audit on update:** any module update (especially the community infra module) requires a content re-audit of the new commit before pinning it ( diff review on top of the vendored files), recorded in the story/PR that adopts it.
-- **Verify-first:** re-running post-create never clobbers a working materialization — `install-bmad.sh ensure` no-ops when `verify` passes (proven in-session against a scratch composite mirroring the live materialization by `test-bmad-toolchain.sh`). Verification checks all 72 skill hashes against the tracked files manifest, all 72 strict OpenCode wrappers, the exact manifest/IDE contract, absence of retired generated IDs, and the vendored infra tree against a script-anchored digest manifest. Isolated infra drift re-vendors without touching official module installs; official-module or IDE drift uses the backed-up full repair path and supplies the checksum-verified, package-free infra source to the BMAD installer so it regenerates infra metadata and IDE artifacts atomically with the official modules.
+- **Verify-first:** re-running post-create never clobbers a working materialization — `install-bmad.sh ensure` no-ops when `verify` passes (proven in-session against a scratch composite mirroring the live materialization by `test-bmad-toolchain.sh`). Verification checks all declared skill hashes against the tracked files manifest, all declared strict OpenCode wrappers, the exact manifest/IDE contract, absence of retired generated IDs, and the vendored infra tree against a script-anchored digest manifest. Isolated infra drift re-vendors without touching official module installs; official-module or IDE drift uses the backed-up full repair path and supplies the checksum-verified, package-free infra source to the BMAD installer so it regenerates infra metadata and IDE artifacts atomically with the official modules.
+- **Standalone compatibility:** the restore script derives ignored `_bmad/config.yaml`, private `config.user.yaml` and infrastructure `module-help.csv` from durable TOML/settings. This prevents infrastructure first-use setup from competing with the v6 configuration. Never invoke upstream legacy cleanup helpers or install module development dependencies. Infra release v0.6.8 embeds module version 1.0.0; both are recorded with the exact commit.
 - **Runtime pin source:** the infra tarball sha256 lives in `install-bmad.sh` (`INFRA_TARBALL_SHA256`) and this table only — there is deliberately no Dockerfile ARG for a runtime-fetched artifact.
 
 ## 4. Rebuild & acceptance procedure (host-side, verbatim)
@@ -256,3 +257,22 @@ After every manual rebuild:
 4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.
 
 Codex 0.163.0 artifact integrities, verified provenance and per-tuple release-age expiry timestamps are recorded in `.devcontainer/tools/maintenance-20261015-review.json`. The owner pre-authorized the exact under-seven-day tool exceptions in the 2026-10-15 request; Project 017 coordinates deployment, and the normal seven-day baseline is unchanged.
+
+### Reviewed BMAD maintenance (2026-10-16)
+
+The repair installer acquires only four reviewed commit archives through
+`bmad-reviewed-payloads.py`, checks archive SHA-256 and the exact 899-file payload
+inventory, and excludes module npm manifests/dependencies. The local resolver
+uses only those verified module roots and preserves the 21 compatibility shims.
+Its isolated home and cleared Node/npm/GitHub credential environment prevent
+ambient startup hooks from changing the reviewed installation boundary.
+
+`bmad-security-patch.py` applies the reviewed brainstorming detail-file containment
+fix only to the exact upstream source hash, accepts its exact patched hash on
+repeat runs, and removes published Python bytecode caches. Upstream package
+integrity remains the acquisition identity; this local security derivation is
+recorded separately. Infrastructure release 0.6.8 retains its upstream embedded
+module version 1.0.0. Legacy helper/setup scripts remain dormant.
+
+The founder preapproved the exact `bmad-method@6.12.4` release-age exception through
+2026-10-21. All other dependencies retain the seven-day cooling period.

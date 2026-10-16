@@ -25,5 +25,6 @@
 	"minimumReleaseAgeExclusions": 0,
 	"releaseAgeCheckedAt": "2026-10-15T17:11:16Z",
 	"newResolvedTupleCount": 35,
-	"auditComparison": "No added or removed advisory identities versus base: 1 critical, 10 high and 3 moderate instances remain. No suppression or acceptance added."
+	"auditComparison": "No added or removed advisory identities versus base: 1 critical, 10 high and 3 moderate instances remain. No suppression or acceptance added.",
+	"candidateCommit": "d17fc7d68e6d9f06c231d2941a4f8ef2d96dbed9"
 }

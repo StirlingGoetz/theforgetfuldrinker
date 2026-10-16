@@ -2,7 +2,7 @@
 # BMAD toolchain ensure — verify-first, install-only-if-missing.
 # Story 1.3 AC1/AC2: BMAD Method (core, BMM, TEA, BMB, CIS) + the community
 # infra-devops module (matthew-on-git/bmad-module-infrastructure-devops,
-# MIT, pinned to commit b867f450cb66ec758a9926211577610cc35e85b6, vendored
+# MIT, pinned to commit 33f0795dd47afbab0f5c2673f3f329ee69d62ccc, vendored
 # markdown/Python only — never `npm install` inside the module repo).
 #
 # Commands:
@@ -21,19 +21,19 @@
 # workspaces; Codex and OpenCode share the workspace-root skill materialization).
 set -euo pipefail
 
-readonly BMAD_METHOD_VERSION="6.10.0"
-readonly TEA_VERSION="v1.23.4"
-readonly TEA_SHA="f2cb09a5ebc1c16f65a52265bad50e831760c988"
+readonly BMAD_METHOD_VERSION="6.12.4"
+readonly TEA_VERSION="v1.27.2"
+readonly TEA_SHA="d99ad29c62697c152e3393351406686d5bcd323c"
 readonly BMB_VERSION="v2.2.2"
 readonly BMB_SHA="4a1422274a2acb0fb0ec0511753da6263948f072"
 readonly CIS_VERSION="v0.3.2"
 readonly CIS_SHA="97298b22fee1c7e482710d3a8414adb5cfccccd9"
 readonly INFRA_REPO="matthew-on-git/bmad-module-infrastructure-devops"
-readonly INFRA_SHA="b867f450cb66ec758a9926211577610cc35e85b6"
+readonly INFRA_SHA="33f0795dd47afbab0f5c2673f3f329ee69d62ccc"
 # Single source of the infra tarball pin (BBH-6: a Dockerfile ARG for a
 # runtime-fetched artifact is a dead pin; this constant + docs/devcontainer.md
 # are the two records).
-readonly INFRA_TARBALL_SHA256="dcaaf25643163cbd23c085b38b1cb6dc9209916f6a2749e5895cb0e3cbcb4ede"
+readonly INFRA_TARBALL_SHA256="2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f"
 readonly VENDOR_DIGEST=".vendor-sha256sums"
 readonly INFRA_VENDOR_MANIFEST_SHA256="dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3"
 
@@ -138,7 +138,7 @@ if modules.get("infra", {}).get("repoUrl") != expected_infra_repo:
     failures.append(
         f"infra repoUrl {modules.get('infra', {}).get('repoUrl')!r}, expected {expected_infra_repo!r}"
     )
-for field, expected in (("version", "main"), ("source", "custom"), ("channel", "next")):
+for field, expected in (("version", "v0.6.8"), ("source", "custom"), ("channel", "stable")):
     if modules.get("infra", {}).get(field) != expected:
         failures.append(f"infra {field} {modules.get('infra', {}).get(field)!r}, expected {expected!r}")
 for failure in failures:
@@ -339,7 +339,20 @@ with custom_path.open("rb") as handle:
 with user_path.open("rb") as handle:
     user = tomllib.load(handle)
 
+def merge_nested(base, override):
+    result = dict(base)
+    for key, value in override.items():
+        result[key] = merge_nested(result.get(key, {}), value) if isinstance(value, dict) and isinstance(result.get(key, {}), dict) else value
+    return result
+
+private_path = bmad / "custom/config.user.toml"
+if private_path.is_file():
+    with private_path.open("rb") as handle:
+        user = merge_nested(user, tomllib.load(handle))
+
 def yaml_value(value):
+    if isinstance(value, (dict, list)):
+        return json.dumps(value)
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, (int, float)):
@@ -430,6 +443,37 @@ if mode == "write":
     team_path.write_text("\n".join(merged).rstrip() + "\n")
     failures = []
 
+# Standalone community skill compatibility is generated from our durable TOML.
+# Never invoke upstream setup/legacy migration helpers; they can remove core files.
+shared_core = {key: value for key, value in team.get("core", {}).items()
+               if key not in ("user_name", "communication_language")}
+shared_lines = yaml_lines(shared_core)
+for name, values in modules.items():
+    shared_lines.extend(["", f"{name}:"])
+    shared_lines.extend("  " + line for line in yaml_lines(values))
+personal_lines = yaml_lines(user.get("core", {}))
+for name, values in user_modules.items():
+    personal_lines.extend(["", f"{name}:"])
+    personal_lines.extend("  " + line for line in yaml_lines(values))
+compatibility = {
+    bmad / "config.yaml": "\n".join(shared_lines).rstrip() + "\n",
+    bmad / "config.user.yaml": "\n".join(personal_lines).rstrip() + "\n",
+}
+help_source = bmad / "infra/module-help.csv"
+if help_source.is_file():
+    compatibility[bmad / "module-help.csv"] = help_source.read_text()
+else:
+    failures.append("missing infra help source")
+for path, expected in compatibility.items():
+    if path.is_symlink():
+        failures.append(f"refusing generated compatibility symlink: {path}")
+    elif mode == "write":
+        path.write_text(expected)
+        if path.name == "config.user.yaml":
+            path.chmod(0o600)
+    elif not path.is_file() or path.read_text() != expected:
+        failures.append(f"{path} does not reflect durable standalone skill compatibility")
+
 for failure in failures:
     print(f"MISSING durable config contract: {failure}", file=sys.stderr)
 raise SystemExit(bool(failures))
@@ -437,7 +481,7 @@ PYEOF
 }
 
 install_modules() (
-  # Repo-frozen installer (root devDependency bmad-method@6.10.0 — the lockfile
+  # Repo-frozen installer (root devDependency bmad-method@6.12.4 — the lockfile
   # pins it; no new dependencies are introduced here). The audited infra
   # tarball is exposed as a package-free local custom source so the installer
   # generates its manifest/help/IDE artifacts instead of deleting them.
@@ -450,34 +494,43 @@ install_modules() (
   local tmp src
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
-  src="$(fetch_infra_source "$tmp")"
-  node "$installer" install \
+  local support_dir runtime_root
+  support_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  runtime_root="$(cd "$workspace/node_modules/bmad-method" && pwd -P)"
+  python3 "$support_dir/bmad-reviewed-payloads.py" "$tmp/payloads"
+  python3 "$support_dir/bmad-security-patch.py" "$runtime_root"
+  mkdir -m 700 "$tmp/home"
+  env -u NODE_OPTIONS -u NODE_PATH -u GITHUB_TOKEN -u GH_TOKEN -u NPM_TOKEN \
+  HOME="$tmp/home" NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null \
+  BMAD_REVIEWED_PAYLOAD_ROOT="$tmp/payloads" \
+  BMAD_REVIEWED_RUNTIME_ROOT="$runtime_root" \
+  npm_config_ignore_scripts=true npm_config_offline=true \
+  node --require "$support_dir/bmad-reviewed-resolver.cjs" "$installer" install \
     --directory "$workspace" \
     --modules bmm,tea,bmb,cis \
     --tools codex,opencode \
-    --custom-source "$src/skills" \
-    --pin "tea=$TEA_VERSION" \
-    --pin "bmb=$BMB_VERSION" \
-    --pin "cis=$CIS_VERSION" \
+    --custom-source "$tmp/payloads/infra" \
+    --action update --shims \
     --user-name Stirling \
     --communication-language English \
     --document-output-language English \
     --output-folder _bmad-output \
     --set core.project_name=forgetfuldrinker \
     -y
-  vendor_infra_from_source "$src"
+  vendor_infra_from_source "$tmp/payloads/infra"
   durable_config write
 )
 
 vendor_infra_from_source() {
   local src="$1"
+  [[ ! -d "$src/skills" ]] || src="$src/skills"
   # Vendored markdown/Python only: copy skill assets and module metadata; the
   # module's package.json/package-lock.json are explicitly NOT installed
   # (never `npm install` inside the module repo — AC2).
   mkdir -p "$skills_dir" "$workspace/_bmad/infra"
   rm -rf "$skills_dir/bmad-agent-devops"
-  cp -a "$src/skills/bmad-agent-devops" "$skills_dir/"
-  cp "$src/skills/module.yaml" "$src/skills/module-help.csv" "$workspace/_bmad/infra/"
+  cp -a "$src/bmad-agent-devops" "$skills_dir/"
+  cp "$src/module.yaml" "$src/module-help.csv" "$workspace/_bmad/infra/"
 
   # Digest of record: sha256 of every vendored file (the digest file itself
   # excluded). verify() re-checks content against this at every run.
@@ -505,11 +558,12 @@ for j in range(start + 1, len(lines)):
         end = j
         break
 block = "".join(lines[start:end])
+block = re.sub(r"^\s+localPath:.*\n", "", block, flags=re.MULTILINE)
 fields = {
-    "version": "main",
+    "version": "v0.6.8",
     "source": "custom",
     "repoUrl": f"https://github.com/{repo}",
-    "channel": "next",
+    "channel": "stable",
     "sha": sha,
 }
 for key, value in fields.items():

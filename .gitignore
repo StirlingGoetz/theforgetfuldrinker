@@ -90,3 +90,8 @@ _bmad/**/*.bak
 # global.css + uniwind version; regenerated on every export/dev run (Story 2.1).
 apps/mobile/src/uniwind-types.d.ts
 docs/temp/
+
+# Generated standalone infrastructure skill compatibility (durable source is TOML).
+_bmad/config.yaml
+_bmad/config.user.yaml
+_bmad/module-help.csv
