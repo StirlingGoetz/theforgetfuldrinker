@@ -14,7 +14,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "story-orchestrator", "effect": "allow" }
       ]
@@ -32,7 +32,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "implementation-task", "effect": "allow" },
         { "action": "subagent", "resource": "implementation-task-primary-low", "effect": "allow" },
@@ -72,7 +72,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -94,7 +94,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -116,7 +116,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -138,7 +138,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -160,7 +160,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -182,7 +182,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -204,7 +204,7 @@
         { "action": "read", "resource": "*.env", "effect": "ask" },
         { "action": "read", "resource": "*.env.*", "effect": "ask" },
         { "action": "read", "resource": "*.env.example", "effect": "allow" },
-        { "action": "external_directory", "resource": "/workspace/.agents/skills", "effect": "allow" },
+        { "action": "external_directory", "resource": "/workspace/.agents/skills/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     }

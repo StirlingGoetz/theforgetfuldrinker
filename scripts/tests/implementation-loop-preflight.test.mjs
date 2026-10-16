@@ -22,9 +22,11 @@ import {
 	ROLE_FILES,
 	ROUTE_CAPABILITY,
 	SHARED_SKILL_ROOT,
+	SHARED_SKILL_ROOT_DIR,
 	TASK_EFFORTS,
 	TASK_MODELS,
 	UNSUPPORTED_CAPACITY_FIELDS,
+	externalDirectoryResourceAllowed,
 	validateEffectiveHierarchy,
 	validateHierarchy,
 	validateNativeHierarchy,
@@ -250,6 +252,59 @@ test("the native ordered permission semantics are last-match-wins, not legacy sh
 	assert.ok(validateNativeHierarchy(extra).includes("shortcut-agent-unexpected-agent"));
 });
 
+test("the strict-deny canary closes later explicit tool allow/ask escapes", () => {
+	// The untouched canary is exactly two trailing deny rules and raises nothing.
+	assert.deepEqual(nativeConfig.agents["implementation-task"].permissions, [
+		{ action: "*", resource: "*", effect: "deny" },
+		{ action: "subagent", resource: "*", effect: "deny" },
+	]);
+	assert.equal(
+		validateNativeHierarchy(nativeConfig).some(
+			(issue) => issue.startsWith("implementation-task-canary"),
+		),
+		false,
+	);
+	// A later explicit allow/ask for any native action would win under ordered
+	// last-match-wins while `*`/`*` still reports deny; every case fails closed.
+	for (const [action, effect] of [
+		["read", "allow"],
+		["edit", "allow"],
+		["write", "allow"],
+		["patch", "allow"],
+		["shell", "allow"],
+		["skill", "allow"],
+		["read", "ask"],
+	]) {
+		const changed = copy(nativeConfig);
+		changed.agents["implementation-task"].permissions.push({
+			action,
+			resource: "*",
+			effect,
+		});
+		const issues = validateNativeHierarchy(changed);
+		assert.ok(
+			issues.includes(`implementation-task-canary-tool-grant-forbidden:2:${action}`),
+			`${action}/${effect} later grant not closed`,
+		);
+		assert.ok(
+			issues.includes(`implementation-task-canary-action-not-denied:${action}`),
+			`${action}/${effect} final resolution not closed`,
+		);
+	}
+	// A later explicit allow for the wildcard action itself is also caught.
+	const wildcardEscape = copy(nativeConfig);
+	wildcardEscape.agents["implementation-task"].permissions.push({
+		action: "*",
+		resource: "*",
+		effect: "allow",
+	});
+	assert.ok(
+		validateNativeHierarchy(wildcardEscape).includes(
+			"implementation-task-canary-tools-must-be-denied",
+		),
+	);
+});
+
 test("ignored legacy effort fields and dropped agent.request are explicit, never silently accepted", () => {
 	for (const field of ["reasoningEffort", "reasoning_effort"]) {
 		const changed = copy(nativeConfig);
@@ -315,6 +370,24 @@ test("each concrete route stays distinct: model#variant, effort, capability and 
 		validateNativeHierarchy(dropped).includes(
 			"concrete-route-model-missing:implementation-task-emergency-high",
 		),
+	);
+	// A duplicated route-variant id is ambiguous: the FIRST match is correct
+	// while a later duplicate carries a wrong effort the native compile may take,
+	// so the selected id must be unique and the route fails closed.
+	const duplicated = copy(nativeConfig);
+	duplicated.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash"].variants.push({
+		id: "low",
+		body: { reasoning_effort: "high" },
+	});
+	const duplicateIssues = validateNativeHierarchy(duplicated);
+	assert.ok(
+		duplicateIssues.includes("concrete-route-variant-duplicate:implementation-task-primary-low"),
+		"duplicate selected variant id not refused",
+	);
+	assert.equal(
+		duplicateIssues.includes("concrete-route-effort-mismatch:implementation-task-primary-low"),
+		false,
+		"duplicate must fail closed before any capsule is trusted",
 	);
 });
 
@@ -416,15 +489,115 @@ test("sensitive env asks, the shared skill root and leaf/parent tools are enforc
 			"story-orchestrator-unsupported-external-directory-allow:/home/node/.config",
 		),
 	);
-	// Removing the exact shared skill-root allow fails.
+	// Removing the canonical shared skill-subtree allow fails for every
+	// required descendant target the native matcher asserts, not just the root.
 	const noSkillRoot = copy(nativeConfig);
 	noSkillRoot.agents["implementation-task-primary-high"].permissions = noSkillRoot.agents[
 		"implementation-task-primary-high"
 	].permissions.filter((rule) => rule.resource !== SHARED_SKILL_ROOT);
+	const noSkillRootIssues = validateNativeHierarchy(noSkillRoot);
 	assert.ok(
-		validateNativeHierarchy(noSkillRoot).includes(
-			"implementation-task-primary-high-shared-skill-root-not-allowed",
+		noSkillRootIssues.some((issue) =>
+			issue.startsWith("implementation-task-primary-high-shared-skill-root-not-allowed:"),
 		),
+	);
+	assert.ok(
+		noSkillRootIssues.includes(
+			`implementation-task-primary-high-shared-skill-root-not-allowed:${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`,
+		),
+	);
+	// A BARE skill root (no subtree wildcard) never authorizes the descendant
+	// construction, so it is refused instead of silently accepted.
+	const bareSkillRoot = copy(nativeConfig);
+	bareSkillRoot.agents["story-orchestrator"].permissions = bareSkillRoot.agents[
+		"story-orchestrator"
+	].permissions.map((rule) =>
+		rule.action === "external_directory" && rule.effect === "allow"
+			? { ...rule, resource: SHARED_SKILL_ROOT_DIR }
+			: rule,
+	);
+	const bareIssues = validateNativeHierarchy(bareSkillRoot);
+	assert.ok(
+		bareIssues.includes(
+			`story-orchestrator-unsupported-external-directory-allow:${SHARED_SKILL_ROOT_DIR}`,
+		),
+	);
+	assert.ok(
+		bareIssues.some((issue) =>
+			issue.startsWith("story-orchestrator-shared-skill-root-not-allowed:"),
+		),
+	);
+	// A later explicit external_directory deny/ask on ONE required descendant
+	// construction shadows the subtree allow (last match wins) and fails closed.
+	// The installed native matcher maps `?` -> `.` and `*` -> `.*` (dotall), so
+	// a `?`-pattern shadow is matched too; a prefix-only probe would miss it.
+	for (const [shadowResource, targetSuffix] of [
+		[`${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`, `${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`],
+		[`${SHARED_SKILL_ROOT_DIR}/bmad-code-revie?/*`, `${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`],
+	]) {
+		for (const effect of ["deny", "ask"]) {
+			const descendantShadow = copy(nativeConfig);
+			descendantShadow.agents["story-orchestrator"].permissions.splice(
+				descendantShadow.agents["story-orchestrator"].permissions.length - 1,
+				0,
+				{
+					action: "external_directory",
+					resource: shadowResource,
+					effect,
+				},
+			);
+			const shadowIssues = validateNativeHierarchy(descendantShadow);
+			assert.ok(
+				shadowIssues.includes(
+					`story-orchestrator-shared-skill-root-not-allowed:${targetSuffix}`,
+				),
+				`descendant ${effect} shadow ${shadowResource} not closed`,
+			);
+			assert.equal(
+				shadowIssues.some((issue) =>
+					issue.endsWith(`shared-skill-root-not-allowed:${SHARED_SKILL_ROOT}`),
+				),
+				false,
+				`root-only probe would have missed the ${effect} shadow ${shadowResource}`,
+			);
+		}
+	}
+	// The narrow subtree matcher honors descendants and refuses anywhere else.
+	assert.equal(externalDirectoryResourceAllowed(SHARED_SKILL_ROOT, SHARED_SKILL_ROOT), true);
+	assert.equal(
+		externalDirectoryResourceAllowed(
+			SHARED_SKILL_ROOT,
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`,
+		),
+		true,
+	);
+	assert.equal(externalDirectoryResourceAllowed(SHARED_SKILL_ROOT, "/home/node/.config/*"), false);
+	assert.equal(
+		externalDirectoryResourceAllowed("/home/node/.config", SHARED_SKILL_ROOT),
+		false,
+	);
+	assert.equal(
+		externalDirectoryResourceAllowed(
+			`${SHARED_SKILL_ROOT_DIR}x/*`,
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`,
+		),
+		false,
+	);
+	assert.equal(externalDirectoryResourceAllowed(SHARED_SKILL_ROOT_DIR, SHARED_SKILL_ROOT), false);
+	// `?` is a single character and `*` crosses separators, exactly as native.
+	assert.equal(
+		externalDirectoryResourceAllowed(
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-revie?/*`,
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-review/*`,
+		),
+		true,
+	);
+	assert.equal(
+		externalDirectoryResourceAllowed(
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-revie?/*`,
+			`${SHARED_SKILL_ROOT_DIR}/bmad-code-reviewx/*`,
+		),
+		false,
 	);
 	// A product leaf missing a required tool fails; the canary stays tool-less.
 	const missingTool = copy(nativeConfig);
