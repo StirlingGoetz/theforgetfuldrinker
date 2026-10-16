@@ -3,12 +3,12 @@
 # Version: 6.12.4
 # Date: 2026-10-16T14:44:48.680Z
 
-visual_tools:
+"visual_tools":
   - "mermaid"
 
 # Core Configuration Values
-project_name: "forgetfuldrinker"
-document_output_language: "English"
-output_folder: "{project-root}/_bmad-output"
-user_name: "Stirling"
-communication_language: "English"
+"project_name": "forgetfuldrinker"
+"document_output_language": "English"
+"output_folder": "{project-root}/_bmad-output"
+"user_name": "Stirling"
+"communication_language": "English"

@@ -259,6 +259,9 @@ infra_ok() {
 
 verify() {
   local failures=0
+  if [[ -d "$workspace/node_modules/bmad-method" ]]; then
+    python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$workspace/node_modules/bmad-method" --verify || failures=1
+  fi
   for skill in "${REQUIRED_SKILLS[@]}"; do
     if ! skill_ok "$skill"; then
       printf 'MISSING skill asset: %s (absent, empty, or no front matter)\n' "$skills_dir/$skill/SKILL.md" >&2
@@ -324,7 +327,7 @@ fetch_infra_source() {
 durable_config() {
   local mode="${1:-check}"
   python3 - "$workspace/_bmad" "$mode" <<'PYEOF'
-import json, pathlib, re, sys, tomllib
+import json, os, pathlib, re, sys, tomllib
 
 bmad = pathlib.Path(sys.argv[1])
 mode = sys.argv[2]
@@ -363,10 +366,10 @@ def yaml_lines(values):
     lines = []
     for key, value in values.items():
         if isinstance(value, list):
-            lines.append(f"{key}:")
+            lines.append(f"{json.dumps(key)}:")
             lines.extend(f"  - {json.dumps(item)}" for item in value)
         else:
-            lines.append(f"{key}: {yaml_value(value)}")
+            lines.append(f"{json.dumps(key)}: {yaml_value(value)}")
     return lines
 
 core = {**team.get("core", {}), **user.get("core", {})}
@@ -468,9 +471,13 @@ for path, expected in compatibility.items():
     if path.is_symlink():
         failures.append(f"refusing generated compatibility symlink: {path}")
     elif mode == "write":
-        path.write_text(expected)
         if path.name == "config.user.yaml":
-            path.chmod(0o600)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w") as handle:
+                handle.write(expected)
+        else:
+            path.write_text(expected)
     elif not path.is_file() or path.read_text() != expected:
         failures.append(f"{path} does not reflect durable standalone skill compatibility")
 
@@ -594,6 +601,13 @@ if [[ "$command" == "verify" ]]; then
     exit 0
   fi
   exit 1
+fi
+
+# Ensure repairs the exact reviewed npm source before the verify-first fast path.
+# A fresh package install may restore upstream bytes while skills remain intact.
+runtime_root="$workspace/node_modules/bmad-method"
+if [[ -d "$runtime_root" ]]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-security-patch.py" "$runtime_root"
 fi
 
 # ensure
