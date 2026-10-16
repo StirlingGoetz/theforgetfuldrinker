@@ -229,7 +229,37 @@ export const LEAF_REQUIRED_TOOLS = ["read", "edit", "write", "patch", "shell", "
 // helpers) but never implement or review; they get read/shell/skill only.
 export const PARENT_REQUIRED_TOOLS = ["read", "shell", "skill"];
 // The one exact shared BMAD skill root a fresh leaf may read outside the worktree.
-export const SHARED_SKILL_ROOT = "/workspace/.agents/skills";
+// The installed native public `FileAccess.resolve` builds the external resource
+// as `parentdir + "/*"` (e.g. `/workspace/.agents/skills/bmad-code-review/*`) and
+// authorizes THOSE strings, so a bare directory constant never matches a
+// descendant read. The canonical allow therefore carries the subtree wildcard,
+// and the validator matches it against the descendant construction.
+export const SHARED_SKILL_ROOT_DIR = "/workspace/.agents/skills";
+export const SHARED_SKILL_ROOT = `${SHARED_SKILL_ROOT_DIR}/*`;
+// Exact installed-native permission semantics (public `nb`, installed OpenCode
+// binary sha256 3eb9af9b...): normalize backslashes to `/`, escape regex
+// literals, map `*` -> `.*` and `?` -> `.`, anchor `^...$` and match with the
+// `s` (dotall) flag, so `*` crosses directory separators and `?` is a single
+// character exactly as the runtime does. A rule whose resource does not match
+// keeps its native default (`ask`) and never fabricates an allow.
+export function nativePermissionMatching(ruleValue, targetValue) {
+	if (typeof ruleValue !== "string" || typeof targetValue !== "string") return false;
+	const subject = targetValue.replaceAll("\\", "/");
+	let pattern = ruleValue
+		.replaceAll("\\", "/")
+		.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+		.replace(/\*/g, ".*")
+		.replace(/\?/g, ".");
+	if (pattern.endsWith(" .*")) pattern = `${pattern.slice(0, -3)}( .*)?`;
+	return new RegExp(`^${pattern}$`, "s").test(subject);
+}
+// The allowed `external_directory` ALLOW resource stays EXACTLY the shared
+// skill subtree `/workspace/.agents/skills/*`; the matcher above is only used to
+// resolve which rules participate for a required target, so a later explicit
+// deny/ask pattern (`?` or other wildcard included) can never be missed.
+export function externalDirectoryResourceAllowed(ruleResource, targetResource) {
+	return nativePermissionMatching(ruleResource, targetResource);
+}
 export const SENSITIVE_ENV_RULES = [
 	["*.env", "ask"],
 	["*.env.*", "ask"],
@@ -443,7 +473,10 @@ export function validateNativeHierarchy(config) {
 					issues.push(`${name}-sensitive-env-read-not-${effect}:${resource}`);
 				}
 			}
-			// The one permitted external directory is the shared BMAD skill root.
+			// The one permitted external directory is the shared BMAD skill
+			// subtree. Any allow resource other than the exact substring form is
+			// refused: a bare root without `/*` cannot authorize the descendant
+			// construction, a `*`/home/provider-state grant is broader policy.
 			for (const rule of rules) {
 				if (
 					rule.action === "external_directory" &&
@@ -453,8 +486,30 @@ export function validateNativeHierarchy(config) {
 					issues.push(`${name}-unsupported-external-directory-allow:${rule.resource}`);
 				}
 			}
-			if (effective("external_directory", SHARED_SKILL_ROOT).effect !== "allow") {
-				issues.push(`${name}-shared-skill-root-not-allowed`);
+			// Ordered last-match-wins resolution over the narrow subtree matcher:
+			// the FINAL matching rule for the skills subtree must be the allow.
+			// Probing the root resource alone misses a later explicit deny/ask on
+			// a descendant construction (`<root>/<skill>/*`), so every required
+			// descendant target is resolved too.
+			const externalTargets = [
+				SHARED_SKILL_ROOT,
+				...REQUIRED_SKILLS.map((skill) => `${SHARED_SKILL_ROOT_DIR}/${skill}/*`),
+			];
+			for (const target of externalTargets) {
+				let matched = false;
+				let effect = null;
+				for (const rule of rules) {
+					if (
+						(rule.action === "*" || rule.action === "external_directory") &&
+						externalDirectoryResourceAllowed(rule.resource, target)
+					) {
+						matched = true;
+						effect = rule.effect;
+					}
+				}
+				if (!matched || effect !== "allow") {
+					issues.push(`${name}-shared-skill-root-not-allowed:${target}`);
+				}
 			}
 		}
 		// Fully enumerate the delegation graph: every required allow edge must
@@ -499,8 +554,26 @@ export function validateNativeHierarchy(config) {
 				}
 			}
 		}
-		if (CANARY_ROLES.includes(name) && effective("*", "*").effect !== "deny") {
-			issues.push(`${name}-canary-tools-must-be-denied`);
+		if (CANARY_ROLES.includes(name)) {
+			// The canary stays a deliberately tool-less profile. Ordered
+			// last-match-wins means a LATER explicit allow/ask for any native
+			// action can bypass the leading `*`/`*` deny while the final `*`/`*`
+			// rule still reports deny, so every non-deny rule fails closed and
+			// the FINAL matching rule for every native action must resolve deny.
+			for (const [index, rule] of rules.entries()) {
+				if (rule.effect !== "deny") {
+					issues.push(`${name}-canary-tool-grant-forbidden:${index}:${rule.action}`);
+				}
+			}
+			for (const action of NATIVE_PERMISSION_ACTIONS) {
+				const resolved = effective(action, NATIVE_PERMISSION_RESOURCES[action]);
+				if (!resolved.matched || resolved.effect !== "deny") {
+					issues.push(`${name}-canary-action-not-denied:${action}`);
+				}
+			}
+			if (effective("*", "*").effect !== "deny") {
+				issues.push(`${name}-canary-tools-must-be-denied`);
+			}
 		}
 	}
 	for (const name of expectedRoleNames()) {
@@ -518,9 +591,16 @@ export function validateNativeHierarchy(config) {
 			issues.push(`concrete-route-model-missing:${name}`);
 			continue;
 		}
-		const capsule = Array.isArray(model.variants)
-			? model.variants.find((entry) => entry?.id === route.variant)
-			: undefined;
+		// A duplicated variant id is ambiguous: a `find` takes the FIRST match
+		// silently while the native compile may take the LAST, so the selected
+		// id must be unique before any capsule is trusted.
+		const variantList = Array.isArray(model.variants) ? model.variants : [];
+		const matchingVariants = variantList.filter((entry) => entry?.id === route.variant);
+		if (matchingVariants.length > 1) {
+			issues.push(`concrete-route-variant-duplicate:${name}`);
+			continue;
+		}
+		const capsule = matchingVariants[0];
 		if (!capsule) {
 			issues.push(`concrete-route-variant-missing:${name}`);
 			continue;
