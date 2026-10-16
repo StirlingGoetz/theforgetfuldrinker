@@ -17,9 +17,9 @@ The image pins the environment-level tools (full pins table with checksums:
 
 - Node.js 24.18.0 Active LTS
 - Corepack 0.35.0 and pnpm 11.15.0
-- Codex CLI 0.159.2
-- OpenCode CLI 1.18.33
-- T3 Code 0.0.44 (isolated standalone runtime; host TCP 3775 → container TCP 3773)
+- Codex CLI 0.163.0
+- OpenCode CLI 2.0.30
+- T3 Code 0.1.0 (isolated standalone runtime; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
 - BMAD Loop 0.9.0 from an immutable upstream commit
