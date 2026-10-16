@@ -282,6 +282,9 @@ verify() {
   if ! durable_config check; then
     failures=1
   fi
+  if ! python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-final-manifest.py" "$workspace" --verify; then
+    failures=1
+  fi
   if skill_ok bmad-agent-devops; then
     if [[ ! -f "$skills_dir/bmad-agent-devops/$VENDOR_DIGEST" ]]; then
       printf 'MISSING infra vendor digest: %s (unverifiable provenance — re-vendor)\n' \
@@ -653,6 +656,9 @@ else
   backup_bmad
   install_modules
 fi
+
+# Bind final adapter-modified YAML bytes after every repair/install path.
+python3 "$(dirname "${BASH_SOURCE[0]}")/bmad-final-manifest.py" "$workspace"
 
 if verify; then
   printf 'BMAD toolchain installed and verified (workspace: %s).\n' "$workspace"
