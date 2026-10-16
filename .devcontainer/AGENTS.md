@@ -21,7 +21,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - `/usr/local/bin/backup-now` must remain a root-owned image-baked wrapper that delegates to the executable `/workspace/.git/codex-backup/backup-now` endpoint. It must not contain, request, or expose Restic credentials.
 - T3 is exactly `0.1.0`, installed only from the isolated frozen lock under `/opt/devcontainer-tools`, root-owned and non-writable.
 - T3 0.1.0 and its five exact platform packages use an owner-approved exception expiring at each artifact's normal eligibility, no later than 2026-10-23T00:13:04.906Z. Never persist `minimumReleaseAgeExclude`. The reviewed closure has six scriptless tuples; the selected Linux package contains the self-contained runtime and bundled native payload.
-- T3 0.1.0 is the V2 release. Its first live startup migrates existing state; preserve the approved recovery coverage and use matching V2 clients. Never run the old binary against migrated state as a rollback.
+- T3 0.1.0 imports a separate V2 database while retaining the prior unsynchronized copy; use matching V2 clients. OpenCode 2 converts its shared database on first real use: preserve approved recovery coverage, never run 1.x and 2.x side by side, and never point 1.x at converted state.
 - Install T3 with lifecycle scripts disabled. The standalone platform packages require no package-manager rebuild or trusted lifecycle allowlist.
 - State persists only in `forgetfuldrinker-t3-state` at `/home/node/.t3`, mode 0700. Treat it as credential and database state; never print, copy, share, or automatically delete it.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.

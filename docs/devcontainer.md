@@ -30,7 +30,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 
 Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizzle 0.45.2 pins, etc.) are **not** image tools — they live in the repo lockfile (`docs/monorepo.md` pins table), installed frozen at post-create with lifecycle scripts disabled.
 
-The 2026-10-15 tool upgrade records the owner-approved exact release-age exceptions and cryptographic artifact checks in `.devcontainer/tools/maintenance-20261015-review.json`. OpenCode 2.0.30 accepts legacy configuration but does not retain `subagent_depth` in the converted document; `.devcontainer/tools/opencode-2.0.30-compatibility.json` records the isolated executable/API checks. Native hierarchy and provider reasoning controls require fresh qualification before product execution. T3 0.1.0 migrates existing state on its first V2 startup; preserve recovery coverage and use matching V2 clients.
+The 2026-10-15 tool upgrade records the owner-approved exact release-age exceptions and cryptographic artifact checks in `.devcontainer/tools/maintenance-20261015-review.json`. OpenCode 2.0.30 accepts legacy configuration but does not retain `subagent_depth` in the converted document; `.devcontainer/tools/opencode-2.0.30-compatibility.json` records the isolated executable/API checks. Native hierarchy and provider reasoning controls require fresh qualification before product execution. The [official V2 release notes](https://github.com/pingdotgg/t3code/releases/tag/v0.1.0) describe T3 importing a separate V2 database while retaining the old unsynchronized copy. OpenCode 2 converts its shared database on first real use: do not run 1.x and 2.x side by side or point 1.x at converted state. Preserve recovery coverage and use matching V2 clients.
 
 ## 1a. Commit-bound qualification before landing
 
@@ -57,7 +57,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 | `gh` CLI (API) | `GH_CONFIG_DIR=/home/node/.credentials/gh` (same volume, `containerEnv`) | `hosts.yml` on the volume (same repo-scoped fine-grained token) | Never `GH_TOKEN` env; never in-repo. |
 | EAS (Expo) | `EXPO_TOKEN` env injection only (`remoteEnv`/`containerEnv ${localEnv:EXPO_TOKEN}` when needed, 1.4 owns CI usage) | Host environment at session start | Transient by design; never written to a file. |
 | Codex CLI | Its own named volume (`015-codex-home` → `/home/node/.codex`), surfaced by `containerEnv` `CODEX_HOME`/`CODEX_SQLITE_HOME` | Tool-owned auth/session blobs on that volume | Codex CLI state survives container replacement. Treated as credential-bearing data: never copy, commit, or share. |
-| OpenCode CLI | 2.0.30 (amd64 sha512 a01c3c76d83d05688a921c8f3b103a18dfa8efcce641f8e0562ec7cfd75ed69259255c8604c2e59189351303de4bebd6c8e0926adcb6171080b181f56cc752da · arm64 sha512 110cd5038d235a46d831019da82df2ec8ec33949f0e736213cfc026b6bc56ff30afc1b8190766a3dcb030010fcd8409a355189a38de4cfcb340a4a1d6fc100e3 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
+| OpenCode CLI | Its own named volumes: `forgetfuldrinker-opencode-config` → `/home/node/.config/opencode`, `forgetfuldrinker-opencode-data` → `/home/node/.local/share/opencode` | Tool-owned `auth.json`/`mcp-auth.json` and session/project state on the data volume; user config (`opencode.json`, `agents/`, `themes/`) on the config volume — XDG paths confirmed against the pinned binary | Both volumes are required for auth/config to survive a rebuild. Treated as credential-bearing data: never copy, commit, or share. |
 
 **Residual risk (accepted 2026-08-11, quoted from §4.4a):** the volume is plaintext on the Docker host (readable by host root and by any container an operator deliberately mounts it into) — accepted, because token scope confines blast radius to one repo and no cross-container sharing exists by default.
 
@@ -232,7 +232,7 @@ while True:
 
 ## 8. T3 Code remote environment
 
-T3 Code `0.1.0` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its six reviewed wrapper/platform artifacts have owner-approved release-age exceptions expiring no later than `2026-10-06T20:56:28Z`. The image installs the frozen lock with scripts disabled. The selected standalone Linux runtime is root-owned and non-writable under `/opt/devcontainer-tools`.
+T3 Code `0.1.0` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its six reviewed wrapper/platform artifacts have owner-approved release-age exceptions expiring no later than `2026-10-23T00:13:04.906Z`. The image installs the frozen lock with scripts disabled. The selected standalone Linux runtime is root-owned and non-writable under `/opt/devcontainer-tools`.
 
 Docker runs `post-start.sh --foreground`, serializes existing initialization, then keeps the T3 manager in the foreground. Init signal handling and `unless-stopped` provide clean shutdown and recovery; a plain Docker restart needs no editor. Complete build output is retained by Komodo and initialization/service output is visible in Docker logs. The ordinary `post-start.sh` hook remains idempotent and starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
@@ -255,4 +255,4 @@ After every manual rebuild:
 3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.0`.
 4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.
 
-Codex 0.163.0 artifact integrities, verified provenance and per-tuple release-age expiry timestamps are recorded in `docs/security-remediation/codex-cli-0.163.0-review.json`. The host-managed Project016 admission binds all tool exceptions to the exact source base and head; the normal seven-day baseline is unchanged.
+Codex 0.163.0 artifact integrities, verified provenance and per-tuple release-age expiry timestamps are recorded in `.devcontainer/tools/maintenance-20261015-review.json`. The owner pre-authorized the exact under-seven-day tool exceptions in the 2026-10-15 request; Project 017 coordinates deployment, and the normal seven-day baseline is unchanged.
