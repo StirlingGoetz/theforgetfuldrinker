@@ -460,34 +460,22 @@ export function validateNativeHierarchy(config) {
 			}
 			rules.push(rule);
 		}
-		// Ordered, last-match-wins semantics.
+		// Ordered, last-match-wins semantics under the INSTALLED native matcher
+		// for BOTH the action and the resource pattern. The runtime never
+		// compares rule values literally, so resolving the FINAL matching rule
+		// here uses `nativePermissionMatching` on both sides: a grant that
+		// shadows an earlier deny only through a wildcard action (`sub*agent`,
+		// `r?d`) or a wildcard resource (`implementation-task-*`, `.env`, `?`)
+		// resolves exactly as it does at runtime. Literal equality would miss
+		// both, leaving the delegation graph, the canary, the required-tool
+		// selectors and the sensitive-env selector fail-open.
 		const effective = (action, resource) => {
 			let matched = false;
 			let effect = null;
 			for (const rule of rules) {
 				if (
-					(rule.action === "*" || rule.action === action) &&
-					(rule.resource === "*" || rule.resource === resource)
-				) {
-					matched = true;
-					effect = rule.effect;
-				}
-			}
-			return { matched, effect };
-		};
-		// Resolve the FINAL matching rule for one action against a concrete
-		// target under the installed native matcher for BOTH action and
-		// resource. Literal equality misses a grant that shadows an ask only
-		// through a wildcard action (`r*d`, `re?d`) or resource (`*env*`,
-		// `.env`, `*.env*`, `?`), so the sensitive-env invariant resolves
-		// exactly as the runtime does.
-		const effectiveByMatcher = (action, target) => {
-			let matched = false;
-			let effect = null;
-			for (const rule of rules) {
-				if (
 					nativePermissionMatching(rule.action, action) &&
-					nativePermissionMatching(rule.resource, target)
+					nativePermissionMatching(rule.resource, resource)
 				) {
 					matched = true;
 					effect = rule.effect;
@@ -503,7 +491,7 @@ export function validateNativeHierarchy(config) {
 			);
 			for (const [resource, effect] of SENSITIVE_ENV_RULES) {
 				for (const target of SENSITIVE_ENV_TARGETS[resource]) {
-					const resolved = effectiveByMatcher("read", target);
+					const resolved = effective("read", target);
 					if (!resolved.matched || resolved.effect !== effect) {
 						issues.push(`${name}-sensitive-env-read-not-${effect}:${resource}`);
 					}
@@ -560,7 +548,7 @@ export function validateNativeHierarchy(config) {
 				let effect = null;
 				for (const rule of rules) {
 					if (
-						(rule.action === "*" || rule.action === "external_directory") &&
+						nativePermissionMatching(rule.action, "external_directory") &&
 						externalDirectoryResourceAllowed(rule.resource, target)
 					) {
 						matched = true;
@@ -581,12 +569,32 @@ export function validateNativeHierarchy(config) {
 				issues.push(`${name}-task-allowlist-invalid:${target}`);
 		}
 		const allowedEdgeSet = new Set(requiredEdges);
+		const forbiddenEdges = new Set();
 		for (const rule of rules) {
-			if (rule.action !== "subagent" || rule.effect !== "allow") continue;
+			if (rule.effect !== "allow") continue;
+			// The scan resolves the rule's ACTION pattern through the installed
+			// native matcher: `*` grants delegation exactly as the literal
+			// `subagent` token does, so a literal comparison leaves this
+			// fail-open. A patterned RESOURCE that does not literally name a
+			// required edge is refused: it may widen delegation to a role
+			// outside the frozen graph, and no bounded expansion may approve it.
+			if (!nativePermissionMatching(rule.action, "subagent")) continue;
 			if (rule.resource === "*") continue;
-			if (!allowedEdgeSet.has(rule.resource)) {
-				issues.push(`${name}-forbidden-subagent-edge:${rule.resource}`);
-			}
+			if (!allowedEdgeSet.has(rule.resource)) forbiddenEdges.add(rule.resource);
+		}
+		// Enumerate the frozen role set: every CONCRETE role that is not a
+		// required edge of this role must resolve to deny for the concrete
+		// target name, not merely for the literal `*` probe. A resource pattern
+		// (`implementation-task-*`, `story?orchestrator`) grants a concrete
+		// role under native matching while never equalling `*`, so probing only
+		// `*` leaves the delegation graph fail-open.
+		for (const target of expectedRoleNames()) {
+			if (target === name || allowedEdgeSet.has(target)) continue;
+			const resolved = effective("subagent", target);
+			if (!resolved.matched || resolved.effect !== "deny") forbiddenEdges.add(target);
+		}
+		for (const edge of forbiddenEdges) {
+			issues.push(`${name}-forbidden-subagent-edge:${edge}`);
 		}
 		if (!requiredEdges.length) {
 			const resolved = effective("subagent", "*");

@@ -359,6 +359,141 @@ describe("native absence cases fail closed", () => {
 	});
 });
 
+describe("native wildcard action/resource resolution", () => {
+	test("a patterned action or resource grant cannot shadow a deny into an allow", () => {
+		// Independent literal oracle: the installed native matcher maps `*` to
+		// `.*` and `?` to `.` for BOTH the action and the resource pattern, and
+		// the LAST matching rule wins. Each expected issue below is written from
+		// that rule set by hand, never recomputed with the production helper.
+		const wildcardResourceGrant = copy(nativeConfig);
+		const leaf = wildcardResourceGrant.agents["implementation-task-primary-low"];
+		leaf.permissions = leaf.permissions.filter(
+			(rule) => !(rule.action === "subagent" && rule.resource === "*" && rule.effect === "deny"),
+		);
+		leaf.permissions.splice(1, 0, {
+			action: "*",
+			resource: "implementation-task-*",
+			effect: "allow",
+		});
+		const resourceIssues = validateNativeHierarchy(wildcardResourceGrant);
+		// `*` matches the `subagent` action, so the grant delegates; the patterned
+		// resource never equals `*`, so the older `*` probe alone would miss it.
+		assert.ok(
+			resourceIssues.includes(
+				"implementation-task-primary-low-forbidden-subagent-edge:implementation-task-narrow-high",
+			),
+			"patterned-resource delegation reach not enumerated",
+		);
+		assert.ok(
+			resourceIssues.includes(
+				"implementation-task-primary-low-forbidden-subagent-edge:implementation-task-*",
+			),
+			"patterned-resource grant itself not refused",
+		);
+		assert.equal(
+			resourceIssues.some((issue) => issue.endsWith("leaf-delegation-must-be-denied")),
+			false,
+			"the unrelated `*` probe is expected to still resolve deny here",
+		);
+
+		// A single-character `?` resource selector on the frozen parent edge.
+		const questionResource = copy(nativeConfig);
+		questionResource.agents["epic-orchestrator"].permissions.splice(1, 0, {
+			action: "subagent",
+			resource: "story?orchestrator",
+			effect: "allow",
+		});
+		assert.ok(
+			validateNativeHierarchy(questionResource).includes(
+				"epic-orchestrator-forbidden-subagent-edge:story?orchestrator",
+			),
+			"`?` resource selector grant not refused",
+		);
+
+		// A single-character `?` ACTION selector (`sub?gent` matches `subagent`).
+		const questionAction = copy(nativeConfig);
+		questionAction.agents["story-orchestrator"].permissions.splice(
+			questionAction.agents["story-orchestrator"].permissions.length - 1,
+			0,
+			{ action: "sub?gent", resource: "plan", effect: "allow" },
+		);
+		assert.ok(
+			validateNativeHierarchy(questionAction).includes(
+				"story-orchestrator-forbidden-subagent-edge:plan",
+			),
+			"`?` action selector grant not refused",
+		);
+	});
+
+	test("a later rule wins over an earlier patterned grant in both directions", () => {
+		// Negative direction: an earlier wildcard-action allow is masked by a
+		// later patterned deny, so the required allow edges are LOST.
+		const laterDeny = copy(nativeConfig);
+		laterDeny.agents["story-orchestrator"].permissions = [
+			{ action: "*", resource: "*", effect: "deny" },
+			{ action: "*", resource: "implementation-task-*", effect: "allow" },
+			{ action: "subagent", resource: "implementation-task-*", effect: "deny" },
+		];
+		assert.ok(
+			validateNativeHierarchy(laterDeny).includes(
+				"story-orchestrator-task-allowlist-invalid:implementation-task-primary-low",
+			),
+			"a later patterned deny must win over an earlier patterned allow",
+		);
+
+		// Positive direction: the trailing patterned deny is itself a forbidding
+		// grant on a role whose frozen graph never allows that edge.
+		const leafDenyAfterAllow = copy(nativeConfig);
+		leafDenyAfterAllow.agents["implementation-task-primary-high"].permissions.push({
+			action: "subagent",
+			resource: "implementation-task-*",
+			effect: "allow",
+		});
+		const caught = validateNativeHierarchy(leafDenyAfterAllow);
+		assert.ok(
+			caught.includes(
+				"implementation-task-primary-high-forbidden-subagent-edge:implementation-task-primary-max",
+			),
+			"a trailing patterned allow on a leaf must be refused",
+		);
+	});
+
+	test("the tool-less canary selector stays closed under patterned grants", () => {
+		// A patterned ACTION grant cannot slip past the canary's tool-less rule.
+		const patternedAction = copy(nativeConfig);
+		patternedAction.agents["implementation-task"].permissions.push({
+			action: "re?d",
+			resource: "*",
+			effect: "allow",
+		});
+		const actionIssues = validateNativeHierarchy(patternedAction);
+		assert.ok(
+			actionIssues.includes("implementation-task-canary-tool-grant-forbidden:2:re?d"),
+			"patterned canary action grant not refused by rule index",
+		);
+		assert.ok(
+			actionIssues.includes("implementation-task-canary-action-not-denied:read"),
+			"patterned canary action grant did not resolve to allow for read",
+		);
+		// A patterned RESOURCE grant resolves the same native action too.
+		const patternedResource = copy(nativeConfig);
+		patternedResource.agents["implementation-task"].permissions.push({
+			action: "read",
+			resource: "re*",
+			effect: "ask",
+		});
+		const resourceIssues = validateNativeHierarchy(patternedResource);
+		assert.ok(
+			resourceIssues.includes("implementation-task-canary-tool-grant-forbidden:2:read"),
+			"patterned canary resource grant not refused by rule index",
+		);
+		assert.ok(
+			resourceIssues.includes("implementation-task-canary-action-not-denied:read"),
+			"patterned canary resource grant did not resolve for read",
+		);
+	});
+});
+
 describe("frozen native constants", () => {
 	test("declared native constants reflect the repaired grammar exactly", () => {
 		assert.ok(NATIVE_PERMISSION_ACTIONS.includes("shell"));
