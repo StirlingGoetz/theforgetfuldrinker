@@ -32,6 +32,33 @@ export const LEGACY_LAYER = "opencode.json";
 // Four distinct concrete routes (AC4). `requested` is the legacy-root identity;
 // `native` is the effective native `model#variant` selection.
 export const CONCRETE_ROUTES = {
+	"epic-orchestrator": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "low",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "low",
+		workload: "epic coordination through fresh story orchestrators",
+	},
+	"story-orchestrator": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "low",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "low",
+		workload: "one assigned story with bounded leaf dispatch",
+	},
+	"implementation-task": {
+		requested: "synthetic/syn:large:text",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		aliasOf: "DeepSeek V4.1 Flash",
+		effort: "low",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		variant: "low",
+		workload: "harmless read-only native hierarchy canary",
+	},
 	"implementation-task-primary-low": {
 		requested: "synthetic/syn:large:text",
 		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
@@ -138,15 +165,47 @@ export const LEGACY_EFFORT_MAPPING = {
 	},
 };
 // The native ordered permission grammar: last matching rule wins.
-export const NATIVE_PERMISSION_ACTIONS = ["*", "read", "edit", "bash", "subagent", "webfetch", "mcp"];
+// Action tokens mirror the installed OpenCode 2.0.30 compiled vocabulary
+// (`*`, read, edit, write, patch, shell, skill, glob, grep, webfetch,
+// websearch, question, browser, subagent, external_directory). The legacy
+// `bash` token is NOT a native action and is never accepted.
+export const NATIVE_PERMISSION_ACTIONS = [
+	"*",
+	"read",
+	"edit",
+	"write",
+	"patch",
+	"shell",
+	"skill",
+	"glob",
+	"grep",
+	"webfetch",
+	"websearch",
+	"question",
+	"browser",
+	"subagent",
+	"external_directory",
+];
 export const NATIVE_PERMISSION_RESOURCES = {
 	"*": "*",
 	read: "read",
 	edit: "edit",
-	bash: "bash",
+	write: "write",
+	patch: "patch",
+	shell: "shell",
+	skill: "skill",
+	glob: "glob",
+	grep: "grep",
 	webfetch: "webfetch",
-	mcp: "mcp",
+	websearch: "websearch",
+	question: "question",
+	browser: "browser",
+	subagent: "subagent",
+	external_directory: "external_directory",
 };
+// Legacy `bash` and other non-native tokens are recognized only to refuse them
+// with a precise diagnostic instead of an anonymous unsupported-action issue.
+export const LEGACY_PERMISSION_ACTIONS = ["bash"];
 export const NATIVE_PERMISSION_EFFECTS = ["allow", "ask", "deny"];
 const planning = "_bmad-output/planning-artifacts";
 export const ROLE_FILES = {
@@ -156,6 +215,44 @@ export const ROLE_FILES = {
 		Object.keys(TASK_MODELS).map((name) => [name, `${planning}/implementation-loop-task.md`]),
 	),
 };
+// Native `{file:}` references resolve relative to the directory holding the
+// config document. `.opencode/opencode.json` reaches project-root planning
+// artifacts through `../`, never `./` (which would resolve under `.opencode/`).
+export const NATIVE_SYSTEM_PREFIX = "{file:../";
+export const NATIVE_BASE_DIRECTORY = ".opencode";
+// The canary stays a deliberately tool-less read-only profile.
+export const CANARY_ROLES = ["implementation-task"];
+// Product leaves must expose the tools their contracts require; they remain
+// nondelegating (no subagent allow at all).
+export const LEAF_REQUIRED_TOOLS = ["read", "edit", "write", "patch", "shell", "skill"];
+// Parent roles orchestrate (read contracts/control packets, run deterministic
+// helpers) but never implement or review; they get read/shell/skill only.
+export const PARENT_REQUIRED_TOOLS = ["read", "shell", "skill"];
+// The one exact shared BMAD skill root a fresh leaf may read outside the worktree.
+export const SHARED_SKILL_ROOT = "/workspace/.agents/skills";
+export const SENSITIVE_ENV_RULES = [
+	["*.env", "ask"],
+	["*.env.*", "ask"],
+	["*.env.example", "allow"],
+];
+// Native compiled agent fields (installed OpenCode 2.0.30 `/api/agent`).
+// The runtime compiles `system` and has no `prompt` field; `prompt` is legacy.
+export const NATIVE_AGENT_FIELDS = [
+	"mode",
+	"description",
+	"system",
+	"model",
+	"permissions",
+	"steps",
+	"hidden",
+];
+// Non-native capacity controls the loop must never invent or accept.
+export const UNSUPPORTED_CAPACITY_FIELDS = [
+	"available_capacity",
+	"capacity",
+	"workers",
+	"max_workers",
+];
 export const REQUIRED_SKILLS = [
 	"bmad-create-story",
 	"bmad-dev-story",
@@ -205,6 +302,16 @@ export function run(command, args, cwd, timeout = 10000) {
 	});
 }
 
+// The frozen delegation graph: yes-edges only, every other edge is forbidden.
+export function requiredSubagentEdges(name) {
+	if (name === "epic-orchestrator") return ["story-orchestrator"];
+	if (name === "story-orchestrator") return Object.keys(TASK_MODELS);
+	return [];
+}
+export function expectedRoleNames() {
+	return Object.keys(CONCRETE_ROUTES);
+}
+
 export function validateNativeHierarchy(config) {
 	const issues = [];
 	const agents = config?.agents;
@@ -224,7 +331,13 @@ export function validateNativeHierarchy(config) {
 	if (config.provider !== undefined) issues.push("legacy-provider-layer-forbidden");
 	if (config.default_model !== undefined || config.model !== undefined)
 		issues.push("global-default-model-forbidden");
+	// Unsupported/invented capacity controls are refused outright; OpenCode 2.x
+	// exposes no `available_capacity` and the loop must never fabricate one.
+	for (const key of UNSUPPORTED_CAPACITY_FIELDS) {
+		if (config[key] !== undefined) issues.push(`native-unsupported-capacity-field:${key}`);
+	}
 	const leafNames = Object.keys(TASK_MODELS);
+	const productLeaves = leafNames.filter((name) => !CANARY_ROLES.includes(name));
 	const isLeaf = (name) => leafNames.includes(name);
 	for (const [name, role] of Object.entries(agents)) {
 		if (/q015|route-|canary|temporary/i.test(name)) issues.push(`temporary-agent-forbidden:${name}`);
@@ -232,13 +345,14 @@ export function validateNativeHierarchy(config) {
 			issues.push(`${name}-native-agent-missing`);
 			continue;
 		}
-		const known = ["mode", "description", "prompt", "permissions", "model", "steps"];
+		// The runtime compiles `system`; legacy `prompt` is not a native field.
+		if (role.prompt !== undefined) issues.push(`${name}-non-native-legacy-prompt-field`);
 		for (const key of Object.keys(role)) {
-			if (!known.includes(key)) issues.push(`${name}-unsupported-native-field:${key}`);
+			if (!NATIVE_AGENT_FIELDS.includes(key))
+				issues.push(`${name}-unsupported-native-field:${key}`);
 		}
 		// AC2/AC4: agent.request is dropped and can never be an effective control.
 		if (role.request !== undefined) issues.push(`${name}-ignored-agent-request-field`);
-		if (role.model !== undefined) issues.push(`${name}-unexpected-agent-model-override`);
 		for (const field of LEGACY_EFFORT_FIELDS) {
 			if (role[field] !== undefined) issues.push(`${name}-ignored-legacy-effort-field:${field}`);
 		}
@@ -246,19 +360,23 @@ export function validateNativeHierarchy(config) {
 			issues.push(`${name}-leaf-reasoning-overrides-forbidden`);
 		}
 		const expectedLeaf = isLeaf(name);
-		const expectedMode =
-			name === "epic-orchestrator" ? "primary" : "subagent";
+		const expectedMode = name === "epic-orchestrator" ? "primary" : "subagent";
+		const route = CONCRETE_ROUTES[name];
 		if (!expectedLeaf && name !== "epic-orchestrator" && name !== "story-orchestrator") {
 			// A catalog agent outside the frozen role set cannot be an effective
 			// control: only the explicit named-leaf routes may delegate/dispatch.
 			issues.push(`${name}-unexpected-agent`);
 		}
 		if (role.mode !== expectedMode) issues.push(`${name}-mode-missing`);
-		if (
-			(name === "story-orchestrator" || expectedLeaf) &&
-			role.prompt !== `{file:./${ROLE_FILES[name]}}`
-		) {
-			issues.push(`${name}-canonical-prompt-missing`);
+		// AC4: each frozen role binds its concrete model#variant.
+		if (route) {
+			const expectedBinding = `${route.nativeModel}#${route.variant}`;
+			if (role.model !== expectedBinding) issues.push(`${name}-concrete-route-binding-mismatch`);
+			if (
+				role.system !== `${NATIVE_SYSTEM_PREFIX}${ROLE_FILES[name]}}`
+			) {
+				issues.push(`${name}-canonical-system-missing`);
+			}
 		}
 		if (!Array.isArray(role.permissions)) {
 			issues.push(`${name}-native-permissions-missing`);
@@ -270,7 +388,9 @@ export function validateNativeHierarchy(config) {
 				issues.push(`${name}-permission-rule-malformed`);
 				continue;
 			}
-			if (!NATIVE_PERMISSION_ACTIONS.includes(rule.action)) {
+			if (LEGACY_PERMISSION_ACTIONS.includes(rule.action)) {
+				issues.push(`${name}-legacy-permission-action-forbidden:${index}`);
+			} else if (!NATIVE_PERMISSION_ACTIONS.includes(rule.action)) {
 				issues.push(`${name}-unsupported-permission-action:${index}`);
 			}
 			if (!NATIVE_PERMISSION_EFFECTS.includes(rule.effect)) {
@@ -279,8 +399,22 @@ export function validateNativeHierarchy(config) {
 			if (typeof rule.resource !== "string" || !rule.resource.trim()) {
 				issues.push(`${name}-permission-resource-missing:${index}`);
 			}
+			// Path-shaped resources (`*.env*`, the skill root) are legitimate and
+			// never treated as a mismatch.
+			const plainResource =
+				typeof rule.resource === "string" &&
+				!rule.resource.includes("*") &&
+				!rule.resource.includes("/");
 			const expectedResource = NATIVE_PERMISSION_RESOURCES[rule.action];
-			if (rule.action !== "subagent" && expectedResource && rule.resource !== "*" && rule.resource !== expectedResource) {
+			if (
+				rule.action !== "subagent" &&
+				rule.action !== "external_directory" &&
+				rule.action !== "read" &&
+				expectedResource &&
+				plainResource &&
+				rule.resource !== "*" &&
+				rule.resource !== expectedResource
+			) {
 				issues.push(`${name}-permission-resource-mismatch:${index}`);
 			}
 			rules.push(rule);
@@ -300,25 +434,76 @@ export function validateNativeHierarchy(config) {
 			}
 			return { matched, effect };
 		};
-		const allowed =
-			name === "epic-orchestrator"
-				? ["story-orchestrator"]
-				: name === "story-orchestrator"
-					? leafNames
-					: [];
-		for (const target of allowed) {
+		// Sensitive `.env` asks must survive any inherited/wildcard read grant.
+		// The strict-deny canary is exempt: deny can never leak a secret.
+		if (!CANARY_ROLES.includes(name)) {
+			for (const [resource, effect] of SENSITIVE_ENV_RULES) {
+				const resolved = effective("read", resource);
+				if (!resolved.matched || resolved.effect !== effect) {
+					issues.push(`${name}-sensitive-env-read-not-${effect}:${resource}`);
+				}
+			}
+			// The one permitted external directory is the shared BMAD skill root.
+			for (const rule of rules) {
+				if (
+					rule.action === "external_directory" &&
+					rule.effect === "allow" &&
+					rule.resource !== SHARED_SKILL_ROOT
+				) {
+					issues.push(`${name}-unsupported-external-directory-allow:${rule.resource}`);
+				}
+			}
+			if (effective("external_directory", SHARED_SKILL_ROOT).effect !== "allow") {
+				issues.push(`${name}-shared-skill-root-not-allowed`);
+			}
+		}
+		// Fully enumerate the delegation graph: every required allow edge must
+		// resolve to allow and every other subagent edge must resolve to deny.
+		const requiredEdges = requiredSubagentEdges(name);
+		for (const target of requiredEdges) {
 			const resolved = effective("subagent", target);
 			if (!resolved.matched || resolved.effect !== "allow")
 				issues.push(`${name}-task-allowlist-invalid:${target}`);
 		}
-		if (!allowed.length) {
+		const allowedEdgeSet = new Set(requiredEdges);
+		for (const rule of rules) {
+			if (rule.action !== "subagent" || rule.effect !== "allow") continue;
+			if (rule.resource === "*") continue;
+			if (!allowedEdgeSet.has(rule.resource)) {
+				issues.push(`${name}-forbidden-subagent-edge:${rule.resource}`);
+			}
+		}
+		if (!requiredEdges.length) {
 			const resolved = effective("subagent", "*");
 			if (!resolved.matched || resolved.effect !== "deny") {
 				issues.push(`${name}-leaf-delegation-must-be-denied`);
 			}
+		} else {
+			const resolved = effective("subagent", "*");
+			if (!resolved.matched || resolved.effect !== "deny") {
+				issues.push(`${name}-unmatched-subagent-edge-must-be-denied`);
+			}
+		}
+		// Product leaves need their real tool surface; the canary stays tool-less.
+		if (productLeaves.includes(name)) {
+			for (const tool of LEAF_REQUIRED_TOOLS) {
+				if (effective(tool, "*").effect !== "allow") {
+					issues.push(`${name}-leaf-tool-not-allowed:${tool}`);
+				}
+			}
+		}
+		if (name === "epic-orchestrator" || name === "story-orchestrator") {
+			for (const tool of PARENT_REQUIRED_TOOLS) {
+				if (effective(tool, "*").effect !== "allow") {
+					issues.push(`${name}-parent-tool-not-allowed:${tool}`);
+				}
+			}
+		}
+		if (CANARY_ROLES.includes(name) && effective("*", "*").effect !== "deny") {
+			issues.push(`${name}-canary-tools-must-be-denied`);
 		}
 	}
-	for (const name of [...Object.keys(ROLE_FILES), ...leafNames]) {
+	for (const name of expectedRoleNames()) {
 		if (!agents[name]) issues.push(`${name}-role-missing`);
 	}
 	// AC4: concrete route representation, capability metadata and alias freeze.
@@ -349,7 +534,7 @@ export function validateNativeHierarchy(config) {
 		}
 	}
 	const mapping = LEGACY_EFFORT_MAPPING;
-	for (const name of Object.keys(CONCRETE_ROUTES)) {
+	for (const name of Object.keys(TASK_EFFORTS)) {
 		const entry = mapping[name];
 		const route = CONCRETE_ROUTES[name];
 		if (!entry || !route) {
@@ -360,12 +545,6 @@ export function validateNativeHierarchy(config) {
 		if (entry.mappedToVariant !== route.variant)
 			issues.push(`legacy-effort-mapping-not-frozen:${name}`);
 	}
-	if (Object.keys(mapping).some((name) => !(name in CONCRETE_ROUTES))) {
-		issues.push("legacy-effort-mapping-extra-entry");
-	}
-	// AC2: adequate native capacity for depth 2 with root at depth 0.
-	const available = Number.isInteger(config.available_capacity) ? config.available_capacity : 3;
-	if (available < 3) issues.push("native-capacity-insufficient");
 	return issues;
 }
 
@@ -377,64 +556,118 @@ export function validateEffectiveHierarchy({ legacy, native } = {}) {
 }
 
 // Native Codex 0.163 hierarchy/capacity. The project `.codex/config.toml` owns
-// ONLY `agents.max_depth` and `agents.max_concurrent_threads_per_session`; it
-// must never migrate models or reasoning effort.
+// ONLY the `[agents]` table with `max_depth` and
+// `max_concurrent_threads_per_session`; it must never migrate a global/default
+// model or reasoning effort, and no other table or key is accepted.
 export const CODEX_NATIVE_DEPTH = 2;
 export const CODEX_NATIVE_CAPACITY = 3;
+export const CODEX_AGENTS_TABLE = "agents";
+export const CODEX_ALLOWED_AGENTS_KEYS = [
+	"max_depth",
+	"max_concurrent_threads_per_session",
+];
+// Real Codex global/default model keys. Their presence anywhere is the
+// prohibited model/effort migration this layer must never carry.
+export const CODEX_MODEL_MIGRATION_KEYS = [
+	"model",
+	"model_reasoning_effort",
+	"model_provider",
+	"default_subagent_model",
+	"default_subagent_reasoning_effort",
+	"review_model",
+];
 export function parseCodexAgents(text) {
-	const table = text.match(/^\s*\[agents\]\s*$/m);
-	const known = ["max_depth", "max_concurrent_threads_per_session"];
+	const lines = String(text).split(/\r?\n/);
 	const values = {};
-	const present = [];
-	let inside = false;
-	for (const line of text.split(/\r?\n/)) {
+	const seenAgentsKeys = new Set();
+	const duplicateAgentsKeys = [];
+	const duplicateTables = [];
+	const outsideKeys = [];
+	const otherTables = [];
+	const malformed = [];
+	let insideAgents = false;
+	let hasAgentsTable = false;
+	lines.forEach((line, index) => {
 		const stripped = line.replace(/#.*$/, "").trim();
-		if (!stripped) continue;
-		const section = stripped.match(/^\[([^\]]+)\]$/);
+		if (!stripped) return;
+		const section = stripped.match(/^\[([^\]\[]+)\]$/);
 		if (section) {
-			inside = section[1] === "agents";
-			continue;
+			const name = section[1].trim();
+			if (name === CODEX_AGENTS_TABLE) {
+				if (hasAgentsTable) duplicateTables.push(name);
+				hasAgentsTable = true;
+				insideAgents = true;
+			} else {
+				insideAgents = false;
+				otherTables.push({ name, line: index + 1 });
+			}
+			return;
 		}
 		const entry = stripped.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
-		if (!entry) continue;
-		if (!inside) present.push(entry[1]);
-		else values[entry[1]] = entry[2].trim();
-	}
-	return { hasAgentsTable: !!table, values, outsideKeys: present };
+		if (!entry) {
+			// A non-empty line that is neither a table nor an entry is malformed
+			// TOML; it is never silently skipped.
+			malformed.push({ text: stripped, line: index + 1 });
+			return;
+		}
+		if (insideAgents) {
+			// A duplicate key would silently overwrite an earlier value; it is a
+			// strict-scope violation rather than a last-wins convenience.
+			if (seenAgentsKeys.has(entry[1])) duplicateAgentsKeys.push(entry[1]);
+			seenAgentsKeys.add(entry[1]);
+			values[entry[1]] = entry[2].trim();
+		} else {
+			outsideKeys.push(entry[1]);
+		}
+	});
+	return {
+		hasAgentsTable,
+		values,
+		outsideKeys,
+		otherTables,
+		malformed,
+		duplicateAgentsKeys,
+		duplicateTables,
+	};
 }
 
 export function validateCodexHierarchy(text) {
 	const issues = [];
 	if (typeof text !== "string") return ["codex-config-unreadable"];
-	const { hasAgentsTable, values, outsideKeys } = parseCodexAgents(text);
+	const { hasAgentsTable, values, outsideKeys, otherTables, malformed, duplicateAgentsKeys, duplicateTables } =
+		parseCodexAgents(text);
 	if (!hasAgentsTable) issues.push("codex-agents-table-missing");
-	// Model/effort migration is forbidden: only depth and capacity may be set.
-	const allowed = ["max_depth", "max_concurrent_threads_per_session"];
-	for (const key of Object.keys(values)) {
-		if (!allowed.includes(key)) issues.push(`codex-unsupported-agents-control:${key}`);
-	}
+	// Model/effort migration is forbidden anywhere in the file.
 	for (const key of outsideKeys) {
-		if (knownCodexKeys.has(key)) issues.push(`codex-control-outside-agents-table:${key}`);
+		if (CODEX_MODEL_MIGRATION_KEYS.includes(key))
+			issues.push(`codex-model-migration-forbidden:${key}`);
+		else issues.push(`codex-control-outside-agents-table:${key}`);
 	}
-	const depth = Number(values.max_depth);
+	for (const key of Object.keys(values)) {
+		if (CODEX_MODEL_MIGRATION_KEYS.includes(key))
+			issues.push(`codex-model-migration-forbidden:${key}`);
+		else if (!CODEX_ALLOWED_AGENTS_KEYS.includes(key))
+			issues.push(`codex-unsupported-agents-control:${key}`);
+	}
+	for (const table of otherTables) issues.push(`codex-unexpected-table:${table.name}`);
+	for (const key of duplicateAgentsKeys) issues.push(`codex-duplicate-key:${key}`);
+	for (const table of duplicateTables) issues.push(`codex-duplicate-table:${table}`);
+	for (const bad of malformed) issues.push(`codex-malformed-line:${bad.line}`);
+	// A decimal value is a bare integer literal only; "2.0" is not the integer 2.
+	const strictInteger = (raw) => (typeof raw === "string" && /^[+-]?\d+$/.test(raw.trim()) ? Number(raw) : NaN);
+	const depth = strictInteger(values.max_depth);
 	if (values.max_depth === undefined) issues.push("codex-max-depth-missing");
 	else if (!Number.isInteger(depth) || depth !== CODEX_NATIVE_DEPTH) {
 		issues.push("codex-max-depth-must-be-two");
 	}
-	const capacity = Number(values.max_concurrent_threads_per_session);
+	const capacity = strictInteger(values.max_concurrent_threads_per_session);
 	if (values.max_concurrent_threads_per_session === undefined) {
 		issues.push("codex-max-concurrency-missing");
-	} else if (!Number.isInteger(capacity) || capacity < CODEX_NATIVE_CAPACITY) {
-		issues.push("codex-max-concurrency-insufficient");
+	} else if (!Number.isInteger(capacity) || capacity !== CODEX_NATIVE_CAPACITY) {
+		issues.push("codex-max-concurrency-must-be-three");
 	}
 	return issues;
 }
-const knownCodexKeys = new Set([
-	"max_depth",
-	"max_concurrent_threads_per_session",
-	"default_subagent_model",
-	"default_subagent_reasoning_effort",
-]);
 export const CODEX_NATIVE_LAYER = ".codex/config.toml";
 
 export function validateHierarchy(config) {
@@ -660,7 +893,7 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 			!issues.length,
 			issues.length
 				? issues.join(", ")
-				: "Effective native OpenCode 2 and Codex 0.163 hierarchies are valid. Legacy root opencode.json remains base compatibility; effective overrides still require native verification.",
+				: "Desired/declared tracked native OpenCode 2 and Codex 0.163 hierarchies are valid. This is a static source check only: observed runtime model/variant/permission values and native execution remain UNAVAILABLE here and are proven by the separate effective-native inspection and canary gates.",
 		);
 	} catch {
 		record(
