@@ -2,31 +2,31 @@
   "name": "@forgetfuldrinker/devcontainer-tools",
   "private": true,
   "dependencies": {
-    "t3": "0.0.44"
+    "t3": "0.1.0"
   },
   "forgetfuldrinkerPolicy": {
-    "reviewedRoot": "t3@0.0.44",
-    "rootIntegrity": "sha512-xUewTKiHquRurWIvsM6FMFMPQ6dyZUBerAmrkO5pAGX+0qDUT/VXJpSis7j1ROLI85bS6JAcYTws9dcDP2vudw==",
-    "lockSha256": "30ba63c8db30888b6e12d88bee7be18454f1e8e32ca9eeac215966a2ceb96a29",
+    "reviewedRoot": "t3@0.1.0",
+    "rootIntegrity": "sha512-kesDReGXOxh17i//xe6UIGtYZDIZBZBJeZ7CFAsjLugRBz89La1sbx9kzEW60hkjnheUikMOkdkvQfR9QP3hHg==",
+    "lockSha256": "6c02bd3eb075c37cef598cd15c23144583e95f138db6673f1a1ed903ce0ff4b9",
     "reviewedClosureCount": 6,
-    "reviewedClosureSha256": "0552f0fc3d82690fc064ab81154ddbaddd757316920c9cc2c32f793f95134ca1",
-    "provenanceReference": "https://registry.npmjs.org/-/npm/v1/attestations/t3@0.0.44",
-    "sourceCommit": "451afcb22d93f06cb24f9bc16703404564952553",
-    "normalEligibilityAt": "2026-10-06T20:56:28Z",
+    "reviewedClosureSha256": "76a87be3c45fefc340e0ed51ad2540b3ee7b6db09f9aac8b5d73779eba62721e",
+    "provenanceReference": "https://registry.npmjs.org/-/npm/v1/attestations/t3@0.1.0",
+    "sourceCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef",
+    "normalEligibilityAt": "2026-10-23T00:13:04.906000Z",
     "releaseAgeException": {
-      "authority": "Owner request in Codex on 2026-09-29 Pacific: latest full releases across 010/014/015/016, including under-seven-day exceptions and rebuilds.",
-      "scope": "Only t3@0.0.44 and its five verified standalone platform tuples.",
-      "expiresAt": "2026-10-06T20:56:28Z",
+      "authority": "Owner request in Codex on 2026-10-15 Pacific: update T3 Code, Codex CLI, and OpenCode CLI to the latest released versions on all systems; exceptions for versions newer than seven days are pre-authorized.",
+      "scope": "Only t3@0.1.0 and its five verified standalone platform tuples.",
+      "expiresAt": "2026-10-23T00:13:04.906000Z",
       "baselineUnchanged": true,
       "persistentMinimumReleaseAgeExcludeAdded": false
     },
     "platformArtifacts": {
-      "@t3code/t3-darwin-arm64@0.0.44": "sha512-J9bcnz1mpOvxQ7KK+aTMHtfT+sajfMNh36I0gkGc7pfIkqLa78hBg5e/UZM7vmxy0j7Tnuw+wtS/Txgk3FTzOA==",
-      "@t3code/t3-linux-arm64@0.0.44": "sha512-IDTK/BxQDARCJlxkKlXhaMeCwzbDRRQcILOh4WPR0tDj6WTGKsCkaCQzWhaq0h+8frBb0Y1KRF+pdPVg6+C/nw==",
-      "@t3code/t3-linux-x64@0.0.44": "sha512-amKsGh9UmeXXbTt62b0HfQq638FyKsFD5wiSmRxmZBN0ZqJ9SnNhVL5YmJmft7Cn/pyrI2LnBF069IrZfyBkQg==",
-      "@t3code/t3-win32-arm64@0.0.44": "sha512-ZHfBNIOFpEMRguarPccrlrsEBmpf43dS0eZgSxngX/t9mPROJxOAXHNz2wtCxVliLnn1lOlNEvseFrOSZQEyIQ==",
-      "@t3code/t3-win32-x64@0.0.44": "sha512-ymjoaUUXK0LKA56c1PLSJKrLraLw+Xm9ijBG/eKA//dROnvStug0R2Z8IDsJ54rX/7mtdcYjgWt/Y/vfOlqg4g=="
+      "@t3code/t3-linux-x64@0.1.0": "sha512-y+yXTAjT//syOY+hx8l1gfGzl59U29iPfXYQRsO5oG/EFnn+vsgEL5FzRgyXDrlYDShLaVkO65hiWug8lRQx0g==",
+      "@t3code/t3-win32-x64@0.1.0": "sha512-zJKhNdBND38xiBDmBRalW+YFsoqLbpvbIaCGZhjYKFy6wXXFQ0dMpyKylrAyWI3uGVtAYZuqCjYcPdAU43nhdQ==",
+      "@t3code/t3-linux-arm64@0.1.0": "sha512-Cm2b6QolZYr3Rz1k194AUrsv3PCX9gIkEsw7AylbDN7gIY6JVCJc7rkmycCI+VAWrfB47eDJ1JVTI45nQ2mO0g==",
+      "@t3code/t3-win32-arm64@0.1.0": "sha512-QSQF2o81HaeO0uZoeqKj5AX20Brbm2RJ93LOmfs+Bd6r5WxqXW0bfOSTjfJvBF0duzCOt6yDgyl4tGVUi0L+pQ==",
+      "@t3code/t3-darwin-arm64@0.1.0": "sha512-Lh9Z8t6j0djYvl/u8aaQIFhVkJfccDg5payjo6q2ZWqV6+GpMVgk2lHz8/QC7rjaTWoZ+jiSCp/Fys91zPR2/A=="
     },
-    "packagingRationale": "T3 0.0.44 is a scriptless wrapper over exact platform-specific standalone binaries. The isolated install remains frozen and scriptless; no package lifecycle trust or rebuild step is required."
+    "packagingRationale": "T3 0.1.0 is a scriptless wrapper over exact platform-specific standalone binaries. The isolated install remains frozen and scriptless; no package lifecycle trust or rebuild step is required."
   }
 }

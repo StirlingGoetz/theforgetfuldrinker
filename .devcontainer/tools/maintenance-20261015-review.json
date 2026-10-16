@@ -1,0 +1,1007 @@
+{
+  "schemaVersion": 1,
+  "project": "015",
+  "recordedAt": "2026-10-16T06:40:57.037Z",
+  "purpose": "Exact stable T3 Code 0.1.0, Codex CLI 0.163.0, and OpenCode CLI 2.0.30 upgrade",
+  "releaseAgeException": {
+    "authority": "Owner request in Codex on 2026-10-15 Pacific: latest released T3 Code, Codex CLI and OpenCode CLI on all systems; every under-seven-day exception pre-authorized.",
+    "scope": "Only the exact root and platform tuples recorded here.",
+    "expires": "Each exception ends at its normalEligibilityAt timestamp.",
+    "baselineMinimumReleaseAgeSeconds": 604800,
+    "persistentMinimumReleaseAgeExcludeAdded": false
+  },
+  "verifier": "npm@11.16.0 bundled pacote+sigstore; registry signatures, attestation subject/integrity/trusted roots and official GitHub workflow certificate identity",
+  "packages": [
+    {
+      "package": "t3",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-15T23:17:42.717Z",
+      "normalEligibilityAt": "2026-10-22T23:17:42.717Z",
+      "integrity": "sha512-kesDReGXOxh17i//xe6UIGtYZDIZBZBJeZ7CFAsjLugRBz89La1sbx9kzEW60hkjnheUikMOkdkvQfR9QP3hHg==",
+      "tarball": "https://registry.npmjs.org/t3/-/t3-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/t3@0.1.0",
+                "digest": {
+                  "sha512": "91eb0345e1973b1875ee2fffc5ee94206b58643219059049799ec2140b232ee811073f3d2dad6c6f1f64cc45bad219239e17948a430e91d92f41f47d40fde11e"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@t3code/t3-darwin-arm64",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-15T23:22:14.273Z",
+      "normalEligibilityAt": "2026-10-22T23:22:14.273Z",
+      "integrity": "sha512-Lh9Z8t6j0djYvl/u8aaQIFhVkJfccDg5payjo6q2ZWqV6+GpMVgk2lHz8/QC7rjaTWoZ+jiSCp/Fys91zPR2/A==",
+      "tarball": "https://registry.npmjs.org/@t3code/t3-darwin-arm64/-/t3-darwin-arm64-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40t3code/t3-darwin-arm64@0.1.0",
+                "digest": {
+                  "sha512": "2e1f59f2dea3d1d8d8be5feef1a6902058559097dc703839a5aca3a3aab6656a95ebe1a9315824da51f3f3f402eeb8da4d6a19fa38920a9fc5cacf75ccf476fc"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@t3code/t3-linux-arm64",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-15T23:22:18.623Z",
+      "normalEligibilityAt": "2026-10-22T23:22:18.623Z",
+      "integrity": "sha512-Cm2b6QolZYr3Rz1k194AUrsv3PCX9gIkEsw7AylbDN7gIY6JVCJc7rkmycCI+VAWrfB47eDJ1JVTI45nQ2mO0g==",
+      "tarball": "https://registry.npmjs.org/@t3code/t3-linux-arm64/-/t3-linux-arm64-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40t3code/t3-linux-arm64@0.1.0",
+                "digest": {
+                  "sha512": "0a6d9be90a25658af7473d64d7de0052bb2fdcf097f6022412cc3b03295b0cdee0218e8954225ceeb926c9c088f95016adf078ede0c9d49553238e6743698ed2"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@t3code/t3-linux-x64",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-15T23:23:12.475Z",
+      "normalEligibilityAt": "2026-10-22T23:23:12.475Z",
+      "integrity": "sha512-y+yXTAjT//syOY+hx8l1gfGzl59U29iPfXYQRsO5oG/EFnn+vsgEL5FzRgyXDrlYDShLaVkO65hiWug8lRQx0g==",
+      "tarball": "https://registry.npmjs.org/@t3code/t3-linux-x64/-/t3-linux-x64-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40t3code/t3-linux-x64@0.1.0",
+                "digest": {
+                  "sha512": "cbec974c08d3fffb32398fa1c7c97581f1b3979f54dbd88f7d761046c3b9a06fc41679febec8042f9173460c970eb9580d284b69590eeb98625ae83c951431d2"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@t3code/t3-win32-arm64",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-15T23:22:10.369Z",
+      "normalEligibilityAt": "2026-10-22T23:22:10.369Z",
+      "integrity": "sha512-QSQF2o81HaeO0uZoeqKj5AX20Brbm2RJ93LOmfs+Bd6r5WxqXW0bfOSTjfJvBF0duzCOt6yDgyl4tGVUi0L+pQ==",
+      "tarball": "https://registry.npmjs.org/@t3code/t3-win32-arm64/-/t3-win32-arm64-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40t3code/t3-win32-arm64@0.1.0",
+                "digest": {
+                  "sha512": "412405da8f351da78ed2e6687aa2a3e405f6d01adb9b6449f772ce99fb3e05deabe56c6a5d6d1b7ce4938df26f045d1dbb308eb7ac83832978b465548b42fea5"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@t3code/t3-win32-x64",
+      "version": "0.1.0",
+      "publishedAt": "2026-10-16T00:13:04.906Z",
+      "normalEligibilityAt": "2026-10-23T00:13:04.906Z",
+      "integrity": "sha512-zJKhNdBND38xiBDmBRalW+YFsoqLbpvbIaCGZhjYKFy6wXXFQ0dMpyKylrAyWI3uGVtAYZuqCjYcPdAU43nhdQ==",
+      "tarball": "https://registry.npmjs.org/@t3code/t3-win32-x64/-/t3-win32-x64-0.1.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40t3code/t3-win32-x64@0.1.0",
+                "digest": {
+                  "sha512": "cc92a135d04d0f7f318810e60516a55be605b28a8b6e9bdb21a0866618d8285cbac175c543474ca722b296b032588dee195b40619baa0a361c3dd014e379e175"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/heads/main",
+                    "repository": "https://github.com/pingdotgg/t3code",
+                    "path": ".github/workflows/release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "workflow_dispatch",
+                    "repository_id": "1153130349",
+                    "repository_owner_id": "89191727"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/pingdotgg/t3code@refs/heads/main",
+                    "digest": {
+                      "gitCommit": "9a067b2dfa4a07d06c4589b746e50f9f398e35ef"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/pingdotgg/t3code/actions/runs/38820759898/attempts/1"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/pingdotgg/t3code/.github/workflows/release.yml@refs/heads/main",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0",
+      "publishedAt": "2026-10-15T21:37:11.083Z",
+      "normalEligibilityAt": "2026-10-22T21:37:11.083Z",
+      "integrity": "sha512-HNd7vR9oTK6M2ikxFnvNDCdYUgAsyo9VVnd5KnEd2ON0GYI++7MiX9XNPUkhtdgGKFPsWS+CEppQ1UU63uVhUw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0",
+                "digest": {
+                  "sha512": "1cd77bbd1f684cae8cda2931167bcd0c275852002cca8f555677792a711dd8e37419823efbb3225fd5cd3d4921b5d8062853ec592f82129a50d5453adee56153"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-linux-x64",
+      "publishedAt": "2026-10-15T21:35:28.179Z",
+      "normalEligibilityAt": "2026-10-22T21:35:28.179Z",
+      "integrity": "sha512-uwRaOsrYogLQhcxAM/GoeWrw0QIWEMRo7c9gM8sKAviVkZQHlu9kRLJ5PkufbV+ABGjyZgIwiFdJ0LCJ0N6e8w==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-linux-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-linux-x64",
+                "digest": {
+                  "sha512": "bb045a3acad8a202d085cc4033f1a8796af0d1021610c468edcf6033cb0a02f89591940796ef6444b2793e4b9f6d5f800468f2660230885749d0b089d0de9ef3"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-linux-arm64",
+      "publishedAt": "2026-10-15T21:36:58.670Z",
+      "normalEligibilityAt": "2026-10-22T21:36:58.670Z",
+      "integrity": "sha512-IH2/R+4OarjGvsAf1ll3fdyLwrPgYLl3uzp6u9CyD9sj2Lw+ViDSe3QBZVHdcHJs0eIiZFg6Wprcuy4CRZaUGw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-linux-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-linux-arm64",
+                "digest": {
+                  "sha512": "207dbf47ee0e6ab8c6bec01fd659777ddc8bc2b3e060b977bb3a7abbd0b20fdb23d8bc3e5620d27b74016551dd70726cd1e22264583a5a9adcbb2e024596941b"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-win32-x64",
+      "publishedAt": "2026-10-15T21:38:51.497Z",
+      "normalEligibilityAt": "2026-10-22T21:38:51.497Z",
+      "integrity": "sha512-QQGQ/q9dCJ5C5jqhgFrwycpWG3szIyFNThMiKl6hYtu6N/eM3Qd7StesgnCFAfzVED8IkE3N3oH71szzcludqw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-win32-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-win32-x64",
+                "digest": {
+                  "sha512": "410190feaf5d089e42e63aa1805af0c9ca561b7b3323214d4e13222a5ea162dbba37f78cdd077b4ad7ac82708501fcd5103f08904dcdde81fbd6ccf3725b9dab"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-win32-arm64",
+      "publishedAt": "2026-10-15T21:38:22.160Z",
+      "normalEligibilityAt": "2026-10-22T21:38:22.160Z",
+      "integrity": "sha512-QnLn3gR2dExcdTThE/HAo5BrUq0/C8zDGQ0UZL3hNzfqt9ZklT6jGTyt8JhDyNZX4uSB4HhcJtbcOWucZGC0VQ==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-win32-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-win32-arm64",
+                "digest": {
+                  "sha512": "4272e7de0476744c5c7534e113f1c0a3906b52ad3f0bccc3190d1464bde13737eab7d664953ea3193cadf09843c8d657e2e481e0785c26d6dc396b9c6460b455"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-darwin-x64",
+      "publishedAt": "2026-10-15T21:36:32.971Z",
+      "normalEligibilityAt": "2026-10-22T21:36:32.971Z",
+      "integrity": "sha512-Ioj7h+B1ME9ZU1PH1ATfvFV5DiototEpFFaSSbg3kfDifB9djhl5fcJ++g5mpcL/+uVbcnReei+RiSXEx8o+kw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-darwin-x64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-darwin-x64",
+                "digest": {
+                  "sha512": "2288fb87e075304f595353c7d404dfbc55790e2a2da2d12914569249b83791f0e27c1f5d8e19797dc27efa0e66a5c2fffae55b72745e7a2f918925c4c7ca3e93"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@openai/codex",
+      "version": "0.163.0-darwin-arm64",
+      "publishedAt": "2026-10-15T21:42:07.961Z",
+      "normalEligibilityAt": "2026-10-22T21:42:07.961Z",
+      "integrity": "sha512-i7Dzk2a5aGmuGM9aNZgaUVTojZ/4bc5lRfosz++Y7X2BGhDkz+cySgbD+NYS1pOxfm0VEbLi9PZ3pAulI4kchw==",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0-darwin-arm64.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 2,
+      "provenance": [
+        {
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.163.0-darwin-arm64",
+                "digest": {
+                  "sha512": "8bb0f39366b96869ae18cf5a35981a5154e88d9ff86dce6545fa2ccfef98ed7d811a10e4cfe7324a06c3f8d612d693b17e6d1511b2e2f4f677a40ba523891c87"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.163.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.163.0",
+                    "digest": {
+                      "gitCommit": "83086188ae0614bd882818ff1aa23f3194962012"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/38789873873/attempts/2"
+                }
+              }
+            }
+          },
+          "certificateSubjectAltName": "URI:https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.163.0",
+          "certificateIssuer": "O=sigstore.dev\nCN=sigstore-intermediate"
+        }
+      ]
+    },
+    {
+      "package": "@opencode/cli",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:59.090Z",
+      "normalEligibilityAt": "2026-10-22T19:46:59.090Z",
+      "integrity": "sha512-axyg30edb3bDZekClFTxZSHbXpy+VizVx6fnm3uq06XsGV3N8p5xygr+FrMFvOeqGtNrbw/uTb0a7ijKA/cWNg==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli/-/cli-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {
+        "postinstall": "node ./postinstall.mjs"
+      }
+    },
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:18.842Z",
+      "normalEligibilityAt": "2026-10-22T19:46:18.842Z",
+      "integrity": "sha512-oBw8dtg9BWiKkhyPOxA6GN+o78zmQfjgVi7Hz9de1pJZJVyGBMLlkYk1EwPeS+vWyOCSaty2FxCAsYH1bMdS2g==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-darwin-x64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:47:14.401Z",
+      "normalEligibilityAt": "2026-10-22T19:47:14.401Z",
+      "integrity": "sha512-jUcKqt0bAqFix5nlLOAvVcwS1bLHicmYG6CxeMWPtNfIADu17GwcJt7HRL86VoXXykRAy9pk7mHYWsPyQYfcFQ==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-darwin-x64/-/cli-darwin-x64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:23.297Z",
+      "normalEligibilityAt": "2026-10-22T19:46:23.297Z",
+      "integrity": "sha512-EQzVA40jWkbYMQGdqC3y7I7DOUnw5zYhPPwCa2vFb/MK/BuBkHZqPcsDABD82ECaNVGJo43kz8s0Ckodb8EA4w==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-windows-x64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:20.772Z",
+      "normalEligibilityAt": "2026-10-22T19:46:20.772Z",
+      "integrity": "sha512-MvSdtTJxer18x5yNm2TmkEurN9VxGMw4ZrQIK0DsUWsqF150W9OTlp7uAmkN+VQBFRdAJqRdn1Kju13mc7Uj3A==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-windows-x64/-/cli-windows-x64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-darwin-arm64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:51:08.946Z",
+      "normalEligibilityAt": "2026-10-22T19:51:08.946Z",
+      "integrity": "sha512-pXiRPtYr8BERCcx4/dUzCUra3vxsQffTa/8l6rjODNBgWAoxLlWJaXxrGmQ907uRPaUY0OT7HQvTmUzRTnkj9g==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-darwin-arm64/-/cli-darwin-arm64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-windows-arm64",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:17.297Z",
+      "normalEligibilityAt": "2026-10-22T19:46:17.297Z",
+      "integrity": "sha512-yq/yu/g9WDTtPEDzrx5TWCUT/nLmek98sYp0MGN4zHyJ8KE90JEy0Fpae9JywQPW1SyjO8QpAV+Y8yxrQaZ/Ug==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-windows-arm64/-/cli-windows-arm64-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-linux-x64-musl",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:55.717Z",
+      "normalEligibilityAt": "2026-10-22T19:46:55.717Z",
+      "integrity": "sha512-1/KxvU1vxXQu39P3GeFC+Iv+eywJAxomeVh/1mcAzkwtb5I/4Q648kkwKVIdxEA2NY71LNE84mMZdlh2l7O5eQ==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64-musl/-/cli-linux-x64-musl-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-linux-arm64-musl",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:19.456Z",
+      "normalEligibilityAt": "2026-10-22T19:46:19.456Z",
+      "integrity": "sha512-41c6SCnZ+v3awztsGolbnS1kSF3vUVdhD0X/Mlc/dCGv98AYE2BGN+N5no0EWfErAV47017ykSorkHSLj97ZIw==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-linux-x64-baseline",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:46:53.761Z",
+      "normalEligibilityAt": "2026-10-22T19:46:53.761Z",
+      "integrity": "sha512-TLogU0tVEAyoRlXuqQSuvoeB6dVMy7u0SbM2GV8B0jfu4ErQubTxuZjn5zViX3VUWMoRwt7XzsifO0sysSnBxA==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64-baseline/-/cli-linux-x64-baseline-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-darwin-x64-baseline",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:49:13.613Z",
+      "normalEligibilityAt": "2026-10-22T19:49:13.613Z",
+      "integrity": "sha512-NRmBo8sPpJ0dcKHr7Wo+y7cD/aejGaIhk854CoknSMxOkMKM7QGW1s2j+TrwKumUNSuAembz9rtjSRkHY/VYbA==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-darwin-x64-baseline/-/cli-darwin-x64-baseline-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-windows-x64-baseline",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:48:18.565Z",
+      "normalEligibilityAt": "2026-10-22T19:48:18.565Z",
+      "integrity": "sha512-JMmSTcFdClJvSLB/IlSPG4hn0sB92LGw3VjuH/iVhRBO4D9+su87f51dbndE3yBF1QH5HMVwFe80hP3Q/0M/fQ==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-windows-x64-baseline/-/cli-windows-x64-baseline-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    },
+    {
+      "package": "@opencode/cli-linux-x64-baseline-musl",
+      "version": "2.0.30",
+      "publishedAt": "2026-10-15T19:48:22.596Z",
+      "normalEligibilityAt": "2026-10-22T19:48:22.596Z",
+      "integrity": "sha512-fDx5pxLCDFWhnplOWIbfQxwncR0ppNj6KBmdpqhoq6diZyTw9QmQ6Imv0yIxaBFneetcYpFkNvkioUxH9AhM2w==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64-baseline-musl/-/cli-linux-x64-baseline-musl-2.0.30.tgz",
+      "registrySignaturesVerified": 2,
+      "attestationsVerified": 0,
+      "provenance": [],
+      "provenanceDisposition": "No provenance attestation published by upstream; registry signatures verified.",
+      "lifecycleScripts": {}
+    }
+  ],
+  "verifiedAt": "2026-10-16T06:42:22.981Z"
+}

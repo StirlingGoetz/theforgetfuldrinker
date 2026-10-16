@@ -25,11 +25,11 @@ ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.159.2
-ARG OPENCODE_VERSION=1.18.33
-ARG T3_VERSION=0.0.44
-ARG OPENCODE_AMD64_SHA256=e546123213ae47909a4268692aa4b94950d011afe9cac9938753a2194f1c16d5
-ARG OPENCODE_ARM64_SHA256=c63486624621924bf43be5c01abd252885661a734814224f6d70188a33aea858
+ARG CODEX_VERSION=0.163.0
+ARG OPENCODE_VERSION=2.0.30
+ARG T3_VERSION=0.1.0
+ARG OPENCODE_AMD64_SHA512=a01c3c76d83d05688a921c8f3b103a18dfa8efcce641f8e0562ec7cfd75ed69259255c8604c2e59189351303de4bebd6c8e0926adcb6171080b181f56cc752da
+ARG OPENCODE_ARM64_SHA512=110cd5038d235a46d831019da82df2ec8ec33949f0e736213cfc026b6bc56ff30afc1b8190766a3dcb030010fcd8409a355189a38de4cfcb340a4a1d6fc100e3
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -201,23 +201,21 @@ RUN pnpm add --global --store-dir=/opt/pnpm-global-store --ignore-scripts "@open
     && ! command -v kilocode >/dev/null 2>&1 \
     && pnpm store prune --store-dir=/opt/pnpm-global-store
 
-# OpenCode CLI: single `opencode` binary from the GitHub release tarball,
-# pinned by the digest GitHub attests for the release asset (release-assets
-# API; no publisher-side checksum file exists upstream). The x64 artifact is
-# the default (AVX2) build — the devcontainer host is AVX2-capable, and the
-# trailing --version assert fails the build if the binary cannot run.
+# OpenCode CLI: extract the exact official npm platform binary without running
+# the root wrapper postinstall. SHA-512 pins bind the registry-signed artifact.
+# The x64 artifact requires AVX2; the build asserts the exact executable version.
 RUN architecture="$(dpkg --print-architecture)" \
     && case "${architecture}" in \
-      amd64) opencode_architecture="x64"; opencode_sha256="${OPENCODE_AMD64_SHA256}" ;; \
-      arm64) opencode_architecture="arm64"; opencode_sha256="${OPENCODE_ARM64_SHA256}" ;; \
+      amd64) opencode_architecture="x64"; opencode_sha512="${OPENCODE_AMD64_SHA512}" ;; \
+      arm64) opencode_architecture="arm64"; opencode_sha512="${OPENCODE_ARM64_SHA512}" ;; \
       *) printf 'Unsupported architecture for OpenCode CLI: %s\n' "${architecture}" >&2; exit 1 ;; \
     esac \
     && curl -fsSLo /tmp/opencode.tar.gz \
-      "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_architecture}.tar.gz" \
-    && printf '%s  %s\n' "${opencode_sha256}" /tmp/opencode.tar.gz | sha256sum --check --strict - \
-    && tar -xzf /tmp/opencode.tar.gz --directory=/usr/local/bin opencode \
+      "https://registry.npmjs.org/@opencode/cli-linux-${opencode_architecture}/-/cli-linux-${opencode_architecture}-${OPENCODE_VERSION}.tgz" \
+    && printf '%s  %s\n' "${opencode_sha512}" /tmp/opencode.tar.gz | sha512sum --check --strict - \
+    && tar -xzf /tmp/opencode.tar.gz --directory=/usr/local/bin --strip-components=2 package/bin/opencode \
     && rm /tmp/opencode.tar.gz \
-    && test "$(opencode --version)" = "${OPENCODE_VERSION}"
+    && test "$(opencode --version)" = "opencode v${OPENCODE_VERSION}"
 
 # T3 is isolated from the application graph. The verifier consumes the reviewed
 # lock digest, closure, integrity, expiring exception, and native-build allowlist

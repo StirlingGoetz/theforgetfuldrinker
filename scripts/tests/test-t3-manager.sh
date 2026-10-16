@@ -94,7 +94,7 @@ printf '%s\n' 'test-environment' >"${STATE}/userdata/environment-id"
 cat >"${FAKE}" <<'NODE'
 import http from 'node:http';
 if (process.argv[2] === '--version') {
-  console.log('t3 v0.0.44');
+  console.log('t3 v0.1.0');
   process.exit(0);
 }
 const args = process.argv.slice(2);
@@ -106,7 +106,7 @@ if (process.env.FAKE_HANG === '1') {
   const environmentId = process.env.FAKE_EMPTY_ID === '1' ? '' : 'test-environment';
   http.createServer((request, response) => {
     response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify({environmentId, serverVersion: '0.0.44'}));
+    response.end(JSON.stringify({environmentId, serverVersion: '0.1.0'}));
   }).listen(port, '0.0.0.0', () => console.log('fixture-service-ready'));
 }
 NODE
@@ -115,7 +115,7 @@ import http from 'node:http';
 const port = Number(process.argv[2]);
 http.createServer((request, response) => {
   response.setHeader('content-type', 'application/json');
-  response.end(JSON.stringify({environmentId: 'test-environment', serverVersion: '0.0.44'}));
+  response.end(JSON.stringify({environmentId: 'test-environment', serverVersion: '0.1.0'}));
 }).listen(port, '0.0.0.0');
 NODE
 

@@ -185,7 +185,7 @@ IMAGE_CREATED=1
 "$DOCKER_BIN" run --rm --network none --read-only \
   --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
   --user node --entrypoint /bin/bash "$IMAGE" -lc \
-  'set -euo pipefail; test "$(id -u)" -ne 0; command -v node pnpm codex >/dev/null; node --version; pnpm --version; codex --version; test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v0.0.44"' \
+  'set -euo pipefail; test "$(id -u)" -ne 0; command -v node pnpm codex >/dev/null; node --version; pnpm --version; codex --version; test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v0.1.0"' \
   >"$PROBE_LOG" 2>&1 || fail "networkless non-root login-shell probe failed"
 
 CONFIG_SHA="$(sha256sum "$CONFIG_LOG" | awk '{print $1}')"
