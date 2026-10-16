@@ -1,35 +1,36 @@
 installation:
-  version: 6.10.0
+  version: 6.12.4
   installDate: 2026-07-28T19:32:50.040Z
-  lastUpdated: 2026-09-01T15:56:20.855Z
+  lastUpdated: 2026-10-16T14:44:48.858Z
+  installShims: true
 modules:
   - name: core
-    version: 6.10.0
+    version: 6.12.4
     installDate: 2026-07-28T19:32:47.645Z
-    lastUpdated: 2026-09-01T15:56:20.832Z
+    lastUpdated: 2026-10-16T14:44:48.812Z
     source: built-in
     npmPackage: null
     repoUrl: null
   - name: bmm
-    version: 6.10.0
+    version: 6.12.4
     installDate: 2026-07-28T19:32:47.535Z
-    lastUpdated: 2026-09-01T15:56:20.835Z
+    lastUpdated: 2026-10-16T14:44:48.815Z
     source: built-in
     npmPackage: null
     repoUrl: null
   - name: tea
-    version: v1.23.4
+    version: v1.27.2
     installDate: 2026-07-28T19:32:48.618Z
-    lastUpdated: 2026-09-01T15:56:20.840Z
+    lastUpdated: 2026-10-16T14:44:48.829Z
     source: external
     npmPackage: bmad-method-test-architecture-enterprise
     repoUrl: https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise
     channel: stable
-    sha: f2cb09a5ebc1c16f65a52265bad50e831760c988
+    sha: d99ad29c62697c152e3393351406686d5bcd323c
   - name: bmb
     version: v2.2.2
     installDate: 2026-07-28T19:32:48.797Z
-    lastUpdated: 2026-09-01T15:56:20.845Z
+    lastUpdated: 2026-10-16T14:44:48.839Z
     source: external
     npmPackage: bmad-builder
     repoUrl: https://github.com/bmad-code-org/bmad-builder
@@ -38,21 +39,21 @@ modules:
   - name: cis
     version: v0.3.2
     installDate: 2026-07-28T19:32:48.868Z
-    lastUpdated: 2026-09-01T15:56:20.850Z
+    lastUpdated: 2026-10-16T14:44:48.852Z
     source: external
     npmPackage: bmad-creative-intelligence-suite
     repoUrl: https://github.com/bmad-code-org/bmad-module-creative-intelligence-suite
     channel: stable
     sha: 97298b22fee1c7e482710d3a8414adb5cfccccd9
   - name: infra
-    version: main
+    version: v0.6.8
     installDate: 2026-07-28T19:32:49.701Z
-    lastUpdated: 2026-09-01T15:56:20.855Z
+    lastUpdated: 2026-10-16T14:44:48.858Z
     source: custom
     npmPackage: null
     repoUrl: https://github.com/matthew-on-git/bmad-module-infrastructure-devops
-    channel: next
-    sha: b867f450cb66ec758a9926211577610cc35e85b6
+    channel: stable
+    sha: 33f0795dd47afbab0f5c2673f3f329ee69d62ccc
 ides:
   - codex
   - opencode

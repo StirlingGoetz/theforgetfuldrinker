@@ -221,7 +221,7 @@ fi
 
 # --- docs/devcontainer.md required sections ------------------------------------
 if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
-  for section in "Per-tool secret storage" "Rebuild" "docker history" "b867f45" \
+  for section in "Per-tool secret storage" "Rebuild" "docker history" "33f0795" \
     "Host-side adb TCP listener" "EXPO_TOKEN" "GH_CONFIG_DIR" "fd-github-creds" \
     "GIT_CONFIG_NOSYSTEM" "dev.containers.copyGitConfig"; do
     grep -qF "$section" "$REPO_ROOT/docs/devcontainer.md" \
@@ -232,8 +232,8 @@ fi
 # --- BMAD manifest: infra module pin recorded (AC1/AC2) ------------------------
 MANIFEST="$REPO_ROOT/_bmad/_config/manifest.yaml"
 if [ -f "$MANIFEST" ]; then
-  grep -qF "b867f45" "$MANIFEST" \
-    || FAILURES+=("_bmad/_config/manifest.yaml: infra module pin SHA b867f45 not recorded")
+  grep -qF "33f0795" "$MANIFEST" \
+    || FAILURES+=("_bmad/_config/manifest.yaml: infra module pin SHA 33f0795 not recorded")
   grep -qF "bmad-module-infrastructure-devops" "$MANIFEST" \
     || FAILURES+=("_bmad/_config/manifest.yaml: infra module repoUrl not recorded")
 else

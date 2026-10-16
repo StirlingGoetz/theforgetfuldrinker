@@ -15,7 +15,8 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 - Every OpenVEX document content change advances its document version and issue timestamp. When unchanged statements previously inherited the document timestamp, pin that prior timestamp on each statement before advancing the document metadata.
 - `dependency-change-gate3d.json` binds the intentional lockfile ratchet update to its prior baseline and reviewed graph delta.
 - `dependency-change-pr691-reconciled.json` is historical and binds the narrow Biome/Turbo/Zod reconciliation at its explicit `candidateCommit`; qualification results remain separate native evidence.
-- `dependency-change-maintenance-20261015.json` binds the four maintenance updates and exact React DOM 19.2.3 compatibility override. Existing audit findings remain visible; no new suppression or acceptance.
+- `dependency-change-bmad-20261016.json` binds the current reviewed BMAD update and brace-expansion security fix; the historical maintenance receipt is validated at its explicit candidate commit.
+- `dependency-change-maintenance-20261015.json` historically binds the four maintenance updates and exact React DOM 19.2.3 compatibility override. Existing audit findings remain visible; no new suppression or acceptance.
 - `dependency-change-story4-1-wave6.json` is historical: validate its graph/policy hashes at its explicit `candidateCommit`, never against a later merged graph. Current-source OpenVEX still binds the current exact lock and patch.
 - Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
 - Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
