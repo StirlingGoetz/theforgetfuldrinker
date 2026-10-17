@@ -1,0 +1,123 @@
+{
+  "state": "EXACT_TUPLE_SIGNATURE_AND_ARCHIVE_VERIFIED_RUNTIME_QUALIFICATION_SEPARATE",
+  "version": "2.0.32",
+  "authority": "User explicitly requested latest stable upgrades on all systems and exact under-seven-day exceptions; baseline 168-hour policy remains unchanged.",
+  "exceptionScope": [
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.0.32",
+      "integrity": "sha512-Q50ofBQ3gdwjD6ZQhrVR8fVlm8D2xPMshy4dynY6l6b+qLdKgBSJ9WpoaDyrQX1YWmf2s7IN4RbXmoXXdJitDA==",
+      "published": "2026-10-16T22:16:03.635Z",
+      "normalEligibility": "2026-10-23T22:16:03.635000Z"
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.0.32",
+      "integrity": "sha512-YR5O03irvmot/G0f8W49ehvhn5uqCFN3vf9JTsChvf47W6ldjKCNvsaCSXS2SP26dPOUMQBn7WqbKnyHzrNR5w==",
+      "published": "2026-10-16T22:19:01.856Z",
+      "normalEligibility": "2026-10-23T22:19:01.856000Z"
+    }
+  ],
+  "artifactFamilies": "Existing non-baseline x64 and arm64 native payloads; wrapper not installed.",
+  "registrySignaturesPresent": true,
+  "registrySignaturesCryptographicallyVerified": true,
+  "tarballSHA512Verified": true,
+  "distAttestationsPresent": false,
+  "sourceBuildProvenanceVerified": false,
+  "nativeVerification": null,
+  "metadataReceiptSHA256": "75ab5c6a595c90b39d3102539a104f1c5273428d55ec1290847edcca5f5e00b6",
+  "registrySignatureVerificationReceipt": {
+    "path": "/home/stirling/coding/017/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-registry-signature-verification-v1.json",
+    "sha256": "ceea31f9e162f3accb3844568376ce5527553ce08c86319985877b0b5066ae1f",
+    "verifiedAt": "2026-10-17T22:28:02.929435+00:00",
+    "method": "Installed npm bundled pacote manifest verifySignatures=true + verifyAttestations=true; official current registry keys, full packument preloaded in memory, no tarball/install/config/auth access.",
+    "npmVersion": "11.8.0",
+    "pacoteVersion": "21.0.4",
+    "registryPublicVerificationMetadataSHA256": "faf23d8753d5bb79df250f10391ac89b63ecf7743e48487a544a99c847f9c8df"
+  },
+  "signatureCountsByTuple": {
+    "@opencode/cli-linux-x64": 2,
+    "@opencode/cli-linux-arm64": 2
+  },
+  "tarballVerificationDisposition": "Exactly one official archive per tuple downloaded; SHA512 verified against signed integrity before bounded archive/package.json inspection. No extraction or binary/lifecycle execution. Dockerfile repeats checksum before extraction at build.",
+  "tarballVerificationReceipt": {
+    "path": "/home/stirling/coding/017/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-archive-verification-v1.json",
+    "sha256": "5e94f7673287cc2825ee680a2ebdb94e1cb617631f27f5c6820744f7971dfe8d"
+  },
+  "verifiedArchives": [
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.0.32",
+      "URL": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.0.32.tgz",
+      "bytes": 98152331,
+      "SHA512": "439d287c143781dc230fa65086b551f1f5659bc0f6c4f32c872e1dca763a97a6fea8b74a801489f56a68683cab417d585a67f6b3b20de116d79a85d77498ad0c",
+      "SHA256": "64a1f4b381c2d2efc18c8d76b2ce399141778b421b54c98b94be8e80803606dc",
+      "archiveEntries": [
+        {
+          "name": "package/package.json",
+          "bytes": 236,
+          "regular": true,
+          "symlink": false
+        },
+        {
+          "name": "package/bin/opencode",
+          "bytes": 211842528,
+          "regular": true,
+          "symlink": false
+        }
+      ],
+      "declaredPackageMetadata": {
+        "name": "@opencode/cli-linux-x64",
+        "version": "2.0.32",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "x64"
+        ]
+      }
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.0.32",
+      "URL": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.0.32.tgz",
+      "bytes": 96915721,
+      "SHA512": "611e4ed378abbe6a2dfc6d1ff16e3d7a1be19f9baa085377bdff494ec0a1bdfe3b5ba95d8ca08dbec6824974b648fdba74f394310067ed6a9b2a7c87ceb351e7",
+      "SHA256": "b849232ec61d9b624d1c489e56959f539566eb14f8e5b2af5c54ef237118cf63",
+      "archiveEntries": [
+        {
+          "name": "package/package.json",
+          "bytes": 240,
+          "regular": true,
+          "symlink": false
+        },
+        {
+          "name": "package/bin/opencode",
+          "bytes": 207472936,
+          "regular": true,
+          "symlink": false
+        }
+      ],
+      "declaredPackageMetadata": {
+        "name": "@opencode/cli-linux-arm64",
+        "version": "2.0.32",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "arm64"
+        ]
+      }
+    }
+  ]
+}
