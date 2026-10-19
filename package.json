@@ -15,10 +15,10 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.15",
-		"@types/node": "24.19.1",
+		"@types/node": "26.6.5",
 		"bmad-method": "6.12.4",
-		"drizzle-kit": "0.31.10",
-		"drizzle-orm": "0.45.2",
+		"drizzle-kit": "0.31.11",
+		"drizzle-orm": "0.45.4",
 		"turbo": "2.11.7",
 		"typescript": "7.0.2"
 	}
