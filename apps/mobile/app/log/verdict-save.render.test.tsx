@@ -470,4 +470,52 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(nav).toHaveLength(1);
 		expect(String(nav[0]?.args[0])).toContain("catalog");
 	});
+
+	// 2026-10-21 device-defect regression: the saved capture form must LEAVE the
+	// stack. `navigate` kept it mounted below the catalog, so its dirty draft and
+	// hardware-Back handler survived — pressing Back on Entry Detail popped the
+	// frozen discard confirmation over an already-saved entry.
+	test("3.9-DEV-001 [P0] a completed save REPLACES the capture route instead of stacking under it", async () => {
+		const harness = seedRuntime();
+		const spring = spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		act(() => spring.settle());
+		await act(async () => {});
+		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
+		// Exactly one navigation, and it is the stack-replacing kind.
+		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
+		expect(nav).toHaveLength(1);
+		expect(nav[0]?.method).toBe("replace");
+		expect(String(nav[0]?.args[0])).toBe("/(tabs)/catalog");
+	});
+
+	// 2026-10-21 device-defect regression: the sheet used to paint over the
+	// pinned verdict bar, so a verdict tap landed on a sheet row (the founder's
+	// "pressed Liked and nothing happened"). The bar and the sheet are now
+	// siblings — the sheet overlays the scrolling body ONLY.
+	test("3.9-DEV-002 [P0] the distillery sheet never covers the pinned verdict bar", async () => {
+		const harness = seedRuntime();
+		const spring = spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		await user().press(screen.getByLabelText(copy.logTypeScotch));
+		await user().press(screen.getByTestId("log-flow-distillery-field"));
+		const sheet = await screen.findByTestId("log-flow-distillery-overlay");
+		const bar = screen.getByTestId("log-flow-verdict-bar");
+		// Structural negative: the verdict bar is NOT inside the sheet's subtree,
+		// so no sheet surface can intercept the save gesture.
+		expect(within(sheet).queryByTestId("log-flow-verdict-bar")).toBeNull();
+		expect(within(sheet).queryByTestId("log-flow-verdict-selector")).toBeNull();
+		// …and the bar still dispatches a real save while the sheet is open.
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
+		act(() => spring.settle());
+		await act(async () => {});
+	});
 });

@@ -143,3 +143,31 @@ describe("string-table baseline contracts (2.2 AC3 + NFR-9/NFR-10)", () => {
 	// dev agent's under the typed accessor contract). RED phase: the new cells do
 	// not exist yet — the missing verbatim values ARE the expected REDs.
 });
+
+// 2026-10-21 device-defect fix — the two additive cells. Pinned by KEY and by
+// VALUE (these two are contract cells, not implementer-named ones): the palate
+// tab title must match page spec 3.1 `palate-title`, and the sheet's dismissal
+// surface must name itself rather than being an unnamed button.
+describe("device-defect copy cells (2026-10-21)", () => {
+	test("the palate tab title is page spec 3.1's `palate-title` copy", () => {
+		assert.equal(strings.palateHeading, "Your Palate");
+		// It is a DISTINCT cell from the app name: the header showed the app name
+		// on the palate tab, contradicting the page spec.
+		assert.notEqual(strings.palateHeading, strings.appHeading);
+		// …and it is never duplicated by another cell, so a lookup can never drift.
+		assert.equal(ALL_VALUES().filter((v) => v === "Your Palate").length, 1);
+	});
+
+	test("the distillery sheet's dismissal surface has its own accessible name", () => {
+		assert.equal(strings.logDistillerySheetCloseLabel, "Close distillery choices");
+		// Distinct from every other picker control label (the four-label rule).
+		const pickerLabels = [
+			strings.logDistilleryLabel,
+			strings.logDistilleryFieldLabel,
+			strings.logDistilleryFilterLabel,
+			strings.logDistilleryOtherInputLabel,
+			strings.logDistillerySheetCloseLabel,
+		];
+		assert.equal(new Set(pickerLabels).size, pickerLabels.length);
+	});
+});

@@ -210,4 +210,36 @@ describe("S2/S3/S4/S5 (tabs) group layout (unit-level)", () => {
 		// zero scroll resolutions (a tab switch is navigation, not a scroll)
 		expect(resolutions).toHaveLength(0);
 	});
+
+	// 2026-10-21 device-defect regressions — the home chrome.
+	// (a) The tab navigator painted its OWN header over the project's: a light
+	//     band with the raw route name ("catalog"/"palate") between the header and
+	//     the page body. The project GlobalHeader is the only header.
+	// (b) The palate title reused the app name instead of page spec 3.1's
+	//     `palate-title` copy ("Your Palate").
+	test("S2b-chrome: the tab navigator requests header suppression and the palate title matches its page spec", async () => {
+		renderGroup();
+		__control.setSegments(["(tabs)", "catalog"]);
+		await act(() => {
+			__control.focus("catalog");
+		});
+		// Every mounted navigator must suppress its own header.
+		const options = __control.navigatorOptions;
+		expect(options.length).toBeGreaterThan(0);
+		for (const requested of options) {
+			expect(requested.headerShown).toBe(false);
+		}
+		// The header title is the page's own copy, never the app name.
+		expect(strings.palateHeading).toBe("Your Palate");
+		const title = screen.getByTestId("global-header-title");
+		expect(title).toHaveTextContent(strings.catalogHeading);
+		await act(() => {
+			__control.setSegments(["(tabs)", "palate"]);
+		});
+		await act(() => {
+			__control.focus("palate");
+		});
+		expect(screen.getByTestId("global-header-title")).toHaveTextContent(strings.palateHeading);
+		expect(screen.queryByText(strings.appHeading)).toBeNull();
+	});
 });

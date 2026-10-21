@@ -15,6 +15,17 @@
 // scroll and the sheet keyboard-avoids on iOS. Modal semantics (A11Y-3.2-04):
 // `accessibilityViewIsModal` pins the static arm; physical-assistive-tech focus
 // retention is the device-verified remainder (Story-owned debug-APK a11y pass).
+//
+// DISMISSAL (2026-10-21 device-defect fix): the sheet previously had no exit at
+// all except re-tapping the field, and it painted over the pinned verdict bar —
+// so a verdict tap landed on a corpus row and the "Other" free-text input sat at
+// the bottom of the scrolling list, reachable only after scrolling the whole
+// corpus. Both are structural now: (a) a full-area scrim behind the sheet
+// dismisses on tap (and the page closes the sheet on Android Back), and (b) the
+// "Other" input is HOISTED out of the scrolling row list into a pinned footer
+// above the rows, so it is reachable the moment the Other path activates. The
+// sheet's own height stays bounded; the page renders it above the verdict bar so
+// the save gesture is never occluded.
 import { colors, spacing } from "@forgetfuldrinker/design-tokens";
 import {
 	KeyboardAvoidingView,
@@ -24,6 +35,7 @@ import {
 	StyleSheet,
 	Text,
 	TextInput,
+	View,
 } from "react-native";
 
 import { strings } from "../strings/en.ts";
@@ -49,6 +61,8 @@ export interface DistilleryPickerProps {
 	readonly filterText: string;
 	readonly onFilterChange: (next: string) => void;
 	readonly onSelect: (name: string) => void;
+	/** Dismiss the sheet (scrim tap / page Back). Selection is NOT required. */
+	readonly onDismiss: () => void;
 	/**
 	 * The current selection driving corpus-row `accessibilityState.selected`
 	 * (remediation wave 1, A11Y-3.2-01): the screen passes the chosen name, or
@@ -98,6 +112,7 @@ export function DistilleryPicker({
 	filterText,
 	onFilterChange,
 	onSelect,
+	onDismiss,
 	selectedName,
 	otherActive,
 	otherText,
@@ -106,48 +121,35 @@ export function DistilleryPicker({
 }: DistilleryPickerProps) {
 	const rows = narrowDistilleryRows(mergeDistilleryRows(ownNames, bundledNames), filterText);
 	return (
-		<KeyboardAvoidingView
-			testID="log-flow-distillery-picker"
-			accessibilityViewIsModal
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-			style={styles.sheet}
-		>
-			<TextInput
-				testID="log-flow-distillery-filter"
-				accessibilityLabel={strings.logDistilleryFilterLabel}
-				style={styles.filterInput}
-				value={filterText}
-				onChangeText={onFilterChange}
-				autoCorrect={false}
+		<View testID="log-flow-distillery-overlay" style={styles.overlay}>
+			{/* The scrim is the sheet's dismissal surface: a full-area press target
+			    behind the panel, outside the modal semantics of the sheet itself.
+			    It is a REAL pointer target (never pointer-events:none) so a
+			    sighted tap anywhere off the panel closes the sheet. */}
+			<Pressable
+				testID="log-flow-distillery-scrim"
+				accessibilityRole="button"
+				accessibilityLabel={strings.logDistillerySheetCloseLabel}
+				style={styles.scrim}
+				onPress={onDismiss}
 			/>
-			<ScrollView
-				testID="log-flow-distillery-rows"
-				style={styles.rowsList}
-				keyboardShouldPersistTaps="handled"
+			<KeyboardAvoidingView
+				testID="log-flow-distillery-picker"
+				accessibilityViewIsModal
+				behavior={Platform.OS === "ios" ? "padding" : undefined}
+				style={styles.sheet}
 			>
-				{rows.map((name) => (
-					<Pressable
-						key={name}
-						accessibilityRole="button"
-						accessible
-						accessibilityLabel={name}
-						accessibilityState={{ selected: name === selectedName }}
-						style={styles.row}
-						onPress={() => onSelect(name)}
-					>
-						<Text style={styles.rowText}>{name}</Text>
-					</Pressable>
-				))}
-				<Pressable
-					accessibilityRole="button"
-					accessible
-					accessibilityLabel={strings.logDistilleryOtherOption}
-					accessibilityState={{ selected: otherActive }}
-					style={styles.row}
-					onPress={onOtherActivate}
-				>
-					<Text style={styles.rowText}>{strings.logDistilleryOtherOption}</Text>
-				</Pressable>
+				<TextInput
+					testID="log-flow-distillery-filter"
+					accessibilityLabel={strings.logDistilleryFilterLabel}
+					style={styles.filterInput}
+					value={filterText}
+					onChangeText={onFilterChange}
+					autoCorrect={false}
+				/>
+				{/* Pinned above the scrolling rows: a custom maker is the FIRST thing
+				    reachable once the Other path activates — never buried under the
+				    corpus (the device-reported "could not enter a custom name"). */}
 				{otherActive ? (
 					<TextInput
 						testID="log-flow-distillery-other-input"
@@ -160,12 +162,56 @@ export function DistilleryPicker({
 						autoFocus
 					/>
 				) : null}
-			</ScrollView>
-		</KeyboardAvoidingView>
+				<ScrollView
+					testID="log-flow-distillery-rows"
+					style={styles.rowsList}
+					keyboardShouldPersistTaps="handled"
+				>
+					{rows.map((name) => (
+						<Pressable
+							key={name}
+							accessibilityRole="button"
+							accessible
+							accessibilityLabel={name}
+							accessibilityState={{ selected: name === selectedName }}
+							style={styles.row}
+							onPress={() => onSelect(name)}
+						>
+							<Text style={styles.rowText}>{name}</Text>
+						</Pressable>
+					))}
+					<Pressable
+						accessibilityRole="button"
+						accessible
+						accessibilityLabel={strings.logDistilleryOtherOption}
+						accessibilityState={{ selected: otherActive }}
+						style={styles.row}
+						onPress={onOtherActivate}
+					>
+						<Text style={styles.rowText}>{strings.logDistilleryOtherOption}</Text>
+					</Pressable>
+				</ScrollView>
+			</KeyboardAvoidingView>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
+	overlay: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		top: 0,
+		bottom: 0,
+		justifyContent: "flex-end",
+	},
+	scrim: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		top: 0,
+		bottom: 0,
+	},
 	sheet: {
 		backgroundColor: colors.bgRaised,
 		borderColor: colors.borderHairline,
@@ -173,10 +219,6 @@ const styles = StyleSheet.create({
 		paddingVertical: spacing["space-sm"],
 		paddingHorizontal: spacing["space-md"],
 		gap: spacing["space-2xs"],
-		position: "absolute",
-		left: 0,
-		right: 0,
-		bottom: 0,
 	},
 	rowsList: {
 		maxHeight: SHEET_ROWS_MAX_HEIGHT,
