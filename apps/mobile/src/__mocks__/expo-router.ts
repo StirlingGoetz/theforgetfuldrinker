@@ -72,6 +72,7 @@ const state: {
 	effects: Map<string, FocusRecord>;
 	screens: Map<string, () => ReactNode>;
 	canGoBack: boolean;
+	navigatorOptions: Record<string, unknown>[];
 	version: number;
 } = {
 	segments: [],
@@ -84,6 +85,7 @@ const state: {
 	// reached from a doorway, so back has somewhere to go), false drives the
 	// launch-surface arm where the flow IS the navigation root.
 	canGoBack: true,
+	navigatorOptions: [],
 	version: 0,
 };
 
@@ -107,6 +109,7 @@ export const __control = {
 		state.effects.clear();
 		state.screens.clear();
 		state.canGoBack = true;
+		state.navigatorOptions.length = 0;
 		bump();
 	},
 	/** Drive the navigation-history fact: false = the mounted flow is the
@@ -142,6 +145,10 @@ export const __control = {
 	},
 	get calls(): readonly RouterCall[] {
 		return state.routerCalls;
+	},
+	/** Every `screenOptions` object the mounted navigator(s) requested, in order. */
+	get navigatorOptions(): readonly Record<string, unknown>[] {
+		return state.navigatorOptions;
 	},
 	get focused(): string | null {
 		return state.focused;
@@ -257,7 +264,19 @@ function makeScreen() {
 }
 
 function makeNavigator() {
-	return function Navigator({ children }: { children?: ReactNode }) {
+	// `screenOptions` is RECORDED (not rendered): the double has no navigator
+	// chrome, so the assertion surface is the requested options themselves. This
+	// pins that the layout ASKS for header suppression — the real navigator's
+	// nested header painted a light band with the raw route name over the project
+	// header on device (2026-10-21 defect).
+	return function Navigator({
+		children,
+		screenOptions,
+	}: {
+		children?: ReactNode;
+		screenOptions?: Record<string, unknown>;
+	}) {
+		if (screenOptions !== undefined) state.navigatorOptions.push(screenOptions);
 		return children ?? null;
 	};
 }

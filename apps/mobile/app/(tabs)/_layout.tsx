@@ -72,14 +72,19 @@ export default function TabsLayout() {
 	return (
 		<View className="flex-1 bg-bg-base">
 			<GlobalHeader
-				title={activeTab === "catalog" ? strings.catalogHeading : strings.appHeading}
+				title={activeTab === "catalog" ? strings.catalogHeading : strings.palateHeading}
 				action={{
 					icon: "⚙",
 					accessibilityLabel: strings.settingsActionLabel,
 					onPress: onSettingsPress,
 				}}
 			/>
-			<Tabs tabBar={() => null}>
+			{/* 2026-10-21 device-defect fix: the tab navigator rendered its OWN
+			    header on top of this layout's GlobalHeader — a light band with the
+			    raw route name ("catalog"/"palate") between the project header and
+			    the page body. The project chrome is the ONLY header; the navigator
+			    header is suppressed (the native tab bar was already suppressed). */}
+			<Tabs screenOptions={{ headerShown: false }} tabBar={() => null}>
 				<Tabs.Screen name="catalog" />
 				<Tabs.Screen name="palate" />
 			</Tabs>

@@ -35,6 +35,11 @@ export const strings = {
 	// drill-in back exit SR label; DEV-final names, voice-ruled).
 	appHeading: "The Forgetful Drinker",
 	catalogHeading: "Your Record",
+	// 2026-10-21 device-defect fix: the Palate tab's OWN chrome title (page spec
+	// 3.1 `palate-title`: "Your Palate", matching the tab and first-person
+	// possessive). The group header previously reused the app name here, which
+	// contradicted the page spec.
+	palateHeading: "Your Palate",
 	catalogTypeOther: "Other",
 	backActionLabel: "Back",
 
@@ -371,6 +376,9 @@ export const strings = {
 	logDistilleryFilterLabel: "Filter distilleries",
 	logDistilleryOtherInputLabel: "Other distillery or brand",
 	logDistillerySheetOpenedAnnouncement: "Distillery choices shown. Type to filter.",
+	// 2026-10-21 device-defect fix: the sheet's dismissal surface (scrim tap)
+	// names itself for assistive technology instead of being an unnamed button.
+	logDistillerySheetCloseLabel: "Close distillery choices",
 
 	// Story 3.3 expression input (page-spec `log-flow-expression-input`): the
 	// placeholder is a spec-CONTRACT string; the SR label is DISTINCT from the

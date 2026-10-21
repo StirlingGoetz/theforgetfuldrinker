@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	AccessibilityInfo,
+	Alert,
+	BackHandler,
+	KeyboardAvoidingView,
+	Platform,
+	StyleSheet,
+} from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
@@ -161,6 +168,92 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		await user.press(screen.getByLabelText("Ardbeg"));
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+	});
+
+	// 2026-10-21 device-defect fix — dismissal contract. On the AVD the sheet had
+	// no exit at all except re-tapping the field: no scrim, and Android Back fell
+	// through to the discard confirmation while the sheet was open.
+	test("3.2-DEV-001 [P0] the scrim dismisses the sheet without selecting, exiting, or writing", async () => {
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		__control.reset();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		const scrim = await screen.findByTestId("log-flow-distillery-scrim", {
+			// The sheet carries `accessibilityViewIsModal`, so the scrim (its
+			// sibling, by design) is outside the modal subtree and is hidden from
+			// the accessibility tree. It is still a REAL pointer target — that is
+			// the dismissal contract under test.
+			includeHiddenElements: true,
+		});
+		// The dismissal surface names itself (never an unnamed button).
+		expect(scrim.props.accessibilityLabel).toBe(copy.logDistillerySheetCloseLabel);
+		await user.press(scrim);
+		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+		// Dismissal is not an exit and not a discard: no dialog, no navigation.
+		expect(alertSpy).not.toHaveBeenCalled();
+		expect(__control.calls).toEqual([]);
+		// …and it selects nothing.
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent(
+			copy.logDistilleryPlaceholder,
+		);
+	});
+
+	test("3.2-DEV-002 [P0] Android Back closes the sheet first and never reaches the discard gate", async () => {
+		const remove = jest.fn();
+		const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		__control.reset();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		// Dirty draft (a type is selected) so the exit gate WOULD prompt.
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await screen.findByTestId("log-flow-distillery-picker");
+		const handler = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress")?.[1] as
+			| (() => boolean)
+			| undefined;
+		if (!handler) throw new Error("the hardware-back handler is missing");
+		let consumed: boolean | undefined;
+		await act(async () => {
+			consumed = handler();
+		});
+		expect(consumed).toBe(true);
+		expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+		expect(alertSpy).not.toHaveBeenCalled();
+		expect(__control.calls).toEqual([]);
+		// The sheet is closed, so a SECOND Back reaches the normal dirty gate.
+		await act(async () => {
+			consumed = handler();
+		});
+		expect(consumed).toBe(true);
+		expect(alertSpy).toHaveBeenCalledTimes(1);
+	});
+
+	// 2026-10-21 device-defect fix — the custom-maker path was unreachable: the
+	// Other input rendered at the very bottom of the scrolling row list, so it sat
+	// below the whole corpus and (with the sheet over the verdict bar) under it.
+	// It is hoisted above the rows now, so it is reachable on activation.
+	test("3.2-DEV-003 [P0] the Other free-text input is pinned above the scrolling rows, not inside them", async () => {
+		__control.reset();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const input = await screen.findByTestId("log-flow-distillery-other-input");
+		const rows = screen.getByTestId("log-flow-distillery-rows");
+		// Structural negative: the input is NOT a descendant of the scrolling list.
+		expect(within(rows).queryByTestId("log-flow-distillery-other-input")).toBeNull();
+		// …it is a sibling in the sheet, so it renders before the rows in tree order.
+		const sheet = screen.getByTestId("log-flow-distillery-picker");
+		const order = within(sheet)
+			.getAllByTestId(/log-flow-distillery-(other-input|rows)/)
+			.map((node) => node.props.testID as string);
+		expect(order).toEqual(["log-flow-distillery-other-input", "log-flow-distillery-rows"]);
+		await user.type(input, "FIXT Custom Maker");
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("FIXT Custom Maker");
 	});
 
 	test("3.2-COMP-004 [P0] the Other inline free-text input enforces the 80-char cap at its boundary", async () => {

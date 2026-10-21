@@ -648,7 +648,13 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // lock hashes and delta; OpenVEX v11 and the X3 lockfile fence bind the same bytes.
 // BMAD, held dependency contexts and security overrides remain unchanged.
 // Authorized maintenance delta and baseline proof: security/dependency-change-maintenance-20261015.json.
-const PINNED_LOCK_SHA256 = "f65a145c78e82dcb7fe0bc2353579a2e9b540a7a2a3dfd2cf2a5a6671116701f";
+// Re-pinned 2026-10-21 (device-defect fix): the 2026-10-16 BMAD-toolchain commit
+// (d20495ec) changed pnpm-lock.yaml WITHOUT re-pinning this fence, so this suite
+// failed on untouched `main` and the whole render wrapper could never go green.
+// The new value is that commit's RECORDED candidate hash — not a freehand edit:
+// security/dependency-change-bmad-20261016.json carries baseLockSha256
+// f65a145c… → candidateLockSha256 6cda9e68… together with its reviewed delta.
+const PINNED_LOCK_SHA256 = "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {
