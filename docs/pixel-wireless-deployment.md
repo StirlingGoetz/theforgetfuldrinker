@@ -40,15 +40,25 @@ Android Studio's ADB service restarted a default loopback server during the rest
 3. Note running sibling devcontainers and obtain owner authorization for the shared interruption.
 4. If task changes need elevation, use **one elevated PowerShell session** for the repair batch. Routine deployments do not need UAC.
 
-Preserve the existing task's account and at-logon trigger. Set its action directly to adb.exe, Hidden=true, and ExecutionTimeLimit=PT0S:
+Preserve the existing task's account and at-logon trigger. **Task Scheduler's Hidden flag does not hide a console window.** Launch a hidden PowerShell supervisor which creates ADB with UseShellExecute=false and CreateNoWindow=true, waits for it, and returns its exit code. The task remains running for the server's lifetime. Keep Hidden=true and ExecutionTimeLimit=PT0S as task settings.
 
 ~~~powershell
-$t = Get-ScheduledTask -TaskName 'adb-tcp-listener'; $t.Actions = @(New-ScheduledTaskAction -Execute $adb -Argument '-a -P 5037 nodaemon server'); $t.Settings.Hidden = $true; $t.Settings.ExecutionTimeLimit = 'PT0S'; Set-ScheduledTask -InputObject $t
+$launchCode = '$ErrorActionPreference = ''Stop''; $si = [System.Diagnostics.ProcessStartInfo]::new(); $si.FileName = ''C:\Users\Stirling\AppData\Local\Android\Sdk\platform-tools\adb.exe''; $si.UseShellExecute = $false; $si.CreateNoWindow = $true; foreach ($arg in @(''-a'',''-P'',''5037'',''nodaemon'',''server'')) { $si.ArgumentList.Add($arg) }; $p = [System.Diagnostics.Process]::Start($si); $p.WaitForExit(); exit $p.ExitCode'; $encodedLaunch = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($launchCode)); $t = Get-ScheduledTask -TaskName 'adb-tcp-listener'; $t.Actions = @(New-ScheduledTaskAction -Execute 'C:\Program Files\PowerShell\7\pwsh.exe' -Argument ("-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + $encodedLaunch)); $t.Settings.Hidden = $true; $t.Settings.ExecutionTimeLimit = 'PT0S'; Set-ScheduledTask -InputObject $t
 ~~~
+
+The inner ADB command remains `adb.exe -a -P 5037 nodaemon server`. The encoded argument is UTF-16LE PowerShell source generated above, not a secret. There is no separate launcher file to lose. Use the existing host ADB path and PowerShell 7 installation; do not install dependencies.
+
+If ADB already listens on 0.0.0.0 and the phone route works, updating the task definition does not require stopping the running instance. The new launcher applies on its next start. Preserve the connection; do not restart merely to test the change. For an existing visible console, an elevated operator can hide only the verified ADB process's window without terminating it:
+
+~~~powershell
+$l = @(Get-NetTCPConnection -LocalPort 5037 -State Listen); if ($l.Count -ne 1 -or $l[0].LocalAddress -ne '0.0.0.0') { throw 'Unexpected listener' }; $p = Get-Process -Id $l[0].OwningProcess; if ($p.Path -ne $adb -or $p.MainWindowHandle -eq 0) { throw 'ADB path/window mismatch' }; Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class AdbConsoleWindow { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd); }'; [void][AdbConsoleWindow]::ShowWindow($p.MainWindowHandle, 0); if ([AdbConsoleWindow]::IsWindowVisible($p.MainWindowHandle)) { throw 'Console remains visible' }
+~~~
+
+Record the ADB PID before and after hiding; require it to remain unchanged, then verify the phone identity, reverse list, and Metro status. This one-time window change uses no device mutations. Batch it with the task correction in one elevated session to minimize UAC prompts. Do not close the console window: closing it terminates the live server.
 
 If the task is missing, arrange an owner-approved at-logon task for the owner's account with that exact action and settings. Do not invent another account or store credentials.
 
-Stop only the verified loopback ADB listener, wait five seconds, then start the task:
+Only when repairing a loopback bind, stop the verified loopback ADB listener, wait five seconds, then start the task:
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'; $l = @(Get-NetTCPConnection -LocalPort 5037 -State Listen); if ($l.Count -ne 1 -or $l[0].LocalAddress -ne '127.0.0.1' -or (Get-Process -Id $l[0].OwningProcess).ProcessName -ne 'adb') { throw 'Unexpected listener; stop and inspect' }; Stop-Process -Id $l[0].OwningProcess; Start-Sleep -Seconds 5; Start-ScheduledTask -TaskName 'adb-tcp-listener'
