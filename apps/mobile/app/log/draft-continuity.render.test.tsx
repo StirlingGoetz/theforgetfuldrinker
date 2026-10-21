@@ -466,6 +466,41 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(remove).toHaveBeenCalledTimes(2);
 	});
 
+	test("FR-10 root arm: hardware back stays the platform default when empty and rides the fixed exit when dirty", async () => {
+		// The launch-surface root does not change the GATE (the confirmation), only
+		// where a confirmed discard lands — pin both root cells so the "hardware
+		// back keeps the platform default" claim is auditable.
+		const remove = jest.fn();
+		const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+		jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		__control.reset();
+		__control.setCanGoBack(false);
+		const { statements } = seedRuntime();
+		const user = userEvent.setup();
+		const view = render(<LogNew />);
+		const subscription = addSpy.mock.calls.find(([event]) => event === "hardwareBackPress");
+		expect(subscription).toBeTruthy();
+		const handler = subscription?.[1] as () => boolean;
+		// Empty draft: the handler declines so the OS default applies.
+		expect(handler()).toBe(false);
+		expect(__control.calls).toEqual([]);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		// Dirty: consumed for the frozen confirmation, and nothing navigates yet.
+		expect(handler()).toBe(true);
+		const { title, buttons } = captureAlertButtons();
+		expect(title).toBe("Discard this entry?");
+		expect(__control.calls).toEqual([]);
+		const discard = buttons.find((button) => button.text === copy.logDiscardDiscardAction);
+		if (!discard) throw new Error("Story 3.8: the confirmation Discard action is missing");
+		discard.onPress?.();
+		await act(async () => {});
+		// The discard still clears the row through the data layer, and the exit
+		// replaces the root instead of dispatching the unhandled GO_BACK.
+		expect(statements.filter((record) => /DELETE FROM "draft"/i.test(record.sql))).toHaveLength(1);
+		expect(__control.calls).toEqual([{ method: "replace", args: ["/(tabs)/catalog"] }]);
+		view.unmount();
+	});
+
 	test("3.8-C06 [P0] presentational-only transitions never schedule a draft write", async () => {
 		jest.useFakeTimers();
 		try {

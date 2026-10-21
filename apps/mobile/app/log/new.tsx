@@ -58,6 +58,7 @@ import {
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import {
 	createAutoSnapshotEnqueuer,
 	createPersistedReferenceFilePort,
@@ -480,11 +481,29 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		};
 	}, []);
 
+	// FR-10 exit: one helper for both cancel paths (the empty-draft ✕ and the
+	// dirty confirmation's Discard). The flow is the navigation ROOT on a
+	// first-ever open and on a draft resume, where a bare back() has nothing to
+	// pop and only produces expo-router's "GO_BACK was not handled" warning —
+	// the user stayed trapped on the form. History present ⇒ back (unchanged
+	// exit); root ⇒ replace with the home Catalog surface (the launch table's
+	// own non-resume destination). `=== true` normalizes at the page boundary so
+	// the exit itself can never throw: any non-true history answer takes the
+	// replace arm, which always leaves the flow.
+	const exitLogFlow = useCallback(() => {
+		const action = decideExitAction(router.canGoBack() === true);
+		if (action.kind === "back") {
+			router.back();
+			return;
+		}
+		router.replace(action.destination);
+	}, []);
+
 	const discardAndExit = useCallback(() => {
 		discardRequestedRef.current = true;
 		draftRuntimeRef.current?.discardDraft();
-		router.back();
-	}, []);
+		exitLogFlow();
+	}, [exitLogFlow]);
 
 	const showDiscardConfirmation = useCallback(() => {
 		Alert.alert(strings.logDiscardConfirmTitle, undefined, [
@@ -513,7 +532,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			showDiscardConfirmation();
 			return;
 		}
-		router.back();
+		exitLogFlow();
 	};
 
 	// ─── Story 3.9: verdict tap IS the save (FR-8; AD-4) ───

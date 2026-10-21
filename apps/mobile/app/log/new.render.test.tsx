@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Alert, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import originOptionsArtifact from "../../src/assets/data/origin-options.json";
@@ -38,6 +38,20 @@ const ROUTE_TAXONOMY = {
 		origin: firstOrigin(originOptionsArtifact.types.rum.options),
 	},
 } as const;
+
+/** Read the discard confirmation's title and buttons from an INSTALLED Alert
+ *  spy (the 3.8 draft-continuity precedent — the harness owns no exported
+ *  capture). The spy is passed in so a missing mock surfaces as its own
+ *  failure instead of a misleading "confirmation was not shown". */
+function readDiscardConfirmation(alertSpy: jest.SpiedFunction<typeof Alert.alert>): {
+	title: unknown;
+	buttons: { text: string; style?: string; onPress?: () => void }[];
+} {
+	const call = alertSpy.mock.calls[0];
+	if (!call) throw new Error("the discard confirmation was not shown");
+	const buttons = (call[2] ?? []) as { text: string; style?: string; onPress?: () => void }[];
+	return { title: call[0], buttons };
+}
 const NETWORK_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
 
 function restoreGlobals(
@@ -320,5 +334,42 @@ describe("Story 3.1 /log/new ATDD", () => {
 		render(<LogNew />);
 		await user.press(screen.getByTestId("drill-in-header-exit"));
 		expect(__control.calls).toContainEqual({ method: "back", args: [] });
+	});
+
+	// FR-10/FR-18 bugfix — the launch-surface arm. The flow is the navigation
+	// ROOT on a first-ever open and on a draft resume (the boot launch table
+	// replaces the boot surface with /log/new), so a bare back() has nothing to
+	// pop: expo-router logged "The action 'GO_BACK' was not handled by any
+	// navigator" and the user stayed trapped on the capture form. The exit must
+	// land on the home Catalog surface instead.
+	test("Given the flow is the launch surface, pressing ✕ exits to Catalog instead of firing GO_BACK", async () => {
+		__control.reset();
+		__control.setCanGoBack(false);
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByTestId("drill-in-header-exit"));
+		// Empty draft: the immediate exit arm — and exactly one replace, zero back
+		// calls (the unhandled GO_BACK action can no longer be dispatched).
+		expect(alertSpy).not.toHaveBeenCalled();
+		expect(__control.calls).toEqual([{ method: "replace", args: ["/(tabs)/catalog"] }]);
+	});
+
+	test("Given the flow is the launch surface, the confirmed discard exits to Catalog instead of firing GO_BACK", async () => {
+		__control.reset();
+		__control.setCanGoBack(false);
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("drill-in-header-exit"));
+		const { title, buttons } = readDiscardConfirmation(alertSpy);
+		// The frozen confirmation is untouched by the exit fix.
+		expect(title).toBe(copy.logDiscardConfirmTitle);
+		const discard = buttons.find((button) => button.text === copy.logDiscardDiscardAction);
+		if (!discard) throw new Error("the frozen Discard action is missing");
+		discard.onPress?.();
+		await act(async () => {});
+		expect(__control.calls).toEqual([{ method: "replace", args: ["/(tabs)/catalog"] }]);
 	});
 });
