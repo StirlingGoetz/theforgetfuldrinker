@@ -71,6 +71,7 @@ const state: {
 	routerCalls: RouterCall[];
 	effects: Map<string, FocusRecord>;
 	screens: Map<string, () => ReactNode>;
+	canGoBack: boolean;
 	version: number;
 } = {
 	segments: [],
@@ -79,6 +80,10 @@ const state: {
 	routerCalls: [],
 	effects: new Map(),
 	screens: new Map(),
+	// History presence is a suite-controlled fact: default true (the flow was
+	// reached from a doorway, so back has somewhere to go), false drives the
+	// launch-surface arm where the flow IS the navigation root.
+	canGoBack: true,
 	version: 0,
 };
 
@@ -101,6 +106,18 @@ export const __control = {
 		state.routerCalls.length = 0;
 		state.effects.clear();
 		state.screens.clear();
+		state.canGoBack = true;
+		bump();
+	},
+	/** Drive the navigation-history fact: false = the mounted flow is the
+	 *  navigation ROOT (the launch-surface arm), true = a doorway pushed it. */
+	setCanGoBack(value: boolean): void {
+		// Production answers with a boolean (the page normalizes `=== true`); a
+		// bogus seed would prove an arm the app can never take.
+		if (typeof value !== "boolean") {
+			throw new TypeError("__control.setCanGoBack requires a boolean");
+		}
+		state.canGoBack = value;
 		bump();
 	},
 	setSegments(segments: string[]): void {
@@ -155,7 +172,7 @@ export const router = {
 	back: () => {
 		record("back");
 	},
-	canGoBack: () => false,
+	canGoBack: () => state.canGoBack,
 };
 
 export function useRouter() {

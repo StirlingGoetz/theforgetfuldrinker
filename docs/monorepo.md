@@ -29,7 +29,9 @@ apps/mobile/           Expo SDK 57 + Expo Router app (the only app) — Uniwind 
                         (node-pure; the zero-network boot closure): launch-decision.ts
                         (decision table), first-open.ts (device-local first-open marker),
                         scroll-registry.ts (tab top-scroll registry), boot.ts (boot
-                        orchestration factory); and the app/ route tree (Expo Router file
+                        orchestration factory), exit-destination.ts (2.4-era FR-10
+                        cancel-exit decision — history vs root replace onto Catalog);
+                        and the app/ route tree (Expo Router file
                         conventions: _layout.tsx = headerless Stack + the boot composition
                         mount, index.tsx = bare boot surface (placeholder retired),
                         (tabs)/catalog.tsx + (tabs)/palate.tsx = the home group — the
