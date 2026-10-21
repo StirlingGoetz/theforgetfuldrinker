@@ -2,6 +2,8 @@
 
 *Authored 2026-08-11 by Story 1.3 (Devcontainer Toolchain Persistence & Secret Management). The `.devcontainer/` set is the single source of mechanical truth; this document is its contract: pins, secret channels, rebuild procedure, and host-assisted steps (verbatim). Alex validates the full configuration at Story 1.5.*
 
+For owner-operated physical-device installation, see the [Pixel wireless deployment runbook](pixel-wireless-deployment.md), including host ADB race repair, headless Metro startup, and identity gates.
+
 ## 1. Toolchain pins (single source assertion)
 
 Every environment tool is pinned to an exact version, installed from an explicit build context, verified at image build (`test`-style `RUN` assertions) and again at container creation (`post-create.sh`). The contract test (`scripts/tests/test-devcontainer-contract.sh`) asserts each build arg below has parsed-value equality across `devcontainer.json` **and** the `Dockerfile` ARG set (plus a runtime `EXPECTED_*` in `post-create.sh` for runtime-checked tools) **and** appears in this table — pin changes require updating all three plus a rebuild (image changes are never live-edited). BMAD Method and its modules are runtime-pinned by the repository lockfile, manifest, and `install-bmad.sh`; the infra-devops tarball is additionally fetched and sha256-verified at runtime because a Dockerfile ARG for that artifact would be a dead pin.

@@ -92,6 +92,8 @@ When the user requests a durable behavior change, record it here or in the relev
 - Standing merge-observation rule (2026-09-06, founder): on this GitHub Free private repository, supported authenticated branch metadata may prove the enforced protection set empty only when it explicitly reports `protected: false`, `protection.enabled: false`, and empty/off required-status metadata, while the precise rulesets response proves the feature unsupported. Generic endpoint denial never means empty. Derive the expected PR workflow/job set independently from tracked workflow files and the CI contract at the candidate SHA; when `gh pr checks` GraphQL is denied, exact-SHA Actions REST runs/jobs are the equivalent bounded observer. Enabled jobs must appear and succeed; missing, pending, failed, or unknown results fail closed. Tracked GHAS-gated skips require condition and capability proof. Protected or ambiguous branches still require actual rule enumeration; never weaken controls or broaden credentials to obtain a green result.
 - Standing editor preference (2026-09-02, founder): keep VS Code extension recommendations disabled. The devcontainer must not install or recommend Kilo Code, Playwright Test for VS Code, or Tailwind CSS IntelliSense.
 
+- Owner-operated physical Pixel deployment is documented in `docs/pixel-wireless-deployment.md`: fresh physical-phone identity proofs, authorized host-only ADB race repair, headless Metro with a five-minute readiness budget, and data-preserving install/launch gates. This does not broaden the project-owned AVD automation contract or grant standing force-stop/server-restart authorization.
+
 ## Child DOX Index
 
 - `security/AGENTS.md` owns exact-source vulnerability dispositions and patch/lock evidence bindings.
