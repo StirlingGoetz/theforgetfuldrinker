@@ -9,7 +9,7 @@
 // BEFORE any proof/snapshot write and refuses the folder honestly when a
 // target name is occupied by something the app cannot prove it owns:
 //
-// - `forgetfuldrinker-backup-proof.txt` and `forgetfuldrinker-backup.json.tmp`
+// - `forgetfuldrinker-backup-proof.txt` and `forgetfuldrinker-backup.tmp.json`
 //   carry no ownership marker BY DESIGN — any pre-existing file with one of
 //   these names is FOREIGN (name-class rule). Residual recorded honestly: a
 //   temp orphaned by a fatal process death also matches the name class, so the

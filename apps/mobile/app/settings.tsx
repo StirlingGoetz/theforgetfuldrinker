@@ -1408,6 +1408,12 @@ const styles = StyleSheet.create({
 	sectionLabel: {
 		fontSize: typeScale["text-xs"],
 		fontWeight: "600",
+		// 2026-10-22 device-defect fix: the caps label is a section HEADING, so it
+		// needs its own breathing room above the control it introduces. Without it
+		// "EXPORT / RESTORE" sat hard against "Export a copy now" and "ABOUT"
+		// against the privacy statement (device-proven on the AVD).
+		marginTop: spacing["space-sm"],
+		marginBottom: spacing["space-xs"],
 	},
 	headline: {
 		fontSize: typeScale["text-2xl"],
@@ -1466,7 +1472,11 @@ const styles = StyleSheet.create({
 	// Story 7.4 — the set-v-separator-2xl major boundary above section 3
 	// (2xl space + hairline divider, token-only).
 	sectionSeparator: {
+		// The set-v-separator-2xl major boundary needs BOTH halves: the 2xl space
+		// above (closing the previous section) and a gap below, so the following
+		// label is not glued to the rule (device-defect fix 2026-10-22).
 		marginTop: spacing["space-2xl"],
+		marginBottom: spacing["space-md"],
 		borderTopWidth: StyleSheet.hairlineWidth,
 		borderColor: colors.borderHairline,
 	},

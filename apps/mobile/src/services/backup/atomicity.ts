@@ -49,7 +49,14 @@ import type {
 export const SNAPSHOT_FINAL_FILE_NAME = "forgetfuldrinker-backup.json";
 
 /** Temp file the pipeline writes before the rename (suggested; binds at DEV). */
-export const SNAPSHOT_TEMP_FILE_NAME = "forgetfuldrinker-backup.json.tmp";
+// 2026-10-22 device-defect fix (Project-015 AVD): the temp name ENDS in `.json`.
+// SAF's `DocumentFile.createFile(mime, name)` appends the MIME type's own
+// extension whenever the display name does not already end with it — so the
+// former `forgetfuldrinker-backup.json.tmp` was stored as `…json.tmp.json` and
+// the atomic rename then addressed a name that never existed, failing setup
+// AFTER a passing round-trip proof. A `.tmp.json` name keeps the JSON content
+// class AND survives SAF verbatim. The rename seam is otherwise unchanged.
+export const SNAPSHOT_TEMP_FILE_NAME = "forgetfuldrinker-backup.tmp.json";
 
 /**
  * Device-local meta keys the pipeline owns (key names pinned in the schema.ts
