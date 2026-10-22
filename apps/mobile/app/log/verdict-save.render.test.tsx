@@ -2,7 +2,8 @@ import { VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Animated, Vibration } from "react-native";
+import { AccessibilityInfo, Alert, Animated, StyleSheet, Vibration } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import { createDraftRuntime, type StoreRuntime } from "../../src/data/connection.ts";
@@ -517,5 +518,34 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(harness.statements.filter((s) => /^INSERT INTO "entries"/.test(s.sql))).toHaveLength(1);
 		act(() => spring.settle());
 		await act(async () => {});
+	});
+
+	// 2026-10-22 device-defect regression: the pinned verdict bar is page chrome
+	// (outside any ActionBar), so it must carry its OWN bottom safe-area inset.
+	// Without it the verdict words sat under the gesture pill on the AVD —
+	// visually clipped and inside the system's swipe hot zone.
+	test("3.9-DEV-003 [P1] the pinned verdict bar reserves the bottom safe-area inset", async () => {
+		seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		// The house pattern (GlobalHeader/BottomBar precedent): drive a REAL
+		// non-zero inset through the provider, so the assertion proves the bar
+		// consumes it rather than merely carrying a number.
+		const metrics = {
+			insets: { top: 0, left: 0, right: 0, bottom: 48 },
+			frame: { x: 0, y: 0, width: 390, height: 844 },
+		};
+		render(
+			<SafeAreaProvider initialMetrics={metrics}>
+				<LogNew />
+			</SafeAreaProvider>,
+		);
+		await act(async () => {});
+		const bar = screen.getByTestId("log-flow-verdict-bar");
+		const style = StyleSheet.flatten(bar.props.style) as { paddingBottom?: number };
+		// The suite's safe-area provider reports a non-zero inset, so an absent
+		// inset (undefined) or a zero one both fail: the bar must space itself off
+		// the system chrome rather than relying on an ancestor's padding.
+		expect(style.paddingBottom).toBe(48);
 	});
 });

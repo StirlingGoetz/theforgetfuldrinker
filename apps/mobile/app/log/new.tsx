@@ -23,6 +23,7 @@ import {
 	Vibration,
 	View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
@@ -318,6 +319,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// it reads the CURRENT sheet state through this ref.
 	const pickerOpenRef = useRef(pickerOpen);
 	pickerOpenRef.current = pickerOpen;
+	// The verdict bar is pinned page chrome (outside any ActionBar), so it owns its
+	// own bottom safe-area inset: without it the verdict words sat under the
+	// gesture pill on the device (visually clipped, and a system-swipe hot zone).
+	const insets = useSafeAreaInsets();
 
 	// One runtime capture per mount (pre-boot renders resolve to a fresh form);
 	// each mount begins a draft session, re-arming the seam after a previous
@@ -952,7 +957,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			(hairline separator). No Save button, no confirmation, no summary: the
 			tapped verdict IS the whole save (FR-8). The inline Quiet Error is the
 			page's ONLY error arm (FR-12); the 3.8 discard arms stay available. */}
-			<View testID="log-flow-verdict-bar" style={styles.verdictBar}>
+			<View
+				testID="log-flow-verdict-bar"
+				style={[styles.verdictBar, { paddingBottom: insets.bottom }]}
+			>
 				{saveFailed ? (
 					<QuietError
 						variant="inline"
