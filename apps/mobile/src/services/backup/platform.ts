@@ -50,6 +50,31 @@ import type {
 const SNAPSHOT_MIME_TYPE = "application/json";
 
 /**
+ * SAF does NOT take the display name literally: `DocumentFile.createFile(mime,
+ * name)` appends the MIME type's own extension when `name` does not already end
+ * with one, and `new File(folder, name)` then resolves a DIFFERENT document than
+ * the one just created. Passing `application/json` for the round-trip probe
+ * therefore wrote `forgetfuldrinker-backup-proof.txt.json` while every later
+ * read/delete addressed `…proof.txt` — the 7.1 proof failed at its READ step on
+ * device (reproduced on the Project-015 AVD: the folder was granted, the setup
+ * reported the frozen "Couldn't use that folder" reason, and the stray probe
+ * survived in /sdcard/Documents).
+ *
+ * The MIME type is derived from the NAME's extension so the two always agree:
+ * `.json` snapshots get application/json, everything else text/plain. This is
+ * the recorded platform nuance the 7.1 contract left as constructor-level
+ * device-pending behaviour — now proven, and pinned by the Android file-port
+ * arms in platform.render.test.tsx.
+ */
+function mimeTypeForName(name: string): string {
+	// Everything the engine writes is JSON except the round-trip probe. Both the
+	// snapshot names END in `.json` (the temp artifact is `….tmp.json` for exactly
+	// this reason), so SAF — which appends the MIME type's extension whenever the
+	// display name does not already end with it — stores every name verbatim.
+	return name.toLowerCase().endsWith(".json") ? SNAPSHOT_MIME_TYPE : "text/plain";
+}
+
+/**
  * Derives the folder display name from the granted URI: the decoded last path
  * segment, with Android's `primary:` storage-root prefix stripped. A blank
  * derivation yields null — the honest not-persisted arm downstream (never an
@@ -136,37 +161,93 @@ export function createFolderPickerPort(): FolderPickerPort {
  */
 export function createFolderFilePort(reference: BackupFolderReference): FileSystemPort {
 	const folder = () => new Directory(reference.uri);
-	const fileFor = (name: string) => new File(folder(), name);
+
+	/**
+	 * Resolve a child of the granted folder by DISPLAY NAME.
+	 *
+	 * A SAF child cannot be addressed by composing a path: `new File(directory,
+	 * name)` builds a synthetic `content://…/tree/<tree>/<name>` URI, and the
+	 * documents provider rejects it (`FileSystemFile.text` → "A folder with the
+	 * same name already exists in the file location"). The only portable way to
+	 * reach a child is to LIST the granted directory and match its real document
+	 * entry — that is what every operation below does (device-proven on the
+	 * Project-015 AVD; the previous composed-path form made the 7.1 round-trip
+	 * proof fail at its READ step on every real folder).
+	 *
+	 * A missing child resolves to null; callers own the absent semantics (write
+	 * creates, delete is a no-op, read throws the real not-found).
+	 */
+	const childFor = (name: string): File | null => {
+		for (const entry of folder().list()) {
+			if (entry instanceof File && entry.name === name) {
+				return entry;
+			}
+		}
+		return null;
+	};
+
 	return {
 		async write(name: string, content: string): Promise<void> {
-			const existing = fileFor(name);
-			if (existing.exists) {
+			// A crashed earlier run must never block the next proof: replace any
+			// stale same-name document first (resolved through the listing, so the
+			// deletion targets a REAL provider document).
+			const existing = childFor(name);
+			if (existing !== null) {
 				existing.delete();
 			}
-			const file = folder().createFile(name, SNAPSHOT_MIME_TYPE);
+			// The MIME type must agree with the name (see mimeTypeForName): a
+			// mismatched one makes SAF store the document under an EXTENDED name
+			// that the subsequent name-addressed read/delete can never resolve.
+			const file = folder().createFile(name, mimeTypeForName(name));
 			file.write(content);
 		},
 		async read(name: string): Promise<string> {
-			return await fileFor(name).text();
+			const file = childFor(name);
+			if (file === null) {
+				throw new Error(`backup folder has no document named ${name}`);
+			}
+			return await file.text();
 		},
 		async delete(name: string): Promise<void> {
-			const file = fileFor(name);
-			if (file.exists) {
+			const file = childFor(name);
+			if (file !== null) {
 				file.delete();
 			}
 		},
 		async exists(name: string): Promise<boolean> {
-			return fileFor(name).exists;
+			return childFor(name) !== null;
 		},
 		async rename(fromName: string, toName: string): Promise<void> {
-			const target = fileFor(toName);
-			if (target.exists) {
-				// SAF cannot rename over an existing document (recorded nuance):
-				// remove the previous snapshot first — a death in this window leaves
-				// the snapshot ABSENT, never partial.
+			// SAF has NO rename. `File.rename` delegates to the Java file path
+			// (`FileSystemPath.rename` → `javaFile`), which THROWS for `content://`
+			// URIs by construction — so every Android backup setup failed at the
+			// atomicity seam even after a passing round-trip proof (device-proven on
+			// the Project-015 AVD). The provider-level `DocumentFile` rename is not
+			// exposed by expo-file-system@57.0.2 at all.
+			//
+			// The port therefore implements the seam as COPY-THEN-DELETE, in the
+			// recorded conservative order: the source bytes are read in full BEFORE
+			// the destination is created, the stale destination is removed first, and
+			// the source is deleted last. A death before the destination create
+			// leaves the snapshot ABSENT (never a half-renamed pair); a death during
+			// the destination write is the one window SAF cannot close — the file
+			// format's own discriminator (`isAppOwnedSnapshotText`) and the restore
+			// validator reject a partial snapshot rather than consuming it.
+			const source = childFor(fromName);
+			if (source === null) {
+				throw new Error(`backup folder has no document named ${fromName}`);
+			}
+			const payload = await source.text();
+			const target = childFor(toName);
+			if (target !== null) {
+				// SAF cannot overwrite in place: remove the previous snapshot first.
 				target.delete();
 			}
-			fileFor(fromName).rename(toName);
+			const created = folder().createFile(toName, mimeTypeForName(toName));
+			created.write(payload);
+			// Delete the source through a FRESH lookup: the pre-create handle may be
+			// stale once the directory listing changed.
+			childFor(fromName)?.delete();
 		},
 	};
 }
