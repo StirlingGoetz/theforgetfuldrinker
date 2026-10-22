@@ -10,12 +10,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-project-015-avd-isolation.md`
   summary: Replace the future store-native instrumentation command strings with a constrained device-driver interface that cannot bypass project AVD targeting.
   evidence: The pre-existing hooks are arbitrary shell command strings. This change verifies project ownership immediately before and after each hook, but an eventual hook could still invoke an absolute ADB binary or supply a conflicting target internally; the interface must be constrained when the deferred hooks are implemented.
-- source_spec: `_bmad-output/implementation-artifacts/spec-fix-log-flow-cancel-exit.md`
-  summary: Reconcile the capture flow's post-save transition with the fixed cancel exit when the flow is the navigation root.
-  evidence: `apps/mobile/app/log/new.tsx` save completion still calls `router.navigate("/(tabs)/catalog")` while cancel now replaces the root; from the launch root `navigate` may push Catalog on top of `/log/new`, leaving the capture screen in history. Pre-existing navigation design, not introduced by the cancel fix, and reconciling it changes the pinned morph-then-navigate sequence owned by Story 3.9.
-- source_spec: `_bmad-output/implementation-artifacts/spec-fix-log-flow-cancel-exit.md`
-  summary: Apply the same root-exit guard to every other drill-in whose screen can become the navigation root, starting with Entry Detail under a scheme deep link.
-  evidence: `apps/mobile/app/_layout.tsx` deliberately never stomps a scheme URI, so `forgetfuldrinker://entry/<id>` makes Entry Detail the stack root and its back control (`apps/mobile/app/entry/[id].tsx`) still calls `router.back()` unconditionally — the identical unhandled-GO_BACK shape this change fixes only for the Log-a-pour flow.
-- source_spec: `_bmad-output/implementation-artifacts/spec-fix-log-flow-cancel-exit.md`
-  summary: Re-baseline the Story 7.6 W46-15c `pnpm-lock.yaml` sha fence, which is stale on `main`.
-  evidence: `apps/mobile/app/settings-matrices-part17.render.test.tsx` pins `PINNED_LOCK_SHA256 = f65a145c…` but `main`'s lockfile hashes to `6cda9e68…` after commit d20495ec changed `pnpm-lock.yaml` without re-pinning the fence. The suite fails on untouched `main`, so the whole render wrapper cannot go green. Per Project 017 a lockfile re-baseline needs its own dependency-change receipt, so this is not a test-only edit.
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-capture-picker-and-chrome-defects.md`
+  summary: Present the restore success row's `{date}` as a readable timestamp instead of the snapshot's raw ISO `exportedAt`.
+  evidence: The restore gate and success row compose `settingsRestoreSuccessBackupDate` ("Backup from {date}") with `exportedAt` VERBATIM — a pinned decision in `restore-decisions.ts` (the `{m}/{n}/{date}` gate contract) — so the device shows "Backup from 2026-10-22T01:55:03.051Z". Changing it means re-freezing a story-owned composition rule and adding a date-composition helper (the `composeLoggedDatePart` precedent), so it is a founder-level copy/contract decision, not a drive-by fix.
