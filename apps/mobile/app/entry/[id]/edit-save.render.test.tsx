@@ -621,38 +621,40 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(order[order.length - 1]).toBe(SAVE_ORACLE_48);
 	});
 
-	// Wave-1 remediation proving check (code-acceptance/4-8.kav-flex-pinned-bar
-	// HIGH + risk-accessibility/save-bar-not-bottom-pinned MEDIUM — one root
-	// cause): the bar-region KeyboardAvoidingView must NOT carry a flex share.
-	// RNTL computes no layout, so the census is the equivalent STRUCTURAL
-	// assertion: no flex/flexGrow on the bar region (auto height around the
-	// fixed-height action bar) AND the bar region is the LAST child of the one
-	// screen container — in a column whose scroll container is flex-1, that
-	// pins the bar's bottom edge to the container's bottom edge (the 4.6
-	// precedent: entry/[id].tsx ActionBar as a direct auto-height child of the
-	// flex-1 root). A flex:1 wrapper splits the column with the scroll
-	// container — the bar floats mid-screen with a dead band below and the
-	// scroll viewport halved. Keyboard avoidance still WRAPS the bar
-	// (reachability above the keyboard is the C06 toggle arm's pin).
-	test("4.8-C01 [P1] the pinned Save bar is structurally bottom-pinned: the bar region carries NO flex share and is the LAST child of the screen container — its bottom edge is the container's bottom edge", async () => {
+	// spec-fix-edit-notes-keyboard AC-4: replace the broken bar-only avoidance
+	// pin. The common frame must resize the form too, while the bar itself
+	// retains the original auto-height/no-unused-flex-region invariant.
+	// RNTL proves this boundary, never native keyboard/caret geometry.
+	test("4.8-C01 [P1] AC-4 keyboard avoidance contains the full form and bottom-pinned auto-height Save outside the only scroll", async () => {
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
 		const avoiding = screen.UNSAFE_queryAllByType(KeyboardAvoidingView as never);
 		expect(avoiding).toHaveLength(1);
-		for (const layer of styleLayers48(avoiding[0]!.props.style)) {
-			expect(layer.flex).toBeUndefined();
-			expect(layer.flexGrow).toBeUndefined();
-		}
-		const parent = avoiding[0]!.parent;
-		expect(parent).toBeTruthy();
-		const siblings = parent!.children;
-		expect(siblings[siblings.length - 1]).toBe(avoiding[0]);
-		// The scroll container above the bar stays the ONLY one, and Save stays
-		// inside the bar region (still reachable/avoiding-wrapped).
+		// This is the defect-defining assertion: the old KAV contained Save only.
+		expect(avoiding[0]!.findAllByType(ScrollView as never)).toHaveLength(1);
+		expect(within(avoiding[0] as never).getByTestId("drill-in-header")).toBeTruthy();
 		expect(screen.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
 		expect(within(avoiding[0] as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
+		const scroll = screen.UNSAFE_getByType(ScrollView as never);
+		const frame = scroll.parent!;
+		let barRegion = screen.getByTestId("action-bar");
+		while (barRegion.parent !== null && barRegion.parent !== frame) {
+			for (const layer of styleLayers48(barRegion.props.style)) {
+				expect(layer.flex ?? 0).toBe(0);
+				expect(layer.flexGrow ?? 0).toBe(0);
+			}
+			expect(barRegion.props.className ?? "").not.toMatch(/\bflex-1\b/);
+			barRegion = barRegion.parent;
+		}
+		expect(barRegion.parent).toBe(frame);
+		expect(frame.children[frame.children.length - 1]).toBe(barRegion);
+		for (const layer of styleLayers48(barRegion.props.style)) {
+			expect(layer.flex ?? 0).toBe(0);
+			expect(layer.flexGrow ?? 0).toBe(0);
+		}
+		expect(barRegion.props.className ?? "").not.toMatch(/\bflex-1\b/);
 	});
 
 	// C01 protective re-pin — the 4.7 body above the bar stays byte-identical.

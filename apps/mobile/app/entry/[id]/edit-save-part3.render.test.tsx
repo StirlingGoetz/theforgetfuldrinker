@@ -681,48 +681,71 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
 	});
 
-	// Automation-expansion arm (4.8-C06; the brief's keyboard clauses) — the
-	// keyboard TOGGLE (focus opens, blur dismisses) clears nothing (S11), the
-	// focused field's above-keyboard mechanisms are pinned at the component
-	// seam (the ScrollView keyboard insets + the bar region's avoiding
-	// wrapper), and Save stays reachable. Native scrolling/spoken output stay
-	// the pending device obligations (B02), never claimed here.
+	// spec-fix-edit-notes-keyboard AC-1/2/3: exercise NOTES itself through
+	// focus, dismiss/reopen and scrolling, then Keep editing and real Save.
+	// These are component state/dispatch checks; device evidence owns caret
+	// visibility, actual keyboard displacement and the updated Detail screen.
 	test.each([
 		{ platform: "ios", keyboardBehavior: "padding" },
-		{ platform: "android", keyboardBehavior: undefined },
+		{ platform: "android", keyboardBehavior: "height" },
 	] as const)(
-		"4.8-C06 [P1] S11 a keyboard toggle (focus then dismiss) clears nothing and the keyboard mechanisms keep the focused field above the pinned bar",
+		"4.8-C06 [P1] AC-1/2/3 $platform Notes survives keyboard reopen, scroll and Keep editing; Save submits exact multiline notes with active avoidance",
 		async ({ platform, keyboardBehavior }) => {
 			jest.replaceProperty(Platform, "OS", platform);
-			jest.spyOn(Alert, "alert").mockImplementation(() => {});
+			const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+			const seeded = seedStoreRuntime48();
 			mockRead47.mockResolvedValue(RICH_47);
 			__control.setParams({ id: FIXT_ID_47 });
 			render(<EntryEdit47 />);
 			await flushRead47();
+			const editedNotes = "First keyboard line\nSecond keyboard line\nThird keyboard line";
 			await user().clear(notesFieldHost());
-			await user().type(notesFieldHost(), "Keyboard toggle survivor");
-			// The toggle cycle on the name field: focus opens, blur dismisses.
-			const nameField = textInputNodes47()[0]!;
-			// M5/F036 retained-raw: focus/blur lifecycle events driven directly (the 4.8 keyboard-focus/dismiss seam).
-			fireEvent(nameField as never, "focus");
-			// M5/F036 retained-raw: focus/blur lifecycle events driven directly (the 4.8 keyboard-focus/dismiss seam).
-			fireEvent(nameField as never, "blur");
-			await act(async () => {});
-			// Nothing cleared: the typed value survives the toggle; no exit, no dialog.
-			expect(notesNode48().props.value).toBe("Keyboard toggle survivor");
+			await user().type(notesFieldHost(), editedNotes, { skipBlur: true });
+			// Focus/blur are lifecycle events, not proof of native IME geometry.
+			fireEvent(notesFieldHost(), "blur");
+			fireEvent(notesFieldHost(), "focus");
+			const scroll = screen.UNSAFE_getByType(ScrollView as never);
+			fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+			fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 900 } } });
+			await user().type(notesFieldHost(), "\nStill editable", { skipBlur: true });
+			const finalNotes = `${editedNotes}\nStill editable`;
+			expect(notesNode48().props.value).toBe(finalNotes);
+			expect(seeded.statements).toHaveLength(0);
 			expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
-			expect(jest.spyOn(Alert, "alert")).not.toHaveBeenCalled();
-			// Above-keyboard mechanism 1: the one scroll container stays keyboard-
-			// inset adjusted (the focused field scrolls above the keyboard).
-			const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0]!;
-			expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
-			// Above-keyboard mechanism 2: the bar region rides the avoiding wrapper
-			// (iOS padding) and Save stays reachable inside it.
-			const avoiding = screen.UNSAFE_queryAllByType(KeyboardAvoidingView as never);
-			expect(avoiding).toHaveLength(1);
-			expect(avoiding[0]!.props.behavior).toBe(keyboardBehavior);
-			expect(within(avoiding[0] as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
-			expect(saveAction48()).not.toBeNull();
+			expect(alert).not.toHaveBeenCalled();
+			// Dirty state survives: exit still gates, and Keep preserves all text.
+			await user().press(screen.getByTestId("drill-in-header-exit"));
+			expect(captureAlert48().title).toBe(DISCARD_TITLE_ORACLE_48);
+			const keep = captureAlert48().buttons.find(
+				(button) => button.text === KEEP_ACTION_ORACLE_48,
+			)!;
+			await act(async () => keep.onPress?.());
+			expect(notesNode48().props.value).toBe(finalNotes);
+			expect(seeded.statements).toHaveLength(0);
+			expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(0);
+			const save = saveAction48()!;
+			expect(save.props.accessibilityState?.disabled ?? false).toBe(false);
+			await user().press(save);
+			await flushRead47();
+			const updates = seeded.statements.filter((statement) =>
+				statement.sql.startsWith('UPDATE "entries"'),
+			);
+			expect(updates).toHaveLength(1);
+			expect(updates[0]!.sql).toContain('"notes" = ?');
+			expect(updates[0]!.params[0]).toBe(finalNotes);
+			expect(
+				seeded.statements
+					.map((statement) => statement.sql)
+					.filter((sql) => /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)),
+			).toEqual(["BEGIN", "COMMIT"]);
+			expect(__control.calls.filter((call) => call.method === "back")).toHaveLength(1);
+			// Re-pin the failed Android mechanism; iOS keeps padding avoidance.
+			const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView as never);
+			expect(avoiding.props.behavior).toBe(keyboardBehavior);
+			expect(avoiding.findAllByType(ScrollView as never)).toHaveLength(1);
+			// One avoidance owner avoids duplicate iOS keyboard displacement.
+			expect(scroll.props.automaticallyAdjustKeyboardInsets ?? false).toBe(false);
+			expect(within(avoiding as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
 		},
 	);
 
