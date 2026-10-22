@@ -862,7 +862,10 @@ export default function EntryEditScreen() {
 	}));
 
 	return (
-		<View className="flex-1 bg-bg-base">
+		<KeyboardAvoidingView
+			className="flex-1 bg-bg-base"
+			behavior={Platform.OS === "ios" ? "padding" : "height"}
+		>
 			<DrillInHeader
 				exit={{
 					kind: "back",
@@ -871,19 +874,10 @@ export default function EntryEditScreen() {
 				}}
 				title={strings.entryDetailEditLabel}
 			/>
-			{/* 4.8 FR-28 — one scroll container (UX-DR4) with the focused
-			    field scrolled above the keyboard: iOS composes the ScrollView's
-			    keyboard-inset adjustment with the bar's keyboard-avoiding
-			    wrapper below (the 3.2 sheet behavior precedent); Android rides
-			    the system resize + native scroll-into-view. The avoiding wrapper
-			    carries the pinned BAR region so Save stays reachable above the
-			    keyboard; the scroll container itself stays keyboard-inset
-			    adjusted. */}
-			<ScrollView
-				className="flex-1"
-				contentContainerStyle={styles.content}
-				automaticallyAdjustKeyboardInsets
-			>
+			{/* One full-screen avoidance boundary measures keyboard overlap for
+			    both the form viewport and Save. The scroll flexes into the
+			    remaining space; iOS has no second automatic keyboard inset. */}
+			<ScrollView className="flex-1" contentContainerStyle={styles.content}>
 				{/* 2.3 §2 — Verdict: four equal options, the current pre-selected. */}
 				<View style={styles.section}>
 					<SectionLabel label={strings.entryEditVerdictLabel} />
@@ -1025,26 +1019,19 @@ export default function EntryEditScreen() {
 				    full-width, NEVER disabled — a zero-diff save is the harmless
 				    no-op — SR label = visible label, one merged accessibility
 				    element (component-owned house rule), last in reading order.
-				    The bar region avoids the keyboard so Save stays reachable
-				    (FR-28). Wave-1 remediation (kav-flex-pinned-bar): the wrapper
-				    is AUTO-HEIGHT around the fixed-height ActionBar (the 4.6
-				    precedent — entry/[id].tsx: ActionBar as a direct auto-height
-				    child of the flex-1 root), so the bar's bottom edge IS the
-				    container's bottom edge; a flex share here split the column
-				    with the flex-1 scroll container — bar floating mid-screen,
-				    dead band below, scroll viewport halved. */}
-			<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-				<ActionBar
-					actions={[
-						{
-							key: "save",
-							label: strings.entryEditSaveAction,
-							onPress: onSavePress,
-						},
-					]}
-				/>
-			</KeyboardAvoidingView>
-		</View>
+				    The ActionBar stays AUTO-HEIGHT outside the only scroll, last
+				    in the avoidance frame. Giving the bar a flex share would
+				    leave unused space below Save and halve the form viewport. */}
+			<ActionBar
+				actions={[
+					{
+						key: "save",
+						label: strings.entryEditSaveAction,
+						onPress: onSavePress,
+					},
+				]}
+			/>
+		</KeyboardAvoidingView>
 	);
 }
 

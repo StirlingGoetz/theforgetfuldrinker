@@ -640,6 +640,8 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(scroll).toBeTruthy();
 		// M5/F036 retained-raw: a layout event is a lifecycle event outside any user-event API (the 4.8 layout-blanket arms).
 		fireEvent(scroll as never, "layout", {
+			// The full-form KAV receives the event; match RN's synthetic event API.
+			persist: () => {},
 			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
 		});
 		// Simulated backgrounding: background then active, when a listener exists.
@@ -673,6 +675,8 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		const scroll = screen.UNSAFE_getAllByType(ScrollView as never)[0];
 		// M5/F036 retained-raw: a layout event is a lifecycle event outside any user-event API (the 4.8 layout-blanket arms).
 		fireEvent(scroll as never, "layout", {
+			// The full-form KAV receives the event; match RN's synthetic event API.
+			persist: () => {},
 			nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 400 } },
 		});
 		await user().press(screen.getByTestId("drill-in-header-exit"));

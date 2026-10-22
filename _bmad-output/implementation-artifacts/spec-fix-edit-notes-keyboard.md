@@ -2,8 +2,9 @@
 title: 'Keep edited notes visible above the keyboard'
 type: 'bugfix'
 created: '2026-10-22'
-status: 'ready-for-dev'
+status: 'in-progress'
 route: 'oneshot'
+baseline_commit: '2dda048c65d278e311686fbdad14829913d08658'
 review_loop_iteration: 0
 context: []
 ---
@@ -42,3 +43,9 @@ Execution order:
 4. Owner verifies `Pixel_9_Pro_XL_015` and freshly identified physical Pixel per `docs/pixel-wireless-deployment.md`. Build inside the container using Expo prebuild then Gradle assembleDebug; phone uses `install -r`, without clear/uninstall/force-stop. Record candidate SHA/APK hash, target identity, keyboard-visible screenshots/geometry and save/reopen outcome with synthetic notes. Prove all acceptance paths on both targets; render results establish no native geometry claim. Any explicit reveal stays page-local with event/cleanup regression coverage.
 
 Reuse Story 4.8 S11 (layout/keyboard preserve values/dirty state, zero writes), S2–S5 (exit gate), and S6–S10 (save/retry/discard). No new persistence transition. Evidence: executed RED, GREEN render/state checks, and native visibility on both targets.
+
+Implementation record:
+- The found-form root is one full-height KeyboardAvoidingView: iOS padding / Android height, containing header, one flexing ScrollView and a direct auto-height Save ActionBar. Removed the bar-only avoidance wrapper and automatic iOS keyboard insets; no handlers, values, persistence, load/failure arms or app-wide settings changed.
+- The two existing rotation fixtures now include the synthetic event's `persist()` method because their layout event reaches the real full-form KAV. All existing assertions and the frozen defect coverage remain intact.
+- Focused GREEN: 2 suites / 18 tests. Full mobile render: 81 suites / 673 tests. Mobile Node: 130 suites / 734 tests, zero skipped. Each wrapper reports one successful Turbo task and zero cache hits. Copy gate: 96 source files scanned, 329 keyed references, pass. Touched-source Biome and mobile TypeScript pass; the test file retains existing warning-only diagnostics. Native keyboard/caret geometry and physical-phone acceptance remain owned by device verification; no native pass is claimed here.
+- DOX: root edit keyboard contract now owns the full-form avoidance boundary and auto-height Save rule. No child indexes, story numbers or sprint status changed.
