@@ -622,38 +622,45 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		}
 	});
 
-	test("7.5-COMP-001 W45-6 [P0] a VALID file renders the frozen confirmation gate with the {m}/{n}/{date} count delta composed from the committed count, the file count, and exportedAt; an empty backup ({n}=0) is VALID and reaches the same gate; NOTHING writes on render (the gate is the ONLY write-authorization point)", async () => {
-		const fake = makeFakeMeta();
-		mountRuntime(fake);
-		const restore = armRestoreFlowDouble([restoreGateOutcome(GATE_DATE, {})]);
-		const view = render(<Settings />);
-		await act(async () => {});
-		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
-		await act(async () => {});
-		// The frozen gate copy: the title verbatim and the {m}/{n}/{date} body
-		// COMPOSED from the committed count (3), the file count (2), and the
-		// snapshot's exportedAt.
-		expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
-		expect(screen.queryByText(composeGateBody(3, 2, GATE_DATE))).not.toBeNull();
-		expect(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM })).toBeTruthy();
-		expect(screen.getByRole("button", { name: RESTORE_GATE_CANCEL })).toBeTruthy();
-		// NOTHING writes on render or on the gate: the confirm never ran and the
-		// meta seam recorded no writes (the gate is the ONLY write-authorization
-		// point).
-		expect(restore.confirms()).toBe(0);
-		expect(fake.sets).toEqual([]);
-		view.unmount();
-		runtimeAccess.setStoreRuntime(null);
-		// The {n}=0 empty backup: VALID, the same gate, the composed consequence.
-		mountRuntime(makeFakeMeta());
-		armRestoreFlowDouble([restoreGateOutcome(GATE_DATE, { fileCount: 0 })]);
-		const emptyView = render(<Settings />);
-		await act(async () => {});
-		await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
-		await act(async () => {});
-		expect(screen.queryByText(composeGateBody(3, 0, GATE_DATE))).not.toBeNull();
-		emptyView.unmount();
-	});
+	test.each([
+		["2026-10-22T01:55:03.051Z", "22 Oct 2026 at 01:55 UTC"],
+		["2026-10-22T16:08:03.051Z", "22 Oct 2026 at 16:08 UTC"],
+		["2026-10-22T23:55:03.051-02:00", "23 Oct 2026 at 01:55 UTC"],
+	])(
+		"7.5-COMP-001 W45-6 [P0] a VALID file renders the frozen confirmation gate with the {m}/{n}/{date} count delta composed from the committed count, the file count, and exportedAt; an empty backup ({n}=0) is VALID and reaches the same gate; NOTHING writes on render (the gate is the ONLY write-authorization point) [%s]",
+		async (backupDate, readableDate) => {
+			const fake = makeFakeMeta();
+			mountRuntime(fake);
+			const restore = armRestoreFlowDouble([restoreGateOutcome(backupDate, {})]);
+			const view = render(<Settings />);
+			await act(async () => {});
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			// The frozen gate copy: the title verbatim and the {m}/{n}/{date} body
+			// COMPOSED from the committed count (3), the file count (2), and the
+			// snapshot's UTC date and time.
+			expect(screen.queryByText(RESTORE_GATE_TITLE)).not.toBeNull();
+			expect(screen.queryByText(composeGateBody(3, 2, readableDate))).not.toBeNull();
+			expect(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM })).toBeTruthy();
+			expect(screen.getByRole("button", { name: RESTORE_GATE_CANCEL })).toBeTruthy();
+			// NOTHING writes on render or on the gate: the confirm never ran and the
+			// meta seam recorded no writes (the gate is the ONLY write-authorization
+			// point).
+			expect(restore.confirms()).toBe(0);
+			expect(fake.sets).toEqual([]);
+			view.unmount();
+			runtimeAccess.setStoreRuntime(null);
+			// The {n}=0 empty backup: VALID, the same gate, the composed consequence.
+			mountRuntime(makeFakeMeta());
+			armRestoreFlowDouble([restoreGateOutcome(backupDate, { fileCount: 0 })]);
+			const emptyView = render(<Settings />);
+			await act(async () => {});
+			await user().press(screen.getByRole("button", { name: RESTORE_CTA_LABEL }));
+			await act(async () => {});
+			expect(screen.queryByText(composeGateBody(3, 0, readableDate))).not.toBeNull();
+			emptyView.unmount();
+		},
+	);
 
 	test("7.5-COMP-001 W45-7 [P0] [Cancel] (or a dismissed gate) changes NOTHING and says NOTHING: zero writes, zero announcement, the underlying A/B state unchanged (the R5 arm; UX-DR8)", async () => {
 		const fake = makeFakeMeta();

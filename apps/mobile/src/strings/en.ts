@@ -484,7 +484,8 @@ export const strings = {
 	// byte-pinned in services/backup/structure.test.ts (CPIN-7.5a/b — the
 	// recorded scaffold-correction placement). The SEEDED consumed cells stay
 	// consumed, never re-declared: the ERR_RESTORE_INVALID sentence cell and
-	// the 2.1 empty-catalog restore link cell.
+	// the 2.1 empty-catalog restore link cell. The user-authorized 2026-10-22
+	// date/time template adds one cell to the original thirteen (fourteen total).
 	settingsRestoreCtaLabel: "Restore from backup",
 	settingsRestoreGateTitle: "Replace your current record?",
 	settingsRestoreGateBody:
@@ -494,6 +495,7 @@ export const strings = {
 	settingsRestoreSuccessTitle: "✓ Record restored",
 	settingsRestoreSuccessProof: "{n} entries restored",
 	settingsRestoreSuccessBackupDate: "Backup from {date}",
+	settingsRestoreTimestampTemplate: "{date} at {time} UTC",
 	settingsRestoreViewCatalogLabel: "View my catalog",
 	settingsRestoreFailureTitle: "Couldn't restore",
 	settingsRestoreFailureReason:

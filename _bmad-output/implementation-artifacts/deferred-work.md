@@ -10,6 +10,3 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-project-015-avd-isolation.md`
   summary: Replace the future store-native instrumentation command strings with a constrained device-driver interface that cannot bypass project AVD targeting.
   evidence: The pre-existing hooks are arbitrary shell command strings. This change verifies project ownership immediately before and after each hook, but an eventual hook could still invoke an absolute ADB binary or supply a conflicting target internally; the interface must be constrained when the deferred hooks are implemented.
-- source_spec: `_bmad-output/implementation-artifacts/spec-fix-capture-picker-and-chrome-defects.md`
-  summary: Present the restore success row's `{date}` as a readable timestamp instead of the snapshot's raw ISO `exportedAt`.
-  evidence: The restore gate and success row compose `settingsRestoreSuccessBackupDate` ("Backup from {date}") with `exportedAt` VERBATIM — a pinned decision in `restore-decisions.ts` (the `{m}/{n}/{date}` gate contract) — so the device shows "Backup from 2026-10-22T01:55:03.051Z". Changing it means re-freezing a story-owned composition rule and adding a date-composition helper (the `composeLoggedDatePart` precedent), so it is a founder-level copy/contract decision, not a drive-by fix.
