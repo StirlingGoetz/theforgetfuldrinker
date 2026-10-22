@@ -21,6 +21,7 @@ import { type EntryRow, readEntryRow } from "../../src/data/entry-read.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
 import { getOriginDisplayLabel } from "../../src/data/origin-options.ts";
 import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import { strings } from "../../src/strings/en.ts";
 
 // Story 4.5 (FR-19/FR-20; 2.2 spec §2–6) — the complete fresh read view body
@@ -120,6 +121,23 @@ export default function EntryDetailScreen() {
 	// state until the suppressed commit lands.
 	const [firstReadLanded, setFirstReadLanded] = useState(false);
 
+	// The detail screen can BE the navigation root: a cold deep link
+	// (`forgetfuldrinker://entry/<id>`) or a notification-style open mounts it
+	// with no history behind it, so a bare `router.back()` leaves expo-router
+	// with nothing to pop and the exit does nothing. Every exit on this page —
+	// the pre-commit bare chrome, the not-found arm's Quiet Error action, and
+	// the found body's chrome — rides this ONE decision (the capture-flow
+	// precedent): history present ⇒ back; this screen is the root ⇒ replace onto
+	// the home Catalog, so no arm is ever a dead end.
+	const exitDetail = useCallback(() => {
+		const action = decideExitAction(router.canGoBack() === true);
+		if (action.kind === "back") {
+			router.back();
+			return;
+		}
+		router.replace(action.destination);
+	}, []);
+
 	// The spec single-doorway pin is "ON MOUNT/FOCUS re-reads via the entry
 	// read seam" (Task 4; AD-13 "parents re-read on return") — useFocusEffect is
 	// the faithful channel for ALL THREE of its halves: a screen mounts focused
@@ -183,7 +201,7 @@ export default function EntryDetailScreen() {
 					exit={{
 						kind: "back",
 						accessibilityLabel: strings.backActionLabel,
-						onPress: () => router.back(),
+						onPress: exitDetail,
 					}}
 				/>
 			</View>
@@ -202,7 +220,7 @@ export default function EntryDetailScreen() {
 					exit={{
 						kind: "back",
 						accessibilityLabel: strings.backActionLabel,
-						onPress: () => router.back(),
+						onPress: exitDetail,
 					}}
 				/>
 				<QuietError
@@ -210,7 +228,7 @@ export default function EntryDetailScreen() {
 					message={strings.errorEntryNotFound}
 					action={{
 						label: strings.errorEntryNotFoundAction,
-						onPress: () => router.back(),
+						onPress: exitDetail,
 					}}
 				/>
 			</View>
@@ -229,7 +247,7 @@ export default function EntryDetailScreen() {
 				exit={{
 					kind: "back",
 					accessibilityLabel: strings.backActionLabel,
-					onPress: () => router.back(),
+					onPress: exitDetail,
 				}}
 			/>
 			<ScrollView className="flex-1" contentContainerStyle={styles.content}>

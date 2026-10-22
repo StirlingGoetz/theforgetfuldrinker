@@ -313,6 +313,40 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
 	});
 
+	// 2026-10-22 device-defect regression: the detail screen can BE the stack
+	// root — a cold deep link (`forgetfuldrinker://entry/<id>`) mounts it with no
+	// history behind it. The not-found arm's Back used to call `router.back()`
+	// unconditionally, so on that open the error page was a DEAD END: pressing
+	// Back did nothing at all (reproduced on the AVD). The page now resolves the
+	// exit through the same decision the capture flow uses.
+	test("4.6-DEV-001 [P0] as the navigation root the not-found Back replaces onto the Catalog instead of a no-op back", async () => {
+		__control.setCanGoBack(false);
+		await renderNotFound46();
+		const errorRegion = screen.getByTestId("quiet-error");
+		const user = userEvent.setup();
+		await user.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryNotFoundAction }),
+		);
+		// No bare back: it would be unhandled with no history.
+		expect(__control.calls.some((c) => c.method === "back")).toBe(false);
+		const last = __control.calls[__control.calls.length - 1];
+		expect(last).toEqual({ method: "replace", args: ["/(tabs)/catalog"] });
+	});
+
+	// …and the history-present arm is byte-unchanged (the error page still backs
+	// out normally when it was opened from the Catalog row doorway).
+	test("4.6-DEV-002 [P1] with history present the not-found Back is still a plain back", async () => {
+		__control.setCanGoBack(true);
+		await renderNotFound46();
+		const errorRegion = screen.getByTestId("quiet-error");
+		const user = userEvent.setup();
+		await user.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryNotFoundAction }),
+		);
+		expect(__control.calls.some((c) => c.method === "replace")).toBe(false);
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+	});
+
 	// T3 (R2): a FOUND row that cannot project (corrupt verdict — outside the
 	// locked NFR-8 vocabulary) funnels to the SAME full-page Quiet Error
 	// (FR-22 "missing/corrupt"); no body section may paint beside it.
