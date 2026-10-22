@@ -527,7 +527,8 @@ const RESTORE_SENTENCE = strings.errorRestoreInvalidSentence;
 // The {m}/{n}/{date} gate composition and the DB-count proof composition (the
 // placeholders are filled at render time; the frozen cells carry no digit
 // tokens — the composed runtime values do, and that is data, never copy).
-const GATE_DATE = "2026-09-01T09:00:00.000Z";
+const GATE_DATE = "2026-10-22T01:55:03.051Z";
+const READABLE_GATE_DATE = "22 Oct 2026 at 01:55 UTC";
 const composeGateBody = (m: number, n: number, date: string): string =>
 	RESTORE_GATE_BODY.replace("{m}", String(m)).replace("{n}", String(n)).replace("{date}", date);
 const composeProof = (n: number): string => RESTORE_SUCCESS_PROOF.replace("{n}", String(n));
@@ -580,7 +581,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		// entryCount echo (2) — the composed frozen cell bytes.
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 		expect(screen.queryByText(composeProof(6))).not.toBeNull();
-		expect(screen.queryByText(composeBackupDate(GATE_DATE))).not.toBeNull();
+		expect(screen.queryByText(composeBackupDate(READABLE_GATE_DATE))).not.toBeNull();
 		expect(screen.queryByText(composeProof(2))).toBeNull();
 		// [View my catalog] pushes EXACTLY /(tabs)/catalog with NO params (R14).
 		await user().press(screen.getByRole("button", { name: RESTORE_VIEW_CATALOG }));
@@ -668,7 +669,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			const successUtterance = announceSpy.mock.calls[0]?.[0] ?? "";
 			expect(successUtterance).toContain(RESTORE_SUCCESS_TITLE);
 			expect(successUtterance).toContain(composeProof(6));
-			expect(successUtterance).toContain(composeBackupDate(GATE_DATE));
+			expect(successUtterance).toContain(composeBackupDate(READABLE_GATE_DATE));
 			// The invalid outcome: EXACTLY ONE MORE announcement composing the
 			// frozen panel cells (the founder-ruled version reason + the sentence).
 			// The page announcement SERIALIZER queues it behind the just-spoken

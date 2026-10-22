@@ -364,14 +364,15 @@ describe("Story 7.4 structural census (7.4-STAT-001 scaffold extension)", () => 
 // CPIN-7.5a/b census rides THIS file (not strings/content.test.ts — a recorded
 // placement correction against the brief's suggested content.test.ts block;
 // content.test.ts stays byte-untouched, so the 3.1-INT-011 guard chain has NO
-// derived casualty this story). ST45-1/ST45-2 (the 13 additive cells + the
+// derived casualty this story). The authorized 2026-10-22 date/time follow-up
+// adds one template to the original thirteen. ST45-1/ST45-2 (the 14 additive cells + the
 // consumption census) are RED at scaffold — the census is WORKING (the cells
 // and the page arm do not exist yet); ST45-3/ST45-4/ST45-6 are RED where the
 // binding is absent (the census working, never an interleave receipt);
 // ST45-5 is GREEN (never carried as a red receipt).
 
 describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => {
-	test("7.5-STAT-001 ST45-1 [P0] the exactly-THIRTEEN additive restore cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens ({m}/{n}/{date} are placeholders) — RED: the cells do not exist yet", async () => {
+	test("7.5-STAT-001 ST45-1 [P0] the exactly-FOURTEEN additive restore cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens ({m}/{n}/{date} are placeholders) — RED: the cells do not exist yet", async () => {
 		const { strings } = await import("../../strings/en.ts");
 		const table = strings as unknown as Record<string, unknown>;
 		const requiredCells = [
@@ -386,6 +387,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			["settingsRestoreSuccessTitle", "✓ Record restored"],
 			["settingsRestoreSuccessProof", "{n} entries restored"],
 			["settingsRestoreSuccessBackupDate", "Backup from {date}"],
+			["settingsRestoreTimestampTemplate", "{date} at {time} UTC"],
 			["settingsRestoreViewCatalogLabel", "View my catalog"],
 			["settingsRestoreFailureTitle", "Couldn't restore"],
 			[
@@ -412,7 +414,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			);
 			pinned += 1;
 		}
-		assert.equal(pinned, 13, "non-vacuity: all THIRTEEN additive restore cells pinned");
+		assert.equal(pinned, 14, "non-vacuity: all FOURTEEN additive restore cells pinned");
 		// Each byte value is a DISTINCT single addition to the whole table
 		// (NFR-9: no duplicate cell, no reworded existing cell).
 		const values = Object.values(strings) as unknown[];
@@ -438,7 +440,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 		assert.equal(table.catalogEmptyRestoreLink, "Restoring from a backup? Open Settings →");
 	});
 
-	test("7.5-STAT-001 ST45-2 [P0] the settings page consumes the THIRTEEN restore cells; the ownership-split header keeps the ERR_RESTORE_INVALID mapping and the seeded cells stay single-occurrence (consumed never re-declared; the 7.1/7.3/7.4 cells byte-green) — RED: the page arm does not exist yet", async () => {
+	test("7.5-STAT-001 ST45-2 [P0] the settings page consumes the FOURTEEN restore cells; the ownership-split header keeps the ERR_RESTORE_INVALID mapping and the seeded cells stay single-occurrence (consumed never re-declared; the 7.1/7.3/7.4 cells byte-green) — RED: the page arm does not exist yet", async () => {
 		const enSource = fs.readFileSync(path.join(APP_DIR, "src", "strings", "en.ts"), "utf8");
 		const settingsPage = fs.readFileSync(path.join(APP_DIR, "app", "settings.tsx"), "utf8");
 		// Continuity (byte-green): the ownership-split header still maps the
@@ -447,7 +449,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			enSource.includes("ERR_RESTORE_INVALID → errorRestoreInvalidSentence"),
 			"the ownership-split header mapping stays byte-green",
 		);
-		// RED: the page consumes the THIRTEEN restore cells (the BYTES bind via
+		// RED: the page consumes the FOURTEEN restore cells (the BYTES bind via
 		// ST45-1) — the section-3 RESTORE surface is the DEV leaf's page arm.
 		for (const key of [
 			"settingsRestoreCtaLabel",
@@ -458,6 +460,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			"settingsRestoreSuccessTitle",
 			"settingsRestoreSuccessProof",
 			"settingsRestoreSuccessBackupDate",
+			"settingsRestoreTimestampTemplate",
 			"settingsRestoreViewCatalogLabel",
 			"settingsRestoreFailureTitle",
 			"settingsRestoreFailureReason",

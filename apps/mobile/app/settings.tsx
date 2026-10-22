@@ -14,6 +14,7 @@ import {
 import { createBackupSnapshotReader } from "../src/data/backup-read.ts";
 import { composeBackupLastBackupLine } from "../src/data/backup-relative-date.ts";
 import { composeBackupStatusAnnouncement } from "../src/data/backup-relative-date-announcement.ts";
+import { composeBackupTimestamp } from "../src/data/backup-timestamp.ts";
 import { createStoreQuery, getStoreRuntime } from "../src/data/runtime-access.ts";
 import {
 	type AnnouncementSerializer,
@@ -892,7 +893,10 @@ export default function SettingsScreen() {
 		// ONE polite live-region announcement composing the frozen overlay cells
 		// (no separate announcement copy; ✓ never carries meaning alone).
 		const proof = strings.settingsRestoreSuccessProof.replace("{n}", String(restoredCount));
-		const date = strings.settingsRestoreSuccessBackupDate.replace("{date}", backupDate);
+		const date = strings.settingsRestoreSuccessBackupDate.replace(
+			"{date}",
+			composeBackupTimestamp(backupDate, strings.settingsRestoreTimestampTemplate) ?? "",
+		);
 		getAnnouncer().announce(
 			[strings.settingsRestoreSuccessTitle, proof, date]
 				.filter((part) => part.length > 0)
@@ -1092,7 +1096,7 @@ export default function SettingsScreen() {
 
 	// Story 7.5 — the composed panel bytes: the gate's {m}/{n}/{date} count
 	// delta ({m} = the committed count the queued read returned, {n} = the
-	// file count, {date} = the accepted snapshot's exportedAt) and the success
+	// file count, {date} = the accepted snapshot's UTC date and time) and the success
 	// overlay's DB-count proof (never a file echo). Placeholders are filled at
 	// compose time; the frozen cells themselves carry no digit tokens.
 	const gateBody =
@@ -1100,7 +1104,13 @@ export default function SettingsScreen() {
 			? strings.settingsRestoreGateBody
 					.replace("{m}", String(restorePanel.currentCount))
 					.replace("{n}", String(restorePanel.fileCount))
-					.replace("{date}", restorePanel.backupDate)
+					.replace(
+						"{date}",
+						composeBackupTimestamp(
+							restorePanel.backupDate,
+							strings.settingsRestoreTimestampTemplate,
+						) ?? "",
+					)
 			: "";
 	const successProof =
 		restorePanel?.kind === "success"
@@ -1108,7 +1118,13 @@ export default function SettingsScreen() {
 			: "";
 	const successBackupDate =
 		restorePanel?.kind === "success"
-			? strings.settingsRestoreSuccessBackupDate.replace("{date}", restorePanel.backupDate)
+			? strings.settingsRestoreSuccessBackupDate.replace(
+					"{date}",
+					composeBackupTimestamp(
+						restorePanel.backupDate,
+						strings.settingsRestoreTimestampTemplate,
+					) ?? "",
+				)
 			: "";
 	const invalidReason =
 		restorePanel?.kind === "invalid" ? restoreReasonFor(restorePanel.reasonKey) : "";
