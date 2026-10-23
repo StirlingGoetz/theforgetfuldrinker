@@ -1,6 +1,6 @@
 # Edited Notes keyboard verification — 2026-10-23
 
-Status: in review; final independent evidence ruling, merge and post-merge verification pending. Scope: the [frozen Android keyboard repair](../implementation-artifacts/spec-fix-edit-notes-keyboard.md), without a numeric story or sprint-status change.
+Status: verification complete. The independent merge ruling and post-merge receipts are recorded separately in the local evidence store. Scope: the [frozen Android keyboard repair](../implementation-artifacts/spec-fix-edit-notes-keyboard.md), without a numeric story or sprint-status change.
 
 Product candidate: `cc1283e2ef2a63118a071a110755076620a39db9`; base: `5308aa5165077221e5a159b4343380ac8369cb1b`. This documentation closeout does not change product bytes.
 
@@ -20,7 +20,7 @@ Evidence store: common Git directory `implementation-loop-015/freeform-fix-edit-
 
 APK: 149,926,320 bytes; SHA-256 `62c0b496310895800336f3aa17d4c92a465eab877a87cc8fc44dd396fe6eb3a8`; native ABIs `arm64-v8a` and `x86_64`. Native build source remains `9fc78ddaa079e084b1f51ee9ba6b447a99cf119d`, with unchanged native inputs proven in `source-equivalence.json`. Debug JavaScript is served live from the candidate checkout; the phone receipt records Metro PID `2056519` and normal app Reload. `native-phone-source-binding.json` binds the current phone receipt/capture hashes, unchanged edit-source hash and resumed Metro process to the candidate; those receipt/capture hashes were checked during closeout. The equivalence receipt intentionally retains its historical process observation. The final-validation receipt's phone-pending field is an earlier snapshot superseded by the completed phone receipt/binding; no rerun is implied.
 
-Earlier `code-r1.packet.json` and `trace-r1.packet.json` report clean at their recorded snapshot. `test-r1.packet.json` identifies missing native acceptance evidence; the AVD and completed phone receipts now supply that evidence. Final independent disposition remains pending; this summary does not close the finding itself.
+Earlier `code-r1.packet.json` and `trace-r1.packet.json` report clean at their recorded snapshot. `test-r1.packet.json` identifies missing native acceptance evidence; the AVD and completed phone receipts now supply that evidence. Fresh independent `test-r2.packet.json` closes that native-evidence finding with no remaining findings. The final merge decision is recorded separately in the local ruling packet.
 
 Limits: smoke cold start was 5,668 ms, diagnostic only. No representative ARM performance or publish qualification is claimed; RQ-4.1 remains unchanged. Broader historical rotation/background, native assistive-technology/spoken-output and iOS device obligations remain pending; component coverage and this narrow Android run do not satisfy them. GitHub Actions remain paused. No test reruns occurred during documentation closeout.
 

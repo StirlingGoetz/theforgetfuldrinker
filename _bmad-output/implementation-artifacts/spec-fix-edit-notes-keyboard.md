@@ -2,7 +2,7 @@
 title: 'Keep edited notes visible above the keyboard'
 type: 'bugfix'
 created: '2026-10-22'
-status: 'in-review'
+status: 'done'
 route: 'oneshot'
 baseline_commit: '2dda048c65d278e311686fbdad14829913d08658'
 review_loop_iteration: 0
@@ -48,5 +48,5 @@ Implementation record:
 - The found-form root is one full-height KeyboardAvoidingView: iOS padding / Android height, containing header, one flexing ScrollView and a direct auto-height Save ActionBar. Removed the bar-only avoidance wrapper and automatic iOS keyboard insets; no handlers, values, persistence, load/failure arms or app-wide settings changed.
 - The two existing rotation fixtures now include the synthetic event's `persist()` method because their layout event reaches the real full-form KAV. All existing assertions and the frozen defect coverage remain intact.
 - Focused GREEN: 2 suites / 18 tests. Final candidate verification: mobile render 81 suites / 675 tests; workspace Node 855 tests; quality 19 tasks; integration 73 scripts; owned-AVD smoke 1 arm / 7 assertions. The final four automated lane logs match their receipt hashes. Earlier RED/GREEN receipts retain their original sources and totals; they are not relabeled as final executions.
-- Native evidence is complete for the narrow Android keyboard repair: the owned AVD proves six-line caret/Save visibility, dismissal, scroll/reopen retention and exact synthetic Save with fresh Detail/Edit reads. The physical Pixel proves unsaved six-line caret/Save visibility, dismissal, scroll/reopen, Keep and Discard; a fresh Edit read matches the original note, with zero Save invocations and no data reset. See the [verification summary](../test-artifacts/verification-fix-edit-notes-keyboard-20261023.md) for source/APK provenance, reuse boundaries and pending obligations. Final independent evidence ruling and merge remain pending.
+- Native evidence is complete for the narrow Android keyboard repair: the owned AVD proves six-line caret/Save visibility, dismissal, scroll/reopen retention and exact synthetic Save with fresh Detail/Edit reads. The physical Pixel proves unsaved six-line caret/Save visibility, dismissal, scroll/reopen, Keep and Discard; a fresh Edit read matches the original note, with zero Save invocations and no data reset. See the [verification summary](../test-artifacts/verification-fix-edit-notes-keyboard-20261023.md) for source/APK provenance, reuse boundaries and pending obligations. Independent code and trace reviews are clean; fresh test-quality review closes the native-evidence finding. The separate final merge ruling governs delivery.
 - DOX: root edit keyboard contract now owns the full-form avoidance boundary and auto-height Save rule. No child indexes, story numbers or sprint status changed.
