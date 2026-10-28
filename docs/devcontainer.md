@@ -20,7 +20,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | Gitleaks | 8.30.1 (amd64 sha256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb · arm64 sha256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080) | build + post-create |
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
 | Codex CLI | 0.163.0 | build + post-create |
-| OpenCode CLI | 2.0.32 (amd64 sha512 439d287c143781dc230fa65086b551f1f5659bc0f6c4f32c872e1dca763a97a6fea8b74a801489f56a68683cab417d585a67f6b3b20de116d79a85d77498ad0c · arm64 sha512 611e4ed378abbe6a2dfc6d1ff16e3d7a1be19f9baa085377bdff494ec0a1bdfe3b5ba95d8ca08dbec6824974b648fdba74f394310067ed6a9b2a7c87ceb351e7 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
+| OpenCode CLI | 2.1.1 (amd64 sha512 f7944646cd3132acc1b928fce69bd773b310c689171c105cdcd835fc8d041fcddbabbb18aca285c351535c8ee37ba6d942307ef2aefd6f350ea06d63d00d7ddb · arm64 sha512 faff230a1d474fa887dae0886134da62ffb1a84d5a1163345ce8e7b22dbfd63cfa1ab8a7828c414f3d6599f5263d8f91e7bd0b4b212373d2d55ba0c1ac76c0c9 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
 | T3 Code | 0.1.0 (six-tuple frozen isolated tool graph) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
 | BMAD Method installer | 6.12.4 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
@@ -279,4 +279,6 @@ module version 1.0.0. Legacy helper/setup scripts remain dormant.
 The founder preapproved the exact `bmad-method@6.12.4` release-age exception through
 2026-10-21. All other dependencies retain the seven-day cooling period.
 
-The current OpenCode 2.0.32 exact-tuple review is `.devcontainer/tools/opencode-2.0.32-review.json`. The 2.0.30 review and compatibility report above remain historical; fresh native verification is required for the new runtime.
+The current OpenCode 2.1.1 exact-tuple review is `.devcontainer/tools/opencode-2.1.1-review.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
+
+OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md)). Sessions compacted by 2.1 are not readable by pre-2.1 runtimes. Verify existing OpenCode-state backup coverage before rollout and retain the previous image for recovery; never start that 2.0 image against state compacted by 2.1. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.

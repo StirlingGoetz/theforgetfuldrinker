@@ -1,0 +1,104 @@
+{
+  "state": "EXACT_TUPLE_SIGNATURE_AND_ARCHIVE_VERIFIED_RUNTIME_QUALIFICATION_SEPARATE",
+  "version": "2.1.1",
+  "authority": "User requested latest stable tools at least seven days old; normal 168-hour policy applies without exceptions.",
+  "cutoff": "2026-10-21T00:50:36+00:00",
+  "method": "Official npm ECDSA signatures verified using published registry keys; SHA512 tarball integrity; complete tar member and package metadata inspection; no lifecycle scripts executed; upstream provides no source-build attestations.",
+  "artifactFamilies": "Existing non-baseline x64 and arm64 native payloads; wrapper not installed.",
+  "registrySignaturesCryptographicallyVerified": true,
+  "tarballSHA512Verified": true,
+  "sourceBuildProvenanceVerified": false,
+  "nativeVerification": null,
+  "artifacts": [
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.1.1",
+      "published": "2026-10-20T13:35:03.120000+00:00",
+      "integrity": "sha512-95RGRs0xMqzBuSj85pvXc7MQxokXHBBc3Ng1/I0EH83bq7sYrKKFw1FTXI7je6bZQjB+8q79bzUOoG1j0A192w==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.1.1.tgz",
+      "archiveSha256": "64591057ea593e9a11374d4630c2249930d8f33598af0b3e02137493860ab17b",
+      "archiveBytes": 98936640,
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "attestationsPresent": false,
+      "sourceBuildProvenanceVerified": false,
+      "metadata": {
+        "name": "@opencode/cli-linux-x64",
+        "version": "2.1.1",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "x64"
+        ]
+      },
+      "archive": [
+        {
+          "name": "package/package.json",
+          "size": 235,
+          "regular": true
+        },
+        {
+          "name": "package/bin/opencode",
+          "size": 213648864,
+          "regular": true
+        }
+      ],
+      "checkedAt": "2026-10-28T00:55:20.726018+00:00",
+      "sha512": "f7944646cd3132acc1b928fce69bd773b310c689171c105cdcd835fc8d041fcddbabbb18aca285c351535c8ee37ba6d942307ef2aefd6f350ea06d63d00d7ddb",
+      "normalEligibility": "2026-10-27T13:35:03.120000+00:00"
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.1.1",
+      "published": "2026-10-20T13:41:54.849000+00:00",
+      "integrity": "sha512-+v8jCh1HT6iH2uCIYTTaYv+xqE1aEWM0XOjnsi2/1jz6GringoxBTz1lmfUmPY+R570LSyEjc9LVW6DBrHbAyQ==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.1.1.tgz",
+      "archiveSha256": "cfa3ae6363fc3082f03072297069d81f53559a761371fdb4b56fe6bfa01ca066",
+      "archiveBytes": 97694833,
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "attestationsPresent": false,
+      "sourceBuildProvenanceVerified": false,
+      "metadata": {
+        "name": "@opencode/cli-linux-arm64",
+        "version": "2.1.1",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "arm64"
+        ]
+      },
+      "archive": [
+        {
+          "name": "package/package.json",
+          "size": 239,
+          "regular": true
+        },
+        {
+          "name": "package/bin/opencode",
+          "size": 209242408,
+          "regular": true
+        }
+      ],
+      "checkedAt": "2026-10-28T00:55:41.227541+00:00",
+      "sha512": "faff230a1d474fa887dae0886134da62ffb1a84d5a1163345ce8e7b22dbfd63cfa1ab8a7828c414f3d6599f5263d8f91e7bd0b4b212373d2d55ba0c1ac76c0c9",
+      "normalEligibility": "2026-10-27T13:41:54.849000+00:00"
+    }
+  ]
+}
