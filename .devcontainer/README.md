@@ -18,7 +18,7 @@ The image pins the environment-level tools (full pins table with checksums:
 - Node.js 24.18.0 Active LTS
 - Corepack 0.35.0 and pnpm 11.15.0
 - Codex CLI 0.163.0
-- OpenCode CLI 2.0.32
+- OpenCode CLI 2.1.1
 - T3 Code 0.1.0 (isolated standalone runtime; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
@@ -79,10 +79,10 @@ environment tool and the tracked Node/Python version files, and:
 3. installs the locked project dependency graph (`pnpm install
    --frozen-lockfile --ignore-scripts`) — this must precede step 4, because the
    repo-frozen BMAD installer lives inside `node_modules`;
-4. ensures the exact BMAD toolchain (core/BMM 6.10.0, TEA 1.23.4, BMB 2.2.2,
+4. ensures the exact BMAD toolchain (core/BMM 6.12.4, TEA 1.27.2, BMB 2.2.2,
    CIS 0.3.2, and the pinned community infra-devops module) for Codex and
    OpenCode via `.devcontainer/install-bmad.sh` — verify-first at content level
-   (all 72 pinned skill hashes, all 72 OpenCode command shims, exact
+   (all declared skill hashes and OpenCode command shims, exact
    manifest/IDE records, and anchored vendored-digest fidelity), so a working
    materialization is never clobbered.
 
