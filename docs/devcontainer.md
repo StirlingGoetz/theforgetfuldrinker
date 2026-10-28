@@ -280,3 +280,5 @@ The founder preapproved the exact `bmad-method@6.12.4` release-age exception thr
 2026-10-21. All other dependencies retain the seven-day cooling period.
 
 The current OpenCode 2.1.1 exact-tuple review is `.devcontainer/tools/opencode-2.1.1-review.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
+
+OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md)). Sessions compacted by 2.1 are not readable by pre-2.1 runtimes. Verify existing OpenCode-state backup coverage before rollout and retain the previous image for recovery; never start that 2.0 image against state compacted by 2.1. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.
