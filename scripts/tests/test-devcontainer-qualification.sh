@@ -6,6 +6,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="devcontainer qualification gate"
 SCRATCH="$(mktemp -d)"
 qualify_job=""
+REAL_GIT="$(command -v git)"
+REAL_RM="$(command -v rm)"
+export REAL_GIT REAL_RM
 cleanup() {
   local outcome=$?
   trap - EXIT
@@ -13,7 +16,14 @@ cleanup() {
     kill -TERM "$qualify_job" 2>/dev/null || true
     wait "$qualify_job" 2>/dev/null || true
   fi
-  rm -rf "$SCRATCH"
+  if [[ -f "${FAKE_STATE:-}/owned.roots" ]]; then
+    while IFS= read -r owned_root; do
+      [[ "$owned_root" == "${TMPDIR:-/tmp}/devcontainer-qualification."* ]] || continue
+      "$REAL_GIT" -C "$REPO" worktree remove --force "$owned_root/workspace" >/dev/null 2>&1 || true
+      "$REAL_RM" -rf -- "$owned_root"
+    done <"$FAKE_STATE/owned.roots"
+  fi
+  "$REAL_RM" -rf -- "$SCRATCH"
   exit "$outcome"
 }
 trap cleanup EXIT
@@ -62,6 +72,7 @@ fi
 cat >"$FAKE_BIN/devcontainer" <<'FAKECLI'
 #!/usr/bin/env bash
 set -euo pipefail
+echo cli >>"$FAKE_STATE/cli.calls"
 if [ "${1:-}" = "--version" ]; then echo 0.80.test; exit 0; fi
 command="$1"; shift
 workspace=""; image=""; no_cache=0
@@ -92,12 +103,24 @@ FAKECLI
 cat >"$FAKE_BIN/docker" <<'FAKEDOCKER'
 #!/usr/bin/env bash
 set -euo pipefail
+echo docker >>"$FAKE_STATE/docker.calls"
 case "$1" in
   version) printf '29.test\t29.test\n' ;;
   image)
     case "$2" in
-      inspect) exit 0 ;;
-      rm) exit 0 ;;
+      inspect)
+        [[ "${FAKE_IMAGE_QUERY_FAIL:-}" != inspect ]] || exit 8
+        test -f "$FAKE_STATE/image" || exit 9
+        echo sha256:fixture
+        ;;
+      ls)
+        [[ "${FAKE_IMAGE_QUERY_FAIL:-}" != list ]] || exit 8
+        if [[ -f "$FAKE_STATE/image" ]]; then echo sha256:fixture; fi
+        ;;
+      rm)
+        [[ "${FAKE_IMAGE_RM_FAIL:-0}" != 1 ]] || exit 7
+        [[ "${FAKE_IMAGE_RM_NOOP:-0}" == 1 ]] || rm -f "$FAKE_STATE/image"
+        ;;
       *) exit 2 ;;
     esac
     ;;
@@ -117,8 +140,30 @@ case "$1" in
   *) exit 2 ;;
 esac
 FAKEDOCKER
-chmod +x "$FAKE_BIN/devcontainer" "$FAKE_BIN/docker"
+cat >"$FAKE_BIN/git" <<'FAKEGIT'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$*" == *'worktree add '* ]]; then
+  echo add >>"$FAKE_STATE/git-pipeline.calls"
+  workspace="${@: -2:1}"
+  printf '%s\n' "${workspace%/workspace}" >>"$FAKE_STATE/owned.roots"
+fi
+if [[ "$*" == *'worktree remove '* ]]; then
+  [[ "${FAKE_GIT_REMOVE_FAIL:-0}" != 1 ]] || exit 7
+  [[ "${FAKE_GIT_REMOVE_FAIL:-0}" != noop ]] || exit 0
+fi
+if [[ "$*" == *'worktree list '* && "${FAKE_GIT_LIST_FAIL:-0}" == 1 ]]; then exit 8; fi
+exec "$REAL_GIT" "$@"
+FAKEGIT
+cat >"$FAKE_BIN/rm" <<'FAKERM'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${FAKE_INVALIDATION_FAIL:-0}" == 1 && "${!#}" == "${FAKE_RECEIPT:-}" ]]; then exit 9; fi
+exec "$REAL_RM" "$@"
+FAKERM
+chmod +x "$FAKE_BIN/devcontainer" "$FAKE_BIN/docker" "$FAKE_BIN/git" "$FAKE_BIN/rm"
 export FAKE_STATE
+export PATH="$FAKE_BIN:$PATH"
 
 if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
   "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1 \
@@ -228,6 +273,59 @@ if [[ -f "$receipt.lock" && "$(stat -c %i "$receipt.lock")" == "$lock_inode" && 
   pass_case
 else
   fail_case 'persistent coordination lock inode changed or was removed'
+fi
+
+# Cleanup errors/unknown absence are not successful qualification.
+for cleanup_failure in image-rm image-retained image-list image-inspect git-remove git-retained git-list; do
+  case "$cleanup_failure" in
+    image-rm) fault=(FAKE_IMAGE_RM_FAIL=1) ;;
+    image-retained) fault=(FAKE_IMAGE_RM_NOOP=1) ;;
+    image-list) fault=(FAKE_IMAGE_QUERY_FAIL=list) ;;
+    image-inspect) fault=(FAKE_IMAGE_QUERY_FAIL=inspect) ;;
+    git-remove) fault=(FAKE_GIT_REMOVE_FAIL=1) ;;
+    git-retained) fault=(FAKE_GIT_REMOVE_FAIL=noop) ;;
+    git-list) fault=(FAKE_GIT_LIST_FAIL=1) ;;
+  esac
+  if env "${fault[@]}" DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+    "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >"$SCRATCH/cleanup-${cleanup_failure}.out" 2>&1; then
+    fail_case "${cleanup_failure} cleanup failure/unknown query published success"
+  elif "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+    fail_case "${cleanup_failure} cleanup failure left usable proof"
+  else
+    pass_case
+  fi
+  # Fixture owner explicitly reclaims only the recorded task-owned paths after observing refusal.
+  failed_workspace="$(cat "$FAKE_STATE/workspace")"
+  failed_root="${failed_workspace%/workspace}"
+  [[ "$failed_root" == "${TMPDIR:-/tmp}/devcontainer-qualification."* ]] || exit 1
+  "$REAL_GIT" -C "$REPO" worktree remove --force "$failed_workspace" >/dev/null 2>&1 || true
+  "$REAL_RM" -rf -- "$failed_root"
+  "$REAL_RM" -f -- "$FAKE_STATE/image"
+done
+if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1 \
+  && "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1 \
+  && [[ ! -e "$(cat "$FAKE_STATE/workspace")" && ! -e "$FAKE_STATE/image" ]]; then
+  pass_case
+else
+  fail_case 'ordinary checked cleanup did not complete before valid proof publication'
+fi
+# Failed initial invalidation is a refusal before admission to any actual pipeline work.
+cp "$receipt" "$SCRATCH/pre-refusal.receipt"
+pipeline_before="$(wc -l "$FAKE_STATE/docker.calls" "$FAKE_STATE/cli.calls" "$FAKE_STATE/build.calls" "$FAKE_STATE/probe.calls" "$FAKE_STATE/git-pipeline.calls")"
+if FAKE_INVALIDATION_FAIL=1 FAKE_RECEIPT="$receipt" DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >"$SCRATCH/refused.out" 2>&1; then
+  fail_case 'initial invalidation failure was admitted'
+elif [[ "$pipeline_before" == "$(wc -l "$FAKE_STATE/docker.calls" "$FAKE_STATE/cli.calls" "$FAKE_STATE/build.calls" "$FAKE_STATE/probe.calls" "$FAKE_STATE/git-pipeline.calls")" ]] \
+  && cmp -s "$receipt" "$SCRATCH/pre-refusal.receipt"; then
+  pass_case
+else
+  fail_case 'initial refusal ran pipeline work or refreshed/changed original proof'
+fi
+if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  pass_case
+else
+  fail_case 'pre-admission refusal changed original exact proof validation/TTL'
 fi
 
 printf 'candidate moved\n' >>"$REPO/notes.md"
