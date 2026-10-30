@@ -147,7 +147,7 @@ describe("reasoning requests", () => {
 			),
 		);
 		const drifted = copy(nativeConfig);
-		drifted.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash"].variants[0].body.reasoning_effort =
+		drifted.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"].variants[0].body.reasoning_effort =
 			"medium";
 		assert.ok(
 			validateNativeHierarchy(drifted).includes(

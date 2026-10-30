@@ -5,7 +5,7 @@
       "mode": "primary",
       "description": "Coordinate the requested epic through fresh story orchestrators.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -23,7 +23,7 @@
       "mode": "subagent",
       "description": "Own one assigned story and dispatch bounded implementation-loop task agents.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-story.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -48,7 +48,7 @@
       "mode": "subagent",
       "description": "Read-only native hierarchy canary; use a named route profile for product tasks.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
@@ -56,9 +56,9 @@
     },
     "implementation-task-primary-low": {
       "mode": "subagent",
-      "description": "Routine bounded interpretation with the low native reasoning variant.",
+      "description": "Routine bounded interpretation; temporary user-selected DeepSeek 1017 high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -78,9 +78,9 @@
     },
     "implementation-task-primary-medium": {
       "mode": "subagent",
-      "description": "Ordinary work maps to low because the DeepSeek V4.1 Flash concrete target has no medium.",
+      "description": "Ordinary work; temporary user-selected DeepSeek 1017 high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -102,7 +102,7 @@
       "mode": "subagent",
       "description": "One bounded task with the high native reasoning variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#high",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -122,9 +122,9 @@
     },
     "implementation-task-primary-max": {
       "mode": "subagent",
-      "description": "Selective integrity-design escalation using the xhigh native variant after demonstrated difficulty at high.",
+      "description": "Selective integrity-design escalation; temporary user-selected DeepSeek 1017 high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#xhigh",
+      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -218,6 +218,9 @@
             { "id": "high", "body": { "reasoning_effort": "high" } },
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } }
           ]
+        },
+        "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
         },
         "hf:zai-org/GLM-4.7-Flash": {
           "variants": [{ "id": "medium", "body": { "reasoning_effort": "medium" } }]

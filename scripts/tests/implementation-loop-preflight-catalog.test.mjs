@@ -52,9 +52,9 @@ describe("concrete route freeze", () => {
 				`${name} must bind its concrete route`,
 			);
 		}
-		assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].aliasOf, "DeepSeek V4.1 Flash");
-		assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].variant, "low");
-		assert.equal(CONCRETE_ROUTES["implementation-task-primary-medium"].effort, "low");
+		assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].aliasOf, null);
+		assert.equal(CONCRETE_ROUTES["implementation-task-primary-low"].variant, "high");
+		assert.equal(CONCRETE_ROUTES["implementation-task-primary-medium"].effort, "high");
 		assert.equal(CONCRETE_ROUTES["implementation-task-narrow-medium"].effort, "medium");
 	});
 });
@@ -78,9 +78,9 @@ describe("concrete route mismatches fail closed", () => {
 		// while a later duplicate carries a wrong effort the native compile may take,
 		// so the selected id must be unique and the route fails closed.
 		const duplicated = copy(nativeConfig);
-		duplicated.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash"].variants.push({
-			id: "low",
-			body: { reasoning_effort: "high" },
+		duplicated.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"].variants.push({
+			id: "high",
+			body: { reasoning_effort: "low" },
 		});
 		const duplicateIssues = validateNative(duplicated);
 		assert.ok(
@@ -101,12 +101,30 @@ describe("role route binding", () => {
 		// even when every provider capsule stays intact.
 		const driftedVariant = copy(nativeConfig);
 		driftedVariant.agents["implementation-task-primary-high"].model =
-			"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#low";
+			"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#low";
 		assert.ok(
 			validateNative(driftedVariant).includes(
 				"implementation-task-primary-high-concrete-route-binding-mismatch",
 			),
 		);
+		// All seven primary roles reject the former model and wrong explicit effort.
+		const primaryRoles = Object.entries(CONCRETE_ROUTES).filter(
+			([, route]) => route.selection === "explicit-user-choice-alias-deferred",
+		);
+		assert.equal(primaryRoles.length, 7);
+		for (const [name, route] of primaryRoles) {
+			assert.equal(route.requested, "synthetic/syn:large:text");
+			assert.equal(route.nativeModel, "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017");
+			assert.equal(route.effort, "high");
+			for (const model of [
+				"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash#high",
+				"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#low",
+			]) {
+				const drifted = copy(nativeConfig);
+				drifted.agents[name].model = model;
+				assert.ok(validateNative(drifted).includes(name + "-concrete-route-binding-mismatch"));
+			}
+		}
 		const unbound = copy(nativeConfig);
 		delete unbound.agents["implementation-task-primary-max"].model;
 		assert.ok(
@@ -175,7 +193,7 @@ describe("opencode standalone catalog gate", () => {
 		// Every concrete route except the bound DeepSeek model: enumeration
 		// succeeds, yet a required reviewed route is absent.
 		const partial = CONCRETE_CATALOG_ROUTES.filter(
-			(model) => model !== "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+			(model) => model !== "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
 		);
 		const result = catalogPreflight(f, partial);
 		assert.equal(result.status, "not-ready");
@@ -191,7 +209,7 @@ describe("opencode standalone catalog gate", () => {
 		// The legacy-root alias catalog lists the alias ids (plus two concrete
 		// models) but omits the bound DeepSeek concrete route; it must not pass.
 		const aliases = REQUIRED_ROUTES.filter(
-			(model) => model !== "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+			(model) => model !== "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
 		);
 		const result = catalogPreflight(f, aliases);
 		assert.equal(result.status, "not-ready");
