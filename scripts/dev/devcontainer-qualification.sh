@@ -107,7 +107,7 @@ if [ "$COMMAND" = "verify" ]; then
 fi
 flock --exclusive --nonblock 8 || fail "candidate receipt is busy with qualification"
 
-# A repeat attempt supersedes prior success before any fallible work begins.
+# Pipeline admission requires successful invalidation; refusal preserves the original proof unchanged.
 rm -f -- "$RECEIPT" || fail "could not invalidate prior candidate receipt: $RECEIPT"
 chmod 700 "$RECEIPT_DIR"
 
@@ -124,25 +124,71 @@ IMAGE="devcontainer-qualification-015:${TREE:0:24}"
 WORKTREE_ADDED=0
 IMAGE_CREATED=0
 
-cleanup() {
-  local rc=$?
-  if [ "$rc" -ne 0 ]; then rm -f -- "$RECEIPT"; fi
+CLEANUP_ATTEMPTED=0
+CLEANUP_STATUS=1
+RECEIPT_TMP=""
+cleanup_owned_resources() {
+  local failed=0 images registrations
+  CLEANUP_ATTEMPTED=1
   if [ "$IMAGE_CREATED" -eq 1 ]; then
-    "$DOCKER_BIN" image rm "$IMAGE" >/dev/null 2>&1 || true
+    if images="$("$DOCKER_BIN" image ls --no-trunc --quiet --filter "reference=$IMAGE")"; then
+      if [ -n "$images" ]; then
+        "$DOCKER_BIN" image rm "$IMAGE" >/dev/null 2>&1 || failed=1
+      fi
+      if images="$("$DOCKER_BIN" image ls --no-trunc --quiet --filter "reference=$IMAGE")" && [ -z "$images" ]; then
+        IMAGE_CREATED=0
+      else
+        failed=1
+      fi
+    else
+      failed=1
+    fi
   fi
   if [ "$WORKTREE_ADDED" -eq 1 ]; then
-    git -C "$REPO_ROOT" worktree remove --force "$WORKSPACE" >/dev/null 2>&1 || true
+    if git -C "$REPO_ROOT" worktree remove --force "$WORKSPACE"; then
+      if registrations="$(git -C "$REPO_ROOT" worktree list --porcelain)"; then
+        if [[ "$registrations" == worktree\ * ]] && ! grep -Fxq "worktree $WORKSPACE" <<<"$registrations" && [ ! -e "$WORKSPACE" ]; then
+          WORKTREE_ADDED=0
+        else
+          failed=1
+        fi
+      else
+        failed=1
+      fi
+    else
+      failed=1
+    fi
   fi
-  rm -rf "$TMP_ROOT"
+  if [ "$failed" -eq 0 ]; then
+    rm -rf -- "$TMP_ROOT" || failed=1
+    [ ! -e "$TMP_ROOT" ] && [ ! -L "$TMP_ROOT" ] || failed=1
+  fi
+  CLEANUP_STATUS="$failed"
+  if [ "$failed" -ne 0 ]; then
+    echo "devcontainer qualification: cleanup failed/unknown; retained owned recovery paths: $TMP_ROOT (image $IMAGE; worktree $WORKSPACE)" >&2
+  fi
+  return "$failed"
+}
+cleanup() {
+  local rc=$?
+  if [ "$CLEANUP_ATTEMPTED" -eq 0 ]; then
+    cleanup_owned_resources || rc=1
+  elif [ "$CLEANUP_STATUS" -ne 0 ]; then
+    rc=1
+  fi
+  if [ "$rc" -ne 0 ]; then
+    rm -f -- "$RECEIPT"
+    [ -z "$RECEIPT_TMP" ] || rm -f -- "$RECEIPT_TMP"
+  fi
   exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+WORKTREE_ADDED=1
 git -C "$REPO_ROOT" worktree add --quiet --detach "$WORKSPACE" "$CANDIDATE" \
   || fail "could not create disposable worktree for $CANDIDATE"
-WORKTREE_ADDED=1
 mkdir -p "$USER_DATA"
 
 DOCKER_BIN="${DEVCONTAINER_DOCKER:-docker}"
@@ -190,13 +236,13 @@ run_devcontainer read-configuration \
   --include-merged-configuration >"$CONFIG_LOG" 2>&1 \
   || fail "real Dev Containers configuration resolution failed"
 
+IMAGE_CREATED=1
 run_devcontainer build \
   --workspace-folder "$CLI_WORKSPACE" \
   --user-data-folder "$CLI_USER_DATA" \
   --no-cache \
   --image-name "$IMAGE" >"$BUILD_LOG" 2>&1 \
   || fail "cache-free Dev Containers build failed"
-IMAGE_CREATED=1
 
 "$DOCKER_BIN" image inspect "$IMAGE" >/dev/null 2>&1 \
   || fail "qualified image is absent after a successful build"
@@ -211,7 +257,12 @@ CONFIG_SHA="$(sha256sum "$CONFIG_LOG" | awk '{print $1}')"
 BUILD_SHA="$(sha256sum "$BUILD_LOG" | awk '{print $1}')"
 PROBE_SHA="$(sha256sum "$PROBE_LOG" | awk '{print $1}')"
 DIFF_SHA="$(git -C "$REPO_ROOT" diff --binary "$BASE" "$CANDIDATE" | sha256sum | awk '{print $1}')"
-IMAGE_ID="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$IMAGE")"
+IMAGE_ID="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$IMAGE")" || fail "image identity query failed"
+[ -n "$IMAGE_ID" ] || fail "image identity is empty"
+CANDIDATE_STATUS="$(git -C "$WORKSPACE" status --porcelain=v1)" || fail "candidate status query failed"
+[ -z "$CANDIDATE_STATUS" ] || fail "qualification mutated the disposable candidate worktree"
+# Evidence is publishable only after owned resources are verifiably absent.
+cleanup_owned_resources || fail "owned resource cleanup was not confirmed"
 mkdir -p "$RECEIPT_DIR"
 chmod 700 "$RECEIPT_DIR"
 RECEIPT_TMP="$RECEIPT.tmp.$$"
@@ -234,6 +285,4 @@ umask 077
 printf 'receipt_sha256\t%s\n' "$(sha256sum "$RECEIPT_TMP" | awk '{print $1}')" >>"$RECEIPT_TMP"
 mv "$RECEIPT_TMP" "$RECEIPT"
 verify_receipt
-diff --brief <(git -C "$WORKSPACE" status --porcelain=v1) /dev/null >/dev/null \
-  || fail "qualification mutated the disposable candidate worktree"
 echo "devcontainer qualification: evidence stored outside the worktree at $RECEIPT"
