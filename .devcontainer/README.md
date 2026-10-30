@@ -17,7 +17,7 @@ The image pins the environment-level tools (full pins table with checksums:
 
 - Node.js 24.18.0 Active LTS
 - Corepack 0.35.0 and pnpm 11.28.2
-- Codex CLI 0.163.0
+- Codex CLI 0.164.0
 - OpenCode CLI 2.1.3
 - T3 Code 0.1.2 (complete read-only native bundle; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
