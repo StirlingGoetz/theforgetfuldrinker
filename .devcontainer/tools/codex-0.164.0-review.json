@@ -1,0 +1,2017 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-10-30T04:59:27.060Z",
+  "reviewer": "Project 017 independent release artifact review",
+  "product": "OpenAI Codex",
+  "version": "0.164.0",
+  "decision": {
+    "artifactStatus": "PASS for the exact seven npm tuples within the stated inspection scope",
+    "ageStatus": "PASS for all seven tuples; no age exception",
+    "completeClosureEligibleAt": "2026-10-30T04:58:04.632Z",
+    "compatibilityStatus": "HOLD pending parent-owned isolated Astra/xhigh shell-tool regression qualification and environment runtime checks",
+    "liveInstallApproved": false,
+    "reason": "Valid artifacts and unchanged public schema do not establish working model tool calls; upstream report #57372 remains unresolved in this review."
+  },
+  "scope": {
+    "projects": [
+      "010",
+      "014",
+      "015",
+      "Core"
+    ],
+    "platformRuntimeScope": [
+      "linux-x64",
+      "linux-arm64"
+    ],
+    "candidateExecutionPerformed": false,
+    "inferencePerformed": false,
+    "credentialsInspectedOrCopied": false,
+    "persistentConfigurationOrRepositoryChanges": false,
+    "coreProviderStateAccessed": false,
+    "backupCopiesCreated": false,
+    "backupReason": "Read-only source/artifact review and isolated temporary files; no user data changed or recovery copies needed."
+  },
+  "policy": {
+    "requirements": [
+      "full 168-hour age for every locked tuple",
+      "official current registry signature verification",
+      "Sigstore provenance verification when present",
+      "scriptless exact closure",
+      "archive integrity and path/type safety before execution",
+      "independent compatibility qualification and exact temporary cleanup"
+    ],
+    "policyFiles": [
+      "/home/stirling/coding/017/AGENTS.md",
+      "/home/stirling/coding/010/AGENTS.md",
+      "/home/stirling/coding/010/docs/agent-instructions/security.md"
+    ]
+  },
+  "sourceRelease": {
+    "repository": "https://github.com/openai/codex",
+    "releaseUrl": "https://github.com/openai/codex/releases/tag/rust-v0.164.0",
+    "releasePublishedAt": "2026-10-23T04:48:10Z",
+    "tag": "rust-v0.164.0",
+    "tagObject": "fe3b29455488c2e189e43ad5526a107900c5e1b7",
+    "sourceCommit": "6aaac694803004a63c6f393d153c96d22521a6b9",
+    "tagSignature": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    },
+    "releaseBodySha256": "49fc34aefdff50ddbab91f710d39eafbd1ac1167ba8ac186fdd34211addadd1c",
+    "sourceBuildProofLimit": "Verified npm SLSA provenance binds each package digest to the official release workflow, tag and commit. This is not an independently reproduced source build or a separate attestation for each embedded native executable."
+  },
+  "verifier": {
+    "versions": {
+      "npm": "11.16.0",
+      "pacote": "21.5.0",
+      "sigstore": "4.1.1"
+    },
+    "location": "Existing trusted Project 014 container b4563fdadbdc, /usr/local/lib/node_modules/npm",
+    "registryKeysUrl": "https://registry.npmjs.org/-/npm/v1/keys",
+    "usedKeys": [
+      {
+        "expires": null,
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "keytype": "ecdsa-sha2-nistp256",
+        "scheme": "ecdsa-sha2-nistp256",
+        "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g=="
+      }
+    ],
+    "method": "pacote.manifest with fullMetadata, verifySignatures=true and verifyAttestations=true; official key converted to PEM; exact isolated npm/TUF caches; additionally sigstore.verify SLSA with required GitHub issuer and exact workflow certificate identity",
+    "expectedCertificateIssuer": "https://token.actions.githubusercontent.com",
+    "expectedCertificateIdentity": "https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.164.0",
+    "temporaryContainerCache": "/tmp/project017-codex0164-review-20261030",
+    "temporaryContainerCacheRemoved": true
+  },
+  "packages": [
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0",
+      "alias": null,
+      "published": "2026-10-23T04:52:29.240Z",
+      "eligibleAt": "2026-10-30T04:52:29.240Z",
+      "ageHoursAtReview": 168.116061,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0.tgz",
+      "integrity": "sha512-TWj7UGyPRe3Pj/A3ddNAxs1te3a/W/xAd+J0LHrrFTmsSfahGMOLF/vn88D3QCIgAT3B1rm1y/Z3NYE0rx6cZQ==",
+      "sha512Hex": "4d68fb506c8f45edcf8ff03775d340c6cd6d7b76bf5bfc4077e2742c7aeb1539ac49f6a118c38b17fbe7f3c0f7402220013dc1d6b9b5cbf677358134af1e9c65",
+      "sha1": "82693f5ef4b08b724dc1370f1622bc752e5d1bf4",
+      "registrySignatures": [
+        {
+          "sig": "MEUCIQDDVE+pZ9SsWq4O4EJUGLHQTANtgITh8YhuCqVnzVspiwIgFECKMSbZfMv+3WvD7Eqsc3tqO0UxG8HmzIlCkj66wtY=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCICCcsls8vQGPLorX8PL0Iis1hnLv1aY3lKb8AzPjHMu3AiEAhAOQffiQUv9lGbZmv2+3CkilbkNmQcYasvWPF1l+aF8=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0",
+                "digest": {
+                  "sha512": "4d68fb506c8f45edcf8ff03775d340c6cd6d7b76bf5bfc4077e2742c7aeb1539ac49f6a118c38b17fbe7f3c0f7402220013dc1d6b9b5cbf677358134af1e9c65"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0",
+                "digest": {
+                  "sha512": "4d68fb506c8f45edcf8ff03775d340c6cd6d7b76bf5bfc4077e2742c7aeb1539ac49f6a118c38b17fbe7f3c0f7402220013dc1d6b9b5cbf677358134af1e9c65"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": null,
+      "cpu": null,
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {
+        "@openai/codex-linux-x64": "npm:@openai/codex@0.164.0-linux-x64",
+        "@openai/codex-win32-x64": "npm:@openai/codex@0.164.0-win32-x64",
+        "@openai/codex-darwin-x64": "npm:@openai/codex@0.164.0-darwin-x64",
+        "@openai/codex-linux-arm64": "npm:@openai/codex@0.164.0-linux-arm64",
+        "@openai/codex-win32-arm64": "npm:@openai/codex@0.164.0-win32-arm64",
+        "@openai/codex-darwin-arm64": "npm:@openai/codex@0.164.0-darwin-arm64"
+      },
+      "archiveScope": "Downloaded, SHA512/SHA256 verified, every member inspected and hashed"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-linux-x64",
+      "alias": "@openai/codex-linux-x64",
+      "published": "2026-10-23T04:53:44.665Z",
+      "eligibleAt": "2026-10-30T04:53:44.665Z",
+      "ageHoursAtReview": 168.09511,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-linux-x64.tgz",
+      "integrity": "sha512-XLAoaWsGOT2khzl+P4FYDPTkzAr9W0VFXFaVkqlFdkM0soa1gH/4S0wSD57Ek3HHwkirAEGz2/Mwehseh+l5Mg==",
+      "sha512Hex": "5cb028696b06393da487397e3f81580cf4e4cc0afd5b45455c569592a945764334b286b5807ff84b4c120f9ec49371c7c248ab0041b3dbf3307a1b1e87e97932",
+      "sha1": "d214ca9043434a4aa54cefb372af950f15654368",
+      "registrySignatures": [
+        {
+          "sig": "MEQCIBdbRHpYjzSTyYsYPpkVkOJFo98x87g4JibkRlqWH3euAiBmWHsaLXByEEGUoEIAcHJyaF0eyBBCwdxMKBQiSCZwVg==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCIQCmWChvzUWe0fAjU6hsUCgIq8P5ohWu7NGf+t6V+2/1CgIgNYkOYtc51PCyO6GnvgcgLbp4yG4tA/O5Xh04ipsyBDQ=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-linux-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-linux-x64",
+                "digest": {
+                  "sha512": "5cb028696b06393da487397e3f81580cf4e4cc0afd5b45455c569592a945764334b286b5807ff84b4c120f9ec49371c7c248ab0041b3dbf3307a1b1e87e97932"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-linux-x64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-linux-x64",
+                "digest": {
+                  "sha512": "5cb028696b06393da487397e3f81580cf4e4cc0afd5b45455c569592a945764334b286b5807ff84b4c120f9ec49371c7c248ab0041b3dbf3307a1b1e87e97932"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Downloaded, SHA512/SHA256 verified, every member inspected and hashed"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-win32-x64",
+      "alias": "@openai/codex-win32-x64",
+      "published": "2026-10-23T04:55:52.547Z",
+      "eligibleAt": "2026-10-30T04:55:52.547Z",
+      "ageHoursAtReview": 168.059587,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-win32-x64.tgz",
+      "integrity": "sha512-urWPhwh9YavuoAPIkmVYKBTtd5OtGVL4Ki0Fb28dhK/Mz6Pt4LSy+gbRrZFz5+RXrw9ubvXuXDCcd8beYcWhDg==",
+      "sha512Hex": "bab58f87087d61abeea003c89265582814ed7793ad1952f82a2d056f6f1d84afcccfa3ede0b4b2fa06d1ad9173e7e457af0f6e6ef5ee5c309c77c6de61c5a10e",
+      "sha1": "02badb2d14813501bf1b94de44151670de3232cb",
+      "registrySignatures": [
+        {
+          "sig": "MEUCIFcwNu1NrPCc5I0rtNiTJOD9EiQhZwNh9Ms8qXo4oMj0AiEAuK2O3Bgma4sBojhD+sOg1hU2dcc/z6zv36x4FsVan3w=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCIQD1gC2oWHjI/PhwJZyHKLMRPJ/V9r1VASmd+vWUIw303QIgEGRgKs0le0m1t9YSbXWNQpWF1XD8KdlIiyxUY80CNxA=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-win32-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-win32-x64",
+                "digest": {
+                  "sha512": "bab58f87087d61abeea003c89265582814ed7793ad1952f82a2d056f6f1d84afcccfa3ede0b4b2fa06d1ad9173e7e457af0f6e6ef5ee5c309c77c6de61c5a10e"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-win32-x64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-win32-x64",
+                "digest": {
+                  "sha512": "bab58f87087d61abeea003c89265582814ed7793ad1952f82a2d056f6f1d84afcccfa3ede0b4b2fa06d1ad9173e7e457af0f6e6ef5ee5c309c77c6de61c5a10e"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Lock-only tuple for Linux environments: metadata, registry signatures and Sigstore subject/integrity verified; archive not downloaded or inspected"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-darwin-x64",
+      "alias": "@openai/codex-darwin-x64",
+      "published": "2026-10-23T04:55:36.822Z",
+      "eligibleAt": "2026-10-30T04:55:36.822Z",
+      "ageHoursAtReview": 168.063955,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-darwin-x64.tgz",
+      "integrity": "sha512-lIe+udnguPGzBezkgbkj2Eaz0YqOhNXT7jja136Fj0sXfI+UKNS2icmaK14GcoRAgeVEpDTtC1ftamWBPmD1zg==",
+      "sha512Hex": "9487beb9d9e0b8f1b305ece481b923d846b3d18a8e84d5d3ee38dad77e858f4b177c8f9428d4b689c99a2b5e0672844081e544a434ed0b57ed6a65813e60f5ce",
+      "sha1": "fd49e9691bc6ffcb82b15bd1ccf8258e4a357f80",
+      "registrySignatures": [
+        {
+          "sig": "MEYCIQDvN/HPie66/2wfyJI4CBf7iC3Yd2eyqWBhqx+V8mPZOQIhANd9f8Mp8GeNVrRtBTPTQ+T9D/GxlVrw5lCuVvY0/Jyt",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEYCIQDIZ3GoA0GH8WatydIYqbxqEwGFwOz68njvyOOqeAsDdQIhAOM6OODXbXaVV1agts30L9XlmrbVjf4S8c3GV8UWNnJB",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-darwin-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-darwin-x64",
+                "digest": {
+                  "sha512": "9487beb9d9e0b8f1b305ece481b923d846b3d18a8e84d5d3ee38dad77e858f4b177c8f9428d4b689c99a2b5e0672844081e544a434ed0b57ed6a65813e60f5ce"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-darwin-x64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-darwin-x64",
+                "digest": {
+                  "sha512": "9487beb9d9e0b8f1b305ece481b923d846b3d18a8e84d5d3ee38dad77e858f4b177c8f9428d4b689c99a2b5e0672844081e544a434ed0b57ed6a65813e60f5ce"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Lock-only tuple for Linux environments: metadata, registry signatures and Sigstore subject/integrity verified; archive not downloaded or inspected"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-linux-arm64",
+      "alias": "@openai/codex-linux-arm64",
+      "published": "2026-10-23T04:54:17.206Z",
+      "eligibleAt": "2026-10-30T04:54:17.206Z",
+      "ageHoursAtReview": 168.086071,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-linux-arm64.tgz",
+      "integrity": "sha512-LL5iTQjyDL4YRX44EWqhIfEQ5uGnmgxkQBJSxjZSeJ8L1Og83pdlzUJW/PRJ76oaVwOVgh6HXwuPEiBNEHU4lg==",
+      "sha512Hex": "2cbe624d08f20cbe18457e38116aa121f110e6e1a79a0c64401252c63652789f0bd4e83cde9765cd4256fcf449efaa1a570395821e875f0b8f12204d10753896",
+      "sha1": "35c0096459932e724e9feec75315e2ba2aa67f78",
+      "registrySignatures": [
+        {
+          "sig": "MEYCIQChHeCH9YbVodCbHDULPdB5J45isVtrPlXdbOkZORQl/QIhAO/kgAoi7XIZw0FuabpQ+jEAVJcEDMj+ScBJYjMxt5e6",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEQCIEQvEft3gtPKAABZfwsLbAq0OkM307OC48/x6J645yW6AiA+whJX2k0k9S5vL3xfNli2encm/wmiqgm3qVyOwDS6OA==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-linux-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-linux-arm64",
+                "digest": {
+                  "sha512": "2cbe624d08f20cbe18457e38116aa121f110e6e1a79a0c64401252c63652789f0bd4e83cde9765cd4256fcf449efaa1a570395821e875f0b8f12204d10753896"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-linux-arm64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-linux-arm64",
+                "digest": {
+                  "sha512": "2cbe624d08f20cbe18457e38116aa121f110e6e1a79a0c64401252c63652789f0bd4e83cde9765cd4256fcf449efaa1a570395821e875f0b8f12204d10753896"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Downloaded, SHA512/SHA256 verified, every member inspected and hashed"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-win32-arm64",
+      "alias": "@openai/codex-win32-arm64",
+      "published": "2026-10-23T04:56:16.399Z",
+      "eligibleAt": "2026-10-30T04:56:16.399Z",
+      "ageHoursAtReview": 168.052962,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-win32-arm64.tgz",
+      "integrity": "sha512-Zkzt8HNmB/vOnlDo5D7IOlrt5rHaxYQB7iGbNP7bHcXZtrk6gaD7UriwaieGYJpcf8DqAT/0tqzY4xbs8ZwbmQ==",
+      "sha512Hex": "664cedf0736607fbce9e50e8e43ec83a5aede6b1dac58401ee219b34fedb1dc5d9b6b93a81a0fb52b8b06a2786609a5c7fc0ea013ff4b6acd8e316ecf19c1b99",
+      "sha1": "1c7c30c559c7e9367f049279e6f390f362298696",
+      "registrySignatures": [
+        {
+          "sig": "MEUCIQCUiSZ9VHWArTsom8cjKQtxA2fm2yO7P1ZR/nffITFHfQIgAglS05QgCUyHFJ8My99k9z+zOw8eM/2vJ6HzwD8kjm8=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEYCIQDsWs7PRvsuyto7tpYErY4ULEVEvL1VsSffhqo7I3ETLgIhAMIsGk7qvl5W9+iuMPYTiYp+1zEyFx6RTnu9Wmjrr8WL",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-win32-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-win32-arm64",
+                "digest": {
+                  "sha512": "664cedf0736607fbce9e50e8e43ec83a5aede6b1dac58401ee219b34fedb1dc5d9b6b93a81a0fb52b8b06a2786609a5c7fc0ea013ff4b6acd8e316ecf19c1b99"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-win32-arm64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-win32-arm64",
+                "digest": {
+                  "sha512": "664cedf0736607fbce9e50e8e43ec83a5aede6b1dac58401ee219b34fedb1dc5d9b6b93a81a0fb52b8b06a2786609a5c7fc0ea013ff4b6acd8e316ecf19c1b99"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Lock-only tuple for Linux environments: metadata, registry signatures and Sigstore subject/integrity verified; archive not downloaded or inspected"
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.164.0-darwin-arm64",
+      "alias": "@openai/codex-darwin-arm64",
+      "published": "2026-10-23T04:58:04.632Z",
+      "eligibleAt": "2026-10-30T04:58:04.632Z",
+      "ageHoursAtReview": 168.022897,
+      "ageStatus": "PASS",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.164.0-darwin-arm64.tgz",
+      "integrity": "sha512-pDizgOUAtq3/k3AbUFHbaU19WpYKCja+oFpNSTLKrDQj4lTUNSDuTPJip4uQVn2/1EipQdpQrGMOQBVuI1znAA==",
+      "sha512Hex": "a438b380e500b6adff93701b5051db694d7d5a960a0a36bea05a4d4932caac3423e254d43520ee4cf262a78b90567dbfd448a941da50ac630e40156e235ce700",
+      "sha1": "562b9360ceda915e70d57864ebe845e0406f5b70",
+      "registrySignatures": [
+        {
+          "sig": "MEUCIE14ousW2l0sdCfMumc4aJZjBRtgbKTfCoHMPkm97GKGAiEAzv7WnImharO7M21KIFbVPeAh8S43Rz7Mq1TDCj3UhdM=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCIQCFzbx1Ov1CijzDQKugnXr7SkNrLKynXnEIRxG+zHvQ/QIgVSlf9LsLY7PHTwwjj5lZ8QNwSzeVW3Kr5y1i5LkAc7I=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "registrySignatureVerification": "PASS, all signatures, official current ECDSA key; duplicate signatures are not independent signers",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.164.0-darwin-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v0.1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-darwin-arm64",
+                "digest": {
+                  "sha512": "a438b380e500b6adff93701b5051db694d7d5a960a0a36bea05a4d4932caac3423e254d43520ee4cf262a78b90567dbfd448a941da50ac630e40156e235ce700"
+                }
+              }
+            ],
+            "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+            "predicate": {
+              "name": "@openai/codex",
+              "version": "0.164.0-darwin-arm64",
+              "registry": "https://registry.npmjs.org"
+            }
+          }
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "verified": true,
+          "statement": {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [
+              {
+                "name": "pkg:npm/%40openai/codex@0.164.0-darwin-arm64",
+                "digest": {
+                  "sha512": "a438b380e500b6adff93701b5051db694d7d5a960a0a36bea05a4d4932caac3423e254d43520ee4cf262a78b90567dbfd448a941da50ac630e40156e235ce700"
+                }
+              }
+            ],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {
+                "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+                "externalParameters": {
+                  "workflow": {
+                    "ref": "refs/tags/rust-v0.164.0",
+                    "repository": "https://github.com/openai/codex",
+                    "path": ".github/workflows/rust-release.yml"
+                  }
+                },
+                "internalParameters": {
+                  "github": {
+                    "event_name": "push",
+                    "repository_id": "965415649",
+                    "repository_owner_id": "14957082"
+                  }
+                },
+                "resolvedDependencies": [
+                  {
+                    "uri": "git+https://github.com/openai/codex@refs/tags/rust-v0.164.0",
+                    "digest": {
+                      "gitCommit": "6aaac694803004a63c6f393d153c96d22521a6b9"
+                    }
+                  }
+                ]
+              },
+              "runDetails": {
+                "builder": {
+                  "id": "https://github.com/actions/runner/github-hosted"
+                },
+                "metadata": {
+                  "invocationId": "https://github.com/openai/codex/actions/runs/39894017941/attempts/3"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "scripts": {},
+      "dependencies": {},
+      "optionalDependencies": {},
+      "archiveScope": "Lock-only tuple for Linux environments: metadata, registry signatures and Sigstore subject/integrity verified; archive not downloaded or inspected"
+    }
+  ],
+  "archiveInspection": {
+    "scope": [
+      "0.164.0",
+      "0.164.0-linux-x64",
+      "0.164.0-linux-arm64"
+    ],
+    "safety": "All member names unique and relative, no parent traversal, no absolute paths, no symlinks/hardlinks or special files, bounded expanded size, all file SHA256 values retained. No lifecycle scripts or nonoptional dependency closure. ELF headers inspected without loading or executing native code.",
+    "records": [
+      {
+        "version": "0.164.0",
+        "archiveSha256": "afb117ec0d382744583dd13154ba0ca6b0f1980f8ed6a23bffb3aaadb6226e30",
+        "archiveSha512Hex": "4d68fb506c8f45edcf8ff03775d340c6cd6d7b76bf5bfc4077e2742c7aeb1539ac49f6a118c38b17fbe7f3c0f7402220013dc1d6b9b5cbf677358134af1e9c65",
+        "archiveBytes": 4902,
+        "archiveVerified": true,
+        "members": [
+          {
+            "name": "package/bin/codex.js",
+            "size": 8790,
+            "mode": "0o755",
+            "sha256": "61b0194f3bb6534439c8d26a3ed57d0805f84b884588b761795323eeb92fcf70"
+          },
+          {
+            "name": "package/package.json",
+            "size": 1082,
+            "mode": "0o644",
+            "sha256": "a7dec242d54cde5569fb242ddc632cf12be875b274f09116ac8a33d921547114"
+          },
+          {
+            "name": "package/README.md",
+            "size": 3334,
+            "mode": "0o644",
+            "sha256": "ba4e1f69ff48386e72a9c5e1edaf76aad64a475c2d51af79ccba6d1128261ba7"
+          }
+        ],
+        "packageJson": {
+          "name": "@openai/codex",
+          "version": "0.164.0",
+          "description": "Codex CLI is a coding agent from OpenAI that runs locally on your computer.",
+          "license": "Apache-2.0",
+          "bin": {
+            "codex": "bin/codex.js"
+          },
+          "type": "module",
+          "engines": {
+            "node": ">=16"
+          },
+          "files": [
+            "bin/codex.js"
+          ],
+          "repository": {
+            "type": "git",
+            "url": "git+https://github.com/openai/codex.git",
+            "directory": "codex-cli"
+          },
+          "packageManager": "pnpm@10.34.5+sha512.a4ee05f2f73658255bd6a89859c065a45c28a57daefae2c893a168ee2b73168c37b91e83e57ea67654ad03f03031746430e8bce38e362e042605fb8abc80192e",
+          "optionalDependencies": {
+            "@openai/codex-linux-x64": "npm:@openai/codex@0.164.0-linux-x64",
+            "@openai/codex-linux-arm64": "npm:@openai/codex@0.164.0-linux-arm64",
+            "@openai/codex-darwin-x64": "npm:@openai/codex@0.164.0-darwin-x64",
+            "@openai/codex-darwin-arm64": "npm:@openai/codex@0.164.0-darwin-arm64",
+            "@openai/codex-win32-x64": "npm:@openai/codex@0.164.0-win32-x64",
+            "@openai/codex-win32-arm64": "npm:@openai/codex@0.164.0-win32-arm64"
+          }
+        }
+      },
+      {
+        "version": "0.164.0-linux-x64",
+        "archiveSha256": "62659fefd9a8efa21a496402fde3c11c025bbeee735a582968f8ffd14cb5f79c",
+        "archiveSha512Hex": "5cb028696b06393da487397e3f81580cf4e4cc0afd5b45455c569592a945764334b286b5807ff84b4c120f9ec49371c7c248ab0041b3dbf3307a1b1e87e97932",
+        "archiveBytes": 165142849,
+        "archiveVerified": true,
+        "members": [
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/bwrap",
+            "size": 513520,
+            "mode": "0o755",
+            "sha256": "3a81c19ad10a70436529c58e77898e2a447abe80167f813fc20ec34bd9eafdeb",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/bin/codex",
+            "size": 308139304,
+            "mode": "0o755",
+            "sha256": "b93f6811d3f653f0fb83be4050d857fb9abbb111dfa2ce160563327daff7f306",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host",
+            "size": 76997904,
+            "mode": "0o755",
+            "sha256": "8ee4f472e92ac226a189e98998633b2d07f989f208515750764db660369f2926",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/bin/codex-voice-host",
+            "size": 40908480,
+            "mode": "0o755",
+            "sha256": "a374997203c3aae9b6a8dd05f355256b4066f045ac271fb8dc8c52769bdbda8a",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-path/rg",
+            "size": 5408904,
+            "mode": "0o755",
+            "sha256": "e62198eb19b136b88c330af83647b5a962cb99b6b1f066758568f12de1974849",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgio-2.0.so.0",
+            "size": 2338512,
+            "mode": "0o755",
+            "sha256": "21cf9737aa0b78e176723112f419115aa0433f97cb13465b6e2c0a41faf8853c",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libglib-2.0.so.0",
+            "size": 1521616,
+            "mode": "0o755",
+            "sha256": "f45fc3cabf7b363fd4b77d81914921ff838fd023a9ee4058a5e91bfde46d5406",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgmodule-2.0.so.0",
+            "size": 15720,
+            "mode": "0o755",
+            "sha256": "e30d348e2497900e44a43261976921afcb023bb0a326aaea9733c6a87512bd6b",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgobject-2.0.so.0",
+            "size": 454720,
+            "mode": "0o755",
+            "sha256": "f6d4f8f6d95c0e10e0b07baf265e5b53f35fe5c2840b341efe4122662c38651f",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstallocators-1.0.so.0",
+            "size": 30416,
+            "mode": "0o755",
+            "sha256": "9ea81406081c9d069915da4e4b7b3fd65f9294e94ae9d291956258abe17f4e6d",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstapp-1.0.so.0",
+            "size": 106144,
+            "mode": "0o755",
+            "sha256": "681f3f137cb194bdffa6a8d314dbe72002dbd6c3f72d26bffa4d97013648d94e",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstaudio-1.0.so.0",
+            "size": 636544,
+            "mode": "0o755",
+            "sha256": "369a54082f9b68b532dc4ffa98e7fee49f9efb79c93a9fdd622dc6ad42a20bd9",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstbase-1.0.so.0",
+            "size": 573072,
+            "mode": "0o755",
+            "sha256": "54c4200b2164ad19badee88fcb999989d37980a57b9ea3fccc204549da675745",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstnet-1.0.so.0",
+            "size": 74192,
+            "mode": "0o755",
+            "sha256": "60690a11caa2b561bc1fd8deb4f495a28aa3b942b6bff1c68c01acb77b8432b5",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstpbutils-1.0.so.0",
+            "size": 321880,
+            "mode": "0o755",
+            "sha256": "061c78737ebb8575d5c06fca16c555b2a763eb8b6ee9aa6736d41d8412ab78ed",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstreamer-1.0.so.0",
+            "size": 1582088,
+            "mode": "0o755",
+            "sha256": "7ca382c8ec951368384f5c85fdccb31fc08e090be402e811575809f6babedfd0",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstrtp-1.0.so.0",
+            "size": 211744,
+            "mode": "0o755",
+            "sha256": "1d5e6a4d84d6da9b19599d8be5ee7414453b4e5c8e98ac8dfd0cbff3820b3b44",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgsttag-1.0.so.0",
+            "size": 273976,
+            "mode": "0o755",
+            "sha256": "26386441f8d324d05448399f7b25641cea4975b7224411588fcdde8748f54085",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libgstvideo-1.0.so.0",
+            "size": 1004720,
+            "mode": "0o755",
+            "sha256": "1fdf86805535aabb7c175c13f73957af9fbe7527a99b48d6adf835ed943cec4b",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libopus.so.0",
+            "size": 565744,
+            "mode": "0o755",
+            "sha256": "7f1b4bd7b36f6e3d906102e93cf1c9f82053befe7ffd76584ce50222cb2ae3df",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libpcre2-8.so.0",
+            "size": 442424,
+            "mode": "0o755",
+            "sha256": "e39519b242f40686734ed8d0218f68cac24f0e956ec64c8c1b49b9da5cc9788b",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libz.so.1",
+            "size": 109296,
+            "mode": "0o755",
+            "sha256": "6c5d765f42d9368cc4bdbd11f725c1bcf6b14b78322033d3c94f787fc6261f5e",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libffi.so.8",
+            "size": 63096,
+            "mode": "0o755",
+            "sha256": "bdec19c4e46b8fbf1c3e0b39f7b3fad933b77b43e2c37631157c97950fd2b174",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/libintl.so.8",
+            "size": 6304,
+            "mode": "0o755",
+            "sha256": "3745518bbcd678e70f7560496596c8adc8b9215d23839c5eb2d0dea0bce3975a",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-package.json",
+            "size": 205,
+            "mode": "0o644",
+            "sha256": "328cc6b7d776fed066a3b475766ec01bd8b8f31d91e4955a5588f37ff9ddb51b"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/manifest.json",
+            "size": 4768,
+            "mode": "0o644",
+            "sha256": "b4c7fbc3b46647c1a382c7129f47b7a4e453e5a18d671c726bb04d12f610f58c"
+          },
+          {
+            "name": "package/package.json",
+            "size": 511,
+            "mode": "0o644",
+            "sha256": "1fa590124f40808551bef9115b3757166c4673ddfbfbbab2887d7b4db5267f45"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/runtime.json",
+            "size": 13941,
+            "mode": "0o755",
+            "sha256": "350690ea1502d50be347483b17ef60480a5f3a236b9cfa638eb12bbe51c2cd63"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/sources.json",
+            "size": 4911,
+            "mode": "0o644",
+            "sha256": "e2f6b124f6277e7c3c4f5c7cc8830c66190f671ad65e972bb2cc9507dbfcb937"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/NOTICE.md",
+            "size": 2403,
+            "mode": "0o644",
+            "sha256": "40097a1799441051aa0b6645cdc819cceb19be73cdd265eb602aa2b15e0b1f48"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/PCRE2.md",
+            "size": 4011,
+            "mode": "0o644",
+            "sha256": "197d8a73ffee0d6b09adba2f9c677b5f5aede24edf89258a68e48248d010d811"
+          },
+          {
+            "name": "package/README.md",
+            "size": 3334,
+            "mode": "0o644",
+            "sha256": "ba4e1f69ff48386e72a9c5e1edaf76aad64a475c2d51af79ccba6d1128261ba7"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstapp.so",
+            "size": 6488,
+            "mode": "0o755",
+            "sha256": "0e43aee9255c9d938df41ff6af1cf65d119aacf78ca1427616cf69623df9ee0c",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstaudioconvert.so",
+            "size": 41040,
+            "mode": "0o755",
+            "sha256": "482ec6d32a496f6322682cc0b119bd0af82ea31a0f3026dd07c9a9917346d2f6",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstaudioresample.so",
+            "size": 35264,
+            "mode": "0o755",
+            "sha256": "e9abcc301e817a81b6f01fba3d8701a8767a23090603b5f3baa0357837f2346f",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstcoreelements.so",
+            "size": 479848,
+            "mode": "0o755",
+            "sha256": "951d7579c56ebeef6b3db85914ef1001e6a466ed54b443b194eeec997d159c71",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstopus.so",
+            "size": 73464,
+            "mode": "0o755",
+            "sha256": "fd01916d777e4c0b82e7baee5a9ee8493f04b25194d59a7084cab1bb554169a8",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstrtp.so",
+            "size": 757800,
+            "mode": "0o755",
+            "sha256": "392684a4895d869399a255cba729ec0075f1849abe3b1fc9b1f56af5ba32a2cc",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstrtpmanager.so",
+            "size": 564072,
+            "mode": "0o755",
+            "sha256": "07117be91f9fa2e449386fcedafe757f34436029b86843ddf92a72a088f8242f",
+            "elfMachine": 62
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/LGPL-2.1.txt",
+            "size": 26431,
+            "mode": "0o644",
+            "sha256": "ad2eec519ebd4b5df86ea84dff24ae3bfa2edea846a703b58902dd221ae375db"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/libffi.txt",
+            "size": 1132,
+            "mode": "0o644",
+            "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/Opus.txt",
+            "size": 1945,
+            "mode": "0o644",
+            "sha256": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/proxy-libintl.txt",
+            "size": 25292,
+            "mode": "0o644",
+            "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/sljit.txt",
+            "size": 1444,
+            "mode": "0o644",
+            "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb"
+          },
+          {
+            "name": "package/vendor/x86_64-unknown-linux-musl/codex-resources/voice/licenses/zlib.txt",
+            "size": 1002,
+            "mode": "0o644",
+            "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+          }
+        ],
+        "packageJson": {
+          "name": "@openai/codex",
+          "version": "0.164.0-linux-x64",
+          "license": "Apache-2.0",
+          "os": [
+            "linux"
+          ],
+          "cpu": [
+            "x64"
+          ],
+          "files": [
+            "vendor"
+          ],
+          "repository": {
+            "type": "git",
+            "url": "git+https://github.com/openai/codex.git",
+            "directory": "codex-cli"
+          },
+          "engines": {
+            "node": ">=16"
+          },
+          "packageManager": "pnpm@10.34.5+sha512.a4ee05f2f73658255bd6a89859c065a45c28a57daefae2c893a168ee2b73168c37b91e83e57ea67654ad03f03031746430e8bce38e362e042605fb8abc80192e"
+        }
+      },
+      {
+        "version": "0.164.0-linux-arm64",
+        "archiveSha256": "048a62731ce28aa000508efcc032302e58488ca079970dcae06d28df39ae5ce0",
+        "archiveSha512Hex": "2cbe624d08f20cbe18457e38116aa121f110e6e1a79a0c64401252c63652789f0bd4e83cde9765cd4256fcf449efaa1a570395821e875f0b8f12204d10753896",
+        "archiveBytes": 157521698,
+        "archiveVerified": true,
+        "members": [
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/bwrap",
+            "size": 529304,
+            "mode": "0o755",
+            "sha256": "0d784834f1674ff02aee25b42f2cbcfd27c5305863806cd6475d0eac8e33c378",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/bin/codex",
+            "size": 268045528,
+            "mode": "0o755",
+            "sha256": "8813c8d8a4cea2eeba271b72ab22f49628b184b24ab18dbef06b4ce41e9a8d39",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/bin/codex-code-mode-host",
+            "size": 70117728,
+            "mode": "0o755",
+            "sha256": "7d28b996b825b13ea058af67655b619a26a125d61d4fb2985694a9c4e77d2e21",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/bin/codex-voice-host",
+            "size": 42583808,
+            "mode": "0o755",
+            "sha256": "c70476f0eb59854c0b5b73d8ade1d27bd274dfae906102351167c21fd3d9d2cc",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-path/rg",
+            "size": 4506992,
+            "mode": "0o755",
+            "sha256": "e36d0eb52e70696bdf1781392722e05a21bb91d3b7b762ef5ec20e5df2ec687b",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgio-2.0.so.0",
+            "size": 2676352,
+            "mode": "0o755",
+            "sha256": "f38f93d562656bc166cf8716d23dde05c40fe6068350f8d686e51052e470aab8",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libglib-2.0.so.0",
+            "size": 1641144,
+            "mode": "0o755",
+            "sha256": "e47a6825d63dc4ce7078103830b61640922869562510c7c1a9db6af44a053ee9",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgmodule-2.0.so.0",
+            "size": 16624,
+            "mode": "0o755",
+            "sha256": "1aae3a9a1471cbb51d6b13feda0c8e4de98afaf920c3535f4e74cc090b0176d2",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgobject-2.0.so.0",
+            "size": 512048,
+            "mode": "0o755",
+            "sha256": "96b78d19cdf1737f03873ef73b5528e81e322b5dc02223ca1e5d38801ac8fcb5",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstallocators-1.0.so.0",
+            "size": 33936,
+            "mode": "0o755",
+            "sha256": "b5778d8c9d416151161785c2b82045bf08cc1d85d8cea88854ae2167fcf8aa54",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstapp-1.0.so.0",
+            "size": 114824,
+            "mode": "0o755",
+            "sha256": "67ce511205f0e0cad6e83fc328c64eaa35ea98e0d5f378395f8489eaf128b856",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstaudio-1.0.so.0",
+            "size": 624776,
+            "mode": "0o755",
+            "sha256": "df250bd1d07a2b023f365a270707486d5f00e851ffdd6347249ea0415e3aebe7",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstbase-1.0.so.0",
+            "size": 593960,
+            "mode": "0o755",
+            "sha256": "29b6dd83ee18d01cdf33e4cef589fa901aa612b16987a732bcbbb22a9fd86358",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstnet-1.0.so.0",
+            "size": 79112,
+            "mode": "0o755",
+            "sha256": "1e30dd69b436b10092cd5b2d854b557db73d886354b00750a37b1f6b9db2aa9f",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstpbutils-1.0.so.0",
+            "size": 356312,
+            "mode": "0o755",
+            "sha256": "d62afad3c9066c5a2d44ff907c07afae830bdd7d4e1d717f0d7575f7518f52dd",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstreamer-1.0.so.0",
+            "size": 1766008,
+            "mode": "0o755",
+            "sha256": "18075362dfe989e31979deb6e1d54db740e6c78fca1a0b964ab9a3eb6f48a38d",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstrtp-1.0.so.0",
+            "size": 232904,
+            "mode": "0o755",
+            "sha256": "5202ffd864930bc0c5e87457e9c8d71c9269deed3877d4da52cf0048f2d78a49",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgsttag-1.0.so.0",
+            "size": 288056,
+            "mode": "0o755",
+            "sha256": "73bb88bcc76a7c57a31066c16b3d0b1590105b278117242820da5399e5cbde02",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libgstvideo-1.0.so.0",
+            "size": 1102408,
+            "mode": "0o755",
+            "sha256": "f4a7e532adcf5bf0527057408c71553ea3b4090f84b45bd896b0dc2c2f55ccca",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libopus.so.0",
+            "size": 499096,
+            "mode": "0o755",
+            "sha256": "7426975e16d5109831b4f88ea0681c251e332ed188e3b483d799fa285b538e25",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libpcre2-8.so.0",
+            "size": 412576,
+            "mode": "0o755",
+            "sha256": "ed12ebb1003748d284f98c4f90f060a80e25f085b0251c8d8ebcc7fa8ba58f35",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libz.so.1",
+            "size": 112752,
+            "mode": "0o755",
+            "sha256": "284a7e1475cccabdda7fb91d9917a95a1abfbe73688033acc7ac27241d97ceca",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libffi.so.8",
+            "size": 96992,
+            "mode": "0o755",
+            "sha256": "aa8da05db63784a05495256b92092d5cd0ce2d1babcaa59f730a7a3042350cb9",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/libintl.so.8",
+            "size": 6888,
+            "mode": "0o755",
+            "sha256": "d244097a6dd6d84cfdc76807bb8b084528dfc0b5bedca18f0ddb54904cd45329",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-package.json",
+            "size": 206,
+            "mode": "0o644",
+            "sha256": "28dd4b4e31da1d3caaca29fade8f7e5fe1da8d8cfc1c0bfe266bc9f341c57570"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/manifest.json",
+            "size": 4770,
+            "mode": "0o644",
+            "sha256": "ee01011027ad58abae1bc88b47cefb91fed468ea4f8b042bef1b1ecaf4c65fef"
+          },
+          {
+            "name": "package/package.json",
+            "size": 515,
+            "mode": "0o644",
+            "sha256": "828f47a4de8ce879b6c91504cfa4b541f69a635b26a35babe0d987f80b0691ae"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/runtime.json",
+            "size": 14536,
+            "mode": "0o755",
+            "sha256": "6230eac46f615633854f4705efdb1ca1667a64c58bdf28a7cff8aea5fef87338"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/sources.json",
+            "size": 4911,
+            "mode": "0o644",
+            "sha256": "e2f6b124f6277e7c3c4f5c7cc8830c66190f671ad65e972bb2cc9507dbfcb937"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/NOTICE.md",
+            "size": 2403,
+            "mode": "0o644",
+            "sha256": "40097a1799441051aa0b6645cdc819cceb19be73cdd265eb602aa2b15e0b1f48"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/PCRE2.md",
+            "size": 4011,
+            "mode": "0o644",
+            "sha256": "197d8a73ffee0d6b09adba2f9c677b5f5aede24edf89258a68e48248d010d811"
+          },
+          {
+            "name": "package/README.md",
+            "size": 3334,
+            "mode": "0o644",
+            "sha256": "ba4e1f69ff48386e72a9c5e1edaf76aad64a475c2d51af79ccba6d1128261ba7"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstapp.so",
+            "size": 7264,
+            "mode": "0o755",
+            "sha256": "77560791fa89d709d02fb8241b88834e826cf0fa74f00098867552abb931e703",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstaudioconvert.so",
+            "size": 43080,
+            "mode": "0o755",
+            "sha256": "533c3ec676b04e6401658c628acf6e2ff80d44b3107e9befac4fc0e30b9331a1",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstaudioresample.so",
+            "size": 36504,
+            "mode": "0o755",
+            "sha256": "08ef8eb4bd1eebffc54ec80a1419f89cb58f32728fa48cb455b5f2553fbdd16a",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstcoreelements.so",
+            "size": 489792,
+            "mode": "0o755",
+            "sha256": "ebdc736002ff6b337c1bd1cd0daa6e8ba1c63bbd2425bda0c2601842ab54fff0",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstopus.so",
+            "size": 73272,
+            "mode": "0o755",
+            "sha256": "a6097568f03071c28bed85bc027386fa6d84b2b85f732805b9c5b8bf266157d7",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstrtp.so",
+            "size": 788168,
+            "mode": "0o755",
+            "sha256": "b817af549089771f622a9369aa7b360969be3d06c32e07d24842c162098782cf",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/lib/gstreamer-1.0/libgstrtpmanager.so",
+            "size": 588416,
+            "mode": "0o755",
+            "sha256": "0c0ee9409a88161ee5d4c52570c08fdd68995e0fa1cbbd5e2c627ad9efa50838",
+            "elfMachine": 183
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/LGPL-2.1.txt",
+            "size": 26431,
+            "mode": "0o644",
+            "sha256": "ad2eec519ebd4b5df86ea84dff24ae3bfa2edea846a703b58902dd221ae375db"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/libffi.txt",
+            "size": 1132,
+            "mode": "0o644",
+            "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/Opus.txt",
+            "size": 1945,
+            "mode": "0o644",
+            "sha256": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/proxy-libintl.txt",
+            "size": 25292,
+            "mode": "0o644",
+            "sha256": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/sljit.txt",
+            "size": 1444,
+            "mode": "0o644",
+            "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb"
+          },
+          {
+            "name": "package/vendor/aarch64-unknown-linux-musl/codex-resources/voice/licenses/zlib.txt",
+            "size": 1002,
+            "mode": "0o644",
+            "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+          }
+        ],
+        "packageJson": {
+          "name": "@openai/codex",
+          "version": "0.164.0-linux-arm64",
+          "license": "Apache-2.0",
+          "os": [
+            "linux"
+          ],
+          "cpu": [
+            "arm64"
+          ],
+          "files": [
+            "vendor"
+          ],
+          "repository": {
+            "type": "git",
+            "url": "git+https://github.com/openai/codex.git",
+            "directory": "codex-cli"
+          },
+          "engines": {
+            "node": ">=16"
+          },
+          "packageManager": "pnpm@10.34.5+sha512.a4ee05f2f73658255bd6a89859c065a45c28a57daefae2c893a168ee2b73168c37b91e83e57ea67654ad03f03031746430e8bce38e362e042605fb8abc80192e"
+        }
+      }
+    ]
+  },
+  "wrapperReview": {
+    "entrypoint": "package/bin/codex.js",
+    "sha256": "61b0194f3bb6534439c8d26a3ed57d0805f84b884588b761795323eeb92fcf70",
+    "behavior": "Resolves the exact platform alias package and vendor/<triple>/bin/codex; fallback only to adjacent vendor directory. Forwards argv and termination signals. Missing binary produces a reinstall suggestion; wrapper performs no downloader or shell installer invocation. Reads package-manager ownership metadata and sets management environment flags."
+  },
+  "configCompatibility": {
+    "scope": "Static schema and source review only; no live user configuration read",
+    "fields": [
+      {
+        "field": "agents.max_depth",
+        "schemaIdenticalTo0163": true,
+        "definition": {
+          "description": "Maximum nesting depth for V1 agent threads. Ignored by V2.",
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      {
+        "field": "agents.max_concurrent_threads_per_session",
+        "schemaIdenticalTo0163": true,
+        "definition": {
+          "description": "Maximum number of spawned agent threads that can be open concurrently per session. When unset, the selected multi-agent backend uses its default.",
+          "format": "uint",
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      }
+    ],
+    "v1DepthLimit": "agents.max_depth is documented in exact source as maximum V1 nesting depth; ignored by V2. This is unchanged from 0.163 and must not be represented as enforcing V2 nesting limits.",
+    "concurrencyLimit": "agents.max_concurrent_threads_per_session excludes the primary thread. The V2 loader maps it to total threads with saturating_add(1); an explicit V2 setting has precedence.",
+    "newSchemaSha256": "ea611ee3f12a6df314b3e49585015ec6e2ebc7c3f072ccbf63c21306a4cdb5dc",
+    "oldSchemaSha256": "e9dd16b9d1710e57b020e42da4af6d6606e8f44cb028a2e94196dee3890d9170",
+    "documentation": "https://developers.openai.com/codex/config-reference/"
+  },
+  "t3AppServerCompatibility": {
+    "t3Version": "0.1.2",
+    "t3SourceCommit": "044f07257c9684ae4543bd1e1ebf9c394e9e3830",
+    "transport": "T3 launches codex app-server with piped stdio; initialize/initialized handshake requests experimentalApi=true.",
+    "usedProtocolMethodTagsPresent": [
+      "account/rateLimitResetCredit/consume",
+      "account/rateLimits/read",
+      "account/rateLimits/updated",
+      "account/read",
+      "config/read",
+      "feedback/upload",
+      "item/agentMessage/delta",
+      "item/commandExecution/outputDelta",
+      "item/commandExecution/requestApproval",
+      "item/completed",
+      "item/fileChange/requestApproval",
+      "item/permissions/requestApproval",
+      "item/plan/delta",
+      "item/reasoning/summaryTextDelta",
+      "item/reasoning/textDelta",
+      "item/started",
+      "item/tool/requestUserInput",
+      "mcpServer/elicitation/request",
+      "mcpServer/resource/read",
+      "mcpServer/tool/call",
+      "mcpServerStatus/list",
+      "model/list",
+      "model/rerouted",
+      "skills/list",
+      "thread/backgroundTerminals/list",
+      "thread/backgroundTerminals/terminate",
+      "thread/closed",
+      "thread/compact/start",
+      "thread/fork",
+      "thread/goal/clear",
+      "thread/goal/cleared",
+      "thread/goal/get",
+      "thread/goal/set",
+      "thread/goal/updated",
+      "thread/read",
+      "thread/resume",
+      "thread/settings/updated",
+      "thread/start",
+      "thread/tokenUsage/updated",
+      "thread/unarchive",
+      "thread/unsubscribe",
+      "turn/completed",
+      "turn/diff/updated",
+      "turn/interrupt",
+      "turn/plan/updated",
+      "turn/start",
+      "turn/started",
+      "turn/steer"
+    ],
+    "methodTagCount": 48,
+    "keyRequestSchemas": [
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v1/InitializeParams.json",
+        "oldAndNewSha256": "b55124e7c0f36a1789396daa5578217a92be67f053903696236686e59f6f212e",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/ThreadStartParams.json",
+        "oldAndNewSha256": "e9c6d3cc18d049bfbc0249add3808fb8e5a27e1a0b5a423767aafbc3859a9428",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/ThreadResumeParams.json",
+        "oldAndNewSha256": "8dceca415b2c16693b55658ea629cba5ffc82ac300dcd403db0ba7455e491496",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/ThreadForkParams.json",
+        "oldAndNewSha256": "60540b97d453ddbc5e12bfaa007a3718f31847d18dec0da59a5e4b89be4717ad",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/TurnStartParams.json",
+        "oldAndNewSha256": "835e0d4ca1a0ddc4fb6db1e2b3249dd67f07c50ac2506092ba81543efc92829b",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/TurnSteerParams.json",
+        "oldAndNewSha256": "857e7a2b061ae46ed6aedea6a5fddd3a6ce14f0334bf7eafaf10d4cbe68ec78b",
+        "byteIdentical": true
+      },
+      {
+        "path": "codex-rs/app-server-protocol/schema/json/v2/TurnInterruptParams.json",
+        "oldAndNewSha256": "6dff382dae73d1dbc58406ed045605f647e7a49660e2540fbd2c6c24d60c5f2b",
+        "byteIdentical": true
+      }
+    ],
+    "staticVerdict": "No method removal or key request schema change found versus 0.163; runtime tool-call behavior remains unqualified.",
+    "documentation": "https://developers.openai.com/codex/app-server/"
+  },
+  "knownRuntimeReports": [
+    {
+      "url": "https://github.com/openai/codex/issues/57372",
+      "scope": "0.164.0 with GPT-6 Astra",
+      "reportedFailure": "Tool calls fail with unknown field result_buffered_for_ns; reporter says 0.163 works.",
+      "status": "Unresolved compatibility HOLD; parent to run bounded exact-binary Astra/xhigh shell-tool test."
+    },
+    {
+      "url": "https://github.com/openai/codex/issues/56474",
+      "scope": "Managed shared daemon update",
+      "reportedFailure": "Active turns shutdown and replacement daemon readiness failure during 0.163 to 0.164 update.",
+      "qualificationImpact": "Use exact temporary binary exec path; do not invoke daemon update or restart user processes."
+    },
+    {
+      "url": "https://github.com/openai/codex/issues/56894",
+      "scope": "macOS ARM64 native code signing",
+      "qualificationImpact": "Outside Linux runtime scope; macOS is lock-only and is not approved for native execution by this review."
+    }
+  ],
+  "isolatedProbeHandoff": {
+    "payloadRoot": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
+    "binary": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload/vendor/x86_64-unknown-linux-musl/bin/codex",
+    "binarySha256": "b93f6811d3f653f0fb83be4050d857fb9abbb111dfa2ce160563327daff7f306",
+    "retainedBytes": 444349626,
+    "retainedFiles": 45,
+    "whyCompletePlatformPayload": "Retains adjacent exact code-mode host, sandbox helper and resources for faithful runtime qualification; root npm wrapper is unnecessary.",
+    "execPath": "cli/src/main.rs:1165-1179 calls codex_exec::run_main and rejects remote mode; exec/src/lib.rs:731-752 constructs InProcessClientStartArgs with SessionSource::Exec; line 1022 starts InProcessAppServerClient.",
+    "daemonIsolation": "No shared daemon bootstrap/update/restart path in codex exec. The interactive --no-daemon flag is unnecessary for exec. Use exec --ephemeral for no session-file persistence; this does not promise zero telemetry/state writes.",
+    "configFlags": "exec --ignore-user-config exists and still uses CODEX_HOME auth; do not use unless intentionally discarding user-config semantics. Do not use --ignore-rules or bypass sandbox/approval for this probe.",
+    "runtimeInvocationNotExecutedByReviewer": true,
+    "cleanupOwner": "Parent; remove only exact codex-0164-probe-payload after isolated qualification, preserving retained compact review.",
+    "npmWrapperEnvironment": "Wrapper adds no PATH entries. It sets CODEX_MANAGED_PACKAGE_ROOT to canonical root npm package, clears CODEX_MANAGED_BY_NPM/BUN/PNPM/VITE_PLUS, then sets the detected management marker. These identify installation ownership. A direct temporary native probe should preserve adjacent resources and must not falsely set the temporary platform bundle as the root npm installation."
+  },
+  "immutableExecSource": [
+    {
+      "path": "codex-rs/cli/src/main.rs",
+      "sha256": "ac51c153916132c0be2c37ea1136562685b832957bc2e43e53d71608d0b28a4a",
+      "tagBytesEqual": true,
+      "bytes": 185257
+    },
+    {
+      "path": "codex-rs/exec/src/lib.rs",
+      "sha256": "cb9a1eb6239ece15d0f761fbf64369013469ccf7850408c40b54b9cf0b576eba",
+      "tagBytesEqual": true,
+      "bytes": 90247
+    },
+    {
+      "path": "codex-rs/exec/src/cli.rs",
+      "sha256": "66643e8b3d5964b70cb8f231fb309312376272fb3ea87bcb6849f44cf112f8f6",
+      "tagBytesEqual": true,
+      "bytes": 10751
+    },
+    {
+      "path": ".github/workflows/rust-release.yml",
+      "sha256": "a25e32aff3352e4f52936f4ee75d9a2956e16ccc0a16b002848d0cdc1d1f81c9",
+      "tagBytesEqual": null,
+      "bytes": 88340
+    }
+  ],
+  "sourceAndEvidenceHashes": [
+    {
+      "file": "archives.json",
+      "bytes": 28296,
+      "sha256": "b2a8cc3bdd7eb23c91262d75ff155da713022641e3a1a33602e62d7ca13e6709"
+    },
+    {
+      "file": "codex-source-paths.json",
+      "bytes": 360,
+      "sha256": "91b3e8c269e4f0af4818d32ce96d0468886b36f905837f8ebb5d18c2095e9a1e"
+    },
+    {
+      "file": "commit-.github-workflows-rust-release.yml",
+      "bytes": 88340,
+      "sha256": "a25e32aff3352e4f52936f4ee75d9a2956e16ccc0a16b002848d0cdc1d1f81c9"
+    },
+    {
+      "file": "commit-codex-rs-cli-src-main.rs",
+      "bytes": 185257,
+      "sha256": "ac51c153916132c0be2c37ea1136562685b832957bc2e43e53d71608d0b28a4a"
+    },
+    {
+      "file": "commit-codex-rs-exec-src-cli.rs",
+      "bytes": 10751,
+      "sha256": "66643e8b3d5964b70cb8f231fb309312376272fb3ea87bcb6849f44cf112f8f6"
+    },
+    {
+      "file": "commit-codex-rs-exec-src-lib.rs",
+      "bytes": 90247,
+      "sha256": "cb9a1eb6239ece15d0f761fbf64369013469ccf7850408c40b54b9cf0b576eba"
+    },
+    {
+      "file": "github-release.json",
+      "bytes": 671646,
+      "sha256": "0bc81d5f7055c7023eec7f11dfb5dcb37cfaa182873de237206131ef26ed44a0"
+    },
+    {
+      "file": "github-tag-object.json",
+      "bytes": 764,
+      "sha256": "fa8502cb86c37d629d687d81ceb32a9355cb0242d49bd9f9676ad3832a6f6d34"
+    },
+    {
+      "file": "github-tag.json",
+      "bytes": 382,
+      "sha256": "de7c2e45de2162ca6b46ad8d28fdfc504135e846faa79eacd7232fba2178ee93"
+    },
+    {
+      "file": "immutable-source-check.json",
+      "bytes": 631,
+      "sha256": "eb59118892cdda758a033f02549749d6f20108b34d028ed80863f14e0b8e1e89"
+    },
+    {
+      "file": "metadata.json",
+      "bytes": 34300,
+      "sha256": "d08197a4c390bd6dad8b877b4fb89be59a1bc7e24ca8368823a043610a23b0b2"
+    },
+    {
+      "file": "old-protocol-common.rs",
+      "bytes": 173921,
+      "sha256": "ee03e7b76763ac658f4af3d36c0c1a26c00dff6ee9256d474dd85fa740143cc3"
+    },
+    {
+      "file": "probe-payload.json",
+      "bytes": 15335,
+      "sha256": "4229fd04adb37c7937034b106d07addd7ca5df9588f825fc56457321cf395cce"
+    },
+    {
+      "file": "protocol-source-paths.json",
+      "bytes": 3171,
+      "sha256": "e36e8384c199dc15bfa50b67cd10dcec6603ae4ad0d8ecf9e8aa165bbad84e66"
+    },
+    {
+      "file": "provenance.json",
+      "bytes": 22463,
+      "sha256": "95734cd230e233b6139ce576db9edc8cba7150a9ba1718de4ba3d6724c4e7cbe"
+    },
+    {
+      "file": "registry-keys.json",
+      "bytes": 689,
+      "sha256": "14748632f92fc8f1e0370a4eb637d162574d6e81ad865ee15962e55d16a016e5"
+    },
+    {
+      "file": "root-archive-contents.json",
+      "bytes": 13998,
+      "sha256": "f4fd005bfde8dd90c5ef58638314a4ad7eaf46081544792b53347ebb8019bda2"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v1-InitializeParams.json",
+      "bytes": 2401,
+      "sha256": "b55124e7c0f36a1789396daa5578217a92be67f053903696236686e59f6f212e"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-ThreadForkParams.json",
+      "bytes": 5385,
+      "sha256": "60540b97d453ddbc5e12bfaa007a3718f31847d18dec0da59a5e4b89be4717ad"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-ThreadResumeParams.json",
+      "bytes": 43009,
+      "sha256": "8dceca415b2c16693b55658ea629cba5ffc82ac300dcd403db0ba7455e491496"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-ThreadStartParams.json",
+      "bytes": 10358,
+      "sha256": "e9c6d3cc18d049bfbc0249add3808fb8e5a27e1a0b5a423767aafbc3859a9428"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-TurnInterruptParams.json",
+      "bytes": 278,
+      "sha256": "6dff382dae73d1dbc58406ed045605f647e7a49660e2540fbd2c6c24d60c5f2b"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-TurnStartParams.json",
+      "bytes": 23322,
+      "sha256": "835e0d4ca1a0ddc4fb6db1e2b3249dd67f07c50ac2506092ba81543efc92829b"
+    },
+    {
+      "file": "rust-v0.163.0-codex-rs-app-server-protocol-schema-json-v2-TurnSteerParams.json",
+      "bytes": 6923,
+      "sha256": "857e7a2b061ae46ed6aedea6a5fddd3a6ce14f0334bf7eafaf10d4cbe68ec78b"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v1-InitializeParams.json",
+      "bytes": 2401,
+      "sha256": "b55124e7c0f36a1789396daa5578217a92be67f053903696236686e59f6f212e"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-ThreadForkParams.json",
+      "bytes": 5385,
+      "sha256": "60540b97d453ddbc5e12bfaa007a3718f31847d18dec0da59a5e4b89be4717ad"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-ThreadResumeParams.json",
+      "bytes": 43009,
+      "sha256": "8dceca415b2c16693b55658ea629cba5ffc82ac300dcd403db0ba7455e491496"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-ThreadStartParams.json",
+      "bytes": 10358,
+      "sha256": "e9c6d3cc18d049bfbc0249add3808fb8e5a27e1a0b5a423767aafbc3859a9428"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-TurnInterruptParams.json",
+      "bytes": 278,
+      "sha256": "6dff382dae73d1dbc58406ed045605f647e7a49660e2540fbd2c6c24d60c5f2b"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-TurnStartParams.json",
+      "bytes": 23322,
+      "sha256": "835e0d4ca1a0ddc4fb6db1e2b3249dd67f07c50ac2506092ba81543efc92829b"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-app-server-protocol-schema-json-v2-TurnSteerParams.json",
+      "bytes": 6923,
+      "sha256": "857e7a2b061ae46ed6aedea6a5fddd3a6ce14f0334bf7eafaf10d4cbe68ec78b"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-cli-src-main.rs",
+      "bytes": 185257,
+      "sha256": "ac51c153916132c0be2c37ea1136562685b832957bc2e43e53d71608d0b28a4a"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-exec-src-cli.rs",
+      "bytes": 10751,
+      "sha256": "66643e8b3d5964b70cb8f231fb309312376272fb3ea87bcb6849f44cf112f8f6"
+    },
+    {
+      "file": "rust-v0.164.0-codex-rs-exec-src-lib.rs",
+      "bytes": 90247,
+      "sha256": "cb9a1eb6239ece15d0f761fbf64369013469ccf7850408c40b54b9cf0b576eba"
+    },
+    {
+      "file": "source-additional.json",
+      "bytes": 4657,
+      "sha256": "07e18cf564c778f461c773b9733aec03a813549c3e145b32ea06e6f1f4ea5f5d"
+    },
+    {
+      "file": "source-codex-rs-app-server-README.md",
+      "bytes": 39714,
+      "sha256": "d8e489c92adeb9d33bcbbcc5ff78431e839fdb2d6cefccb16812316bc22f5573"
+    },
+    {
+      "file": "source-codex-rs-app-server-protocol-src-protocol-common.rs",
+      "bytes": 174864,
+      "sha256": "bbc1bfee01178986dd4a7b59047ddb85bf4081c60fc36905da8fad61b79b472d"
+    },
+    {
+      "file": "source-codex-rs-config-src-types.rs",
+      "bytes": 48188,
+      "sha256": "56fcd0268c1147f3f03f5ac45726ae9b4a327878caf15eb0381b6229918e38ac"
+    },
+    {
+      "file": "source-codex-rs-core-config.schema.json",
+      "bytes": 249470,
+      "sha256": "ea611ee3f12a6df314b3e49585015ec6e2ebc7c3f072ccbf63c21306a4cdb5dc"
+    },
+    {
+      "file": "source-codex-rs-core-src-config-mod.rs",
+      "bytes": 211772,
+      "sha256": "b9786bf33ed36546b100578ce26f6884033c404d11c72ed1e234c1b519605c04"
+    },
+    {
+      "file": "t3-apps-server-src-orchestration-v2-Adapters-CodexAdapterV2.ts",
+      "bytes": 313000,
+      "sha256": "9ada6a61b47bd2724523b0b57888ace83cb810c396e6abab21328773cc0efcb3"
+    },
+    {
+      "file": "t3-apps-server-src-provider-CodexProvider.ts",
+      "bytes": 29118,
+      "sha256": "db7517c03bb55506ccf3146e9741aed3b57fb3ca2da55fd01e250f28078d7ef7"
+    },
+    {
+      "file": "t3-apps-server-src-provider-Drivers-CodexDriver.ts",
+      "bytes": 14310,
+      "sha256": "71acfc340bee27670bba3b36db1cf70b05a90829a316074c230c1a08dcfd09b0"
+    },
+    {
+      "file": "t3-apps-server-src-provider-codexLaunchArgs.ts",
+      "bytes": 1315,
+      "sha256": "21782cccf76b0102f6f36a41114422b83970cc09060f54e90e4c1ba43b138f08"
+    },
+    {
+      "file": "t3-source-paths.json",
+      "bytes": 6636,
+      "sha256": "10781350e52e4352ca7d3281b89a2985306f9e4d5ff9a2da6fecc88d41bbe7c5"
+    }
+  ],
+  "cleanup": {
+    "removedDownloadedTarballs": true,
+    "removedContainerVerifierCache": true,
+    "sourceReviewTempDirectory": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-temp",
+    "sourceReviewTempRemoval": "Completed: 45 exact task-created regular files hash-checked and removed; now-empty owned directory removed.",
+    "retainedDeliverables": [
+      "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0.164.0-review.json"
+    ],
+    "temporaryPayloadRetainedForSpecificPendingTest": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
+    "previousReviewHistoryPreserved": true,
+    "completedAt": "2026-10-30T05:00:17.566Z"
+  }
+}
