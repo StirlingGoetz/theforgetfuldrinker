@@ -99,6 +99,9 @@ if [ "$COMMAND" = "verify" ]; then
 fi
 [ "$COMMAND" = "qualify" ] || usage
 
+# A repeat attempt supersedes prior success before any fallible work begins.
+rm -f -- "$RECEIPT" || fail "could not invalidate prior candidate receipt: $RECEIPT"
+
 command -v git >/dev/null 2>&1 || fail "git is unavailable"
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is unavailable"
 
