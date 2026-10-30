@@ -34,65 +34,72 @@ export const LEGACY_LAYER = "opencode.json";
 export const CONCRETE_ROUTES = {
 	"epic-orchestrator": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "low",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "low",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "epic coordination through fresh story orchestrators",
 	},
 	"story-orchestrator": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "low",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "low",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "one assigned story with bounded leaf dispatch",
 	},
 	"implementation-task": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "low",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "low",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "harmless read-only native hierarchy canary",
 	},
 	"implementation-task-primary-low": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "low",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "low",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "routine bounded interpretation",
 	},
 	"implementation-task-primary-medium": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "low",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "low",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "ordinary briefs, implementation, scoped repair and bounded revalidation",
 	},
 	"implementation-task-primary-high": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
 		variant: "high",
 		workload: "complex ATDD, diagnosis, substantive review and integrity design",
 	},
 	"implementation-task-primary-max": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		aliasOf: "DeepSeek V4.1 Flash",
-		effort: "xhigh",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash",
-		variant: "xhigh",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		aliasOf: null,
+		selection: "explicit-user-choice-alias-deferred",
+		effort: "high",
+		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		variant: "high",
 		workload: "selective integrity-design escalation after demonstrated difficulty at high",
 	},
 	"implementation-task-narrow-medium": {
@@ -126,7 +133,12 @@ export const CONCRETE_ROUTES = {
 // Capability evidence: the current provider advertises these efforts per concrete
 // model. Unknown effort stays null; a route whose effort is absent here cannot be
 // represented as supported.
+// Explicit 1017/high: Project017 release-refresh-20261030/
+// project015-native-explicit-preparation/explicit-capability-evidence.json;
+// core-codex164-completion.json SHA256 92c4671c91f2a21d77c408c922498b636a90a061c7ac40a342fb4158672b5491.
+// Accepted submission is not observed internal effort; that remains null.
 export const ROUTE_CAPABILITY = {
+	"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": { efforts: ["high"] },
 	"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash": { efforts: ["low", "high", "xhigh"] },
 	"synthetic/hf:zai-org/GLM-4.7-Flash": { efforts: ["medium"] },
 	"synthetic/hf:zai-org/GLM-5.3-Flash": { efforts: ["high"] },
@@ -136,8 +148,8 @@ export const ROUTE_CAPABILITY = {
 // these; they must be explicitly mapped to a native variant, never silently accepted.
 export const LEGACY_EFFORT_FIELDS = ["reasoningEffort", "reasoning_effort"];
 export const LEGACY_EFFORT_MAPPING = {
-	"implementation-task-primary-low": { ignored: "low", mappedToVariant: "low", mode: "explicit" },
-	"implementation-task-primary-medium": { ignored: "low", mappedToVariant: "low", mode: "explicit" },
+	"implementation-task-primary-low": { ignored: "low", mappedToVariant: "high", mode: "explicit" },
+	"implementation-task-primary-medium": { ignored: "low", mappedToVariant: "high", mode: "explicit" },
 	"implementation-task-primary-high": {
 		ignored: "high",
 		mappedToVariant: "high",
@@ -145,7 +157,7 @@ export const LEGACY_EFFORT_MAPPING = {
 	},
 	"implementation-task-primary-max": {
 		ignored: "xhigh",
-		mappedToVariant: "xhigh",
+		mappedToVariant: "high",
 		mode: "explicit",
 	},
 	"implementation-task-narrow-medium": {
