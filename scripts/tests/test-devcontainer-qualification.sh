@@ -5,7 +5,18 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="devcontainer qualification gate"
 SCRATCH="$(mktemp -d)"
-trap 'rm -rf "$SCRATCH"' EXIT
+qualify_job=""
+cleanup() {
+  local outcome=$?
+  trap - EXIT
+  if [[ -n "$qualify_job" ]] && jobs -pr | grep -qx "$qualify_job"; then
+    kill -TERM "$qualify_job" 2>/dev/null || true
+    wait "$qualify_job" 2>/dev/null || true
+  fi
+  rm -rf "$SCRATCH"
+  exit "$outcome"
+}
+trap cleanup EXIT
 FAILURES=()
 PASSES=0
 
@@ -71,6 +82,8 @@ case "$command" in
     test "$no_cache" -eq 1
     test -n "$image"
     printf '%s\n' "$image" >"$FAKE_STATE/image"
+    printf '%s\n' "$workspace" >"$FAKE_STATE/workspace"
+    echo build >>"$FAKE_STATE/build.calls"
     echo build-complete
     ;;
   *) exit 2 ;;
@@ -89,6 +102,13 @@ case "$1" in
     esac
     ;;
   run)
+    echo probe >>"$FAKE_STATE/probe.calls"
+    if [[ "${FAKE_PROBE_BARRIER:-0}" == 1 ]]; then
+      exec 7<>"$FAKE_STATE/probe.release"
+      echo waiting >"$FAKE_STATE/probe.ready"
+      read -r -t 15 release <&7 || exit 5
+      [[ "$release" == release ]] || exit 6
+    fi
     probe="${!#}"
     [[ "$probe" == *'/opt/t3/0.1.2/t3 --version'* && "$probe" == *'T3CODE_CLOUDFLARED_PATH=/hostile'* && "$probe" == *'sha256sum --check --strict'* && "$probe" == *'resource-monitor'* && "$probe" != *'node /opt/devcontainer-tools'* ]] || exit 3
     [[ "${FAKE_PROBE_FAIL:-0}" != 1 ]] || exit 4
@@ -150,6 +170,66 @@ if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/dock
 else
   fail_case 'successful requalification did not recover from failed repeat probe'
 fi
+# Explicit bounded barrier proves one proof lifecycle owns admission through cleanup.
+lock_inode="$(stat -c %i "$receipt.lock")"
+mkfifo "$FAKE_STATE/probe.release"
+timeout 20s env FAKE_PROBE_BARRIER=1 DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >"$SCRATCH/admitted.out" 2>&1 &
+qualify_job=$!
+deadline=$((SECONDS + 10))
+until [[ -s "$FAKE_STATE/probe.ready" ]]; do
+  (( SECONDS < deadline )) || { cat "$SCRATCH/admitted.out" >&2; fail_case 'admitted probe did not reach barrier'; exit 1; }
+  sleep .05
+done
+first_workspace="$(cat "$FAKE_STATE/workspace")"
+first_coordination_metadata="$(stat -c '%a:%z' "$REPO/.git/devcontainer-qualification")"
+first_builds="$(wc -l <"$FAKE_STATE/build.calls")"
+first_probes="$(wc -l <"$FAKE_STATE/probe.calls")"
+if [[ ! -e "$receipt" && -d "$first_workspace" ]]; then pass_case; else fail_case 'admitted writer did not invalidate prior proof or retain worktree'; fi
+if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >"$SCRATCH/busy-verify.out" 2>&1; then
+  fail_case 'verify admitted while exclusive qualification owns proof'
+elif grep -q 'busy' "$SCRATCH/busy-verify.out"; then pass_case; else fail_case 'verify rejected without proving busy admission'; fi
+if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >"$SCRATCH/busy-qualify.out" 2>&1; then
+  fail_case 'overlapping qualifier admitted'
+elif grep -q 'busy' "$SCRATCH/busy-qualify.out"; then pass_case; else fail_case 'overlapping qualifier rejected without proving busy admission'; fi
+if [[ "$(wc -l <"$FAKE_STATE/build.calls")" == "$first_builds" &&
+      "$(wc -l <"$FAKE_STATE/probe.calls")" == "$first_probes" &&
+      "$(cat "$FAKE_STATE/workspace")" == "$first_workspace" && -d "$first_workspace" &&
+      -s "$FAKE_STATE/probe.ready" && ! -e "$receipt" &&
+      "$(stat -c '%a:%z' "$REPO/.git/devcontainer-qualification")" == "$first_coordination_metadata" ]]; then
+  pass_case
+else
+  fail_case 'rejected overlap mutated admitted work/evidence or published proof'
+fi
+printf 'release\n' >"$FAKE_STATE/probe.release"
+if wait "$qualify_job" && "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  pass_case
+else
+  fail_case 'admitted writer did not publish verifiable proof after barrier release'
+fi
+qualify_job=""
+if FAKE_PROBE_FAIL=1 DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  fail_case 'later admitted failed probe returned success'
+elif "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  fail_case 'later admitted failure left earlier overlapping success usable'
+else
+  pass_case
+fi
+if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1 \
+  && "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  pass_case
+else
+  fail_case 'qualification did not recover after serialized failure'
+fi
+if [[ -f "$receipt.lock" && "$(stat -c %i "$receipt.lock")" == "$lock_inode" && ! -s "$receipt.lock" ]]; then
+  pass_case
+else
+  fail_case 'persistent coordination lock inode changed or was removed'
+fi
+
 printf 'candidate moved\n' >>"$REPO/notes.md"
 git -C "$REPO" add notes.md
 git -C "$REPO" commit -q -m moved
