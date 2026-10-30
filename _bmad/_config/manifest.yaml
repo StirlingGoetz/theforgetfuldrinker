@@ -1,7 +1,7 @@
 installation:
   version: 6.12.4
   installDate: 2026-07-28T19:32:50.040Z
-  lastUpdated: 2026-10-16T14:44:48.858Z
+  lastUpdated: 2026-10-30T02:01:18.328Z
   installShims: true
 modules:
   - name: core
@@ -19,14 +19,14 @@ modules:
     npmPackage: null
     repoUrl: null
   - name: tea
-    version: v1.27.2
+    version: v1.27.3
     installDate: 2026-07-28T19:32:48.618Z
-    lastUpdated: 2026-10-16T14:44:48.829Z
+    lastUpdated: 2026-10-30T02:01:18.301Z
     source: external
     npmPackage: bmad-method-test-architecture-enterprise
     repoUrl: https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise
     channel: stable
-    sha: d99ad29c62697c152e3393351406686d5bcd323c
+    sha: c3d4f345f21388052dff7f86bd975d6eb9bddb98
   - name: bmb
     version: v2.2.2
     installDate: 2026-07-28T19:32:48.797Z

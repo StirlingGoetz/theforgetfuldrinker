@@ -22,8 +22,8 @@
 set -euo pipefail
 
 readonly BMAD_METHOD_VERSION="6.12.4"
-readonly TEA_VERSION="v1.27.2"
-readonly TEA_SHA="d99ad29c62697c152e3393351406686d5bcd323c"
+readonly TEA_VERSION="v1.27.3"
+readonly TEA_SHA="c3d4f345f21388052dff7f86bd975d6eb9bddb98"
 readonly BMB_VERSION="v2.2.2"
 readonly BMB_SHA="4a1422274a2acb0fb0ec0511753da6263948f072"
 readonly CIS_VERSION="v0.3.2"

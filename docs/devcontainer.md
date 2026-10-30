@@ -20,12 +20,12 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | Gitleaks | 8.30.1 (amd64 sha256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb · arm64 sha256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080) | build + post-create |
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
 | Codex CLI | 0.163.0 | build + post-create |
-| OpenCode CLI | 2.1.1 (amd64 sha512 f7944646cd3132acc1b928fce69bd773b310c689171c105cdcd835fc8d041fcddbabbb18aca285c351535c8ee37ba6d942307ef2aefd6f350ea06d63d00d7ddb · arm64 sha512 faff230a1d474fa887dae0886134da62ffb1a84d5a1163345ce8e7b22dbfd63cfa1ab8a7828c414f3d6599f5263d8f91e7bd0b4b212373d2d55ba0c1ac76c0c9 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
-| T3 Code | 0.1.0 (six-tuple frozen isolated tool graph) | build + post-create |
+| OpenCode CLI | 2.1.3 (amd64 sha512 5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f · arm64 sha512 4f0a3c9c2ccb6d00b98d9739a007a2cdede108f2926b06bfb429b637bb3a108a9e11c74f53b54040d622c8492b0b85210c993dd44a6996c8b33e0f1798709d98 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
+| T3 Code | 0.1.2 (complete reviewed native bundle under `/opt/t3/0.1.2`) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
 | BMAD Method installer | 6.12.4 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
 | BMAD core + BMM | 6.12.4 (built into the repo-frozen installer) | `install-bmad.sh` manifest contract |
-| BMAD TEA | v1.27.2 (commit d99ad29c62697c152e3393351406686d5bcd323c) | `install-bmad.sh` manifest contract |
+| BMAD TEA | v1.27.3 (commit c3d4f345f21388052dff7f86bd975d6eb9bddb98) | `install-bmad.sh` manifest contract |
 | BMAD Builder | v2.2.2 (commit 4a1422274a2acb0fb0ec0511753da6263948f072) | `install-bmad.sh` manifest contract |
 | BMAD CIS | v0.3.2 (commit 97298b22fee1c7e482710d3a8414adb5cfccccd9) | `install-bmad.sh` manifest contract |
 | BMAD infra-devops module (MIT) | commit 33f0795dd47afbab0f5c2673f3f329ee69d62ccc (tarball sha256 2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f; tree-manifest sha256 dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3) | `install-bmad.sh` verify (tracked digest anchor + content digest; drift re-vendors from the pinned tarball) |
@@ -74,7 +74,7 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 ## 3. BMAD module install rules (AC2)
 
-- **Exact set:** post-create restores core/BMM 6.12.4, TEA v1.27.2, BMB v2.2.2, CIS v0.3.2, and the pinned infra module for both Codex and OpenCode. WDS and BMAD Loop are not BMAD modules in this set; the independently pinned `bmad-loop` CLI remains an image tool.
+- **Exact set:** post-create restores core/BMM 6.12.4, TEA v1.27.3, BMB v2.2.2, CIS v0.3.2, and the pinned infra module for both Codex and OpenCode. WDS and BMAD Loop are not BMAD modules in this set; the independently pinned `bmad-loop` CLI remains an image tool.
 - **Pins:** `_bmad/_config/manifest.yaml` records every external module's source SHA; `install-bmad.sh` asserts the exact six-module order, versions, SHAs, and `codex`/`opencode` IDE records. The infra entry carries `matthew-on-git/bmad-module-infrastructure-devops` @ `33f0795` (full `33f0795dd47afbab0f5c2673f3f329ee69d62ccc`, tarball sha256 in §1).
 - **Durable answers:** `_bmad/custom/config.toml` is the tracked team override and survives installer regeneration; generated `.agents/skills` and `.opencode/commands` are disposable materializations restored by post-create.
 - **Vendored-only:** the infra module is consumed as markdown/Python assets copied from the pinned, sha256-verified tarball — **never** `npm install` inside the module repo (its `package.json`/`package-lock.json` are module-development tooling and are not consumed).
@@ -235,7 +235,7 @@ while True:
 
 ## 8. T3 Code remote environment
 
-T3 Code `0.1.0` is an exact, isolated devcontainer tool under `.devcontainer/tools`; its six reviewed wrapper/platform artifacts have owner-approved release-age exceptions expiring no later than `2026-10-23T00:13:04.906Z`. The image installs the frozen lock with scripts disabled. The selected standalone Linux runtime is root-owned and non-writable under `/opt/devcontainer-tools`.
+T3 Code `0.1.2` uses the complete native GitHub release bundle under `/opt/t3/0.1.2`, root-owned and read-only, including adjacent `client/`, `resource-monitor/` and `node_modules/` resources. The installer validates exact reviewed size/hash, safe paths/types, file count/expanded size and executable hash from `.devcontainer/tools/t3-native-packaging-review-v2.json`. Native assets and bundled tuple ages satisfy the frozen seven-day cutoff; no exception applies. No npm launcher or package lifecycle scripts run. Failed or interrupted group stop retains a private PID/start custody fence; subsequent start/stop/status fail without signalling until explicit owner recovery proves no survivors or identity ambiguity. Both CLI and service force telemetry off and `T3CODE_CLOUDFLARED_PATH=/dev/null`, overriding inherited settings; cloudflared installation and runtime downloads remain disabled. Native build provenance remains unverified as recorded in the exact review.
 
 Docker runs `post-start.sh --foreground`, serializes existing initialization, then keeps the T3 manager in the foreground. Init signal handling and `unless-stopped` provide clean shutdown and recovery; a plain Docker restart needs no editor. Complete build output is retained by Komodo and initialization/service output is visible in Docker logs. The ordinary `post-start.sh` hook remains idempotent and starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
@@ -255,7 +255,7 @@ After every manual rebuild:
 
 1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, OpenCode, credential, pnpm, and VS Code volumes.
 2. Confirm post-create and post-start complete successfully.
-3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.0`.
+3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.2`.
 4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.
 
 Codex 0.163.0 artifact integrities, verified provenance and per-tuple release-age expiry timestamps are recorded in `.devcontainer/tools/maintenance-20261015-review.json`. The owner pre-authorized the exact under-seven-day tool exceptions in the 2026-10-15 request; Project 017 coordinates deployment, and the normal seven-day baseline is unchanged.
@@ -279,6 +279,6 @@ module version 1.0.0. Legacy helper/setup scripts remain dormant.
 The founder preapproved the exact `bmad-method@6.12.4` release-age exception through
 2026-10-21. All other dependencies retain the seven-day cooling period.
 
-The current OpenCode 2.1.1 exact-tuple review is `.devcontainer/tools/opencode-2.1.1-review.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
+The current OpenCode 2.1.3 exact-tuple review is `.devcontainer/tools/opencode-tea-approved-review-v2.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
 
 OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md)). Sessions compacted by 2.1 are not readable by pre-2.1 runtimes. Verify existing OpenCode-state backup coverage before rollout and retain the previous image for recovery; never start that 2.0 image against state compacted by 2.1. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.

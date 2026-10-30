@@ -60,8 +60,8 @@ fi
 # Exact module identities and IDE channels are rebuild inputs, not merely
 # descriptive manifest data.
 for required in \
-  'version: v1.27.2' \
-  'sha: d99ad29c62697c152e3393351406686d5bcd323c' \
+  'version: v1.27.3' \
+  'sha: c3d4f345f21388052dff7f86bd975d6eb9bddb98' \
   'version: v2.2.2' \
   'sha: 4a1422274a2acb0fb0ec0511753da6263948f072' \
   'version: v0.3.2' \
@@ -243,7 +243,7 @@ if [ -f "$ENSURE" ]; then
   # Exact identity is verified: a syntactically valid stale version cannot
   # produce a false green and must name the affected manifest contract.
   cp "$scratch/composite/_bmad/_config/manifest.yaml" "$scratch/manifest.valid.yaml"
-  sed -i 's/version: v1.27.2/version: v1.19.1/' "$scratch/composite/_bmad/_config/manifest.yaml"
+  sed -i 's/version: v1.27.3/version: v1.19.1/' "$scratch/composite/_bmad/_config/manifest.yaml"
   if out="$(BMAD_SKILLS_DIR="$scratch/composite/skills" bash "$ENSURE" verify --workspace "$scratch/composite" 2>&1)"; then
     FAILURES+=("verify passed with a stale TEA version — exact module identity is not enforced")
   else

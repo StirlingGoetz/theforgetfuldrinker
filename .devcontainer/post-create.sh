@@ -26,8 +26,8 @@ readonly EXPECTED_UV_VERSION="uv 0.11.31"
 readonly EXPECTED_BMAD_LOOP_VERSION="bmad-loop 0.9.0"
 readonly EXPECTED_GITLEAKS_VERSION="8.30.1"
 readonly EXPECTED_CODEX_VERSION="0.163.0"
-readonly EXPECTED_OPENCODE_VERSION="2.1.1"
-readonly EXPECTED_T3_VERSION="0.1.0"
+readonly EXPECTED_OPENCODE_VERSION="2.1.3"
+readonly EXPECTED_T3_VERSION="0.1.2"
 readonly EXPECTED_GH_VERSION="gh version 2.96.0 (2026-07-02)"
 readonly EXPECTED_PLATFORM_TOOLS_VERSION="37.0.1"
 
@@ -138,7 +138,7 @@ verify_toolchain() {
   assert_equal "GitHub CLI" "$EXPECTED_GH_VERSION" "$(gh --version | head -n 1)"
   assert_equal "OpenCode CLI" "opencode v$EXPECTED_OPENCODE_VERSION" "$(opencode --version)"
   assert_equal "T3 Code" "t3 v${EXPECTED_T3_VERSION}" \
-    "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)"
+    "$(T3CODE_CLOUDFLARED_PATH=/dev/null T3CODE_TELEMETRY_ENABLED=false /opt/t3/0.1.2/t3 --version)"
 
   local codex_version
   codex_version="$(codex --version)"

@@ -5,12 +5,12 @@ const payloadRoot=process.env.BMAD_REVIEWED_PAYLOAD_ROOT;
 const runtimeRoot=process.env.BMAD_REVIEWED_RUNTIME_ROOT;
 if(!payloadRoot||!runtimeRoot) throw Error('Reviewed local paths required');
 const pins = {
- tea: ['v1.27.2','d99ad29c62697c152e3393351406686d5bcd323c','bmad-method-test-architecture-enterprise'],
+ tea: ['v1.27.3','c3d4f345f21388052dff7f86bd975d6eb9bddb98','bmad-method-test-architecture-enterprise'],
  bmb: ['v2.2.2','4a1422274a2acb0fb0ec0511753da6263948f072','bmad-builder'],
  cis: ['v0.3.2','97298b22fee1c7e482710d3a8414adb5cfccccd9','bmad-module-creative-intelligence-suite']
 };
 const inventoryBytes=fs.readFileSync(path.join(payloadRoot,'offline-payload-sha256.json'));
-if(crypto.createHash('sha256').update(inventoryBytes).digest('hex')!=='a534f767d9818a7b033bd893df598e06eca19b4394822da71fe7b24d6d44682e') throw Error('Unapproved inventory');
+if(crypto.createHash('sha256').update(inventoryBytes).digest('hex')!=='f18c2f6c3cb05e8fc8814f02e2d8cbaa33fc4ab567ac7834637ea5d070a967f9') throw Error('Unapproved inventory');
 const inventory=JSON.parse(inventoryBytes);
 if(Object.keys(inventory).sort().join(',')!=='bmb,cis,infra,tea') throw Error('Unapproved module set');
 for(const [code,files] of Object.entries(inventory)) {

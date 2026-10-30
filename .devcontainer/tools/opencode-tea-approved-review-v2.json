@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-10-30T00:47:16.071835+00:00",
+  "cutoff": "2026-10-23T00:34:04.310173Z",
+  "reviewer": "independent release_artifact_review agent",
+  "decision": "ARTIFACT_REVIEW_PASSED",
+  "scope": "OpenCode 2.1.3 Linux x64/x64-baseline/arm64 and TEA 1.27.3 exact artifacts only; project source review, frozen-lock checks, qualification and runtime verification remain separate",
+  "artifacts": [
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.1.3",
+      "published": "2026-10-22T12:45:56.403Z",
+      "ageEligible": true,
+      "integrity": "sha512-WVO7TebdgAcPnoOQ390ny3oyqpCH5MpPU76lHXml3G/wJz6QLxjzsQW2Lrabiewg046yAeKlf+1nPPZElF1qPw==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.1.3.tgz",
+      "archiveSha256": "c251bb3962813919d5eb8c0f43cd1cb3ab1d7a0cd28b2e556985706413005cb0",
+      "archiveBytes": 113799634,
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "attestationsPresent": false,
+      "sourceBuildProvenanceVerified": false,
+      "metadata": {
+        "name": "@opencode/cli-linux-x64",
+        "version": "2.1.3",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "x64"
+        ]
+      },
+      "archive": [
+        {
+          "name": "package/package.json",
+          "size": 235,
+          "regular": true
+        },
+        {
+          "name": "package/bin/opencode",
+          "size": 240306352,
+          "regular": true
+        }
+      ],
+      "archiveSha512Hex": "5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f",
+      "expectedNativeVersion": "2.1.3",
+      "nativeExecutionPerformed": false,
+      "releaseEvidence": {
+        "registry": "https://registry.npmjs.org/@opencode/cli-linux-x64",
+        "gitTag": "https://github.com/anomalyco/opencode/tree/v2.1.3",
+        "gitTagCommit": "bb25a2f4a3f3f04d7c344bec0c0574ea3510b3b1",
+        "githubReleaseRecord": "404; npm publication timestamps are authoritative for these npm tuples",
+        "limitation": "No upstream npm source-build attestation; registry signatures authenticate metadata/integrity only, not source-to-binary provenance."
+      }
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.1.3",
+      "published": "2026-10-22T12:46:57.375Z",
+      "ageEligible": true,
+      "integrity": "sha512-Two8nCzLbQC5jZc5oAeize3hCPKSawa/tCm2N7s6EIqeEcdPU7VAQNYiyEkrC4UhDJk91EpplsizPg8XmHCdmA==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.1.3.tgz",
+      "archiveSha256": "85046ccd46334022a702dc6e53231fefd994ff935a3b934b95390776b36b98c8",
+      "archiveBytes": 112423922,
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "attestationsPresent": false,
+      "sourceBuildProvenanceVerified": false,
+      "metadata": {
+        "name": "@opencode/cli-linux-arm64",
+        "version": "2.1.3",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "arm64"
+        ]
+      },
+      "archive": [
+        {
+          "name": "package/package.json",
+          "size": 239,
+          "regular": true
+        },
+        {
+          "name": "package/bin/opencode",
+          "size": 236047352,
+          "regular": true
+        }
+      ],
+      "archiveSha512Hex": "4f0a3c9c2ccb6d00b98d9739a007a2cdede108f2926b06bfb429b637bb3a108a9e11c74f53b54040d622c8492b0b85210c993dd44a6996c8b33e0f1798709d98",
+      "expectedNativeVersion": "2.1.3",
+      "nativeExecutionPerformed": false,
+      "releaseEvidence": {
+        "registry": "https://registry.npmjs.org/@opencode/cli-linux-arm64",
+        "gitTag": "https://github.com/anomalyco/opencode/tree/v2.1.3",
+        "gitTagCommit": "bb25a2f4a3f3f04d7c344bec0c0574ea3510b3b1",
+        "githubReleaseRecord": "404; npm publication timestamps are authoritative for these npm tuples",
+        "limitation": "No upstream npm source-build attestation; registry signatures authenticate metadata/integrity only, not source-to-binary provenance."
+      }
+    },
+    {
+      "package": "@opencode/cli-linux-x64-baseline",
+      "version": "2.1.3",
+      "published": "2026-10-22T12:51:00.299Z",
+      "ageEligible": true,
+      "integrity": "sha512-8alfmvFW7woNP3plB/B16fhRESXXi0S92SUzF4INtfROE7tNJCUeLfje0q+DZ3Kzy7HRZXPXo3yapzFwrUhk9g==",
+      "tarball": "https://registry.npmjs.org/@opencode/cli-linux-x64-baseline/-/cli-linux-x64-baseline-2.1.3.tgz",
+      "archiveSha256": "dc83c937744ba5e2322fec05b26170e3f9240b0e4e8ffc665fe8e96e7e6e807e",
+      "archiveSha512Hex": "f1a95f9af156ef0a0d3f7a6507f075e9f8511125d78b44bdd9253317820db5f44e13bb4d24251e2df8ded2af836772b3cbb1d16573d7a37c9aa73170ad4864f6",
+      "archiveBytes": 113799625,
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "attestationsPresent": false,
+      "sourceBuildProvenanceVerified": false,
+      "metadata": {
+        "name": "@opencode/cli-linux-x64-baseline",
+        "version": "2.1.3",
+        "license": "MIT",
+        "repository": {
+          "type": "git",
+          "url": "git+https://github.com/anomalyco/opencode.git"
+        },
+        "os": [
+          "linux"
+        ],
+        "cpu": [
+          "x64"
+        ]
+      },
+      "archive": [
+        {
+          "name": "package/package.json",
+          "size": 244,
+          "regular": true
+        },
+        {
+          "name": "package/bin/opencode",
+          "size": 240306352,
+          "regular": true
+        }
+      ],
+      "expectedNativeVersion": "2.1.3",
+      "nativeExecutionPerformed": false,
+      "releaseEvidence": {
+        "registry": "https://registry.npmjs.org/@opencode/cli-linux-x64-baseline",
+        "gitTag": "https://github.com/anomalyco/opencode/tree/v2.1.3",
+        "gitTagCommit": "bb25a2f4a3f3f04d7c344bec0c0574ea3510b3b1",
+        "githubReleaseRecord": "404; npm publication timestamps are authoritative for these npm tuples",
+        "limitation": "No upstream npm source-build attestation; registry signatures authenticate metadata/integrity only, not source-to-binary provenance."
+      }
+    }
+  ],
+  "tea": {
+    "repository": "bmad-code-org/bmad-method-test-architecture-enterprise",
+    "version": "1.27.3",
+    "commit": "c3d4f345f21388052dff7f86bd975d6eb9bddb98",
+    "archiveSha256": "5ef59e82352096e20876240f574ad3a7155f27ee1ba2ad74f79495e8adffaf9a",
+    "oldInventorySha256": "a534f767d9818a7b033bd893df598e06eca19b4394822da71fe7b24d6d44682e",
+    "inventorySha256": "f18c2f6c3cb05e8fc8814f02e2d8cbaa33fc4ab567ac7834637ea5d070a967f9",
+    "fileCounts": {
+      "tea": 724,
+      "bmb": 125,
+      "cis": 30,
+      "infra": 20
+    },
+    "payloadChanges": [
+      {
+        "path": "module-help.csv",
+        "oldSha256": "7014131eba852fd2017e0f55199abce0b450635738bc4359b41578c92cdda63f",
+        "newSha256": "7b9b7a7bd10cb6808218bf0dbef27606ecfa98a54c8c1886b0808f355bf6410b"
+      },
+      {
+        "path": "workflows/testarch/bmad-testarch-atdd/atdd-checklist-template.md",
+        "oldSha256": "a036cca67c241483c627f69d0704fac6ec7e7799b88abf3e90b7d5a4054cb9bf",
+        "newSha256": "52a155eea8f618596f45fc9cc3ed271a5c8589e60aaa5cba3fcb671030b335dc"
+      },
+      {
+        "path": "workflows/testarch/bmad-testarch-atdd/resources/atdd-checklist-2-4-guest-checkout.example.md",
+        "oldSha256": "18ccf32a86c2a26f400b7d42547f01fab4e31f9e1532cad9652bb7ace2b4d209",
+        "newSha256": "0b737b4b58b3e1a12c900eb75c03bab36157a63a64fdc9c75fff9fe35d20d8ca"
+      },
+      {
+        "path": "workflows/testarch/bmad-testarch-atdd/steps-c/step-01-preflight-and-context.md",
+        "oldSha256": "368f4bfefafbfb009b49df033662827b065479f5a47ee05501924ff2fdf77e12",
+        "newSha256": "34266889c5d0133de3e2ebe7d059f0f7260451dd1a8e1ddf50a123e20e3a9b13"
+      },
+      {
+        "path": "workflows/testarch/bmad-testarch-atdd/steps-c/step-05-validate-and-complete.md",
+        "oldSha256": "b06f5d423798fa001fb7590cd3ad8d17eecc956a29917af0c6eb3f617d3e671c",
+        "newSha256": "52b27407f505472dd0f1c6b2e899ca71934d4f331db85c9ecd637d571d311b1e"
+      }
+    ],
+    "selectionScriptSha256": "26f145118242096ba30ceb50c9a9135268105be20c753f04537ba2bb67b8c592",
+    "published": "2026-10-22T13:31:24Z",
+    "ageEligible": true,
+    "releaseUrl": "https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise/releases/tag/v1.27.3",
+    "reviewConclusion": "Only five selected text files differ from 1.27.2; ATDD handoff switches to bmad-build for BMAD 6.12 with explicit older-version fallback. No selected code or dependency changes. Old aggregate inventory reproduced before replacement.",
+    "selectedDeltaFile": "tea-selected-delta.json"
+  },
+  "incidentReview": {
+    "reviewedAt": "2026-10-30T00:47:16.071835+00:00",
+    "scope": "Public indexed advisories, Snyk package results and upstream issues",
+    "conclusion": "No credible package-compromise report identified for these exact artifacts in consulted sources. This is bounded incident review, not a vulnerability scan.",
+    "sources": [
+      "https://github.com/advisories?query=opencode",
+      "https://security.snyk.io/package/npm/%40opencode%2Fcli-linux-x64",
+      "https://github.com/anomalyco/opencode/issues",
+      "https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise/issues"
+    ],
+    "relevantReport": {
+      "url": "https://github.com/anomalyco/opencode/issues/58193",
+      "description": "OpenCode 2.1.2 report of provider/intermediary prompt injection; reporter says persisted local user messages are clean. Not evidence of compromised npm artifact; no source-build provenance claim is made."
+    }
+  },
+  "instructionManifests": [
+    {
+      "path": "/home/stirling/coding/017/AGENTS.md",
+      "sha256": "2878afad028afc886c0864369b592fca0fafc73857345e038759788ec8ddd921"
+    },
+    {
+      "path": "/home/stirling/coding/010/AGENTS.md",
+      "sha256": "f455129d0c2d4e168a7bb3775d3769e9639f0ec8c338211ef2a93b4689416b5a"
+    },
+    {
+      "path": "/home/stirling/coding/010/docs/agent-instructions/AGENTS.md",
+      "sha256": "227fdbbbab3ae273d496147eabe2a3ca479451986ad628a1b0b3ab429cae3794"
+    },
+    {
+      "path": "/home/stirling/coding/010/docs/agent-instructions/security.md",
+      "sha256": "213724476b42166b20bb95660ba95b2b65a274632b03c54cf76083caddde4daf"
+    },
+    {
+      "path": "/home/stirling/coding/015/docs/agent-instructions/security.md",
+      "sha256": "4073e0cf4dddeabffae73c97b23883b0eacc8f2fab6a257c898361c9a38c6a53"
+    }
+  ],
+  "predecessorSha256": "d6a3333feb4eb3195a37fa895bbe449971d4daf4516fbdfbf9254532c8facfbe"
+}
