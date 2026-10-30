@@ -9,12 +9,12 @@ import tarfile
 import urllib.request
 
 PINS = {
-    "tea": ("bmad-code-org/bmad-method-test-architecture-enterprise", "d99ad29c62697c152e3393351406686d5bcd323c", "cfef2ef0fca9aed3eb238fc21e7342a2ab782d332d1705ae32cb64727f50ec62", "src"),
+    "tea": ("bmad-code-org/bmad-method-test-architecture-enterprise", "c3d4f345f21388052dff7f86bd975d6eb9bddb98", "5ef59e82352096e20876240f574ad3a7155f27ee1ba2ad74f79495e8adffaf9a", "src"),
     "bmb": ("bmad-code-org/bmad-builder", "4a1422274a2acb0fb0ec0511753da6263948f072", "38aad6f761de66638d6aec111d6e3abd6b6a5e661b7b0eb68e200e43efabe06a", "skills"),
     "cis": ("bmad-code-org/bmad-module-creative-intelligence-suite", "97298b22fee1c7e482710d3a8414adb5cfccccd9", "7aa288ffbc637a95bd7d2ed5fc3062bd10644fa473859a70a65c5897afdb081d", "src"),
     "infra": ("matthew-on-git/bmad-module-infrastructure-devops", "33f0795dd47afbab0f5c2673f3f329ee69d62ccc", "2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f", "skills"),
 }
-EXPECTED_INVENTORY = "a534f767d9818a7b033bd893df598e06eca19b4394822da71fe7b24d6d44682e"
+EXPECTED_INVENTORY = "f18c2f6c3cb05e8fc8814f02e2d8cbaa33fc4ab567ac7834637ea5d070a967f9"
 
 def main():
     destination = Path(sys.argv[1]).resolve()

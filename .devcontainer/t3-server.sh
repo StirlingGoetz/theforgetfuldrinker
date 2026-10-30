@@ -3,9 +3,8 @@ set -euo pipefail
 umask 077
 
 readonly ACTION="${1:-start}"
-readonly NODE_BIN="/usr/local/bin/node"
-readonly T3_ENTRYPOINT="/opt/devcontainer-tools/node_modules/t3/dist/bin.mjs"
-readonly T3_VERSION="0.1.0"
+readonly T3_BIN="/opt/t3/0.1.2/t3"
+readonly T3_VERSION="0.1.2"
 readonly T3_HOST="0.0.0.0"
 readonly T3_PORT="3773"
 readonly T3_STATE_DIR="/home/node/.t3"
@@ -13,12 +12,12 @@ readonly T3_ENVIRONMENT_ID_FILE="${T3_STATE_DIR}/userdata/environment-id"
 readonly WORKSPACE_DIR="/workspace"
 readonly RUNTIME_DIR="/tmp/forgetfuldrinker-t3-server-$(id -u)"
 readonly PID_FILE="${RUNTIME_DIR}/server.pid"
+readonly STOP_FENCE_FILE="${RUNTIME_DIR}/incomplete-stop.pid"
 readonly LOCK_FILE="${RUNTIME_DIR}/manager.lock"
 readonly SERVER_LOG="${RUNTIME_DIR}/server.log"
 readonly HEALTH_URL="http://127.0.0.1:${T3_PORT}/.well-known/t3/environment"
 readonly -a EXPECTED_ARGV=(
-  "${NODE_BIN}"
-  "${T3_ENTRYPOINT}"
+  "${T3_BIN}"
   "start"
   "${WORKSPACE_DIR}"
   "--mode"
@@ -103,25 +102,27 @@ executable_matches() {
   local pid="$1"
   local actual expected
   actual="$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" || return 1
-  expected="$(readlink -f "${NODE_BIN}" 2>/dev/null)" || return 1
+  expected="$(readlink -f "${T3_BIN}" 2>/dev/null)" || return 1
   [[ "${actual}" == "${expected}" ]]
 }
 
 process_environment_matches() {
   local pid="$1"
   local entry
-  local telemetry_disabled=false
+  local telemetry_disabled=false relay_disabled=false
   local -a environment=()
 
   [[ -r "/proc/${pid}/environ" ]] || return 1
   mapfile -d '' -t environment < "/proc/${pid}/environ" || return 1
   for entry in "${environment[@]}"; do
     case "${entry}" in
+      T3CODE_CLOUDFLARED_PATH=/dev/null) relay_disabled=true ;;
+      T3CODE_CLOUDFLARED_PATH=*) return 1 ;;
       T3CODE_TELEMETRY_ENABLED=false) telemetry_disabled=true ;;
       T3CODE_TELEMETRY_ENABLED=*) return 1 ;;
     esac
   done
-  [[ "${telemetry_disabled}" == true ]]
+  [[ "${telemetry_disabled}" == true && "${relay_disabled}" == true ]]
 }
 
 process_matches() {
@@ -212,7 +213,7 @@ health_is_ready() {
   if [[ -s "${T3_ENVIRONMENT_ID_FILE}" ]]; then
     expected_environment_id="$(tr -d '\r\n' < "${T3_ENVIRONMENT_ID_FILE}")"
   fi
-  "${NODE_BIN}" -e '
+  /usr/local/bin/node -e '
     const [raw, expectedVersion, expectedEnvironmentId] = process.argv.slice(1);
     const descriptor = JSON.parse(raw);
     if (descriptor.serverVersion !== expectedVersion) process.exit(1);
@@ -229,15 +230,24 @@ healthy_process() {
   health_is_ready
 }
 
+write_stop_fence() {
+  local temporary="${STOP_FENCE_FILE}.tmp.$$"
+  printf '%s %s\n' "$1" "$2" >"${temporary}"
+  chmod 0600 "${temporary}"
+  mv -f "${temporary}" "${STOP_FENCE_FILE}"
+}
+
 stop_exact_process() {
   local pid="$1"
   local expected_start_time="${2:-}"
   local remaining
 
   process_matches "${pid}" "${expected_start_time}" || return 0
+  # Persist custody before signalling: interruption or leader loss must fail closed.
+  write_stop_fence "${pid}" "${expected_start_time}"
   kill -- "-${pid}" 2>/dev/null || true
   for remaining in $(seq 1 10); do
-    process_group_exists "${pid}" || return 0
+    if ! process_group_exists "${pid}"; then rm -f "${STOP_FENCE_FILE}"; return 0; fi
     sleep 1
   done
   if process_group_exists "${pid}"; then
@@ -250,12 +260,13 @@ stop_exact_process() {
       return 1
     }
     for remaining in $(seq 1 5); do
-      process_group_exists "${pid}" || return 0
+      if ! process_group_exists "${pid}"; then rm -f "${STOP_FENCE_FILE}"; return 0; fi
       sleep 1
     done
     warn "verified process group ${pid} survived SIGKILL"
     return 1
   fi
+  rm -f "${STOP_FENCE_FILE}"
   return 0
 }
 
@@ -309,7 +320,6 @@ repair_before_start() {
     esac
   fi
 
-  rm -f "${PID_FILE}"
   mapfile -t matches < <(matching_pids)
   if [[ "${#matches[@]}" -gt 1 ]]; then
     warn "multiple exact T3 server processes were found; refusing to choose one"
@@ -323,6 +333,7 @@ repair_before_start() {
       return 2
     fi
   fi
+  rm -f "${PID_FILE}"
   return 1
 }
 
@@ -344,14 +355,13 @@ start_server() {
     warn "port ${T3_PORT} is occupied by an unmanaged listener; leaving it untouched"
     return 1
   fi
-  [[ -x "${NODE_BIN}" ]] || { warn "required Node executable is unavailable"; return 1; }
-  [[ -r "${T3_ENTRYPOINT}" ]] || { warn "the exact T3 ${T3_VERSION} entrypoint is unavailable"; return 1; }
+  [[ -x "${T3_BIN}" ]] || { warn "required native T3 executable is unavailable"; return 1; }
   [[ -d "${WORKSPACE_DIR}" ]] || { warn "${WORKSPACE_DIR} is unavailable"; return 1; }
 
   log "starting T3 ${T3_VERSION} on container port ${T3_PORT}"
   : > "${SERVER_LOG}"
   chmod 0600 "${SERVER_LOG}"
-  T3CODE_TELEMETRY_ENABLED=false \
+  T3CODE_TELEMETRY_ENABLED=false T3CODE_CLOUDFLARED_PATH=/dev/null \
     nohup setsid "${EXPECTED_ARGV[@]}" </dev/null >"${SERVER_LOG}" 2>&1 9>&- &
   launch_pid=$!
 
@@ -381,36 +391,27 @@ start_server() {
     start_time="$(process_start_time "${pid}")" || continue
     stop_exact_process "${pid}" "${start_time}" || warn "startup cleanup could not safely stop PID ${pid}"
   done
-  rm -f "${PID_FILE}"
+  [[ -e "${STOP_FENCE_FILE}" ]] || rm -f "${PID_FILE}"
   warn "T3 did not become healthy within the bounded startup window; diagnostics are in ${SERVER_LOG}"
   return 1
 }
 
 stop_server() {
   local record pid start_time
-  local failed=false
   local -a matches=()
 
   if record="$(read_pid_record 2>/dev/null)"; then
     read -r pid start_time <<<"${record}"
     if process_matches "${pid}" "${start_time}"; then
-      stop_exact_process "${pid}" "${start_time}" || failed=true
+      stop_exact_process "${pid}" "${start_time}" || return 1
     fi
   fi
-  rm -f "${PID_FILE}"
-
   mapfile -t matches < <(matching_pids)
   for pid in "${matches[@]}"; do
-    if ! start_time="$(process_start_time "${pid}")"; then
-      failed=true
-      continue
-    fi
-    stop_exact_process "${pid}" "${start_time}" || failed=true
+    start_time="$(process_start_time "${pid}")" || return 1
+    stop_exact_process "${pid}" "${start_time}" || return 1
   done
-  if [[ "${failed}" == true ]]; then
-    warn "one or more exact T3 process groups could not be confirmed stopped"
-    return 1
-  fi
+  rm -f "${PID_FILE}"
   log "stopped"
 }
 
@@ -448,7 +449,7 @@ serve_container() {
   read -r pid start_time <<<"${record}"
   tail -n +1 --follow=name --retry "${SERVER_LOG}" &
   log_pid=$!
-  trap 'trap - TERM INT; /usr/bin/bash "$self" stop; kill "$log_pid" 2>/dev/null || true; wait "$log_pid" 2>/dev/null || true; exit 0' TERM INT
+  trap 'trap - TERM INT; stop_result=0; /usr/bin/bash "$self" stop || stop_result=$?; kill "$log_pid" 2>/dev/null || true; wait "$log_pid" 2>/dev/null || true; exit "$stop_result"' TERM INT
   while healthy_process "$pid" "$start_time"; do
     sleep 5 & wait $!
   done
@@ -469,6 +470,11 @@ prepare_directories
 exec 9>"${LOCK_FILE}"
 if ! flock -w 10 9; then
   warn "could not acquire the manager lock within 10 seconds"
+  exit 1
+fi
+
+if [[ -e "${STOP_FENCE_FILE}" || -L "${STOP_FENCE_FILE}" ]]; then
+  warn "incomplete stop custody fence ${STOP_FENCE_FILE}; owner recovery is required; refusing all lifecycle actions"
   exit 1
 fi
 

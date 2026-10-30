@@ -88,7 +88,12 @@ case "$1" in
       *) exit 2 ;;
     esac
     ;;
-  run) echo 'v24.test 11.test codex-test t3-test' ;;
+  run)
+    probe="${!#}"
+    [[ "$probe" == *'/opt/t3/0.1.2/t3 --version'* && "$probe" == *'T3CODE_CLOUDFLARED_PATH=/hostile'* && "$probe" == *'sha256sum --check --strict'* && "$probe" == *'resource-monitor'* && "$probe" != *'node /opt/devcontainer-tools'* ]] || exit 3
+    [[ "${FAKE_PROBE_FAIL:-0}" != 1 ]] || exit 4
+    echo 'native-t3-payload: pass'
+    ;;
   *) exit 2 ;;
 esac
 FAKEDOCKER
@@ -103,6 +108,36 @@ else
   fail_case "real qualification flow did not create verifiable exact-candidate evidence"
 fi
 
+# Consumer must reject missing/malformed proof even with a fresh envelope checksum.
+receipt="$REPO/.git/devcontainer-qualification/$(git -C "$REPO" rev-parse "${SENSITIVE}^{tree}").receipt"
+cp "$receipt" "$SCRATCH/original.receipt"
+for proof in missing failed malformed duplicate; do
+  sed '/^receipt_sha256[[:space:]]/d; /^probe_log_sha256[[:space:]]/d' "$SCRATCH/original.receipt" >"$receipt"
+  case "$proof" in
+    failed) printf 'probe_log_sha256\tfailed\n' >>"$receipt" ;;
+    duplicate) grep '^probe_log_sha256[[:space:]]' "$SCRATCH/original.receipt" >>"$receipt"; grep '^probe_log_sha256[[:space:]]' "$SCRATCH/original.receipt" >>"$receipt" ;;
+    malformed) printf 'probe_log_sha256\tdeadbeef\n' >>"$receipt" ;;
+  esac
+  checksum="$(sha256sum "$receipt" | awk '{print $1}')"
+  printf 'receipt_sha256\t%s\n' "$checksum" >>"$receipt"
+  if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+    fail_case "consumer accepted $proof native probe digest"
+  else
+    pass_case
+  fi
+done
+rm "$receipt"
+if FAKE_PROBE_FAIL=1 DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  fail_case 'failed native probe produced green qualification'
+else
+  pass_case
+fi
+if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  fail_case 'failed native probe left usable proof'
+else
+  pass_case
+fi
 printf 'candidate moved\n' >>"$REPO/notes.md"
 git -C "$REPO" add notes.md
 git -C "$REPO" commit -q -m moved

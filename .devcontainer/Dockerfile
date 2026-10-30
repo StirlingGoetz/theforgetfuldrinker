@@ -26,10 +26,10 @@ ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 ARG CODEX_VERSION=0.163.0
-ARG OPENCODE_VERSION=2.1.1
-ARG T3_VERSION=0.1.0
-ARG OPENCODE_AMD64_SHA512=f7944646cd3132acc1b928fce69bd773b310c689171c105cdcd835fc8d041fcddbabbb18aca285c351535c8ee37ba6d942307ef2aefd6f350ea06d63d00d7ddb
-ARG OPENCODE_ARM64_SHA512=faff230a1d474fa887dae0886134da62ffb1a84d5a1163345ce8e7b22dbfd63cfa1ab8a7828c414f3d6599f5263d8f91e7bd0b4b212373d2d55ba0c1ac76c0c9
+ARG OPENCODE_VERSION=2.1.3
+ARG T3_VERSION=0.1.2
+ARG OPENCODE_AMD64_SHA512=5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f
+ARG OPENCODE_ARM64_SHA512=4f0a3c9c2ccb6d00b98d9739a007a2cdede108f2926b06bfb429b637bb3a108a9e11c74f53b54040d622c8492b0b85210c993dd44a6996c8b33e0f1798709d98
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -217,26 +217,24 @@ RUN architecture="$(dpkg --print-architecture)" \
     && rm /tmp/opencode.tar.gz \
     && test "$(opencode --version)" = "opencode v${OPENCODE_VERSION}"
 
-# T3 is isolated from the application graph. The verifier consumes the reviewed
-# lock digest, closure, integrity, expiring exception, and native-build allowlist
-# before any install. The exact exclusion exists only during this RUN layer and
-# the tracked policy is restored before the image is finalized.
-COPY .devcontainer/tools/package.json .devcontainer/tools/pnpm-lock.yaml .devcontainer/tools/pnpm-workspace.yaml /opt/devcontainer-tools/
-COPY .devcontainer/verify-devcontainer-tool-pin.js /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js
-RUN node /usr/local/lib/forgetfuldrinker/verify-devcontainer-tool-pin.js \
-      /opt/devcontainer-tools/package.json /opt/devcontainer-tools/pnpm-lock.yaml \
-      /opt/devcontainer-tools/pnpm-workspace.yaml "t3@${T3_VERSION}" \
-    && cp /opt/devcontainer-tools/pnpm-workspace.yaml /tmp/t3-pnpm-workspace.yaml \
-    && printf '\nminimumReleaseAgeExclude:\n  - t3@%s\n  - "@t3code/t3-darwin-arm64@%s"\n  - "@t3code/t3-linux-arm64@%s"\n  - "@t3code/t3-linux-x64@%s"\n  - "@t3code/t3-win32-arm64@%s"\n  - "@t3code/t3-win32-x64@%s"\n' "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" "${T3_VERSION}" \
-      >> /opt/devcontainer-tools/pnpm-workspace.yaml \
-    && pnpm --dir /opt/devcontainer-tools install --frozen-lockfile --ignore-scripts \
-    && test "$(node /opt/devcontainer-tools/node_modules/t3/dist/bin.mjs --version)" = "t3 v${T3_VERSION}" \
-    && cp /tmp/t3-pnpm-workspace.yaml /opt/devcontainer-tools/pnpm-workspace.yaml \
-    && rm /tmp/t3-pnpm-workspace.yaml \
-    && chown -R root:root /opt/devcontainer-tools \
-    && chmod -R a-w /opt/devcontainer-tools \
-    && test -z "$(find /opt/devcontainer-tools -xdev ! -type l -perm /0222 -print -quit)"
-ENV PATH="/opt/devcontainer-tools/node_modules/.bin:${PATH}"
+# Complete native T3 bundle: no npm launcher, lifecycle scripts or writable downloader.
+COPY .devcontainer/tools/t3-native-packaging-review-v2.json /usr/local/share/t3-native-review.json
+RUN set -eu; \
+    echo 'beb8b10bd365496bca765d03ed76b21fa3b4d7f84bf016a99a6a521aa39c73e7  /usr/local/share/t3-native-review.json' | sha256sum --check --strict; \
+    case "$(dpkg --print-architecture)" in amd64) t3_arch=x64 ;; arm64) t3_arch=arm64 ;; *) exit 1 ;; esac; \
+    curl --fail --silent --show-error --location --proto '=https' --connect-timeout 30 --max-time 300 \
+      "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${t3_arch}.tar.gz" -o /tmp/t3.tar.gz; \
+    python3 -c 'import hashlib,json,pathlib,sys,tarfile; version,arch=sys.argv[1:]; review=json.load(open("/usr/local/share/t3-native-review.json")); prefix=f"t3-{version}-linux-{arch}"; spec=next(a for a in review["artifacts"] if a["name"]==prefix+".tar.gz"); archive=pathlib.Path("/tmp/t3.tar.gz"); assert version==review["version"]=="0.1.2" and spec["ageEligible"]; assert archive.stat().st_size==spec["size"] and "sha256:"+hashlib.sha256(archive.read_bytes()).hexdigest()==spec["digest"]; t=tarfile.open(archive); members=t.getmembers(); assert 0<len(members)<=4000; assert len({m.name.rstrip("/") for m in members})==len(members); assert all((m.isfile() or m.isdir()) and not m.name.startswith("/") and ".." not in pathlib.PurePosixPath(m.name).parts and pathlib.PurePosixPath(m.name).parts[0]==prefix for m in members); assert sum(m.isfile() for m in members)==spec["regularFileCount"] and sum(m.size for m in members if m.isfile())==spec["expandedBytes"]; assert sorted({pathlib.PurePosixPath(m.name).parts[1] for m in members if len(pathlib.PurePosixPath(m.name).parts)>1})==spec["roots"]; t.extractall("/tmp/t3-release",filter="data"); root=pathlib.Path("/tmp/t3-release")/prefix; binary=root/"t3"; assert binary.stat().st_size==spec["nativeEntrypoint"]["bytes"] and hashlib.sha256(binary.read_bytes()).hexdigest()==spec["nativeEntrypoint"]["sha256"]; pathlib.Path("/opt/t3").mkdir(); root.rename("/opt/t3/"+version)' "${T3_VERSION}" "${t3_arch}"; \
+    chown -R root:root /opt/t3; chmod -R u=rwX,go=rX /opt/t3; chmod -R a-w /opt/t3; \
+    test -z "$(find /opt/t3 -xdev ! -type l -perm /0222 -print -quit)"; \
+    mkdir /tmp/t3-check; \
+    test "$(HOME=/tmp/t3-check T3CODE_TELEMETRY_ENABLED=false T3CODE_CLOUDFLARED_PATH=/dev/null "/opt/t3/${T3_VERSION}/t3" --version)" = "t3 v${T3_VERSION}"; \
+    printf '%s\n' '#!/bin/sh' 'export T3CODE_TELEMETRY_ENABLED=false T3CODE_CLOUDFLARED_PATH=/dev/null' \
+      "exec /opt/t3/${T3_VERSION}/t3 \"\$@\"" > /usr/local/bin/t3; \
+    chown root:root /usr/local/bin/t3; chmod 0555 /usr/local/bin/t3; \
+    bash -n /usr/local/bin/t3; \
+    rm -rf /tmp/t3-release /tmp/t3-check /tmp/t3.tar.gz
+ENV T3CODE_TELEMETRY_ENABLED=false T3CODE_CLOUDFLARED_PATH=/dev/null
 EXPOSE 3773/tcp
 
 RUN printf '%s\n' \
