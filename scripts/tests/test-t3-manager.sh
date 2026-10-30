@@ -155,6 +155,25 @@ sed \
   -e 's/seq 1 10/seq 1 2/' \
   "${ROOT}/.devcontainer/t3-server.sh" >"${MANAGER}"
 chmod 0700 "${MANAGER}"
+# Failure hooks affect only this disposable manager's private fence temporary file.
+cat >"${TMP}/fence-failure-hooks.sh" <<'HOOKS'
+printf() {
+  if [[ "${temporary:-}" == "${STOP_FENCE_FILE}.tmp."* ]]; then
+    case "${FENCE_TEST_FAILURE:-}" in
+      write) return 1 ;;
+      partial) builtin printf '%s' "$2"; return 1 ;;
+    esac
+  fi
+  builtin printf "$@"
+}
+chmod() {
+  if [[ "${FENCE_TEST_FAILURE:-}" == chmod && "$1" == 0600 &&
+        "$2" == "${STOP_FENCE_FILE}.tmp."* ]]; then return 1; fi
+  command chmod "$@"
+}
+HOOKS
+# Source hooks in the disposable fixture only; production source is not rewritten.
+sed -i "/^log()/a source \"${TMP}/fence-failure-hooks.sh\"" "${MANAGER}"
 manager() { "${MANAGER}" "$@"; }
 record() { cat "${RUNTIME}/server.pid"; }
 
@@ -190,6 +209,18 @@ wait "${first_start}"
 wait "${second_start}"
 [[ "$(record)" == "${first}" ]] || fail 'concurrent starts created another server'
 CHECKED=$((CHECKED + 1))
+# A failed/short write or failed chmod cannot permit even the initial TERM.
+for failure in write partial chmod; do
+  if FENCE_TEST_FAILURE="$failure" manager stop >"${TMP}/failed-fence-${failure}.out" 2>&1; then
+    fail "${failure} fence operation was accepted"
+  fi
+  CHECKED=$((CHECKED + 1))
+  manager status >/dev/null || fail "${failure} fence operation signalled the healthy process/listener"
+  [[ "$(record)" == "${first}" ]] || fail "${failure} fence operation changed PID/start custody"
+  [[ ! -e "${RUNTIME}/incomplete-stop.pid" ]] || fail "${failure} fence operation published incomplete custody"
+  [[ -z "$(find "${RUNTIME}" -maxdepth 1 -name 'incomplete-stop.pid.tmp.*' -print -quit)" ]] || fail "${failure} fence operation leaked a partial temporary"
+  CHECKED=$((CHECKED + 4))
+done
 manager stop >/dev/null
 manager stop >/dev/null
 

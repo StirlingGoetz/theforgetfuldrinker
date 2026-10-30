@@ -233,9 +233,18 @@ healthy_process() {
 write_stop_fence() {
   [[ ! -e "${STOP_FENCE_FILE}" && ! -L "${STOP_FENCE_FILE}" ]] || return 1
   local temporary="${STOP_FENCE_FILE}.tmp.$$"
-  printf '%s %s\n' "$1" "$2" >"${temporary}"
-  chmod 0600 "${temporary}"
-  mv -f "${temporary}" "${STOP_FENCE_FILE}"
+  if ! printf '%s %s\n' "$1" "$2" >"${temporary}"; then
+    rm -f -- "${temporary}"
+    return 1
+  fi
+  if ! chmod 0600 "${temporary}"; then
+    rm -f -- "${temporary}"
+    return 1
+  fi
+  if ! mv -f "${temporary}" "${STOP_FENCE_FILE}"; then
+    rm -f -- "${temporary}"
+    return 1
+  fi
 }
 
 stop_exact_process() {

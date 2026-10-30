@@ -126,7 +126,12 @@ for proof in missing failed malformed duplicate; do
     pass_case
   fi
 done
-rm "$receipt"
+cp "$SCRATCH/original.receipt" "$receipt"
+if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  pass_case
+else
+  fail_case 'prior genuine successful receipt was not usable before repeat failure'
+fi
 if FAKE_PROBE_FAIL=1 DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
   "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
   fail_case 'failed native probe produced green qualification'
@@ -137,6 +142,13 @@ if "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSI
   fail_case 'failed native probe left usable proof'
 else
   pass_case
+fi
+if DEVCONTAINER_CLI="$FAKE_BIN/devcontainer" DEVCONTAINER_DOCKER="$FAKE_BIN/docker" \
+  "$REPO/scripts/dev/devcontainer-qualification.sh" qualify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1 \
+  && "$REPO/scripts/dev/devcontainer-qualification.sh" verify "$UNRELATED" "$SENSITIVE" >/dev/null 2>&1; then
+  pass_case
+else
+  fail_case 'successful requalification did not recover from failed repeat probe'
 fi
 printf 'candidate moved\n' >>"$REPO/notes.md"
 git -C "$REPO" add notes.md
