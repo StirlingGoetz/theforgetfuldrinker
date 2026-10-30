@@ -93,14 +93,23 @@ verify_receipt() {
   echo "devcontainer qualification: PASS — exact candidate $CANDIDATE ($TREE) has verified evidence"
 }
 
+[ "$COMMAND" = "verify" ] || [ "$COMMAND" = "qualify" ] || usage
+command -v flock >/dev/null 2>&1 || fail "flock is unavailable"
+umask 077
+mkdir -p "$RECEIPT_DIR"
+# Retain this inode permanently: unlinking a locked file permits split admission.
+exec 8>>"$RECEIPT.lock" || fail "cannot open candidate receipt lock"
+
 if [ "$COMMAND" = "verify" ]; then
+  flock --shared --nonblock 8 || fail "candidate receipt is busy with qualification"
   verify_receipt
   exit 0
 fi
-[ "$COMMAND" = "qualify" ] || usage
+flock --exclusive --nonblock 8 || fail "candidate receipt is busy with qualification"
 
 # A repeat attempt supersedes prior success before any fallible work begins.
 rm -f -- "$RECEIPT" || fail "could not invalidate prior candidate receipt: $RECEIPT"
+chmod 700 "$RECEIPT_DIR"
 
 command -v git >/dev/null 2>&1 || fail "git is unavailable"
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is unavailable"
@@ -117,6 +126,7 @@ IMAGE_CREATED=0
 
 cleanup() {
   local rc=$?
+  if [ "$rc" -ne 0 ]; then rm -f -- "$RECEIPT"; fi
   if [ "$IMAGE_CREATED" -eq 1 ]; then
     "$DOCKER_BIN" image rm "$IMAGE" >/dev/null 2>&1 || true
   fi
@@ -126,7 +136,9 @@ cleanup() {
   rm -rf "$TMP_ROOT"
   exit "$rc"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 git -C "$REPO_ROOT" worktree add --quiet --detach "$WORKSPACE" "$CANDIDATE" \
   || fail "could not create disposable worktree for $CANDIDATE"
