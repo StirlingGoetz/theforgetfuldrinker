@@ -231,6 +231,7 @@ healthy_process() {
 }
 
 write_stop_fence() {
+  [[ ! -e "${STOP_FENCE_FILE}" && ! -L "${STOP_FENCE_FILE}" ]] || return 1
   local temporary="${STOP_FENCE_FILE}.tmp.$$"
   printf '%s %s\n' "$1" "$2" >"${temporary}"
   chmod 0600 "${temporary}"
@@ -244,7 +245,7 @@ stop_exact_process() {
 
   process_matches "${pid}" "${expected_start_time}" || return 0
   # Persist custody before signalling: interruption or leader loss must fail closed.
-  write_stop_fence "${pid}" "${expected_start_time}"
+  write_stop_fence "${pid}" "${expected_start_time}" || return 1
   kill -- "-${pid}" 2>/dev/null || true
   for remaining in $(seq 1 10); do
     if ! process_group_exists "${pid}"; then rm -f "${STOP_FENCE_FILE}"; return 0; fi
