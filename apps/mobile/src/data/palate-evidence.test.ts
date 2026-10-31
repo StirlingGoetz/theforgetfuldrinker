@@ -17,14 +17,15 @@ import type { PalateStateDecision } from "./palate-states.ts";
 // sibling data module; final naming stays the dev agent's under the house conventions,
 // but these exports are what the suite and the render arms consume):
 //   buildFamilyEvidenceRows({ rows, decision, familyForTag }) ->
-//     readonly { family: string; loved: number; observations: number }[]
-//     — k = rows among the family's supporting set with verdict EXACTLY "Loved"
-//       (locked-vocabulary equality; absent/null verdict is absence, never invented),
-//       membership-set semantics under the SAME caller-injected familyForTag the
-//       engine consumed (an entry counts once per family; retired/unknown tags
-//       contribute nothing) so k <= n always; n = the subsection's observations from
-//       the locked 5.1 derivation — NEVER re-derived; only claimAllowed family
-//       subsections produce rows (below-floor = evidence-or-silence, UX-DR6).
+//     readonly { family: string; liked: number; loved: number; observations: number }[]
+//     — each k = rows among the family's supporting set with verdict EXACTLY that
+//       word (locked-vocabulary equality; absent/null verdict is absence, never
+//       invented), BOTH counted in ONE pass under membership-set semantics with
+//       the SAME caller-injected familyForTag the engine consumed (an entry
+//       counts once per family; retired/unknown tags contribute nothing) so each
+//       k <= n always; n = the subsection's observations from the locked 5.1
+//       derivation — NEVER re-derived; only claimAllowed family subsections
+//       produce rows (below-floor = evidence-or-silence, UX-DR6).
 //   buildIntensityEvidenceRows({ decision, derivation, endpointWords }) ->
 //     readonly { axis; pole: "low" | "high"; answered: number; entryCount: number;
 //                leaningWord: string; oppositeWord: string }[]
@@ -51,6 +52,7 @@ const EVIDENCE_MODULE_SPEC = "./palate-evidence" + ".ts";
 
 interface FamilyEvidenceRow {
 	readonly family: string;
+	readonly liked: number;
 	readonly loved: number;
 	readonly observations: number;
 }
@@ -181,7 +183,7 @@ const ENDPOINT_WORDS: Record<PalateIntensityAxis, readonly [string, string]> = {
 // (suite-level failure label; interleaved harness defs ride inside the
 // describe scope; assertions byte-preserved, nothing moved).
 describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U01)", () => {
-	test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Loved rows, n = the locked derivation observations verbatim — a fixture where naive per-tag counting diverges — RED: the evidence module does not exist", async () => {
+	test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Liked/Loved rows counted in ONE pass over the same supporting set, n = the locked derivation observations verbatim — a fixture where naive per-tag counting diverges — RED: the evidence module does not exist", async () => {
 		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1");
 		// Smoke: r1 carries TWO same-family tags yet counts ONCE (membership set);
 		// naive per-tag counting would claim k=3/n=4. Wood: one Loved of three.
@@ -200,8 +202,8 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 
 		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
 		assert.deepEqual(out, [
-			{ family: "Smoke", loved: 2, observations: 3 },
-			{ family: "Wood", loved: 1, observations: 3 },
+			{ family: "Smoke", liked: 1, loved: 2, observations: 3 },
+			{ family: "Wood", liked: 1, loved: 1, observations: 3 },
 		]);
 	});
 
@@ -213,7 +215,7 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 	// counts it in both families' observations), so k <= n holds per family.
 	// Mutation-in-head: a first-family-wins builder yields Wood loved 0 and this
 	// arm fails.
-	test("5.3-UNIT-001 U01-1 sibling [P0] cross-family membership (5.3 remediation wave 1): an entry resolving to TWO families counts in BOTH families' supporting sets — its Loved verdict contributes k to each family it supports — RED at the remediation base 18949d9 by design, GREEN only with the delivered membership-set builder", async () => {
+	test("5.3-UNIT-001 U01-1 sibling [P0] cross-family membership (5.3 remediation wave 1): an entry resolving to TWO families counts in BOTH families' supporting sets — its verdict contributes k to each family it supports — RED at the remediation base 18949d9 by design, GREEN only with the delivered membership-set builder", async () => {
 		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1 sibling");
 		const rows = [
 			row(["smoke-a", "oak-a"], "Loved"),
@@ -226,12 +228,12 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 		]);
 		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
 		assert.deepEqual(out, [
-			{ family: "Smoke", loved: 2, observations: 2 },
-			{ family: "Wood", loved: 1, observations: 2 },
+			{ family: "Smoke", liked: 0, loved: 2, observations: 2 },
+			{ family: "Wood", liked: 0, loved: 1, observations: 2 },
 		]);
 	});
 
-	test("5.3-UNIT-001 U01-2 [P0] k <= n invariant: multi-tag same-family entries count ONCE; every-supporting-row-Loved still satisfies k == n; seeded sweep asserts k <= n for every family — RED: the evidence module does not exist", async () => {
+	test("5.3-UNIT-001 U01-2 [P0] k <= n invariant: multi-tag same-family entries count ONCE; every-supporting-row-Loved still satisfies k == n; seeded sweep asserts both counts <= n for every family — RED: the evidence module does not exist", async () => {
 		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-2");
 		const rows = [
 			row(["smoke-a", "peat-a"], "Loved"),
@@ -240,16 +242,20 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 		];
 		const decision = fullDecision(3, [familySubsection("Smoke", 3, true)]);
 		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-		assert.deepEqual(out, [{ family: "Smoke", loved: 3, observations: 3 }]);
+		assert.deepEqual(out, [{ family: "Smoke", liked: 0, loved: 3, observations: 3 }]);
 		for (const evidence of out) {
 			assert.ok(
 				evidence.loved <= evidence.observations,
-				`k <= n must hold for every family (got ${evidence.loved} > ${evidence.observations})`,
+				`Loved k <= n must hold for every family (got ${evidence.loved} > ${evidence.observations})`,
+			);
+			assert.ok(
+				evidence.liked <= evidence.observations,
+				`Liked k <= n must hold for every family (got ${evidence.liked} > ${evidence.observations})`,
 			);
 		}
 	});
 
-	test("5.3-UNIT-001 U01-3 [P0] absent/null verdict = absence: such rows stay inside n (supporting membership) but never enter k; nothing is invented as Loved — RED: the evidence module does not exist", async () => {
+	test("5.3-UNIT-001 U01-3 [P0] absent/null verdict = absence: such rows stay inside n (supporting membership) but never enter either count; nothing is invented as Liked or Loved — RED: the evidence module does not exist", async () => {
 		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-3");
 		const rows = [
 			row(["oak-a"], "Loved"),
@@ -259,7 +265,25 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 		];
 		const decision = fullDecision(4, [familySubsection("Wood", 4, true)]);
 		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-		assert.deepEqual(out, [{ family: "Wood", loved: 1, observations: 4 }]);
+		assert.deepEqual(out, [{ family: "Wood", liked: 1, loved: 1, observations: 4 }]);
+	});
+
+	// 2026-10-31 founder decision (I/O matrix row "Family with neither word"):
+	// Disliked/Fine/null are stored absences for BOTH reporting words — the row
+	// still renders with BOTH fractions at zero over the same denominator (zeros
+	// are shown, never omitted). Mutation-in-head: a Loved-only builder fails the
+	// Liked half; a designer who skips zero counts fails the deepEqual.
+	test("5.3-UNIT-001 U01-3 sibling [P0] a family with neither reporting word composes ZERO for both verdicts (Disliked/Fine/null are never counted) — zeros are shown, never omitted", async () => {
+		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-3 sibling");
+		const rows = [
+			row(["oak-a"], "Fine"),
+			row(["oak-a"], "Disliked"),
+			row(["oak-a"], null),
+			row(["oak-a"], "Fine"),
+		];
+		const decision = fullDecision(4, [familySubsection("Wood", 4, true)]);
+		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
+		assert.deepEqual(out, [{ family: "Wood", liked: 0, loved: 0, observations: 4 }]);
 	});
 
 	test("5.3-UNIT-001 U01-4 [P0] retired/unknown tags contribute nothing: unresolved ids join no family — no k, no n, and NO fraction row for a family with zero supporting entries — RED: the evidence module does not exist", async () => {
@@ -276,7 +300,7 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 		const decision = fullDecision(5, [familySubsection("Wood", 3, true)]);
 
 		const out = mod.buildFamilyEvidenceRows({ rows, decision, familyForTag });
-		assert.deepEqual(out, [{ family: "Wood", loved: 3, observations: 3 }]);
+		assert.deepEqual(out, [{ family: "Wood", liked: 0, loved: 3, observations: 3 }]);
 		assert.ok(
 			!out.some((evidence) => evidence.family !== "Wood"),
 			"no fraction row may be fabricated for a family with zero supporting entries",
@@ -476,7 +500,11 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 		// Pass controls: the sanctioned composed shapes carry no ordinal word and no
 		// height style; a lone height-bearing sibling is not a chart (>=2 threshold).
 		assert.doesNotThrow(() =>
-			mod.auditEvidenceRendering({ type: "Text", props: {}, children: ["Smoke — 2 of 2 Loved"] }),
+			mod.auditEvidenceRendering({
+				type: "Text",
+				props: {},
+				children: ["Smoke — 1 of 3 Liked · 2 of 3 Loved"],
+			}),
 		);
 		assert.doesNotThrow(() =>
 			mod.auditEvidenceRendering({

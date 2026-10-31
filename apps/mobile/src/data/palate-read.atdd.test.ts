@@ -39,11 +39,13 @@ describe("Story 5.1 palate read seam (ca-001 regression pin)", () => {
 		assert.equal(calls.length, 1, "exactly one batched query per read, zero per-row access");
 		assert.deepEqual(calls[0]!.params, []);
 		// 5.2 SANCTIONED RE-PIN (4.6 tombstone precedent; story Dev Notes "{k}"
-		// decision): the near-empty counts line "{n} pours logged · {k} Loved" needs
-		// the stored verdict, so the dedicated palate seam gains ONE additive column
-		// — `verdict` appended AFTER the four derivation columns, whose sequence and
-		// the authoritative ORDER BY stay untouched. The shared Catalog SELECT and
-		// the RQ-4.1 machinery are NOT touched (the widening lives only here).
+		// decision): the near-empty counts line needs the stored verdict, so the
+		// dedicated palate seam gains ONE additive column — `verdict` appended AFTER
+		// the four derivation columns, whose sequence and the authoritative ORDER BY
+		// stay untouched. (2026-10-31 founder decision: that line now reports BOTH
+		// Liked and Loved — same column, same seam, no widening.) The shared Catalog
+		// SELECT and the RQ-4.1 machinery are NOT touched (the widening lives only
+		// here).
 		assert.match(
 			calls[0]!.sql,
 			/^\s*SELECT\s+"?flavor_tags"?,\s*"?slider_sweet_dry"?,\s*"?slider_light_full"?,\s*"?slider_smooth_punchy"?,\s*"?verdict"?\s+FROM\s+"?entries"?\s+ORDER BY\s+"?activity_at"? DESC,\s*"?logged_at"? DESC,\s*"?id"? ASC\s*;?\s*$/i,

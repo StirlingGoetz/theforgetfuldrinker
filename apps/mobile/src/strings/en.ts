@@ -172,7 +172,13 @@ export const strings = {
 	palateFullHeadlineTemplate: "Your palate leans {family}.",
 	palateEmergingHeadlineTemplate: "Your palate leans {family} so far.",
 	palateNearEmptyStatement: "Your palate emerges from what you log.",
-	palateNearEmptyCountsTemplate: "{n} pours logged · {k} Loved",
+	// 2026-10-31 founder decision (supersedes the earlier "{n} pours logged · {k}
+	// Loved" bytes): Liked and Loved are BOTH real stored-truth verdicts and both
+	// render — always, zeros included. The plural form serves every count but one;
+	// the singular form is the same line at exactly one pour ("1 pour logged"),
+	// so the wording never reads "1 pours". Placeholders {n}/{liked}/{loved} only.
+	palateNearEmptyCountsTemplate: "{n} pours logged · {liked} Liked · {loved} Loved",
+	palateNearEmptyCountsSingularTemplate: "{n} pour logged · {liked} Liked · {loved} Loved",
 	palateNearEmptyLogCta: "Log a pour",
 
 	// Story 5.3 (FR-32; UX-DR9/UX-DR6) — the two evidence-honesty claim-row
@@ -185,7 +191,12 @@ export const strings = {
 	// POSITIONALLY (first = leaning pole word, second = opposite pole word) from
 	// the EXISTING logIntensity* endpoint cells — this cell text is never
 	// altered, and no consumed cell is re-added or reworded.
-	palateFamilyFractionTemplate: "{Tag} — {k} of {n} Loved",
+	//
+	// 2026-10-31 founder decision (supersedes the earlier "{Tag} — {k} of {n}
+	// Loved" bytes): "Liked" is a real stored-truth verdict too, so the family
+	// claim row carries BOTH fractions over the SAME membership-set denominator —
+	// zeros included, never a fourth/fifth verdict.
+	palateFamilyFractionTemplate: "{Tag} — {liked} of {n} Liked · {loved} of {n} Loved",
 	palateIntensityAnsweredTemplate: "You lean {pole} over {pole} ({k} of {n} answered)",
 
 	// Story 5.5 (FR-34/NFR-2; UX-DR6) — the one-time milestone suggestion's

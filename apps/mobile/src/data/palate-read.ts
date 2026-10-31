@@ -8,10 +8,13 @@
 // same composition-root store query, zero Catalog-listing behavior change.
 //
 // Story 5.2 (sanctioned additive widening, story Dev Notes "{k} decision"): the
-// near-empty counts line "{n} pours logged · {k} Loved" needs the stored
-// verdict, so this seam ADDITIVELY appends the `verdict` column AFTER the four
-// derivation columns (the original column sequence is untouched; the shared
-// Catalog SELECT and RQ-4.1 machinery stay untouched). Validation follows the
+// near-empty counts line needed the stored verdict, so this seam ADDITIVELY
+// appends the `verdict` column AFTER the four derivation columns (the original
+// column sequence is untouched; the shared Catalog SELECT and RQ-4.1 machinery
+// stay untouched). 2026-10-31 founder decision: the line now reports BOTH
+// "I'd order it again" words ("{n} pours logged · {liked} Liked · {loved}
+// Loved") and the 5.3 family claim rows carry the same two fractions — one
+// column feeds all of them, read once. Validation follows the
 // 4.2 additive-widening convention: absent/`null` is absence (never invented);
 // a present value must be a locked verdict vocabulary string or the row is
 // malformed and rejects the read exactly as flavor_tags does (schema
@@ -40,7 +43,8 @@ export interface PalateRawRow {
 	slider_smooth_punchy: number | null;
 	/**
 	 * Stored verdict (5.2 widening) validated against the locked vocabulary;
-	 * `null` is absence. Consumed by the page for the near-empty Loved count.
+	 * `null` is absence. Consumed by the page for the Liked/Loved counts and the
+	 * 5.3 family fractions.
 	 */
 	verdict: Verdict | null;
 }

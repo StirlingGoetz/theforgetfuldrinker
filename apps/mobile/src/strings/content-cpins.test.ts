@@ -22,7 +22,11 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 			"The picture sharpens as you log — around 10 pours it gets genuinely interesting.",
 			"So far, in counts",
 			"Your palate emerges from what you log.",
-			"{n} pours logged · {k} Loved",
+			// 2026-10-31 founder decision (supersedes the earlier "{n} pours logged ·
+			// {k} Loved" bytes): the counts line reports BOTH "I'd order it again"
+			// verdicts, zeros included, and the singular wording serves one pour.
+			"{n} pours logged · {liked} Liked · {loved} Loved",
+			"{n} pour logged · {liked} Liked · {loved} Loved",
 			// Bounded headline gap (5.2 Dev Notes): the headline-claim templates the dev
 			// agent froze under the same discipline — the engine leaning composes the
 			// {family} token; the Emerging variant carries the AC-pinned lowercase
@@ -102,7 +106,7 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 	test("Story 5.3 CPIN-1: the evidence-honesty claim-row cells are seeded BYTE-EXACT (FR-32; UX-DR6)", () => {
 		const values = ALL_VALUES();
 		const requiredVerbatim = [
-			"{Tag} — {k} of {n} Loved",
+			"{Tag} — {liked} of {n} Liked · {loved} of {n} Loved",
 			"You lean {pole} over {pole} ({k} of {n} answered)",
 		];
 		let pinned = 0;
@@ -144,6 +148,10 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 		for (const key of [
 			"palateFamilyFractionTemplate",
 			"palateIntensityAnsweredTemplate",
+			// 2026-10-31 founder decision: the re-pinned counts cells (plural +
+			// singular) carry {n}/{liked}/{loved} placeholders only as well.
+			"palateNearEmptyCountsTemplate",
+			"palateNearEmptyCountsSingularTemplate",
 		] as const) {
 			const typedKey: StringKey = key;
 			const value = strings[typedKey];

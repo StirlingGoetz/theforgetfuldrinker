@@ -52,7 +52,8 @@ import { strings } from "../../src/strings/en.ts";
 //   Emerging (3–9)      early-signal context + "so far" headline + Observations +
 //                       sharpening line; patterns structurally separated from
 //                       tallies (NOT a shrunken Full view)
-//   Near-empty (1–2)    statement + "{n} pours logged · {k} Loved" + one CTA
+//   Near-empty (1–2)    statement + "{n} pours logged · {liked} Liked · {loved}
+//                       Loved" (singular at one pour) + one CTA
 //   Zero (0)            near-empty minus the counts line
 //   Derivation failure  Quiet Error on the frozen errorPalateDerive pair, "Go to
 //                       Catalog" navigates with no params; the code is never
@@ -68,10 +69,12 @@ import { strings } from "../../src/strings/en.ts";
 //
 // Story 5.3 (FR-32; UX-DR9/UX-DR6) — evidence honesty over the preserved body:
 // every interpretive statement shows its working. Family claim rows carry the
-// inline fraction `{Tag} — {k} of {n} Loved` exactly while the subsection claim
-// is allowed (below-floor subsections keep exactly the 5.2 rendering), and the
-// intensity tallies render the frozen answered-count template for claimAllowed
-// axes with a non-null pole. The evidence data is PAGE-LEVEL DISPLAY DATA
+// inline fractions `{Tag} — {liked} of {n} Liked · {loved} of {n} Loved`
+// (2026-10-31 founder decision: both "I'd order it again" verdicts report over
+// ONE denominator) exactly while the subsection claim is allowed (below-floor
+// subsections keep exactly the 5.2 rendering), and the intensity tallies render
+// the frozen answered-count template for claimAllowed axes with a non-null pole.
+// The evidence data is PAGE-LEVEL DISPLAY DATA
 // riding the held display-only unit additively (the 5.2 lovedCount precedent),
 // recomputed on every open from the SAME already-read rows under the same epoch
 // stale suppression — never derivation input (`palateEntryFromRow` unchanged).
@@ -123,8 +126,8 @@ const familyForTag = (tagId: string): string | undefined => FAMILY_FOR_TAG.get(t
  * them). The typed fields pass through verbatim — explicit `null` is unset
  * (never fabricated, never a midpoint), `0` is a value — and the engine owns
  * every remaining defensive check (fail-closed TypeError). The 5.2-widened
- * `verdict` column is page-level display data (the Loved count) and is NOT part
- * of the derivation input.
+ * `verdict` column is page-level display data (the Liked/Loved counts and the
+ * 5.3 family fractions) and is NOT part of the derivation input.
  */
 function palateEntryFromRow(row: PalateRawRow): PalateEntryInput {
 	return {
@@ -181,9 +184,14 @@ const MILESTONE_DISMISS_SR_NAME = `${strings.milestoneSuggestionHeadline}. ${str
  * The page's display-only unit: the ok decision plus its display-only evidence
  * and the 5.5 milestone gate read (the persisted-truth meta read of THIS
  * epoch — display data riding the held unit, re-read on every open).
+ *
+ * 2026-10-31 founder decision: `likedCount` joins `lovedCount` — both
+ * "I'd order it again" verdicts are stored truth and both always report (zeros
+ * included). Disliked/Fine stay uncounted; a `null` verdict is absence.
  */
 interface PalateHeldResult {
 	decision: PalateStateDecision;
+	likedCount: number;
 	lovedCount: number;
 	evidence: PalateEvidence;
 	gate: MilestoneGateRead;
@@ -229,6 +237,10 @@ export default function PalateScreen() {
 			if (epochRef.current !== epoch) return;
 			const gate: MilestoneGateRead = gatePromise === null ? { ok: false } : await gatePromise;
 			if (epochRef.current !== epoch) return;
+			// 2026-10-31 founder decision: Liked and Loved are counted independently
+			// over the SAME already-read rows — exact locked-vocabulary equality,
+			// `null`/absent verdict is absence, no fourth/fifth count, no new read.
+			const likedCount = rows.filter((row) => row.verdict === "Liked").length;
 			const lovedCount = rows.filter((row) => row.verdict === "Loved").length;
 			let decision: PalateStateDecision;
 			// Evidence data rides the held display-only unit additively (the 5.2
@@ -264,7 +276,7 @@ export default function PalateScreen() {
 				setFailure("derive");
 				return;
 			}
-			setHeld({ decision, lovedCount, evidence, gate });
+			setHeld({ decision, likedCount, lovedCount, evidence, gate });
 			// The persisted truth now governs the banner: re-derive the optimistic
 			// dismiss-pending display state from THIS epoch's committed gate (a
 			// successful dismissal write keeps the banner hidden; a failed one
@@ -448,10 +460,19 @@ export default function PalateScreen() {
 								{strings.palateNearEmptyStatement}
 							</Text>
 							<Text style={[styles.meta, styles.textPrimary]}>
-								{composeTemplate(strings.palateNearEmptyCountsTemplate, {
-									n: String(activeDecision.entryCount),
-									k: String(held?.lovedCount ?? 0),
-								})}
+								{composeTemplate(
+									// 2026-10-31 founder decision: the counts line always
+									// reports BOTH Liked and Loved (zeros included), and the
+									// singular wording serves exactly one pour.
+									activeDecision.entryCount === 1
+										? strings.palateNearEmptyCountsSingularTemplate
+										: strings.palateNearEmptyCountsTemplate,
+									{
+										n: String(activeDecision.entryCount),
+										liked: String(held?.likedCount ?? 0),
+										loved: String(held?.lovedCount ?? 0),
+									},
+								)}
 							</Text>
 							<CtaButton
 								variant="empty-state"
@@ -488,11 +509,14 @@ export default function PalateScreen() {
 }
 
 /**
- * 5.3 evidence honesty: the family claim row carries its inline fraction
- * `{Tag} — {k} of {n} Loved` — the denominators pair the membership-set Loved
- * count with the locked derivation's observations (never re-derived). The
- * evidence row exists for every claimAllowed family subsection; the bare
- * family word is the unreachable 5.2 fallback for a claim without its row.
+ * 5.3 evidence honesty: the family claim row carries its inline fractions
+ * `{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (2026-10-31 founder
+ * decision — both "I'd order it again" verdict words report, zeros included).
+ * Both fractions pair a membership-set verdict count with the SAME locked
+ * derivation observation denominator (never re-derived, so k <= n holds for
+ * each word). The evidence row exists for every claimAllowed family
+ * subsection; the bare family word is the unreachable 5.2 fallback for a claim
+ * without its row.
  */
 function familyClaimText(
 	subsection: Extract<PalateSubsectionDecision, { subsection: "family" }>,
@@ -501,7 +525,8 @@ function familyClaimText(
 	if (!row) return subsection.family;
 	return composeTemplate(strings.palateFamilyFractionTemplate, {
 		Tag: subsection.family,
-		k: String(row.loved),
+		liked: String(row.liked),
+		loved: String(row.loved),
 		n: String(row.observations),
 	});
 }
