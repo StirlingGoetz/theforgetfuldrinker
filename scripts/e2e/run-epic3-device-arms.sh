@@ -67,12 +67,18 @@ DEV_PREFS="shared_prefs/${PKG}_preferences.xml"
 METRO_HOST="localhost:8081"
 LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
 . "$SCRIPT_DIR/lib/device-serial.sh"
+. "$SCRIPT_DIR/lib/device-cleanup.sh"
 # Placement is resolved dynamically (serials move with AVD start order, founder-ruled
 # 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
 SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$LOCAL_ADB_PROBE")" || {
 	echo "PRECONDITION-MISSING: assigned AVD $EXPECTED_AVD has no resolved emulator placement on $SOCKET" >&2
 	exit 1
 }
+# Self-cleaning (BMAD test-quality DoD): these arms drive the real capture flow,
+# leaving entries and drafts on the owned AVD. Registered before the first
+# mutation so every exit path — green, red, or interrupted — restores the
+# documented empty-app baseline.
+register_owned_device_cleanup "$SOCKET" "$SERIAL" "$EXPECTED_AVD" "$PKG" "epic3 device arms" "$ADB_BUDGET"
 B01_FLOW="$REPO_ROOT/.maestro/epic3-capture-budget.yaml"
 J6_SETUP_FLOW="$REPO_ROOT/.maestro/epic3-draft-continuity-1-setup.yaml"
 J6_RESUME_FLOW="$REPO_ROOT/.maestro/epic3-draft-continuity-2-resume.yaml"
@@ -428,6 +434,7 @@ for iter in $(seq 1 "$BURN_IN"); do
 done
 
 echo "epic3 device arms: burn-in summary: iterations=$BURN_IN green=$green_iterations arms-attempted=$attempted arms-failed=$failed"
+run_registered_owned_device_cleanup
 if [ "$failed" -gt 0 ]; then
 	echo "epic3 device arms: RED — $failed arm attempt(s) failed; green evidence requires the host emulator run (E2E-economics DR)" >&2
 	exit 1

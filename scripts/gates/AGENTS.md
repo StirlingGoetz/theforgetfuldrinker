@@ -6,7 +6,7 @@ Owns the local static verification gates: each `check-*.sh` wrapper delegates to
 
 ## Ownership
 
-- Gate-level contracts (scope, semantics, selftest/planted-arm shapes) are documented in the story contracts of the owning parent `AGENTS.md` sections (e.g. root: User-facing copy gate → `check-externalized-strings.sh`; Palate derivation contract → `check-palate-derivation-performance.sh` + `check-palate-copy-thresholds.sh`; Catalog listing contract → `check-catalog-performance.sh`). This child owns the SHARED gate-shape rules only.
+- Gate-level contracts (scope, semantics, selftest/planted-arm shapes) are documented in the story contracts of the owning parent `AGENTS.md` sections (e.g. root: User-facing copy gate → `check-externalized-strings.sh`; Palate derivation contract → `check-palate-derivation-performance.sh` + `check-palate-copy-thresholds.sh`; Catalog listing contract → `check-catalog-performance.sh`; Device test self-cleaning → `check-device-test-cleanup.sh`). This child owns the SHARED gate-shape rules only.
 
 ## Local Contracts
 

@@ -112,6 +112,7 @@ SOCKET="${SHELL_COLD_OPEN_ADB_SOCKET:-tcp:host.docker.internal:5037}"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
 LOCAL_ADB_PROBE="$REPO_ROOT/scripts/dev/check-local-project-adb.py"
 . "$SCRIPT_DIR/lib/device-serial.sh"
+. "$SCRIPT_DIR/lib/device-cleanup.sh"
 DEVICE_METRO_PORT="8081"
 HOST_METRO_PORT="8015"
 APK="${SHELL_COLD_OPEN_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
@@ -699,6 +700,11 @@ if ! preconditions_ok; then
 	echo "L3 shell cold-start arms: RED — preconditions unsatisfied (devcontainer: no host adb listener / no dev build artifact); the named PRECONDITION-MISSING lines above are the honest step-4 red. Run on the host emulator (adb bridge + dev build) for green evidence. Never skip-green."
 	exit 1
 fi
+# Self-cleaning (BMAD test-quality DoD): the arms drive the real app on the owned
+# AVD, leaving entries/drafts/pinned Metro prefs behind. Register the restore
+# before the first mutation so every exit path — green, red, or interrupted —
+# returns the device to its documented empty-app baseline.
+register_owned_device_cleanup "$SOCKET" "$SERIAL" "$EXPECTED_AVD" "$PKG" "L3 shell cold-start arms"
 while [ "$iter" -le "$BURN_IN" ]; do
 	ARMS_ATTEMPTED=0; ARMS_FAILED=0
 	for arm in "${SELECTED_ARMS[@]}"; do
@@ -715,6 +721,9 @@ while [ "$iter" -le "$BURN_IN" ]; do
 	iter=$((iter + 1))
 done
 echo "L3 shell cold-start arms: burn-in summary: iterations=$BURN_IN green=$GREEN_ITERATIONS arms-attempted=$TOTAL_ATTEMPTED arms-failed=$TOTAL_FAILED"
+# Restore before reporting (the registered trap would also catch it; running it
+# explicitly keeps the terminal report honest about the device state it leaves).
+run_registered_owned_device_cleanup
 if [ "$TOTAL_FAILED" -eq 0 ]; then
 	echo "L3 shell cold-start arms: GREEN (host-emulator evidence; every runnable arm green in every burn-in iteration)"
 	exit 0

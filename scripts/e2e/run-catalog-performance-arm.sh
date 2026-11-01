@@ -6,6 +6,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="${CATALOG_PERF_ADB_SOCKET:-tcp:host.docker.internal:5037}"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
 . "$SCRIPT_DIR/lib/device-serial.sh"
+. "$SCRIPT_DIR/lib/device-cleanup.sh"
 # Placement is resolved dynamically (serials move with AVD start order, founder-ruled
 # 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
 PLACEMENT_ERROR=""
@@ -58,6 +59,12 @@ if [ -n "$missing" ]; then
 	exit 1
 fi
 
+# Self-cleaning (BMAD test-quality DoD): the three trials each seed a 512-row
+# store, so the LAST trial's corpus would otherwise outlive the run. Registered
+# only after ownership is proven above, so a refused placement never triggers a
+# write; the restore then runs on every exit path and fails the run when it
+# cannot be proven (never a silent leak).
+register_owned_device_cleanup "$SOCKET" "$SERIAL" "$EXPECTED_AVD" "$PKG" "catalog-performance" "${ADB_OWNED_TIMEOUT_SECONDS:-60}"
 adb_owned install -r "$APK" >/dev/null || { write_pending "debug APK install failed"; exit 1; }
 prefs='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="debug_http_host">localhost:8081</string></map>'
 encoded="$(printf '%s' "$prefs" | base64 | tr -d '\n')"
