@@ -2,9 +2,9 @@
 title: 'Count Liked pours on Your Palate (near-empty counts line and 3+ pour claim rows)'
 type: 'bugfix'
 created: '2026-10-31'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
-review_loop_iteration: 0
+review_loop_iteration: 1
 baseline_commit: '2359300c55176224ec458ec66301fd8b74cedb90'
 context:
   - '{project-root}/apps/mobile/app/(tabs)/palate.tsx'
