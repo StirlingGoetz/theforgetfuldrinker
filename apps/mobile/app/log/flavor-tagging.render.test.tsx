@@ -404,6 +404,32 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		expect(announce).not.toHaveBeenCalled();
 	});
 
+	// 2026-11-01 party-review amendment (founder-adopted finding; deferred-work
+	// ledger): with the flavor search keyboard OPEN, a tile tap used to be
+	// swallowed by the RN default (`never`) — the first tap only dismissed the
+	// keyboard and nothing was selected. The page's sole vertical scroll must
+	// carry `keyboardShouldPersistTaps="handled"` so the pressed control gets
+	// the tap immediately (the picker's own cask strip already rode this seam,
+	// and the distillery-sheet device fix set the precedent).
+	test("3.5-C11 [P1] the sole vertical page scroll carries keyboardShouldPersistTaps=handled — a tile tap with the search keyboard open lands (2026-11-01 party finding)", () => {
+		render(<LogNew />);
+		const verticalScrolls = (
+			screen.UNSAFE_getAllByType(ScrollView) as unknown as Array<{
+				props: { horizontal?: boolean; keyboardShouldPersistTaps?: unknown };
+			}>
+		).filter((node) => node.props.horizontal !== true);
+		expect(verticalScrolls).toHaveLength(1);
+		expect(verticalScrolls[0]?.props.keyboardShouldPersistTaps).toBe("handled");
+		// The picker's horizontal cask strip keeps its own handled seam too.
+		const horizontalScrolls = (
+			screen.UNSAFE_getAllByType(ScrollView) as unknown as Array<{
+				props: { horizontal?: boolean; keyboardShouldPersistTaps?: unknown };
+			}>
+		).filter((node) => node.props.horizontal === true);
+		expect(horizontalScrolls).toHaveLength(1);
+		expect(horizontalScrolls[0]?.props.keyboardShouldPersistTaps).toBe("handled");
+	});
+
 	test("3.5-I01 complete local selection journey cannot call network, navigate or add loading/scroll containers", async () => {
 		const names = ["fetch", "XMLHttpRequest", "WebSocket"] as const;
 		const descriptors = new Map(

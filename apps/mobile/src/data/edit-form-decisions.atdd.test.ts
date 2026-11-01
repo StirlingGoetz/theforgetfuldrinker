@@ -19,8 +19,10 @@ import {
 	decideOriginRekey,
 	decideSliderValue,
 	decideTextValue,
+	listRetiredFlavorIds,
 	toggleFlavorSelection,
 } from "./edit-form-decisions.ts";
+import { flavorOptions } from "./flavor-options.ts";
 
 // Artifact-derived origin corpora (never re-typed literals — the U01 planned
 // oracle): labels from the bundled validated artifact, wire ids through the
@@ -136,6 +138,57 @@ describe("Story 4.7 edit-form decisions (4.7-UNIT-001 RED scaffold)", () => {
 			assert.doesNotThrow(() => decideFlavorTags(value));
 		}
 		assert.doesNotThrow(() => toggleFlavorSelection([], "flavor-vanilla", []));
+	});
+});
+
+// 2026-11-01 party-review amendment (founder ruling; deferred-work ledger):
+// the retired-flavor display list — the edit page's read-only note input.
+// Pure decision over (held selection, active option ids): first-occurrence
+// order, display-only dedupe, junk tolerance; ACTIVE ids come from the
+// bundled validated projection while the retired/unknown ids stay the
+// FIXT-class fictional values used across the 4.7 suites.
+describe("Retired-flavor display list (2026-11-01 founder ruling)", () => {
+	// Bundled-projection ids (the same oracle the render suite drops) and
+	// FIXT-class retired/unknown ids no lexicon version contains.
+	const KNOWN = flavorOptions.options.map((option) => option.id);
+
+	test("PM-1 [P1] lists exactly the held ids absent from the active projection, in held order", () => {
+		assert.deepEqual(
+			listRetiredFlavorIds(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"], KNOWN),
+			["retired-oak-1983"],
+		);
+		assert.deepEqual(listRetiredFlavorIds([], KNOWN), []);
+		assert.deepEqual(listRetiredFlavorIds(["flavor-vanilla", "flavor-raisin"], KNOWN), []);
+	});
+
+	test("PM-1 [P1] display-only dedupe: a duplicated held retired id lists once (first occurrence)", () => {
+		assert.deepEqual(
+			listRetiredFlavorIds(
+				["retired-oak-1983", "flavor-smoke", "retired-oak-1983", "unknown-1984"],
+				KNOWN,
+			),
+			["retired-oak-1983", "unknown-1984"],
+		);
+	});
+
+	test("PM-1 [P2] malformed inputs resolve to the empty list — never a throw, never a fabricated id", () => {
+		const malformedSelections: readonly unknown[] = [undefined, null, "nope", 42];
+		for (const selection of malformedSelections) {
+			assert.deepEqual(listRetiredFlavorIds(selection as unknown as readonly unknown[], KNOWN), []);
+		}
+		const junkElements: unknown[] = [undefined, null, 7, {}, "", Symbol("junk"), 1n];
+		assert.deepEqual(listRetiredFlavorIds(junkElements, KNOWN), []);
+		const malformedKnown: readonly string[] = [
+			undefined as unknown as string,
+			null as unknown as string,
+			42 as unknown as string,
+		];
+		for (const known of malformedKnown) {
+			assert.deepEqual(
+				listRetiredFlavorIds(["retired-oak-1983"], known as unknown as readonly string[]),
+				[],
+			);
+		}
 	});
 });
 

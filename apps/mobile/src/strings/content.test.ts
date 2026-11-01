@@ -254,3 +254,27 @@ describe("cask flavor visual picker copy cells (2026-10-31)", () => {
 		);
 	});
 });
+
+// 2026-11-01 party-review amendment (founder ruling; deferred-work ledger):
+// the edit page's read-only retired-flavor note cell — byte-pinned on its own
+// additive key (NFR-9: one surface, one code; the composed note line is the
+// edit flavor section's quiet display furniture).
+describe("CPIN-retired-flavors-note: 2026-11-01 founder-ruled amendment cell", () => {
+	test("CPIN-retired-flavors-note: the cell exists byte-exact with placeholders only", () => {
+		assert.equal(strings.entryEditRetiredFlavorsNote, "Still saved: {tags}");
+	});
+
+	test("CPIN-retired-flavors-note: byte-unique across the whole table and carries no digit token", () => {
+		const values = ALL_VALUES();
+		assert.equal(
+			values.filter((v) => v === strings.entryEditRetiredFlavorsNote).length,
+			1,
+			"the retired-flavors note cell must be byte-unique (NFR-9)",
+		);
+		assert.doesNotMatch(
+			strings.entryEditRetiredFlavorsNote,
+			/(?<![\p{L}\p{N}])(3|10)(?![\p{L}\p{N}])/u,
+			"the retired-flavors note cell must not carry a digit token",
+		);
+	});
+});

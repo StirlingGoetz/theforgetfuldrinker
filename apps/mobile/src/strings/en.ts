@@ -563,6 +563,14 @@ export const strings = {
 	flavorFamilyGlyphAgedWoody: "🛢️",
 	flavorFamilyGlyphGrain: "🌾",
 	flavorTileCheckmark: "✓",
+	// 2026-11-01 party-review amendment (founder ruling, deferred-work ledger):
+	// the edit page's read-only retired-flavor note — stored flavors the
+	// current lexicon no longer offers stay in the selection verbatim (never
+	// tiles, never choices) but must be VISIBLE for review before a save; the
+	// page composes the raw stored id(s) verbatim into {tags} (the detail read
+	// view's `?? tag` fallback precedent — a retired id has no label to
+	// resolve). Display furniture only: no interactions, no announcements.
+	entryEditRetiredFlavorsNote: "Still saved: {tags}",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */

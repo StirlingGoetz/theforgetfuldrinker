@@ -691,6 +691,57 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		}
 	});
 
+	// 2026-11-01 party-review amendment (founder ruling; deferred-work ledger):
+	// the drift row's hidden-truth gap — a stored flavor the current lexicon no
+	// longer offers stayed in the selection verbatim but rendered NOWHERE, so
+	// the user could not review it before a save. The founder ruled the edit
+	// view SHOWS them: one quiet read-only note line under the picker, raw
+	// stored ids verbatim (the detail read view's `?? tag` fallback
+	// precedent). The held-retired contract is UNCHANGED: still never a tile,
+	// never a choice, still saved verbatim.
+	test("PM-3 [P1] the drift row's held retired id renders the quiet note verbatim (still never a tile, never a choice); active-only rows render no note", async () => {
+		mockRead47.mockResolvedValue(DRIFT_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		const view = render(<EntryEdit47 />);
+		await flushRead47();
+		const expectedNote = strings.entryEditRetiredFlavorsNote.replace(
+			"{tags}",
+			() => "retired-oak-1983",
+		);
+		expect(screen.getByTestId("edit-flow-retired-flavors")).toBeTruthy();
+		expect(screen.getByText(expectedNote)).toBeTruthy();
+		// The note is furniture, not a control: no pressable surface ever
+		// carries the retired id, and the id still renders no tile.
+		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+		expect(screen.queryAllByRole("button", { name: /still saved/i })).toHaveLength(0);
+		view.unmount();
+
+		// All-active rows (rich fixture) render no note at all.
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByTestId("edit-flow-retired-flavors")).toBeNull();
+	});
+
+	// 2026-11-01 party review (founder-adopted finding #1; deferred-work
+	// ledger): the page scroll must carry keyboardShouldPersistTaps="handled"
+	// — with the flavor search keyboard open, a tap on a flavor tile used to be
+	// swallowed by the RN default (`never`) and selected nothing.
+	test("PM-3 [P1] the sole vertical page scroll carries keyboardShouldPersistTaps=handled (the tap lands with the keyboard open)", async () => {
+		mockRead47.mockResolvedValue(RICH_47);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		const verticalScrolls = (
+			screen.UNSAFE_getAllByType(ScrollView) as unknown as Array<{
+				props: { horizontal?: boolean; keyboardShouldPersistTaps?: unknown };
+			}>
+		).filter((node) => node.props.horizontal !== true);
+		expect(verticalScrolls).toHaveLength(1);
+		expect(verticalScrolls[0]?.props.keyboardShouldPersistTaps).toBe("handled");
+	});
+
 	// R6 (C08; AC2) — copy parity: edit-rendered copy === detail cells.
 	test("4.7-C08 [P1] copy parity: the edit page renders the SAME frozen cells the detail page renders for the same entry — labels, verdict words, date — byte-identical, never invented literals", async () => {
 		mockRead47.mockResolvedValue(RICH_47);

@@ -64,6 +64,38 @@ export function toggleFlavorSelection(
 	return selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id];
 }
 
+// ─── 2026-11-01 party-review amendment (founder ruling; deferred-work ledger) ───
+//
+// The edit page's retired-flavor note: the held selection can carry ids the
+// current lexicon no longer offers (retired/unknown tags). They stay in the
+// selection verbatim (never tiles, never choices — that contract is
+// UNCHANGED), but the founder ruled the edit view must not HIDE them: a
+// stored flavor the user cannot see is one they cannot review before a save.
+// This list feeds a read-only display line ONLY — it never re-enters the
+// selection, never feeds the picker, never persists (the save seam is
+// untouched). Pure: display order = first-occurrence order of the held
+// selection, junk entries and non-strings contribute nothing, malformed
+// inputs resolve to the empty list (the note renders for nobody).
+export function listRetiredFlavorIds(
+	selection: readonly unknown[],
+	knownFlavorOptionIds: readonly string[],
+): string[] {
+	if (!Array.isArray(selection) || !Array.isArray(knownFlavorOptionIds)) return [];
+	const known = new Set(knownFlavorOptionIds);
+	const seen = new Set<string>();
+	const retired: string[] = [];
+	for (const tag of selection) {
+		if (typeof tag !== "string" || tag.length === 0) continue;
+		if (known.has(tag)) continue;
+		// Display-only dedupe (first occurrence wins): the list feeds a quiet
+		// note line, never the stored selection itself.
+		if (seen.has(tag)) continue;
+		seen.add(tag);
+		retired.push(tag);
+	}
+	return retired;
+}
+
 // ─── Story 4.8 — the save-side pure decisions (4.8-UNIT-001; U01/U02) ───
 //
 // The page-consumed save decisions over the shipped 4.7 form values: the

@@ -136,3 +136,14 @@ Section anatomy (inside `log-flow-flavors`, top→bottom): search field → "FRO
 
 **Manual checks (if no CLI):**
 - Device/AVD happy path (if reachable): log a pour via the Rum cask lens, save, verify Catalog/Detail/Palate render "Raisin"; else record pending/no-claim per house convention.
+
+## Post-approval founder amendments (2026-11-01 party-mode UX review)
+
+The frozen-after-approval boundary above is opened only for the two human-ruled items below (frozen intent, T3 Code session, BMAD party-mode review; ledger in `deferred-work.md`):
+
+- **Amendment A (finding #1, adopted):** both page `ScrollView`s (`app/log/new.tsx`, `app/entry/[id]/edit.tsx`) carry `keyboardShouldPersistTaps="handled"` — a flavor-tile tap with the flavor search keyboard open lands immediately instead of only dismissing the keyboard (the cask strip already rode this seam). Pinned by `3.5-C11` and `PM-3`.
+- **Amendment B (finding #3, adopted):** the edit page renders one quiet read-only note (`entryEditRetiredFlavorsNote`, "Still saved: {tags}") under the picker when the held selection carries ids the current lexicon no longer offers — visible for review, still never tiles/never choices, still saved verbatim (that contract is unchanged). Pinned by `PM-1` (node), `PM-3` (render), `CPIN-retired-flavors-note`.
+- **Kept frozen (finding #2):** no SR feedback on zero-match search results — the spec's Never clauses (exactly one composed announcement: cask-lens activation) stand per the founder's keep-frozen ruling.
+- **Advisories recorded, not actioned:** amber double-meaning (house amber-is-commitment rule kept), identical cask glyphs, "FROM THE CASK" owner-voice wording question, Victor's cask-first capture direction (future idea; John's capture-speed objection stands), device-pending wrap/ragged-card checks.
+
+The Internet-research round (innovative flavor-selection UIs) concluded the current card-lens + open-family-grid + search design remains the best fit; full record lives in the session artifacts and party memlog.

@@ -764,6 +764,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					testID="log-flow-scroll"
 					style={styles.scroll}
 					contentContainerStyle={styles.content}
+					// 2026-11-01 party finding (UX review): a tile tap while the
+					// flavor search keyboard is open was SWALLOWED by the RN
+					// default (`never`) — the tap only dismissed the keyboard and
+					// the user had to tap twice. `handled` lands the tap on the
+					// pressed control immediately (the picker's cask strip
+					// already rode this seam; the distillery-sheet precedent).
+					keyboardShouldPersistTaps="handled"
 				>
 					<View style={styles.section}>
 						<SectionLabel label={strings.logTypeLabel} testID="log-flow-type-label" />

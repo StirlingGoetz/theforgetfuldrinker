@@ -29,9 +29,11 @@ import {
 	decideTextValue,
 	type EditSaveDecisionInput,
 	type EditStoredRow,
+	listRetiredFlavorIds,
 } from "../../../src/data/edit-form-decisions.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
 import { createEditUpdateRuntime, type EditUpdateRuntime } from "../../../src/data/entry-update.ts";
+import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
@@ -151,6 +153,11 @@ const VERDICT_EDIT_OPTIONS = VERDICTS.map((verdict) => ({
 					? strings.entryEditVerdictOptionLiked
 					: strings.entryEditVerdictOptionLoved,
 }));
+
+// 2026-11-01 party-review amendment: the active lexicon's selectable ids — the
+// `known` set for the retired-flavor note (`listRetiredFlavorIds`); resolved
+// once at module scope from the same validated projection the picker renders.
+const ACTIVE_FLAVOR_OPTION_IDS = flavorOptions.options.map((option) => option.id);
 
 // Axis wiring mirrors capture exactly: the stored column → its endpoint labels,
 // consumed from the string table (never re-added).
@@ -609,6 +616,24 @@ export default function EntryEditScreen() {
 		[announcer],
 	);
 
+	// 2026-11-01 party-review amendment (founder ruling; deferred-work ledger):
+	// the READ-ONLY retired-flavor note — stored flavors the current lexicon no
+	// longer offers stay in the selection verbatim (never tiles, never choices;
+	// the save seam is untouched) but must be VISIBLE for review before a
+	// save. Composed display furniture only: no interactions, no
+	// announcements; {tags} fills with the RAW stored ids (verbatim function
+	// replacement — never a string fill that would expand `$` patterns), the
+	// quiet muted-text precedent.
+	const retiredFlavorIds = useMemo(
+		() =>
+			form === null ? [] : listRetiredFlavorIds(form.flavorSelection, ACTIVE_FLAVOR_OPTION_IDS),
+		[form],
+	);
+	const retiredFlavorsNote =
+		retiredFlavorIds.length > 0
+			? strings.entryEditRetiredFlavorsNote.replace("{tags}", () => retiredFlavorIds.join(", "))
+			: null;
+
 	// ─── Story 4.8: FR-26 dual-path exit gate (S2–S5) ───
 	// An explicit Discard ALWAYS wins over an in-flight save (S9): the flag is
 	// the save runtime's twice-consulted cancel probe (pre-enqueue + job
@@ -879,8 +904,16 @@ export default function EntryEditScreen() {
 			/>
 			{/* One full-screen avoidance boundary measures keyboard overlap for
 			    both the form viewport and Save. The scroll flexes into the
-			    remaining space; iOS has no second automatic keyboard inset. */}
-			<ScrollView className="flex-1" contentContainerStyle={styles.content}>
+			    remaining space; iOS has no second automatic keyboard inset.
+			    keyboardShouldPersistTaps (2026-11-01 party finding): `handled`
+			    so a flavor-tile tap with the flavor search keyboard open lands
+			    immediately — never swallowed by the RN default dismissal. */}
+			<ScrollView
+				testID="edit-flow-scroll"
+				className="flex-1"
+				contentContainerStyle={styles.content}
+				keyboardShouldPersistTaps="handled"
+			>
 				{/* 2.3 §2 — Verdict: four equal options, the current pre-selected. */}
 				<View style={styles.section}>
 					<SectionLabel label={strings.entryEditVerdictLabel} />
@@ -947,6 +980,14 @@ export default function EntryEditScreen() {
 						onSelectionChange={onFlavorSelectionChange}
 						onCaskLensChange={onCaskLensChange}
 					/>
+					{retiredFlavorsNote === null ? null : (
+						// The read-only retired-flavor note (2026-11-01 founder
+						// ruling): stored ids the lexicon no longer offers are
+						// HELD verbatim and shown — reviewable, still saved.
+						<Text testID="edit-flow-retired-flavors" style={styles.retiredFlavorsNote}>
+							{retiredFlavorsNote}
+						</Text>
+					)}
 				</View>
 				{/* 2.3 §8 — How intense: three edit-mode rows; hollow unset, zero
 				    is a value; a type re-key never touches intensity. */}
@@ -1042,6 +1083,13 @@ const styles = StyleSheet.create({
 		color: colors.textMuted,
 	},
 	loggedDate: {
+		fontSize: typeScale["text-sm"],
+		color: colors.textMuted,
+	},
+	// 2026-11-01 party-review amendment: the retired-flavor note line — quiet
+	// display furniture (the loggedDate muted-text precedent), token-only.
+	retiredFlavorsNote: {
+		marginTop: spacing["space-xs"],
 		fontSize: typeScale["text-sm"],
 		color: colors.textMuted,
 	},
