@@ -155,7 +155,7 @@ export const strings = {
 	// (entryDetailPlaceholderBody's 4.6 tombstone posture).
 	entrySharePlaceholderBody: "Sharing this entry is on the way.",
 
-	// Story 5.2 (FR-30/FR-31; UX-DR6) — the seven frozen palate framing cells plus
+	// Story 5.2 (FR-30/FR-31; UX-DR6) — the eight frozen palate framing cells plus
 	// the two bounded-headline template cells. All BYTE-FROZEN verbatim (pinned in
 	// strings/content.test.ts CPIN-1): evidence-or-silence, factual, blame-free.
 	// The sharpening line is the SOLE threshold copy allowed to mention 10 (the
@@ -185,7 +185,8 @@ export const strings = {
 	// cells, ADDITIVE after the 5.2 palate block. BYTE-FROZEN verbatim (pinned
 	// in strings/content.test.ts): the family fraction rides every claimAllowed
 	// family claim row and the intensity answered-count row renders in the
-	// tallies. Placeholders only — {Tag}/{k}/{n}/{pole}, no digit tokens 3 or 10
+	// tallies. Placeholders only — {Tag}/{liked}/{loved}/{n} on the family
+	// fraction and {pole}/{k}/{n} on the intensity cell, no digit tokens 3 or 10
 	// (the dedicated copy gate check-palate-copy-thresholds.sh holds); the em
 	// dash is U+2014. The intensity cell's two {pole} tokens are filled
 	// POSITIONALLY (first = leaning pole word, second = opposite pole word) from

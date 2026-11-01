@@ -2,13 +2,15 @@
 title: 'Count Liked pours on Your Palate (near-empty counts line and 3+ pour claim rows)'
 type: 'bugfix'
 created: '2026-10-31'
-status: 'done'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2359300c55176224ec458ec66301fd8b74cedb90'
 context:
   - '{project-root}/apps/mobile/app/(tabs)/palate.tsx'
   - '{project-root}/apps/mobile/src/data/palate-evidence.ts'
+  - '{project-root}/apps/mobile/src/strings/en.ts'
+  - '{project-root}/apps/mobile/src/data/palate-read.ts'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -33,7 +35,7 @@ context:
 | One Loved pour | 1 entry, verdict Loved | "1 pour logged · 0 Liked · 1 Loved" | N/A |
 | Two pours, mixed | 2 entries, Liked + null | "2 pours logged · 1 Liked · 0 Loved" | N/A |
 | Zero pours | 0 entries | Zero arm unchanged — no counts line at all | N/A |
-| 3+ pours, claim at floor | family with 4 supporting entries, 2 Liked, 3 Loved | "Smoke — 2 of 4 Liked · 3 of 4 Loved" | N/A |
+| 3+ pours, claim at floor | family with 5 supporting entries, 2 Liked, 3 Loved | "Smoke — 2 of 5 Liked · 3 of 5 Loved" (corrected 2026-10-31: the earlier "4 supporting entries" example was arithmetically impossible — one verdict per pour) | N/A |
 | Family with neither word | supporting entries all Fine/null | "… — 0 of 4 Liked · 0 of 4 Loved" | N/A |
 | Read failure | store read rejects | existing errorStoreRead arm unchanged | Quiet Error, no retry loop |
 
@@ -65,10 +67,44 @@ context:
 ## Verification
 
 **Commands:**
-- `scripts/dev/test-unit.sh --render --filter=mobile` — expected: positive suite/test totals, zero failures.
-- `scripts/dev/test-unit.sh --filter=mobile` — expected: Node-lane evidence suite green.
-- `scripts/dev/test-integration.sh` — expected: copy/zero-nag/threshold gates green.
-- `scripts/dev/test-e2e.sh smoke` after APK rebuild — expected: catalog/palate startup flow green.
+- `scripts/dev/test-unit.sh --render --filter=mobile` — 81 suites / 679 tests passed, 0 failed.
+- `scripts/dev/test-unit.sh --filter=mobile` — 736 tests passed, 0 failed.
+- `scripts/dev/test-integration.sh` — copy/zero-nag/threshold gates green; the two pre-existing gate failures (`.devcontainer/tools/codex-0.164.0-review.json` secret match, unmaterialized BMAD toolchain) are absent at baseline `2359300c` and belong to `origin/main`, not this change.
+- `scripts/dev/test-e2e.sh smoke` — NOT RUN: Maestro's loopback bridge on `127.0.0.1:5037` is refused inside the container. Replaced by the device evidence below.
+- `biome check` on every changed source/test file — clean.
+
+**Device evidence (2026-10-31/11-01, project-owned `Pixel_9_Pro_XL_015` AVD, `emulator-5554`, self-built debug APK `ca1d8cbd…`, Metro over `adb reverse tcp:8081 tcp:8015`):**
+- One pour saved as Liked → Your Palate reads `1 pour logged · 1 Liked · 0 Loved` (singular wording; the reported bug, now correct).
+- 3 pours → below-floor family renders no fraction; 5 pours with 3 supporting → `Smoke & Earth — 1 of 3 Liked · 2 of 3 Loved` (both fractions, one shared denominator).
+- Physical Pixel 9 Pro XL: NOT CONNECTED at verification time (no `adb-*` transport, no mDNS services). Install and check on it remain pending.
+- The second emulator (`emulator-5556`, `Pixel_9_Pro_XL_010`) belongs to another project and was deliberately untouched.
+
+## Review Triage Log
+
+Verdicts are triage decisions; severity is what verification established.
+
+**Blind Hunter**
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| BH-1 | Frozen matrix row "4 supporting entries, 2 Liked, 3 Loved" is arithmetically impossible (one verdict per entry; entries.verdict NOT NULL) | medium | intent_gap → human renegotiation (2026-10-31) | Confirmed at `spec…:64`. The implementation and `5.2-auto-03` use 5 supporting rows (`2 of 5 Liked · 3 of 5 Loved`), which is the only reachable shape and satisfies the intent (both words, one shared denominator, k ≤ n). Code is correct; the human amended the matrix row after triage — no behavior change was needed or made. |
+| BH-2 | Zero-arm and pre-first-commit negatives use `/pours logged/`, blind to the new singular cell | high | patch | Fixed. `/pours? logged/` in C01-4 and C01-6; proven by planting a singular counts line in the Zero arm → C01-4 red, then reverted. Independently demonstrated by the edge-case layer (planted singular leak kept 678 tests green before the fix). |
+| BH-3 | `queryByText(/1 pours/)` unanchored (matches "11 pours") | low | patch | Fixed to `/^1 pours/`. |
+| BH-4 | AGENTS.md cites `strings/content.test.ts` while the palate pins live in `strings/content-cpins.test.ts` | medium | patch (DOX) | Confirmed: `content.test.ts` holds no palate byte pins. Both contract bullets corrected; the wrong path was introduced by this change's own DOX pass, so leaving it would ship a false contract. |
+| BH-5 | Planning/design/test-design artifacts still state the superseded Loved-only bytes | medium | patch | Fixed: FR-32, PRD §456, the 5.2/5.3 test designs, epic-5 design row, page spec claim/near-empty rows, and the PRD reconciliation note now carry the new cells with the 2026-10-31 ruling inline (the repo's existing founder-ruling convention). Mechanical documentation edit, no behavior. |
+| BH-6 | Counts line shows bare totals, which the evidence gate would reject if the audited surface widened | low | patch (record) | Verified as scoped-by-design: `auditEvidenceRendering` audits the evidence-row subtree; a stated total is not an interpretive fraction. One comment line now records that scope decision next to the gate. |
+| BH-7 | No page-level arm proving Disliked/Fine are uncounted by the near-empty line | medium | patch | Fixed by `5.2-auto-04` (Fine + Disliked pours → exact `2 pours logged · 0 Liked · 0 Loved`); proven by planting `|| verdict === "Fine"` into the page filter → auto-04 red, then reverted. Independently demonstrated by the verification-gap layer. |
+| BH-8 | Nothing ties each template's placeholder set to the fill object (token-rename drift renders a literal `{liked}`) | medium | patch | Fixed by CPIN-3: closed token-set equality for all three palate cells. |
+| BH-9 | Stale prose: "seven cells", placeholder list `{Tag}/{k}/{n}/{pole}`, "k = 0" notes | low | patch | Fixed across `en.ts`, `content-cpins.test.ts`, `content.test.ts`, the render suite, and the evidence fixture note. |
+| BH-10 | Story record `status: done` while its Verification was unmet | medium | patch | Fixed: reverted to `in-review`; device verification is now recorded from this session's own APK rebuild and installs. |
+| BH-11 | Record's `context:` omits the copy table and read seam | low | patch | Fixed: `en.ts` and `palate-read.ts` added. |
+| BH-12 | Failing secret gate attributed to "unrelated" with no owner | false (for this change) / real on the branch | defer | Verified: `.devcontainer/tools/codex-0.164.0-review.json` is absent at baseline `2359300c` and present on `origin/main` (`2c00ad91`). Not caused here; deferred for its own owner because the fix belongs to that file's history, not this change. |
+| BH-13 | Two evidence render suites duplicate the same oracles | low | defer | Pre-existing test-duplication class; no defect demonstrated by this change (both suites were re-pinned and green). Deferred rather than restructured mid-bugfix. |
+| BH-14 | Neither-word-sum-to-n wording (`2 of 5 Liked · 3 of 5 Loved`) never pinned | low | patch | Covered: `5.2-auto-03` pins exactly the summing case, which is also the founder-chosen "both fractions, zero counts shown" shape. |
+
+**Edge Case Hunter**: (1) adjective gate accepted one attached count for two interpretive words — verified by probe, medium, **patch, fixed**: the gate now requires one attached `k of n` per distinct marker word (`1 of 3 Liked · 2 of 3 Loved` clean; `1 of 3 Liked · Loved` → `VIOLATION: adjective`). (2) Zero-arm singular blindness — duplicate of BH-2. (3) Matrix arithmetic — duplicate of BH-1. (4) Placeholder documentation — duplicate of BH-9.
+
+**Verification Gap**: (1) Zero-arm singular blindness, demonstrated with a planted leak that stayed green — duplicate of BH-2, fixed with the widened negative. (2) Page-level Disliked/Fine exclusion unproven, demonstrated by a planted filter widening that stayed green — duplicate of BH-7, fixed by `5.2-auto-04`. Other findings (planning artifacts, AGENTS.md pin path) — duplicates of BH-5 and BH-4.
 
 ## Implementation Notes
 

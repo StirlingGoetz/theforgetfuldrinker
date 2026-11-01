@@ -33,7 +33,10 @@
 // lane hands it (render-tester JSON shape) over the EVIDENCE-ROW subtree only —
 // never the page's framing copy (the leaning headline's evidence rides the
 // leaning family's claim row on the same screen; the headline gains no separate
-// ornament and stays OUTSIDE the audited surface). Fail-closed: every violation
+// ornament and stays OUTSIDE the audited surface). The near-empty counts line
+// (bare totals, no denominator) also sits outside: a stated total is not an
+// interpretive fraction, and the audited surface is the evidence-row subtree
+// only. Fail-closed: every violation
 // throws an Error whose message starts with "VIOLATION: <class>" (the 5.2
 // planted-arm precedent).
 //
@@ -306,9 +309,9 @@ function auditBarHeightSiblings(node: AuditNode): void {
 
 /** Interpretive markers that must never render without their attached count. */
 const ADJECTIVE_MARKER =
-	/\b(?:leans?|leaning|mostly|favorite|dominant|prefers?|tends?|loved|liked)\b/i;
+	/\b(?:leans?|leaning|mostly|favorite|dominant|prefers?|tends?|loved|liked)\b/gi;
 /** The sanctioned attached-count shape: the frozen templates' `k of n`. */
-const ATTACHED_COUNT = /\b\d+\s+of\s+\d+\b/;
+const ATTACHED_COUNT = /\b\d+\s+of\s+\d+\b/g;
 
 function auditText(text: string): void {
 	if (text.trim() === "") return;
@@ -328,7 +331,14 @@ function auditText(text: string): void {
 	) {
 		throw violation("rank", `evidence text ${JSON.stringify(text)}`);
 	}
-	if (ADJECTIVE_MARKER.test(text) && !ATTACHED_COUNT.test(text)) {
+	// ONE attached count per DISTINCT interpretive marker: a row carrying both
+	// "Liked" and "Loved" must show a count for each (the family fraction's two
+	// `k of n` pairs), never one count standing in for two claims.
+	const markers = new Set(
+		[...text.matchAll(ADJECTIVE_MARKER)].map((match) => match[0].toLowerCase()),
+	);
+	const attachedCounts = [...text.matchAll(ATTACHED_COUNT)].length;
+	if (markers.size > 0 && attachedCounts < markers.size) {
 		throw violation(
 			"adjective",
 			`interpretive word without an attached count in ${JSON.stringify(text)}`,

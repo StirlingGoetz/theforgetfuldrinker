@@ -186,7 +186,8 @@ describe("palate evidence composition + rendering-gate detectors (5.3-UNIT-001 U
 	test("5.3-UNIT-001 U01-1 [P0] denominator pairing: k = membership-set Liked/Loved rows counted in ONE pass over the same supporting set, n = the locked derivation observations verbatim — a fixture where naive per-tag counting diverges — RED: the evidence module does not exist", async () => {
 		const mod = requireEvidenceModule(await loadEvidenceModule(), "5.3-UNIT-001 U01-1");
 		// Smoke: r1 carries TWO same-family tags yet counts ONCE (membership set);
-		// naive per-tag counting would claim k=3/n=4. Wood: one Loved of three.
+		// naive per-tag counting would claim k=3/n=4 in each word's column. Wood:
+		// one Liked and one Loved across its three supporting pours.
 		const rows = [
 			row(["smoke-a", "peat-a"], "Loved"),
 			row(["smoke-a"], "Liked"),

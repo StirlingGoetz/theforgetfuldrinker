@@ -138,7 +138,7 @@ describe("string-table baseline contracts (2.2 AC3 + NFR-9/NFR-10)", () => {
 	});
 
 	// Story 5.2 CPIN-1/CPIN-2 (ATDD RED scaffold; ADDITIVE — the 2.2 pins above are
-	// untouched): the seven frozen palate framing cells (UX-DR6; story Dev Notes
+	// untouched): the eight frozen palate framing cells (UX-DR6; story Dev Notes
 	// list) are pinned by VALUE like the seeded-set precedent (key naming is the
 	// dev agent's under the typed accessor contract). RED phase: the new cells do
 	// not exist yet — the missing verbatim values ARE the expected REDs.

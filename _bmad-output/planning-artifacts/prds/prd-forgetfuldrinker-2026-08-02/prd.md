@@ -453,7 +453,7 @@ The page renders exactly one of five states:
 Every interpretive statement carries evidence inline or one tap away.
 
 **Consequences (testable):**
-- Evidence renders as **fractions of the relevant verdict set** (`{Tag} — {k} of {n} Loved`); percentages, scores, ranks-as-numbers, charts, radar plots, and count-up animations are forbidden ("5-of-8 is checkable, 62% is astrology").
+- Evidence renders as **fractions of the relevant verdict set** (`{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator)); percentages, scores, ranks-as-numbers, charts, radar plots, and count-up animations are forbidden ("5-of-8 is checkable, 62% is astrology").
 - Adjectives without counts are forbidden; intensity rows show answered-count evidence (`You lean punchy over smooth (4 of 6 answered)`).
 
 #### FR-33: Claim-to-catalog navigation
