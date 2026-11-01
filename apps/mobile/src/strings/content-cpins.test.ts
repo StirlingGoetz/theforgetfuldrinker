@@ -22,7 +22,11 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 			"The picture sharpens as you log — around 10 pours it gets genuinely interesting.",
 			"So far, in counts",
 			"Your palate emerges from what you log.",
-			"{n} pours logged · {k} Loved",
+			// 2026-10-31 founder decision (supersedes the earlier "{n} pours logged ·
+			// {k} Loved" bytes): the counts line reports BOTH "I'd order it again"
+			// verdicts, zeros included, and the singular wording serves one pour.
+			"{n} pours logged · {liked} Liked · {loved} Loved",
+			"{n} pour logged · {liked} Liked · {loved} Loved",
 			// Bounded headline gap (5.2 Dev Notes): the headline-claim templates the dev
 			// agent froze under the same discipline — the engine leaning composes the
 			// {family} token; the Emerging variant carries the AC-pinned lowercase
@@ -97,12 +101,14 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 	// byte-exact like the 5.2 precedent (key naming is the dev agent's under the
 	// typed accessor contract; the em dash is U+2014). The ATDD red phase deferred
 	// these arms to DEV (no committed CPIN red for 5.3); the pins land green with
-	// the cells in the same change. Placeholders only — {Tag}/{k}/{n}/{pole}, no
+	// the cells in the same change. Placeholders only — {Tag}/{liked}/{loved}/{n}
+	// on the family fraction, {pole}/{k}/{n} on the intensity cell and
+	// {n}/{liked}/{loved} on both counts cells — no
 	// digit tokens 3 or 10 (the dedicated copy gate holds).
 	test("Story 5.3 CPIN-1: the evidence-honesty claim-row cells are seeded BYTE-EXACT (FR-32; UX-DR6)", () => {
 		const values = ALL_VALUES();
 		const requiredVerbatim = [
-			"{Tag} — {k} of {n} Loved",
+			"{Tag} — {liked} of {n} Liked · {loved} of {n} Loved",
 			"You lean {pole} over {pole} ({k} of {n} answered)",
 		];
 		let pinned = 0;
@@ -137,13 +143,18 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 				`locked endpoint cell "${key}" stays consumed byte-exact, never re-added/reworded`,
 			);
 		}
-		// The new cells carry {Tag}/{k}/{n}/{pole} placeholders ONLY — a digit
+		// The new cells carry placeholders ONLY — {Tag}/{liked}/{loved}/{n},
+		// {pole}/{k}/{n} and {n}/{liked}/{loved} — a digit
 		// character in the static cell would breach the dedicated copy-threshold
 		// gate (Unicode digit-TOKEN semantics: token 3 never, token 10 whitelisted
 		// only on the 5.2 sharpening line).
 		for (const key of [
 			"palateFamilyFractionTemplate",
 			"palateIntensityAnsweredTemplate",
+			// 2026-10-31 founder decision: the re-pinned counts cells (plural +
+			// singular) carry {n}/{liked}/{loved} placeholders only as well.
+			"palateNearEmptyCountsTemplate",
+			"palateNearEmptyCountsSingularTemplate",
 		] as const) {
 			const typedKey: StringKey = key;
 			const value = strings[typedKey];
@@ -153,6 +164,31 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 			);
 		}
 		console.log("[strings] 5.3 consumed endpoint cells + placeholder-only evidence cells verified");
+	});
+
+	// 2026-10-31 founder decision (placeholder-drift fence): a rename of any
+	// {liked}/{loved}/{Tag}/{n} placeholder would leave the page filling a token the
+	// cell no longer has and render a literal token to the user. Each consumed cell's
+	// token SET is pinned EXACTLY (closed: an added, removed or renamed token fails).
+	test("Story 5.2/5.3 CPIN-3: the palate counts + family fraction cells carry EXACTLY their expected placeholder sets", () => {
+		const tokensOf = (value: string): readonly string[] =>
+			[...new Set([...value.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1] ?? ""))].sort();
+		const expected = [
+			["palateNearEmptyCountsTemplate", ["liked", "loved", "n"]],
+			["palateNearEmptyCountsSingularTemplate", ["liked", "loved", "n"]],
+			["palateFamilyFractionTemplate", ["Tag", "liked", "loved", "n"]],
+		] as const;
+		for (const [key, tokens] of expected) {
+			const typedKey: StringKey = key;
+			assert.deepEqual(
+				tokensOf(strings[typedKey]),
+				[...tokens].sort(),
+				`cell "${key}" must carry exactly its placeholders (a rename renders a literal token)`,
+			);
+		}
+		console.log(
+			`[strings] palate placeholder-token sets verified: ${expected.length}/${expected.length} closed`,
+		);
 	});
 
 	// @ts-expect-error — NFR-6 typed-accessor contract: unknown keys are compile

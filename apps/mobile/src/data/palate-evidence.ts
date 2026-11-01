@@ -6,14 +6,18 @@
 // (UX-DR9: the claim row is built page-local and stays there).
 //
 // Pinned denominators (the honesty contract 5.4 navigates against):
-//   - Family fraction `{Tag} — {k} of {n} Loved`: k = rows among the family's
-//     supporting set with verdict EXACTLY "Loved" (locked-vocabulary equality;
-//     absent/`null` verdict is absence, never invented); n = the family's
-//     observations from the locked 5.1 derivation — consumed verbatim, NEVER
-//     re-derived. The supporting set uses the SAME caller-injected `familyForTag`
-//     projection the engine consumed with membership-set semantics (an entry
-//     counts once per family even with multiple same-family tags; retired/unknown
-//     tags contribute nothing), so k <= n always holds.
+//   - Family fractions `{Tag} — {liked} of {n} Liked · {loved} of {n} Loved`
+//     (2026-10-31 founder decision: BOTH "I'd order it again" verdict words are
+//     stored truth and both report): each k = rows among the family's supporting
+//     set with verdict EXACTLY that word (locked-vocabulary equality;
+//     absent/`null` verdict is absence, never invented), counted in ONE pass over
+//     the SAME supporting set so both fractions share ONE denominator; n = the
+//     family's observations from the locked 5.1 derivation — consumed verbatim,
+//     NEVER re-derived. The supporting set uses the SAME caller-injected
+//     `familyForTag` projection the engine consumed with membership-set semantics
+//     (an entry counts once per family even with multiple same-family tags;
+//     retired/unknown tags contribute nothing), so k <= n always holds for each
+//     word. Disliked/Fine are never counted.
 //   - Intensity claim row `You lean {pole} over {pole} ({k} of {n} answered)`:
 //     the pole rides the locked engine output verbatim (the builder receives NO
 //     rows, so recomputation from rows is structurally impossible — no fork);
@@ -29,7 +33,10 @@
 // lane hands it (render-tester JSON shape) over the EVIDENCE-ROW subtree only —
 // never the page's framing copy (the leaning headline's evidence rides the
 // leaning family's claim row on the same screen; the headline gains no separate
-// ornament and stays OUTSIDE the audited surface). Fail-closed: every violation
+// ornament and stays OUTSIDE the audited surface). The near-empty counts line
+// (bare totals, no denominator) also sits outside: a stated total is not an
+// interpretive fraction, and the audited surface is the evidence-row subtree
+// only. Fail-closed: every violation
 // throws an Error whose message starts with "VIOLATION: <class>" (the 5.2
 // planted-arm precedent).
 //
@@ -46,9 +53,11 @@ import type { PalateDerivation, PalateIntensityAxis } from "@forgetfuldrinker/do
 
 import type { PalateStateDecision } from "./palate-states.ts";
 
-/** One family's evidence inputs: the inline fraction's pinned denominators. */
+/** One family's evidence inputs: the inline fractions' pinned denominators. */
 export interface FamilyEvidenceRow {
 	readonly family: string;
+	/** Supporting rows with verdict EXACTLY "Liked" (membership set; absence is absence). */
+	readonly liked: number;
 	/** Supporting rows with verdict EXACTLY "Loved" (membership set; absence is absence). */
 	readonly loved: number;
 	/** The locked 5.1 derivation's observations for the family — consumed, never re-derived. */
@@ -115,6 +124,7 @@ export function buildFamilyEvidenceRows(input: FamilyEvidenceInput): readonly Fa
 	const output: FamilyEvidenceRow[] = [];
 	for (const subsection of decision.subsections) {
 		if (subsection.subsection !== "family" || !subsection.claimAllowed) continue;
+		let liked = 0;
 		let loved = 0;
 		for (const row of input.rows) {
 			if (typeof row !== "object" || row === null || !Array.isArray(row.flavor_tags)) {
@@ -130,12 +140,17 @@ export function buildFamilyEvidenceRows(input: FamilyEvidenceInput): readonly Fa
 					break;
 				}
 			}
-			// Verdict equality is EXACT locked-vocabulary equality; absent/null
-			// verdict is absence — such rows stay inside n but never enter k.
-			if (supports && row.verdict === "Loved") loved += 1;
+			// Verdict equality is EXACT locked-vocabulary equality, judged in the SAME
+			// pass over the SAME supporting set; absent/null verdict is absence — such
+			// rows stay inside n but never enter either k. Liked and Loved are counted
+			// independently (only these two words carry a count).
+			if (!supports) continue;
+			if (row.verdict === "Liked") liked += 1;
+			else if (row.verdict === "Loved") loved += 1;
 		}
 		output.push({
 			family: subsection.family,
+			liked,
 			loved,
 			// n = the subsection's observations from the locked 5.1 derivation —
 			// consumed verbatim, never re-derived.
@@ -294,9 +309,9 @@ function auditBarHeightSiblings(node: AuditNode): void {
 
 /** Interpretive markers that must never render without their attached count. */
 const ADJECTIVE_MARKER =
-	/\b(?:leans?|leaning|mostly|favorite|dominant|prefers?|tends?|loved|liked)\b/i;
+	/\b(?:leans?|leaning|mostly|favorite|dominant|prefers?|tends?|loved|liked)\b/gi;
 /** The sanctioned attached-count shape: the frozen templates' `k of n`. */
-const ATTACHED_COUNT = /\b\d+\s+of\s+\d+\b/;
+const ATTACHED_COUNT = /\b\d+\s+of\s+\d+\b/g;
 
 function auditText(text: string): void {
 	if (text.trim() === "") return;
@@ -316,7 +331,14 @@ function auditText(text: string): void {
 	) {
 		throw violation("rank", `evidence text ${JSON.stringify(text)}`);
 	}
-	if (ADJECTIVE_MARKER.test(text) && !ATTACHED_COUNT.test(text)) {
+	// ONE attached count per DISTINCT interpretive marker: a row carrying both
+	// "Liked" and "Loved" must show a count for each (the family fraction's two
+	// `k of n` pairs), never one count standing in for two claims.
+	const markers = new Set(
+		[...text.matchAll(ADJECTIVE_MARKER)].map((match) => match[0].toLowerCase()),
+	);
+	const attachedCounts = [...text.matchAll(ATTACHED_COUNT)].length;
+	if (markers.size > 0 && attachedCounts < markers.size) {
 		throw violation(
 			"adjective",
 			`interpretive word without an attached count in ${JSON.stringify(text)}`,

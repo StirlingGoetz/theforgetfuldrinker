@@ -48,7 +48,7 @@
 - **← from tabs:** Palate recomputes on every open — no stale derivation after a 2.3 edit.
 
 ### Verdict vocabulary & copy rules
-- Evidence rendered as **fractions of the relevant verdict set** (`{Tag} — {k} of {n} Loved`); never bare counts, **never percentages** ("5-of-8 is checkable, 62% is astrology"), never scores or ranks-as-numbers.
+- Evidence rendered as **fractions of the relevant verdict set** (`{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator)); never bare counts, **never percentages** ("5-of-8 is checkable, 62% is astrology"), never scores or ranks-as-numbers.
 - Verdict words (Disliked/Fine/Liked/Loved) appear in evidence fractions and observation counts (`Loved 4 of 6`).
 - **Voice rules:** every interpretive statement carries evidence inline or one tap away (adjectives without counts forbidden); his lexicon never the industry's (real-vocabulary mappings like hogo/esters invisible in v1); emerging honesty is tonal ("Early signal", "so far"); zero-nag extends to derivation (no accuracy prompts, no "Palate unlocked!" chrome).
 - Claims are template-composed (`You keep {verb} {tag}`) for future localization; EN-only v1.
@@ -58,12 +58,12 @@
 - Context line: `From your {n} pours:` (full) / `Early signal from {n} pours:` (emerging)
 - Headline pattern: `You keep {loving / reaching for} {tag} — usually with {tag} close behind.` ("keep" encodes the ≥3 floor honestly; emerging adds "so far" inside the sentence)
 - Section labels: `What you keep reaching for` · `Your leanings` · `How you drink`
-- Claim rows: `{Tag} — {k} of {n} Loved` · `{Type} · {Origin} leads — {k}`
+- Claim rows: `{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator) · `{Type} · {Origin} leads — {k}`
 - Intensity: `You lean {pole} over {pole} ({k} of {n} answered)`
 - Observations label: `So far, in counts`
 - Sharpening line (emerging only; only user-facing threshold copy): `The picture sharpens as you log — around 10 pours it gets genuinely interesting.`
 - Milestone suggestion (one-time): `Your palate is taking shape — protect it` + `Set up automatic backups`
-- Near-empty: `Your palate emerges from what you log.` + `{n} pours logged · {k} Loved` + `Log a pour`
+- Near-empty: `Your palate emerges from what you log.` + `{n} pours logged · {liked} Liked · {loved} Loved` (founder-ruled 2026-10-31: zeros always shown; "1 pour logged" at one pour) + `Log a pour`
 - Derivation failure: `Your pours are still here — the palate view couldn't be drawn.` + `Go to Catalog`
 - Accessibility: SR claim row reads as one link with full evidence ("Smoke — in 5 of your 8 Loved pours, link"); evidence counts are load-bearing and must meet WCAG AA 4.5:1; headline always fully readable on arrival (recognition cannot depend on scrolling).
 

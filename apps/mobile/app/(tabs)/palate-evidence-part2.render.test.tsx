@@ -276,8 +276,8 @@ function findOwnTextNode(node: unknown, text: string): TreeNode | null {
 describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 	const NAV_CONTEXT = "From your 10 pours:";
 	const HEADLINE_FRUIT = "Your palate leans Fruit.";
-	const CLAIM_FRUIT = "Fruit — 4 of 5 Loved";
-	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Loved";
+	const CLAIM_FRUIT = "Fruit — 1 of 5 Liked · 4 of 5 Loved";
+	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Liked · 1 of 3 Loved";
 	const CLAIM_SMOKE_FAMILY_QUERY = "Smoke & Earth";
 	const INTENSITY_ROW_54 = "You lean Dry over Sweet (3 of 10 answered)";
 	const BELOW_FLOOR_FAMILY = "Aged & Woody";

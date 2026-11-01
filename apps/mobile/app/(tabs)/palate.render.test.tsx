@@ -336,14 +336,17 @@ describe("Story 5.1 palate recompute discipline (ATDD RED scaffold — the place
 // strings keys. RED reason: the 5.1 body renders no framing copy, no state
 // arms, and no error surfaces — every arm below fails as expected-vs-received.
 describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
-	// Hand-authored frozen copy (UX-DR6; the seven new cells' AC-pinned values).
+	// Hand-authored frozen copy (UX-DR6; the eight new cells' AC-pinned values —
+	// the two counts templates since the 2026-10-31 founder decision).
 	const FULL_CONTEXT = "From your 10 pours:";
 	const EMERGING_CONTEXT = "Early signal from 5 pours:";
 	const SHARPENING_LINE =
 		"The picture sharpens as you log — around 10 pours it gets genuinely interesting.";
 	const OBSERVATIONS_LABEL = "So far, in counts";
 	const NEAR_EMPTY_STATEMENT = "Your palate emerges from what you log.";
-	const NEAR_EMPTY_COUNTS = /^2 pours logged · \d+ Loved$/;
+	// 2026-10-31 founder decision: the counts line reports BOTH Liked and Loved
+	// (zeros included). The fixture rows carry no verdicts → both are zero.
+	const NEAR_EMPTY_COUNTS = /^2 pours logged · 0 Liked · 0 Loved$/;
 	const NEAR_EMPTY_CTA = "Log a pour";
 	const KEPT_FAMILY = "Smoke & Earth";
 	const BELOW_FLOOR_FAMILY = "Aged & Woody";
@@ -355,7 +358,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		slider_sweet_dry: sweetDry,
 		slider_light_full: null,
 		slider_smooth_punchy: null,
-		// 5.2 widening: no verdict in these fixtures → absence (null) → k = 0.
+		// 5.2 widening: no verdict in these fixtures → absence (null) → both
+		// k values (Liked and Loved) are 0.
 		verdict: null,
 	});
 	const FULL_ROWS: readonly PalateRawRow[] = [
@@ -399,8 +403,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// verdicts are null in this fixture, so each claim composes "0 of n") —
 		// the bare family word no longer renders as a Full-state claim.
 		const texts = collectTexts(view.toJSON());
-		const leaningIndex = texts.indexOf("Smoke & Earth — 0 of 7 Loved");
-		const secondClaimIndex = texts.indexOf("Aged & Woody — 0 of 3 Loved");
+		const leaningIndex = texts.indexOf("Smoke & Earth — 0 of 7 Liked · 0 of 7 Loved");
+		const secondClaimIndex = texts.indexOf("Aged & Woody — 0 of 3 Liked · 0 of 3 Loved");
 		expect(leaningIndex).toBeGreaterThanOrEqual(0);
 		expect(secondClaimIndex).toBeGreaterThan(leaningIndex);
 		// Remediation wave-1 oracle (finding full-headline-template-oracle-gap):
@@ -443,7 +447,7 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// claimAllowed family claim now composes the fraction (obs 4, verdicts
 		// null → "0 of 4"), so the bare family word no longer renders as a claim;
 		// the below-floor demotion keeps exactly the 5.2 bare pass-through.
-		expect(screen.getByText("Smoke & Earth — 0 of 4 Loved")).toBeTruthy();
+		expect(screen.getByText("Smoke & Earth — 0 of 4 Liked · 0 of 4 Loved")).toBeTruthy();
 		expect(screen.getByText(BELOW_FLOOR_FAMILY)).toBeTruthy();
 		// Structural separation: the patterns (family claims) and the tallies
 		// (intensity counts — the digit token "2" is reachable only there) live in
@@ -453,7 +457,7 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		// 5.3 SANCTIONED RE-PIN (explicit reason): the kept claim's fraction is the
 		// patterns-group marker now (the bare family word no longer renders as a
 		// claim) — the structural separation pin rides the composed fraction text.
-		const keptGroup = groupIndexOf(container, "Smoke & Earth — 0 of 4 Loved");
+		const keptGroup = groupIndexOf(container, "Smoke & Earth — 0 of 4 Liked · 0 of 4 Loved");
 		const tallyGroup = groupIndexOf(container, /(?<![\p{N}])2(?![\p{N}])/u);
 		expect(keptGroup).not.toBeNull();
 		expect(tallyGroup).not.toBeNull();
@@ -584,35 +588,105 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		view.unmount();
 	});
 
-	test("5.2-COMP-001 C01-3b [P0] Near-empty counts compose the stored-Loved count: exactly one Loved row → 2 pours logged · 1 Loved (remediation wave-1: the EXACT composed k is pinned — C01-3's unpinned digits regex could never fail)", async () => {
-		// The counts template's k rides the PAGE's stored-Loved count (the
-		// palate.tsx lovedCount filter — no other lane consumes it today): the
-		// fixture carries exactly ONE stored Loved verdict among two entries and
-		// the EXACT composed text is asserted. Verdicts are not derivation input,
-		// so the fixture keeps the decision Near-empty (n=2). The planted
-		// Loved→Liked mutation miscounts this arm to 0 and fails HERE.
+	test("5.2-COMP-001 C01-3b [P0] Near-empty counts compose BOTH stored verdict counts: exactly one Loved row → 2 pours logged · 0 Liked · 1 Loved (2026-10-31 founder decision — the EXACT composed pair is pinned, so a Loved-only or Liked-only regression fails)", async () => {
+		// The counts line rides the PAGE's stored verdict counts (the palate.tsx
+		// likedCount/lovedCount filters — no other lane consumes them): the fixture
+		// carries exactly ONE stored Loved verdict among two entries and the EXACT
+		// composed text is asserted. Verdicts are not derivation input, so the
+		// fixture keeps the decision Near-empty (n=2). A Loved→Liked mutation
+		// miscounts this arm to "1 Liked · 0 Loved" and fails HERE.
 		const oneLovedRows: readonly PalateRawRow[] = [{ ...row([]), verdict: "Loved" }, row([])];
 		mockReadPalateRows.mockResolvedValue(oneLovedRows);
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
-		expect(screen.getByText("2 pours logged · 1 Loved")).toBeTruthy();
+		expect(screen.getByText("2 pours logged · 0 Liked · 1 Loved")).toBeTruthy();
 		await act(async () => __control.focus(null));
 		view.unmount();
 	});
 
-	test("5.2-COMP-001 C01-3c [P0] Near-empty counts negative: Loved ABSENT beside a Liked row composes 2 pours logged · 0 Loved (remediation wave-1: a Liked row is not a Loved row)", async () => {
-		// Loved absent composes 0 Loved — the planted Loved→Liked mutation
-		// miscounts this arm to 1 and fails HERE too (the truth stays 0). Verdicts
-		// are not derivation input: the fixture keeps the decision Near-empty (n=2).
+	test("5.2-COMP-001 C01-3c [P0] Near-empty counts report a Liked pour: ONE Liked beside a null verdict → 2 pours logged · 1 Liked · 0 Loved (founder-ruled 2026-10-31 bug — a Liked pour must never read as uncounted)", async () => {
+		// The reported defect verbatim: logging a pour and choosing "Liked" left the
+		// line at "0 Loved" with no Liked representation. Liked and Loved are now
+		// counted independently over the same stored verdict column — this arm fails
+		// on ANY Loved-only counts composition.
 		const likedNotLovedRows: readonly PalateRawRow[] = [{ ...row([]), verdict: "Liked" }, row([])];
 		mockReadPalateRows.mockResolvedValue(likedNotLovedRows);
 		const negative = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
-		expect(screen.getByText("2 pours logged · 0 Loved")).toBeTruthy();
+		expect(screen.getByText("2 pours logged · 1 Liked · 0 Loved")).toBeTruthy();
 		await act(async () => __control.focus(null));
 		negative.unmount();
+	});
+
+	test("5.2-COMP-001 C01-3d [P0] Near-empty counts singular at exactly one pour: ONE Liked pour → 1 pour logged · 1 Liked · 0 Loved (never '1 pours'; matrix row 'One Liked pour')", async () => {
+		// The singular cell serves exactly entryCount === 1; the plural wording is
+		// pinned by the two-pour arms above. A missing singular arm would let "1
+		// pours" ship silently.
+		mockReadPalateRows.mockResolvedValue([{ ...row([]), verdict: "Liked" }]);
+		const singular = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText("1 pour logged · 1 Liked · 0 Loved")).toBeTruthy();
+		// Anchored to the START of the text: unanchored, /1 pours/ would also match
+		// "11 pours"/"21 pours" (legitimate plural counts) and stop proving this claim.
+		expect(screen.queryByText(/^1 pours/)).toBeNull();
+		await act(async () => __control.focus(null));
+		singular.unmount();
+	});
+
+	test("5.2-COMP-001 C01-3e [P0] Near-empty counts singular at one Loved pour: 1 pour logged · 0 Liked · 1 Loved (matrix row 'One Loved pour')", async () => {
+		mockReadPalateRows.mockResolvedValue([{ ...row([]), verdict: "Loved" }]);
+		const singular = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText("1 pour logged · 0 Liked · 1 Loved")).toBeTruthy();
+		await act(async () => __control.focus(null));
+		singular.unmount();
+	});
+
+	test("5.2-auto-04 [P0] Disliked/Fine stays uncounted at the page level: pours whose stored verdicts are Fine and Disliked compose 2 pours logged · 0 Liked · 0 Loved (a Liked/Loved filter widened to admit Fine or Disliked fails HERE)", async () => {
+		// The founder rule "Disliked/Fine stay uncounted" is the PAGE's counting
+		// filters' contract (palate.tsx likedCount/lovedCount) — no other lane proves
+		// it. This fixture keeps both reporting words reachable-but-zero while Fine
+		// and Disliked rows are actually present: a filter widened to admit either
+		// word composes a non-zero count and fails the EXACT composed line.
+		mockReadPalateRows.mockResolvedValue([
+			{ ...row([]), verdict: "Fine" },
+			{ ...row([]), verdict: "Disliked" },
+		]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
+		expect(screen.getByText("2 pours logged · 0 Liked · 0 Loved")).toBeTruthy();
+		await act(async () => __control.focus(null));
+		view.unmount();
+	});
+
+	test("5.2-auto-03 [P0] 3+ pour family claim row carries BOTH fractions over the SAME denominator (2026-10-31 founder decision: matrix row 'family at the pattern floor' — 2 Liked + 3 Loved over 5 supporting pours composes '2 of 5 Liked · 3 of 5 Loved'; a Loved-only claim row fails HERE)", async () => {
+		// The spec's matrix row names 2 Liked and 3 Loved against a family at the
+		// pattern floor. One stored row carries exactly ONE verdict, so both counts
+		// share the family's membership-set denominator: five supporting pours (two
+		// Liked, three Loved) sit at the floor and compose both fractions. Verdicts
+		// are never derivation input, so the family's observations are the five
+		// supporting rows and both numerators stay <= that denominator.
+		mockReadPalateRows.mockResolvedValue([
+			{ ...row(["flavor-smoke"]), verdict: "Liked" },
+			{ ...row(["flavor-smoke"]), verdict: "Liked" },
+			{ ...row(["flavor-smoke"]), verdict: "Loved" },
+			{ ...row(["flavor-smoke"]), verdict: "Loved" },
+			{ ...row(["flavor-smoke"]), verdict: "Loved" },
+		]);
+		const view = render(<Palate />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
+		expect(screen.getByText(/Early signal from 5 pours:/)).toBeTruthy();
+		expect(screen.getByText("Smoke & Earth — 2 of 5 Liked · 3 of 5 Loved")).toBeTruthy();
+		// The same denominator is the honest one: both fractions ride five.
+		expect(screen.queryByText(/of 4/)).toBeNull();
+		await act(async () => __control.focus(null));
+		view.unmount();
 	});
 
 	test("5.2-COMP-001 C01-4 [P0] Zero (0): near-empty minus counts — statement + single CTA render, the counts line is absent, no headline/claims — RED: nothing renders", async () => {
@@ -620,8 +694,10 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
-		// The counts line is absent (Zero = near-empty minus counts).
-		expect(screen.queryByText(/pours logged/)).toBeNull();
+		// The counts line is absent (Zero = near-empty minus counts). The negative
+		// covers BOTH frozen counts shapes — plural "pours logged" AND singular
+		// "pour logged" — so a planted singular line cannot stay green.
+		expect(screen.queryByText(/pours? logged/)).toBeNull();
 		expect(screen.getByRole("button", { name: NEAR_EMPTY_CTA })).toBeTruthy();
 		expect(screen.queryByText(/From your|Early signal from/)).toBeNull();
 		view.unmount();
@@ -672,7 +748,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		const view = render(<Palate />);
 		expect(screen.queryByText(NEAR_EMPTY_STATEMENT)).toBeNull();
 		expect(screen.queryAllByRole("button", { name: NEAR_EMPTY_CTA })).toHaveLength(0);
-		expect(screen.queryByText(/pours logged/)).toBeNull();
+		// BOTH frozen counts shapes are absent pre-commit (plural and singular).
+		expect(screen.queryByText(/pours? logged/)).toBeNull();
 		// The first read commit then renders the matching state (never a false Zero).
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
@@ -695,8 +772,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 		const view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.getByText(NEAR_EMPTY_STATEMENT)).toBeTruthy());
-		// The state trio renders (counts template composed with n=2; k=0 — the
-		// fixtures carry no verdicts).
+		// The state trio renders (counts template composed with n=2; both counts
+		// zero — the fixtures carry no reporting verdicts).
 		expect(screen.getByText(NEAR_EMPTY_COUNTS)).toBeTruthy();
 		expect(screen.getByRole("button", { name: NEAR_EMPTY_CTA })).toBeTruthy();
 		// No patterns section, no tallies section, no Observations label.

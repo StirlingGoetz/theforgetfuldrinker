@@ -270,8 +270,11 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 	// ACTUAL probed engine output (a derivation error REDs with expected/received;
 	// the assertion shape is never corrected instead).
 	const FULL_CONTEXT_53 = "From your 14 pours:";
-	const FRACTION_SMOKE = "Smoke & Earth — 5 of 7 Loved";
-	const FRACTION_WOOD = "Aged & Woody — 2 of 4 Loved";
+	// 2026-10-31 founder decision: both reporting verdicts compose inline.
+	// Smoke & Earth supporting 7: 2 Liked / 5 Loved. Aged & Woody supporting 4:
+	// 0 Liked / 2 Loved (same denominators, both words).
+	const FRACTION_SMOKE = "Smoke & Earth — 2 of 7 Liked · 5 of 7 Loved";
+	const FRACTION_WOOD = "Aged & Woody — 0 of 4 Liked · 2 of 4 Loved";
 	const INTENSITY_ROW = "You lean Dry over Sweet (3 of 14 answered)";
 	// Hand-authored (the 5.2 describe-scope constant is not visible here; the value
 	// is the same frozen cell — independent oracle, never a cross-scope reference).
@@ -607,8 +610,8 @@ describe("Story 5.3 evidence honesty & claim rows (ATDD RED scaffold)", () => {
 describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 	const NAV_CONTEXT = "From your 10 pours:";
 	const HEADLINE_FRUIT = "Your palate leans Fruit.";
-	const CLAIM_FRUIT = "Fruit — 4 of 5 Loved";
-	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Loved";
+	const CLAIM_FRUIT = "Fruit — 1 of 5 Liked · 4 of 5 Loved";
+	const CLAIM_SMOKE = "Smoke & Earth — 1 of 3 Liked · 1 of 3 Loved";
 	const CLAIM_SMOKE_FAMILY_QUERY = "Smoke & Earth";
 	const INTENSITY_ROW_54 = "You lean Dry over Sweet (3 of 10 answered)";
 	const BELOW_FLOOR_FAMILY = "Aged & Woody";
