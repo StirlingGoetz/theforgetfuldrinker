@@ -2,7 +2,7 @@
 title: 'Cask-complete flavors + visual flavor finder'
 type: 'feature'
 created: '2026-10-31'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2c406b17874e7152da3d109b1a5066840795008f'
