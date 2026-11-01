@@ -277,7 +277,10 @@ export function FlavorPicker({
 							<Text accessible={false} style={[styles.caskName, active && styles.caskNameActive]}>
 								{caskLabelFor(cask.id)}
 							</Text>
-							<Text accessible={false} style={styles.caskSignature}>
+							<Text
+								accessible={false}
+								style={[styles.caskSignature, active && styles.caskSignatureActive]}
+							>
 								{cask.flavorIds
 									.flatMap((id) => {
 										const label = labelById.get(id);
@@ -407,6 +410,11 @@ const styles = StyleSheet.create({
 	caskSignature: {
 		color: colors.textMuted,
 		fontSize: typeScale["text-xs"],
+	},
+	caskSignatureActive: {
+		// Muted gray on the amber active card fails contrast — the signature
+		// rides onAccent with the name when the card is the commitment state.
+		color: colors.onAccent,
 	},
 	familyBlock: {
 		gap: spacing["space-2xs"],

@@ -174,10 +174,11 @@ describe("device-defect copy cells (2026-10-21)", () => {
 
 // Cask-complete flavors + visual flavor finder (2026-10-31) — the visual
 // flavor picker's additive cells, pinned by KEY and by VALUE. The five cask
-// names are the owner-specified set ("Rum cask" byte-pinned to the spec I/O
-// matrix's quoted tap target); the family glyph cells are the spec's seven
-// decorative glyphs; the lens announcement template composes cask name +
-// resolved flavor labels at the activation commit only. All cells are
+// names are the owner-specified set, each carrying the "cask" suffix for a
+// consistent card row (2026-11-01 audit consistency fix; "Rum cask" byte-pinned
+// to the spec I/O matrix's quoted tap target); the family glyph cells are the
+// spec's seven decorative glyphs; the lens announcement template composes cask
+// name + resolved flavor labels at the activation commit only. All cells are
 // byte-unique across the table (NFR-9) and carry no digit tokens.
 describe("cask flavor visual picker copy cells (2026-10-31)", () => {
 	const PINNED_CELLS = {
@@ -187,10 +188,10 @@ describe("cask flavor visual picker copy cells (2026-10-31)", () => {
 		flavorSearchClearLabel: "Clear flavor search",
 		flavorSearchNoMatch: "No flavors match that search.",
 		flavorCaskSectionLabel: "FROM THE CASK",
-		flavorCaskExBourbon: "Ex-Bourbon",
-		flavorCaskCabSauvignon: "Cabernet Sauvignon",
-		flavorCaskMadeira: "Madeira",
-		flavorCaskPort: "Port",
+		flavorCaskExBourbon: "Ex-Bourbon cask",
+		flavorCaskCabSauvignon: "Cabernet Sauvignon cask",
+		flavorCaskMadeira: "Madeira cask",
+		flavorCaskPort: "Port cask",
 		flavorCaskRum: "Rum cask",
 		flavorCaskLensAnnouncementTemplate: "{cask} flavors shown: {flavors}.",
 		flavorCaskGlyph: "🥃",

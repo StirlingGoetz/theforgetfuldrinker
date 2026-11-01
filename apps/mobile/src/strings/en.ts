@@ -531,8 +531,10 @@ export const strings = {
 	// visual flavor picker's additive cells, shared by capture and edit. One
 	// key per control (A11Y-3.2-01: the search field's accessible name is
 	// DISTINCT from its placeholder; the clear action's label is distinct from
-	// every other clear). The five cask names are the owner-specified set —
-	// "Rum cask" is byte-pinned to the spec I/O matrix's quoted tap target.
+	// every other clear). The five cask names are the owner-specified set, each
+	// carrying the "cask" suffix for a consistent card row (2026-11-01 audit
+	// consistency fix); "Rum cask" is byte-pinned to the spec I/O matrix's
+	// quoted tap target.
 	// Glyph cells (cask barrel, seven family glyphs, tile checkmark, search
 	// clear ✕) render as decorative children (accessible={false}, never the
 	// sole signal). The lens announcement template composes the cask name +
@@ -546,10 +548,10 @@ export const strings = {
 	flavorSearchClearLabel: "Clear flavor search",
 	flavorSearchNoMatch: "No flavors match that search.",
 	flavorCaskSectionLabel: "FROM THE CASK",
-	flavorCaskExBourbon: "Ex-Bourbon",
-	flavorCaskCabSauvignon: "Cabernet Sauvignon",
-	flavorCaskMadeira: "Madeira",
-	flavorCaskPort: "Port",
+	flavorCaskExBourbon: "Ex-Bourbon cask",
+	flavorCaskCabSauvignon: "Cabernet Sauvignon cask",
+	flavorCaskMadeira: "Madeira cask",
+	flavorCaskPort: "Port cask",
 	flavorCaskRum: "Rum cask",
 	flavorCaskLensAnnouncementTemplate: "{cask} flavors shown: {flavors}.",
 	flavorCaskGlyph: "🥃",

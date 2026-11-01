@@ -31,10 +31,10 @@ const CASK_LENS_DEFINITION: readonly CaskLensItem[] = [
 	{ id: "ex-bourbon", flavorIds: ["flavor-vanilla", "flavor-honey", "flavor-caramel"] },
 	{
 		id: "cab-sauvignon",
-		flavorIds: ["flavor-red-berries", "flavor-grapes", "flavor-chocolate"],
+		flavorIds: ["flavor-red-berries", "flavor-grapes", "flavor-spice"],
 	},
-	{ id: "madeira", flavorIds: ["flavor-raisin", "flavor-molasses", "flavor-caramel"] },
-	{ id: "port", flavorIds: ["flavor-berries", "flavor-plums", "flavor-chocolate"] },
+	{ id: "madeira", flavorIds: ["flavor-dried-fruit", "flavor-ginger", "flavor-spice"] },
+	{ id: "port", flavorIds: ["flavor-chocolate", "flavor-berries", "flavor-plums"] },
 	{ id: "rum", flavorIds: ["flavor-dried-fruit", "flavor-raisin", "flavor-molasses"] },
 ];
 

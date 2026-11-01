@@ -29,15 +29,34 @@ describe("cask lens data (visual flavor finder)", () => {
 
 	test("U02 every cask flavor id resolves in the validated bundled projection (spec-pinned signatures byte-exact)", () => {
 		const byId = new Map(CASK_LENS.map((cask) => [cask.id, cask]));
-		assert.deepEqual(byId.get("rum")?.flavorIds, [
-			"flavor-dried-fruit",
-			"flavor-raisin",
-			"flavor-molasses",
-		]);
+		// Every signature is byte-pinned to the owner-specified 2026-10 lists —
+		// all five, not a sample (the 2026-11-01 audit: only two were pinned and
+		// the cab-sauvignon/madeira signatures had drifted from the owner's
+		// explicit flavor sets).
 		assert.deepEqual(byId.get("ex-bourbon")?.flavorIds, [
 			"flavor-vanilla",
 			"flavor-honey",
 			"flavor-caramel",
+		]);
+		assert.deepEqual(byId.get("cab-sauvignon")?.flavorIds, [
+			"flavor-red-berries",
+			"flavor-grapes",
+			"flavor-spice",
+		]);
+		assert.deepEqual(byId.get("madeira")?.flavorIds, [
+			"flavor-dried-fruit",
+			"flavor-ginger",
+			"flavor-spice",
+		]);
+		assert.deepEqual(byId.get("port")?.flavorIds, [
+			"flavor-chocolate",
+			"flavor-berries",
+			"flavor-plums",
+		]);
+		assert.deepEqual(byId.get("rum")?.flavorIds, [
+			"flavor-dried-fruit",
+			"flavor-raisin",
+			"flavor-molasses",
 		]);
 		let resolved = 0;
 		for (const cask of CASK_LENS) {

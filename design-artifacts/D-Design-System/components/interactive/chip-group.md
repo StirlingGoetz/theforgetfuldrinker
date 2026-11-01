@@ -45,7 +45,7 @@ A wrapping row of tap-to-select chips — the product's primary input mechanism.
 |------|-----------|------|
 | 1.1 Log Flow | `log-flow-type-chips` | single-select |
 | 1.1 Log Flow | `log-flow-origin-chips` | adaptive single-select |
-| 1.1 Log Flow | `log-flow-flavor-chips` | multi-select |
+| 1.1 Log Flow | `log-flow-flavor-chips` | multi-select (superseded 2026-10-31: the capture flavor control is the page-local `FlavorPicker` in `apps/mobile/src/log/flavor-picker.tsx` — the testID rides the picker root; ChipGroup remains for type/origin) |
 | 2.1 Home / Catalog | `home-catalog-verdict-filter` | single-select (with "All") |
 | 2.2 Entry Detail | `entry-detail-flavor-chips` | read |
 | 2.3 Edit Entry | `edit-entry-type-chips` | edit (single-select) |

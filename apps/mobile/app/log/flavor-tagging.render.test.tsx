@@ -147,9 +147,6 @@ describe("Story 3.5 closed-lexicon flavor acceptance (always-open visual picker)
 	test("3.5-C02 [P1] the always-open grid needs no expansion: seven ordered families with each active tag once, zero modal/loading chrome, zero navigation", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
-		const familyOptions = FLAVOR_FAMILIES.map((family) =>
-			active.filter((tag) => tag.family === family),
-		);
 		expectOpenInventory(active);
 		expect(selected()).toEqual([]);
 		// The page's sole VERTICAL scroll is unchanged; the picker's cask strip
@@ -334,17 +331,27 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		announce.mockClear();
 		render(<LogNew />);
 		await user.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
+		// Port's signature order is the owner's stated list (Chocolate, Berries,
+		// Plums) — the 2026-11-01 audit re-pin.
 		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
+			"Chocolate",
 			"Berries",
 			"Plums",
-			"Chocolate",
 		]);
 		expect(announce).toHaveBeenCalledTimes(1);
 		expect(announce).toHaveBeenCalledWith(
 			copy.flavorCaskLensAnnouncementTemplate
 				.replace("{cask}", () => copy.flavorCaskPort)
-				.replace("{flavors}", () => "Berries, Plums, Chocolate"),
+				.replace("{flavors}", () => "Chocolate, Berries, Plums"),
 		);
+		// The corrected cab-sauvignon signature rides the real page too (the
+		// 2026-11-01 audit: Red Berries · Grapes · Spice, the owner's list).
+		await user.press(screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }));
+		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
+			"Red Berries",
+			"Grapes",
+			"Spice",
+		]);
 	});
 
 	test("3.5-C10 [P1] flavor search filters instantly in memory; zero matches render the frozen line; clear restores the full grid", async () => {
@@ -363,9 +370,11 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		await user.type(search, "GRAPES");
 		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual(["Grapes"]);
 		// Empty families hide; the lens state is untouched; nothing announces.
+		// (2026-11-01 audit re-pin: Grapes lives in Fruit — the surviving
+		// family header is Fruit, not Spice & Herbal.)
 		expect(announce).not.toHaveBeenCalled();
-		expect(within(section()).getAllByRole("header", { name: "Spice & Herbal" })).toHaveLength(1);
-		expect(within(section()).queryByRole("header", { name: "Sweet" })).toBeNull();
+		expect(within(section()).getAllByRole("header", { name: "Fruit" })).toHaveLength(1);
+		expect(within(section()).queryByRole("header", { name: "Spice & Herbal" })).toBeNull();
 		// Zero matches: the single frozen muted line; selections retained.
 		await user.clear(search);
 		await user.type(search, "zzz");

@@ -67,14 +67,14 @@ context: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Lexicon v2 (`flavor-lexicon.json` + `taxonomy-baseline.json` + `taxonomy-artifacts.test.ts` + `restore-decisions.ts` comment) -- 8 tags, version 2 + baseline row + T1 re-anchor -- cask completeness, gate-honest bump.
-- [ ] `flavor-casks.ts` + Node test -- pure cask lens data, fail-closed id validation, artifact order -- single source of truth for the five casks.
-- [ ] `flavor-search.ts` + Node test -- pure matcher (normalization, 120 cap, no-throw degenerates) -- fast finding.
-- [ ] `flavor-picker.tsx` + new render suite -- search + cask strip + glyph family groups + tiles, accessibility censuses (roles, merged elements, 44/48 targets, announcement-once) -- the redesign core.
-- [ ] `log/new.tsx` + re-pinned suites -- capture adopts the picker; expander machinery removed; testIDs/serializer kept -- the user-facing fix.
-- [ ] `entry/[id]/edit.tsx` + `draft-payload.ts` + re-pinned suites -- edit adopts the picker; `deriveRestoredExpansion` sheds `flavorsExpanded` -- one picker everywhere.
-- [ ] `strings/en.ts` + `strings/content.test.ts` -- additive cells byte-pinned; 3 expander cells tombstoned -- copy freeze.
-- [ ] Gates + wrappers + DOX -- unit/render/integration + taxonomy/copy gates green; root `AGENTS.md` flavor bullets + DS registry row updated -- verification and contract refresh.
+- [x] Lexicon v2 (`flavor-lexicon.json` + `taxonomy-baseline.json` + `taxonomy-artifacts.test.ts` + `restore-decisions.ts` comment) -- 8 tags, version 2 + baseline row + T1 re-anchor -- cask completeness, gate-honest bump.
+- [x] `flavor-casks.ts` + Node test -- pure cask lens data, fail-closed id validation, artifact order -- single source of truth for the five casks.
+- [x] `flavor-search.ts` + Node test -- pure matcher (normalization, 120 cap, no-throw degenerates) -- fast finding.
+- [x] `flavor-picker.tsx` + new render suite -- search + cask strip + glyph family groups + tiles, accessibility censuses (roles, merged elements, 44/48 targets, announcement-once) -- the redesign core.
+- [x] `log/new.tsx` + re-pinned suites -- capture adopts the picker; expander machinery removed; testIDs/serializer kept -- the user-facing fix.
+- [x] `entry/[id]/edit.tsx` + `draft-payload.ts` + re-pinned suites -- edit adopts the picker; `deriveRestoredExpansion` sheds `flavorsExpanded` -- one picker everywhere.
+- [x] `strings/en.ts` + `strings/content.test.ts` -- additive cells byte-pinned; 3 expander cells tombstoned -- copy freeze.
+- [x] Gates + wrappers + DOX -- unit/render/integration + taxonomy/copy gates green; root `AGENTS.md` flavor bullets + DS registry row updated -- verification and contract refresh.
 
 **Acceptance Criteria:**
 - Given the bundled lexicon v2, when any page renders the picker, then every owner-specified signature flavor (Red Berries, Grapes, Ginger, Chocolate, Berries, Plums, Raisin, Molasses) is selectable by its label.
@@ -84,6 +84,19 @@ context: []
 - Given the full wrapper suite, then unit, render, integration, and taxonomy/copy gates are green with non-vacuous counters.
 
 ## Implementation Notes
+
+- 2026-11-01 (orchestrator audit, step-03 diff review): four defects against the owner's
+  explicit flavor lists were found and fixed — cab-sauvignon carried `chocolate` instead of
+  `spice` and madeira carried `raisin/molasses/caramel` instead of `dried-fruit/ginger/spice`
+  (both now byte-exact to the owner's list); port's signature order now matches the owner's
+  stated `Chocolate, Berries, Plums`; and `red-berries`/`grapes` moved from Spice & Herbal to
+  Fruit (they are fruits; the wrong family would have corrupted palate derivation claims).
+  `flavor-casks.test.ts` U02 now pins ALL FIVE signatures byte-exact (the original pinned only
+  two — the drift slipped through that gap). Follow-ons from the same audit: cask card labels
+  uniformly carry the "cask" suffix (CPIN-flavor-picker re-pinned in the same change); the
+  active cask card's signature line rides `onAccent` (muted gray on amber failed contrast);
+  the DS registry row `chip-group.md` L48 annotated as superseded (Task 8 completion); the
+  lexicon byte change re-stamped the taxonomy-baseline v2 sha256 row (gate re-run green).
 
 ## Spec Change Log
 
