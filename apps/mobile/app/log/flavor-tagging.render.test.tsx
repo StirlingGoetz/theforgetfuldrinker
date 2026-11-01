@@ -19,6 +19,7 @@ import {
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import corpus from "../../src/assets/data/flavor-lexicon.json";
+import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
 import { FlavorPicker } from "../../src/log/flavor-picker.tsx";
 import { strings as copy } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
@@ -288,70 +289,83 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 	});
 
 	test("3.5-C09 [P0] the cask lens swaps the grid to exactly the cask's signature tiles, announces ONCE on activation, and retains selections across lens clears", async () => {
-		const announce = jest
-			.spyOn(AccessibilityInfo, "announceForAccessibility")
-			.mockImplementation(() => {});
-		announce.mockClear();
-		const user = userEvent.setup();
-		const first = render(<LogNew />);
-		await user.press(tile("Smoke"));
-		// Lens activation: the grid swaps to exactly the Rum signature tiles.
-		await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
-		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
-			"Dried Fruit",
-			"Raisin",
-			"Molasses",
-		]);
-		expect(announce).toHaveBeenCalledTimes(1);
-		expect(announce).toHaveBeenCalledWith(
-			copy.flavorCaskLensAnnouncementTemplate
-				.replace("{cask}", () => copy.flavorCaskRum)
-				.replace("{flavors}", () => "Dried Fruit, Raisin, Molasses"),
-		);
-		// Selections survive the swap; a signature tile toggles inside the lens.
-		expect(selected()).toEqual(expectedIds(["Smoke"]));
-		await user.press(tile("Raisin"));
-		expect(selected()).toEqual(expectedIds(["Smoke", "Raisin"]));
-		expect(tile("Raisin")).toHaveAccessibilityState({ selected: true });
-		// Tile taps never announce; lens clears never announce.
-		announce.mockClear();
-		// Re-tap the active card: the lens clears, all seven families return,
-		// selections retained — still exactly ZERO further utterances.
-		await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
-		expect(visibleTiles().length).toBe(active.length);
-		for (const family of FLAVOR_FAMILIES)
-			expect(within(section()).getByRole("header", { name: family })).toBeTruthy();
-		expect(selected()).toEqual(expectedIds(["Smoke", "Raisin"]));
-		expect(announce).toHaveBeenCalledTimes(0);
-		// A second activation on the SAME mount is the serializer's queued
-		// second utterance (the house inter-utterance gap); the once-per-commit
-		// rule is re-proven on a FRESH mount where the first utterance is
-		// immediate — the handler is per-mount page state, the ref reset with it.
-		first.unmount();
-		announce.mockClear();
-		render(<LogNew />);
-		await user.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
-		// Port's signature order is the owner's stated list (Chocolate, Berries,
-		// Plums) — the 2026-11-01 audit re-pin.
-		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
-			"Chocolate",
-			"Berries",
-			"Plums",
-		]);
-		expect(announce).toHaveBeenCalledTimes(1);
-		expect(announce).toHaveBeenCalledWith(
-			copy.flavorCaskLensAnnouncementTemplate
+		// Fake timers: the cask→cask utterance below is the serializer's queued
+		// second message (the house inter-utterance gap) — drained explicitly.
+		jest.useFakeTimers();
+		try {
+			const announce = jest
+				.spyOn(AccessibilityInfo, "announceForAccessibility")
+				.mockImplementation(() => {});
+			announce.mockClear();
+			const user = userEvent.setup();
+			const first = render(<LogNew />);
+			await user.press(tile("Smoke"));
+			// Lens activation: the grid swaps to exactly the Rum signature tiles.
+			await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
+			expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
+				"Dried Fruit",
+				"Raisin",
+				"Molasses",
+			]);
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenCalledWith(
+				copy.flavorCaskLensAnnouncementTemplate
+					.replace("{cask}", () => copy.flavorCaskRum)
+					.replace("{flavors}", () => "Dried Fruit, Raisin, Molasses"),
+			);
+			// Selections survive the swap; a signature tile toggles inside the lens.
+			expect(selected()).toEqual(expectedIds(["Smoke"]));
+			await user.press(tile("Raisin"));
+			expect(selected()).toEqual(expectedIds(["Smoke", "Raisin"]));
+			expect(tile("Raisin")).toHaveAccessibilityState({ selected: true });
+			// Tile taps never announce; lens clears never announce.
+			announce.mockClear();
+			// Re-tap the active card: the lens clears, all seven families return,
+			// selections retained — still exactly ZERO further utterances.
+			await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
+			expect(visibleTiles().length).toBe(active.length);
+			for (const family of FLAVOR_FAMILIES)
+				expect(within(section()).getByRole("header", { name: family })).toBeTruthy();
+			expect(selected()).toEqual(expectedIds(["Smoke", "Raisin"]));
+			expect(announce).toHaveBeenCalledTimes(0);
+			// The cask→cask proof rides a FRESH mount (the handler is per-mount
+			// page state, the ref reset with it): Port first, then Cabernet
+			// Sauvignon — EVERY activation commit announces exactly once.
+			first.unmount();
+			announce.mockClear();
+			render(<LogNew />);
+			const portMessage = copy.flavorCaskLensAnnouncementTemplate
 				.replace("{cask}", () => copy.flavorCaskPort)
-				.replace("{flavors}", () => "Chocolate, Berries, Plums"),
-		);
-		// The corrected cab-sauvignon signature rides the real page too (the
-		// 2026-11-01 audit: Red Berries · Grapes · Spice, the owner's list).
-		await user.press(screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }));
-		expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
-			"Red Berries",
-			"Grapes",
-			"Spice",
-		]);
+				.replace("{flavors}", () => "Chocolate, Berries, Plums");
+			const cabMessage = copy.flavorCaskLensAnnouncementTemplate
+				.replace("{cask}", () => copy.flavorCaskCabSauvignon)
+				.replace("{flavors}", () => "Red Berries, Grapes, Spice");
+			await user.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
+			// Port's signature order is the owner's stated list (Chocolate, Berries,
+			// Plums) — the 2026-11-01 audit re-pin.
+			expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
+				"Chocolate",
+				"Berries",
+				"Plums",
+			]);
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenCalledWith(portMessage);
+			// The corrected cab-sauvignon signature rides the real page too (the
+			// 2026-11-01 audit: Red Berries · Grapes · Spice, the owner's list).
+			await user.press(screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }));
+			expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual([
+				"Red Berries",
+				"Grapes",
+				"Spice",
+			]);
+			// A cask→cask switch announces too (the 2026-11-01 audit): the queued
+			// second utterance rides the serializer's house gap — drain it.
+			jest.advanceTimersByTime(announcementGapFor(portMessage) + announcementGapFor(cabMessage));
+			expect(announce).toHaveBeenCalledTimes(2);
+			expect(announce).toHaveBeenNthCalledWith(2, cabMessage);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	test("3.5-C10 [P1] flavor search filters instantly in memory; zero matches render the frozen line; clear restores the full grid", async () => {

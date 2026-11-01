@@ -309,10 +309,6 @@ function originGroup47(): ChipProps47 | undefined {
 	return chipGroups47().find((group) => group.selectionMode === "adaptive-single-select");
 }
 
-function flavorGroup47(): ChipProps47 | undefined {
-	return chipGroups47().find((group) => group.selectionMode === "multi-select");
-}
-
 // Re-pinned 2026-10-31 (cask-complete flavors): the flavor multi-select is the
 // always-open visual picker — the selection rides the picker's props.
 function flavorPicker47():

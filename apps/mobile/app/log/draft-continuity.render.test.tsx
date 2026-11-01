@@ -234,7 +234,8 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
 	});
 
-	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore with derived expansion", async () => {
+	// 2026-11-01 sanctioned re-pin: values-only restore (deriveRestoredExpansion sheds its flavorsExpanded half) — the always-open grid needs no expansion state.
+	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the always-open grid", async () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});

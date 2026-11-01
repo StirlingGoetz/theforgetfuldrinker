@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { FlavorLexiconSchema } from "@forgetfuldrinker/validation";
+import corpus from "../assets/data/flavor-lexicon.json" with { type: "json" };
 import { CASK_LENS, validateCaskLens } from "./flavor-casks.ts";
 import { flavorOptions } from "./flavor-options.ts";
 
@@ -114,5 +116,32 @@ describe("cask lens data (visual flavor finder)", () => {
 			flavorOptions.options,
 		);
 		assert.deepEqual(roundTrip, CASK_LENS);
+	});
+
+	test("U05 the eight cask-complete tags land in their owner-specified families (independent schema parse, not the projection)", () => {
+		// The 2026-11-01 audit: the eight v2 tags' family assignments were
+		// pinned nowhere, so a family drift shipped green. This pin parses the
+		// bundled corpus through `FlavorLexiconSchema` directly — independent of
+		// the `flavorOptions` projection — and byte-pins the owner-specified
+		// split for ALL EIGHT new ids.
+		const parsed = FlavorLexiconSchema.parse(corpus);
+		const familyById = new Map(parsed.tags.map((tag) => [tag.id, tag.family]));
+		const expected = [
+			["flavor-red-berries", "Fruit"],
+			["flavor-grapes", "Fruit"],
+			["flavor-berries", "Fruit"],
+			["flavor-plums", "Fruit"],
+			["flavor-raisin", "Fruit"],
+			["flavor-ginger", "Spice & Herbal"],
+			["flavor-chocolate", "Sweet"],
+			["flavor-molasses", "Sweet"],
+		] as const;
+		let checked = 0;
+		for (const [id, family] of expected) {
+			assert.equal(familyById.get(id), family, `${id} must stay in the ${family} family`);
+			checked += 1;
+		}
+		assert.equal(checked, 8, "counter: eight family pins validated (non-vacuous)");
+		console.log(`[flavor-casks] family pins = ${checked}/8 for the cask-complete tag set`);
 	});
 });

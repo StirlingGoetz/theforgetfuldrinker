@@ -10,3 +10,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-project-015-avd-isolation.md`
   summary: Replace the future store-native instrumentation command strings with a constrained device-driver interface that cannot bypass project AVD targeting.
   evidence: The pre-existing hooks are arbitrary shell command strings. This change verifies project ownership immediately before and after each hook, but an eventual hook could still invoke an absolute ADB binary or supply a conflicting target internally; the interface must be constrained when the deferred hooks are implemented.
+- source_spec: `_bmad-output/implementation-artifacts/spec-cask-flavor-visual-picker.md`
+  summary: Fix two AGENTS.md flavor-contract wording errors (the `flavor-family-label` testID's stated purpose is the opposite of the picker's inline comment, and the search-clear ✕ is described as zero-match-only when it renders for any non-empty query).
+  evidence: Review findings 2026-11-01 (blind-hunter #10/#12-class); verified against `apps/mobile/src/log/flavor-picker.tsx` — the distinct testID keeps picker family sub-labels OUT of page-level section-label censuses, and the ✕ renders whenever the query is non-empty. Deferred because the fix edits agent-context files (AGENTS.md), which triage routes to defer.

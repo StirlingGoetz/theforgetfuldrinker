@@ -281,12 +281,7 @@ export function FlavorPicker({
 								accessible={false}
 								style={[styles.caskSignature, active && styles.caskSignatureActive]}
 							>
-								{cask.flavorIds
-									.flatMap((id) => {
-										const label = labelById.get(id);
-										return typeof label === "string" && label.length > 0 ? [label] : [];
-									})
-									.join(" · ")}
+								{caskSignatureLabels(cask.id).join(" · ")}
 							</Text>
 						</Pressable>
 					);

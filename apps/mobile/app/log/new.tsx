@@ -168,14 +168,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		return () => announcer.cancel();
 	}, [announcer]);
 	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
-	// cask-lens activation — fired on the false→true commit only (mirrors the
-	// retired "(+ more)" expander's once-per-transition rule). Lens clears,
-	// tile taps, search, and renders never announce; the utterance names the
-	// cask + its resolved signature labels through the frozen template.
+	// cask-lens activation commit — null→cask AND cask→cask alike (the
+	// 2026-11-01 audit: a lens switch must announce the newly shown lens too).
+	// Lens clears, tile taps, search, and renders never announce; the utterance
+	// names the cask + its resolved signature labels through the frozen template.
 	const activeCaskPrev = useRef<string | null>(null);
 	const handleCaskLensChange = useCallback(
 		(caskId: string | null) => {
-			if (caskId !== null && activeCaskPrev.current === null) {
+			if (caskId !== null && activeCaskPrev.current !== caskId) {
 				announcer.announce(composeCaskLensAnnouncement(caskId));
 			}
 			activeCaskPrev.current = caskId;

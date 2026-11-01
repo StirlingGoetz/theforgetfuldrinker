@@ -61,6 +61,7 @@ import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import * as runtimeAccess from "../../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../../src/data/writer.ts";
+import { announcementGapFor } from "../../../src/log/announcement-serializer.ts";
 import { FlavorPicker } from "../../../src/log/flavor-picker.tsx";
 import { strings } from "../../../src/strings/en.ts";
 
@@ -320,10 +321,6 @@ function typeGroup47(): ChipProps47 | undefined {
 
 function originGroup47(): ChipProps47 | undefined {
 	return chipGroups47().find((group) => group.selectionMode === "adaptive-single-select");
-}
-
-function flavorGroup47(): ChipProps47 | undefined {
-	return chipGroups47().find((group) => group.selectionMode === "multi-select");
 }
 
 // Re-pinned 2026-10-31 (cask-complete flavors): the flavor chips are now the
@@ -617,49 +614,81 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	// picker's own cask-lens activation announces exactly once through the
 	// page's handler (the composed frozen template).
 	test("4.7-C06 [P1] T6/T8 field independence: flavor taps mutate only flavors; held unknown/retired ids survive toggles verbatim — never tiles, never choices; the expander never renders; the cask-lens activation announces exactly once", async () => {
-		const announce = announceSpy47();
-		mockRead47.mockResolvedValue(DRIFT_47);
-		__control.setParams({ id: FIXT_ID_47 });
-		const view = render(<EntryEdit47 />);
-		await flushRead47();
-		// RED gate.
-		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
-		const flavors = flavorPicker47()!.props;
-		expect(flavors.selectedValues).toEqual(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]);
-		// Held ids never render as tiles and never become choices.
-		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
-		// Toggling a visible tile appends/filters AROUND the held ids.
-		await user().press(screen.getByLabelText("Smoke"));
-		expect(flavorPicker47()!.props.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
-		// The retired expander never renders and its announcement never fires
-		// (tombstoned never-renders oracles — zero production consumers).
-		expect(screen.queryByText(strings.logFlavorsMore)).toBeNull();
-		expect(
-			screen.queryAllByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
-		).toHaveLength(0);
-		// The cask-lens activation announces EXACTLY once through the frozen
-		// composed template (cask name + resolved signature labels); lens
-		// clears, tile taps, and render re-entry never announce.
-		await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
-		expect(announce).toHaveBeenCalledTimes(1);
-		expect(announce).toHaveBeenCalledWith(
-			strings.flavorCaskLensAnnouncementTemplate
+		// Fake timers: the cask→cask utterance below is the serializer's queued
+		// second message (the house inter-utterance gap) — drained explicitly.
+		jest.useFakeTimers();
+		try {
+			const announce = announceSpy47();
+			mockRead47.mockResolvedValue(DRIFT_47);
+			__control.setParams({ id: FIXT_ID_47 });
+			const view = render(<EntryEdit47 />);
+			await flushRead47();
+			// RED gate.
+			expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
+			const flavors = flavorPicker47()!.props;
+			expect(flavors.selectedValues).toEqual([
+				"flavor-smoke",
+				"retired-oak-1983",
+				"flavor-vanilla",
+			]);
+			// Held ids never render as tiles and never become choices.
+			expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+			// Toggling a visible tile appends/filters AROUND the held ids.
+			await user().press(screen.getByLabelText("Smoke"));
+			expect(flavorPicker47()!.props.selectedValues).toEqual([
+				"retired-oak-1983",
+				"flavor-vanilla",
+			]);
+			// The retired expander never renders and its announcement never fires
+			// (tombstoned never-renders oracles — zero production consumers).
+			expect(screen.queryByText(strings.logFlavorsMore)).toBeNull();
+			expect(
+				screen.queryAllByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
+			).toHaveLength(0);
+			// The cask-lens activation announces EXACTLY once through the frozen
+			// composed template (cask name + resolved signature labels); lens
+			// clears, tile taps, and render re-entry never announce.
+			const rumMessage = strings.flavorCaskLensAnnouncementTemplate
 				.replace("{cask}", () => strings.flavorCaskRum)
-				.replace("{flavors}", () => "Dried Fruit, Raisin, Molasses"),
-		);
-		// The lens swap narrowed the grid to exactly the Rum signature tiles.
-		expect(screen.queryByLabelText("Vanilla")).toBeNull();
-		expect(screen.getByLabelText("Dried Fruit")).toBeTruthy();
-		expect(screen.getByLabelText("Raisin")).toBeTruthy();
-		expect(screen.getByLabelText("Molasses")).toBeTruthy();
-		// Held ids survive the lens swap verbatim (selection untouched).
-		expect(flavorPicker47()!.props.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
-		// Re-tap clears the lens; all families return; still exactly one utterance.
-		await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
-		expect(announce).toHaveBeenCalledTimes(1);
-		expect(screen.getByLabelText("Vanilla")).toBeTruthy();
-		view.rerender(<EntryEdit47 />);
-		expect(announce).toHaveBeenCalledTimes(1);
+				.replace("{flavors}", () => "Dried Fruit, Raisin, Molasses");
+			const portMessage = strings.flavorCaskLensAnnouncementTemplate
+				.replace("{cask}", () => strings.flavorCaskPort)
+				.replace("{flavors}", () => "Chocolate, Berries, Plums");
+			await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(announce).toHaveBeenCalledWith(rumMessage);
+			// The lens swap narrowed the grid to exactly the Rum signature tiles.
+			expect(screen.queryByLabelText("Vanilla")).toBeNull();
+			expect(screen.getByLabelText("Dried Fruit")).toBeTruthy();
+			expect(screen.getByLabelText("Raisin")).toBeTruthy();
+			expect(screen.getByLabelText("Molasses")).toBeTruthy();
+			// Held ids survive the lens swap verbatim (selection untouched).
+			expect(flavorPicker47()!.props.selectedValues).toEqual([
+				"retired-oak-1983",
+				"flavor-vanilla",
+			]);
+			// Re-tap clears the lens; all families return; still exactly one utterance.
+			await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
+			expect(announce).toHaveBeenCalledTimes(1);
+			expect(screen.getByLabelText("Vanilla")).toBeTruthy();
+			view.rerender(<EntryEdit47 />);
+			expect(announce).toHaveBeenCalledTimes(1);
+			// A cask→cask switch announces too (the 2026-11-01 audit: the
+			// once-per-activation rule covers EVERY activation commit, not just
+			// the first): Port after Rum fires the second, port-composed
+			// utterance — queued behind the house gap, so drain it — and the
+			// grid narrows to exactly Port's signature tiles.
+			await user().press(screen.getByRole("button", { name: strings.flavorCaskPort }));
+			jest.advanceTimersByTime(announcementGapFor(rumMessage) + announcementGapFor(portMessage));
+			expect(announce).toHaveBeenCalledTimes(2);
+			expect(announce).toHaveBeenNthCalledWith(2, portMessage);
+			expect(screen.queryByLabelText("Vanilla")).toBeNull();
+			expect(screen.getByLabelText("Chocolate")).toBeTruthy();
+			expect(screen.getByLabelText("Berries")).toBeTruthy();
+			expect(screen.getByLabelText("Plums")).toBeTruthy();
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	// R6 (C08; AC2) — copy parity: edit-rendered copy === detail cells.

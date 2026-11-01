@@ -2,7 +2,7 @@
 title: 'Cask-complete flavors + visual flavor finder'
 type: 'feature'
 created: '2026-10-31'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2c406b17874e7152da3d109b1a5066840795008f'
@@ -101,6 +101,26 @@ context: []
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding (short) | Verdict | Evidence |
+|---|-------|-----------------|---------|----------|
+| 1 | blind + edge + vgap | Cask→cask lens switch is silent (guard announces only null→cask) | medium | Verified: `handleCaskLensChange`/`onCaskLensChange` guard `activeCaskPrev.current === null` makes a Port→Cab swap swap the grid with zero SR feedback; C09's cab arm never asserts the spy. Frozen intent says announce "on cask-lens activation" — a cask→cask switch IS an activation. patch. |
+| 2 | vgap | 7 of 8 new tags' family assignments pinned nowhere; a family drift ships green | medium | Pre-verified with mutant analysis (raisin→Sweet passes every wrapper/gate). The 2026-11-01 audit fixed exactly this drift class. patch: byte-pin all 8 id→family rows. |
+| 3 | blind + edge + vgap | Dead `flavorGroup47()` helpers in 3 edit suites | low | Verified: defined-but-unused after the picker adoption. patch: delete. |
+| 4 | blind | Code Map claims verdict-save/draft-continuity re-pins; 3.8-C01 title still says "with derived expansion" | low | Verified: suites pass untouched (restored non-starter renders selected; title asserts retired semantics). patch: retitle with recorded reason. Code Map wording noted here; no spec body edit. |
+| 5 | blind | DS registry incomplete: 2.3 edit flavor row + prose tables still say ChipGroup | low | Verified: only L48 annotated. patch: extend annotations. |
+| 6 | blind | Cask card inlines signature resolution duplicating `caskSignatureLabels()` | low | Verified: two resolution copies can drift from the announcement path. patch: consume the helper. |
+| 7 | blind + edge | AGENTS.md contradictions: `flavor-family-label` purpose stated oppositely; search-✕ tied to zero-match only | low | Verified miswordings, but fixes edit AGENTS.md (agent-context file) → defer. |
+| 8 | blind | `FAMILY_GLYPHS` unvalidated vs lexicon families | false | A renamed/unknown family cannot reach the picker: `FLAVOR_FAMILIES` is closed by S2 (exact 7, both directions) and the schema rejects off-enum families — any change fails loudly upstream. |
+| 9 | blind | `caskLabelFor` raw-id fallback leaks internal ids into copy | false | Unreachable: every id flows from the pinned 5-cask set (U01 exact-order pin + CPIN); adding an id fails U01 loudly before any render. |
+| 10 | blind + edge | Tap-target census asserts minHeight only (NFR-12 both axes) | false | Width axes are structural: tiles 48% of a full-width container, cask cards fixed 148, search flex-1 — all ≥ floor on any real screen; the retired expander needed minWidth because it was auto-width. |
+| 11 | blind | Spec cell inventory drift (~17 vs 21) + empty Change Log | false | The "~17" was a planning estimate; the authoritative pin is the CPIN counter (21). Change Log is populated only by review loopbacks — none occurred. |
+| 12 | blind | C09 comment claims same-mount second activation is exercised | false | Misread: the comment explains why the re-proof uses a FRESH mount (first utterance immediate); the arm does exactly that. |
+| 13 | edge | Duplicate flavor id within one cask signature renders duplicate tiles | false | Unreachable: U02 now byte-pins all five signatures — any duplicate fails the deepEqual loudly. |
+| 14 | edge | Edit picker lens/search survives route param change to another entry | low (rejected) | Verified real but rare (mid-session deep-link param swap) with one-tap recovery; matches the existing `typesExpanded` chrome-state precedent (4.7 never reset it on param change either); a key-remount fix would add unspecified behavior. Rejected per low-rejection rule. |
+| 15 | edge | Draft restore landing behind an active lens/search hides restored tiles | low (rejected) | The touched-gate semantics are unchanged (3.8 contract holds); the race window is the mount-read duration; single clear-tap recovery. Rejected per low-rejection rule. |
+| 16 | edge | AC3 "clear restores the full grid" vs code (clear keeps the active lens) | false | Deliberate, P07-pinned composition: clearing search must not blow away the user's chosen lens; the matrix row describes the default (no-lens) state where the family grid is the whole corpus. |
+| 17 | blind | Announcement compose fns untested in Node lane ($-pattern guarantee) | low (rejected) | The composed output is asserted byte-exact in C09/4.7-C06 for three casks; the $-pattern residual only matters for user-derived fills — cask ids/labels are frozen cells with no `$`. Fix would restructure the module surface for an unreachable input. Rejected per low-rejection rule. |
 
 ## Design Notes
 

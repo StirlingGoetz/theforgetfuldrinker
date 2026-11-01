@@ -17,9 +17,9 @@ A wrapping row of tap-to-select chips — the product's primary input mechanism.
 |------|-----------|---------|
 | **single-select** | Tap selects; re-tap deselects; selecting one clears the others | 1.1 type chips |
 | **adaptive single-select** | Single-select whose option set is keyed to another field's value; supports disabled (dimmed, untappable) until a precondition is met | 1.1 origin chips (keyed to type); 2.3 origin chips (edit mode) |
-| **multi-select** | Tap toggles; no selection limit | 1.1 flavor chips; 2.3 flavor chips (edit mode); 2.1 verdict filter is single-select with an "All" default member |
+| **multi-select** | Tap toggles; no selection limit | 1.1 flavor chips; 2.3 flavor chips (edit mode) — both flavor rows superseded 2026-10-31 by the page-local `FlavorPicker` (`apps/mobile/src/log/flavor-picker.tsx`); 2.1 verdict filter is single-select with an "All" default member |
 | **read** | Recorded values render as filled chips; **non-interactive** — no press state, no hover affordance, no selection-ring affordance (visually distinct from capture so nothing looks tappable that isn't). Screen reader announces as a grouped list, not buttons | 2.2 flavor chips |
-| **edit** | Interactive with values **pre-selected** from the record — the modes above with initial state filled. Selection affordances present (it must read as editable, unlike read mode). Adaptive re-keying clears invalid selections **visibly** (selection lifts in view, announced to SR), never silently | 2.3 type / origin / flavor chips |
+| **edit** | Interactive with values **pre-selected** from the record — the modes above with initial state filled. Selection affordances present (it must read as editable, unlike read mode). Adaptive re-keying clears invalid selections **visibly** (selection lifts in view, announced to SR), never silently | 2.3 type / origin / flavor chips (flavor superseded 2026-10-31 by the page-local `FlavorPicker`) |
 
 ## States (per chip)
 
@@ -50,7 +50,7 @@ A wrapping row of tap-to-select chips — the product's primary input mechanism.
 | 2.2 Entry Detail | `entry-detail-flavor-chips` | read |
 | 2.3 Edit Entry | `edit-entry-type-chips` | edit (single-select) |
 | 2.3 Edit Entry | `edit-entry-origin-chips` | edit (adaptive single-select) |
-| 2.3 Edit Entry | `edit-entry-flavor-chips` | edit (multi-select) |
+| 2.3 Edit Entry | `edit-entry-flavor-chips` | edit (multi-select) (superseded 2026-10-31: the edit flavor control is the page-local `FlavorPicker` in `apps/mobile/src/log/flavor-picker.tsx` — the selection rides the picker's props; ChipGroup remains for type/origin) |
 
 ---
 

@@ -594,14 +594,14 @@ export default function EntryEditScreen() {
 	}, []);
 
 	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
-	// cask-lens activation — fired on the false→true commit only (the capture
+	// cask-lens activation commit — null→cask AND cask→cask alike (the capture
 	// page's handleCaskLensChange discipline; the retired "(+ more)" expander
 	// announcement is gone with it). Lens clears, tile taps, search, and
 	// renders never announce.
 	const activeCaskPrev = useRef<string | null>(null);
 	const onCaskLensChange = useCallback(
 		(caskId: string | null) => {
-			if (caskId !== null && activeCaskPrev.current === null) {
+			if (caskId !== null && activeCaskPrev.current !== caskId) {
 				announcer.announce(composeCaskLensAnnouncement(caskId));
 			}
 			activeCaskPrev.current = caskId;
