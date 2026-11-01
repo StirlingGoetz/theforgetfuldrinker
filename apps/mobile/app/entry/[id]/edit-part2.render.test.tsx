@@ -56,10 +56,12 @@ import {
 import { __control } from "../../../src/__mocks__/expo-router.ts";
 import { createDraftRuntime, type StoreRuntime } from "../../../src/data/connection.ts";
 import type { EntryRow } from "../../../src/data/entry-read.ts";
+import { CASK_LENS } from "../../../src/data/flavor-casks.ts";
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import * as runtimeAccess from "../../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../../src/data/writer.ts";
+import { FlavorPicker } from "../../../src/log/flavor-picker.tsx";
 import { strings } from "../../../src/strings/en.ts";
 
 // The seam double: T1's read-lifecycle proof rides on its recorded call shape
@@ -248,6 +250,19 @@ const RICH_DATA_FACTS_47 = new Set<string>([
 	LOGGED_VISIBLE_47,
 ]);
 const FLAVOR_LABELS_47 = new Set(flavorOptions.options.map((tag) => tag.label));
+// Re-pinned 2026-10-31 (cask-complete flavors): the always-open picker also
+// renders the seven lexicon FAMILY names (headers) and the five cask cards'
+// signature lines — composed facts derived from the same public modules the
+// page consumes (never invented literals).
+const FLAVOR_FAMILY_NAMES_47 = new Set<string>(flavorOptions.families.map((group) => group.family));
+const CASK_FACTS_47 = new Set<string>(
+	CASK_LENS.map((cask) =>
+		cask.flavorIds
+			.map((id) => flavorOptions.options.find((option) => option.id === id)?.label ?? "")
+			.filter((label) => label.length > 0)
+			.join(" · "),
+	),
+);
 
 function starter47() {
 	return flavorOptions.starters[0]!;
@@ -311,6 +326,28 @@ function flavorGroup47(): ChipProps47 | undefined {
 	return chipGroups47().find((group) => group.selectionMode === "multi-select");
 }
 
+// Re-pinned 2026-10-31 (cask-complete flavors): the flavor chips are now the
+// always-open visual picker — the selection rides the picker's props (the
+// same `selectedValues` shape the ChipGroup carried).
+function flavorPicker47():
+	| {
+			props: {
+				selectedValues: string[];
+				onSelectionChange: (values: string[]) => void;
+				onCaskLensChange?: (caskId: string | null) => void;
+			};
+	  }
+	| undefined {
+	const nodes = screen.UNSAFE_getAllByType(FlavorPicker as never) as unknown as Array<{
+		props: {
+			selectedValues: string[];
+			onSelectionChange: (values: string[]) => void;
+			onCaskLensChange?: (caskId: string | null) => void;
+		};
+	}>;
+	return nodes[0];
+}
+
 function sliders47(): Array<{ props: { mode: string; value: number | null } }> {
 	return screen.UNSAFE_getAllByType(BipolarSlider as never) as unknown as Array<{
 		props: { mode: string; value: number | null };
@@ -326,6 +363,7 @@ interface InputProps47 {
 	placeholder?: string;
 	multiline?: boolean;
 	editable?: boolean;
+	maxLength?: number;
 }
 
 function textInputs47(): InputProps47[] {
@@ -463,6 +501,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	});
 
 	// R4★ (C05; T4) — valid re-key preserved silently; empty stays empty.
+	// Re-pinned 2026-10-31 (cask-complete flavors): the always-open flavor grid
+	// also renders a "Rye" flavor tile, so the ORIGIN style-chip lookups scope
+	// to the origin chip group (the type lookups stay page-wide — no flavor
+	// label collides with a type name).
 	test("4.7-C05 [P1] T4 valid re-key: the selection survives silently (new chips in artifact order, selected chip stays filled); an EMPTY selection stays empty — no preselection seeding, no utterance; the untouched placeholder recomposes", async () => {
 		const announce = announceSpy47();
 		mockRead47.mockResolvedValue(BOURBON_47);
@@ -470,13 +512,13 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		const first = render(<EntryEdit47 />);
 		await flushRead47();
 		// RED gate.
-		expect(screen.queryByLabelText("Rye")).not.toBeNull();
+		expect(originChip47("Rye")).toBeTruthy();
 		// bourbon→rye: "bourbon" is valid under both corpora — preserved.
-		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
-		await user().press(screen.getByLabelText("Rye"));
+		expect(originChip47("bourbon")).toHaveAccessibilityState({ selected: true });
+		await user().press(originChip47("Rye") as never);
 		const origin = originGroup47()!;
 		expect(origin.selectedValues).toEqual(["bourbon"]);
-		expect(screen.getByLabelText("bourbon")).toHaveAccessibilityState({ selected: true });
+		expect(originChip47("bourbon")).toHaveAccessibilityState({ selected: true });
 		// Silent: nothing cleared, no utterance.
 		expect(announce).not.toHaveBeenCalled();
 		// Untouched name placeholder recomposes to the new type (C04's T4 half).
@@ -497,6 +539,18 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(originGroup47()!.selectedValues).toEqual([]);
 		expect(rekeyCalls47(announce)).toHaveLength(0);
 	});
+
+	// Re-pinned 2026-10-31 (cask-complete flavors): the always-open grid also
+	// renders flavor tiles that share labels with origin style chips (the
+	// "Rye"/"bourbon" trio) — the ORIGIN-chip lookups discriminate by the
+	// picker's tile testID (tiles carry `flavor-tile-*`; chips carry none).
+	function originChip47(label: string): { props: { accessibilityState?: unknown } } {
+		const candidates = screen
+			.getAllByLabelText(label)
+			.filter((node) => typeof (node as { props: { testID?: unknown } }).props.testID !== "string");
+		expect(candidates).toHaveLength(1);
+		return candidates[0] as { props: { accessibilityState?: unknown } };
+	}
 
 	// R4★ (C05; T5) — invalid re-key clears VISIBLY + frozen announcement once.
 	test("4.7-C05 [P1] T5 invalid re-key: the stale selection lifts in the same transition — never silently — and the frozen logOriginRekeyAnnouncement fires EXACTLY once through the page announcement serializer (no double-fire on render re-entry); a held retired id clears under the new key too", async () => {
@@ -557,7 +611,12 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	});
 
 	// R5 (C06; T6/T8) — field independence + held-id survival through toggles.
-	test("4.7-C06 [P1] T6/T8 field independence: flavor taps/expansion mutate only flavors; held unknown/retired ids survive toggles verbatim — never chips, never choices; the (+ more) expansion announcement fires on the false→true commit only", async () => {
+	// Sanctioned re-pin (cask-complete flavors, 2026-10-31): the flavor chips
+	// are the ALWAYS-OPEN visual picker — the "(+ more)" expander and its
+	// announcement are retired (tombstoned cells assert never-again), and the
+	// picker's own cask-lens activation announces exactly once through the
+	// page's handler (the composed frozen template).
+	test("4.7-C06 [P1] T6/T8 field independence: flavor taps mutate only flavors; held unknown/retired ids survive toggles verbatim — never tiles, never choices; the expander never renders; the cask-lens activation announces exactly once", async () => {
 		const announce = announceSpy47();
 		mockRead47.mockResolvedValue(DRIFT_47);
 		__control.setParams({ id: FIXT_ID_47 });
@@ -565,29 +624,40 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await flushRead47();
 		// RED gate.
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
-		const flavors = flavorGroup47()!;
+		const flavors = flavorPicker47()!.props;
 		expect(flavors.selectedValues).toEqual(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]);
-		// Held ids never render as chips and never become choices.
+		// Held ids never render as tiles and never become choices.
 		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
-		expect(flavors.options.some((option) => option.id === "retired-oak-1983")).toBe(false);
-		// Toggling a visible chip appends/filters AROUND the held ids.
+		// Toggling a visible tile appends/filters AROUND the held ids.
 		await user().press(screen.getByLabelText("Smoke"));
-		expect(flavorGroup47()!.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
-		// Expansion: the (+ more) expander reveals the families; the expansion
-		// announcement fires exactly once on the false→true commit (and not on
-		// render re-entry) — capture's frozen cells consumed, never re-added.
-		expect(screen.queryByText(strings.logFlavorsMore)).not.toBeNull();
-		// Wave-1 remediation pin: the expander is a FULL tap target on BOTH
-		// axes (NFR-12; capture precedent log/new.tsx + flavor-tagging.render).
-		const expanderTarget = 44;
+		expect(flavorPicker47()!.props.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
+		// The retired expander never renders and its announcement never fires
+		// (tombstoned never-renders oracles — zero production consumers).
+		expect(screen.queryByText(strings.logFlavorsMore)).toBeNull();
 		expect(
-			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
-		).toHaveStyle({ minWidth: expanderTarget, minHeight: expanderTarget });
-		await user().press(
-			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
-		);
+			screen.queryAllByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
+		).toHaveLength(0);
+		// The cask-lens activation announces EXACTLY once through the frozen
+		// composed template (cask name + resolved signature labels); lens
+		// clears, tile taps, and render re-entry never announce.
+		await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
 		expect(announce).toHaveBeenCalledTimes(1);
-		expect(announce).toHaveBeenCalledWith(strings.logFlavorsExpandedAnnouncement);
+		expect(announce).toHaveBeenCalledWith(
+			strings.flavorCaskLensAnnouncementTemplate
+				.replace("{cask}", () => strings.flavorCaskRum)
+				.replace("{flavors}", () => "Dried Fruit, Raisin, Molasses"),
+		);
+		// The lens swap narrowed the grid to exactly the Rum signature tiles.
+		expect(screen.queryByLabelText("Vanilla")).toBeNull();
+		expect(screen.getByLabelText("Dried Fruit")).toBeTruthy();
+		expect(screen.getByLabelText("Raisin")).toBeTruthy();
+		expect(screen.getByLabelText("Molasses")).toBeTruthy();
+		// Held ids survive the lens swap verbatim (selection untouched).
+		expect(flavorPicker47()!.props.selectedValues).toEqual(["retired-oak-1983", "flavor-vanilla"]);
+		// Re-tap clears the lens; all families return; still exactly one utterance.
+		await user().press(screen.getByRole("button", { name: strings.flavorCaskRum }));
+		expect(announce).toHaveBeenCalledTimes(1);
+		expect(screen.getByLabelText("Vanilla")).toBeTruthy();
 		view.rerender(<EntryEdit47 />);
 		expect(announce).toHaveBeenCalledTimes(1);
 	});
@@ -617,14 +687,20 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(screen.queryByText(LOGGED_VISIBLE_47)).not.toBeNull();
 		// Named-cell binding census: no invented copy — every rendered Text
 		// string is a string-table cell value, a consumed data/vocabulary fact,
-		// or a flavor-lexicon label; punctuation-only DS glyphs (the chrome
+		// a flavor-lexicon label, a lexicon family name (the picker's family
+		// headers), or a cask-card signature composition (both artifact-derived;
+		// 2026-10-31 re-pin); punctuation-only DS glyphs (the chrome
 		// "←") carry no letters/numbers and are skipped like the copy gate.
 		const tableValues = new Set(Object.values(strings) as string[]);
 		for (const text of orderedTexts47()) {
 			if (text.trim().length === 0) continue;
 			if (!/[\p{L}\p{N}]/u.test(text)) continue;
 			expect(
-				tableValues.has(text) || RICH_DATA_FACTS_47.has(text) || FLAVOR_LABELS_47.has(text),
+				tableValues.has(text) ||
+					RICH_DATA_FACTS_47.has(text) ||
+					FLAVOR_LABELS_47.has(text) ||
+					FLAVOR_FAMILY_NAMES_47.has(text) ||
+					CASK_FACTS_47.has(text),
 			).toBe(true);
 		}
 	});
@@ -640,12 +716,17 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await flushRead47();
 		// RED half (control census): the form fields exist and are editable —
 		// notes multiline with NO placeholder; price single-line with the
-		// consumed "Price paid" label.
+		// consumed "Price paid" label. Re-pinned 2026-10-31 (cask-complete
+		// flavors): the picker's search field is the fourth input at index 1
+		// (single-line, 120-capped — it FILTERS, never creates a selection id);
+		// notes moves to index 2, price to index 3.
 		const inputs = textInputs47();
-		expect(inputs).toHaveLength(3);
-		expect(inputs[1]!.multiline).toBe(true);
-		expect(inputs[1]!.placeholder).toBeUndefined();
-		expect(inputs[2]!.multiline).not.toBe(true);
+		expect(inputs).toHaveLength(4);
+		expect(inputs[1]!.multiline).not.toBe(true);
+		expect(inputs[1]!.maxLength).toBe(120);
+		expect(inputs[2]!.multiline).toBe(true);
+		expect(inputs[2]!.placeholder).toBeUndefined();
+		expect(inputs[3]!.multiline).not.toBe(true);
 		expect(screen.queryByText(strings.entryDetailPricePaidLabel)).not.toBeNull();
 		// Protective half (vacuously green pre-implementation; the guard the
 		// form must keep): zero helper text — no rendered Text beyond the frozen

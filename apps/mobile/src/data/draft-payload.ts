@@ -12,12 +12,12 @@
 // one key is resumable) by construction: hasDraftUserContent(state) is true
 // exactly when serializeDraftPayload(state) emits at least one key.
 // Restore-time presentational expansion is derived here (an expanded-family
-// type id and any non-starter flavor tag require their group expanded to be
-// visible/selected); picker/filter/Other-mode sheet state is never draft data.
+// type id requires its group expanded to be visible/selected); picker/filter/
+// Other-mode sheet state is never draft data. The flavor-expansion half is
+// retired with the always-open visual flavor picker (2026-10-31) — flavor
+// selections restore verbatim into the always-open grid.
 // L1 pure module: zero RN/Expo/Node-API imports (mobile Node wrapper consumes
-// it); the starter-id oracle comes from the bundled validated lexicon.
-
-import { flavorOptions } from "./flavor-options.ts";
+// it).
 
 export interface DraftCaptureState {
 	type: string | null;
@@ -134,17 +134,16 @@ export function hasDraftUserContent(state: DraftCaptureState): boolean {
 
 /**
  * Restore-time presentational expansion, derived from the restored selections:
- * an expanded-family type id requires the type group expanded; any non-starter
- * flavor tag requires the flavor families expanded (starter-only selections
- * render in the collapsed starter row).
+ * an expanded-family type id requires the type group expanded. The flavor
+ * half is RETIRED (cask-complete flavors + visual flavor finder, 2026-10-31):
+ * the always-open visual picker renders every active tag at once, so no
+ * restored flavor selection can ever require an expansion — the `flavorsExpanded`
+ * projection and its starter-id oracle are gone (the payload itself is
+ * untouched; flavors restore verbatim as before).
  */
 export function deriveRestoredExpansion(state: DraftCaptureState): {
 	typesExpanded: boolean;
-	flavorsExpanded: boolean;
 } {
 	const typesExpanded = state.type !== null && EXPANDED_FAMILY_TYPE_IDS.has(state.type);
-	const starterIds = new Set(flavorOptions.starters.map((tag) => tag.id));
-	const flavorsExpanded =
-		state.flavors.length > 0 && state.flavors.some((tag) => !starterIds.has(tag));
-	return { typesExpanded, flavorsExpanded };
+	return { typesExpanded };
 }

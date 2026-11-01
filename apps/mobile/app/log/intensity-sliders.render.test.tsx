@@ -42,11 +42,20 @@ afterEach(() => {
 });
 
 describe("Story 3.6 capture intensity sliders", () => {
-	test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole scroll without a Spirit Type", () => {
+	test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole vertical scroll without a Spirit Type", () => {
 		render(<LogNew />);
 		expect(screen.queryByText("How intense?")).not.toBeNull();
 		const scroll = screen.getByTestId("log-flow-scroll");
-		expect(screen.UNSAFE_getAllByType(ScrollView)).toHaveLength(1);
+		// Re-pinned 2026-10-31 (cask-complete flavors): the visual flavor
+		// picker's cask strip is a horizontal carousel INSIDE the sole vertical
+		// page scroll (spec-pinned section anatomy) — the census counts
+		// vertical containers only.
+		const verticalScrolls = (
+			screen.UNSAFE_getAllByType(ScrollView) as unknown as Array<{
+				props: { horizontal?: boolean };
+			}>
+		).filter((node) => node.props.horizontal !== true);
+		expect(verticalScrolls).toHaveLength(1);
 		const sections = within(scroll)
 			.UNSAFE_getAllByType(View)
 			.map((node) => node.props.testID);
@@ -112,7 +121,12 @@ describe("Story 3.6 capture intensity sliders", () => {
 		expect(values()).toEqual([0.5, 1, 0]);
 	});
 
-	test("3.6-C23/C25 [P1] flavor expansion and toggling preserve mixed axes and stay local", async () => {
+	// Sanctioned re-pin (cask-complete flavors, 2026-10-31): the "(+ more)"
+	// expander driver is retired — the always-open visual picker renders every
+	// flavor tile at once, so the arm toggles a tile directly. The slider/
+	// invariants half (mixed axes preserved, no network, no navigation) is
+	// byte-identical in intent.
+	test("3.6-C23/C25 [P1] flavor toggling preserves mixed axes and stays local", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
 		expect(screen.queryByText("How intense?")).not.toBeNull();
@@ -121,9 +135,6 @@ describe("Story 3.6 capture intensity sliders", () => {
 		});
 		tap(0, 100);
 		tap(2, 0);
-		await user.press(
-			screen.getByRole("button", { name: strings.logFlavorsMoreAccessibilityLabel }),
-		);
 		await user.press(screen.getByRole("button", { name: "Honey" }));
 		expect(values()).toEqual([0.5, null, 0]);
 		expect(fetchSpy).not.toHaveBeenCalled();

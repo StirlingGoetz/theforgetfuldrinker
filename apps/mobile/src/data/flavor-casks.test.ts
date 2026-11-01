@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { CASK_LENS, validateCaskLens } from "./flavor-casks.ts";
+import { flavorOptions } from "./flavor-options.ts";
+
+// Cask-complete flavors + visual flavor finder (spec 2026-10-31) — the pure
+// cask-lens data proofs. The five owner-specified casks (Ex-Bourbon, Cabernet
+// Sauvignon, Madeira, Port, Rum — no sixth cask may appear), the spec-pinned
+// signatures (Rum = Dried Fruit · Raisin · Molasses; Ex-Bourbon = Vanilla ·
+// Honey · Caramel), artifact-order preservation, and the fail-closed import
+// validation over the bundled validated lexicon.
+
+const OPTION_IDS = new Set(flavorOptions.options.map((option) => option.id));
+
+describe("cask lens data (visual flavor finder)", () => {
+	test("U01 the lens carries exactly the five owner-specified casks in card order", () => {
+		assert.deepEqual(
+			CASK_LENS.map((cask) => cask.id),
+			["ex-bourbon", "cab-sauvignon", "madeira", "port", "rum"],
+		);
+		let checked = 0;
+		for (const cask of CASK_LENS) {
+			assert.ok(cask.flavorIds.length > 0, `cask ${cask.id} must carry a signature`);
+			checked += 1;
+		}
+		assert.equal(checked, 5, "counter: five casks validated (non-vacuous)");
+		console.log(`[flavor-casks] casks = ${CASK_LENS.length}/5; every signature non-empty`);
+	});
+
+	test("U02 every cask flavor id resolves in the validated bundled projection (spec-pinned signatures byte-exact)", () => {
+		const byId = new Map(CASK_LENS.map((cask) => [cask.id, cask]));
+		assert.deepEqual(byId.get("rum")?.flavorIds, [
+			"flavor-dried-fruit",
+			"flavor-raisin",
+			"flavor-molasses",
+		]);
+		assert.deepEqual(byId.get("ex-bourbon")?.flavorIds, [
+			"flavor-vanilla",
+			"flavor-honey",
+			"flavor-caramel",
+		]);
+		let resolved = 0;
+		for (const cask of CASK_LENS) {
+			for (const id of cask.flavorIds) {
+				assert.ok(OPTION_IDS.has(id), `cask ${cask.id} flavor '${id}' must be an active tag`);
+				resolved += 1;
+			}
+		}
+		assert.equal(
+			resolved,
+			CASK_LENS.reduce((sum, cask) => sum + cask.flavorIds.length, 0),
+		);
+		console.log(`[flavor-casks] flavor ids resolved = ${resolved} (all active bundled tags)`);
+	});
+
+	test("U03 validateCaskLens is fail-closed on unknown ids, duplicates, empties and malformed shapes", () => {
+		const corpus = [{ id: "flavor-smoke", label: "Smoke" }];
+		assert.throws(
+			() => validateCaskLens([{ id: "c", flavorIds: ["flavor-ghost"] }], corpus),
+			TypeError,
+		);
+		assert.throws(
+			() =>
+				validateCaskLens(
+					[
+						{ id: "c", flavorIds: ["flavor-smoke"] },
+						{ id: "c", flavorIds: ["flavor-smoke"] },
+					],
+					corpus,
+				),
+			TypeError,
+		);
+		assert.throws(() => validateCaskLens([{ id: "c", flavorIds: [] }], corpus), TypeError);
+		assert.throws(
+			() => validateCaskLens([{ id: "c", flavorIds: ["flavor-smoke", ""] }], corpus),
+			TypeError,
+		);
+		assert.throws(
+			() => validateCaskLens([{ id: "", flavorIds: ["flavor-smoke"] }], corpus),
+			TypeError,
+		);
+		assert.throws(() => validateCaskLens([{ id: "c", flavorIds: "nope" }], corpus), TypeError);
+		assert.throws(() => validateCaskLens([null], corpus), TypeError);
+		assert.throws(() => validateCaskLens("nope" as never, corpus), TypeError);
+		assert.throws(() => validateCaskLens([], corpus), TypeError);
+		// The happy path returns a frozen copy equal to the input.
+		const ok = validateCaskLens([{ id: "c", flavorIds: ["flavor-smoke"] }], corpus);
+		assert.deepEqual(ok, [{ id: "c", flavorIds: ["flavor-smoke"] }]);
+		assert.equal(Object.isFrozen(ok), true);
+	});
+
+	test("U04 the bundled lens validates through the same pure gate that the tests plant against", () => {
+		const roundTrip = validateCaskLens(
+			CASK_LENS.map((cask) => ({ id: cask.id, flavorIds: [...cask.flavorIds] })),
+			flavorOptions.options,
+		);
+		assert.deepEqual(roundTrip, CASK_LENS);
+	});
+});

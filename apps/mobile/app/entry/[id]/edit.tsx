@@ -16,7 +16,6 @@ import {
 	BackHandler,
 	KeyboardAvoidingView,
 	Platform,
-	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
@@ -33,10 +32,10 @@ import {
 } from "../../../src/data/edit-form-decisions.ts";
 import { readEntryRow } from "../../../src/data/entry-read.ts";
 import { createEditUpdateRuntime, type EditUpdateRuntime } from "../../../src/data/entry-update.ts";
-import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
 import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
+import { composeCaskLensAnnouncement, FlavorPicker } from "../../../src/log/flavor-picker.tsx";
 import {
 	createAutoSnapshotEnqueuer,
 	createPersistedReferenceFilePort,
@@ -405,7 +404,6 @@ export default function EntryEditScreen() {
 	const [readFailed, setReadFailed] = useState(false);
 	const [form, setForm] = useState<EditFormState | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
-	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
 	// Story 4.8 — S10's failure arm: the save's error surface is page-local;
 	// the held save input lives in the update runtime, never in this flag.
 	const [saveFailed, setSaveFailed] = useState(false);
@@ -594,17 +592,22 @@ export default function EntryEditScreen() {
 		touchedKeysRef.current = new Set(touchedKeysRef.current).add("pricePaid");
 		setForm((previous) => (previous === null ? previous : { ...previous, priceValue: text }));
 	}, []);
-	const expandFlavors = useCallback(() => setFlavorsExpanded(true), []);
 
-	// The (+ more) expansion announcement fires exactly once on the false→true
-	// commit (capture precedent; never on render re-entry).
-	const flavorsExpandedPrevious = useRef(false);
-	useEffect(() => {
-		if (flavorsExpanded && !flavorsExpandedPrevious.current) {
-			announcer.announce(strings.logFlavorsExpandedAnnouncement);
-		}
-		flavorsExpandedPrevious.current = flavorsExpanded;
-	}, [flavorsExpanded, announcer]);
+	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
+	// cask-lens activation — fired on the false→true commit only (the capture
+	// page's handleCaskLensChange discipline; the retired "(+ more)" expander
+	// announcement is gone with it). Lens clears, tile taps, search, and
+	// renders never announce.
+	const activeCaskPrev = useRef<string | null>(null);
+	const onCaskLensChange = useCallback(
+		(caskId: string | null) => {
+			if (caskId !== null && activeCaskPrev.current === null) {
+				announcer.announce(composeCaskLensAnnouncement(caskId));
+			}
+			activeCaskPrev.current = caskId;
+		},
+		[announcer],
+	);
 
 	// ─── Story 4.8: FR-26 dual-path exit gate (S2–S5) ───
 	// An explicit Discard ALWAYS wins over an in-flight save (S9): the flag is
@@ -932,44 +935,18 @@ export default function EntryEditScreen() {
 				<Text accessible accessibilityLabel={form.loggedSpoken} style={styles.loggedDate}>
 					{form.loggedVisible}
 				</Text>
-				{/* 2.3 §7 — What I tasted: closed-lexicon multi-select chips. */}
+				{/* 2.3 §7 — What I tasted: the always-open visual flavor picker
+				    (cask-complete flavors, 2026-10-31) — closed-lexicon multi-select
+				    tiles with the shared cask lens + search. Held unknown/retired
+				    ids ride verbatim: never tiles, never choices. */}
 				<View style={styles.section}>
 					<SectionLabel label={strings.entryDetailTastedLabel} />
-					{flavorsExpanded ? (
-						flavorOptions.families.map(({ family, options }) => (
-							<View key={family} style={styles.section}>
-								<SectionLabel label={family} />
-								<ChipGroup
-									mode="edit"
-									selectionMode="multi-select"
-									options={options}
-									selectedValues={form.flavorSelection}
-									onSelectionChange={onFlavorSelectionChange}
-									accessibilityLabel={family}
-								/>
-							</View>
-						))
-					) : (
-						<ChipGroup
-							mode="edit"
-							selectionMode="multi-select"
-							options={flavorOptions.starters}
-							selectedValues={form.flavorSelection}
-							onSelectionChange={onFlavorSelectionChange}
-							accessibilityLabel={strings.entryDetailTastedLabel}
-						/>
-					)}
-					{!flavorsExpanded ? (
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel={strings.logFlavorsMoreAccessibilityLabel}
-							accessibilityState={{ expanded: false }}
-							onPress={expandFlavors}
-							style={styles.flavorExpander}
-						>
-							<Text style={styles.flavorExpanderLabel}>{strings.logFlavorsMore}</Text>
-						</Pressable>
-					) : null}
+					<FlavorPicker
+						testID="edit-flow-flavor-picker"
+						selectedValues={form.flavorSelection}
+						onSelectionChange={onFlavorSelectionChange}
+						onCaskLensChange={onCaskLensChange}
+					/>
 				</View>
 				{/* 2.3 §8 — How intense: three edit-mode rows; hollow unset, zero
 				    is a value; a type re-key never touches intensity. */}
@@ -1067,16 +1044,5 @@ const styles = StyleSheet.create({
 	loggedDate: {
 		fontSize: typeScale["text-sm"],
 		color: colors.textMuted,
-	},
-	flavorExpander: {
-		// Full tap target on BOTH axes (NFR-12; wave-1 pin, capture precedent).
-		minWidth: tapTargetMin,
-		minHeight: tapTargetMin,
-		alignItems: "flex-start",
-		justifyContent: "center",
-	},
-	flavorExpanderLabel: {
-		fontSize: typeScale["text-md"],
-		color: colors.textPrimary,
 	},
 });

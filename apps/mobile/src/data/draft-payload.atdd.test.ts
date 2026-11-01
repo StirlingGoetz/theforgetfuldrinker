@@ -278,51 +278,52 @@ describe("Story 3.8 draft payload projection (U01–U06)", () => {
 		);
 	});
 
-	test("3.8-U06 [P0] expansion is derived from restored selections: expanded-family type and non-starter flavor tags expand; primary-only states do not", () => {
+	// Sanctioned re-pin (cask-complete flavors + visual flavor finder,
+	// 2026-10-31): `deriveRestoredExpansion` sheds its `flavorsExpanded` half —
+	// the always-open visual flavor picker renders every active tag at once, so
+	// no restored flavor selection can ever require an expansion. The
+	// typesExpanded projection (the type Other-corpus) is unchanged; the
+	// flavor-side cases below pin that flavor state NEVER contributes to the
+	// derived expansion.
+	test("3.8-U06 [P0] expansion is derived from the restored type only: expanded-family types expand; flavor selections never contribute (the always-open picker needs no expansion)", () => {
 		const cases: Array<{
 			name: string;
 			state: DraftCaptureState;
 			typesExpanded: boolean;
-			flavorsExpanded: boolean;
 		}> = [
 			{
 				name: "expanded-family type",
 				state: { ...emptyState, type: "american_single_malt" },
 				typesExpanded: true,
-				flavorsExpanded: false,
 			},
 			{
 				name: "primary type",
 				state: { ...emptyState, type: "scotch" },
 				typesExpanded: false,
-				flavorsExpanded: false,
 			},
-			{ name: "no type", state: emptyState, typesExpanded: false, flavorsExpanded: false },
+			{ name: "no type", state: emptyState, typesExpanded: false },
 			{
 				name: "non-starter flavor only",
 				state: { ...emptyState, flavors: [nonStarter.id] },
 				typesExpanded: false,
-				flavorsExpanded: true,
 			},
 			{
 				name: "starter flavor only",
 				state: { ...emptyState, flavors: [starter.id] },
 				typesExpanded: false,
-				flavorsExpanded: false,
 			},
 			{
 				name: "starter plus non-starter",
 				state: { ...emptyState, flavors: [starter.id, nonStarter.id] },
 				typesExpanded: false,
-				flavorsExpanded: true,
 			},
-			{ name: "no flavors", state: emptyState, typesExpanded: false, flavorsExpanded: false },
+			{ name: "no flavors", state: emptyState, typesExpanded: false },
 		];
 		for (const c of cases) {
 			assert.deepEqual(
 				deriveRestoredExpansion(c.state),
-				{ typesExpanded: c.typesExpanded, flavorsExpanded: c.flavorsExpanded },
-				`case ${c.name}: restored expansion must derive from the restored selections`,
+				{ typesExpanded: c.typesExpanded },
+				`case ${c.name}: restored expansion must derive from the restored type selection only`,
 			);
 		}
 	});

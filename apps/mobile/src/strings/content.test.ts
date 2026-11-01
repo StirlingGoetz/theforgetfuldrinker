@@ -171,3 +171,85 @@ describe("device-defect copy cells (2026-10-21)", () => {
 		assert.equal(new Set(pickerLabels).size, pickerLabels.length);
 	});
 });
+
+// Cask-complete flavors + visual flavor finder (2026-10-31) — the visual
+// flavor picker's additive cells, pinned by KEY and by VALUE. The five cask
+// names are the owner-specified set ("Rum cask" byte-pinned to the spec I/O
+// matrix's quoted tap target); the family glyph cells are the spec's seven
+// decorative glyphs; the lens announcement template composes cask name +
+// resolved flavor labels at the activation commit only. All cells are
+// byte-unique across the table (NFR-9) and carry no digit tokens.
+describe("cask flavor visual picker copy cells (2026-10-31)", () => {
+	const PINNED_CELLS = {
+		flavorSearchPlaceholder: "Find a flavor…",
+		flavorSearchFieldLabel: "Search flavors",
+		flavorSearchClearGlyph: "✕",
+		flavorSearchClearLabel: "Clear flavor search",
+		flavorSearchNoMatch: "No flavors match that search.",
+		flavorCaskSectionLabel: "FROM THE CASK",
+		flavorCaskExBourbon: "Ex-Bourbon",
+		flavorCaskCabSauvignon: "Cabernet Sauvignon",
+		flavorCaskMadeira: "Madeira",
+		flavorCaskPort: "Port",
+		flavorCaskRum: "Rum cask",
+		flavorCaskLensAnnouncementTemplate: "{cask} flavors shown: {flavors}.",
+		flavorCaskGlyph: "🥃",
+		flavorFamilyGlyphSweet: "🍯",
+		flavorFamilyGlyphFruit: "🍒",
+		flavorFamilyGlyphSpiceHerbal: "🌿",
+		flavorFamilyGlyphFloralGreen: "🌸",
+		flavorFamilyGlyphSmokeEarth: "🔥",
+		flavorFamilyGlyphAgedWoody: "🛢️",
+		flavorFamilyGlyphGrain: "🌾",
+		flavorTileCheckmark: "✓",
+	};
+
+	test("CPIN-flavor-picker: every cell exists byte-exact at its key", () => {
+		let checked = 0;
+		for (const [key, value] of Object.entries(PINNED_CELLS)) {
+			assert.equal(
+				(strings as unknown as Record<string, string>)[key],
+				value,
+				`copy cell "${key}" must be byte-exact: ${JSON.stringify(value)}`,
+			);
+			checked += 1;
+		}
+		assert.equal(checked, 21, "counter: 21 picker cells pinned (non-vacuous)");
+		console.log(`[strings] flavor-picker cells pinned byte-exact: ${checked}`);
+	});
+
+	test("CPIN-flavor-picker: cell values are byte-unique across the whole table (NFR-9)", () => {
+		const values = ALL_VALUES();
+		for (const [key, value] of Object.entries(PINNED_CELLS)) {
+			// Sanctioned byte-identical repeat (sharePreviewEditLabel/"Edit"
+			// precedent: NFR-9 binds one code per surface, not byte coincidence):
+			// the picker's clear ✕ repeats the catalog search clear glyph under a
+			// distinct key. Every other cell must be byte-unique.
+			const expected = key === "flavorSearchClearGlyph" ? 2 : 1;
+			assert.equal(
+				values.filter((v) => v === value).length,
+				expected,
+				`cell value occurrence count for ${JSON.stringify(value)} (key ${key})`,
+			);
+		}
+	});
+
+	test("CPIN-flavor-picker: no digit tokens in the new cells (palate copy gate semantics)", () => {
+		for (const [key, value] of Object.entries(PINNED_CELLS)) {
+			assert.doesNotMatch(
+				value,
+				/(?<![\p{L}\p{N}])(3|10)(?![\p{L}\p{N}])/u,
+				`copy cell "${key}" must not carry a digit token: ${JSON.stringify(value)}`,
+			);
+		}
+	});
+
+	test("CPIN-flavor-picker: the 2026-10-31 expander cells are tombstoned (byte-exact values retained as never-renders oracles)", () => {
+		assert.equal(strings.logFlavorsMore, "(+ more)");
+		assert.equal(strings.logFlavorsMoreAccessibilityLabel, "Show all flavor choices");
+		assert.equal(
+			strings.logFlavorsExpandedAnnouncement,
+			"All flavor choices shown. Sweet family first.",
+		);
+	});
+});

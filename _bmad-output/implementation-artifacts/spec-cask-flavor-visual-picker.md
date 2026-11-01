@@ -1,0 +1,105 @@
+---
+title: 'Cask-complete flavors + visual flavor finder'
+type: 'feature'
+created: '2026-10-31'
+status: 'in-progress'
+route: 'dispatch'
+review_loop_iteration: 0
+baseline_commit: '2c406b17874e7152da3d109b1a5066840795008f'
+context: []
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** The flavor lexicon omits the cask/prior-occupant influences the owner named (Cab Sauvignon, Madeira, Port, Rum signatures; 8 missing tags), and flavor selection in capture/edit is a text-only chip list — 10 starters plus the rest hidden behind "(+ more)" — that forces scrolling and hunting.
+
+**Approach:** Bundle lexicon v2 adding the 8 missing cask-influence tags, then replace the starter/expander presentation with an always-open visual picker — a cask lens (barrel cards that swap the grid to that cask's flavors), 7 family groups of large tiles with family glyphs, and an instant in-memory flavor search — shared by the capture and edit pages.
+
+## Boundaries & Constraints
+
+**Always:**
+- Closed taxonomy holds: `FLAVOR_STARTER_10` (10 labels) and `FLAVOR_FAMILIES` (7) unchanged; new tags only inside existing families; unique ids; zero retired. Lexicon `version` bumps 1→2 with a matching `taxonomy-baseline.json` v2 sha256 row (v1 row preserved as legal history); `taxonomy-artifacts.test.ts` T1 re-pinned (lexicon 2; origins/distilleries stay 1).
+- All new visible/SR copy lives in `apps/mobile/src/strings/en.ts`; no digit tokens 3/10 anywhere user-facing; glyph cells render as decorative children (`accessible={false}`, never the sole signal).
+- Design tokens only (12 colors, no new hues); amber stays commitment-only (selected tiles/lens cards); minimum touch targets 44pt/48dp; button/header accessibility roles; selected = amber fill + ✓ + `accessibilityState.selected`.
+- One flavor-ID selection seam per page; type/origin re-keys never clear flavors; draft payload, save, restore, and silent-restore semantics unchanged (`flavors` array untouched).
+- Downstream consumers unchanged: palate derivation, share payload, catalog search, entry detail, and edit pre-fill consume the validated `flavorOptions` projection; new labels flow automatically; stored unknown/retired ids ride verbatim.
+- Picker is page-local in `apps/mobile/src/log/`; `packages/domain`, `packages/ui-native`, `packages/validation` sources untouched; no schema/migration change; no network.
+
+**Never:**
+- No new families, no free-text flavor entry, no flavor-count limits, no persistence of search/lens state.
+- Casks beyond the five owner-specified ones (Ex-Bourbon, Cabernet Sauvignon, Madeira, Port, Rum) are out of scope; Sherry/Tokaj/Cognac are recorded future additions.
+- No new ERR codes, no proactive prompts (zero-nag registry untouched), no announcements on render or flavor-tile taps; exactly one composed SR announcement on cask-lens activation (mirrors the retired expander precedent).
+- No workflow registration (owner-approved Actions pause); PRD/UX scenario docs are not rewritten — the deviation is recorded in this spec and the AGENTS.md DOX pass.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| HAPPY_PATH | Capture → tap "Rum cask" lens card → tap Raisin tile | Grid swaps to exactly Dried Fruit/Raisin/Molasses tiles; Raisin turns amber+✓; selection id `flavor-raisin`; one polite announcement naming cask + flavors | N/A |
+| LENS toggle | Re-tap active cask card | Lens clears; all 7 family groups return; prior selections retained | N/A |
+| SEARCH | Type "grape" (or "GRAPES") | Grapes tile remains (NFD + mark-strip + case-fold substring); empty families hidden; ✕ restores full grid; no spinner, no re-query | Degenerate/malformed query never throws; input capped at 120 chars |
+| SEARCH none | Type "zzz" | Single muted no-match line (frozen cell); selections and lens state retained | N/A |
+| RESTORE | Draft/entry holds a non-starter flavor id | Tile renders selected in the always-open grid; zero announcements; silent restore preserved | Malformed payload tolerant (unchanged seam) |
+| EDIT prefill | Entry stores starter + non-starter flavors + retired id | Both tiles selected in stored order; retired id never becomes a tile, rides verbatim | Unreadable row → existing 4.6 error arm |
+| LEXICON v2 | Parse bundled `flavor-lexicon.json` | Schema green; baseline v2 hash matches; starters/families projections byte-equivalent | Duplicate id / unknown family / version regression reject |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `apps/mobile/src/assets/data/flavor-lexicon.json` -- add 8 tags (Red Berries, Grapes, Ginger→Spice & Herbal; Chocolate, Molasses→Sweet; Berries, Plums, Raisin→Fruit), bump version to 2, extend meta.sources.
+- `apps/mobile/src/assets/data/taxonomy-baseline.json` -- add `flavorLexicon."2"` sha256 row; keep v1 row.
+- `apps/mobile/src/assets/data/taxonomy-artifacts.test.ts` -- T1 version pin re-anchor (lexicon 2); T2/T3/T7/R4 stay green.
+- `apps/mobile/src/data/flavor-options.ts` -- UNTOUCHED projection owner (families/starters derive; starters keep artifact order).
+- `apps/mobile/src/data/flavor-casks.ts` -- NEW pure module: ordered `CASK_LENS` (id + flavorIds only, labels stay in strings); validates every id against `flavorOptions` at import, fail-closed.
+- `apps/mobile/src/data/flavor-search.ts` -- NEW pure matcher: NFD + mark-strip + case-fold substring over labels; 120-char truncation (catalog-search semantics, own module; Node-lane tested).
+- `apps/mobile/src/log/flavor-picker.tsx` -- NEW shared visual picker (search field + cask strip + family glyph groups of 2-col tiles); props mirror ChipGroup's `selectedValues`/`onSelectionChange` for minimal page wiring.
+- `apps/mobile/app/log/new.tsx` -- consume picker; remove starters-only view, expander, `flavorsExpanded` state + announcement effect; keep `log-flow-flavors`/`log-flow-flavor-chips` testIDs and the announcement serializer for the lens commit.
+- `apps/mobile/app/entry/[id]/edit.tsx` -- consume the same picker; remove its parallel expander.
+- `apps/mobile/src/data/draft-payload.ts` -- `deriveRestoredExpansion` drops the `flavorsExpanded` half (`typesExpanded` stays for the type Other-corpus).
+- `apps/mobile/src/strings/en.ts` -- ~17 additive cells (search placeholder/label/clear glyph, cask section label + 5 cask names + lens announcement template + no-match template, 7 family glyph cells + cask glyph); the 3 expander cells tombstoned (zero consumers, never-render oracles).
+- Re-pin suites (sanctioned, reasons recorded in each): `flavor-tagging` (C01–C08/I01), `intensity-sliders` (3.6-C01; C23/C25 drop the expander driver), `verdict-save` ("Smoke" tile stays the dirty driver), `draft-continuity*` + `draft-payload.atdd` 3.8-U06, `edit-part2` 4.7-C06 + edit pre-fill helpers.
+- Gates: `scripts/gates/check-taxonomy-version.sh` (new v2 row), `check-externalized-strings.sh`, `check-palate-copy-thresholds.sh`; `apps/mobile/src/services/backup/restore-decisions.ts:126` 16-tag citation refreshed.
+- DOX pass: root `AGENTS.md` flavor-capture contract bullets rewritten for the picker; DS registry row `chip-group.md` L48 (log-flow-flavor-chips) annotated as superseded by the page-local picker.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] Lexicon v2 (`flavor-lexicon.json` + `taxonomy-baseline.json` + `taxonomy-artifacts.test.ts` + `restore-decisions.ts` comment) -- 8 tags, version 2 + baseline row + T1 re-anchor -- cask completeness, gate-honest bump.
+- [ ] `flavor-casks.ts` + Node test -- pure cask lens data, fail-closed id validation, artifact order -- single source of truth for the five casks.
+- [ ] `flavor-search.ts` + Node test -- pure matcher (normalization, 120 cap, no-throw degenerates) -- fast finding.
+- [ ] `flavor-picker.tsx` + new render suite -- search + cask strip + glyph family groups + tiles, accessibility censuses (roles, merged elements, 44/48 targets, announcement-once) -- the redesign core.
+- [ ] `log/new.tsx` + re-pinned suites -- capture adopts the picker; expander machinery removed; testIDs/serializer kept -- the user-facing fix.
+- [ ] `entry/[id]/edit.tsx` + `draft-payload.ts` + re-pinned suites -- edit adopts the picker; `deriveRestoredExpansion` sheds `flavorsExpanded` -- one picker everywhere.
+- [ ] `strings/en.ts` + `strings/content.test.ts` -- additive cells byte-pinned; 3 expander cells tombstoned -- copy freeze.
+- [ ] Gates + wrappers + DOX -- unit/render/integration + taxonomy/copy gates green; root `AGENTS.md` flavor bullets + DS registry row updated -- verification and contract refresh.
+
+**Acceptance Criteria:**
+- Given the bundled lexicon v2, when any page renders the picker, then every owner-specified signature flavor (Red Berries, Grapes, Ginger, Chocolate, Berries, Plums, Raisin, Molasses) is selectable by its label.
+- Given a cask lens activation, when the user taps a signature flavor, then the selection persists across lens toggle, type/origin re-key, save, and draft restore, and the stored entry derives correct palate/share/catalog output.
+- Given a search query, tiles filter instantly in memory; zero matches render the frozen line; clear restores the full grid.
+- Given capture or edit, then no starter-only view, no "(+ more)" expander, no flavor-hiding exists anywhere.
+- Given the full wrapper suite, then unit, render, integration, and taxonomy/copy gates are green with non-vacuous counters.
+
+## Implementation Notes
+
+## Spec Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+Section anatomy (inside `log-flow-flavors`, top→bottom): search field → "FROM THE CASK" caps label + horizontally scrollable cask card row → 7 family groups (glyph + family name header, then 2-col wrapped tiles). Tile: large Pressable, label + ✓ (selected: amber fill, `onAccent` text). Cask card: glyph 🥃 + cask name + small "Vanilla · Honey · Caramel" signature line (resolved labels); toggle button; active = amber treatment; swap semantics mirror the retired starter↔families swap. Family glyphs (decorative): Sweet 🍯, Fruit 🍒, Spice & Herbal 🌿, Floral & Green 🌸, Smoke & Earth 🔥, Aged & Woody 🛢️, Grain 🌾. Lens announcement template composes cask name + resolved flavor labels; announcement fires only on lens activation commit (false→true), never on render or tile taps.
+
+## Verification
+
+**Commands:**
+- `scripts/dev/test-unit.sh` -- expected: green, positive node totals.
+- `scripts/dev/test-unit.sh --render --filter=mobile` -- expected: green, positive Jest suite/test totals.
+- `scripts/dev/test-integration.sh` -- expected: gates + scripts/tests green (taxonomy gate accepts the v2 row; externalized-strings and palate-copy gates pass).
+- `node scripts/gates/check-taxonomy-version.sh` -- expected: exit 0, non-vacuous counters.
+
+**Manual checks (if no CLI):**
+- Device/AVD happy path (if reachable): log a pour via the Rum cask lens, save, verify Catalog/Detail/Palate render "Raisin"; else record pending/no-claim per house convention.

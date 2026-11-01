@@ -1,10 +1,11 @@
 {
-	"version": 1,
+	"version": 2,
 	"meta": {
 		"sources": [
 			"SWRI whiskey flavor wheel categories (public research basis per PRD addendum §E)",
 			"Cadwallader whiskey classification axes (public research basis per PRD addendum §E)",
-			"Wikipedia — whisky flavour compound and nosing reference articles (accessed 2026-08)"
+			"Wikipedia — whisky flavour compound and nosing reference articles (accessed 2026-08)",
+			"Cask-influence signatures (owner-specified 2026-10 additions: ex-bourbon, cabernet sauvignon, madeira, port, rum)"
 		]
 	},
 	"tags": [
@@ -23,6 +24,14 @@
 		{ "id": "flavor-lavender", "label": "Lavender", "family": "Floral & Green" },
 		{ "id": "flavor-lemon-grass", "label": "Lemon Grass", "family": "Floral & Green" },
 		{ "id": "flavor-barley", "label": "Barley", "family": "Grain" },
-		{ "id": "flavor-rye", "label": "Rye", "family": "Grain" }
+		{ "id": "flavor-rye", "label": "Rye", "family": "Grain" },
+		{ "id": "flavor-red-berries", "label": "Red Berries", "family": "Spice & Herbal" },
+		{ "id": "flavor-grapes", "label": "Grapes", "family": "Spice & Herbal" },
+		{ "id": "flavor-ginger", "label": "Ginger", "family": "Spice & Herbal" },
+		{ "id": "flavor-chocolate", "label": "Chocolate", "family": "Sweet" },
+		{ "id": "flavor-molasses", "label": "Molasses", "family": "Sweet" },
+		{ "id": "flavor-berries", "label": "Berries", "family": "Fruit" },
+		{ "id": "flavor-plums", "label": "Plums", "family": "Fruit" },
+		{ "id": "flavor-raisin", "label": "Raisin", "family": "Fruit" }
 	]
 }

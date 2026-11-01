@@ -90,7 +90,7 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  *   derivation can size it — producer-uncapped free text makes the producible
  *   file envelope unbounded. Measured sizing: the worst-case app-produced
  *   BOUNDED-field entry is ≈ 0.86 KB over the bundled lexicons (the enforced
- *   80-char identity caps, the 16-tag lexicon, 20-char type ids, 36-char
+ *   80-char identity caps, the 24-tag lexicon, 20-char type ids, 36-char
  *   UUIDs, 24-char timestamps), so the product's design-volume output (the
  *   RQ-4.1 512-row catalog) is ≈ 0.42 MiB — ~76× headroom under 32 MiB. The
  *   theoretical bounded-field envelope at this validator's own 100 000-entry
@@ -123,8 +123,9 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  *   origin-option ids (longest measured 13 chars); headroom above the
  *   enforced lexicon.
  * - `RESTORE_MAX_FLAVOR_TAGS` = 64 × `RESTORE_MAX_FLAVOR_TAG_LENGTH` = 128 —
- *   the producer stores bundled flavor-lexicon ids (16 tags, longest id 18
- *   chars); both axes are generous headroom above the enforced lexicon.
+ *   the producer stores bundled flavor-lexicon ids (24 tags at lexicon v2,
+ *   longest id 18 chars); both axes are generous headroom above the enforced
+ *   lexicon.
  * - `RESTORE_MAX_META_VALUE_LENGTH` = 64 — the producer is the serializer's
  *   record-owned exact-"1" sentinels (1 char); headroom above the enforced
  *   writer.
