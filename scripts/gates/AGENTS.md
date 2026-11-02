@@ -6,7 +6,7 @@ Owns the local static verification gates: each `check-*.sh` wrapper delegates to
 
 ## Ownership
 
-- Gate-level contracts (scope, semantics, selftest/planted-arm shapes) are documented in the story contracts of the owning parent `AGENTS.md` sections (e.g. root: User-facing copy gate → `check-externalized-strings.sh`; Palate derivation contract → `check-palate-derivation-performance.sh` + `check-palate-copy-thresholds.sh`; Catalog listing contract → `check-catalog-performance.sh`; Device test self-cleaning → `check-device-test-cleanup.sh`). This child owns the SHARED gate-shape rules only.
+- Gate-level contracts (scope, semantics, selftest/planted-arm shapes) are documented in the story contracts of the owning parent `AGENTS.md` sections (e.g. root: User-facing copy gate → `check-externalized-strings.sh`; Palate derivation contract → `check-palate-derivation-performance.sh` + `check-palate-copy-thresholds.sh`; Catalog listing contract → `check-catalog-performance.sh`; Device test self-cleaning → `check-device-test-cleanup.sh`; Worktree & branch retirement → `check-worktree-retirement.sh`). This child owns the SHARED gate-shape rules only.
 
 ## Local Contracts
 
@@ -19,6 +19,7 @@ Owns the local static verification gates: each `check-*.sh` wrapper delegates to
 ## Work Guidance
 
 - New gates follow an existing sibling's shape (e.g. `check-palate-copy-thresholds.sh` for selftest+plant; `check-palate-derivation-performance.sh` for benchmark+judge); keep the lib pure and Node-runnable.
+- A gate that judges LIVE repository state (rather than tracked files) must be registry-free and prove both directions on real scratch fixtures: the violation arms AND the negative controls that must stay green (`check-worktree-retirement.sh` is the precedent — its `unmerged-protected`/`squash-caveat` arms guard against over-firing on unrecovered work). Deterministic local fixtures only, never network.
 - Gate changes must keep every sibling gate green and the integration glob intact; never weaken a gate to obtain a green result.
 
 ## Verification
