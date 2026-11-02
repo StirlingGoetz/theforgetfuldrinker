@@ -330,6 +330,14 @@ export const strings = {
 	logTypeLabel: "What kind of spirit?",
 	entryNameFallback: "Untitled {type}" as const,
 	logFlavorsLabel: "What do you taste?",
+	// 2026-10-31 TOMBSTONES (cask-complete flavors + visual flavor finder): the
+	// starter-only view and its "(+ more)" expander ENDED with the always-open
+	// visual flavor picker (capture + edit consume the page-local
+	// FlavorPicker; there is no expansion transition anywhere). The three cells
+	// are RETAINED as never-renders anti-regression oracles (the render suites
+	// assert the expander and its announcement never appear again); they have
+	// ZERO production consumers and must never be re-adopted. Byte-exact
+	// values unchanged (entryDetailPlaceholderBody's 4.6 tombstone posture).
 	logFlavorsMore: "(+ more)",
 	logFlavorsMoreAccessibilityLabel: "Show all flavor choices",
 	logFlavorsExpandedAnnouncement: "All flavor choices shown. Sweet family first.",
@@ -530,6 +538,51 @@ export const strings = {
 	settingsAboutPrivacyStatement:
 		"This app collects no data. Everything stays on your device and in your backup folder.",
 	settingsAboutFeedbackLink: "Send feedback →",
+
+	// Cask-complete flavors + visual flavor finder (spec 2026-10-31) — the
+	// visual flavor picker's additive cells, shared by capture and edit. One
+	// key per control (A11Y-3.2-01: the search field's accessible name is
+	// DISTINCT from its placeholder; the clear action's label is distinct from
+	// every other clear). The five cask names are the owner-specified set, each
+	// carrying the "cask" suffix for a consistent card row (2026-11-01 audit
+	// consistency fix); "Rum cask" is byte-pinned to the spec I/O matrix's
+	// quoted tap target.
+	// Glyph cells (cask barrel, seven family glyphs, tile checkmark, search
+	// clear ✕) render as decorative children (accessible={false}, never the
+	// sole signal). The lens announcement template composes the cask name +
+	// resolved flavor labels at the activation commit ONLY (mirrors the
+	// retired expander's once-per-transition discipline). ADDITIVE ONLY; no
+	// digit tokens (the palate copy gate holds); byte-pinned in
+	// strings/content.test.ts (CPIN-flavor-picker).
+	flavorSearchPlaceholder: "Find a flavor…",
+	flavorSearchFieldLabel: "Search flavors",
+	flavorSearchClearGlyph: "✕",
+	flavorSearchClearLabel: "Clear flavor search",
+	flavorSearchNoMatch: "No flavors match that search.",
+	flavorCaskSectionLabel: "FROM THE CASK",
+	flavorCaskExBourbon: "Ex-Bourbon cask",
+	flavorCaskCabSauvignon: "Cabernet Sauvignon cask",
+	flavorCaskMadeira: "Madeira cask",
+	flavorCaskPort: "Port cask",
+	flavorCaskRum: "Rum cask",
+	flavorCaskLensAnnouncementTemplate: "{cask} flavors shown: {flavors}.",
+	flavorCaskGlyph: "🥃",
+	flavorFamilyGlyphSweet: "🍯",
+	flavorFamilyGlyphFruit: "🍒",
+	flavorFamilyGlyphSpiceHerbal: "🌿",
+	flavorFamilyGlyphFloralGreen: "🌸",
+	flavorFamilyGlyphSmokeEarth: "🔥",
+	flavorFamilyGlyphAgedWoody: "🛢️",
+	flavorFamilyGlyphGrain: "🌾",
+	flavorTileCheckmark: "✓",
+	// 2026-11-01 party-review amendment (founder ruling, deferred-work ledger):
+	// the edit page's read-only retired-flavor note — stored flavors the
+	// current lexicon no longer offers stay in the selection verbatim (never
+	// tiles, never choices) but must be VISIBLE for review before a save; the
+	// page composes the raw stored id(s) verbatim into {tags} (the detail read
+	// view's `?? tag` fallback precedent — a retired id has no label to
+	// resolve). Display furniture only: no interactions, no announcements.
+	entryEditRetiredFlavorsNote: "Still saved: {tags}",
 };
 
 /** Keys of the seeded copy table — typos are compile errors (typed accessor contract). */

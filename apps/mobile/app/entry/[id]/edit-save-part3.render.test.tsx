@@ -708,7 +708,15 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 			// Focus/blur are lifecycle events, not proof of native IME geometry.
 			fireEvent(notesFieldHost(), "blur");
 			fireEvent(notesFieldHost(), "focus");
-			const scroll = screen.UNSAFE_getByType(ScrollView as never);
+			// Re-pinned 2026-10-31 (cask-complete flavors): the picker's cask
+			// strip is a horizontal carousel inside the ONE vertical scroll —
+			// the scroll target selects vertical containers only. The instance
+			// type derives from the harness render result (ReactTestInstance
+			// type is not a direct dependency of the app).
+			type Instance473 = ReturnType<typeof render>["root"];
+			const scroll = (
+				screen.UNSAFE_getAllByType(ScrollView as never) as unknown as Instance473[]
+			).filter((node: { props: { horizontal?: boolean } }) => node.props.horizontal !== true)[0]!;
 			fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
 			fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 900 } } });
 			await user().type(notesFieldHost(), "\nStill editable", { skipBlur: true });
@@ -746,7 +754,16 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 			// Re-pin the failed Android mechanism; iOS keeps padding avoidance.
 			const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView as never);
 			expect(avoiding.props.behavior).toBe(keyboardBehavior);
-			expect(avoiding.findAllByType(ScrollView as never)).toHaveLength(1);
+			// Re-pinned 2026-10-31 (cask-complete flavors): vertical containers
+			// only inside the avoidance frame (the cask strip is a horizontal
+			// carousel, never a second page scroll).
+			expect(
+				(
+					avoiding.findAllByType(ScrollView as never) as unknown as Array<{
+						props: { horizontal?: boolean };
+					}>
+				).filter((node) => node.props.horizontal !== true),
+			).toHaveLength(1);
 			// One avoidance owner avoids duplicate iOS keyboard displacement.
 			expect(scroll.props.automaticallyAdjustKeyboardInsets ?? false).toBe(false);
 			expect(within(avoiding as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);

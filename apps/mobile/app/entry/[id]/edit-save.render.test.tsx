@@ -556,6 +556,30 @@ function styleLayers48(style: unknown): Array<Record<string, unknown>> {
 			: [];
 }
 
+// Re-pinned 2026-10-31 (cask-complete flavors): the visual flavor picker's
+// cask strip is a horizontal carousel INSIDE the page's single vertical scroll
+// (spec-pinned section anatomy) — the UX-DR4 "one scroll container" census
+// counts VERTICAL containers only, so the carousel never masquerades as a
+// second page scroll. The instance type is derived from the harness's render
+// result (ReactTestInstance type is not a direct dependency of the app).
+type Instance48 = ReturnType<typeof render>["root"];
+
+function isVerticalScrollView48(node: Instance48): boolean {
+	return (node.props as { horizontal?: boolean }).horizontal !== true;
+}
+
+function verticalScrolls48(): Instance48[] {
+	return (screen.UNSAFE_getAllByType(ScrollView as never) as unknown as Instance48[]).filter(
+		isVerticalScrollView48,
+	);
+}
+
+function verticalScrolls48within(root: Instance48): Instance48[] {
+	return (root.findAllByType(ScrollView as never) as unknown as Instance48[]).filter(
+		isVerticalScrollView48,
+	);
+}
+
 function hardwareBackSpy48() {
 	const remove = jest.fn();
 	const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove } as never);
@@ -604,10 +628,14 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(
 			dimensions.some((layer) => typeof layer.minHeight === "number" && layer.minHeight >= 44),
 		).toBe(true);
-		// Exactly one scroll container (UX-DR4) and the pinned bar OUTSIDE it
-		// (wave-1 qualification: the outside-ness is ASSERTED here, not just
-		// named — the bar region has no ScrollView ancestor).
-		expect(screen.UNSAFE_getAllByType(ScrollView as never)).toHaveLength(1);
+		// Exactly one VERTICAL scroll container (UX-DR4) and the pinned bar
+		// OUTSIDE it (wave-1 qualification: the outside-ness is ASSERTED here,
+		// not just named — the bar region has no ScrollView ancestor).
+		// Re-pinned 2026-10-31 (cask-complete flavors): the visual flavor
+		// picker's cask strip is a horizontal carousel INSIDE the one vertical
+		// scroll (spec-pinned section anatomy), never a second page scroll —
+		// the census counts vertical containers only.
+		expect(verticalScrolls48()).toHaveLength(1);
 		expect(screen.queryByTestId("action-bar")).not.toBeNull();
 		for (
 			let ancestor = screen.getByTestId("action-bar").parent;
@@ -633,11 +661,14 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		const avoiding = screen.UNSAFE_queryAllByType(KeyboardAvoidingView as never);
 		expect(avoiding).toHaveLength(1);
 		// This is the defect-defining assertion: the old KAV contained Save only.
-		expect(avoiding[0]!.findAllByType(ScrollView as never)).toHaveLength(1);
+		// Re-pinned 2026-10-31 (cask-complete flavors): the picker's cask strip
+		// is a horizontal carousel inside the one vertical scroll — the
+		// avoidance census counts vertical containers only.
+		expect(verticalScrolls48within(avoiding[0]!)).toHaveLength(1);
 		expect(within(avoiding[0] as never).getByTestId("drill-in-header")).toBeTruthy();
-		expect(screen.UNSAFE_queryAllByType(ScrollView as never)).toHaveLength(1);
+		expect(verticalScrolls48()).toHaveLength(1);
 		expect(within(avoiding[0] as never).queryAllByLabelText(SAVE_ORACLE_48)).toHaveLength(1);
-		const scroll = screen.UNSAFE_getByType(ScrollView as never);
+		const scroll = verticalScrolls48()[0]!;
 		const frame = scroll.parent!;
 		let barRegion = screen.getByTestId("action-bar");
 		while (barRegion.parent !== null && barRegion.parent !== frame) {

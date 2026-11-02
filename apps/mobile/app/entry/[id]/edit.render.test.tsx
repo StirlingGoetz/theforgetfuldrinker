@@ -61,6 +61,7 @@ import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import * as runtimeAccess from "../../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../../src/data/writer.ts";
+import { FlavorPicker } from "../../../src/log/flavor-picker.tsx";
 import { strings } from "../../../src/strings/en.ts";
 
 // The seam double: T1's read-lifecycle proof rides on its recorded call shape
@@ -387,8 +388,24 @@ function originGroup47(): ChipProps47 | undefined {
 	return chipGroups47().find((group) => group.selectionMode === "adaptive-single-select");
 }
 
-function flavorGroup47(): ChipProps47 | undefined {
-	return chipGroups47().find((group) => group.selectionMode === "multi-select");
+// Re-pinned 2026-10-31 (cask-complete flavors): the flavor multi-select is the
+// always-open visual picker — the selection rides the picker's props (the
+// same `selectedValues` shape the ChipGroup carried).
+function flavorPicker47():
+	| {
+			props: {
+				selectedValues: string[];
+				onSelectionChange: (values: string[]) => void;
+			};
+	  }
+	| undefined {
+	const nodes = screen.UNSAFE_getAllByType(FlavorPicker as never) as unknown as Array<{
+		props: {
+			selectedValues: string[];
+			onSelectionChange: (values: string[]) => void;
+		};
+	}>;
+	return nodes[0];
 }
 
 function sliders47(): Array<{ props: { mode: string; value: number | null } }> {
@@ -542,9 +559,11 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(selector!.props.mode).toBe("edit");
 		expect(selector!.props.value).toBe("Loved");
 		expect(selector!.props.options.map((option) => option.word)).toEqual([...VERDICTS]);
-		// Three edit-mode chip groups (type single-select, origin adaptive,
-		// flavors multi-select) and three edit-mode sliders (all hollow here).
-		expect(chipGroups47()).toHaveLength(3);
+		// Two edit-mode chip groups (type single-select, origin adaptive) and
+		// three edit-mode sliders (all hollow here). Re-pinned 2026-10-31
+		// (cask-complete flavors): the flavor multi-select is the always-open
+		// visual picker, not a third ChipGroup.
+		expect(chipGroups47()).toHaveLength(2);
 		const origin = originGroup47();
 		expect(origin).toBeDefined();
 		expect(origin!.mode).toBe("edit");
@@ -563,7 +582,9 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate: the form exists (the stub paints the placeholder instead).
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		const inputs = textInputs47();
-		expect(inputs).toHaveLength(3); // name, notes, price
+		// Re-pinned 2026-10-31 (cask-complete flavors): name, the picker's
+		// search field, notes, price.
+		expect(inputs).toHaveLength(4); // name, flavor search, notes, price
 		// Derived display name precedence — name_override wins (domain owner).
 		const overrideExpected = deriveEntryName({
 			typeLabel: "Scotch",
@@ -576,10 +597,11 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(inputs.some((input) => input.value === "£85")).toBe(true);
 		// Sliders: stored values exactly — the stored ZERO is a value, never unset.
 		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
-		// Selections ride stored truth: flavors in stored order.
-		const flavors = flavorGroup47();
+		// Selections ride stored truth: flavors in stored order (the always-open
+		// visual picker's props — re-pinned 2026-10-31, cask-complete flavors).
+		const flavors = flavorPicker47();
 		expect(flavors).toBeDefined();
-		expect(flavors!.selectedValues).toEqual([starter47().id, nonStarter47().id]);
+		expect(flavors!.props.selectedValues).toEqual([starter47().id, nonStarter47().id]);
 		// Verdict pre-selected from the stored verdict.
 		expect(verdictSelector47()!.props.value).toBe("Loved");
 	});
@@ -618,8 +640,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate.
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// Unknown nonblank type: no selected chip, the stored value held verbatim
-		// (only an explicit user tap replaces it).
-		expect(chipGroups47()).toHaveLength(3);
+		// (only an explicit user tap replaces it). Re-pinned 2026-10-31
+		// (cask-complete flavors): two chip groups — the flavor multi-select is
+		// the always-open visual picker.
+		expect(chipGroups47()).toHaveLength(2);
 		const typeSelection = typeGroup47();
 		expect(typeSelection).toBeDefined();
 		expect(typeSelection!.selectedValues).toEqual([]);
@@ -629,8 +653,9 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// choice of the (empty) moonshine corpus.
 		expect(originGroup47()!.selectedValues).toEqual(["retired-speyside-1983"]);
 		expect(screen.queryByLabelText("retired-speyside-1983")).toBeNull();
-		// Held flavor ids: selection carries all three verbatim in stored order.
-		expect(flavorGroup47()!.selectedValues).toEqual([
+		// Held flavor ids: selection carries all three verbatim in stored order
+		// (the picker's props — re-pinned 2026-10-31).
+		expect(flavorPicker47()!.props.selectedValues).toEqual([
 			"flavor-smoke",
 			"retired-oak-1983",
 			"flavor-vanilla",
@@ -679,7 +704,9 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await user().clear(nameFieldHost());
 		expect(textInputs47()[0]!.value).toBe("");
 		// The price field is empty-valid too; notes carries NO placeholder.
-		const notes = textInputs47()[1]!;
+		// Re-pinned 2026-10-31 (cask-complete flavors): notes is input index 2
+		// (the picker's search field sits at index 1).
+		const notes = textInputs47()[2]!;
 		expect(notes.value).toBe("");
 		expect(notes.placeholder).toBeUndefined();
 		view.unmount();
@@ -699,12 +726,13 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
 			expect(labels.some((node) => node.props.children === label)).toBe(true);
 		}
-		// Empty = empty EDITABLE controls: three hollow sliders, three empty
-		// enabled text fields, all three chip groups enabled; the sparse
-		// OPTIONAL selections (origin/flavors) stay zero-selected.
+		// Empty = empty EDITABLE controls: three hollow sliders, four empty
+		// enabled text fields (the picker's search field joins — re-pinned
+		// 2026-10-31, cask-complete flavors), both chip groups enabled; the
+		// sparse OPTIONAL selections (origin/flavors) stay zero-selected.
 		expect(sliderValues47()).toEqual([null, null, null]);
 		const inputs = textInputs47();
-		expect(inputs).toHaveLength(3);
+		expect(inputs).toHaveLength(4);
 		for (const input of inputs) {
 			expect(input.value).toBe("");
 			expect(input.editable).not.toBe(false);
@@ -724,7 +752,9 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// Origin's empty corpus presentation: the scotch corpus still renders its
 		// options with NOTHING selected (empty editable control, not absence).
 		expect(originGroup47()!.selectedValues).toEqual([]);
-		expect(flavorGroup47()!.selectedValues).toEqual([]);
+		// Re-pinned 2026-10-31 (cask-complete flavors): the flavor multi-select
+		// is the always-open visual picker's props, not a ChipGroup.
+		expect(flavorPicker47()!.props.selectedValues).toEqual([]);
 		// No spinner/toast/empty-state furniture (NFR-3; 2.3 §States).
 		expect(screen.UNSAFE_queryAllByType(ActivityIndicator as never)).toHaveLength(0);
 	});

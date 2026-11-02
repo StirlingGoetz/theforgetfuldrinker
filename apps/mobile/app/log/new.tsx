@@ -1,4 +1,4 @@
-import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
+import { colors, spacing } from "@forgetfuldrinker/design-tokens";
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
 import {
 	BipolarSlider,
@@ -15,7 +15,6 @@ import {
 	Alert,
 	AppState,
 	BackHandler,
-	Platform,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -43,7 +42,6 @@ import {
 	type EntrySaveInput,
 	type EntrySaveRuntime,
 } from "../../src/data/entry-write.ts";
-import { flavorOptions } from "../../src/data/flavor-options.ts";
 import { mintEntryUuidAsync } from "../../src/data/key.ts";
 import {
 	getOriginOptionsForType,
@@ -58,6 +56,7 @@ import {
 	ExpressionInput,
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
+import { composeCaskLensAnnouncement, FlavorPicker } from "../../src/log/flavor-picker.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
 import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import {
@@ -123,14 +122,11 @@ interface LogNewScreenProps {
 }
 
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
-	const flavorTapTarget =
-		Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
 	const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
 	const [intensity, setIntensity] = useState(createIntensityState);
 	const intensityFields = projectIntensity(intensity);
-	const [flavorsExpanded, setFlavorsExpanded] = useState(false);
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	// Story 3.2 picker state (supersedes the renderless seam as the picker contract;
@@ -171,13 +167,21 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
-	const flavorsExpandedPrev = useRef(false);
-	useEffect(() => {
-		if (flavorsExpanded && !flavorsExpandedPrev.current) {
-			announcer.announce(strings.logFlavorsExpandedAnnouncement);
-		}
-		flavorsExpandedPrev.current = flavorsExpanded;
-	}, [flavorsExpanded, announcer]);
+	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
+	// cask-lens activation commit — null→cask AND cask→cask alike (the
+	// 2026-11-01 audit: a lens switch must announce the newly shown lens too).
+	// Lens clears, tile taps, search, and renders never announce; the utterance
+	// names the cask + its resolved signature labels through the frozen template.
+	const activeCaskPrev = useRef<string | null>(null);
+	const handleCaskLensChange = useCallback(
+		(caskId: string | null) => {
+			if (caskId !== null && activeCaskPrev.current !== caskId) {
+				announcer.announce(composeCaskLensAnnouncement(caskId));
+			}
+			activeCaskPrev.current = caskId;
+		},
+		[announcer],
+	);
 	const originOptions = selectedType
 		? getOriginOptionsForType(selectedType).map((label) => ({
 				id: originIdFromLabel(label),
@@ -265,9 +269,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const handleExpressionSuggestionSelect = (next: string) => {
 		markTouched("expression");
 		setExpressionText(next);
-	};
-	const expandFlavors = () => {
-		setFlavorsExpanded(true);
 	};
 	const expressionSuggestions = expressionActive
 		? narrowExpressionSuggestions(ownExpressions, expressionText)
@@ -376,12 +377,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					setSelectedOrigin(parsed.origin === null ? [] : [parsed.origin]);
 				}
 				if (!touched.has("flavors")) {
+					// The always-open visual picker renders every active tag at
+					// once — the restored selection lands verbatim with no
+					// expansion derivation (the flavorsExpanded half is retired).
 					setSelectedFlavors([...parsed.flavors]);
-					// Initialize the expansion transition tracker from the restored
-					// value so the mount-derived false→true expansion stays silent;
-					// live user expansions still announce.
-					flavorsExpandedPrev.current = expansion.flavorsExpanded;
-					setFlavorsExpanded(expansion.flavorsExpanded);
 				}
 				if (!touched.has("intensity")) {
 					setIntensity({
@@ -765,6 +764,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					testID="log-flow-scroll"
 					style={styles.scroll}
 					contentContainerStyle={styles.content}
+					// 2026-11-01 party finding (UX review): a tile tap while the
+					// flavor search keyboard is open was SWALLOWED by the RN
+					// default (`never`) — the tap only dismissed the keyboard and
+					// the user had to tap twice. `handled` lands the tap on the
+					// pressed control immediately (the picker's cask strip
+					// already rode this seam; the distillery-sheet precedent).
+					keyboardShouldPersistTaps="handled"
 				>
 					<View style={styles.section}>
 						<SectionLabel label={strings.logTypeLabel} testID="log-flow-type-label" />
@@ -826,50 +832,20 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 					<View testID="log-flow-flavors" style={styles.section}>
 						<SectionLabel label={strings.logFlavorsLabel} />
-						<View testID="log-flow-flavor-chips" style={styles.section}>
-							{flavorsExpanded ? (
-								flavorOptions.families.map(({ family, options }) => (
-									<View key={family} style={styles.section}>
-										<SectionLabel label={family} />
-										<ChipGroup
-											mode="multi-select"
-											options={options}
-											selectedValues={selectedFlavors}
-											onSelectionChange={(nextValues) => {
-												markTouched("flavors");
-												setSelectedFlavors(nextValues);
-											}}
-											accessibilityLabel={family}
-										/>
-									</View>
-								))
-							) : (
-								<ChipGroup
-									mode="multi-select"
-									options={flavorOptions.starters}
-									selectedValues={selectedFlavors}
-									onSelectionChange={(nextValues) => {
-										markTouched("flavors");
-										setSelectedFlavors(nextValues);
-									}}
-									accessibilityLabel={strings.logFlavorsLabel}
-								/>
-							)}
-						</View>
-						{!flavorsExpanded ? (
-							<Pressable
-								accessibilityRole="button"
-								accessibilityLabel={strings.logFlavorsMoreAccessibilityLabel}
-								accessibilityState={{ expanded: false }}
-								onPress={expandFlavors}
-								style={[
-									styles.flavorExpander,
-									{ minHeight: flavorTapTarget, minWidth: flavorTapTarget },
-								]}
-							>
-								<Text style={styles.flavorExpanderLabel}>{strings.logFlavorsMore}</Text>
-							</Pressable>
-						) : null}
+						{/* Cask-complete flavors (2026-10-31): the always-open visual
+					picker — search field, cask lens strip, seven glyph-headed
+					family groups of 2-col tiles. The starter-only view and its
+					"(+ more)" expander are retired; the `log-flow-flavor-chips`
+					testID rides the picker root so the frozen census sites hold. */}
+						<FlavorPicker
+							testID="log-flow-flavor-chips"
+							selectedValues={selectedFlavors}
+							onSelectionChange={(nextValues) => {
+								markTouched("flavors");
+								setSelectedFlavors(nextValues);
+							}}
+							onCaskLensChange={handleCaskLensChange}
+						/>
 					</View>
 					<View testID="log-flow-intensity" style={styles.intensitySection}>
 						<SectionLabel label={strings.logIntensityLabel} />
@@ -1015,15 +991,6 @@ const styles = StyleSheet.create({
 	intensitySection: { gap: spacing["space-md"] },
 	section: {
 		gap: spacing["space-sm"],
-	},
-	flavorExpander: {
-		alignSelf: "flex-start",
-		justifyContent: "center",
-		paddingHorizontal: spacing["space-sm"],
-	},
-	flavorExpanderLabel: {
-		color: colors.textPrimary,
-		fontSize: typeScale["text-md"],
 	},
 	field: {
 		minHeight: 44, // 44pt/48dp platform tap-target floor

@@ -31,6 +31,7 @@ import {
 	type PalateSubsectionDecision,
 } from "../../src/data/palate-states.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
+import { FAMILY_GLYPHS } from "../../src/log/flavor-picker.tsx";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 
@@ -459,7 +460,7 @@ export default function PalateScreen() {
 							<Text style={[styles.statement, styles.textPrimary]}>
 								{strings.palateNearEmptyStatement}
 							</Text>
-							<Text style={[styles.meta, styles.textPrimary]}>
+							<Text style={[styles.meta, styles.textMuted]}>
 								{composeTemplate(
 									// 2026-10-31 founder decision: the counts line always
 									// reports BOTH Liked and Loved (zeros included), and the
@@ -596,7 +597,12 @@ function PalateClaimsBody({
 
 	return (
 		<>
-			<Text style={[styles.meta, styles.textPrimary]}>
+			{/* 2026-11-02 founder-briefed visual refresh: the context line is now a
+			    quiet small-caps overline above the hero headline — a styling change
+			    ONLY (frozen cell, exact composed text, testIDs, roles and the tap
+			    seams are untouched; textTransform is presentation, the text prop is
+			    byte-identical). */}
+			<Text style={[styles.contextLine, styles.textMuted]}>
 				{composeTemplate(contextTemplate, { n: String(decision.entryCount) })}
 			</Text>
 			{headlineClaim !== null && (
@@ -618,13 +624,27 @@ function PalateClaimsBody({
 					</Text>
 				</Pressable>
 			)}
-			{/* Patterns: family claims (floor-gated) — engine first-discovery order. */}
-			<View testID="palate-patterns" style={styles.section}>
+			{/* Patterns: family claims (floor-gated) — engine first-discovery order.
+			    2026-11-02 visual refresh: each family subsection is an elevated
+			    group card (bgSurface + hairline border — the shared token anatomy)
+			    so the seven-family stack reads as distinct cards, and each card
+			    carries the SAME decorative family glyph the logs use (the exported
+			    FAMILY_GLYPHS map over the frozen glyph cells — one visual identity
+			    for a family across capture, edit and the palate). ZERO structure
+			    change: testIDs, composed texts, roles, tap seams and the
+			    patterns/tallies separation are untouched; glyphs are
+			    accessible={false} decorative children (never the sole signal). */}
+			<View testID="palate-patterns" style={styles.stack}>
 				{familySubsections.map((subsection) => {
 					const evidenceRow = evidence.families.find((row) => row.family === subsection.family);
 					const claimText = familyClaimText(subsection, evidenceRow);
+					const familyGlyph = FAMILY_GLYPHS[subsection.family] ?? "";
 					return (
-						<View key={subsection.family} testID={`palate-family-${subsection.family}`}>
+						<View
+							key={subsection.family}
+							testID={`palate-family-${subsection.family}`}
+							style={styles.groupCard}
+						>
 							{subsection.claimAllowed ? (
 								// 5.3: the claim row carries its inline fraction (evidence-or-silence
 								// is satisfied at the data layer — the row exists for every
@@ -639,6 +659,11 @@ function PalateClaimsBody({
 									style={styles.claimTouchTarget}
 									onPress={() => onClaimPress(subsection.family)}
 								>
+									{familyGlyph !== "" && (
+										<Text accessible={false} style={styles.familyGlyph}>
+											{familyGlyph}
+										</Text>
+									)}
 									<Text accessible={false} style={[styles.claim, styles.textPrimary]}>
 										{claimText}
 									</Text>
@@ -647,20 +672,33 @@ function PalateClaimsBody({
 								// Below the floor the family name demotes to a plain observations
 								// label — the interpretive claim is withheld, the count is not,
 								// and the demoted label stays NON-tappable (5.4 negative).
-								<Text style={[styles.value, styles.textPrimary]}>{subsection.family}</Text>
+								<View style={styles.demotedRow}>
+									{familyGlyph !== "" && (
+										<Text accessible={false} style={styles.familyGlyph}>
+											{familyGlyph}
+										</Text>
+									)}
+									<Text style={[styles.value, styles.textPrimary]}>{subsection.family}</Text>
+								</View>
 							)}
-							<Text style={[styles.meta, styles.textPrimary]}>
-								{strings.palateObservationsLabel}
-							</Text>
-							<Text style={[styles.value, styles.textPrimary]}>
-								{String(subsection.observations)}
-							</Text>
+							<View style={styles.countRow}>
+								<Text style={[styles.meta, styles.textMuted]}>
+									{strings.palateObservationsLabel}
+								</Text>
+								<Text style={[styles.countValue, styles.textPrimary]}>
+									{String(subsection.observations)}
+								</Text>
+							</View>
 						</View>
 					);
 				})}
 			</View>
-			{/* Tallies: intensity counts — structurally separate from the patterns. */}
-			<View testID="palate-tallies" style={styles.section}>
+			{/* Tallies: intensity counts — structurally separate from the patterns.
+			    2026-11-02 visual refresh: the axis groups share the patterns' card
+			    anatomy (one visual card system for the whole summary). ZERO
+			    structure change: testIDs, composed texts and the no-tap prohibition
+			    are untouched — the axis rows stay plain display furniture. */}
+			<View testID="palate-tallies" style={styles.stack}>
 				{axisSubsections.map((subsection) => {
 					// 5.3: the frozen answered-count row renders ONLY while the axis
 					// subsection claim is allowed AND the engine pole is non-null (the
@@ -668,14 +706,20 @@ function PalateClaimsBody({
 					// the 5.2 counts-only rendering.
 					const intensityRow = evidence.intensity.find((row) => row.axis === subsection.axis);
 					return (
-						<View key={subsection.axis} testID={`palate-axis-${subsection.axis}`}>
-							<Text style={[styles.meta, styles.textPrimary]}>{axisLabelFor(subsection.axis)}</Text>
-							<Text style={[styles.meta, styles.textPrimary]}>
-								{strings.palateObservationsLabel}
-							</Text>
-							<Text style={[styles.value, styles.textPrimary]}>
-								{String(subsection.observations)}
-							</Text>
+						<View
+							key={subsection.axis}
+							testID={`palate-axis-${subsection.axis}`}
+							style={styles.groupCard}
+						>
+							<Text style={[styles.meta, styles.textMuted]}>{axisLabelFor(subsection.axis)}</Text>
+							<View style={styles.countRow}>
+								<Text style={[styles.meta, styles.textMuted]}>
+									{strings.palateObservationsLabel}
+								</Text>
+								<Text style={[styles.countValue, styles.textPrimary]}>
+									{String(subsection.observations)}
+								</Text>
+							</View>
 							{intensityRow && (
 								<Text style={[styles.value, styles.textPrimary]}>
 									{composeIntensityEvidence(intensityRow)}
@@ -686,7 +730,9 @@ function PalateClaimsBody({
 				})}
 			</View>
 			{emerging && (
-				<Text style={[styles.meta, styles.textPrimary]}>{strings.palateSharpeningLine}</Text>
+				<Text style={[styles.sharpeningLine, styles.textMuted]}>
+					{strings.palateSharpeningLine}
+				</Text>
 			)}
 		</>
 	);
@@ -698,24 +744,72 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		padding: spacing["space-lg"],
 	},
-	section: {
+	// 2026-11-02 founder-briefed visual refresh: the summary reads as a card
+	// system — every token is an existing design-system value (12-color
+	// discipline; no new hues, no new scale steps). Structure/copy/testIDs are
+	// untouched; these are presentation-only additions and restyles.
+	stack: {
 		width: "100%",
 		marginTop: spacing["space-md"],
+		gap: spacing["space-sm"],
+	},
+	groupCard: {
+		width: "100%",
+		backgroundColor: colors.bgSurface,
+		borderColor: colors.borderHairline,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: spacing["space-sm"],
+		padding: spacing["space-md"],
+		gap: spacing["space-2xs"],
+	},
+	// The context line as a quiet small-caps overline (textTransform is
+	// presentation only — the composed text prop stays byte-identical).
+	contextLine: {
+		fontSize: typeScale["text-sm"],
+		letterSpacing: platformConstants.typography.trackingWidePt,
+		textTransform: "uppercase",
+		textAlign: "center",
+	},
+	familyGlyph: {
+		fontSize: typeScale["text-lg"],
+	},
+	demotedRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: spacing["space-2xs"],
+		minHeight:
+			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp,
+	},
+	countRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: spacing["space-xs"],
+	},
+	countValue: {
+		fontSize: typeScale["text-xl"],
+		fontWeight: "700",
+	},
+	sharpeningLine: {
+		fontSize: typeScale["text-sm"],
+		fontStyle: "italic",
+		textAlign: "center",
+		marginTop: spacing["space-sm"],
 	},
 	statement: {
 		fontSize: typeScale["text-lg"],
 		textAlign: "center",
 	},
 	headline: {
-		fontSize: typeScale["text-2xl"],
+		fontSize: typeScale["text-3xl"],
 		fontWeight: "700",
 		textAlign: "center",
-		marginTop: spacing["space-sm"],
+		marginTop: spacing["space-xs"],
 	},
 	claim: {
-		fontSize: typeScale["text-lg"],
+		fontSize: typeScale["text-md"],
 		fontWeight: "600",
-		marginTop: spacing["space-sm"],
+		flexShrink: 1,
 	},
 	// Story 5.4 w1 remediation: the two claim Pressables (family claim row +
 	// leaning headline) are the page's only tappable surfaces — they carry the
@@ -727,8 +821,11 @@ const styles = StyleSheet.create({
 	claimTouchTarget: {
 		minHeight:
 			Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp,
+		width: "100%",
+		flexDirection: "row",
 		alignItems: "center",
-		justifyContent: "center",
+		justifyContent: "flex-start",
+		gap: spacing["space-2xs"],
 	},
 	// Story 5.5: the one-time milestone suggestion banner. The host Pressable is
 	// the prompt seam's merged dismiss element at the platform tap-target floor
@@ -757,5 +854,12 @@ const styles = StyleSheet.create({
 	},
 	textPrimary: {
 		color: colors.textPrimary,
+	},
+	// 2026-11-02 visual refresh: the quiet-tone companion for label/overline
+	// nodes (the context line, the Observations label, the axis label, the
+	// sharpening line, the near-empty counts) — hierarchy through the existing
+	// muted token, never a new hue.
+	textMuted: {
+		color: colors.textMuted,
 	},
 });
