@@ -155,7 +155,7 @@ export const strings = {
 	// (entryDetailPlaceholderBody's 4.6 tombstone posture).
 	entrySharePlaceholderBody: "Sharing this entry is on the way.",
 
-	// Story 5.2 (FR-30/FR-31; UX-DR6) — the seven frozen palate framing cells plus
+	// Story 5.2 (FR-30/FR-31; UX-DR6) — the eight frozen palate framing cells plus
 	// the two bounded-headline template cells. All BYTE-FROZEN verbatim (pinned in
 	// strings/content.test.ts CPIN-1): evidence-or-silence, factual, blame-free.
 	// The sharpening line is the SOLE threshold copy allowed to mention 10 (the
@@ -172,20 +172,32 @@ export const strings = {
 	palateFullHeadlineTemplate: "Your palate leans {family}.",
 	palateEmergingHeadlineTemplate: "Your palate leans {family} so far.",
 	palateNearEmptyStatement: "Your palate emerges from what you log.",
-	palateNearEmptyCountsTemplate: "{n} pours logged · {k} Loved",
+	// 2026-10-31 founder decision (supersedes the earlier "{n} pours logged · {k}
+	// Loved" bytes): Liked and Loved are BOTH real stored-truth verdicts and both
+	// render — always, zeros included. The plural form serves every count but one;
+	// the singular form is the same line at exactly one pour ("1 pour logged"),
+	// so the wording never reads "1 pours". Placeholders {n}/{liked}/{loved} only.
+	palateNearEmptyCountsTemplate: "{n} pours logged · {liked} Liked · {loved} Loved",
+	palateNearEmptyCountsSingularTemplate: "{n} pour logged · {liked} Liked · {loved} Loved",
 	palateNearEmptyLogCta: "Log a pour",
 
 	// Story 5.3 (FR-32; UX-DR9/UX-DR6) — the two evidence-honesty claim-row
 	// cells, ADDITIVE after the 5.2 palate block. BYTE-FROZEN verbatim (pinned
 	// in strings/content.test.ts): the family fraction rides every claimAllowed
 	// family claim row and the intensity answered-count row renders in the
-	// tallies. Placeholders only — {Tag}/{k}/{n}/{pole}, no digit tokens 3 or 10
+	// tallies. Placeholders only — {Tag}/{liked}/{loved}/{n} on the family
+	// fraction and {pole}/{k}/{n} on the intensity cell, no digit tokens 3 or 10
 	// (the dedicated copy gate check-palate-copy-thresholds.sh holds); the em
 	// dash is U+2014. The intensity cell's two {pole} tokens are filled
 	// POSITIONALLY (first = leaning pole word, second = opposite pole word) from
 	// the EXISTING logIntensity* endpoint cells — this cell text is never
 	// altered, and no consumed cell is re-added or reworded.
-	palateFamilyFractionTemplate: "{Tag} — {k} of {n} Loved",
+	//
+	// 2026-10-31 founder decision (supersedes the earlier "{Tag} — {k} of {n}
+	// Loved" bytes): "Liked" is a real stored-truth verdict too, so the family
+	// claim row carries BOTH fractions over the SAME membership-set denominator —
+	// zeros included, never a fourth/fifth verdict.
+	palateFamilyFractionTemplate: "{Tag} — {liked} of {n} Liked · {loved} of {n} Loved",
 	palateIntensityAnsweredTemplate: "You lean {pole} over {pole} ({k} of {n} answered)",
 
 	// Story 5.5 (FR-34/NFR-2; UX-DR6) — the one-time milestone suggestion's

@@ -78,6 +78,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOCKET="tcp:host.docker.internal:5037"
 EXPECTED_AVD="Pixel_9_Pro_XL_015"
 . "$SCRIPT_DIR/lib/device-serial.sh"
+. "$SCRIPT_DIR/lib/device-cleanup.sh"
 # Placement is resolved dynamically (serials move with AVD start order, founder-ruled
 # 2026-09-21); ownership stays by AVD name and is re-proven before every mutation.
 SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$REPO_ROOT/scripts/dev/check-local-project-adb.py")" || {
@@ -87,6 +88,10 @@ SERIAL="$(resolve_owned_serial "$EXPECTED_AVD" "$SOCKET" "$REPO_ROOT/scripts/dev
 APK="${STORE_NATIVE_APK:-$REPO_ROOT/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="${STORE_NATIVE_PKG:-com.forgetfuldrinker}"
 SEED_NEEDLE="${STORE_NATIVE_SEED_NEEDLE:-FD_L3_SEED_MARKER_FIXT01}"
+# Self-cleaning (BMAD test-quality DoD): the arms exercise the real store, leaving
+# entries/drafts on the owned AVD. Registered before the first mutation so every
+# exit path — green, red, or interrupted — restores the empty-app baseline.
+register_owned_device_cleanup "$SOCKET" "$SERIAL" "$EXPECTED_AVD" "$PKG" "L3 store native arms"
 BURN_IN=1
 export ADB_SERVER_SOCKET="$SOCKET"
 export ANDROID_SERIAL="$SERIAL"
@@ -364,6 +369,7 @@ while [ "$iter" -le "$BURN_IN" ]; do
 done
 
 echo "L3 store native arms: burn-in summary: iterations=$BURN_IN green=$GREEN_ITERATIONS arms-attempted=$TOTAL_ATTEMPTED arms-failed=$TOTAL_FAILED"
+run_registered_owned_device_cleanup
 if [ "$TOTAL_FAILED" -eq 0 ]; then
 	echo "L3 store native arms: GREEN (host-emulator evidence; every arm green in every burn-in iteration)"
 	exit 0

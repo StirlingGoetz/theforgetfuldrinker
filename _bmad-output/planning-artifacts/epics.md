@@ -81,7 +81,7 @@ FR-30: Threshold policy (locked) — PATTERN FLOOR = 3 (no interpretive Claim wi
 
 FR-31: Five data-driven states — Full (10+: headline claim + ranked claims); Emerging (3–9: claims framed as early signal with "so far" framing, visually separated from tallies); Near-empty (1–2: statement + counts + single "Log a pour" CTA, no headline/claims); Zero entries (near-empty minus counts); Derivation failure (`ERR_PALATE_DERIVE_FAILED` quiet error + Go to Catalog).
 
-FR-32: Evidence honesty — every interpretive statement carries evidence inline or one tap away; evidence as fractions of the relevant verdict set (`{Tag} — {k} of {n} Loved`); percentages, scores, numeric ranks, charts, radar plots, count-up animations forbidden; adjectives without counts forbidden; intensity rows show answered-count evidence.
+FR-32: Evidence honesty — every interpretive statement carries evidence inline or one tap away; evidence as fractions of the relevant verdict set (`{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator)); percentages, scores, numeric ranks, charts, radar plots, count-up animations forbidden; adjectives without counts forbidden; intensity rows show answered-count evidence.
 
 FR-33: Claim-to-catalog navigation — tapping any claim opens catalog filtered to the claim's evidence set; filter state expressed only as visible search text + verdict chip (never hidden structured state); rows open Entry Detail normally; intensity leaning rows not tappable.
 
@@ -1096,7 +1096,7 @@ so that I can trust its claims the way I trust my own notes.
 **When** entry counts vary across fixtures (0, 1–2, 3–9, 10+)
 **Then** the page renders exactly the matching state — Full (headline + ranked claims), Emerging ("Early signal from {n} pours:" context line + "so far" inside the headline, plus Observations and the sharpening line, patterns visually separated from tallies — not a shrunken Full view), Near-empty (statement + counts + single "Log a pour" CTA), Zero (near-empty minus counts) — with no interpretive claim below 3 supporting entries in any subsection (independent floors) and Observations shown as raw counts labeled as counts at any count
 **And** a copy gate proves the number 3 never appears in user-facing copy and only threshold copy may mention 10
-**And** all palate framing copy renders verbatim and is marked FROZEN (UX-DR6): context line "From your {n} pours:" (Full) / "Early signal from {n} pours:" (Emerging) · sharpening line (Emerging only) "The picture sharpens as you log — around 10 pours it gets genuinely interesting." · Observations label "So far, in counts" · near-empty statement "Your palate emerges from what you log." + "{n} pours logged · {k} Loved" + "Log a pour"
+**And** all palate framing copy renders verbatim and is marked FROZEN (UX-DR6): context line "From your {n} pours:" (Full) / "Early signal from {n} pours:" (Emerging) · sharpening line (Emerging only) "The picture sharpens as you log — around 10 pours it gets genuinely interesting." · Observations label "So far, in counts" · near-empty statement "Your palate emerges from what you log." + "{n} pours logged · {liked} Liked · {loved} Loved` (founder-ruled 2026-10-31: zeros always shown; "1 pour logged" at one pour)" + "Log a pour"
 
 **Given** a derivation failure
 **When** the engine throws
@@ -1110,7 +1110,7 @@ As a user,
 I want every interpretive statement to show its working,
 so that I never have to take the app's word for anything.
 
-**Requirements grounded:** FR-32 (every interpretive statement carries evidence inline or one tap away; evidence as fractions of the relevant verdict set — `{Tag} — {k} of {n} Loved`; percentages, scores, numeric ranks, charts, radar plots, count-up animations forbidden; adjectives without counts forbidden; intensity rows show answered-count evidence) · UX-DR9 (claim row built page-local until second use) · UX-DR6 (evidence-or-silence).
+**Requirements grounded:** FR-32 (every interpretive statement carries evidence inline or one tap away; evidence as fractions of the relevant verdict set — `{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator); percentages, scores, numeric ranks, charts, radar plots, count-up animations forbidden; adjectives without counts forbidden; intensity rows show answered-count evidence) · UX-DR9 (claim row built page-local until second use) · UX-DR6 (evidence-or-silence).
 
 **Interleave contract (BMAD×TEA story sequence):** TEA ATDD red-phase scaffolds before DEV — fraction-evidence, forbidden-ornament, and adjective-gate tests exist and fail before implementation.
 
@@ -1118,7 +1118,7 @@ so that I never have to take the app's word for anything.
 
 **Given** claims from the 5.2 states
 **When** any interpretive statement renders
-**Then** its evidence is inline or one tap away as a fraction of the relevant verdict set (`{Tag} — {k} of {n} Loved`), and intensity rows show answered-count evidence in the frozen template "You lean {pole} over {pole} ({k} of {n} answered)", with the intensity subsection floor measured as ≥3 entries with that slider answered
+**Then** its evidence is inline or one tap away as a fraction of the relevant verdict set (`{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator)), and intensity rows show answered-count evidence in the frozen template "You lean {pole} over {pole} ({k} of {n} answered)", with the intensity subsection floor measured as ≥3 entries with that slider answered
 **And** a rendering gate proves no percentages, scores, numeric ranks, charts, radar plots, or count-up animations exist, and no adjective renders without an attached count
 **And** the claim row is built page-local (UX-DR9), not promoted to `packages/ui-native`
 
