@@ -64,8 +64,11 @@ export interface FlavorPickerProps {
 	testID?: string;
 }
 
-/** The locked family → glyph-cell map (glyphs render as decorative children). */
-const FAMILY_GLYPHS: Record<string, string> = {
+/** The locked family → glyph-cell map (glyphs render as decorative children).
+ * Exported additively for the palate page's visual refresh (2026-11-02): the
+ * SAME frozen cells feed both surfaces so the flavor families carry ONE
+ * visual identity across capture, edit and the palate summary. */
+export const FAMILY_GLYPHS: Record<string, string> = {
 	Sweet: strings.flavorFamilyGlyphSweet,
 	Fruit: strings.flavorFamilyGlyphFruit,
 	"Spice & Herbal": strings.flavorFamilyGlyphSpiceHerbal,
