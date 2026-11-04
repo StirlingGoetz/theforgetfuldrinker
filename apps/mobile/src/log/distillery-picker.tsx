@@ -57,7 +57,7 @@ export interface DistilleryPickerProps {
 	readonly bundledNames: readonly string[];
 	/** Own-record distillery names in seam first-seen order; pinned above the corpus, deduped. */
 	readonly ownNames: readonly string[];
-	/** Live type-to-filter text (screen-owned; resets with the type cascade). */
+	/** Live type-to-filter text (screen-owned; resets with the type cascade). Ignored and cleared while the Other path is active (2026-11-04 defect fix: the sheet renders exactly ONE free-form field). */
 	readonly filterText: string;
 	readonly onFilterChange: (next: string) => void;
 	readonly onSelect: (name: string) => void;
@@ -87,13 +87,28 @@ export function distilleryRowKey(name: string): string {
 	return name.trim().toLowerCase();
 }
 
-/** Own pins above the bundled corpus; a name present in both appears exactly once (pin wins). */
+/**
+ * Own pins above the bundled corpus; a name present in both appears exactly once
+ * (pin wins). Dedupe is the SAME trim + case-fold key on BOTH sides and within
+ * each side (2026-11-04 device-defect fix): own-record pins were previously
+ * deduped by exact casing only, so a stored "Ardbeg" and "ardbeg" (or a
+ * whitespace variant) painted two visually identical rows. Rows render trimmed;
+ * the first occurrence's casing wins and blanks never render.
+ */
 export function mergeDistilleryRows(
 	ownNames: readonly string[],
 	bundledNames: readonly string[],
 ): readonly string[] {
-	const pinned = new Set(ownNames.map(distilleryRowKey));
-	return [...ownNames, ...bundledNames.filter((name) => !pinned.has(distilleryRowKey(name)))];
+	const seen = new Set<string>();
+	const rows: string[] = [];
+	for (const raw of [...ownNames, ...bundledNames]) {
+		const name = raw.trim();
+		const key = distilleryRowKey(name);
+		if (name === "" || seen.has(key)) continue;
+		seen.add(key);
+		rows.push(name);
+	}
+	return rows;
 }
 
 /** Live narrowing is substring-per-keystroke, synchronous, over the merged pin+corpus rows. */
@@ -119,7 +134,15 @@ export function DistilleryPicker({
 	onOtherActivate,
 	onOtherChange,
 }: DistilleryPickerProps) {
-	const rows = narrowDistilleryRows(mergeDistilleryRows(ownNames, bundledNames), filterText);
+	// The Other path owns the sheet's ONE free-form field (2026-11-04 defect fix:
+	// the live filter and the custom-maker input rendered together, so the user
+	// could not tell which box was the name). While Other is active the filter is
+	// hidden AND its stale text stops narrowing the rows, so the full list stays
+	// reachable; the page clears the text on activation.
+	const rows = narrowDistilleryRows(
+		mergeDistilleryRows(ownNames, bundledNames),
+		otherActive ? "" : filterText,
+	);
 	return (
 		<View testID="log-flow-distillery-overlay" style={styles.overlay}>
 			{/* The scrim is the sheet's dismissal surface: a full-area press target
@@ -139,17 +162,21 @@ export function DistilleryPicker({
 				behavior={Platform.OS === "ios" ? "padding" : undefined}
 				style={styles.sheet}
 			>
-				<TextInput
-					testID="log-flow-distillery-filter"
-					accessibilityLabel={strings.logDistilleryFilterLabel}
-					style={styles.filterInput}
-					value={filterText}
-					onChangeText={onFilterChange}
-					autoCorrect={false}
-				/>
+				{otherActive ? null : (
+					<TextInput
+						testID="log-flow-distillery-filter"
+						accessibilityLabel={strings.logDistilleryFilterLabel}
+						style={styles.filterInput}
+						value={filterText}
+						onChangeText={onFilterChange}
+						autoCorrect={false}
+					/>
+				)}
 				{/* Pinned above the scrolling rows: a custom maker is the FIRST thing
 				    reachable once the Other path activates — never buried under the
-				    corpus (the device-reported "could not enter a custom name"). */}
+				    corpus (the device-reported "could not enter a custom name").
+				    The custom field REPLACES the filter while active: exactly one
+				    free-form input at a time (2026-11-04 defect fix). */}
 				{otherActive ? (
 					<TextInput
 						testID="log-flow-distillery-other-input"

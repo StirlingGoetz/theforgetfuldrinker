@@ -40,20 +40,39 @@ const MIN_TAP_TARGET = 44;
  * whitespace-separated token of an expression (case-folded) — the classic
  * autocomplete rule pinned by 3.3-COMP-001 ("1" narrows to "12/18 Year Old"
  * but never bleeds into "Cask Strength 59.1"). An empty needle shows the full
- * census. Own values keep their stored casing in the row labels.
+ * census. Own values keep their stored casing in the row labels; rows are
+ * trimmed and deduped by case-folded key (2026-11-04 defect fix — free-text
+ * case/whitespace variants used to render as duplicate, visually identical
+ * suggestions with duplicate React keys).
  */
 export function narrowExpressionSuggestions(
 	catalog: readonly string[],
 	typed: string,
 ): readonly string[] {
 	const needle = typed.trim().toLowerCase();
-	if (needle === "") return catalog;
-	return catalog.filter((name) =>
-		name
-			.toLowerCase()
-			.split(/\s+/)
-			.some((token) => token.startsWith(needle)),
-	);
+	// 2026-11-04 defect fix: own expressions are free text, so case/whitespace
+	// variants ("12 Year Old" / "12 year old ") used to render as separate,
+	// visually identical suggestion rows with duplicate React keys. Dedupe by the
+	// same normalized key the distillery picker uses; first occurrence wins and
+	// labels render trimmed.
+	const seen = new Set<string>();
+	const suggestions: string[] = [];
+	for (const raw of catalog) {
+		const name = raw.trim();
+		const key = name.toLowerCase();
+		if (name === "" || seen.has(key)) continue;
+		seen.add(key);
+		if (
+			needle === "" ||
+			name
+				.toLowerCase()
+				.split(/\s+/)
+				.some((token) => token.startsWith(needle))
+		) {
+			suggestions.push(name);
+		}
+	}
+	return suggestions;
 }
 
 export interface ExpressionInputProps {

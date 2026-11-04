@@ -128,6 +128,20 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		}
 	});
 
+	test("3.3-DEV-001 [P0] case/whitespace-variant own expressions collapse to one trimmed suggestion row (2026-11-04 defect fix)", async () => {
+		mockOwnExpressions = ["12 Year Old", "12 year old", " 12 YEAR OLD ", "Cask Strength 59.1"];
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		await flushSeamRead();
+		await user.type(input, "1");
+		expect(await screen.findByTestId("log-flow-expression-suggestions")).toBeTruthy();
+		// One row (first occurrence's casing/trimming), never the variants.
+		expect(suggestionRowLabels()).toEqual(["12 Year Old"]);
+		await user.clear(input);
+		expect(suggestionRowLabels()).toEqual(["12 Year Old", "Cask Strength 59.1"]);
+	});
+
 	test("3.3-COMP-002 [P0] empty catalog: the row is entirely unmounted (zero dead UI) and the field stays fully functional", async () => {
 		mockOwnExpressions = [...EMPTY_CATALOG];
 		render(<LogNew />);
@@ -259,22 +273,29 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		}
 	});
 
-	test("3.3-A11Y-001 [P0] first type selection that wipes a typed expression announces the reset; an empty-form first selection stays silent (remediation A11Y-3.3-01)", async () => {
+	test("3.3-A11Y-001 [P0] first type selection PRESERVES a typed expression and stays silent; an empty-form first selection stays silent (2026-11-04 defect report re-pin)", async () => {
+		// 2026-11-04 founder defect report: the null→first-type arm used to
+		// DESTROY the typed value and announce the loss. A first selection
+		// invalidates nothing (no prior type/corpus), so the entered value is
+		// preserved and there is no reset to announce. Re-key/deselect keep the
+		// wiping cascade (3.3-COMP-005).
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
+		// the suite-shared native singleton re-adopts earlier tests' recorded
+		// calls; clear so this census counts only its own transitions.
+		announce.mockClear();
 		const user = userEvent.setup();
 		const view = render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
 		await flushSeamRead();
-		// no-match text keeps the suggestion row unmounted, isolating the reset arm
 		await user.clear(input);
 		await user.type(input, "zzz no bottling");
 		expect(input.props.value).toBe("zzz no bottling");
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
-		expect(input.props.value).toBe("");
-		expect(announce).toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
-		// empty-form arm: first-ever selection with nothing entered destroyed
+		expect(input.props.value).toBe("zzz no bottling");
+		expect(announce).not.toHaveBeenCalledWith(copy.logTypeDependentResetAnnouncement);
+		// empty-form arm: first-ever selection with nothing entered destroys
 		// nothing — a spurious announcement here would cry wolf.
 		announce.mockClear();
 		view.unmount();
@@ -290,6 +311,7 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
+		announce.mockClear();
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
 		const user = userEvent.setup();

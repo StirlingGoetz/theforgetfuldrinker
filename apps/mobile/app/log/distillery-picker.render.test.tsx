@@ -256,6 +256,145 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("FIXT Custom Maker");
 	});
 
+	test("3.2-DEV-004 [P0] the Other path owns exactly ONE free-form field: the custom-maker input replaces the filter (2026-11-04 defect fix)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		const filter = await screen.findByTestId("log-flow-distillery-filter");
+		await user.type(filter, "Glen");
+		// Narrowing works before Other takes over the field slot…
+		expect(pickerRowLabels()).toEqual(["Glenfiddich", "Glenmorangie"]);
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		// …and then exactly one free-form input remains (never two stacked).
+		expect(screen.queryByTestId("log-flow-distillery-filter")).toBeNull();
+		expect(screen.getByTestId("log-flow-distillery-other-input")).toBeTruthy();
+		// The stale filter no longer narrows the now-uncontrolled list.
+		expect(pickerRowLabels()).toContain("Ardbeg");
+		// The page cleared the filter state too: selecting a row and reopening
+		// brings back an EMPTY filter over the full list.
+		await user.press(screen.getByLabelText("Ardbeg"));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect((await screen.findByTestId("log-flow-distillery-filter")).props.value).toBe("");
+		expect(pickerRowLabels()).toContain("Glenmorangie");
+	});
+
+	test("3.2-DEV-005 [P0] own pins differing only by case/whitespace collapse to one trimmed row, and blank pins never render (2026-11-04 defect fix)", async () => {
+		mockPinnedNames = ["Ardbeg", "ardbeg ", "  ARDBEG", "FIXT Own Croft Distillery", "", "   "];
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await screen.findByLabelText("FIXT Own Croft Distillery");
+		const rows = pickerRowLabels();
+		// Exactly one Ardbeg row, first occurrence's casing, no bundled duplicate.
+		expect(rows.filter((label) => label.toLowerCase() === "ardbeg")).toEqual(["Ardbeg"]);
+		expect(rows).not.toContain("ardbeg ");
+		expect(rows).not.toContain("  ARDBEG");
+		// Every rendered label is trimmed (no invisible whitespace variants), and
+		// blank/whitespace-only pins never become rows.
+		expect(rows.every((label) => label === label.trim())).toBe(true);
+		expect(rows.filter((label) => label.trim() === "")).toEqual([]);
+	});
+
+	test("3.2-DEV-006 [P0] a custom maker value is trimmed at the capture boundary (2026-11-04 defect fix)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const input = await screen.findByTestId("log-flow-distillery-other-input");
+		await user.type(input, "  FIXT Custom Maker  ");
+		// The SR label composes the SAME trimmed value (an untrimmed value would
+		// surface its padding here verbatim), and the visible text is trimmed too.
+		const field = screen.getByTestId("log-flow-distillery-field");
+		expect(field.props.accessibilityLabel).toBe(
+			`${copy.logDistilleryFieldLabel}: FIXT Custom Maker`,
+		);
+		expect(field).toHaveTextContent("FIXT Custom Maker");
+	});
+
+	test("3.2-DEV-007 [P0] activating Other seeds the custom field from the currently selected value instead of blanking it (2026-11-04 defect fix)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText("Ardbeg"));
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		expect(screen.getByTestId("log-flow-distillery-other-input").props.value).toBe("Ardbeg");
+		// The visible value survives the mode switch (never blanked).
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
+	});
+
+	test("3.2-DEV-008 [P0] first Spirit Type selection never discards an entered custom maker (2026-11-04 founder defect report)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		// Enter the maker BEFORE choosing a Spirit Type (the form allows it).
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const input = await screen.findByTestId("log-flow-distillery-other-input");
+		await user.type(input, "Dingle");
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Dingle");
+		// Leave the sheet, then choose the type the user had in mind.
+		await user.press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		await user.press(screen.getByLabelText(copy.logTypeIrish));
+		// The brand the user just typed must survive the first selection.
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Dingle");
+		// Reopening the sheet keeps the Other path and its text editable.
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(screen.getByTestId("log-flow-distillery-other-input").props.value).toBe("Dingle");
+	});
+
+	test("3.2-DEV-009 [P0] out-of-order happy path: expression, flavor, and custom maker entered BEFORE a Spirit Type all survive the first selection", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		// 1) Bottling first.
+		await user.type(screen.getByTestId("log-flow-expression-input"), "Cask X");
+		// 2) Flavor first.
+		await user.press(screen.getByTestId("flavor-tile-flavor-vanilla"));
+		expect(screen.getByTestId("flavor-tile-flavor-vanilla").props.accessibilityState).toEqual({
+			selected: true,
+		});
+		// 3) Custom maker first (Other path).
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const input = await screen.findByTestId("log-flow-distillery-other-input");
+		await user.type(input, "Dingle");
+		await user.press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		// 4) Only NOW choose the Spirit Type.
+		await user.press(screen.getByLabelText(copy.logTypeIrish));
+		// The first selection invalidates nothing: every entered value survives.
+		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Dingle");
+		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Cask X");
+		expect(screen.getByTestId("flavor-tile-flavor-vanilla").props.accessibilityState).toEqual({
+			selected: true,
+		});
+	});
+
+	test("3.2-DEV-010 [P0] the Other row toggles back to the filter field, and the typed custom text survives a round trip (2026-11-04 defect fix)", async () => {
+		const user = userEvent.setup();
+		render(<LogNew />);
+		await user.press(screen.getByLabelText(copy.logTypeScotch));
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const input = await screen.findByTestId("log-flow-distillery-other-input");
+		await user.type(input, "Dingle");
+		// Toggling the selected Other row OFF restores the filter field — a
+		// mis-tap never leaves the sheet without search.
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(screen.queryByTestId("log-flow-distillery-other-input")).toBeNull();
+		expect(screen.getByTestId("log-flow-distillery-filter")).toBeTruthy();
+		// Re-activating brings the typed custom text back (nothing destroyed).
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(screen.getByTestId("log-flow-distillery-other-input").props.value).toBe("Dingle");
+	});
+
 	test("3.2-COMP-004 [P0] the Other inline free-text input enforces the 80-char cap at its boundary", async () => {
 		expect(copy.logDistilleryOtherOption).toBe("Other");
 		const user = userEvent.setup();

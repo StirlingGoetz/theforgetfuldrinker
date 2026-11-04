@@ -234,6 +234,33 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
 	});
 
+	test("3.8-C01b [P0] a padded legacy distillery restores trimmed with NO mount-time rewrite and stays editable (2026-11-04 defect fix)", async () => {
+		jest.useFakeTimers();
+		try {
+			const { statements } = seedRuntime({
+				draftRow: {
+					draft_entry: draftPayloadJson({ type: "scotch", distillery: "  Dingle  " }),
+				},
+			});
+			render(<LogNew />);
+			await act(async () => {});
+			const field = screen.getByTestId("log-flow-distillery-field");
+			expect(field).toHaveTextContent("Dingle");
+			// The pure restore pre-accounts the SAME normalized payload, so nothing
+			// is rewritten on mount (no silent migration of a legacy draft).
+			jest.advanceTimersByTime(DRAFT_DEBOUNCE_WINDOW_MS);
+			await act(async () => {});
+			expect(statements).toEqual([]);
+			// …and the restored custom name is immediately editable via Other.
+			const user = userEvent.setup();
+			await user.press(field);
+			await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+			expect(screen.getByTestId("log-flow-distillery-other-input").props.value).toBe("Dingle");
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	// 2026-11-01 sanctioned re-pin: values-only restore (deriveRestoredExpansion sheds its flavorsExpanded half) — the always-open grid needs no expansion state.
 	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the always-open grid", async () => {
 		const announce = jest
