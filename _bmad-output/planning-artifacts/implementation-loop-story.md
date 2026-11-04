@@ -24,9 +24,9 @@ Launcher identity and native session metadata are authoritative. Environment var
 
 Preflight enumerates the selected executor's available models and reasoning efforts through supported commands (OpenCode 2.x: `opencode models --standalone`; a positional provider filter is unsupported and never issued), resolves every profile required by the routing table, and records `executor`, detection evidence, `routing_policy_version: 2026-10-01`, route names, requested identifiers, reasoning efforts, and resolved concrete model IDs in the story checkpoint. Freeze that manifest for the story. Re-resolve only between stories; an unavailable route fails closed instead of silently changing model, effort, provider, or executor.
 
-The entry point's [quota-conscious model routes](implementation-loop.md#quota-conscious-model-routes) owns current SYN alias defaults, concrete-target qualification and quota policy. Apply its alias-to-concrete binding before freezing these configured profiles. Apply the entry point's task reasoning policy and capability fallback before freezing. OpenCode routes are expressed as the effective native layer's `model#variant` selection with the variant's `body.reasoning_effort`; the legacy root `opencode.json` camel-case `reasoningEffort` is retained base compatibility that OpenCode 2.x ignores, and any ignored legacy effort is mapped explicitly to a native variant rather than silently accepted. Native serialization and resolved-model support determine the configured effort. Dispatch uses configured profiles, never an invented model argument or reasoning variant. Record desired, configured and observed effort separately; observed effort remains `null` without runtime telemetry.
+The entry point's [quota-conscious model routes](implementation-loop.md#quota-conscious-model-routes) owns current SYN alias defaults, concrete-target qualification and quota policy. Apply its alias-to-concrete binding before freezing these configured profiles. Apply the entry point's task reasoning policy and capability fallback before freezing. OpenCode/Synthetic routes are expressed as the effective native layer's `model#variant` selection with the variant's `body.reasoning_effort`; the legacy root `opencode.json` camel-case `reasoningEffort` is retained base compatibility that OpenCode 2.x ignores, and any ignored legacy effort is mapped explicitly to a native variant rather than silently accepted. Native serialization and resolved-model support determine the configured effort. Dispatch uses configured profiles, never an invented model argument or reasoning variant. Record desired, configured and observed effort separately; observed effort remains `null` without runtime telemetry.
 
-| Route | OpenCode / Synthetic.new | Codex / OpenAI | Intended work |
+| Route | OpenCode / Synthetic.new | OpenAI (Codex, or explicitly qualified OpenCode) | Intended work |
 |---|---|---|---|
 | `deterministic` | No model | No model | Git/YAML mechanics, command execution, evidence checks, CI polling, merge, cleanup |
 | `primary-low` | `implementation-task-primary-low` (low requested) | `gpt-6.1-sol`, `low` | Routine inventory interpretation, bounded execution walkthroughs, report prose |
@@ -34,8 +34,10 @@ The entry point's [quota-conscious model routes](implementation-loop.md#quota-co
 | `primary-high` | `implementation-task-primary-high` (high requested) | `gpt-6.1-sol`, `high` | Complex ATDD, diagnosis, substantive code review, security/NFR and risk judgment |
 | `primary-max` | `implementation-task-primary-max` (supported xhigh, then selective max) | `gpt-6.1-sol`, supported `xhigh` then `max` | Selective escalation after difficult concurrency/data-integrity design at high |
 | `narrow-medium` | `implementation-task-narrow-medium` | `gpt-6-luna`, `medium` | Narrow independent traceability and receipt review |
-| `narrow-high` | `implementation-task-narrow-high` | `gpt-5.6-terra`, `high` | Narrow independent test-quality and specialist review |
+| `narrow-high` | `implementation-task-narrow-high` | `gpt-6.1-terra`, `high` | Narrow independent test-quality and specialist review |
 | `emergency-high` | `implementation-task-emergency-high` | `gpt-6-astra`, `high` | Repeated evidence-confirmed semantic failures |
+
+The Synthetic primary-low/medium/max cells describe normal task intent. The entry point's explicit user-selected 1017/high override currently controls all seven primary profiles, including the canary; no row authorizes changing those effective bindings. OpenAI in OpenCode requires the entry point's provider-specific qualification before using this column.
 
 Assign routes by task, not by the model currently selected in the TUI:
 
