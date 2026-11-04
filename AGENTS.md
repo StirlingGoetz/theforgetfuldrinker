@@ -114,6 +114,7 @@ When the user requests a durable behavior change, record it here or in the relev
 ## BMAD Tooling Contract
 
 - `_bmad/custom/config.toml` owns tracked team-level BMAD answers that must survive installer regeneration. `_bmad/config.toml`, `_bmad/config.user.toml`, `.agents/skills`, `.opencode/commands`, and `*.bak` files are installer-owned or generated state; preserve intentional installer updates, but do not treat generated materializations or backups as durable project configuration.
+- Keep the generated root `.agents` directory and worktree `.agents` symlinks untracked. The ignore rule must match both file types; committing a worktree link to `/workspace/.agents` creates a self-referencing link in the primary checkout and breaks provider discovery.
 - Community infrastructure skills are subordinate to project contracts. The restore script generates shared YAML/help compatibility from durable TOML; do not invoke upstream automatic setup or legacy cleanup helpers, install their development dependencies, or run template commands merely because a skill was installed.
 - `.devcontainer/install-bmad.sh` owns rebuild-time BMAD restoration; its more specific safety and verification rules live in `.devcontainer/AGENTS.md`.
 
