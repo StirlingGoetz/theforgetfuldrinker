@@ -290,7 +290,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// The projected payload covers user-entered values only (omit-when-unset,
 	// fixed key order); dirtiness is the payload content predicate — never
 	// presentational state (sheet, filter, expansion are not draft data).
-	const distilleryValue = otherActive ? otherText : (selectedDistillery ?? "");
+	// The visible/saved value is trimmed (2026-11-04 defect fix): a custom maker
+	// typed with surrounding whitespace used to persist verbatim and later
+	// resurface as a visually identical own-record pin beside the clean name.
+	const distilleryValue = otherActive ? otherText.trim() : (selectedDistillery ?? "").trim();
 	const draftState: DraftCaptureState = {
 		type: selectedType,
 		origin: selectedOrigin[0] ?? null,
@@ -364,7 +367,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				// byte-identical to the stored row: pre-account its payload so the
 				// schedule effect never re-writes it. Otherwise the merged state is
 				// new user content and persists through the normal schedule path.
-				if (touched.size === 0) accountedPayloadRef.current = serializeDraftPayload(parsed);
+				// The pre-accounted payload uses the SAME normalized distillery the
+				// derived payload now carries (2026-11-04 trim fix); legacy padded
+				// rows therefore are NOT silently migrated on mount — they rewrite
+				// only after the user's next interaction.
+				if (touched.size === 0) {
+					accountedPayloadRef.current = serializeDraftPayload({
+						...parsed,
+						distillery: parsed.distillery.trim(),
+					});
+				}
 				if (!touched.has("type")) {
 					setSelectedType(parsed.type);
 					setDistilleryFilterKey(parsed.type);
@@ -562,23 +574,30 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// DELETE in ONE transaction through the single-writer queue) → ✓ Saved
 	// morph on the tapped button → catalog. Never blocked by validation; the
 	// save is never gated on backup health or network (AD-4).
-	const composeSaveInput = (verdict: Verdict): EntrySaveInput => ({
-		// Unset-type decision (remediation OB-8): a verdict-only tap with no type
-		// records the sanctioned nonblank "other" type id — never a blank value
-		// the 4.1 read-time naming contract would reject (its nonblank typeLabel
-		// precondition); a selected type persists verbatim.
-		type: selectedType ?? "other",
-		origin: selectedOrigin[0] ?? null,
-		distillery: distilleryValue === "" ? null : distilleryValue,
-		expression: expressionText === "" ? null : expressionText,
-		flavorTags: [...selectedFlavors],
-		sliders: {
-			sweetDry: intensityFields.sliderSweetDry,
-			lightFull: intensityFields.sliderLightFull,
-			smoothPunchy: intensityFields.sliderSmoothPunchy,
-		},
-		verdict,
-	});
+	const composeSaveInput = (verdict: Verdict): EntrySaveInput => {
+		// Free-text identity facts are trimmed at the write boundary (2026-11-04):
+		// a padded custom maker and a whitespace-only bottling used to persist
+		// verbatim, resurfacing as visually identical pins / an empty-looking
+		// bottling on later screens. Distillery already arrives trimmed.
+		const expression = expressionText.trim();
+		return {
+			// Unset-type decision (remediation OB-8): a verdict-only tap with no type
+			// records the sanctioned nonblank "other" type id — never a blank value
+			// the 4.1 read-time naming contract would reject (its nonblank typeLabel
+			// precondition); a selected type persists verbatim.
+			type: selectedType ?? "other",
+			origin: selectedOrigin[0] ?? null,
+			distillery: distilleryValue === "" ? null : distilleryValue,
+			expression: expression === "" ? null : expression,
+			flavorTags: [...selectedFlavors],
+			sliders: {
+				sweetDry: intensityFields.sliderSweetDry,
+				lightFull: intensityFields.sliderLightFull,
+				smoothPunchy: intensityFields.sliderSmoothPunchy,
+			},
+			verdict,
+		};
+	};
 
 	// Pinned sequence (AGENTS.md 3.9): morph(4) → navigate(5). Navigation gates
 	// on the tapped button's morph settle (the spring completion callback);
@@ -659,26 +678,29 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 	const updateType = (nextValues: string[]) => {
 		const nextType = nextValues[0] ?? null;
-		const resetDependencies = selectedType !== null && selectedType !== nextType;
+		const typeChanged = selectedType !== nextType;
+		// Re-key (and deselect) is the ONLY transition that destroys dependent
+		// values. A FIRST selection (null → type) invalidates nothing: there is no
+		// prior type/corpus, and the entered distillery/expression are valid stored
+		// facts either way. The page previously reused the re-key reset here, so
+		// choosing a Spirit Type AFTER entering a custom maker (Other → "Dingle")
+		// silently wiped the brand the user had just typed (2026-11-04 founder
+		// defect report). First selection now preserves the entered values and
+		// only clears the stale corpus FILTER (its options just changed).
+		const resetDependencies = selectedType !== null && typeChanged;
 		// Draft touched-fields: the type transition owns its dependent outcomes —
 		// a re-key/deselect cascade resets Origin/distillery/expression, and a
 		// preselection seed owns Origin — so the stale restore never overwrites
 		// them; a first selection destroyed nothing and leaves them restorable.
 		markTouched("type");
 		if (resetDependencies) markTouched("origin", "distillery", "expression");
-		// Remediation wave 1 (A11Y-3.3-01): the expression input is enabled
-		// BEFORE any type exists, so the null→first-type arm can destroy a typed
-		// expression — a content-destroying reset must announce regardless of the
-		// prior type. An empty-form first selection destroyed nothing and stays
-		// silent (no spurious announcements).
-		const destroyedContent = expressionText !== "";
 		// Story 3.4 (FR-5/FR-24): the type re-key clears the origin selection
 		// visibly in the same transition, seeds the founder-pinned pre-selected
 		// country for irish/japanese/canadian as a REAL changeable selected chip,
 		// and announces the frozen re-key copy exactly once per transition that
 		// cleared a selected origin — additive to the reset enumeration below
 		// (chip taps and no-clear transitions never fire it).
-		const clearedSelectedOrigin = selectedType !== nextType && selectedOrigin.length > 0;
+		const clearedSelectedOrigin = typeChanged && selectedOrigin.length > 0;
 		const preselectedOrigin = nextType === null ? null : getPreselectedOriginForType(nextType);
 		setSelectedType(nextType);
 		if (preselectedOrigin !== null) markTouched("origin");
@@ -686,15 +708,22 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setDistilleryFilterKey(nextType);
 		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
 		// the serializer captures both into one articulated sequence (ADV-3.4-02).
-		const announcesReset = resetDependencies || (selectedType !== nextType && destroyedContent);
 		if (clearedSelectedOrigin) {
 			announcer.announce(strings.logOriginRekeyAnnouncement);
 		}
-		if (selectedType !== nextType) resetDistilleryPicker();
-		if (selectedType !== nextType) resetExpression();
+		if (resetDependencies) {
+			resetDistilleryPicker();
+			resetExpression();
+		} else if (typeChanged) {
+			// First selection: keep the value and the Other path, drop the stale
+			// narrowing text (the corpus it filtered no longer applies) and any
+			// open sheet.
+			setPickerOpen(false);
+			setDistilleryFilterText("");
+		}
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
-		if (announcesReset) {
+		if (resetDependencies) {
 			announcer.announce(strings.logTypeDependentResetAnnouncement);
 		}
 		// Advisory remediation ADV-3.4-03 (A11Y-3.4-02): a seeded preselection on
@@ -704,12 +733,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		// transitions that already announce (re-key with a cleared origin, any
 		// reset enumeration) the seed is SUPPRESSED — the paired copy already
 		// covers origin context; never triple-announce.
-		if (
-			preselectedOrigin !== null &&
-			selectedType !== nextType &&
-			!clearedSelectedOrigin &&
-			!announcesReset
-		) {
+		if (preselectedOrigin !== null && typeChanged && !clearedSelectedOrigin && !resetDependencies) {
 			announcer.announce(`${strings.logOriginLabel}: ${preselectedOrigin}`);
 		}
 	};
@@ -919,7 +943,25 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						otherText={otherText}
 						onOtherActivate={() => {
 							markTouched("distillery");
+							// The Other row is a toggle (its selected state already
+							// conveys mode): a re-tap leaves the custom path and brings
+							// the filter field back, so a mis-tap never traps the sheet
+							// without search (2026-11-04 defect fix). The typed text is
+							// retained and returns on the next activation.
+							if (otherActive) {
+								setOtherActive(false);
+								return;
+							}
 							setOtherActive(true);
+							// Exactly one free-form field: the custom-maker input
+							// replaces the filter, so stale narrowing text must not
+							// survive with no visible control.
+							setDistilleryFilterText("");
+							// Seed from the current value so a resumed custom maker
+							// (draft restore) is editable instead of blanked.
+							setOtherText((current) =>
+								current.trim() === "" ? (selectedDistillery ?? "").trim() : current,
+							);
 						}}
 						onOtherChange={(text) => {
 							markTouched("distillery");

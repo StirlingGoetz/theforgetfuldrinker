@@ -567,6 +567,10 @@ export default function CatalogScreen() {
 				updateCellsBatchingPeriod={50}
 				windowSize={9}
 				removeClippedSubviews={false}
+				// 2026-11-04 defect fix: `handled` so a result-row tap with the
+				// search keyboard open LANDS instead of being swallowed by the RN
+				// default dismissal (the 2026-11-01 capture-page finding).
+				keyboardShouldPersistTaps="handled"
 				onScroll={onScroll}
 				scrollEventThrottle={16}
 				onMomentumScrollBegin={onMomentumScrollBegin}

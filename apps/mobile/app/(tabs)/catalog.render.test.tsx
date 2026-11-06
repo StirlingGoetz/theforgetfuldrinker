@@ -175,6 +175,14 @@ describe("Story 4.1 populated Catalog acceptance (active RED)", () => {
 		expect(screen.getByText("Ardbeg Wee Beastie").props.numberOfLines).toBeUndefined();
 	});
 
+	test("4.4-DEV-001 [P1] the Catalog list carries keyboardShouldPersistTaps=handled so a result tap is never swallowed by the keyboard (2026-11-04 defect fix; prop-level proof — native tap geometry stays device evidence)", async () => {
+		const view = render(<Catalog />);
+		await act(async () => __control.focus("root"));
+		await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+		const list = view.UNSAFE_getByType(FlatList as never);
+		expect(list.props.keyboardShouldPersistTaps).toBe("handled");
+	});
+
 	test("4.1-C08 [P1] changing only the device trial token preserves every FlatList prop and does no projection work", async () => {
 		const view = render(<Catalog />);
 		await act(async () => __control.focus("root"));

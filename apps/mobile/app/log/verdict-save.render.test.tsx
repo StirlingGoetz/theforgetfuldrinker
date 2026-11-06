@@ -435,6 +435,49 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(spring.spy).toHaveBeenCalledTimes(2);
 	});
 
+	test("3.9-DEV-004 [P0] free-text identity is trimmed at the write boundary; whitespace-only becomes NULL (2026-11-04 defect fix)", async () => {
+		spySpring(true);
+		pinReduceMotion(false);
+		const padded = seedRuntime();
+		const first = render(<LogNew />);
+		await act(async () => {});
+		await user().press(screen.getByTestId("log-flow-distillery-field"));
+		await user().press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const maker = await screen.findByTestId("log-flow-distillery-other-input");
+		await user().type(maker, "  Dingle  ");
+		await user().press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		const expression = screen.getByTestId("log-flow-expression-input");
+		await user().clear(expression);
+		await user().type(expression, "  Cask X  ");
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const paddedInsert = padded.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
+		expect(paddedInsert?.params[2]).toBe("Dingle");
+		expect(paddedInsert?.params[3]).toBe("Cask X");
+		first.unmount();
+		// Whitespace-only values are absence, never a stored blank-looking fact.
+		const blank = seedRuntime();
+		render(<LogNew />);
+		await act(async () => {});
+		await user().press(screen.getByTestId("log-flow-distillery-field"));
+		await user().press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+		const blankMaker = await screen.findByTestId("log-flow-distillery-other-input");
+		await user().type(blankMaker, "   ");
+		await user().press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		const blankExpression = screen.getByTestId("log-flow-expression-input");
+		await user().clear(blankExpression);
+		await user().type(blankExpression, "   ");
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const blankInsert = blank.statements.find((s) => /^INSERT INTO "entries"/.test(s.sql));
+		expect(blankInsert?.params[2]).toBeNull();
+		expect(blankInsert?.params[3]).toBeNull();
+	});
+
 	// Story 3.9 automation pass (loop step 7) — U04 page-level cardinality: the
 	// busy/post-save guards mean double taps and post-save taps never duplicate
 	// the one-transaction write.
