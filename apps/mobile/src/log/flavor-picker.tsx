@@ -1,28 +1,42 @@
-// Cask-complete flavors + visual flavor finder (spec 2026-10-31) — the shared
+// Cask-complete flavors + visual flavor finder (spec 2026-10-31; customs +
+// sixth lens per spec-exhaustive-flavor-coverage.md 2026-11-06) — the shared
 // page-local visual flavor picker, consumed by capture (`app/log/new.tsx`) and
 // edit (`app/entry/[id]/edit.tsx`). Lives in `src/log/` on the
 // DistilleryPicker precedent: page-local by birth (UX-DR9 — never promoted to
 // packages/ui-native; no second product surface exists), never deep-importing
-// shared internals. Section anatomy (top→bottom): search field → the caps
-// "FROM THE CASK" label + horizontally scrollable cask card row → the seven
-// family groups (glyph + family-name header, then 2-col wrapped tiles). A cask
+// shared internals. Section anatomy (top→bottom): search field → the held
+// customs' "Your flavors" group (while any are held) → the caps "FROM THE
+// CASK" label + horizontally scrollable cask card row → the seven family
+// groups (glyph + family-name header, then 2-col wrapped tiles). A cask
 // card is a toggle button whose activation SWAPS the family grid to exactly
 // that cask's signature tiles (mirroring the retired starter↔families swap);
 // re-tapping the active card clears the lens and returns all seven families —
 // selections are retained across every lens and search transition.
 //
 // Props mirror ChipGroup's `selectedValues`/`onSelectionChange` for minimal
-// page wiring: the caller owns the one flavor-ID selection seam; unknown/
-// retired ids held by the caller ride verbatim (never tiles, never choices)
-// exactly as the ChipGroup multi-select contract did. Search is instant
-// in-memory narrowing over the already-validated projection (NFD + mark-strip
-// + case-fold substring over labels, 120-char cap, degenerate queries never
-// throw — `flavor-search.ts` semantics). Lens/search state is page-local
-// component state only: zero persistence, zero network, zero announcements on
-// render or tile taps. The ONE composed SR announcement on cask-lens
-// activation is the PAGE's (via `onCaskLensChange` + the house announcement
-// serializer), mirroring the retired expander's once-per-false→true-commit
-// discipline — this component only reports the transition.
+// page wiring: the caller owns the one flavor-ID selection seam. Held unknown
+// ids split by shape (flavor-custom.ts): RETIRED-CANONICAL (`flavor-`-shaped)
+// ids ride verbatim — never tiles, never choices — exactly as the ChipGroup
+// multi-select contract did; free-text CUSTOM ids render as selected
+// "Your flavors" tiles whose tap REMOVES them from the caller's selection.
+// When the searched text matches NOTHING in the whole bundled corpus, the
+// zero-match line pairs with an "Add \"{query}\" as a flavor" affordance: the
+// collapsed/trimmed text (cap 40, never `flavor-`-shaped, folded-dedupe
+// against the held selection) APPENDS as a custom id — silent (the ONE
+// composed announcement stays the cask-lens activation; the tile appearing IS
+// the feedback), never resolving in the lexicon so the palate derivation
+// treats it exactly like a retired id (zero contribution — founder-ruled
+// 2026-11-06).
+//
+// Search is instant in-memory narrowing over the already-validated projection
+// (NFD + mark-strip + case-fold substring over labels, 120-char cap,
+// degenerate queries never throw — `flavor-search.ts` semantics). Lens/search
+// state is page-local component state only: zero persistence, zero network,
+// zero announcements on render or tile taps. The ONE composed SR
+// announcement on cask-lens activation is the PAGE's (via `onCaskLensChange`
+// + the house announcement serializer), mirroring the retired expander's
+// once-per-false→true-commit discipline — this component only reports the
+// transition.
 //
 // Accessibility: tiles and cask cards are `accessibilityRole="button"`
 // Pressables whose host is the ONLY accessible element (composed glyph/label
@@ -37,6 +51,13 @@ import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { CASK_LENS } from "../data/flavor-casks.ts";
+import {
+	collapseCustomFlavorText,
+	customIdHeld,
+	FLAVOR_CUSTOM_MAX_LENGTH,
+	isRetiredFlavorIdShape,
+	listCustomFlavorIds,
+} from "../data/flavor-custom.ts";
 import { flavorOptions } from "../data/flavor-options.ts";
 import {
 	FLAVOR_QUERY_MAX_LENGTH,
@@ -81,6 +102,7 @@ export const FAMILY_GLYPHS: Record<string, string> = {
 /** The frozen cask-name cells keyed by the lens ids (labels never enter the data module). */
 const CASK_LABELS: Record<string, string> = {
 	"ex-bourbon": strings.flavorCaskExBourbon,
+	sherry: strings.flavorCaskSherry,
 	"cab-sauvignon": strings.flavorCaskCabSauvignon,
 	madeira: strings.flavorCaskMadeira,
 	port: strings.flavorCaskPort,
@@ -156,6 +178,45 @@ export function FlavorPicker({
 	const queryText = typeof query === "string" ? query : "";
 	const searching = queryText.trim().length > 0;
 	const noMatches = searching && familyBlocks.length === 0 && lensOptions.length === 0;
+
+	// Held customs: the free-text ids render as selected "Your flavors" tiles
+	// (tap-to-remove), computed from the CALLER's selection against the
+	// bundled projection — zero persistence, zero lexicon mutation.
+	const customIds = useMemo(
+		() =>
+			listCustomFlavorIds(
+				selectedValues,
+				flavorOptions.options.map((option) => option.id),
+			),
+		[selectedValues],
+	);
+
+	// The zero-corpus-match Add affordance: ONLY when the whole bundled corpus
+	// has no match (lens-independent — a lens-narrowing miss is not a corpus
+	// miss: clear the lens instead), the collapsed candidate is nonblank and
+	// within the 40-char cap (a longer query keeps the no-match line — never a
+	// silent truncation), never `flavor-`-shaped (customs can never masquerade
+	// as canonical ids), and not already held under a folded variant.
+	const addCandidate = collapseCustomFlavorText(queryText);
+	const corpusHasMatch =
+		searching && filterFlavorOptions(flavorOptions.options, queryText).length > 0;
+	const canAddCustom =
+		searching &&
+		!corpusHasMatch &&
+		addCandidate.length > 0 &&
+		addCandidate.length <= FLAVOR_CUSTOM_MAX_LENGTH &&
+		!isRetiredFlavorIdShape(addCandidate) &&
+		!customIdHeld(selectedValues, addCandidate);
+	const addCustomLabel = canAddCustom
+		? strings.flavorSearchAddTemplate.replace("{query}", () => addCandidate)
+		: "";
+	const addCustomFlavor = () => {
+		if (!canAddCustom) return;
+		// SILENT: the customs tile appearing IS the feedback (the ONE composed
+		// announcement on the picker stays the cask-lens activation; the
+		// 2026-11-01 founder ruling holds).
+		onSelectionChange([...selectedValues, addCandidate]);
+	};
 
 	const onQueryChange = (next: string) => {
 		// The 120 cap is enforced twice (TextInput maxLength + defensive state
@@ -248,6 +309,26 @@ export function FlavorPicker({
 				) : null}
 			</View>
 
+			{customIds.length > 0 ? (
+				<View style={styles.familyBlock}>
+					<View style={styles.familyHeader}>
+						<Text accessible={false} style={styles.familyGlyph}>
+							{strings.flavorCustomGlyph}
+						</Text>
+						{/* Distinct testID: the customs group stays out of the
+						page-level section-label censuses (the 4.7 form's
+						8-label verification order stays byte-pinned) and out of
+						the seven-family censuses by name ("Your flavors" is not
+						a FLAVOR_FAMILIES member). */}
+						<SectionLabel
+							label={strings.flavorCustomFamilyLabel}
+							testID="flavor-custom-family-label"
+						/>
+					</View>
+					<View style={styles.tileGrid}>{customIds.map((id) => renderTile(id, id))}</View>
+				</View>
+			) : null}
+
 			<SectionHeader label={strings.flavorCaskSectionLabel} />
 			<ScrollView
 				horizontal
@@ -318,6 +399,24 @@ export function FlavorPicker({
 				<Text testID="flavor-search-no-match" style={styles.noMatch}>
 					{strings.flavorSearchNoMatch}
 				</Text>
+			) : null}
+
+			{canAddCustom ? (
+				<Pressable
+					testID="flavor-search-add-custom"
+					accessibilityRole="button"
+					accessibilityLabel={addCustomLabel}
+					style={({ pressed }) => [
+						styles.addCustom,
+						{ minHeight: tapTargetMin },
+						pressed && styles.addCustomPressed,
+					]}
+					onPress={addCustomFlavor}
+				>
+					<Text accessible={false} style={styles.addCustomLabel}>
+						{addCustomLabel}
+					</Text>
+				</Pressable>
 			) : null}
 		</View>
 	);
@@ -470,5 +569,24 @@ const styles = StyleSheet.create({
 	noMatch: {
 		color: colors.textMuted,
 		fontSize: typeScale["text-md"],
+	},
+	addCustom: {
+		alignItems: "center",
+		justifyContent: "center",
+		borderRadius: spacing["space-sm"],
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.borderHairline,
+		backgroundColor: colors.bgSurface,
+		paddingHorizontal: spacing["space-sm"],
+		paddingVertical: spacing["space-xs"],
+	},
+	addCustomPressed: {
+		backgroundColor: colors.accentPress,
+	},
+	addCustomLabel: {
+		color: colors.textPrimary,
+		fontSize: typeScale["text-md"],
+		fontWeight: "500",
+		textAlign: "center",
 	},
 });

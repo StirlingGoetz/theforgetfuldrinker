@@ -26,6 +26,7 @@ const familyGroupedLabels = FLAVOR_FAMILIES.flatMap((family) =>
 );
 const CASK_LABELS = [
 	copy.flavorCaskExBourbon,
+	copy.flavorCaskSherry,
 	copy.flavorCaskCabSauvignon,
 	copy.flavorCaskMadeira,
 	copy.flavorCaskPort,
@@ -62,7 +63,7 @@ afterEach(() => {
 });
 
 describe("visual flavor picker (shared capture/edit) — presentation census", () => {
-	test("P01 [P0] fresh render: search field, five cask cards, seven glyph-headed family groups of every active tag in family-grouped artifact order", () => {
+	test("P01 [P0] fresh render: search field, six cask cards (Sherry second — 2026-11-06), seven glyph-headed family groups of every active tag in family-grouped artifact order", () => {
 		renderPicker();
 		// Exactly one search TextInput; no clear affordance before any query.
 		expect(screen.UNSAFE_queryAllByType(TextInput)).toHaveLength(1);
@@ -70,10 +71,12 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 		expect(search().props.placeholder).toBe(copy.flavorSearchPlaceholder);
 		expect(search().props.maxLength).toBe(120);
 		expect(screen.queryByTestId("flavor-search-clear")).toBeNull();
+		// No held customs on a fresh render: the "Your flavors" group is absent.
+		expect(screen.queryByTestId("flavor-custom-family-label")).toBeNull();
 		// The caps cask section label + horizontally scrollable strip.
 		expect(screen.getByRole("header", { name: copy.flavorCaskSectionLabel })).toBeTruthy();
 		expect(screen.getByTestId("flavor-cask-strip")).toBeTruthy();
-		expect(caskCards()).toHaveLength(5);
+		expect(caskCards()).toHaveLength(6);
 		for (const [index, card] of caskCards().entries()) {
 			expect(card.props.accessibilityLabel).toBe(CASK_LABELS[index]);
 			expect(card.props.accessibilityState).toEqual({ selected: false });
@@ -87,15 +90,20 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 			familyGroupedLabels.map(({ label }) => label),
 		);
 		console.log(
-			`[flavor-picker] tiles=${tiles().length}/${active.length} casks=${caskCards().length}/5 families=${FLAVOR_FAMILIES.length}/7`,
+			`[flavor-picker] tiles=${tiles().length}/${active.length} casks=${caskCards().length}/6 families=${FLAVOR_FAMILIES.length}/7`,
 		);
 	});
 
-	test("P02 [P0] tile toggles: amber fill + ✓ + selected state together; held unknown/retired ids survive append/filter verbatim", async () => {
-		const { onSelectionChange } = renderPicker(["retired-oak-1983", "flavor-vanilla"]);
+	test("P02 [P0] tile toggles: amber fill + ✓ + selected state together; held retired-CANONICAL ids survive append/filter verbatim and never become tiles", async () => {
+		// Re-pinned 2026-11-06 (spec-exhaustive-flavor-coverage): the held
+		// unknown fixture carries the canonical `flavor-` shape — that class
+		// never becomes a tile/choice; the free-text CUSTOM class is the
+		// "Your flavors" tile arm (P08).
+		const { onSelectionChange } = renderPicker(["flavor-retired-oak-1983", "flavor-vanilla"]);
 		const user = userEvent.setup();
-		// The held retired id never becomes a tile.
-		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+		// The held retired-canonical id never becomes a tile.
+		expect(screen.queryByLabelText("flavor-retired-oak-1983")).toBeNull();
+		expect(screen.queryByTestId("flavor-custom-family-label")).toBeNull();
 		// Selected tile: amber fill + checkmark + accessibilityState.
 		expect(tileByLabel("Vanilla")).toHaveStyle({ backgroundColor: colors.accent });
 		expect(screen.getByTestId("flavor-tile-checkmark-flavor-vanilla")).toBeTruthy();
@@ -105,12 +113,12 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 		expect(screen.queryByTestId("flavor-tile-checkmark-flavor-smoke")).toBeNull();
 		await user.press(tileByLabel("Smoke"));
 		expect(onSelectionChange).toHaveBeenLastCalledWith([
-			"retired-oak-1983",
+			"flavor-retired-oak-1983",
 			"flavor-vanilla",
 			"flavor-smoke",
 		]);
 		await user.press(tileByLabel("Vanilla"));
-		expect(onSelectionChange).toHaveBeenLastCalledWith(["retired-oak-1983"]);
+		expect(onSelectionChange).toHaveBeenLastCalledWith(["flavor-retired-oak-1983"]);
 	});
 
 	test("P03 [P0] cask lens: activation reports the cask id and swaps the grid to exactly the signature tiles; re-tap reports null and returns all seven families; selections ride the caller's props untouched", async () => {
@@ -152,7 +160,7 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 			copy.flavorSearchNoMatch,
 		);
 		// The lens cards remain live while the grid is empty (state retained).
-		expect(caskCards()).toHaveLength(5);
+		expect(caskCards()).toHaveLength(6);
 		await user.press(screen.getByTestId("flavor-search-clear"));
 		expect(tiles()).toHaveLength(active.length);
 		expect(screen.queryByTestId("flavor-search-no-match")).toBeNull();
@@ -226,5 +234,96 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 		await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
 		expect(tiles().map((node) => node.props.accessibilityLabel)).toEqual(["Vanilla"]);
 		expect(screen.queryByTestId("flavor-search-no-match")).toBeNull();
+	});
+
+	// ── custom free-text flavors (spec-exhaustive-flavor-coverage.md 2026-11-06) ──
+
+	test('P08 [P0] held customs render as selected, removable "Your flavors" tiles — the raw id IS the tile label', async () => {
+		const { onSelectionChange } = renderPicker(["flavor-vanilla", "Butterscotch sauce"]);
+		const user = userEvent.setup();
+		// The customs group header is present exactly once and is NOT one of
+		// the seven families (distinct testID keeps the page censuses stable).
+		expect(screen.getByTestId("flavor-custom-family-label")).toBeTruthy();
+		expect(screen.getByRole("header", { name: copy.flavorCustomFamilyLabel })).toBeTruthy();
+		// The customs glyph decorates the header and is never the sole signal.
+		expect(screen.getByText(copy.flavorCustomGlyph).props.accessible).toBe(false);
+		// The tile: label = the verbatim free-text id, committed selected state
+		// (amber + ✓ + accessibilityState), tap removes it from the selection.
+		const customTile = screen.getByTestId("flavor-tile-Butterscotch sauce");
+		expect(customTile.props.accessibilityLabel).toBe("Butterscotch sauce");
+		expect(customTile).toHaveAccessibilityState({ selected: true });
+		expect(customTile).toHaveStyle({ backgroundColor: colors.accent });
+		expect(screen.getByTestId("flavor-tile-checkmark-Butterscotch sauce")).toBeTruthy();
+		await user.press(customTile);
+		expect(onSelectionChange).toHaveBeenLastCalledWith(["flavor-vanilla"]);
+	});
+
+	test("P09 [P0] zero-corpus-match Add affordance: composed label, merged element, target floor, silent append (no lens report)", async () => {
+		const { onSelectionChange, onCaskLensChange } = renderPicker(["flavor-smoke"]);
+		const user = userEvent.setup();
+		await user.type(search(), "iced barley sugar");
+		// No corpus label contains the query — the no-match line and the Add
+		// affordance pair up.
+		expect(tiles()).toHaveLength(0);
+		expect(screen.getByTestId("flavor-search-no-match")).toBeTruthy();
+		const add = screen.getByTestId("flavor-search-add-custom");
+		const composed = copy.flavorSearchAddTemplate.replace("{query}", () => "iced barley sugar");
+		expect(add.props.accessibilityLabel).toBe(composed);
+		expect(add).toHaveTextContent(composed);
+		// Merged element + platform target floor (the tile/clear precedent).
+		for (const child of add.findAll(
+			(node) => typeof node.type === "string" && (node.type as string) === "Text",
+		)) {
+			expect(child.props.accessible).toBe(false);
+		}
+		const expectedFloor = resolveFlavorTapTarget(Platform.OS === "ios" ? "ios" : "android");
+		expect(StyleSheet.flatten(add.props.style).minHeight).toBe(expectedFloor);
+		await user.press(add);
+		expect(onSelectionChange).toHaveBeenLastCalledWith(["flavor-smoke", "iced barley sugar"]);
+		// SILENT: the cask-lens report stays the picker's only announcement
+		// seam (the tile appearing IS the feedback — 2026-11-01 ruling holds).
+		expect(onCaskLensChange).not.toHaveBeenCalled();
+	});
+
+	test("P10 [P1] Add guards: hidden while the corpus matches, for canonical-shaped candidates, beyond the 40-char cap, and on a lens-only miss; the 40-char boundary shows it", async () => {
+		renderPicker();
+		const user = userEvent.setup();
+		// (a) A corpus match offers the tile, never the Add.
+		await user.type(search(), "butterscotch");
+		expect(tileByLabel("Butterscotch")).toBeTruthy();
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await user.clear(search());
+		// (b) A `flavor-`-shaped candidate can never become a custom id.
+		await user.type(search(), "flavor-birthday-cake");
+		expect(screen.getByTestId("flavor-search-no-match")).toBeTruthy();
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await user.clear(search());
+		// (c) Beyond the cap: the line stays, the Add hides (no silent trim).
+		await user.type(search(), "z".repeat(45));
+		expect(screen.getByTestId("flavor-search-no-match")).toBeTruthy();
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await user.clear(search());
+		// (d) Exactly at the cap the Add shows (boundary).
+		await user.type(search(), "z".repeat(40));
+		const add = screen.getByTestId("flavor-search-add-custom");
+		expect(add.props.accessibilityLabel).toBe(
+			copy.flavorSearchAddTemplate.replace("{query}", () => "z".repeat(40)),
+		);
+		await user.clear(search());
+		// (e) A lens-only miss is not a corpus miss: clear the lens instead.
+		await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
+		await user.type(search(), "vanilla");
+		expect(screen.getByTestId("flavor-search-no-match")).toBeTruthy();
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+	});
+
+	test("P11 [P1] a held custom's case/whitespace variant is deduped: the Add hides and the held tile is the feedback", async () => {
+		const { onSelectionChange } = renderPicker(["Iced barley sugar"]);
+		const user = userEvent.setup();
+		expect(screen.getByTestId("flavor-tile-Iced barley sugar")).toBeTruthy();
+		await user.type(search(), "iCED   barley SUGAR");
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await user.press(screen.getByTestId("flavor-tile-Iced barley sugar"));
+		expect(onSelectionChange).toHaveBeenLastCalledWith([]);
 	});
 });

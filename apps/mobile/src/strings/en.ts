@@ -575,6 +575,16 @@ export const strings = {
 	flavorFamilyGlyphAgedWoody: "🛢️",
 	flavorFamilyGlyphGrain: "🌾",
 	flavorTileCheckmark: "✓",
+	// Exhaustive flavor coverage (2026-11-06; spec-exhaustive-flavor-coverage.md):
+	// the sixth cask lens (founder-named Irish quick-access gap) and the
+	// free-text customs escape hatch. The Add affordance template composes the
+	// collapsed candidate verbatim via the house function-replacement fill
+	// (never a string replacement — `$`-patterns in the candidate can never
+	// expand). Byte-pinned in strings/content.test.ts (CPIN-flavor-picker).
+	flavorCaskSherry: "Sherry cask",
+	flavorCustomFamilyLabel: "Your flavors",
+	flavorCustomGlyph: "✨",
+	flavorSearchAddTemplate: 'Add "{query}" as a flavor',
 	// 2026-11-01 party-review amendment (founder ruling, deferred-work ledger):
 	// the edit page's read-only retired-flavor note — stored flavors the
 	// current lexicon no longer offers stay in the selection verbatim (never

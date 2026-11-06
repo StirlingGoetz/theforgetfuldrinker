@@ -201,12 +201,19 @@ const RICH_47 = row47({
 	notes: "Sherry depth\nwith a long finish.",
 	price_paid: "£85",
 });
-// Drift: unknown nonblank type + retired origin + unknown/retired flavor ids —
-// all HELD verbatim (render no chip, never choices), never a crash.
+// Drift: unknown nonblank type + retired origin + retired-CANONICAL (`flavor-`
+// shaped) flavor ids — all HELD verbatim (render no chip, never choices),
+// never a crash. 2026-11-06: free-text CUSTOM ids render as the picker's
+// "Your flavors" tiles (CUSTOMS_47) — the retired note is canonical-only.
 const DRIFT_47 = row47({
 	type: "moonshine",
 	origin: "retired-speyside-1983",
-	flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]),
+	flavor_tags: JSON.stringify(["flavor-smoke", "flavor-retired-oak-1983", "flavor-vanilla"]),
+});
+// Customs fixture (2026-11-06 spec-exhaustive-flavor-coverage): free-text
+// entry ids — no note, removable "Your flavors" tiles.
+const CUSTOMS_47 = row47({
+	flavor_tags: JSON.stringify(["flavor-vanilla", "Butterscotch sauce"]),
 });
 // Facts-join name: no override — the distillery/expression join is the display
 // name (the story's recorded pre-fill decision).
@@ -628,15 +635,17 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			const flavors = flavorPicker47()!.props;
 			expect(flavors.selectedValues).toEqual([
 				"flavor-smoke",
-				"retired-oak-1983",
+				"flavor-retired-oak-1983",
 				"flavor-vanilla",
 			]);
-			// Held ids never render as tiles and never become choices.
-			expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+			// Held ids never render as tiles and never become choices (2026-11-06:
+			// the RETIRED-CANONICAL `flavor-` shape — the free-text custom class
+			// is the "Your flavors" tile arm).
+			expect(screen.queryByLabelText("flavor-retired-oak-1983")).toBeNull();
 			// Toggling a visible tile appends/filters AROUND the held ids.
 			await user().press(screen.getByLabelText("Smoke"));
 			expect(flavorPicker47()!.props.selectedValues).toEqual([
-				"retired-oak-1983",
+				"flavor-retired-oak-1983",
 				"flavor-vanilla",
 			]);
 			// The retired expander never renders and its announcement never fires
@@ -664,7 +673,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			expect(screen.getByLabelText("Molasses")).toBeTruthy();
 			// Held ids survive the lens swap verbatim (selection untouched).
 			expect(flavorPicker47()!.props.selectedValues).toEqual([
-				"retired-oak-1983",
+				"flavor-retired-oak-1983",
 				"flavor-vanilla",
 			]);
 			// Re-tap clears the lens; all families return; still exactly one utterance.
@@ -699,29 +708,48 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 	// stored ids verbatim (the detail read view's `?? tag` fallback
 	// precedent). The held-retired contract is UNCHANGED: still never a tile,
 	// never a choice, still saved verbatim.
-	test("PM-3 [P1] the drift row's held retired id renders the quiet note verbatim (still never a tile, never a choice); active-only rows render no note", async () => {
+	// 2026-11-06 re-scope (spec-exhaustive-flavor-coverage.md): the note's
+	// class is the RETIRED-CANONICAL `flavor-` shape; free-text CUSTOM ids are
+	// the picker's removable "Your flavors" tiles — the pinned third leg below
+	// proves the two classes never double-display.
+	test('PM-3 [P1] the drift row\'s held retired-CANONICAL id renders the quiet note verbatim (still never a tile, never a choice); active-only rows render no note; free-text customs render NO note — the removable "Your flavors" tile instead (2026-11-06)', async () => {
 		mockRead47.mockResolvedValue(DRIFT_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
 		const expectedNote = strings.entryEditRetiredFlavorsNote.replace(
 			"{tags}",
-			() => "retired-oak-1983",
+			() => "flavor-retired-oak-1983",
 		);
 		expect(screen.getByTestId("edit-flow-retired-flavors")).toBeTruthy();
 		expect(screen.getByText(expectedNote)).toBeTruthy();
 		// The note is furniture, not a control: no pressable surface ever
 		// carries the retired id, and the id still renders no tile.
-		expect(screen.queryByLabelText("retired-oak-1983")).toBeNull();
+		expect(screen.queryByLabelText("flavor-retired-oak-1983")).toBeNull();
 		expect(screen.queryAllByRole("button", { name: /still saved/i })).toHaveLength(0);
 		view.unmount();
 
 		// All-active rows (rich fixture) render no note at all.
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
+		const richView = render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.queryByTestId("edit-flow-retired-flavors")).toBeNull();
+		richView.unmount();
+
+		// The customs leg (2026-11-06): free-text ids render NO note — one
+		// removable "Your flavors" tile per id, held verbatim; the two
+		// unknown-id classes never double-display.
+		mockRead47.mockResolvedValue(CUSTOMS_47);
+		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(screen.queryByTestId("edit-flow-retired-flavors")).toBeNull();
+		const customTile = screen.getByTestId("flavor-tile-Butterscotch sauce");
+		expect(customTile).toHaveAccessibilityState({ selected: true });
+		expect(customTile.props.accessibilityLabel).toBe("Butterscotch sauce");
+		await user().press(customTile);
+		expect(flavorPicker47()!.props.selectedValues).toEqual(["flavor-vanilla"]);
 	});
 
 	// 2026-11-01 party review (founder-adopted finding #1; deferred-work
