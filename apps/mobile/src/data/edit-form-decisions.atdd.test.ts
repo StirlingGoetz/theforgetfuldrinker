@@ -145,17 +145,26 @@ describe("Story 4.7 edit-form decisions (4.7-UNIT-001 RED scaffold)", () => {
 // the retired-flavor display list — the edit page's read-only note input.
 // Pure decision over (held selection, active option ids): first-occurrence
 // order, display-only dedupe, junk tolerance; ACTIVE ids come from the
-// bundled validated projection while the retired/unknown ids stay the
-// FIXT-class fictional values used across the 4.7 suites.
-describe("Retired-flavor display list (2026-11-01 founder ruling)", () => {
+// bundled validated projection. 2026-11-06 re-scope (spec-exhaustive-flavor-
+// coverage.md): the fixtures carry the RETIRED-CANONICAL shape (`flavor-`
+// prefix) — free-text custom ids are the picker's "Your flavors" class and
+// are pinned in `flavor-custom.test.ts`.
+describe("Retired-flavor display list (2026-11-01 founder ruling; 2026-11-06 customs re-scope)", () => {
 	// Bundled-projection ids (the same oracle the render suite drops) and
 	// FIXT-class retired/unknown ids no lexicon version contains.
 	const KNOWN = flavorOptions.options.map((option) => option.id);
 
-	test("PM-1 [P1] lists exactly the held ids absent from the active projection, in held order", () => {
+	test("PM-1 [P1] lists exactly the held retired-canonical ids absent from the active projection, in held order", () => {
+		// Re-pinned 2026-11-06: unknown ids split by shape — only `flavor-`-prefixed
+		// unknowns keep the note; a free-text custom ("Butterscotch sauce") is the
+		// picker's "Your flavors" tile class and never lists here.
 		assert.deepEqual(
-			listRetiredFlavorIds(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"], KNOWN),
-			["retired-oak-1983"],
+			listRetiredFlavorIds(["flavor-smoke", "flavor-retired-oak-1983", "flavor-vanilla"], KNOWN),
+			["flavor-retired-oak-1983"],
+		);
+		assert.deepEqual(
+			listRetiredFlavorIds(["flavor-smoke", "Butterscotch sauce", "flavor-vanilla"], KNOWN),
+			[],
 		);
 		assert.deepEqual(listRetiredFlavorIds([], KNOWN), []);
 		assert.deepEqual(listRetiredFlavorIds(["flavor-vanilla", "flavor-raisin"], KNOWN), []);
@@ -164,10 +173,15 @@ describe("Retired-flavor display list (2026-11-01 founder ruling)", () => {
 	test("PM-1 [P1] display-only dedupe: a duplicated held retired id lists once (first occurrence)", () => {
 		assert.deepEqual(
 			listRetiredFlavorIds(
-				["retired-oak-1983", "flavor-smoke", "retired-oak-1983", "unknown-1984"],
+				[
+					"flavor-retired-oak-1983",
+					"flavor-smoke",
+					"flavor-retired-oak-1983",
+					"flavor-unknown-1984",
+				],
 				KNOWN,
 			),
-			["retired-oak-1983", "unknown-1984"],
+			["flavor-retired-oak-1983", "flavor-unknown-1984"],
 		);
 	});
 

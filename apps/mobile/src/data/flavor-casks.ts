@@ -1,17 +1,22 @@
-// Cask-complete flavors + visual flavor finder (spec 2026-10-31) — the pure cask
-// lens data module. Single source of truth for the FIVE owner-specified casks
-// (Ex-Bourbon, Cabernet Sauvignon, Madeira, Port, Rum): ordered id + flavorIds
-// only — every user-facing word (cask names, glyphs, announcement template)
-// stays in the strings table (`apps/mobile/src/strings/en.ts`), and every flavor
-// id is validated against the bundled validated lexicon projection
+// Cask-complete flavors + visual flavor finder (spec 2026-10-31; sixth lens per
+// spec-exhaustive-flavor-coverage.md 2026-11-06) — the pure cask lens data
+// module. Single source of truth for the SIX casks (Ex-Bourbon, Sherry, Cabernet
+// Sauvignon, Madeira, Port, Rum): ordered id + flavorIds only — every
+// user-facing word (cask names, glyphs, announcement template) stays in the
+// strings table (`apps/mobile/src/strings/en.ts`), and every flavor id is
+// validated against the bundled validated lexicon projection
 // (`flavorOptions`) AT IMPORT, fail-closed: an id that does not resolve to an
 // active tag can never reach a lens card. Closed taxonomy holds — the lens
 // invents no flavors, it only GROUPS existing bundled tags into cask
 // signatures. L1 pure module: zero RN/Expo imports (Node-lane tested).
 //
-// Out of scope (spec Never): casks beyond these five; Sherry/Tokaj/Cognac are
-// recorded future additions. Adding a sixth cask is an explicit spec change,
-// never a silent data edit — the count/order is pinned by the colocated test.
+// Out of scope (spec Never): the Sherry/Tokaj/Cognac recorded-future set was
+// renegotiated 2026-11-06 (founder request) — Sherry landed as the sixth lens
+// (position 2, the classic Irish-pot-still pairing) with the oloroso/PX
+// signature Dried Fruit · Walnut · Raisin. Casks beyond these six remain out of
+// scope (Tokaj/Cognac/virgin-oak are recorded future additions); a seventh
+// cask is an explicit spec change, never a silent data edit — the count/order
+// is pinned by the colocated test.
 
 import { flavorOptions } from "./flavor-options.ts";
 
@@ -23,12 +28,17 @@ export interface CaskLensItem {
 	readonly flavorIds: readonly string[];
 }
 
-/** The owner-specified five, in card order. The Rum cask's signature
- * (Dried Fruit · Raisin · Molasses) and Ex-Bourbon's (Vanilla · Honey ·
- * Caramel) are spec-pinned; the remaining three compose the owner-named
- * signatures from the bundled v2 tags. */
+/** The six casks, in card order (Sherry second — the founder-named Irish
+ * quick-access gap). The Rum cask's signature (Dried Fruit · Raisin ·
+ * Molasses) and Ex-Bourbon's (Vanilla · Honey · Caramel) are spec-pinned;
+ * the remaining four compose the owner-named signatures from the bundled
+ * tags. */
 const CASK_LENS_DEFINITION: readonly CaskLensItem[] = [
 	{ id: "ex-bourbon", flavorIds: ["flavor-vanilla", "flavor-honey", "flavor-caramel"] },
+	{
+		id: "sherry",
+		flavorIds: ["flavor-dried-fruit", "flavor-walnut", "flavor-raisin"],
+	},
 	{
 		id: "cab-sauvignon",
 		flavorIds: ["flavor-red-berries", "flavor-grapes", "flavor-spice"],

@@ -146,15 +146,18 @@ const ARTIFACTS = ["distilleries.json", "flavor-lexicon.json", "origin-options.j
 /* M4/F049: the shipped-shape contracts grouped under one suite subject
  * (lineages unchanged; assertions byte-preserved). */
 describe("taxonomy artifacts: shipped-shape contracts (T1-T6)", () => {
-	test("T1-census-version-provenance: three artifacts exist at the exact pinned paths; integer versions per the pinned map (distilleries 1 · flavorLexicon 2 · originOptions 1) + non-empty meta.sources each", () => {
-		// Cask-flavor-visual-picker (2026-10-31): the flavor lexicon bumps 1→2
+	test("T1-census-version-provenance: three artifacts exist at the exact pinned paths; integer versions per the pinned map (distilleries 1 · flavorLexicon 3 · originOptions 1) + non-empty meta.sources each", () => {
+		// Cask-flavor-visual-picker (2026-10-31): the flavor lexicon bumped 1→2
 		// (eight owner-specified cask-influence tags) with its taxonomy-baseline
 		// v2 sha256 row; the v1 row is preserved as legal history. Origins and
 		// distilleries stay at their v1 pins — T1's per-artifact version map is
 		// the re-anchor point (deviation recorded in the owning spec).
+		// Exhaustive flavor coverage (2026-11-06): the lexicon bumps 2→3 (the
+		// researched 46-tag expansion — spec-exhaustive-flavor-coverage.md) with
+		// its v3 baseline row; v1/v2 rows stay legal history.
 		const PINNED_VERSIONS: Record<string, number> = {
 			"distilleries.json": 1,
-			"flavor-lexicon.json": 2,
+			"flavor-lexicon.json": 3,
 			"origin-options.json": 1,
 		};
 		let fieldsChecked = 0;

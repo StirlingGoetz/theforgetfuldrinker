@@ -203,6 +203,13 @@ describe("cask flavor visual picker copy cells (2026-10-31)", () => {
 		flavorFamilyGlyphAgedWoody: "🛢️",
 		flavorFamilyGlyphGrain: "🌾",
 		flavorTileCheckmark: "✓",
+		// Exhaustive flavor coverage (2026-11-06): the sixth Sherry lens cell
+		// plus the three customs cells (founder-approved additive set). No
+		// digit tokens; byte-unique; the glyph is decorative.
+		flavorCaskSherry: "Sherry cask",
+		flavorCustomFamilyLabel: "Your flavors",
+		flavorCustomGlyph: "✨",
+		flavorSearchAddTemplate: 'Add "{query}" as a flavor',
 	};
 
 	test("CPIN-flavor-picker: every cell exists byte-exact at its key", () => {
@@ -215,7 +222,7 @@ describe("cask flavor visual picker copy cells (2026-10-31)", () => {
 			);
 			checked += 1;
 		}
-		assert.equal(checked, 21, "counter: 21 picker cells pinned (non-vacuous)");
+		assert.equal(checked, 25, "counter: 25 picker cells pinned (non-vacuous)");
 		console.log(`[strings] flavor-picker cells pinned byte-exact: ${checked}`);
 	});
 

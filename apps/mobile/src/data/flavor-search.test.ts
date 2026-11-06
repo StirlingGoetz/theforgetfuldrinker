@@ -27,7 +27,9 @@ describe("flavor search matcher", () => {
 			["Grapes"],
 		);
 		const fruit = filterFlavorOptions(OPTIONS, "fruit").map((option) => option.label);
-		assert.deepEqual(fruit, ["Tropical Fruit", "Dried Fruit"]);
+		// Re-pinned 2026-11-06 (spec-exhaustive-flavor-coverage): the v3 corpus
+		// adds Fruit Cake — the artifact-order prefix now carries three hits.
+		assert.deepEqual(fruit, ["Tropical Fruit", "Dried Fruit", "Fruit Cake"]);
 		// Empty/whitespace queries return the input identity (no filtering).
 		assert.equal(filterFlavorOptions(OPTIONS, ""), OPTIONS);
 		assert.equal(filterFlavorOptions(OPTIONS, "   "), OPTIONS);

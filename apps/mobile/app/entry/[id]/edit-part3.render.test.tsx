@@ -200,12 +200,15 @@ const RICH_47 = row47({
 	notes: "Sherry depth\nwith a long finish.",
 	price_paid: "£85",
 });
-// Drift: unknown nonblank type + retired origin + unknown/retired flavor ids —
-// all HELD verbatim (render no chip, never choices), never a crash.
+// Drift: unknown nonblank type + retired origin + retired-CANONICAL (`flavor-`
+// shaped) flavor ids — all HELD verbatim (render no chip, never choices),
+// never a crash. 2026-11-06 (spec-exhaustive-flavor-coverage): the free-text
+// CUSTOM class renders as the picker tiles; save/exit semantics are
+// class-agnostic (ids ride verbatim).
 const DRIFT_47 = row47({
 	type: "moonshine",
 	origin: "retired-speyside-1983",
-	flavor_tags: JSON.stringify(["flavor-smoke", "retired-oak-1983", "flavor-vanilla"]),
+	flavor_tags: JSON.stringify(["flavor-smoke", "flavor-retired-oak-1983", "flavor-vanilla"]),
 });
 // Facts-join name: no override — the distillery/expression join is the display
 // name (the story's recorded pre-fill decision).

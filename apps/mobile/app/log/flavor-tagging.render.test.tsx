@@ -68,6 +68,7 @@ const caskButtons = () =>
 		.filter((button) =>
 			[
 				copy.flavorCaskExBourbon,
+				copy.flavorCaskSherry,
 				copy.flavorCaskCabSauvignon,
 				copy.flavorCaskMadeira,
 				copy.flavorCaskPort,
@@ -83,8 +84,9 @@ const visibleTiles = () =>
 		);
 
 /** The always-open inventory: every expected tile exactly once in
- * family-grouped artifact order, five cask cards, exactly ONE search TextInput
- * (a filter — never a flavor-entry control), zero expanders. */
+ * family-grouped artifact order, six cask cards (Sherry second — 2026-11-06),
+ * exactly ONE search TextInput (a filter — never a flavor-entry control),
+ * zero expanders. */
 function expectOpenInventory(expected: typeof active) {
 	const familyGrouped = FLAVOR_FAMILIES.flatMap((family) =>
 		expected.filter((tag) => tag.family === family),
@@ -92,10 +94,10 @@ function expectOpenInventory(expected: typeof active) {
 	expect(visibleTiles().map((node) => node.props.accessibilityLabel)).toEqual(
 		familyGrouped.map(({ label }) => label),
 	);
-	expect(caskButtons()).toHaveLength(5);
+	expect(caskButtons()).toHaveLength(6);
 	// Count every interactive control, not just labels matching the oracle.
 	const buttons = within(section()).getAllByRole("button");
-	expect(buttons).toHaveLength(expected.length + 5);
+	expect(buttons).toHaveLength(expected.length + 6);
 	// The expander is RETIRED: the tombstoned cells never render.
 	expect(
 		within(section()).queryAllByRole("button", { name: copy.logFlavorsMoreAccessibilityLabel }),
@@ -472,5 +474,37 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 				else Reflect.deleteProperty(globalThis, name);
 			}
 		}
+	});
+
+	test("3.5-C12 [P0] custom free-text flavors (2026-11-06): a zero-match search adds the collapsed id to the PAGE's selection, silently, and the custom renders as a removable tile", async () => {
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		announce.mockClear();
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const search = within(section()).getByTestId("flavor-search-field");
+		await user.type(search, "  iced   barley sugar ");
+		// No corpus label contains the query — the zero-match line pairs with
+		// the Add affordance (the input still never emits a selection itself).
+		expect(within(section()).getByTestId("flavor-search-no-match")).toHaveTextContent(
+			copy.flavorSearchNoMatch,
+		);
+		const add = within(section()).getByTestId("flavor-search-add-custom");
+		expect(add).toHaveTextContent(
+			copy.flavorSearchAddTemplate.replace("{query}", () => "iced barley sugar"),
+		);
+		await user.press(add);
+		expect(selected()).toEqual(["iced barley sugar"]);
+		// SILENT: the add never announces (the one composed utterance on the
+		// picker stays the cask-lens activation — 2026-11-01 ruling holds).
+		expect(announce).not.toHaveBeenCalled();
+		// The custom renders as a committed "Your flavors" tile and a re-tap
+		// removes it from the page's selection.
+		const customTile = within(section()).getByTestId("flavor-tile-iced barley sugar");
+		expect(customTile).toHaveAccessibilityState({ selected: true });
+		await user.press(customTile);
+		expect(selected()).toEqual([]);
+		expect(announce).not.toHaveBeenCalled();
 	});
 });

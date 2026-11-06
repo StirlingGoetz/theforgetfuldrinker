@@ -9,6 +9,7 @@
 // (story guardrail: clearing binds to the re-key EVENT, load never clears,
 // no preselection seeding); the mirrors exist so the re-key/toggle contract
 // stays provable in the plain-Node lane over the same seam the L3 suite feeds.
+import { isRetiredFlavorIdShape } from "./flavor-custom.ts";
 //
 // Contracted decisions (story T3–T5/T8 + U01/U02):
 //   - decideOriginRekey: clear-only-invalid — a selection valid under the new
@@ -76,6 +77,11 @@ export function toggleFlavorSelection(
 // untouched). Pure: display order = first-occurrence order of the held
 // selection, junk entries and non-strings contribute nothing, malformed
 // inputs resolve to the empty list (the note renders for nobody).
+// 2026-11-06 re-scope (spec-exhaustive-flavor-coverage.md): free-text CUSTOM
+// ids (unknown to the lexicon, not `flavor-`-shaped) render as the picker's
+// "Your flavors" tiles instead — this note now carries only the
+// RETIRED-CANONICAL class (`flavor-`-prefixed ids the current lexicon no
+// longer offers), so the two unknown-id classes never double-display.
 export function listRetiredFlavorIds(
 	selection: readonly unknown[],
 	knownFlavorOptionIds: readonly string[],
@@ -87,6 +93,7 @@ export function listRetiredFlavorIds(
 	for (const tag of selection) {
 		if (typeof tag !== "string" || tag.length === 0) continue;
 		if (known.has(tag)) continue;
+		if (!isRetiredFlavorIdShape(tag)) continue;
 		// Display-only dedupe (first occurrence wins): the list feeds a quiet
 		// note line, never the stored selection itself.
 		if (seen.has(tag)) continue;
