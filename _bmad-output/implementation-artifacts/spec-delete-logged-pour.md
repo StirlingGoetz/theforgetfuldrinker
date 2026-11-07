@@ -2,7 +2,7 @@
 title: 'Delete a logged pour'
 type: 'feature'
 created: '2026-11-06'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '027604ee1ebb599a2a70f2bac116c41acd283353'
@@ -77,6 +77,9 @@ context: []
 - Given any delete path, when Catalog or Palate is next opened, then both reflect current table truth with zero code changes to either.
 
 ## Implementation Notes
+
+- 2026-11-07 (DEV): spec task wording note — the CPIN suite pins the seven delete cells byte-exact with SANCTIONED occurrence counts ("Delete" ×2 and "Try again" ×5 across distinct surfaces), not strict byte-uniqueness: NFR-9 binds one code per surface, not byte coincidence (the sharePreviewEdit "Edit" precedent). Recorded here because the finding's only fix would edit the frozen-adjacent task text.
+- 2026-11-07 (review wave 1): G01-6 census extended to the third composition root; DEL-C08–C12 arms added (latch, busy-guard, retry-success, failure-arm zero-announcement, after-unmount refresh); `entry-delete-sqlite.atdd.test.ts` added (real migrated-SQLite lane); held id now clears ONLY on the committed outcome; the post-commit `committed` flag prevents a throw after COMMIT from arming the "still saved" arm; `deleteFailed` resets on route-param change (prev-id ref pattern). 778 node / 720 render / lint clean / INTEGRATION PASS at f3cf3078.
 
 ## Spec Change Log
 
