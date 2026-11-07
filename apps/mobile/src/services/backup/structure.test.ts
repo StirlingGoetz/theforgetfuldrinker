@@ -241,12 +241,18 @@ describe("Story 7.4 structural census (7.4-STAT-001 scaffold extension)", () => 
 			path.join(REPO_ROOT, "scripts", "gates", "lib", "check-zero-nag-prompts.mjs"),
 			"utf8",
 		);
-		// The registry binds exactly the three recorded entries (the sanctioned
-		// milestone prompt + the two OS discard non-prompts) and never names the
-		// export surface — a registry change would be a story-scope violation.
+		// The registry binds exactly the recorded entries (the sanctioned
+		// milestone prompt + the OS discard/delete non-prompts) and never names
+		// the export surface — a registry change would be a story-scope
+		// violation. Story delete-logged-pour SANCTIONED RE-PIN (explicit
+		// 2026-11-06 reason): the detail page's user-initiated destructive-delete
+		// confirm joined the SAME declared discard-confirm class (the gate's own
+		// fail-closed rule: every prompt-shaped surface is registered
+		// explicitly) — four recorded entries; the export control stays
+		// unregistered and the sanctioned-prompt count stays ONE.
 		const entryCount = (gate.match(/kind: "(sanctioned-prompt|declared-non-prompt)"/g) ?? [])
 			.length;
-		assert.equal(entryCount, 3, "the zero-nag registry stays exactly the three recorded entries");
+		assert.equal(entryCount, 4, "the zero-nag registry stays exactly the four recorded entries");
 		assert.ok(
 			!gate.includes("Export a copy now") && !gate.includes("settingsExport"),
 			"the export control is never registered with the zero-nag gate",
@@ -633,12 +639,18 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			path.join(REPO_ROOT, "scripts", "gates", "lib", "check-zero-nag-prompts.mjs"),
 			"utf8",
 		);
-		// The registry binds exactly the three recorded entries (the sanctioned
-		// milestone prompt + the two OS discard non-prompts) and never names the
-		// restore surface — a registry change would be a story-scope violation.
+		// The registry binds exactly the recorded entries (the sanctioned
+		// milestone prompt + the OS discard/delete non-prompts) and never names
+		// the restore surface — a registry change would be a story-scope
+		// violation. Story delete-logged-pour SANCTIONED RE-PIN (explicit
+		// 2026-11-06 reason): the detail page's user-initiated destructive-delete
+		// confirm joined the SAME declared discard-confirm class (the gate's own
+		// fail-closed rule: every prompt-shaped surface is registered
+		// explicitly) — four recorded entries; the restore control stays
+		// unregistered and the sanctioned-prompt count stays ONE.
 		const entryCount = (gate.match(/kind: "(sanctioned-prompt|declared-non-prompt)"/g) ?? [])
 			.length;
-		assert.equal(entryCount, 3, "the zero-nag registry stays exactly the three recorded entries");
+		assert.equal(entryCount, 4, "the zero-nag registry stays exactly the four recorded entries");
 		assert.ok(
 			!gate.includes("Restore from backup") && !gate.includes("settingsRestore"),
 			"the restore control is never registered with the zero-nag gate",

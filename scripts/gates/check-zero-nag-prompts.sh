@@ -3,7 +3,8 @@
 # prompt is the only proactive prompt in the product") — repo-wide structural
 # check over production sources + packages/ui-native/src (never test/mock
 # files): exactly ONE sanctioned proactive prompt (the Story 5.5 milestone
-# suggestion site), the two OS-native discard confirms declared NON-PROMPTS,
+# suggestion site), the three user-initiated OS confirm surfaces (capture
+# discard, detail destructive delete, edit discard) declared NON-PROMPTS,
 # zero-match detectors over proactive-prompt API/copy classes, fail-closed on
 # ambiguity and on a missing sanctioned surface.
 #

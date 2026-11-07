@@ -30,13 +30,18 @@ import { act, render, screen, userEvent, waitFor, within } from "@testing-librar
 import {
 	AccessibilityInfo,
 	ActivityIndicator,
+	Alert,
 	FlatList,
 	ScrollView,
 	StyleSheet,
 	Text,
 } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
+import { createDraftRuntime, type StoreRuntime } from "../../src/data/connection.ts";
 import type { EntryRow } from "../../src/data/entry-read.ts";
+import * as runtimeAccess from "../../src/data/runtime-access.ts";
+import { createWriteQueue } from "../../src/data/writer.ts";
+import { BACKUP_META_KEY_FOLDER_REFERENCE } from "../../src/services/backup/atomicity.ts";
 import { strings } from "../../src/strings/en.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent). The seam mock above registers against the
@@ -123,6 +128,13 @@ function textNodes(view: { UNSAFE_getAllByType: (type: never) => unknown }): Arr
 const ACTION_SHARE_LABEL = strings.entryDetailShareLabel;
 
 const ACTION_EDIT_LABEL = strings.entryDetailEditLabel;
+
+// Story delete-logged-pour (2026-11-06 founder request): the THIRD action —
+// Delete, LAST after Share and Edit. The founder-frozen cells live in the
+// string table (CPIN-delete-pour pins them byte-exact).
+const ACTION_DELETE_LABEL = strings.entryDetailDeleteLabel;
+
+const ACTION_DELETE_ICON = strings.entryDetailDeleteIcon;
 
 const ACTION_SHARE_ICON = strings.entryDetailShareIcon;
 
@@ -432,17 +444,24 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 	// invented — the DS multi-action geometry (equal-width calm row, icon-with-
 	// label) is the shipped ActionBar's own behavior observed at the rendered
 	// seam; G01's zero-diff census pins no packages/ui-native change.
-	test("4.6-C01 [P1] action-bar inventory (T1): exactly two actions '↑ Share' / '✎ Edit' — frozen labels byte-exact from the string table, rendered glyphs, equal-width calm row by UNMODIFIED ActionBar consumption, rendered action-bar-action-{key} testIDs; exactly one back chrome; found body unchanged; the reading order gains the Share → Edit tail", async () => {
+	// Story delete-logged-pour RE-PIN (explicit 2026-11-06 reason): the
+	// inventory is now EXACTLY THREE actions — Share / Edit / Delete — the
+	// founder-requested destructive delete rides the SAME DS bar as its LAST
+	// action; every prior "exactly two" byte is superseded by this re-pin
+	// (the Share/Edit cells, keys, and geometry stay byte-identical).
+	test("4.6-C01 [P1] action-bar inventory (T1; delete-logged-pour re-pin: exactly THREE actions) — '↑ Share' / '✎ Edit' / '🗑 Delete' frozen labels byte-exact from the string table, rendered glyphs, equal-width calm row by UNMODIFIED ActionBar consumption, rendered action-bar-action-{key} testIDs; exactly one back chrome; found body unchanged; the reading order gains the Share → Edit → Delete tail", async () => {
 		const view = await renderFound46(FULL_ROW);
 		// RED: no action bar exists — the page renders none (R1).
 		expect(screen.queryByTestId("action-bar")).toBeTruthy();
-		// Frozen copy census: the four founder-frozen values exist as string-table
+		// Frozen copy census: the six founder-frozen values exist as string-table
 		// cells (DEV Task 2 adds them; the loose census never guesses key names).
 		for (const frozen of [
 			ACTION_SHARE_LABEL,
 			ACTION_EDIT_LABEL,
+			ACTION_DELETE_LABEL,
 			ACTION_SHARE_ICON,
 			ACTION_EDIT_ICON,
+			ACTION_DELETE_ICON,
 		]) {
 			expect(tableValues()).toContain(frozen);
 		}
@@ -451,17 +470,21 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		// noted in the story spec; the component is never forked).
 		expect(screen.queryByTestId("action-bar-action-share")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-edit")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-delete")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-share-label")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-edit-label")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar-action-delete-label")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-share-icon")).toBeTruthy();
 		expect(screen.queryByTestId("action-bar-action-edit-icon")).toBeTruthy();
-		// EXACTLY two actions — no third control, no overflow. 4.6 DEV correction
+		expect(screen.queryByTestId("action-bar-action-delete-icon")).toBeTruthy();
+		// EXACTLY three actions — no fourth control, no overflow (the DS bar's
+		// own 1–3 bound carries the delete). 4.6 DEV correction
 		// (scaffold-oracle defect class, never executed green at scaffold): the
 		// raw findAll census also visits RN HOST duplicates of the DS Pressables
 		// (6 nodes for 2 actions); the RNTL query API is the deduplicated
-		// composite surface — same "exactly two" semantics, counted correctly.
-		const actions = screen.queryAllByTestId(/^action-bar-action-(share|edit)$/);
-		expect(actions).toHaveLength(2);
+		// composite surface — same "exactly N" semantics, counted correctly.
+		const actions = screen.queryAllByTestId(/^action-bar-action-(share|edit|delete)$/);
+		expect(actions).toHaveLength(3);
 		// Byte-exact frozen labels + rendered glyphs at the label/icon seams.
 		expect(
 			within(screen.getByTestId("action-bar-action-share")).getByText(ACTION_SHARE_LABEL),
@@ -470,17 +493,24 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			within(screen.getByTestId("action-bar-action-edit")).getByText(ACTION_EDIT_LABEL),
 		).toBeTruthy();
 		expect(
+			within(screen.getByTestId("action-bar-action-delete")).getByText(ACTION_DELETE_LABEL),
+		).toBeTruthy();
+		expect(
 			within(screen.getByTestId("action-bar-action-share")).getByText(ACTION_SHARE_ICON),
 		).toBeTruthy();
 		expect(
 			within(screen.getByTestId("action-bar-action-edit")).getByText(ACTION_EDIT_ICON),
 		).toBeTruthy();
+		expect(
+			within(screen.getByTestId("action-bar-action-delete")).getByText(ACTION_DELETE_ICON),
+		).toBeTruthy();
 		// A11Y-3.2-01 (SR matrix): each action exposes ONE accessible name — the
-		// frozen visible label; the ↑/✎ glyph carries no accessible name of its
+		// frozen visible label; the ↑/✎/🗑 glyph carries no accessible name of its
 		// own (never a shared SR label; native traversal stays B01 pending).
 		for (const [key, label, icon] of [
 			["share", ACTION_SHARE_LABEL, ACTION_SHARE_ICON],
 			["edit", ACTION_EDIT_LABEL, ACTION_EDIT_ICON],
+			["delete", ACTION_DELETE_LABEL, ACTION_DELETE_ICON],
 		] as const) {
 			const action = screen.getByTestId(`action-bar-action-${key}`);
 			expect(action.props.accessibilityRole).toBe("button");
@@ -500,6 +530,7 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		for (const [key, label] of [
 			["share", ACTION_SHARE_LABEL],
 			["edit", ACTION_EDIT_LABEL],
+			["delete", ACTION_DELETE_LABEL],
 		] as const) {
 			const merged = screen.getByTestId(`action-bar-action-${key}`);
 			expect(merged.props.accessible).toBe(true);
@@ -518,12 +549,13 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			.findAll((node: { props: { accessible?: unknown } }) => node.props.accessible === true)
 			.map((node: { props: { testID?: unknown } }) => String(node.props.testID));
 		expect([...new Set(barAccessibleIds)].sort()).toEqual([
+			"action-bar-action-delete",
 			"action-bar-action-edit",
 			"action-bar-action-share",
 		]);
 		// Equal-width calm row: the shipped multi-action DS geometry (flex: 1 per
 		// action) observed at the rendered seam — UNMODIFIED ActionBar consumption.
-		for (const key of ["share", "edit"]) {
+		for (const key of ["share", "edit", "delete"]) {
 			const layers = styleLayers(screen.getByTestId(`action-bar-action-${key}`).props.style);
 			expect(layers.some((layer) => layer.flex === 1)).toBe(true);
 		}
@@ -534,8 +566,9 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			strings.backActionLabel,
 		);
 		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
-		// SR reading order: the 4.5 order gains the interactive Share → Edit tail
-		// AFTER the body (2.2 spec §260; epic SR matrix row 4.6).
+		// SR reading order: the 4.5 order gains the interactive Share → Edit →
+		// Delete tail AFTER the body (2.2 spec §260; epic SR matrix row 4.6;
+		// the delete-logged-pour re-pin extends the tail with Delete LAST).
 		const readingOrder = [
 			"←",
 			"Ardbeg Uigeadail",
@@ -543,6 +576,8 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			ACTION_SHARE_LABEL,
 			ACTION_EDIT_ICON,
 			ACTION_EDIT_LABEL,
+			ACTION_DELETE_ICON,
+			ACTION_DELETE_LABEL,
 		];
 		const contents = textNodes(view)
 			.map((node) => node.props.children)
@@ -694,10 +729,16 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 	// AC2 (guard): the negative-inventory census — green at the pre-change
 	// shape (exactly the back chrome exists), load-bearing as the actions land
 	// (every interactive element must be the chrome or an action-bar action).
-	test("4.6-C06 [P1] negative-inventory census (AC2; protective guard): every role-button element is the back chrome or an action-bar action; zero delete/inline/related/external surfaces, zero custom long-press handlers, chips/sliders stay non-interactive read mode, no loading chatter", async () => {
+	// Story delete-logged-pour RE-PIN (explicit 2026-11-06 reason): Delete is
+	// now the SANCTIONED third action-bar action (C01 pins the exact
+	// three-action inventory), so the census drops the "delete" token from the
+	// negative regex and instead pins the delete word to the action-bar seam
+	// ONLY — one rendered "Delete" text, inside the bar's action, never a
+	// second delete surface.
+	test("4.6-C06 [P1] negative-inventory census (AC2; protective guard; delete-logged-pour re-pin: Delete is the sanctioned third action): every role-button element is the back chrome or an action-bar action; the delete word renders ONLY at the action-bar seam; zero inline/related/external surfaces, zero custom long-press handlers, chips/sliders stay non-interactive read mode, no loading chatter", async () => {
 		const view = await renderFound46(FULL_ROW);
 		// Pressable/role census: every role-button node is a sanctioned control —
-		// the drill-in exit today; the two action-bar actions once they land.
+		// the drill-in exit today; the three action-bar actions once they land.
 		const buttons = view.UNSAFE_queryAllByProps({ accessibilityRole: "button" });
 		expect(buttons.length).toBeGreaterThanOrEqual(1);
 		for (const node of buttons) {
@@ -707,9 +748,14 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 			);
 		}
 		expect(screen.getAllByTestId("drill-in-header-exit")).toHaveLength(1);
-		// Negative inventory: no delete, inline-edit, related-entries rail, or
-		// external deep-link affordance anywhere in the mounted tree.
-		expect(screen.queryAllByText(/delete|related|https?:\/\/|www\./i)).toHaveLength(0);
+		// Negative inventory: no inline-edit, related-entries rail, or external
+		// deep-link affordance anywhere in the mounted tree.
+		expect(screen.queryAllByText(/related|https?:\/\/|www\./i)).toHaveLength(0);
+		// The delete word renders at the action-bar seam ONLY: one label text
+		// (the merged-element label child), no other delete surface.
+		const deleteTexts = screen.queryAllByText(/delete/i);
+		expect(deleteTexts).toHaveLength(1);
+		expect(screen.getByTestId("action-bar-action-delete-label").props.children).toMatch(/delete/i);
 		// No custom long-press menu anywhere (the OS notes-copy path is the notes
 		// Text's own selectable seam — C07): zero onLongPress handlers on ANY node.
 		const longPresses = view.root.findAll(
@@ -750,7 +796,11 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 	// T4 (R7): return-from-Edit re-read/re-render. RED because no Edit action
 	// exists to return from; the green-phase remainder pins the fresh-truth
 	// re-render and the 4.1 callback-stability lesson.
-	test("4.6-C08 [P1] return-from-Edit re-read/re-render (T4): the Edit handoff is the only entry into the return arm — the re-render exposes ONLY fresh truth and the two new onPress closures stay referentially stable across it", async () => {
+	// Story delete-logged-pour RE-PIN (explicit 2026-11-06 reason): the third
+	// action's closure rides the SAME referential-stability contract — the
+	// delete confirm closure is captured and re-asserted across the
+	// fresh-truth re-render alongside Share/Edit.
+	test("4.6-C08 [P1] return-from-Edit re-read/re-render (T4; delete-logged-pour re-pin: the delete closure joins the stability census): the Edit handoff is the only entry into the return arm — the re-render exposes ONLY fresh truth and the three new onPress closures stay referentially stable across it", async () => {
 		await renderFound46(FULL_ROW);
 		const readsAtStart = mockRead.mock.calls.length;
 		// RED: no Edit action exists — the return-from-Edit arm cannot start (R7).
@@ -778,10 +828,11 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		await flushProjection();
 		expect(screen.getByText("Glenmorangie Signet")).toBeTruthy();
 		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
-		// 4.1 lesson: the two new onPress closures stay referentially stable
+		// 4.1 lesson: the new onPress closures stay referentially stable
 		// across the fresh-truth re-render (identity captured before/after).
 		const shareBefore = screen.getByTestId("action-bar-action-share").props.onPress;
 		const editBefore = screen.getByTestId("action-bar-action-edit").props.onPress;
+		const deleteBefore = screen.getByTestId("action-bar-action-delete").props.onPress;
 		mockRead.mockResolvedValue(FULL_ROW);
 		await act(async () => {
 			__control.focus("child");
@@ -793,6 +844,7 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		await flushProjection();
 		expect(screen.getByTestId("action-bar-action-share").props.onPress).toBe(shareBefore);
 		expect(screen.getByTestId("action-bar-action-edit").props.onPress).toBe(editBefore);
+		expect(screen.getByTestId("action-bar-action-delete").props.onPress).toBe(deleteBefore);
 	});
 
 	// Preservation re-pin (explicit 4.6 reason): the 2.4 doorway/seam/chrome
@@ -857,5 +909,304 @@ describe("Story 4.6 detail actions & entry-missing handling acceptance", () => {
 		expect(screen.getByText("Springbank 15")).toBeTruthy();
 		expect(screen.queryByText("Ardbeg Uigeadail")).toBeNull();
 		view.unmount();
+	});
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Story delete-logged-pour (2026-11-06 founder request; spec
+// spec-delete-logged-pour.md) — the confirmed destructive Delete action.
+// UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native
+// navigation/routing proof. The harness is the 4.8 store-runtime double
+// (seedStoreRuntime48's shape): a recording driver over the REAL
+// single-writer FIFO queue, bound through `runtimeAccess.setStoreRuntime`.
+// The delete seam's own FIFO/rollback/held/probe proofs live in the Node lane
+// (entry-delete.test.ts); these arms pin the PAGE: the one OS-native confirm
+// (Keep safe / Delete destructive, the one-dialog latch, Android onDismiss
+// acts as Keep), zero writes on cancel, one FIFO delete + exit on confirm
+// (back AND root-replace arms), the full-page Quiet Error failure arm with
+// one-user-initiated retry, no delete action in the pre-read/error arms, and
+// the founder-decision-A snapshot refresh consult at commit (the eligibility
+// meta read is the enqueuer's first event-time touch). Native confirm-dialog
+// presentation, native AT traversal, and representative-ARM evidence stay
+// pending/no-claim.
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface DeleteStatementRecord {
+	sql: string;
+	params: unknown[];
+}
+
+function seedStoreRuntimeForDelete(options: { failDelete?: boolean } = {}) {
+	const statements: DeleteStatementRecord[] = [];
+	const metaGets: string[] = [];
+	const database = {
+		async getAllAsync(): Promise<readonly unknown[]> {
+			return [];
+		},
+		async runAsync(sql: string, params: readonly unknown[]) {
+			if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)) {
+				statements.push({ sql, params: [...params] });
+				return undefined;
+			}
+			if (options.failDelete === true && sql.startsWith('DELETE FROM "entries"')) {
+				// The failing statement is attempted, never recorded (the 4.8
+				// harness idiom): the guarded window ROLLBACKs it.
+				throw new Error("delete harness: delete failure");
+			}
+			statements.push({ sql, params: [...params] });
+			return undefined;
+		},
+	};
+	const meta = {
+		get: async (key: string) => {
+			metaGets.push(key);
+			return null; // unconfigured: the enqueuer's honest silent no-enqueue arm
+		},
+		set: async () => undefined,
+	};
+	runtimeAccess.setStoreRuntime({
+		database,
+		meta,
+		writeQueue: createWriteQueue(),
+	} as unknown as StoreRuntime);
+	return { statements, metaGets };
+}
+
+async function flushDelete(): Promise<void> {
+	await act(async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+	});
+}
+
+interface CapturedAlert {
+	title: unknown;
+	buttons: Array<{ text: string; style?: string; onPress?: () => void }>;
+	options: { onDismiss?: () => void } | undefined;
+}
+
+function captureDeleteAlert(spy: ReturnType<typeof jest.spyOn>, index = 0): CapturedAlert {
+	const call = spy.mock.calls[index];
+	if (!call) {
+		throw new Error("delete-logged-pour RED: the OS confirm was not shown");
+	}
+	return {
+		title: call[0],
+		buttons: (call[2] ?? []) as CapturedAlert["buttons"],
+		options: call[3] as CapturedAlert["options"],
+	};
+}
+
+describe("Story delete-logged-pour: the confirmed destructive Delete action", () => {
+	let announceSpy: ReturnType<typeof jest.spyOn>;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		__control.reset();
+		announceSpy = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		__control.reset();
+		// Self-cleaning: the store-runtime seam swap is reset on every exit path.
+		runtimeAccess.setStoreRuntime(null);
+		announceSpy.mockRestore();
+	});
+
+	async function renderFoundForDelete(
+		row: EntryRow,
+		id: string = FIXT_ID,
+	): Promise<ReturnType<typeof render>> {
+		mockRead.mockResolvedValue(row);
+		__control.setParams({ id });
+		const utils = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
+		await flushDelete();
+		return utils;
+	}
+
+	async function openConfirmForDelete(): Promise<{
+		alertSpy: ReturnType<typeof jest.spyOn>;
+		keep: { text: string; style?: string; onPress?: () => void };
+		destructive: { text: string; style?: string; onPress?: () => void };
+		onDismiss: (() => void) | undefined;
+	}> {
+		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-delete"));
+		const alert = captureDeleteAlert(alertSpy);
+		const keep = alert.buttons.find((button) => button.style === "cancel")!;
+		const destructive = alert.buttons.find((button) => button.style === "destructive")!;
+		return { alertSpy, keep, destructive, onDismiss: alert.options?.onDismiss };
+	}
+
+	test("DEL-C01 [P1] the Delete tap opens EXACTLY ONE OS-native confirm with the frozen title and Keep (cancel, safe) / Delete (destructive) verb actions — zero writes while the dialog stands", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		await renderFoundForDelete(FULL_ROW);
+		const { alertSpy, keep, destructive } = await openConfirmForDelete();
+		expect(alertSpy.mock.calls).toHaveLength(1);
+		expect(captureDeleteAlert(alertSpy).title).toBe(strings.entryDeleteConfirmTitle);
+		expect(keep.text).toBe(strings.entryDeleteKeepAction);
+		expect(destructive.text).toBe(strings.entryDeleteConfirmAction);
+		// Zero writes while the confirm stands: nothing reached the FIFO.
+		expect(seeded.statements).toHaveLength(0);
+	});
+
+	test("DEL-C02 [P1] Keep = the zero-write arm — the entry stays, nothing is held, and the latch RE-ARMS: a later Delete tap re-opens the confirm", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		await renderFoundForDelete(FULL_ROW);
+		const { alertSpy, keep } = await openConfirmForDelete();
+		await act(async () => {
+			keep.onPress?.();
+		});
+		await flushDelete();
+		// Zero writes; the body is unchanged; no exit fired.
+		expect(seeded.statements).toHaveLength(0);
+		expect(screen.queryByTestId("action-bar")).toBeTruthy();
+		expect(screen.getByText("Ardbeg Uigeadail")).toBeTruthy();
+		expect(__control.calls.some((call) => call.method === "back")).toBe(false);
+		expect(__control.calls.some((call) => call.method === "replace")).toBe(false);
+		// The latch re-arms: the next Delete tap opens the confirm AGAIN.
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-delete"));
+		expect(alertSpy.mock.calls).toHaveLength(2);
+		expect(captureDeleteAlert(alertSpy, 1).title).toBe(strings.entryDeleteConfirmTitle);
+	});
+
+	test("DEL-C03 [P1] the Android dismissal arm: onDismiss acts as Keep — zero writes, the latch re-arms (the 4.8 RN 0.86.2 onDismiss-fires-only rule)", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		await renderFoundForDelete(FULL_ROW);
+		const { alertSpy, onDismiss } = await openConfirmForDelete();
+		expect(typeof onDismiss).toBe("function");
+		await act(async () => {
+			onDismiss?.();
+		});
+		await flushDelete();
+		// Zero writes; the found body stands; the latch re-arms.
+		expect(seeded.statements).toHaveLength(0);
+		expect(screen.getByTestId("action-bar")).toBeTruthy();
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-delete"));
+		expect(alertSpy.mock.calls).toHaveLength(2);
+	});
+
+	test("DEL-C04 [P1] confirm Delete = ONE FIFO delete transaction (BEGIN → DELETE the one row → COMMIT) + the exitDecision exit (back with history) + NO announcement + the founder-decision-A snapshot refresh consult at commit", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		await flushDelete();
+		await waitFor(() => expect(__control.calls.some((call) => call.method === "back")).toBe(true));
+		// ONE FIFO job: BEGIN → DELETE the one row → COMMIT — nothing else.
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			'DELETE FROM "entries" WHERE "id" = ?',
+			"COMMIT",
+		]);
+		expect(seeded.statements[1]!.params).toEqual([FIXT_ID]);
+		// No drafts/meta writes: the delete writes the entries table only.
+		expect(seeded.statements.some((recorded) => /"draft"|"meta"/i.test(recorded.sql))).toBe(false);
+		// No announcement, no toast: the updated Catalog IS the confirmation.
+		expect(announceSpy).not.toHaveBeenCalled();
+		// Founder decision A: the committed delete consults the 7.2 enqueuer —
+		// the eligibility read at the event is the run's first meta touch (the
+		// unconfigured double takes the honest silent no-enqueue arm).
+		expect(seeded.metaGets).toContain(BACKUP_META_KEY_FOLDER_REFERENCE);
+	});
+
+	test("DEL-C05 [P1] Entry Detail as the navigation ROOT: the committed delete replaces onto the home Catalog — never a dead end", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		__control.setCanGoBack(false);
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		await flushDelete();
+		await waitFor(() =>
+			expect(__control.calls.some((call) => call.method === "replace")).toBe(true),
+		);
+		expect(__control.calls[__control.calls.length - 1]).toEqual({
+			method: "replace",
+			args: ["/(tabs)/catalog"],
+		});
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			'DELETE FROM "entries" WHERE "id" = ?',
+			"COMMIT",
+		]);
+		expect(__control.calls.some((call) => call.method === "back")).toBe(false);
+	});
+
+	test("DEL-C06 [P1] the failing delete: full rollback, the full-page Quiet Error with the frozen additive copy, Try again = ONE user-initiated retry per tap, Back exits without deleting", async () => {
+		const seeded = seedStoreRuntimeForDelete({ failDelete: true });
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		await flushDelete();
+		// The failure arm: the ONLY content — frozen copy, no action bar.
+		expect(screen.queryByText(strings.errorEntryWriteDelete)).toBeTruthy();
+		expect(screen.getByTestId("quiet-error")).toBeTruthy();
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		// The guarded window rolled back: BEGIN → ROLLBACK, zero COMMITs.
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual(["BEGIN", "ROLLBACK"]);
+		// A failed delete never consults the snapshot enqueuer.
+		expect(seeded.metaGets).toHaveLength(0);
+		// Try again = exactly ONE user-initiated retry per tap.
+		const errorRegion = screen.getByTestId("quiet-error");
+		const user = userEvent.setup();
+		await user.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryWriteDeleteAction }),
+		);
+		await flushDelete();
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			"ROLLBACK",
+			"BEGIN",
+			"ROLLBACK",
+		]);
+		// Back (the drill-in exit) leaves WITHOUT deleting: still zero COMMITs.
+		await user.press(screen.getByTestId("drill-in-header-exit"));
+		expect(__control.calls[__control.calls.length - 1]).toEqual({ method: "back", args: [] });
+		expect(seeded.statements.some((recorded) => recorded.sql === "COMMIT")).toBe(false);
+	});
+
+	test("DEL-C07 [P1] no delete action exists in the pre-read bare chrome or the not-found error arm — the actions render only in the found body", async () => {
+		// Pre-read: the read has not committed — bare drill-in chrome only.
+		mockRead.mockImplementation(() => new Promise<EntryRow | null>(() => undefined));
+		__control.setParams({ id: FIXT_ID });
+		const utils = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await flushDelete();
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		expect(screen.queryByTestId("action-bar-action-delete")).toBeNull();
+		utils.unmount();
+		// The not-found arm: the existing full-page error — no delete surface.
+		mockRead.mockResolvedValue(null);
+		__control.setParams({ id: FIXT_ID });
+		const errorView = render(<EntryDetail />);
+		await act(async () => {
+			__control.focus("root");
+		});
+		await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+		await flushDelete();
+		expect(screen.queryByTestId("action-bar")).toBeNull();
+		expect(screen.queryByTestId("action-bar-action-delete")).toBeNull();
+		expect(screen.queryAllByText(/delete/i)).toHaveLength(0);
+		errorView.unmount();
 	});
 });

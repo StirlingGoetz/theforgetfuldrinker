@@ -10,9 +10,11 @@ import {
 	VerdictSelector,
 } from "@forgetfuldrinker/ui-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
+import { createEntryDeleteRuntime, type EntryDeleteRuntime } from "../../src/data/entry-delete.ts";
 import {
 	type EntryDetailSliderAxis,
 	projectEntryDetail,
@@ -20,8 +22,16 @@ import {
 import { type EntryRow, readEntryRow } from "../../src/data/entry-read.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
 import { getOriginDisplayLabel } from "../../src/data/origin-options.ts";
-import { createStoreQuery } from "../../src/data/runtime-access.ts";
+import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
 import { decideExitAction } from "../../src/navigation/exit-destination.ts";
+import {
+	createAutoSnapshotEnqueuer,
+	createPersistedReferenceFilePort,
+} from "../../src/services/backup/auto-snapshot.ts";
+import {
+	readRecordOwnedSnapshotMeta,
+	serializeSnapshot,
+} from "../../src/services/backup/serializer.ts";
 import { strings } from "../../src/strings/en.ts";
 
 // Story 4.5 (FR-19/FR-20; 2.2 spec §2–6) — the complete fresh read view body
@@ -29,14 +39,30 @@ import { strings } from "../../src/strings/en.ts";
 // PARAMS ONLY, `useFocusEffect` re-reads on mount/param-change/focus-return
 // with `cancelled` stale suppression, and the DrillInHeader back chrome stays.
 // Story 4.6 (FR-21/FR-22) adds the action chrome and the gated entry-missing
-// arm: exactly two pinned action-bar actions (↑ Share / ✎ Edit, entry-ID-only
-// handoffs), OS-native notes copy via `selectable`, and the full-page Quiet
+// arm: pinned action-bar actions (↑ Share / ✎ Edit, entry-ID-only handoffs),
+// OS-native notes copy via `selectable`, and the full-page Quiet
 // Error "This entry can't be found." + Back behind the monotonic
 // firstReadLanded gate — never blank, never a crash, never the internal code.
 // The body renders ONLY current truth, freshly projected per open: sparse by
 // default (absent = absent, no empty furniture, no CTAs), read-mode DS
 // consumption, one scroll container (UX-DR4), OS font scaling honored to 130%
 // (FR-19/20, NFR-3/8/12). No spinner, no toast, no other actions.
+//
+// Story delete-logged-pour (2026-11-06 founder request; PRD FR-21's v1
+// "no delete" exclusion is superseded by this request): the bar gains its
+// THIRD action — Delete, LAST after Share and Edit — behind ONE OS-native
+// confirm (the 4.8 discard precedent: Keep safe / Delete destructive, the
+// one-dialog latch, Android onDismiss acts as Keep and re-arms). The
+// committed delete is ONE guarded FIFO job on `StoreRuntime.writeQueue` via
+// `entry-delete.ts` (BEGIN → DELETE the one row → COMMIT, best-effort
+// ROLLBACK that never masks the original error); success exits through the
+// page's `exitDetail` decision with NO announcement (the updated Catalog IS
+// the confirmation), and the committed delete re-arms the 7.2 backup
+// snapshot through the enqueuer's additive `onRecordMutation` entry point
+// (founder decision A — restore never resurrects a deleted pour). A failed
+// delete renders the page's full-page Quiet Error arm (frozen additive copy,
+// ERR_ENTRY_WRITE_FAILED never rendered; Try again = one user-initiated
+// retry of the held id; Back exits). No undo, no trash, no second doorway.
 
 const TYPE_LABELS = {
 	scotch: strings.logTypeScotch,
@@ -120,6 +146,11 @@ export default function EntryDetailScreen() {
 	// furniture, never the action bar); return-focus re-reads hold the previous
 	// state until the suppressed commit lands.
 	const [firstReadLanded, setFirstReadLanded] = useState(false);
+	// Story delete-logged-pour: the delete-failure arm's display state — set
+	// ONLY by a failed destructive delete (the page's ONLY error surface for
+	// that path; the read-missing arm above stays a separate funnel). It dies
+	// with the screen: the failure arm's only exits are Try again and Back.
+	const [deleteFailed, setDeleteFailed] = useState(false);
 
 	// The detail screen can BE the navigation root: a cold deep link
 	// (`forgetfuldrinker://entry/<id>`) or a notification-style open mounts it
@@ -185,6 +216,134 @@ export default function EntryDetailScreen() {
 		if (id !== undefined) router.push(`/entry/${encodeURIComponent(id)}/edit`);
 	}, [id]);
 
+	// ─── Story delete-logged-pour: the confirmed destructive delete ───
+	// The delete runtime composes on the SAME boot-scoped singletons as the
+	// 3.9/4.8 write seams (AD-14: one long-lived connection, one single-writer
+	// queue); the composition-root failure channel stays silent, observed,
+	// counted. The 7.2 backup enqueuer rides the SAME per-mount composition
+	// pattern as the edit page (founder decision A): a committed delete calls
+	// its ADDITIVE `onRecordMutation` entry point — timestamp-only shape,
+	// FIFO-dispatched entry read, THE process-level writer instance — so the
+	// deleted pour leaves the next snapshot. The enqueuer ref is deliberately
+	// NOT cleared on cleanup: a delete that commits after an early exit still
+	// refreshes the backup (the enqueuer is fire-and-forget over boot-scoped
+	// singletons and touches no React state), while the delete runtime — the
+	// failure arm's retry surface — dies with the page.
+	const deleteRuntimeRef = useRef<EntryDeleteRuntime | null>(null);
+	const autoSnapshotRef = useRef<ReturnType<typeof createAutoSnapshotEnqueuer> | null>(null);
+	const pageAliveRef = useRef(true);
+	// The in-flight guard (the 4.8 saveBusy precedent): a confirm-Delete tap
+	// while a delete transaction is still running is a SILENT NO-OP — the FIFO
+	// job owns the write; the guard releases in a `finally` on every settle.
+	const deleteBusyRef = useRef(false);
+	useEffect(() => {
+		pageAliveRef.current = true;
+		const runtime = getStoreRuntime();
+		if (!runtime) return;
+		const autoSnapshot = createAutoSnapshotEnqueuer({
+			meta: runtime.meta,
+			readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+			readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+			serialize: serializeSnapshot,
+			filePort: createPersistedReferenceFilePort(runtime.meta),
+			clock: () => new Date().toISOString(),
+			writeQueue: runtime.writeQueue,
+		});
+		const deletes = createEntryDeleteRuntime({
+			database: runtime.database,
+			writeQueue: runtime.writeQueue,
+		});
+		deletes.setDeleteErrorObserver(() => undefined);
+		deleteRuntimeRef.current = deletes;
+		autoSnapshotRef.current = autoSnapshot;
+		return () => {
+			deletes.setDeleteErrorObserver(null);
+			deleteRuntimeRef.current = null;
+			pageAliveRef.current = false;
+		};
+	}, []);
+
+	const performDelete = useCallback(async () => {
+		const deletes = deleteRuntimeRef.current;
+		if (deletes === null || id === undefined || deleteBusyRef.current) return;
+		deleteBusyRef.current = true;
+		try {
+			const outcome = await deletes.deleteEntry(id);
+			if (outcome === "cancelled") return;
+			// Committed: the founder-decision-A snapshot refresh fires regardless
+			// of page liveness (the record mutated); the exit is page-alive
+			// gated — an exit that already popped this screen must never double-
+			// pop the navigator behind it. NO announcement: the updated Catalog
+			// IS the confirmation (the 4.8 no-toast precedent).
+			autoSnapshotRef.current?.onRecordMutation();
+			if (pageAliveRef.current) exitDetail();
+		} catch {
+			// ERR_ENTRY_WRITE_FAILED is this page's ONLY delete error (NFR-9):
+			// the full-page Quiet Error arm below. The id stays HELD in the
+			// runtime (the full rollback kept the row); the retry is
+			// user-initiated only.
+			if (pageAliveRef.current) setDeleteFailed(true);
+		} finally {
+			deleteBusyRef.current = false;
+		}
+	}, [exitDetail, id]);
+
+	const retryDelete = useCallback(async () => {
+		const deletes = deleteRuntimeRef.current;
+		if (deletes === null || deleteBusyRef.current) return;
+		if (deletes.heldDelete() === null) return;
+		deleteBusyRef.current = true;
+		try {
+			const outcome = await deletes.retryDelete();
+			if (outcome === "cancelled") return;
+			autoSnapshotRef.current?.onRecordMutation();
+			if (pageAliveRef.current) exitDetail();
+		} catch {
+			if (pageAliveRef.current) setDeleteFailed(true);
+		} finally {
+			deleteBusyRef.current = false;
+		}
+	}, [exitDetail]);
+
+	// The ONE OS-native confirm (the 4.8 discard precedent): frozen title,
+	// verb actions (Keep safe / Delete destructive), never bare OK/Cancel;
+	// exactly one dialog — a second gated tap while the confirm is open never
+	// stacks. The Android OPTIONS object carries onDismiss — RN 0.86.2 fires
+	// ONLY that callback on a hardware-back dismissal, so dismissal acts as
+	// Keep: nothing is written, the latch re-arms, and the next Delete tap
+	// re-confirms.
+	const confirmOpenRef = useRef(false);
+	const openDelete = useCallback(() => {
+		if (confirmOpenRef.current) return;
+		confirmOpenRef.current = true;
+		Alert.alert(
+			strings.entryDeleteConfirmTitle,
+			undefined,
+			[
+				{
+					text: strings.entryDeleteKeepAction,
+					style: "cancel",
+					onPress: () => {
+						confirmOpenRef.current = false;
+					},
+				},
+				{
+					text: strings.entryDeleteConfirmAction,
+					style: "destructive",
+					onPress: () => {
+						confirmOpenRef.current = false;
+						void performDelete();
+					},
+				},
+			],
+			{
+				onDismiss: () => {
+					confirmOpenRef.current = false;
+				},
+			},
+		);
+	}, [performDelete]);
+
 	// Fresh projection per read commit — the body can never outlive its row.
 	const display = useMemo(
 		() => (row === null ? null : projectEntryDetail(row, DETAIL_PROJECTION_OPTIONS)),
@@ -229,6 +388,36 @@ export default function EntryDetailScreen() {
 					action={{
 						label: strings.errorEntryNotFoundAction,
 						onPress: exitDetail,
+					}}
+				/>
+			</View>
+		);
+	}
+
+	// Story delete-logged-pour — the delete-failure arm: a failed destructive
+	// delete (the guarded FIFO job rolled back fully — the pour is still
+	// saved) replaces the body with the page's full-page Quiet Error, the
+	// ONLY content: frozen additive copy, ERR_ENTRY_WRITE_FAILED never
+	// rendered, Try again = exactly ONE user-initiated retry of the held id
+	// (no auto-retry), and the drill-in Back exits without deleting.
+	if (deleteFailed) {
+		return (
+			<View className="flex-1 bg-bg-base">
+				<DrillInHeader
+					exit={{
+						kind: "back",
+						accessibilityLabel: strings.backActionLabel,
+						onPress: exitDetail,
+					}}
+				/>
+				<QuietError
+					variant="full-page"
+					message={strings.errorEntryWriteDelete}
+					action={{
+						label: strings.errorEntryWriteDeleteAction,
+						onPress: () => {
+							void retryDelete();
+						},
 					}}
 				/>
 			</View>
@@ -351,9 +540,11 @@ export default function EntryDetailScreen() {
 				) : null}
 			</ScrollView>
 			{/* FR-21 (UX-DR7; 2.2 spec §7) — the pinned contextual action bar:
-			    exactly two calm equal-width actions, consumed UNMODIFIED (the DS
-			    owns the 56dp + safe-area geometry and the icon-with-label rule);
-			    the entry-ID-only handoffs push the /share and /edit stubs. */}
+			    calm equal-width actions, consumed UNMODIFIED (the DS owns the
+			    56dp + safe-area geometry and the icon-with-label rule); the
+			    entry-ID-only handoffs push the /share and /edit stubs. Story
+			    delete-logged-pour: Delete is the THIRD action, LAST — the one
+			    destructive doorway (no delete on Edit, no swipe on rows). */}
 			<ActionBar
 				actions={[
 					{
@@ -367,6 +558,12 @@ export default function EntryDetailScreen() {
 						label: strings.entryDetailEditLabel,
 						icon: strings.entryDetailEditIcon,
 						onPress: openEdit,
+					},
+					{
+						key: "delete",
+						label: strings.entryDetailDeleteLabel,
+						icon: strings.entryDetailDeleteIcon,
+						onPress: openDelete,
 					},
 				]}
 			/>
