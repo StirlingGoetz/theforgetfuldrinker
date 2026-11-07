@@ -37,7 +37,7 @@ import {
 	Text,
 } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
-import { createDraftRuntime, type StoreRuntime } from "../../src/data/connection.ts";
+import type { StoreRuntime } from "../../src/data/connection.ts";
 import type { EntryRow } from "../../src/data/entry-read.ts";
 import * as runtimeAccess from "../../src/data/runtime-access.ts";
 import { createWriteQueue } from "../../src/data/writer.ts";
@@ -936,9 +936,14 @@ interface DeleteStatementRecord {
 	params: unknown[];
 }
 
-function seedStoreRuntimeForDelete(options: { failDelete?: boolean } = {}) {
+function seedStoreRuntimeForDelete(options: { failDelete?: boolean; gateDelete?: boolean } = {}) {
 	const statements: DeleteStatementRecord[] = [];
 	const metaGets: string[] = [];
+	// Mutable driver fault (the retry-SUCCEEDS arm repairs it mid-test).
+	let failDelete = options.failDelete === true;
+	// The busy-guard/unmount arms: a release handle for a DELETE parked
+	// mid-transaction (assigned when the gated statement runs).
+	let releaseGatedDelete: (() => void) | null = null;
 	const database = {
 		async getAllAsync(): Promise<readonly unknown[]> {
 			return [];
@@ -948,10 +953,19 @@ function seedStoreRuntimeForDelete(options: { failDelete?: boolean } = {}) {
 				statements.push({ sql, params: [...params] });
 				return undefined;
 			}
-			if (options.failDelete === true && sql.startsWith('DELETE FROM "entries"')) {
+			if (failDelete && sql.startsWith('DELETE FROM "entries"')) {
 				// The failing statement is attempted, never recorded (the 4.8
 				// harness idiom): the guarded window ROLLBACKs it.
 				throw new Error("delete harness: delete failure");
+			}
+			if (options.gateDelete === true && sql.startsWith('DELETE FROM "entries"')) {
+				// The gated DELETE is recorded, then PARKED until the test
+				// releases it (the transaction stays in flight).
+				statements.push({ sql, params: [...params] });
+				const gate = deferred<void>();
+				releaseGatedDelete = () => gate.resolve();
+				await gate.promise;
+				return undefined;
 			}
 			statements.push({ sql, params: [...params] });
 			return undefined;
@@ -969,7 +983,16 @@ function seedStoreRuntimeForDelete(options: { failDelete?: boolean } = {}) {
 		meta,
 		writeQueue: createWriteQueue(),
 	} as unknown as StoreRuntime);
-	return { statements, metaGets };
+	return {
+		statements,
+		metaGets,
+		repair: () => {
+			failDelete = false;
+		},
+		releaseGatedDelete: () => {
+			releaseGatedDelete?.();
+		},
+	};
 }
 
 async function flushDelete(): Promise<void> {
@@ -1015,7 +1038,6 @@ describe("Story delete-logged-pour: the confirmed destructive Delete action", ()
 		__control.reset();
 		// Self-cleaning: the store-runtime seam swap is reset on every exit path.
 		runtimeAccess.setStoreRuntime(null);
-		announceSpy.mockRestore();
 	});
 
 	async function renderFoundForDelete(
@@ -1033,7 +1055,7 @@ describe("Story delete-logged-pour: the confirmed destructive Delete action", ()
 		return utils;
 	}
 
-	async function openConfirmForDelete(): Promise<{
+	async function openConfirmForDelete(alertIndex = 0): Promise<{
 		alertSpy: ReturnType<typeof jest.spyOn>;
 		keep: { text: string; style?: string; onPress?: () => void };
 		destructive: { text: string; style?: string; onPress?: () => void };
@@ -1042,7 +1064,7 @@ describe("Story delete-logged-pour: the confirmed destructive Delete action", ()
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 		const user = userEvent.setup();
 		await user.press(screen.getByTestId("action-bar-action-delete"));
-		const alert = captureDeleteAlert(alertSpy);
+		const alert = captureDeleteAlert(alertSpy, alertIndex);
 		const keep = alert.buttons.find((button) => button.style === "cancel")!;
 		const destructive = alert.buttons.find((button) => button.style === "destructive")!;
 		return { alertSpy, keep, destructive, onDismiss: alert.options?.onDismiss };
@@ -1155,7 +1177,9 @@ describe("Story delete-logged-pour: the confirmed destructive Delete action", ()
 		await act(async () => {
 			destructive.onPress?.();
 		});
-		await flushDelete();
+		// The failure arm's render settle rides waitFor on the quiet-error
+		// testID (never a fixed microtask budget).
+		await waitFor(() => expect(screen.getByTestId("quiet-error")).toBeTruthy());
 		// The failure arm: the ONLY content — frozen copy, no action bar.
 		expect(screen.queryByText(strings.errorEntryWriteDelete)).toBeTruthy();
 		expect(screen.getByTestId("quiet-error")).toBeTruthy();
@@ -1208,5 +1232,129 @@ describe("Story delete-logged-pour: the confirmed destructive Delete action", ()
 		expect(screen.queryByTestId("action-bar-action-delete")).toBeNull();
 		expect(screen.queryAllByText(/delete/i)).toHaveLength(0);
 		errorView.unmount();
+	});
+
+	test("DEL-C08 [P1] the one-dialog latch: a second Delete press while the confirm stands never stacks a second dialog — the alert is still exactly one call, zero writes", async () => {
+		const seeded = seedStoreRuntimeForDelete();
+		await renderFoundForDelete(FULL_ROW);
+		const { alertSpy } = await openConfirmForDelete();
+		// A second Delete tap while the confirm stands: the latch holds.
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("action-bar-action-delete"));
+		expect(alertSpy.mock.calls).toHaveLength(1);
+		// Zero writes while the confirm stands.
+		expect(seeded.statements).toHaveLength(0);
+	});
+
+	test("DEL-C09 [P1] the in-flight busy-guard: a confirm-Delete press while a delete transaction is still running is a SILENT NO-OP — no second FIFO job (the 4.8 saveBusy precedent)", async () => {
+		const seeded = seedStoreRuntimeForDelete({ gateDelete: true });
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		// The first delete parks mid-transaction (BEGIN + the gated DELETE).
+		await waitFor(() =>
+			expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+				"BEGIN",
+				'DELETE FROM "entries" WHERE "id" = ?',
+			]),
+		);
+		// A second confirm-Delete while in flight: the busy-guard takes it.
+		const { destructive: destructiveAgain } = await openConfirmForDelete(1);
+		await act(async () => {
+			destructiveAgain.onPress?.();
+		});
+		await flushDelete();
+		// Release the parked job: exactly ONE FIFO delete transaction lands —
+		// a broken guard would enqueue a second BEGIN → DELETE → COMMIT here.
+		seeded.releaseGatedDelete();
+		await waitFor(() => expect(__control.calls.some((call) => call.method === "back")).toBe(true));
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			'DELETE FROM "entries" WHERE "id" = ?',
+			"COMMIT",
+		]);
+	});
+
+	test("DEL-C10 [P1] the retry SUCCEEDS: after one failed delete, repairing the driver and pressing Try again lands the FIFO BEGIN → DELETE → COMMIT, fires the exit, and consults the snapshot enqueuer (the DEL-C04 metaGets channel)", async () => {
+		const seeded = seedStoreRuntimeForDelete({ failDelete: true });
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		await waitFor(() => expect(screen.getByTestId("quiet-error")).toBeTruthy());
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual(["BEGIN", "ROLLBACK"]);
+		// A failed delete never consults the snapshot enqueuer.
+		expect(seeded.metaGets).toHaveLength(0);
+		// Repair the driver (the SAME store persists), then Try again.
+		seeded.repair();
+		const errorRegion = screen.getByTestId("quiet-error");
+		const user = userEvent.setup();
+		await user.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryWriteDeleteAction }),
+		);
+		await waitFor(() => expect(__control.calls.some((call) => call.method === "back")).toBe(true));
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			"ROLLBACK",
+			"BEGIN",
+			'DELETE FROM "entries" WHERE "id" = ?',
+			"COMMIT",
+		]);
+		// The committed retry consults the 7.2 enqueuer at the event.
+		expect(seeded.metaGets).toContain(BACKUP_META_KEY_FOLDER_REFERENCE);
+	});
+
+	test("DEL-C11 [P1] the failure arm is SILENT: zero announcements across the failure render and the Try-again press", async () => {
+		seedStoreRuntimeForDelete({ failDelete: true });
+		await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		await waitFor(() => expect(screen.getByTestId("quiet-error")).toBeTruthy());
+		expect(announceSpy).not.toHaveBeenCalled();
+		const errorRegion = screen.getByTestId("quiet-error");
+		const user = userEvent.setup();
+		await user.press(
+			within(errorRegion).getByRole("button", { name: strings.errorEntryWriteDeleteAction }),
+		);
+		await flushDelete();
+		// The retry fails again (the driver stays broken) — still zero
+		// announcements: the failure arm is furniture, never an utterance.
+		expect(screen.getByTestId("quiet-error")).toBeTruthy();
+		expect(announceSpy).not.toHaveBeenCalled();
+	});
+
+	test("DEL-C12 [P1] the after-unmount refresh: a delete committing while the page is gone still consults the snapshot enqueuer and never double-pops the navigator", async () => {
+		const seeded = seedStoreRuntimeForDelete({ gateDelete: true });
+		const view = await renderFoundForDelete(FULL_ROW);
+		const { destructive } = await openConfirmForDelete();
+		await act(async () => {
+			destructive.onPress?.();
+		});
+		// Park the delete mid-transaction, then leave the page.
+		await waitFor(() =>
+			expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+				"BEGIN",
+				'DELETE FROM "entries" WHERE "id" = ?',
+			]),
+		);
+		view.unmount();
+		// Release: the delete commits with the page gone — the page-scoped
+		// enqueuer ref is deliberately NOT cleared on unmount, so the
+		// founder-decision-A refresh still fires (metaGets is its channel).
+		seeded.releaseGatedDelete();
+		await waitFor(() => expect(seeded.metaGets).toContain(BACKUP_META_KEY_FOLDER_REFERENCE));
+		expect(seeded.statements.map((recorded) => recorded.sql)).toEqual([
+			"BEGIN",
+			'DELETE FROM "entries" WHERE "id" = ?',
+			"COMMIT",
+		]);
+		// The page-alive gate suppresses the exit — never a double-pop.
+		expect(__control.calls.some((call) => call.method === "back")).toBe(false);
+		expect(__control.calls.some((call) => call.method === "replace")).toBe(false);
 	});
 });

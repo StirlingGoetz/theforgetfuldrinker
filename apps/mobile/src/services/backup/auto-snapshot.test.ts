@@ -198,16 +198,16 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 		}
 	});
 
-	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring — the adapter AND BOTH composition roots — plant-verified fail-closed, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring — the adapter AND ALL THREE composition roots — plant-verified fail-closed, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
 			// Static half of the census (remediation wave 1, review finding
 			// g01-6-wiring-factory-scan-gap): the scan now covers the ADAPTER and
-			// BOTH composition roots (log/new.tsx + entry/[id]/edit.tsx — the
-			// wiring is all three), and the scan is plant-verified fail-closed
-			// below: a planted per-root factory call must fail the scan NAMING
-			// the scanned path.
+			// ALL THREE composition roots (log/new.tsx + entry/[id]/edit.tsx +
+			// entry/[id].tsx — the wiring is all four), and the scan is
+			// plant-verified fail-closed below: a planted per-root factory call
+			// must fail the scan NAMING the scanned path.
 			const assertNoFreshFactory = (repoPath: string, source: string): void => {
 				assert.doesNotMatch(
 					source,
@@ -228,11 +228,15 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 				"apps/mobile/app/entry/[id]/edit.tsx",
 				readFileSync(join(import.meta.dirname, "../../../app/entry/[id]/edit.tsx"), "utf8"),
 			);
+			assertNoFreshFactory(
+				"apps/mobile/app/entry/[id].tsx",
+				readFileSync(join(import.meta.dirname, "../../../app/entry/[id].tsx"), "utf8"),
+			);
 			// Plant-verify (fail-closed): a byte-copy of the capture root with a
 			// planted per-root factory call must FAIL the same scan with the
 			// planted path named in the failure. The plant lives in a temp copy
 			// so the real roots stay untouched; the scan predicate is the SAME
-			// function the three real scans just rode, so a future scan
+			// function the four real scans just rode, so a future scan
 			// regression cannot pass silently.
 			const plantDir = mkdtempSync(join(tmpdir(), "fd-backup-72-plant-"));
 			try {

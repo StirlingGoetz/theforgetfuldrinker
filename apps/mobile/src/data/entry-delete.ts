@@ -14,7 +14,9 @@
 // house discipline's optional control; the detail page arms no exit gate, so
 // production leaves it unset — the seam stays honest for a future caller.
 // The failed input is HELD so the recovery action retries the held id
-// without retyping; a committed delete holds nothing.
+// without retyping; ONLY a committed delete clears it — a cancelled attempt
+// (either probe window) preserves the retry target, and a failed one keeps
+// it.
 //
 // Deliberate NON-features (the spec's boundaries):
 //   - NO real-save emission: the 7.2 `onRealSave` event fires exactly once
@@ -45,9 +47,11 @@ export interface EntryDeleteAttemptOptions {
 	/**
 	 * Consulted pre-enqueue AND again when the transaction job starts: while
 	 * the caller has requested a cancellation, the delete is CANCELLED —
-	 * nothing is enqueued or committed, no error is reported, and nothing is
-	 * held. The detail page arms no exit gate and never sets this; the
-	 * optional probe keeps the seam byte-equivalent with the 3.9/4.8 windows.
+	 * nothing is enqueued or committed and no error is reported. A
+	 * cancellation never deletes, so it never clears a previously held id
+	 * (only the committed outcome does). The detail page arms no exit gate
+	 * and never sets this; the optional probe keeps the seam byte-equivalent
+	 * with the 3.9/4.8 windows.
 	 */
 	isCancelled?: () => boolean;
 }
@@ -76,8 +80,9 @@ export interface EntryDeleteRuntime {
  * driver, never re-enqueue), guarded exactly as the 3.9/4.8 windows: a BEGIN
  * failure has nothing to clean, every later phase failure rolls the
  * transaction back best-effort (a failed rollback never masks the original
- * error), and the original rejection surfaces. A committed delete clears the
- * held id; a failed one holds it for the user-initiated retry.
+ * error), and the original rejection surfaces. ONLY a committed delete
+ * clears the held id; a failed one holds it for the user-initiated retry; a
+ * cancelled attempt preserves any previously held id.
  */
 export function createEntryDeleteRuntime({
 	database,
@@ -137,9 +142,12 @@ export function createEntryDeleteRuntime({
 				}
 				return "committed";
 			});
-			// A committed (or job-start-cancelled) attempt clears the held id —
-			// the 4.8 "a successful save holds nothing" discipline.
-			held = null;
+			// ONLY a committed delete clears the held id — a job-start
+			// cancellation resolves without deleting, so a previously held id
+			// must survive it (the retry still targets the row that never got
+			// deleted; the 4.8 "a successful save holds nothing" discipline
+			// applies to the COMMITTED outcome only).
+			if (outcome === "committed") held = null;
 			return outcome;
 		} catch (error) {
 			// EVERY failure in the window: the connection ends clean (the job's

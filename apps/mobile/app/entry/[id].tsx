@@ -150,7 +150,17 @@ export default function EntryDetailScreen() {
 	// ONLY by a failed destructive delete (the page's ONLY error surface for
 	// that path; the read-missing arm above stays a separate funnel). It dies
 	// with the screen: the failure arm's only exits are Try again and Back.
+	// A param change keeps this screen MOUNTED for a DIFFERENT entry (the 4.6
+	// contract): reset the arm when the route id changes so a failure against
+	// one pour can never render for another.
 	const [deleteFailed, setDeleteFailed] = useState(false);
+	const paramChangeIdRef = useRef(id);
+	useEffect(() => {
+		if (paramChangeIdRef.current !== id) {
+			paramChangeIdRef.current = id;
+			setDeleteFailed(false);
+		}
+	}, [id]);
 
 	// The detail screen can BE the navigation root: a cold deep link
 	// (`forgetfuldrinker://entry/<id>`) or a notification-style open mounts it
@@ -267,9 +277,14 @@ export default function EntryDetailScreen() {
 		const deletes = deleteRuntimeRef.current;
 		if (deletes === null || id === undefined || deleteBusyRef.current) return;
 		deleteBusyRef.current = true;
+		// The pour IS deleted once the transaction commits: a throw in the
+		// post-commit lines (the snapshot refresh, the exit) must never arm
+		// the "still saved" failure arm below — that copy would lie.
+		let committed = false;
 		try {
 			const outcome = await deletes.deleteEntry(id);
 			if (outcome === "cancelled") return;
+			committed = true;
 			// Committed: the founder-decision-A snapshot refresh fires regardless
 			// of page liveness (the record mutated); the exit is page-alive
 			// gated — an exit that already popped this screen must never double-
@@ -282,7 +297,7 @@ export default function EntryDetailScreen() {
 			// the full-page Quiet Error arm below. The id stays HELD in the
 			// runtime (the full rollback kept the row); the retry is
 			// user-initiated only.
-			if (pageAliveRef.current) setDeleteFailed(true);
+			if (!committed && pageAliveRef.current) setDeleteFailed(true);
 		} finally {
 			deleteBusyRef.current = false;
 		}
@@ -293,13 +308,15 @@ export default function EntryDetailScreen() {
 		if (deletes === null || deleteBusyRef.current) return;
 		if (deletes.heldDelete() === null) return;
 		deleteBusyRef.current = true;
+		let committed = false;
 		try {
 			const outcome = await deletes.retryDelete();
 			if (outcome === "cancelled") return;
+			committed = true;
 			autoSnapshotRef.current?.onRecordMutation();
 			if (pageAliveRef.current) exitDetail();
 		} catch {
-			if (pageAliveRef.current) setDeleteFailed(true);
+			if (!committed && pageAliveRef.current) setDeleteFailed(true);
 		} finally {
 			deleteBusyRef.current = false;
 		}

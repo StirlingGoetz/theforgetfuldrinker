@@ -182,6 +182,39 @@ describe("Story delete-logged-pour: the guarded FIFO entry DELETE seam", () => {
 		);
 	});
 
+	test("a held id survives EVERY cancellation window — only the committed outcome clears it (pre-enqueue and job-start preserve the retry target)", async () => {
+		const h = harness({ failFirstDeletes: 1 });
+		// Seed the held id with one failed attempt.
+		await assert.rejects(() => h.runtime.deleteEntry(FIXT_ID));
+		assert.equal(h.runtime.heldDelete(), FIXT_ID);
+		// Pre-enqueue cancellation: the held id is preserved.
+		const preEnqueue = await h.runtime.deleteEntry("fixt-entry-del-other", {
+			isCancelled: () => true,
+		});
+		assert.equal(preEnqueue, "cancelled");
+		assert.equal(
+			h.runtime.heldDelete(),
+			FIXT_ID,
+			"a pre-enqueue cancellation never clears the held id",
+		);
+		// Job-start cancellation: the previously held id survives too — a
+		// cancellation never deletes, so it never clears the retry target.
+		let cancelledAtStart = false;
+		const jobStart = await h.runtime.deleteEntry("fixt-entry-del-other", {
+			isCancelled: () => {
+				if (cancelledAtStart) return true;
+				cancelledAtStart = true;
+				return false;
+			},
+		});
+		assert.equal(jobStart, "cancelled");
+		assert.equal(
+			h.runtime.heldDelete(),
+			FIXT_ID,
+			"a job-start cancellation preserves the held id — only a COMMIT clears it",
+		);
+	});
+
 	test("the delete rides THE single-writer FIFO — an earlier queued job's statements land before the delete's BEGIN", async () => {
 		const h = harness();
 		const earlier = h.writeQueue.enqueue(async () => {
