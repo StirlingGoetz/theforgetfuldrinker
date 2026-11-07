@@ -230,6 +230,25 @@
         },
         "hf:moonshotai/Kimi-K3": {
           "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
+        },
+        "hf:moonshotai/Kimi-K3.1-Pro": {
+          "name": "Kimi K3.1 Pro",
+          "limit": { "context": 524288, "output": 65536 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache": { "read": 0.2, "write": 0 }
+          },
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
         }
       }
     }
