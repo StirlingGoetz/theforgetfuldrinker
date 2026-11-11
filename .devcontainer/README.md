@@ -61,6 +61,12 @@ authoritative for the compatibility set.
 
 ## Startup behavior
 
+Docker's foreground startup calls `post-create.sh --runtime-init`, preserving
+stable Codex versions at least as new as the image baseline. Older versions,
+prereleases and malformed output fail. No-argument image initialization keeps
+the exact Codex pin. Both paths share the initialization lock and neither
+installs nor downgrades Codex.
+
 On creation, `.devcontainer/on-create.sh` first normalizes named-volume
 mount-point ownership to the remote user (serialized, tolerant of the
 extension manager's concurrent cleanup — a plain `chown -R` object command

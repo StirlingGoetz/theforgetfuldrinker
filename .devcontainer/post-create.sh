@@ -127,6 +127,16 @@ setup_credential_channel() {
   printf '%s\n' "Credential channel wired: ${STORE_HELPER} (bridge helpers removed; global identity pinned to noreply)."
 }
 
+# Image initialization stays exact; runtime startup preserves stable T3 updates.
+codex_runtime_version_compatible() {
+  local actual="$1" expected="$2" runtime_mode="${3:-false}"
+  [[ "$actual" == "codex-cli $expected" ]] && return 0
+  [[ "$runtime_mode" == true ]] || return 1
+  [[ "$actual" =~ ^codex-cli\ (0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || return 1
+  local installed="${actual#codex-cli }"
+  [[ "$(printf '%s\n' "$expected" "$installed" | LC_ALL=C sort -V | sed -n '1p')" == "$expected" ]]
+}
+
 verify_toolchain() {
   assert_equal "Node.js" "$EXPECTED_NODE_VERSION" "$(node --version)"
   assert_equal "Corepack" "$EXPECTED_COREPACK_VERSION" "$(corepack --version)"
@@ -142,7 +152,7 @@ verify_toolchain() {
 
   local codex_version
   codex_version="$(codex --version)"
-  if [[ "$codex_version" != *"$EXPECTED_CODEX_VERSION"* ]]; then
+  if ! codex_runtime_version_compatible "$codex_version" "$EXPECTED_CODEX_VERSION" "${1:-false}"; then
     printf 'Expected Codex CLI %s, found %s.\n' \
       "$EXPECTED_CODEX_VERSION" "$codex_version" >&2
     exit 1
@@ -205,6 +215,7 @@ install_project_deps() {
 }
 
 main() {
+  local runtime_updates=false
   # EC-10: an unknown argument must never fall through into the full flow
   # (the full flow mutates the live global gitconfig).
   case "${1:-}" in
@@ -212,9 +223,10 @@ main() {
       setup_credential_channel
       return 0
       ;;
+    --runtime-init) runtime_updates=true ;;
     "") ;;
     *)
-      printf 'unknown argument: %s (expected no args or --credential-channel-only)\n' "$1" >&2
+      printf 'unknown argument: %s (expected no args, --runtime-init or --credential-channel-only)\n' "$1" >&2
       return 2
       ;;
   esac
@@ -226,7 +238,7 @@ main() {
   bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)/on-create.sh"
   chmod 700 "${CANON_CREDENTIALS_DIR}" "${CANON_CREDENTIALS_DIR}/gh" 2>/dev/null || true
 
-  verify_toolchain
+  verify_toolchain "$runtime_updates"
   setup_credential_channel
   bootstrap_repo_git
 
@@ -242,7 +254,7 @@ main() {
 
 # Serialize the container command and an editor/CLI post-create hook using the
 # existing script inode, without creating a writable lock-file path.
-if [[ -z "${1:-}" ]]; then
+if [[ -z "${1:-}" || "${1:-}" == --runtime-init ]]; then
   exec 8<"${BASH_SOURCE[0]}"
   flock -w 600 8 || { printf '%s\n' 'post-create: initialization lock timed out' >&2; exit 1; }
 fi
