@@ -127,14 +127,15 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
 const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 
-// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
-// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
-// read-only logged-date line (NOT a SectionLabel); the price field's visible
-// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells landed with DEV Task 2 — bound byte-exact below.
-const SECTION_LABEL_COUNT_47 = 8;
+// The original body plus the additive Distillery or brand and Bottling name
+// sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
+// SectionLabel). The price field's visible label is the consumed
+// entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
+const SECTION_LABEL_COUNT_47 = 10;
 
 const CONSUMED_SECTION_LABELS_47 = [
+	strings.logDistilleryLabel,
+	strings.logExpressionInputLabel,
 	strings.entryDetailTastedLabel,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
@@ -651,10 +652,10 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(flavorPicker47()!.props.selectedValues).toEqual([starter47().id, nonStarter47().id]);
 		expect(typeGroup47()!.selectedValues).toEqual(["scotch"]);
 		expect(textInputs47()[0]!.value).toBe("The Last Pour");
-		// Re-pinned 2026-10-31 (cask-complete flavors): the picker's search field
-		// shifts notes to index 2 and price to index 3.
-		expect(textInputs47()[2]!.value).toBe("Sherry depth\nwith a long finish.");
-		expect(textInputs47()[3]!.value).toBe("£85");
+		// The two identity controls and the picker's search field put notes at
+		// index 4 and price at index 5.
+		expect(textInputs47()[4]!.value).toBe("Sherry depth\nwith a long finish.");
+		expect(textInputs47()[5]!.value).toBe("£85");
 		// Slider commit FROM SET: only the touched axis moves (stored 0.25 →
 		// 0.35 tenths; the component owns the touch/adjustable semantics — this
 		// arm pins the PAGE's per-axis state wiring).
@@ -663,17 +664,17 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			nativeEvent: { actionName: "increment" },
 		});
 		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
-		expect(textInputs47()[2]!.value).toBe("Sherry depth\nwith a long finish.");
+		expect(textInputs47()[4]!.value).toBe("Sherry depth\nwith a long finish.");
 		// Notes and price edits: only the touched field changes; clearing price
 		// to empty stays accepted (C04's cleared-accepted clause, rich instance).
 		await user().clear(notesFieldHost());
 		await user().type(notesFieldHost(), "New note line");
-		expect(textInputs47()[2]!.value).toBe("New note line");
+		expect(textInputs47()[4]!.value).toBe("New note line");
 		expect(textInputs47()[0]!.value).toBe("The Last Pour");
-		expect(textInputs47()[3]!.value).toBe("£85");
+		expect(textInputs47()[5]!.value).toBe("£85");
 		await user().clear(priceFieldHost());
-		expect(textInputs47()[3]!.value).toBe("");
-		expect(textInputs47()[2]!.value).toBe("New note line");
+		expect(textInputs47()[5]!.value).toBe("");
+		expect(textInputs47()[4]!.value).toBe("New note line");
 		expect(sliderValues47()).toEqual([0.35, 0.75, 0]);
 		expect(verdictSelector47()!.props.value).toBe("Fine");
 		// No fabricated utterance for any of these interactions (the expansion

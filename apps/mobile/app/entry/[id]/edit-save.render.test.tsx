@@ -134,14 +134,15 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
 const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 
-// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
-// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
-// read-only logged-date line (NOT a SectionLabel); the price field's visible
-// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells landed with DEV Task 2 — bound byte-exact below.
-const SECTION_LABEL_COUNT_47 = 8;
+// The original body plus the additive Distillery or brand and Bottling name
+// sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
+// SectionLabel). The price field's visible label is the consumed
+// entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
+const SECTION_LABEL_COUNT_47 = 10;
 
 const CONSUMED_SECTION_LABELS_47 = [
+	strings.logDistilleryLabel,
+	strings.logExpressionInputLabel,
 	strings.entryDetailTastedLabel,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
@@ -691,8 +692,8 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		expect(barRegion.props.className ?? "").not.toMatch(/\bflex-1\b/);
 	});
 
-	// C01 protective re-pin — the 4.7 body above the bar stays byte-identical.
-	test("4.8-C01 [P1] the 4.7 body above the Save bar stays byte-identical (protective re-pin: every section label + the read-only date render unchanged)", async () => {
+	// C01 protective re-pin — every prior body section survives the identity additions.
+	test("4.8-C01 [P1] the prior body contracts above the Save bar stay intact (protective re-pin: every existing and additive identity section label + the read-only date render)", async () => {
 		mockRead47.mockResolvedValue(RICH_47);
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);

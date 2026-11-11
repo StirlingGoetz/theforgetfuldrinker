@@ -8,7 +8,7 @@ import {
 	SectionLabel,
 	VerdictSelector,
 } from "@forgetfuldrinker/ui-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	AccessibilityInfo,
@@ -137,11 +137,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
 	const [otherText, setOtherText] = useState("");
-	// Story 3.3 own-catalog expression autocomplete state: the seam census loads
-	// once on mount; `expressionActive` turns true on first keystroke and false on
-	// the cascade reset, so the row surfaces only against real input intent and
-	// never survives a type re-key/deselect (R-3.3-01).
+	// Story 3.3 own-catalog expression autocomplete state: the census refreshes on
+	// every focus landing; `expressionActive` turns true on first keystroke and
+	// false on the cascade reset, so the row surfaces only against real input
+	// intent and never survives a type re-key/deselect (R-3.3-01).
 	const [ownExpressions, setOwnExpressions] = useState<readonly string[]>([]);
+	const ownCensusEpochRef = useRef(0);
+	const suggestionAnnouncementArmedRef = useRef(false);
 	const [expressionText, setExpressionText] = useState("");
 	const [expressionActive, setExpressionActive] = useState(false);
 	// Story 3.9: verdict-as-save state — the saved morph lives on the tapped
@@ -200,44 +202,40 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		dependencyObserver.current?.({ distilleryFilterKey });
 	}, [distilleryFilterKey]);
 
-	// Story 3.2 own-record pins: ONE read on mount through the narrow seam over the
-	// single long-lived connection (never Drizzle from a screen). A rejected seam
-	// (store not booted — the pre-store render shape) resolves to zero pins, matching
-	// the 2.4 not-found ownership pattern; pinning is additive, never a gate.
-	useEffect(() => {
-		let cancelled = false;
-		void readOwnDistilleryNames(createStoreQuery()).then(
-			(names) => {
-				if (!cancelled) setOwnDistilleries(names);
-			},
-			() => {
-				if (!cancelled) setOwnDistilleries([]);
-			},
-		);
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
-	// Story 3.3 own-catalog suggestion census: ONE read on mount through the
-	// narrow expression seam over the single long-lived connection (never
-	// Drizzle from a screen). The seam itself resolves a rejection (store not
-	// booted) to an empty set (Pin-Down A.3); the rejection arm here is the
-	// screen-boundary backstop kept symmetric with the 3.2 read.
-	useEffect(() => {
-		let cancelled = false;
-		void readOwnExpressions(createStoreQuery()).then(
-			(expressions) => {
-				if (!cancelled) setOwnExpressions(expressions);
-			},
-			() => {
-				if (!cancelled) setOwnExpressions([]);
-			},
-		);
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+	// Both own-record censuses derive from CURRENT entries truth on every focus
+	// landing. Obsolete rows are unselectable immediately at that boundary, never
+	// left on screen while the replacement reads are pending. A blur cancels its
+	// landing and the epoch suppresses older responses. Failed reads retain their
+	// established empty/settled behavior; no form or draft state is touched.
+	useFocusEffect(
+		useCallback(() => {
+			let cancelled = false;
+			const epoch = ++ownCensusEpochRef.current;
+			const isCurrent = () => !cancelled && ownCensusEpochRef.current === epoch;
+			suggestionAnnouncementArmedRef.current = false;
+			setOwnDistilleries([]);
+			setOwnExpressions([]);
+			void readOwnDistilleryNames(createStoreQuery()).then(
+				(names) => {
+					if (isCurrent()) setOwnDistilleries(names);
+				},
+				() => {
+					if (isCurrent()) setOwnDistilleries([]);
+				},
+			);
+			void readOwnExpressions(createStoreQuery()).then(
+				(expressions) => {
+					if (isCurrent()) setOwnExpressions(expressions);
+				},
+				() => {
+					if (isCurrent()) setOwnExpressions([]);
+				},
+			);
+			return () => {
+				cancelled = true;
+			};
+		}, []),
+	);
 
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
 	// selection, Other text/path, narrowing text, and the open sheet all clear in the
@@ -259,6 +257,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionActive(false);
 	};
 	const handleExpressionChange = (next: string) => {
+		suggestionAnnouncementArmedRef.current = true;
 		markTouched("expression");
 		setExpressionText(next);
 		setExpressionActive(true);
@@ -275,12 +274,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		: [];
 	const suggestionsVisible = !pickerOpen && expressionSuggestions.length > 0;
 	const suggestionsVisiblePrev = useRef(false);
-	// Remediation wave 1 (A11Y-3.3-02): the suggestion row announces its FIRST
-	// materialization per activation (hidden→visible transition) through the
-	// house channel — parity with the A11Y-3.2-04 sheet-open arm. Narrowing
-	// keystrokes while the row stays visible never re-announce.
+	// Remediation wave 1 (A11Y-3.3-02): user-driven activation/narrowing announces
+	// a hidden→visible materialization through the house channel. A census refresh
+	// can change the same visibility, but is never announcement intent by itself.
 	useEffect(() => {
-		if (suggestionsVisible && !suggestionsVisiblePrev.current) {
+		if (
+			suggestionsVisible &&
+			!suggestionsVisiblePrev.current &&
+			suggestionAnnouncementArmedRef.current
+		) {
+			suggestionAnnouncementArmedRef.current = false;
 			announcer.announce(strings.logExpressionSuggestionsAnnouncement);
 		}
 		suggestionsVisiblePrev.current = suggestionsVisible;

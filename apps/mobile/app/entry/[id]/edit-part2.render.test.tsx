@@ -128,14 +128,15 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
 const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 
-// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
-// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
-// read-only logged-date line (NOT a SectionLabel); the price field's visible
-// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells landed with DEV Task 2 — bound byte-exact below.
-const SECTION_LABEL_COUNT_47 = 8;
+// The original body plus the additive Distillery or brand and Bottling name
+// sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
+// SectionLabel). The price field's visible label is the consumed
+// entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
+const SECTION_LABEL_COUNT_47 = 10;
 
 const CONSUMED_SECTION_LABELS_47 = [
+	strings.logDistilleryLabel,
+	strings.logExpressionInputLabel,
 	strings.entryDetailTastedLabel,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
@@ -825,16 +826,20 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED half (control census): the form fields exist and are editable —
 		// notes multiline with NO placeholder; price single-line with the
 		// consumed "Price paid" label. Re-pinned 2026-10-31 (cask-complete
-		// flavors): the picker's search field is the fourth input at index 1
-		// (single-line, 120-capped — it FILTERS, never creates a selection id);
-		// notes moves to index 2, price to index 3.
+		// flavors): the identity fields sit at indices 1–2, the picker's search
+		// field is the fourth input overall at index 3 (single-line, 120-capped —
+		// it FILTERS, never creates a selection id); notes/price follow at 4/5.
 		const inputs = textInputs47();
-		expect(inputs).toHaveLength(4);
+		expect(inputs).toHaveLength(6);
 		expect(inputs[1]!.multiline).not.toBe(true);
-		expect(inputs[1]!.maxLength).toBe(120);
-		expect(inputs[2]!.multiline).toBe(true);
-		expect(inputs[2]!.placeholder).toBeUndefined();
+		expect(inputs[1]!.maxLength).toBe(80);
+		expect(inputs[2]!.multiline).not.toBe(true);
+		expect(inputs[2]!.maxLength).toBe(80);
 		expect(inputs[3]!.multiline).not.toBe(true);
+		expect(inputs[3]!.maxLength).toBe(120);
+		expect(inputs[4]!.multiline).toBe(true);
+		expect(inputs[4]!.placeholder).toBeUndefined();
+		expect(inputs[5]!.multiline).not.toBe(true);
 		expect(screen.queryByText(strings.entryDetailPricePaidLabel)).not.toBeNull();
 		// Protective half (vacuously green pre-implementation; the guard the
 		// form must keep): zero helper text — no rendered Text beyond the frozen

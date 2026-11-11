@@ -216,6 +216,12 @@ export function projectEditSave(input: EditSaveDecisionInput): EditSaveProjectio
 	return { columns, nameOverrideWritten };
 }
 
+function normalizedIdentityFact(value: string | null): string | null {
+	if (typeof value !== "string") return null;
+	const trimmed = value.trim();
+	return trimmed.length > 0 ? trimmed : null;
+}
+
 function projectedFormValue(column: string, form: EditSaveFormValues): unknown {
 	switch (column) {
 		case "verdict":
@@ -225,9 +231,9 @@ function projectedFormValue(column: string, form: EditSaveFormValues): unknown {
 		case "origin":
 			return form.origin;
 		case "distillery":
-			return form.distillery;
+			return normalizedIdentityFact(form.distillery);
 		case "expression":
-			return form.expression;
+			return normalizedIdentityFact(form.expression);
 		case "flavor_tags":
 			return JSON.stringify([...form.flavorTags]);
 		case "slider_sweet_dry":
