@@ -34,6 +34,12 @@ Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizz
 
 The 2026-10-15 tool upgrade records the owner-approved exact release-age exceptions and cryptographic artifact checks in `.devcontainer/tools/maintenance-20261015-review.json`. OpenCode 2.0.30 accepts legacy configuration but does not retain `subagent_depth` in the converted document; `.devcontainer/tools/opencode-2.0.30-compatibility.json` records the isolated executable/API checks. Native hierarchy and provider reasoning controls require fresh qualification before product execution. The [official V2 release notes](https://github.com/pingdotgg/t3code/releases/tag/v0.1.0) describe T3 importing a separate V2 database while retaining the old unsynchronized copy. OpenCode 2 converts its shared database on first real use: do not run 1.x and 2.x side by side or point 1.x at converted state. Preserve recovery coverage and use matching V2 clients.
 
+The table pins image builds and no-argument initialization. Docker's foreground
+startup uses `post-create.sh --runtime-init` and accepts a stable Codex version
+at or above that baseline, allowing T3-managed updates to survive a restart.
+Older, prerelease and malformed versions still fail; startup never downgrades
+the installed CLI. Other tool checks remain exact.
+
 ## 1a. Commit-bound qualification before landing
 
 Changes to `.devcontainer/`, Docker build/context files, lifecycle-relevant root package metadata, or the qualification/landing machinery itself require host-side qualification before integration or merge:
