@@ -98,6 +98,8 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
+- `tools/opencode-infinite-header-timeout/AGENTS.md` owns the isolated Infinite header adapter and its dependency lifecycle.
+
 - `security/AGENTS.md` owns exact-source vulnerability dispositions and patch/lock evidence bindings.
 - `.devcontainer/AGENTS.md` owns the reproducible development image, persistent tool state, lifecycle services, published ports, and rebuild verification rules.
 - `scripts/gates/AGENTS.md` owns the shared local gate-shape rules (wrapper+lib shape, selftest/planted-arm/non-vacuous conventions, integration-glob wiring, no-workflow-registration pause); per-gate contracts stay in the owning root contract sections.
