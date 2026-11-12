@@ -220,36 +220,277 @@
           ]
         },
         "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
+          "name": "DeepSeek V4.1 Flash 10/17",
+          "modelID": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens", "requireReasoning": true },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 0.6,
+            "output": 1.2,
+            "cache": { "read": 0.03, "write": 0 }
+          },
+          "body": { "reasoning_effort": "high" },
+          "variants": [
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
         },
         "hf:zai-org/GLM-4.7-Flash": {
           "variants": [{ "id": "medium", "body": { "reasoning_effort": "medium" } }]
         },
         "hf:zai-org/GLM-5.3-Flash": {
-          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
+          "name": "GLM 5.3 Flash",
+          "modelID": "hf:zai-org/GLM-5.3-Flash",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 0.15,
+            "output": 0.5,
+            "cache": { "read": 0.04, "write": 0 }
+          },
+          "body": { "reasoning_effort": "low" },
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
         },
         "hf:moonshotai/Kimi-K3": {
           "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
         },
         "hf:moonshotai/Kimi-K3.1-Pro": {
           "name": "Kimi K3.1 Pro",
-          "limit": { "context": 524288, "output": 65536 },
+          "modelID": "hf:moonshotai/Kimi-K3.1-Pro",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
-            "output": ["text"]
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
           },
+          "limit": { "context": 524288, "output": 65536 },
           "cost": {
             "input": 2,
             "output": 10,
             "cache": { "read": 0.2, "write": 0 }
+          },
+          "body": { "reasoning_effort": "max" },
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
+        },
+        "infinite:small:vision": {
+          "name": "infinite:small:vision",
+          "modelID": "infinite:small:vision",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens", "requireReasoning": true },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache": { "read": 0, "write": 0 }
+          },
+          "body": { "stream": true },
+          "variants": [
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
+        },
+        "syn:large:text": {
+          "name": "syn:large:text",
+          "modelID": "syn:large:text",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens", "requireReasoning": true },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 0.6,
+            "output": 1.2,
+            "cache": { "read": 0.03, "write": 0 }
+          },
+          "variants": [
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
+        },
+        "syn:small:text": {
+          "name": "syn:small:text",
+          "modelID": "syn:small:text",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["none", "low", "medium", "high"] }
+          },
+          "limit": { "context": 196608, "output": 65536 },
+          "cost": {
+            "input": 0.1,
+            "output": 0.5,
+            "cache": { "read": 0.02, "write": 0 }
+          },
+          "variants": [
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } }
+          ]
+        },
+        "syn:large:vision": {
+          "name": "syn:large:vision",
+          "modelID": "syn:large:vision",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache": { "read": 0.45, "write": 0 }
           },
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "high", "body": { "reasoning_effort": "high" } },
             { "id": "max", "body": { "reasoning_effort": "max" } }
           ]
-        }
+        },
+        "syn:small:vision": {
+          "name": "syn:small:vision",
+          "modelID": "syn:small:vision",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens", "requireReasoning": true },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 0.6,
+            "output": 1.2,
+            "cache": { "read": 0.03, "write": 0 }
+          },
+          "variants": [
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
+        },
+        "hf:zai-org/GLM-5.3": {
+          "name": "GLM 5.3",
+          "modelID": "hf:zai-org/GLM-5.3",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
+          },
+          "limit": { "context": 524288, "output": 65536 },
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache": { "read": 0.26, "write": 0 }
+          },
+          "body": { "reasoning_effort": "max" },
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "high", "body": { "reasoning_effort": "high" } },
+            { "id": "max", "body": { "reasoning_effort": "max" } }
+          ]
+        },
+        "hf:Qwen/Qwen3.8-27B": {
+          "name": "Qwen 3.8 27B",
+          "modelID": "hf:Qwen/Qwen3.8-27B",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
+          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": { "supported": true, "effort": ["low", "medium", "xhigh"] }
+          },
+          "limit": { "context": 262144, "output": 65536 },
+          "cost": {
+            "input": 0.45,
+            "output": 2.2,
+            "cache": { "read": 0.09, "write": 0 }
+          },
+          "body": { "reasoning_effort": "xhigh" },
+          "variants": [
+            { "id": "low", "body": { "reasoning_effort": "low" } },
+            { "id": "medium", "body": { "reasoning_effort": "medium" } },
+            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } }
+          ]
+        },
+        "hf:openai/gpt-oss-120b": { "disabled": true }
       }
     }
   },
