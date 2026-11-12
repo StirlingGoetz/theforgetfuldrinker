@@ -2,7 +2,7 @@
 title: 'Synthetic reasoning tiers and aliases for project 015'
 type: 'chore'
 created: '2026-11-12'
-status: 'in-review'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context:
@@ -49,3 +49,8 @@ Prepare, verify, independently review and publish the change from its dedicated 
 - Both existing high-effort drift fixtures: independently reviewed after the index-to-ID correction; their negative assertions remain meaningful and the final 85-test suite passed.
 - Live Infinite execution gap: unresolved external transport observation, not a proven source defect. Both bounded failures remain recorded above. The review candidate is not merged or activated, and the owner must approve the next step with this limitation visible.
 - DOX: root and loop documentation clarify the selectable catalog. The devcontainer instructions remain unchanged because no image, service, lifecycle or hierarchy contract changes.
+
+## Approved merge closeout
+
+- The owner explicitly approved merging and activating PR #736 on 2026-11-12 after reviewing the recorded Infinite transport limitation. This closeout revision incorporates the unrelated latest main change before the approved merge. No model configuration changed during closeout.
+- Activate by fast-forwarding the primary checkout while retaining its unrelated edits, then use the supported T3 provider refresh without restarting either service. Retire only this task worktree and its local/remote branch after SHA ancestry proves the merge. Live Infinite inference remains unverified; catalog availability does not change that conclusion.
