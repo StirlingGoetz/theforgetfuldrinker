@@ -220,6 +220,64 @@ describe("Story 4.8 edit save decisions (4.8-UNIT-001: U01–U03)", () => {
 		);
 	});
 
+	test("identity correction: edited distillery and expression values are trimmed at the save boundary", () => {
+		const input = input48({
+			form: { distillery: "  Glendalough  ", expression: "  10 years old  " },
+			touched: ["distillery", "expression"],
+		});
+		const projection = projectEditSave(input);
+		assert.deepEqual(projection.columns, {
+			distillery: "Glendalough",
+			expression: "10 years old",
+		});
+		assert.deepEqual([...diffEditSave(input)], ["distillery", "expression"]);
+	});
+
+	test("identity correction: padded or whitespace-only values map to a no-op or explicit NULL", () => {
+		assert.deepEqual(
+			[
+				...diffEditSave(
+					input48({
+						form: { distillery: "  Ardbeg  ", expression: "   " },
+						touched: ["distillery", "expression"],
+					}),
+				),
+			],
+			["expression"],
+		);
+		const projection = projectEditSave(
+			input48({
+				form: { distillery: "  Ardbeg  ", expression: "   " },
+				touched: ["distillery", "expression"],
+			}),
+		);
+		assert.equal(projection.columns.distillery, "Ardbeg");
+		assert.equal(projection.columns.expression, null);
+	});
+
+	test("identity correction: malformed touched runtime values normalize to NULL without throwing", () => {
+		for (const degenerate of [undefined, 0, false, Number.NaN, {}, []]) {
+			const input = input48({ touched: ["distillery", "expression"] });
+			const form = input.form as unknown as Record<string, unknown>;
+			form.distillery = degenerate;
+			form.expression = degenerate;
+			let projection: ReturnType<typeof projectEditSave> | undefined;
+			assert.doesNotThrow(() => {
+				projection = projectEditSave(input);
+			});
+			assert.deepEqual(projection?.columns, { distillery: null, expression: null });
+			assert.deepEqual([...diffEditSave(input)], ["distillery", "expression"]);
+		}
+	});
+
+	test("NAME_ONLY: changing the display override never projects either stored identity fact", () => {
+		const projection = projectEditSave(
+			input48({ form: { name: "A corrected display name" }, touched: ["name"] }),
+		);
+		assert.deepEqual(projection.columns, { name_override: "A corrected display name" });
+		assert.deepEqual(diffEditSave(input48({ touched: ["distillery", "expression"] })), []);
+	});
+
 	// R2★/R48-3 (U02) — facts-join name cleared: dirty, zero stored diff, no-op.
 	test("4.8-U02 [P1] facts-join name cleared: DIRTY by the exit-gate predicate yet ZERO stored diff — the diff, not the dirty predicate, is the save's real/no-op authority", () => {
 		const input = input48({

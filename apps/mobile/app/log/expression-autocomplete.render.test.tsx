@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Keyboard, StyleSheet } from "react-native";
 
@@ -85,10 +85,17 @@ function suggestionRowLabels(): string[] {
 		.filter((label): label is string => typeof label === "string");
 }
 
-/** Flush the mount-time seam read so absence arms are deterministic, not racy. */
+/** Flush the focus-landing seam read so absence arms are deterministic, not racy. */
 async function flushSeamRead(): Promise<void> {
 	await act(async () => {});
 }
+
+function resetFocusedCapture(): void {
+	__control.reset();
+	__control.focus("root");
+}
+
+beforeEach(resetFocusedCapture);
 
 afterEach(() => {
 	mockOwnExpressions = [...OWN_EXPRESSIONS];
@@ -361,7 +368,7 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		});
 
 		try {
-			__control.reset();
+			resetFocusedCapture();
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await flushSeamRead();

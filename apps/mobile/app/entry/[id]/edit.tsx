@@ -64,14 +64,16 @@ import { strings } from "../../../src/strings/en.ts";
 // COMPONENT-OWNED adaptive clear-only-invalid cascade (adaptiveKey + the frozen
 // logOriginRekeyAnnouncement through the page announcement serializer, exactly
 // once per clearing transition) — capture's updateType is never imported,
-// forked, or mirrored. All nine 2.3 sections always present in verification
-// order (the sparse rule inverted), token-only styling, no helper text, no
-// spinner, no toast.
+// forked, or mirrored. All prior sections stay present in verification order,
+// with additive Distillery or brand and Bottling name text controls beside the
+// independent Name override. Their stored values pre-fill exactly, both inputs
+// cap at 80, and the save boundary trims and maps blank to NULL. Token-only
+// styling, no helper text, no spinner, no toast.
 //
 // Story 4.8 (FR-25/FR-26/FR-27/FR-28; AD-4) — the save/cancel/failure/
-// interruption semantics OVER the byte-identical 4.7 body: a pinned
-// single-action full-width Save bar (never disabled; the 4.7 body/labels stay
-// byte-identical above it), page-local dirty tracking (value-diff vs the
+// interruption semantics over the preserved body plus its additive identity
+// controls: a pinned single-action full-width Save bar (never disabled; every
+// prior body/label contract stays intact above it), page-local dirty tracking (value-diff vs the
 // loaded display values — the EXIT gate's predicate, deliberately distinct
 // from the save's per-column stored-shape diff), the dual-path exit gate
 // (DrillInHeader ✕ AND BackHandler hardware back gate the SAME arms: instant
@@ -262,8 +264,8 @@ function presentTrimmedFact(value: unknown): string | null {
  * decision): name_override (nonblank trimmed) else the space-join of present
  * distillery/expression, else EMPTY — the type-aware placeholder owns the
  * invitation (the `Untitled {Type}` fallback is a read-time composition, never
- * a fabricated field value). How a saved name maps back to the identity
- * columns is 4.8's save-semantics problem.
+ * a fabricated field value). A changed Name writes only name_override; the
+ * stored identity facts are corrected through their own explicit fields.
  */
 function composeNamePreFill(data: Record<string, unknown>): string {
 	const override = presentTrimmedFact(data.name_override);
@@ -331,6 +333,8 @@ interface EditFormState {
 	verdict: Verdict;
 	nameValue: string;
 	nameTouched: boolean;
+	distilleryValue: string;
+	expressionValue: string;
 	type: string;
 	originSelection: string[];
 	flavorSelection: string[];
@@ -351,6 +355,8 @@ function buildEditFormState(data: Record<string, unknown>): EditFormState {
 		verdict: data.verdict as Verdict,
 		nameValue: composeNamePreFill(data),
 		nameTouched: false,
+		distilleryValue: decideTextValue(data.distillery) ?? "",
+		expressionValue: decideTextValue(data.expression) ?? "",
 		type: typeof data.type === "string" ? data.type : "",
 		originSelection: storedOrigin === null ? [] : [storedOrigin],
 		flavorSelection: decideFlavorTags(parseStoredFlavorTags(data.flavor_tags)),
@@ -388,6 +394,8 @@ function formDiffersFromLoaded(current: EditFormState, loaded: EditFormState): b
 	return (
 		current.verdict !== loaded.verdict ||
 		current.nameValue !== loaded.nameValue ||
+		current.distilleryValue !== loaded.distilleryValue ||
+		current.expressionValue !== loaded.expressionValue ||
 		current.type !== loaded.type ||
 		current.originSelection.join("\u0000") !== loaded.originSelection.join("\u0000") ||
 		current.flavorSelection.join("\u0000") !== loaded.flavorSelection.join("\u0000") ||
@@ -401,6 +409,7 @@ function formDiffersFromLoaded(current: EditFormState, loaded: EditFormState): b
 
 const tapTargetMin =
 	Platform.OS === "ios" ? platformConstants.tapTarget.minPt : platformConstants.tapTarget.minDp;
+const IDENTITY_INPUT_MAX_LENGTH = 80;
 
 export default function EntryEditScreen() {
 	// The doorway single input is typed at the param (the [id] segment is a
@@ -558,6 +567,22 @@ export default function EntryEditScreen() {
 		touchedKeysRef.current = new Set(touchedKeysRef.current).add("name");
 		setForm((previous) =>
 			previous === null ? previous : { ...previous, nameValue: text, nameTouched: true },
+		);
+	}, []);
+	const onDistilleryChange = useCallback((text: string) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("distillery");
+		setForm((previous) =>
+			previous === null
+				? previous
+				: { ...previous, distilleryValue: text.slice(0, IDENTITY_INPUT_MAX_LENGTH) },
+		);
+	}, []);
+	const onExpressionChange = useCallback((text: string) => {
+		touchedKeysRef.current = new Set(touchedKeysRef.current).add("expression");
+		setForm((previous) =>
+			previous === null
+				? previous
+				: { ...previous, expressionValue: text.slice(0, IDENTITY_INPUT_MAX_LENGTH) },
 		);
 	}, []);
 	const onTypeSelectionChange = useCallback((values: string[]) => {
@@ -729,10 +754,10 @@ export default function EntryEditScreen() {
 				name: form.nameValue,
 				type: form.type,
 				origin: form.originSelection[0] ?? null,
-				// Distillery/expression have no edit surface in v1 (FR-23): they
-				// pass through stored truth, never projected, never written.
-				distillery: stored.distillery,
-				expression: stored.expression,
+				// Stored identity facts are edited independently of the display override.
+				// The touched-only projection trims them and maps blank to NULL.
+				distillery: form.distilleryValue,
+				expression: form.expressionValue,
 				flavorTags: [...form.flavorSelection],
 				sliders: {
 					sweetDry: form.sliderSweetDry,
@@ -924,7 +949,7 @@ export default function EntryEditScreen() {
 						onSelect={onVerdictSelect}
 					/>
 				</View>
-				{/* 2.3 §3 — Name: plain text (no distillery picker in edit v1). */}
+				{/* 2.3 §3 — Name: an independent display override; stored identity facts follow separately. */}
 				<View style={styles.section}>
 					<SectionLabel label={strings.entryEditNameLabel} />
 					<TextInput
@@ -934,6 +959,28 @@ export default function EntryEditScreen() {
 						style={styles.field}
 						value={form.nameValue}
 						onChangeText={onNameChange}
+					/>
+				</View>
+				<View style={styles.section}>
+					<SectionLabel label={strings.logDistilleryLabel} />
+					<TextInput
+						testID="edit-flow-distillery-input"
+						accessibilityLabel={strings.logDistilleryLabel}
+						maxLength={IDENTITY_INPUT_MAX_LENGTH}
+						style={styles.field}
+						value={form.distilleryValue}
+						onChangeText={onDistilleryChange}
+					/>
+				</View>
+				<View style={styles.section}>
+					<SectionLabel label={strings.logExpressionInputLabel} />
+					<TextInput
+						testID="edit-flow-expression-input"
+						accessibilityLabel={strings.logExpressionInputLabel}
+						maxLength={IDENTITY_INPUT_MAX_LENGTH}
+						style={styles.field}
+						value={form.expressionValue}
+						onChangeText={onExpressionChange}
 					/>
 				</View>
 				{/* 2.3 §4 — Type: single-select chips + Other (+) expansion. */}

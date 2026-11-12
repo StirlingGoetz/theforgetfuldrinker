@@ -206,14 +206,15 @@ describe("C05 stub destination: /entry/[id]/edit (unit-level)", () => {
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
 const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 
-// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
-// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
-// read-only logged-date line (NOT a SectionLabel); the price field's visible
-// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells landed with DEV Task 2 — bound byte-exact below.
-const SECTION_LABEL_COUNT_47 = 8;
+// The original body plus the additive Distillery or brand and Bottling name
+// sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
+// SectionLabel). The price field's visible label is the consumed
+// entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
+const SECTION_LABEL_COUNT_47 = 10;
 
 const CONSUMED_SECTION_LABELS_47 = [
+	strings.logDistilleryLabel,
+	strings.logExpressionInputLabel,
 	strings.entryDetailTastedLabel,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
@@ -589,9 +590,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		// RED gate: the form exists (the stub paints the placeholder instead).
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		const inputs = textInputs47();
-		// Re-pinned 2026-10-31 (cask-complete flavors): name, the picker's
-		// search field, notes, price.
-		expect(inputs).toHaveLength(4); // name, flavor search, notes, price
+		// Name, the two identity controls, the picker's search field, notes, price.
+		expect(inputs).toHaveLength(6); // name, distillery, expression, flavor search, notes, price
 		// Derived display name precedence — name_override wins (domain owner).
 		const overrideExpected = deriveEntryName({
 			typeLabel: "Scotch",
@@ -637,6 +637,52 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(nameField).toBeDefined();
 		expect(nameField!.value).toBe("");
 	});
+
+	test.each([
+		{
+			field: "distillery",
+			label: strings.logDistilleryLabel,
+			next: "Glendalough",
+		},
+		{
+			field: "expression",
+			label: strings.logExpressionInputLabel,
+			next: "New bottling",
+		},
+	])(
+		"identity correction: $field-only editing dirties the form while Name and the other fact stay untouched",
+		async ({ field, label, next }) => {
+			const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+			mockRead47.mockResolvedValue(
+				row47({
+					name_override: "Independent display name",
+					distillery: "Grendalough",
+					expression: "Old bottling",
+				}),
+			);
+			__control.setParams({ id: FIXT_ID_47 });
+			render(<EntryEdit47 />);
+			await flushRead47();
+			const target = screen.getByLabelText(label);
+			const otherLabel =
+				field === "distillery" ? strings.logExpressionInputLabel : strings.logDistilleryLabel;
+			const other = screen.getByLabelText(otherLabel);
+			const otherOriginal = other.props.value;
+			expect(target.props.maxLength).toBe(80);
+			expect(other.props.maxLength).toBe(80);
+			expect(nameFieldHost().props.value).toBe("Independent display name");
+
+			await user().clear(target);
+			await user().type(target, next);
+			expect(nameFieldHost().props.value).toBe("Independent display name");
+			expect(other.props.value).toBe(otherOriginal);
+			fireEvent.changeText(target, "x".repeat(81));
+			expect(target.props.value).toHaveLength(80);
+			await user().press(screen.getByTestId("drill-in-header-exit"));
+			expect(alertSpy).toHaveBeenCalledTimes(1);
+			expect(__control.calls).not.toContainEqual({ method: "back", args: [] });
+		},
+	);
 
 	// R1 (C01; T1 drift) — unknown/retired ids held verbatim, never choices.
 	test('4.7-C01 [P1] T1 drift: unknown nonblank type holds verbatim with no selected chip; retired origin and retired-CANONICAL flavor ids are HELD in stored order — never rendered as chips/choices/tiles, and free-text customs render as the removable "Your flavors" tile (2026-11-06)', async () => {
@@ -729,9 +775,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		await user().clear(nameFieldHost());
 		expect(textInputs47()[0]!.value).toBe("");
 		// The price field is empty-valid too; notes carries NO placeholder.
-		// Re-pinned 2026-10-31 (cask-complete flavors): notes is input index 2
-		// (the picker's search field sits at index 1).
-		const notes = textInputs47()[2]!;
+		// Notes is input index 4 (the identity fields and flavor search precede it).
+		const notes = textInputs47()[4]!;
 		expect(notes.value).toBe("");
 		expect(notes.placeholder).toBeUndefined();
 		view.unmount();
@@ -751,13 +796,13 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
 			expect(labels.some((node) => node.props.children === label)).toBe(true);
 		}
-		// Empty = empty EDITABLE controls: three hollow sliders, four empty
-		// enabled text fields (the picker's search field joins — re-pinned
-		// 2026-10-31, cask-complete flavors), both chip groups enabled; the
+		// Empty = empty EDITABLE controls: three hollow sliders, six enabled
+		// text fields (identity fields plus the picker's search included), both
+		// chip groups enabled; the
 		// sparse OPTIONAL selections (origin/flavors) stay zero-selected.
 		expect(sliderValues47()).toEqual([null, null, null]);
 		const inputs = textInputs47();
-		expect(inputs).toHaveLength(4);
+		expect(inputs).toHaveLength(6);
 		for (const input of inputs) {
 			expect(input.value).toBe("");
 			expect(input.editable).not.toBe(false);

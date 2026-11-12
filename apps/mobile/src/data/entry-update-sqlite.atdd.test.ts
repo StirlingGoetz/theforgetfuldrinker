@@ -17,8 +17,12 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 
+import { deriveEntryName } from "@forgetfuldrinker/domain";
+
 import { readCatalogRows } from "./catalog-read.ts";
 import type { EditSaveDecisionInput, EditStoredRow } from "./edit-form-decisions.ts";
+import { readOwnDistilleryNames } from "./entry-distillery-read.ts";
+import { readOwnExpressions } from "./entry-expression-read.ts";
 import { readEntryRow } from "./entry-read.ts";
 import { createEditUpdateRuntime } from "./entry-update.ts";
 import { MIGRATION_CHAIN } from "./migrations/chain.ts";
@@ -126,6 +130,28 @@ function input48A(
 		stored,
 		loadedName:
 			overrides.loadedName ?? stored.name_override ?? `${stored.distillery} ${stored.expression}`,
+	};
+}
+
+function identityInput48({
+	id,
+	storedDistillery,
+	storedExpression,
+	distillery,
+	expression,
+}: {
+	id: string;
+	storedDistillery: string | null;
+	storedExpression: string | null;
+	distillery: string | null;
+	expression: string | null;
+}): EditSaveDecisionInput {
+	return {
+		id,
+		form: formOfA({ distillery, expression }),
+		touched: ["distillery", "expression"],
+		stored: storedOfA({ distillery: storedDistillery, expression: storedExpression }),
+		loadedName: "The Last Pour",
 	};
 }
 
@@ -750,5 +776,228 @@ describe("Story 4.8 edit save durability (4.8-I01, real migrated SQLite)", () =>
 		);
 		assert.equal(h.runtime.realSaveEventCount(), 0, "neither half ever emits");
 		db.close();
+	});
+
+	test("identity census: three sequential corrections keep the old custom value until its final committed use ends", async () => {
+		const db = openMigratedDb();
+		try {
+			const ids = ["fixt-identity-a", "fixt-identity-b", "fixt-identity-c"] as const;
+			for (const id of ids) {
+				seedEntry(db, seedValuesA({ id, distillery: "Grendalough", expression: "Old bottling" }));
+			}
+			const h = harness(db);
+			const query = { queryRows: h.queryRows };
+			const readCensuses = async () => ({
+				distilleries: await readOwnDistilleryNames(query),
+				expressions: await readOwnExpressions(query),
+			});
+			for (const [index, id] of ids.entries()) {
+				const outcome = await h.runtime.saveEdits(
+					identityInput48({
+						id,
+						storedDistillery: "Grendalough",
+						storedExpression: "Old bottling",
+						distillery: "  Glendalough  ",
+						expression: "  New bottling  ",
+					}),
+				);
+				await h.drain();
+				assert.equal(outcome, "saved", `correction ${index + 1} commits`);
+				const current = await readCensuses();
+				const finalCorrection = index === ids.length - 1;
+				assert.equal(
+					current.distilleries.includes("Grendalough"),
+					!finalCorrection,
+					"the misspelling remains only while another stored row still uses it",
+				);
+				assert.equal(
+					current.distilleries.filter((name) => name === "Glendalough").length,
+					1,
+					"the corrected distillery is one distinct current-entry suggestion",
+				);
+				assert.equal(
+					current.expressions.includes("Old bottling"),
+					!finalCorrection,
+					"the old expression follows the same final-use rule",
+				);
+				assert.equal(current.expressions.filter((value) => value === "New bottling").length, 1);
+			}
+			assert.deepEqual(await readOwnDistilleryNames(query), ["Glendalough"]);
+			assert.deepEqual(await readOwnExpressions(query), ["New bottling"]);
+			assert.equal(h.runtime.realSaveEventCount(), 3);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("identity census: clearing the final stored identity values writes SQL NULL and removes their suggestions", async () => {
+		const db = openMigratedDb();
+		try {
+			seedEntry(
+				db,
+				seedValuesA({ id: ENTRY_A, distillery: "Grendalough", expression: "Old bottling" }),
+			);
+			const h = harness(db);
+			const outcome = await h.runtime.saveEdits(
+				identityInput48({
+					id: ENTRY_A,
+					storedDistillery: "Grendalough",
+					storedExpression: "Old bottling",
+					distillery: "   ",
+					expression: "",
+				}),
+			);
+			await h.drain();
+			assert.equal(outcome, "saved");
+			const cleared = db
+				.prepare(
+					`SELECT distillery, expression,
+						(distillery IS NULL) AS distillery_null,
+						(expression IS NULL) AS expression_null
+					FROM entries WHERE id = ?`,
+				)
+				.get(ENTRY_A) as Record<string, unknown>;
+			assert.equal(cleared.distillery, null);
+			assert.equal(cleared.expression, null);
+			assert.equal(cleared.distillery_null, 1);
+			assert.equal(cleared.expression_null, 1);
+			const query = { queryRows: h.queryRows };
+			assert.deepEqual(await readOwnDistilleryNames(query), []);
+			assert.deepEqual(await readOwnExpressions(query), []);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("identity naming: facts-join corrections preserve NULL overrides and clearing restores the unnamed fallback", async () => {
+		const db = openMigratedDb();
+		try {
+			seedEntry(
+				db,
+				seedValuesA({
+					id: ENTRY_A,
+					distillery: "Grendalough",
+					expression: "Old Bottling",
+					name_override: null,
+				}),
+			);
+			const h = harness(db);
+			const displayName = (row: Awaited<ReturnType<typeof readEntryRow>>) => {
+				assert.ok(row);
+				return deriveEntryName({
+					typeLabel: "Scotch",
+					fallbackTemplate: "Untitled {type}",
+					nameOverride: row.data.name_override as string | null,
+					distillery: row.data.distillery as string | null,
+					expression: row.data.expression as string | null,
+				});
+			};
+			assert.equal(
+				await h.runtime.saveEdits(
+					input48A({
+						form: { distillery: "  Glendalough  ", expression: "  New Bottling  " },
+						touched: ["distillery", "expression"],
+						stored: {
+							distillery: "Grendalough",
+							expression: "Old Bottling",
+							name_override: null,
+						},
+						loadedName: "Grendalough Old Bottling",
+					}),
+				),
+				"saved",
+			);
+			await h.drain();
+			let fresh = await readEntryRow({ queryRows: h.queryRows }, ENTRY_A);
+			assert.equal(fresh?.data.name_override, null);
+			assert.equal(displayName(fresh), "Glendalough New Bottling");
+
+			assert.equal(
+				await h.runtime.saveEdits(
+					input48A({
+						form: { distillery: "", expression: "   " },
+						touched: ["distillery", "expression"],
+						stored: {
+							distillery: "Glendalough",
+							expression: "New Bottling",
+							name_override: null,
+						},
+						loadedName: "Glendalough New Bottling",
+					}),
+				),
+				"saved",
+			);
+			await h.drain();
+			fresh = await readEntryRow({ queryRows: h.queryRows }, ENTRY_A);
+			assert.equal(fresh?.data.name_override, null);
+			assert.equal(displayName(fresh), "Untitled Scotch");
+			for (const statement of h.statements.filter(({ sql }) => sql.startsWith("UPDATE"))) {
+				assert.equal(statement.sql.includes("name_override"), false);
+			}
+			assert.equal(h.runtime.realSaveEventCount(), 2);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("identity no-op: retyped and padding-only values emit no SQL, activity change, or real-save event", async () => {
+		const db = openMigratedDb();
+		try {
+			seedEntry(db, seedValuesA({ id: ENTRY_A, name_override: null }));
+			const before = dumpRow(db, ENTRY_A);
+			const h = harness(db);
+			assert.equal(
+				await h.runtime.saveEdits(
+					input48A({
+						form: { distillery: "  Ardbeg  ", expression: "Uigeadail" },
+						touched: ["distillery", "expression"],
+						stored: { name_override: null },
+						loadedName: "Ardbeg Uigeadail",
+					}),
+				),
+				"no-op",
+			);
+			await h.drain();
+			assert.deepEqual(h.statements, []);
+			assert.deepEqual(dumpRow(db, ENTRY_A), before);
+			assert.equal(h.runtime.realSaveEventCount(), 0);
+		} finally {
+			db.close();
+		}
+	});
+
+	test("identity census: a failed final correction rolls back, remains retry-held, and changes suggestions only after commit", async () => {
+		const db = openMigratedDb();
+		try {
+			seedEntry(
+				db,
+				seedValuesA({ id: ENTRY_A, distillery: "Grendalough", expression: "Old bottling" }),
+			);
+			const h = harness(db);
+			const query = { queryRows: h.queryRows };
+			h.flags.update = true;
+			const input = identityInput48({
+				id: ENTRY_A,
+				storedDistillery: "Grendalough",
+				storedExpression: "Old bottling",
+				distillery: "Glendalough",
+				expression: "New bottling",
+			});
+			await assert.rejects(h.runtime.saveEdits(input), /update failure/);
+			await h.drain();
+			assert.deepEqual(await readOwnDistilleryNames(query), ["Grendalough"]);
+			assert.deepEqual(await readOwnExpressions(query), ["Old bottling"]);
+			assert.notEqual(h.runtime.heldEdits(), null);
+			assert.equal(h.runtime.realSaveEventCount(), 0);
+
+			h.flags.update = false;
+			assert.equal(await h.runtime.retryEdits(), "saved");
+			await h.drain();
+			assert.deepEqual(await readOwnDistilleryNames(query), ["Glendalough"]);
+			assert.deepEqual(await readOwnExpressions(query), ["New bottling"]);
+			assert.equal(h.runtime.realSaveEventCount(), 1);
+		} finally {
+			db.close();
+		}
 	});
 });

@@ -165,7 +165,7 @@ describe("Story 3.6 capture intensity sliders", () => {
 		expect(values()).toEqual([0.5, null, 0]);
 	});
 
-	test("3.6-C19/C25 [P1] only mount reads occur; adjustment has no announcement, persistence or network work", async () => {
+	test("3.6-C19/C25 [P1] only the initial focus-landing reads occur; adjustment has no announcement, persistence or network work", async () => {
 		const queryRows = jest.fn<() => Promise<readonly unknown[]>>().mockResolvedValue([]);
 		jest.spyOn(runtime, "createStoreQuery").mockReturnValue({ queryRows });
 		const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
@@ -183,6 +183,7 @@ describe("Story 3.6 capture intensity sliders", () => {
 		Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: socketSpy });
 		try {
 			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+			__control.focus("root");
 			render(<LogNew />);
 			await act(async () => {});
 			// Story 3.8: the mount seam reads are the two censuses plus exactly ONE

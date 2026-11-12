@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
@@ -109,6 +109,13 @@ function pickerRowLabels(): string[] {
 		);
 }
 
+function resetFocusedCapture(): void {
+	__control.reset();
+	__control.focus("root");
+}
+
+beforeEach(resetFocusedCapture);
+
 afterEach(() => {
 	mockPinnedNames = [...OWN_PINS];
 	jest.restoreAllMocks();
@@ -175,7 +182,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	// through to the discard confirmation while the sheet was open.
 	test("3.2-DEV-001 [P0] the scrim dismisses the sheet without selecting, exiting, or writing", async () => {
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -204,7 +211,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		const remove = jest.fn();
 		const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		// Dirty draft (a type is selected) so the exit gate WOULD prompt.
@@ -236,7 +243,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	// below the whole corpus and (with the sheet over the verdict bar) under it.
 	// It is hoisted above the rows now, so it is reachable on activation.
 	test("3.2-DEV-003 [P0] the Other free-text input is pinned above the scrolling rows, not inside them", async () => {
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -598,7 +605,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		});
 
 		try {
-			__control.reset();
+			resetFocusedCapture();
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
