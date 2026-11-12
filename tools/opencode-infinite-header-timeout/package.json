@@ -1,0 +1,12 @@
+{
+  "name": "synthetic-infinite-header-timeout-adapter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@opencode/ai": "2.1.3"
+  },
+  "overrides": {
+    "gcp-metadata": "8.1.2"
+  }
+}

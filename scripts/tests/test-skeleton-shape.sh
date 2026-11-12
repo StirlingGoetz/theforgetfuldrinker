@@ -74,6 +74,19 @@ if [ -x "$GATE" ]; then
   expect_fail_named "$GATE" "$TMP/nonowned-locks" ".devcontainer/tooling/pnpm-lock.yaml" "planted: sibling tooling path rejected"
   expect_fail_named "$GATE" "$TMP/nonowned-locks" ".devcontainer/tools/package-lock.json" "planted: wrong lock filename rejected"
   expect_fail_named "$GATE" "$TMP/nonowned-locks" ".opencode/nested/package-lock.json" "planted: nested neighbor rejected"
+  # Exact Infinite adapter ownership; neighboring locks remain forbidden.
+  cp -r "$FIX/shape-base-good" "$TMP/infinite-adapter"
+  mkdir -p "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout"
+  printf '{"name":"synthetic-infinite-header-timeout-adapter","private":true}\n' > "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout/package.json"
+  printf '{"lockfileVersion":3}\n' > "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout/package-lock.json"
+  expect_pass "$GATE" "$TMP/infinite-adapter" "fixture: exact Infinite adapter lock"
+  rm "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout/package.json"
+  expect_fail_named "$GATE" "$TMP/infinite-adapter" "tools/opencode-infinite-header-timeout/package-lock.json" "planted: unowned Infinite lock rejected"
+  mkdir -p "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout-neighbor"
+  printf '{}\n' > "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout-neighbor/package.json"
+  printf '{}\n' > "$TMP/infinite-adapter/tools/opencode-infinite-header-timeout-neighbor/package-lock.json"
+  expect_fail_named "$GATE" "$TMP/infinite-adapter" "tools/opencode-infinite-header-timeout-neighbor/package-lock.json" "planted: Infinite neighbor rejected"
+
 fi
 
 summarize "check-skeleton-shape gate (AC1)"

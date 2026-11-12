@@ -20,10 +20,12 @@ const LOCKFILE_NAMES = new Set(["pnpm-lock.yaml", "yarn.lock", "package-lock.jso
 const ALLOWED_NONROOT_LOCKFILES = new Set([
 	".devcontainer/tools/pnpm-lock.yaml",
 	".opencode/package-lock.json",
+	"tools/opencode-infinite-header-timeout/package-lock.json",
 ]);
 const TOOLING_MANIFEST_BY_LOCKFILE = new Map([
 	[".devcontainer/tools/pnpm-lock.yaml", ".devcontainer/tools/package.json"],
 	[".opencode/package-lock.json", ".opencode/package.json"],
+	["tools/opencode-infinite-header-timeout/package-lock.json", "tools/opencode-infinite-header-timeout/package.json"],
 ]);
 
 if (!fs.existsSync(root)) {
