@@ -15,6 +15,7 @@ import {
 	Alert,
 	AppState,
 	BackHandler,
+	Keyboard,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -241,8 +242,17 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// selection, Other text/path, narrowing text, and the open sheet all clear in the
 	// same transition as Origin, keying off the SAME type state so no stale corpus,
 	// filter, or selection can survive a re-key (F-7-5/F-7-9 contract retained).
-	const resetDistilleryPicker = () => {
+	// Orphaned-keyboard fix (2026-11-12 device defect): the sheet's Other path owns the
+	// keyboard, and EVERY close path unmounts that input. Without this the IME lingered
+	// with no focused target, covering the form and the pinned verdict bar — a tap on the
+	// save gesture typed into the keyboard instead (reproduced on the owned AVD).
+	const closeDistilleryPicker = useCallback(() => {
+		Keyboard.dismiss();
 		setPickerOpen(false);
+	}, []);
+
+	const resetDistilleryPicker = () => {
+		closeDistilleryPicker();
 		setSelectedDistillery(null);
 		setDistilleryFilterText("");
 		setOtherActive(false);
@@ -531,9 +541,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// Sheet dismissal without a selection (scrim tap / Android Back): closes the
 	// sheet and keeps every entered value — it is not an exit and never writes.
 	// Declared BEFORE the Back handler that consults it.
-	const dismissDistilleryPicker = useCallback(() => {
-		setPickerOpen(false);
-	}, []);
+	const dismissDistilleryPicker = closeDistilleryPicker;
 
 	const showDiscardConfirmation = useCallback(() => {
 		Alert.alert(strings.logDiscardConfirmTitle, undefined, [
@@ -721,7 +729,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			// First selection: keep the value and the Other path, drop the stale
 			// narrowing text (the corpus it filtered no longer applies) and any
 			// open sheet.
-			setPickerOpen(false);
+			closeDistilleryPicker();
 			setDistilleryFilterText("");
 		}
 		if (nextType === "other") setTypesExpanded(true);
@@ -764,7 +772,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setSelectedDistillery(name);
 		setOtherActive(false);
 		setOtherText("");
-		setPickerOpen(false);
+		closeDistilleryPicker();
 		setDistilleryFilterText("");
 	};
 
@@ -952,6 +960,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 							// without search (2026-11-04 defect fix). The typed text is
 							// retained and returns on the next activation.
 							if (otherActive) {
+								Keyboard.dismiss();
 								setOtherActive(false);
 								return;
 							}

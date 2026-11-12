@@ -4,6 +4,7 @@ import {
 	AccessibilityInfo,
 	Alert,
 	BackHandler,
+	Keyboard,
 	KeyboardAvoidingView,
 	Platform,
 	StyleSheet,
@@ -760,5 +761,36 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(screen.getByLabelText(copy.logDistilleryOtherOption).props.accessibilityState).toEqual({
 			selected: false,
 		});
+	});
+
+	test("3.2-DEV-011 [P0] closing the sheet takes its keyboard with it — no orphaned IME over the save bar (2026-11-12 device defect)", async () => {
+		const dismissSpy = jest.spyOn(Keyboard, "dismiss");
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const openOtherPath = async () => {
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			// Dismissing the sheet keeps the Other path armed, so only activate it
+			// when the custom field is not already the sheet's free-form input.
+			if (screen.queryByTestId("log-flow-distillery-other-input") === null) {
+				await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+			}
+			await user.type(await screen.findByTestId("log-flow-distillery-other-input"), "Dingle");
+			dismissSpy.mockClear();
+		};
+		// Scrim dismissal — the reported path: the input unmounts, so the IME must too
+		// (a lingering keyboard covered the pinned verdict bar and swallowed the save tap).
+		await openOtherPath();
+		await user.press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
+		// Row selection closes the same sheet and clears the Other path with it.
+		await openOtherPath();
+		await user.press(screen.getByLabelText("Glenfiddich"));
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
+		// Re-tapping the Other row leaves the custom path (its input unmounts).
+		await openOtherPath();
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
 	});
 });
