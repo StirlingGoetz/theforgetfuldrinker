@@ -64,8 +64,10 @@ describe("concrete route freeze", () => {
 describe("concrete route mismatches fail closed", () => {
 	test("dropped provider capsule, drifted effort and duplicate variant are refused", () => {
 		const drifted = copy(nativeConfig);
-		drifted.providers.synthetic.models["hf:zai-org/GLM-5.3-Flash"].variants[0].body.reasoning_effort =
-			"medium";
+		const driftedVariant = drifted.providers.synthetic.models["hf:zai-org/GLM-5.3-Flash"].variants.find(
+			(entry) => entry.id === "high",
+		);
+		driftedVariant.body.reasoning_effort = "medium";
 		assert.ok(
 			validateNative(drifted).includes("concrete-route-effort-mismatch:implementation-task-narrow-high"),
 		);
