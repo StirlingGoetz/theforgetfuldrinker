@@ -559,6 +559,10 @@ export default function EntryShareScreen() {
 			void readEntryRow(createStoreQuery(), currentId).then(
 				(row) => {
 					if (cancelled) return;
+					// A param change while this read is in flight makes the result
+					// stale: the landing effect owns the new id, so a late resolve
+					// must never overwrite the newer snapshot.
+					if (entryIdRef.current !== currentId) return;
 					if (row !== null && isReadableStoredRow(row.data)) {
 						applyReadableRow(row.data, false);
 					} else {
@@ -567,6 +571,7 @@ export default function EntryShareScreen() {
 				},
 				() => {
 					if (cancelled) return;
+					if (entryIdRef.current !== currentId) return;
 					commitReadFailure("read");
 				},
 			);
@@ -588,6 +593,11 @@ export default function EntryShareScreen() {
 		(target: ShareTargetId) => {
 			if (snapshot === null || availability === null) return;
 			if (!availability[target].available) return;
+			// 6.1 radio semantics: a re-tap of the already-selected target keeps
+			// the selection and is NOT a seam trigger (D3 enumerates the discard
+			// arms — target switch, landing, focus return). Re-running the seam
+			// here would silently discard a committed preview edit.
+			if (target === selectedTargetRef.current) return;
 			try {
 				recompose(snapshot, target);
 			} catch (error) {

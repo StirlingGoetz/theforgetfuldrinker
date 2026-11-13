@@ -123,14 +123,24 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  * - `RESTORE_MAX_ORIGIN_LENGTH` = 128 — the producer stores bundled
  *   origin-option ids (longest measured 13 chars); headroom above the
  *   enforced lexicon.
- * - `RESTORE_MAX_FLAVOR_TAGS` = 64 × `RESTORE_MAX_FLAVOR_TAG_LENGTH` = 128 —
- *   the producer stores bundled flavor-lexicon ids (70 tags at lexicon v3,
- *   longest id 18 chars) plus user-typed CUSTOM ids capped at 40 chars
- *   (flavor-custom.ts, 2026-11-06); both axes stay generous headroom above
- *   the enforced lexicon.
+ * - `RESTORE_MAX_FLAVOR_TAG_LENGTH` = 128 — the per-ID length cap ONLY; the
+ *   `flavor_tags` ARRAY carries NO count cap (see the non-deniable producer
+ *   bound note below). The producer stores bundled flavor-lexicon ids (70
+ *   tags at lexicon v3, longest id 18 chars) plus user-typed CUSTOM ids capped
+ *   at 40 chars (flavor-custom.ts, 2026-11-06), so the 128-char id bound sits
+ *   well above every producible id.
  * - `RESTORE_MAX_META_VALUE_LENGTH` = 64 — the producer is the serializer's
  *   record-owned exact-"1" sentinels (1 char); headroom above the enforced
  *   writer.
+ * The `flavor_tags` ARRAY has NO count cap — its producer bound is
+ * NON-DENIABLE (the denial-of-recovery class this file's caps must never
+ * re-introduce): the capture/edit picker offers all 70 bundled lexicon ids
+ * (v3) AND lets the user add arbitrarily many 40-char custom ids, so any
+ * fixed array cap (the retired `RESTORE_MAX_FLAVOR_TAGS` = 64) sat BELOW a
+ * producible stored value and could reject a backup the app itself wrote.
+ * Resources stay bounded by the whole-file 32 MiB text cap and the entries
+ * cardinality cap above; the per-ID length cap (128, itself ~3× above the
+ * 40-char custom-id producer bound) is still enforced per element.
  * The producer-UNCAPPED free-text fields (`name_override`, `notes`,
  * `price_paid`) carry NO length cap at all (wave 2): the app's own backups
  * must always restore, and the write-side preservation contract (NFR-14)
@@ -144,7 +154,6 @@ export const RESTORE_MAX_ID_LENGTH = 128;
 export const RESTORE_MAX_TYPE_LENGTH = 256;
 export const RESTORE_MAX_IDENTITY_LENGTH = 256;
 export const RESTORE_MAX_ORIGIN_LENGTH = 128;
-export const RESTORE_MAX_FLAVOR_TAGS = 64;
 export const RESTORE_MAX_FLAVOR_TAG_LENGTH = 128;
 export const RESTORE_MAX_META_VALUE_LENGTH = 64;
 
@@ -228,9 +237,7 @@ const entrySchema = z
 		// maxLength and stores verbatim — the app's own backups always restore.
 		name_override: z.string().nullable(),
 		origin: z.string().max(RESTORE_MAX_ORIGIN_LENGTH).nullable(),
-		flavor_tags: z
-			.array(z.string().max(RESTORE_MAX_FLAVOR_TAG_LENGTH))
-			.max(RESTORE_MAX_FLAVOR_TAGS),
+		flavor_tags: z.array(z.string().max(RESTORE_MAX_FLAVOR_TAG_LENGTH)),
 		slider_sweet_dry: sliderSchema,
 		slider_light_full: sliderSchema,
 		slider_smooth_punchy: sliderSchema,

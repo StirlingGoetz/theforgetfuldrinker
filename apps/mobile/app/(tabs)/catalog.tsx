@@ -56,10 +56,16 @@ const MIN_ROW_HEIGHT =
 
 const FLAVOR_LABEL_BY_ID = new Map(flavorOptions.options.map((tag) => [tag.id, tag.label]));
 
+// Story 5.4 defect fix: a palate family claim lands the Catalog with the family
+// LABEL as its query. Resolving each stored tag to its family label makes that
+// landing find the claim's supporting set instead of the no-results state.
+const FLAVOR_FAMILY_BY_ID = new Map(flavorOptions.options.map((tag) => [tag.id, tag.family]));
+
 const SEARCH_OPTIONS = {
 	typeLabels: TYPE_LABELS,
 	originLabelFor: getOriginDisplayLabel,
 	flavorLabelFor: (tagId: string) => FLAVOR_LABEL_BY_ID.get(tagId) ?? null,
+	flavorFamilyLabelFor: (tagId: string) => FLAVOR_FAMILY_BY_ID.get(tagId) ?? null,
 };
 
 // Story 4.3 — the verdict-filter dimension. The vocabulary comes from the

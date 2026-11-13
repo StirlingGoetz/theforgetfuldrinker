@@ -460,7 +460,7 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		expect(intent.takeClaimIntent()).toBeNull();
 	});
 
-	test("5.4-COMP-001 C01-3 [P0] SEEDED-CORPUS EQUALITY: the landed set equals the family's supporting set exactly (k-of-n verifiable, chip stays All); the general-corpus limitation stays an explicitly recorded deviation — RED: no consumption point exists", async () => {
+	test("5.4-COMP-001 C01-3 [P0] SEEDED-CORPUS EQUALITY: the landed set equals the family's supporting set exactly, including label-mismatched family members (k-of-n verifiable, chip stays All); defect-fix re-pin 2026-11-13 supersedes the recorded general-corpus limitation — RED: no consumption point exists", async () => {
 		const intent = requireClaimIntent("5.4-C01-3");
 		intent.setClaimIntent({ queryText: "Fruit", verdict: null });
 		view = render(<Catalog />);
@@ -473,15 +473,17 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		expect(listIds()).toContain("e4");
 		view!.unmount();
 		__control.reset();
-		// The recorded general-corpus limitation, pinned honest: e11 (citrus) is a
-		// Fruit-family member whose label lacks the word — a single-substring
-		// needle cannot express family membership, so the landed set MISSES it.
-		// The deviation is real and stays explicitly recorded, never relabeled.
+		// Defect-fix re-pin (2026-11-13): e11 (citrus) is a Fruit-family member
+		// whose label lacks the word. Family membership IS now a searchable fact
+		// (catalog-search `flavorFamilyLabelFor`), so the landed set includes it —
+		// the seeding-equality contract holds even when label geography does not
+		// cooperate, and the former recorded general-corpus deviation is SUPERSEDED
+		// by the fix (never waived, never relabeled).
 		// w1 remediation premise guard (citrus-limitation-arm-premise-unguarded):
-		// this half evidences the deviation ONLY while its fixture premise holds —
+		// this half evidences inclusion ONLY while its fixture premise holds —
 		// flavor-citrus resolves to the Fruit family under the bundled lexicon and
 		// its label case-folded lacks the word — so a lexicon remap FAILS this arm
-		// instead of silently voiding it (the assertions below hold regardless).
+		// instead of silently voiding it.
 		const citrusTag = flavorOptions.options.find((tag) => tag.id === "flavor-citrus");
 		expect(citrusTag?.family).toBe("Fruit");
 		expect((citrusTag?.label ?? "").toLowerCase()).not.toContain("fruit");
@@ -490,8 +492,8 @@ describe("Story 5.4 claim-landing consumption & continuity (ATDD RED scaffold)",
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(2));
-		expect(listIds()).toEqual(FRUIT_LANDED_IDS);
-		expect(listIds()).not.toContain("e11");
+		expect(listIds()).toEqual([...FRUIT_LANDED_IDS, "e11"]);
+		expect(listIds()).toContain("e11");
 	});
 
 	test("5.4-COMP-001 C01-5 [P0] landing sequencing: consumption rides the SAME truncateCatalogQuery path, zeroes the captured scroll offset, and the focus re-read commits after consumption without overwriting the landing — RED: no consumption point exists", async () => {
