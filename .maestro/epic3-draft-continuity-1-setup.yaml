@@ -15,7 +15,7 @@
 #   "Log a pour"            = logActionLabel (2.4 — the ＋ action)
 #   "What kind of spirit?"  = logTypeLabel (3.1)
 #   "Scotch"                = logTypeScotch (3.1)
-#   "Smoke"                 = FLAVOR_STARTER_10[0] (closed lexicon, 3.5)
+#   "Smoke"                 = flavor-smoke (v3 lexicon; not a starter — starters retired 2026-11-06)
 appId: com.forgetfuldrinker
 ---
 - launchApp
@@ -25,4 +25,13 @@ appId: com.forgetfuldrinker
 - tapOn: "Log a pour"
 - assertVisible: "What kind of spirit?"
 - tapOn: "Scotch"
+# The 2026-11-06 always-open picker renders every lexicon tag inside its family
+# (starters were retired), so the "Smoke" tile sits below the fold. Tap-only
+# selectors never scroll (Maestro asserts the CURRENT hierarchy), so scroll the
+# tile into view first — the tag itself is unchanged (flavor-smoke, v3 lexicon).
+- scrollUntilVisible:
+    element: "Smoke"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
 - tapOn: "Smoke"
