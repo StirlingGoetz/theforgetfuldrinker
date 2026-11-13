@@ -654,7 +654,10 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // The new value is that commit's RECORDED candidate hash — not a freehand edit:
 // security/dependency-change-bmad-20261016.json carries baseLockSha256
 // f65a145c… → candidateLockSha256 6cda9e68… together with its reviewed delta.
-const PINNED_LOCK_SHA256 = "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a";
+// Re-pinned 2026-11-13 for the explicit icon/native-splash request through
+// security/dependency-change-mobile-branding-20261113.json: expo-splash-screen
+// 57.0.11 and its exact ten-package additive graph; OpenVEX v14 matches.
+const PINNED_LOCK_SHA256 = "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

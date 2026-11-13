@@ -154,6 +154,8 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // Version 11 binds the narrow Project017 PR691 reconciliation: Biome/Turbo/Zod
 // change; all mitigation statements, patches and existing security overrides stay intact.
 // Version 12 binds the four maintenance updates and React DOM compatibility pin.
+// Version 14 binds the user-requested native-branding dependency addition; the
+// image-size mitigation statements and every existing parser patch stay unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -164,8 +166,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 13);
-	assert.equal(vex.timestamp, "2026-10-16T14:31:10.762771+00:00");
+	assert.equal(vex.version, 14);
+	assert.equal(vex.timestamp, "2026-11-13T01:47:33Z");
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
