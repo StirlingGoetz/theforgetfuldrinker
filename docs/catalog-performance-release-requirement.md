@@ -12,19 +12,25 @@ On 2026-09-13, the founder explicitly authorized: “I authorize deferring perfo
 
 This file and its JSON companion are the authoritative tracker. GitHub issue creation was denied by the available repository token; no permission was broadened. PR #640 links this requirement.
 
+## Recorded physical PASS — 2026-11-16
+
+The founder approved percentile/deadline-based assessment instead of an every-frame maximum. The [BMAD Perfetto assessment](../_bmad-output/test-artifacts/perfetto-performance-20261116.md) and [full-precision measurements](../_bmad-output/test-artifacts/perfetto-performance-20261116.json) record a cold first display of **374.977 ms** and three passing 512-entry scrolling trials: **P95 9.333 / 8.988 / 9.393 ms**, with **0.164% / 0% / 0%** completion-deadline misses. All 3651 expected/actual frames matched; one presentation was late.
+
+The session thresholds were declared before capture: P95 <= 16.667 ms and completion-deadline misses <= 1% per trial. The measured APK was an isolated optimized release build on the approved Pixel 9 Pro XL. Its instrumentation is not merged. Fully interactive readiness and final release-owner/candidate reconciliation remain unverified, so this tracker and its machine release gate stay OPEN. The old failed emulator diagnostic remains historical evidence, not the score for this physical session.
+
 ## Required closure evidence
 
 - [ ] Build an optimized, non-debuggable, production-style application with bundled JavaScript and explicitly isolated benchmark-only seed authorization; ordinary release builds must not expose the seed capability.
 - [ ] Name and justify a representative physical device. Do not relabel the x86_64 emulator/debug-build receipts as physical-device qualification.
 - [ ] Exercise the real Catalog with at least 500 entries and sustained scrolling beyond the pre-rendered rows; preserve the one-query, virtualized rendering constraints.
 - [ ] Profile native rendering work, deadlines/overruns, and presentation/cadence separately to identify the bottleneck. Any correction to the measurement contract needs an explicit reviewed decision; the scheduling deferral is not that decision.
-- [ ] Retain the public strict mean `< 1000/60 ms` budget, three independently passing trials, full physical frame series, and explicit finite/nonnegative exclusions only. Equality, invalid evidence, and empty series fail closed.
+- [x] Record three independently passing physical trials under the founder-approved percentile/deadline approach, with frame coverage, invalid-data handling and provenance. See the 2026-11-16 assessment; the historical strict diagnostic remains unchanged.
 - [ ] Implement and test the supported physical-release collector/validator; bind its machine evidence to the actual release candidate and demonstrate planted missing, invalid, boundary, emulator, debug-build, and stale-candidate evidence cannot authorize publishing.
 - [ ] Release owner verifies and links that evidence before closing this tracker. A status edit or a null/unsupported receipt never opens the release gate.
 
 ## Enforcement
 
-Development integrity may report **DEFERRED performance** only with the valid owner decision and the exact pinned historical diagnostic. It must not report performance PASS. The ordinary native diagnostic mode remains strict. The release mode stays fail-closed while qualification is missing, even if a development emulator run passes.
+Legacy development-integrity gates may report **DEFERRED performance** only with the valid owner decision and the exact pinned historical diagnostic. They must not relabel that historical diagnostic as PASS. The separate 2026-11-16 physical assessment records PASS under its revised, declared criteria. The ordinary native diagnostic mode remains strict. The release mode stays fail-closed while qualification is missing, even if a development emulator run passes.
 
 The release workflow definition remains under `.github/workflows-disabled/` during the owner-approved Actions pause. Its qualification checks run before publish-shaped steps when restored. Manual publishing must also run the release gates. Existing representative-ARM cold-start, security, privacy, accessibility, and other release obligations remain independent and unchanged.
 

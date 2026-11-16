@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-16",
+  "workflow": "bmad-testarch-nfr/Edit",
+  "scope": "Static measurement record; no runtime collector, monitoring framework or release-gate implementation.",
+  "baseProjectCommit": "415d6efe4532d396af2795a86ab4d85b3b6ca9c6",
+  "measuredSourceCommit": "dd4b56845394c0eb5a082a72eb0d29886577640c",
+  "apkSha256": "0d18e0c2d8913398beeb81685eb682eacedcbc84461ee3428d0bdf7bf001efa1",
+  "build": {
+    "debuggable": false,
+    "hermes": true,
+    "minified": true,
+    "resourcesShrunk": true,
+    "abi": "arm64-v8a",
+    "package": "com.forgetfuldrinker.benchmark.p20261113",
+    "qualification": "Instrumented optimized release build with existing synthetic seed/observation hooks; native custom frame collector not started. Instrumentation is not part of this results-only merge."
+  },
+  "device": {
+    "model": "Google Pixel 9 Pro XL",
+    "androidVersion": "17",
+    "qualification": "User-approved physical target; no midrange-device claim."
+  },
+  "criteria": {
+    "scrollingP95MaxMs": 16.666666666666668,
+    "completionDeadlineMissMaxPercent": 1,
+    "evaluatedSeparatelyPerTrial": true,
+    "authorization": "User approved percentiles and missed display deadlines instead of every-frame maximum. Exact numeric cutoffs were declared operationally before capture, not separately user-specified."
+  },
+  "startup": {
+    "type": "cold",
+    "dataset": "Fresh empty isolated installation",
+    "timeToInitialDisplayMs": 374.97701,
+    "amStartTotalTimeMs": 377,
+    "fullyInteractive": "unmeasured"
+  },
+  "trials": [
+    {
+      "joined_rows": "1218",
+      "distinct_actual_frames": "1218",
+      "missing_expected": "0",
+      "invalid_durations": "0",
+      "p50_ms": "5.859936",
+      "p90_ms": "8.211625",
+      "p95_ms": "9.333488",
+      "p99_ms": "12.010194",
+      "max_ms": "18.708894",
+      "mean_ms": "6.155559",
+      "computed_deadline_misses": "2",
+      "computed_deadline_miss_pct": "0.164204",
+      "reported_late_finishes": "2",
+      "app_deadline_jank": "1",
+      "late_presentations": "1",
+      "p95_overrun_ms": "-7.266546",
+      "p99_overrun_ms": "-4.589772"
+    },
+    {
+      "joined_rows": "1212",
+      "distinct_actual_frames": "1212",
+      "missing_expected": "0",
+      "invalid_durations": "0",
+      "p50_ms": "5.831777",
+      "p90_ms": "8.022699",
+      "p95_ms": "8.987720",
+      "p99_ms": "11.175351",
+      "max_ms": "13.127188",
+      "mean_ms": "6.089487",
+      "computed_deadline_misses": "0",
+      "computed_deadline_miss_pct": "0.000000",
+      "reported_late_finishes": "0",
+      "app_deadline_jank": "0",
+      "late_presentations": "0",
+      "p95_overrun_ms": "-7.612280",
+      "p99_overrun_ms": "-5.424649"
+    },
+    {
+      "joined_rows": "1221",
+      "distinct_actual_frames": "1221",
+      "missing_expected": "0",
+      "invalid_durations": "0",
+      "p50_ms": "5.980052",
+      "p90_ms": "8.199697",
+      "p95_ms": "9.392609",
+      "p99_ms": "11.400438",
+      "max_ms": "15.638581",
+      "mean_ms": "6.246814",
+      "computed_deadline_misses": "0",
+      "computed_deadline_miss_pct": "0.000000",
+      "reported_late_finishes": "0",
+      "app_deadline_jank": "0",
+      "late_presentations": "0",
+      "p95_overrun_ms": "-7.207349",
+      "p99_overrun_ms": "-5.199562"
+    }
+  ],
+  "scrollingVerdict": "PASS declared session thresholds",
+  "matchedFrames": 3651,
+  "latePresentations": 1,
+  "workload": {
+    "entries": 512,
+    "swipesPerTrial": 12,
+    "swipeDurationMs": 750,
+    "visibleRowsBefore": "0-8",
+    "visibleRowsAfter": [
+      "83-91",
+      "83-91",
+      "83-92"
+    ]
+  },
+  "method": {
+    "frameElapsed": "Actual app-frame completion minus matched expected start.",
+    "deadlineMiss": "Actual app-frame completion after matched expected completion; both misses agree with on_time_finish.",
+    "percentiles": "Perfetto PERCENTILE",
+    "coverage": "All 3651 actual/expected frames matched; no missing or negative durations; no reported trace errors, data loss, overruns or drops.",
+    "diagnostic": "Trial 1 includes 82 Buffer Stuffing frames with on-time presentation; none excluded. One late presentation attributed to App Deadline Missed."
+  },
+  "evidence": {
+    "archiveHostPath": "E:\\Documents\\ChatGPT\\Software Development\\output\\project015-perfetto-20261116\\evidence.zip",
+    "archiveBytes": 28200314,
+    "archiveSha256": "126e44315f35794e5c3d40931d772f43357ac2d0da3424e0eedfda7187d7f2e8",
+    "verifiedArchiveMembers": 66,
+    "traces": {
+      "startup.perfetto-trace": {
+        "bytes": 9561066,
+        "sha256": "03afc302ff56c72f9d36e6bdfd7a44496b09f4c5346d826ffafb20e744e5de12"
+      },
+      "trial1.perfetto-trace": {
+        "bytes": 37011030,
+        "sha256": "e64808500267968da418de07ef4c006765fbd0fd1ab4993731661c859f8bb482"
+      },
+      "trial2.perfetto-trace": {
+        "bytes": 36818642,
+        "sha256": "a2f80495e3600c36add1d8917b3435dff26e6af3824651bbea97932bc997392e"
+      },
+      "trial3.perfetto-trace": {
+        "bytes": 36994215,
+        "sha256": "cc38d0a632a5409aecdcf7f5ba2f981465e0af1c2275349b57d01079265564b3"
+      }
+    },
+    "queries": {
+      "startup.sql": {
+        "bytes": 371,
+        "sha256": "d127ee3969c33d71b20b8d2baecc1e2491f2a413febff4ed08132f47a74c9b4c"
+      },
+      "frames.sql": {
+        "bytes": 2147,
+        "sha256": "f634bb4d7eceeb399992c5c99ead600e1d6a53a0b117a2448446a6188c45ce07"
+      }
+    },
+    "traceProcessorVersion": "Google Perfetto 59.1",
+    "traceProcessorSha256": "2434129a3af4dc9e2034a476f7b76447b490975213e301769310d3bd0d5d6458",
+    "appSourceInputsVerified": 196
+  },
+  "preservation": {
+    "originalAppUntouched": true,
+    "backupEntries": 44,
+    "backupSha256": "fdda4f61dd294e404fd2d6851ed0076ff009f9cd8107bdd4109d8c1c2321df6d",
+    "isolatedAppRemoved": true,
+    "temporaryPhoneCaptureFilesRemoved": true
+  },
+  "releaseQualification": "RQ-4.1 remains OPEN for fully interactive readiness and final release-owner/candidate reconciliation. Legacy machine release gate unchanged."
+}
