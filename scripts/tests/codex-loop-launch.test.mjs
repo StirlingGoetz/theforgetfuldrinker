@@ -303,6 +303,12 @@ test("native command choices keep one-time approval and offered refusals", async
 				send(message) {
 					sent.push(message);
 					events.emit("event", { method: "serverRequest/resolved", params: { threadId: root.id, requestId: 0 } });
+					const accepted = scenario.sent === "accept";
+					events.emit("event", { method: "item/completed", params: {
+						threadId: root.id, turnId: rootTurn, item: { type: "commandExecution", id: "probe",
+							status: accepted ? "completed" : "declined", exitCode: accepted ? 0 : null,
+							command: "private command", aggregatedOutput: "private output" },
+					} });
 					events.emit("event", { method: "turn/completed",
 						params: { threadId: root.id, turn: { id: rootTurn, status: terminalStatus } } });
 				},
@@ -333,6 +339,11 @@ test("native command choices keep one-time approval and offered refusals", async
 					scenario.choices.filter((choice) => ["accept", "decline", "cancel"].includes(choice)));
 			}
 			assert.deepEqual(sent, scenario.sent ? [{ id: 0, result: { decision: scenario.sent } }] : []);
+			assert.deepEqual(published.find((event) => event.kind === "command-completed"), scenario.sent ? {
+				kind: "command-completed", threadId: root.id, turnId: rootTurn, itemId: "probe",
+				status: scenario.sent === "accept" ? "completed" : "declined",
+				exitCode: scenario.sent === "accept" ? 0 : null,
+			} : undefined);
 			assert.equal(published.find((event) => event.kind === "completed")?.status, scenario.error ? undefined : terminalStatus);
 		});
 	}

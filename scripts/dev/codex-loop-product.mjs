@@ -44,6 +44,11 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 		if (method === "item/completed" && params?.item?.type === "agentMessage" && params.threadId === root.id) {
 			publish("message", { threadId: root.id, turnId: params.turnId, text: params.item.text });
 		}
+		if (method === "item/completed" && params?.item?.type === "commandExecution") {
+			const { id: itemId, status, exitCode } = params.item;
+			publish("command-completed", { threadId: params.threadId, turnId: params.turnId,
+				itemId, status, exitCode: exitCode ?? null });
+		}
 		if (method === "serverRequest/resolved") approvals.delete(params.requestId);
 		if (method === "thread/closed") closed.add(params.threadId);
 		if (method === "item/completed" && params?.item?.type === "collabAgentToolCall") {
