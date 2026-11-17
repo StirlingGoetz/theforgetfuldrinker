@@ -268,12 +268,18 @@ LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
       org.opencontainers.image.description="Reproducible forgetfuldrinker TypeScript development environment" \
       devcontainer.workspace="015"
 
+# Retain the compact public package evidence alongside the image verifier.
+COPY .devcontainer/tools/verify-codex-install.mjs \
+     .devcontainer/tools/codex-${CODEX_VERSION}-review.json \
+     .devcontainer/tools/codex-${CODEX_VERSION}-admission.json \
+     /usr/local/share/codex-install-review/
+
 USER node
 WORKDIR /workspace
 
 # Verify final login-shell paths and bytes after pruning and ownership setup.
-RUN --network=none --mount=type=bind,source=.devcontainer/tools,target=/run/devcontainer-tools \
-    bash -lc 'set -euo pipefail; node /run/devcontainer-tools/verify-codex-install.mjs "${CODEX_VERSION}" "$(command -v codex)"; observed="$(codex --version)"; test "$observed" = "codex-cli ${CODEX_VERSION}"'
+RUN --network=none \
+    bash -lc 'set -euo pipefail; node /usr/local/share/codex-install-review/verify-codex-install.mjs "${CODEX_VERSION}" "$(command -v codex)"; observed="$(codex --version)"; test "$observed" = "codex-cli ${CODEX_VERSION}"'
 
 # Docker owns headless initialization and the T3 lifecycle.
 CMD ["/usr/bin/bash", "/workspace/.devcontainer/post-start.sh", "--foreground"]
