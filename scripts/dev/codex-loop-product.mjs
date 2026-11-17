@@ -102,14 +102,13 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 	let inputEnded = false;
 	const endInput = () => {
 		inputEnded = true;
-		try {
+		operator = operator.then(() => {
 			for (const [id, { refusal }] of approvals) {
 				connection.send({ id, result: { decision: refusal } });
 				approvals.delete(id);
 			}
-		} catch (error) {
-			rejectCompletion(error);
-		}
+		});
+		operator.catch(rejectCompletion);
 	};
 
 	connection.events.on("event", observe);

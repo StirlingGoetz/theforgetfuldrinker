@@ -254,6 +254,7 @@ test("native command choices keep one-time approval and offered refusals", async
 	const cancelOnly = ["accept", "acceptForSession", amendment, "cancel"];
 	const cases = [
 		{ name: "offered accept is relayed", choices: cancelOnly, reply: "accept", sent: "accept" },
+		{ name: "approval queued before EOF survives pending steer", choices: cancelOnly, eof: "with-reply", reply: "accept", sent: "accept" },
 		{ name: "offered cancel preserves interruption", choices: cancelOnly, reply: "cancel", sent: "cancel" },
 		{ name: "EOF uses offered cancel", choices: cancelOnly, eof: "pending", sent: "cancel" },
 		{ name: "EOF prefers offered decline", choices: [...cancelOnly, "decline"], eof: "pending", sent: "decline" },
@@ -293,6 +294,7 @@ test("native command choices keep one-time approval and offered refusals", async
 						reasoningEffort: rootRoute.effort, approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
 						sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] },
 					};
+					if (method === "turn/steer") return new Promise((resolve) => setImmediate(resolve));
 					assert.equal(method, "turn/start");
 					if (scenario.eof === "before") {
 						stdin.once("end", () => setImmediate(offer));
@@ -320,9 +322,12 @@ test("native command choices keep one-time approval and offered refusals", async
 					published.push(event);
 					if (event.kind === "approval") {
 						if (scenario.eof === "pending") stdin.end();
-						else if (scenario.reply !== undefined) stdin.write(JSON.stringify({
-							kind: "approval", id: event.id, decision: scenario.reply,
-						}) + "\n");
+						else if (scenario.reply !== undefined) {
+							const line = JSON.stringify({ kind: "approval", id: event.id, decision: scenario.reply }) + "\n";
+							if (scenario.eof === "with-reply") {
+								stdin.end(JSON.stringify({ kind: "steer", text: "Bounded operator sequencing" }) + "\n" + line);
+							} else stdin.write(line);
+						}
 					}
 					return true;
 				} },
