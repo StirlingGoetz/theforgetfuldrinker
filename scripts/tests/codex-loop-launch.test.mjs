@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { leafRoutes, rootRoute, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
-import { effectiveIdentity, verifyPrimaryResidue, verifyReceipt } from "../dev/codex-loop-launch.mjs";
+import { effectiveIdentity, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers } from "../dev/codex-loop-launch.mjs";
 import { listModels, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
 
 test("model list follows all pages and rejects truncation and cursor loops", async () => {
@@ -63,7 +63,7 @@ function canaryFixture(leafRoute, seed = 0) {
 		id: [epic, story, leaf][depth], cwd, cliVersion: "0.167.1", ephemeral: true, path: null,
 		forkedFromId: null, parentThreadId: [null, epic, story][depth], model, reasoningEffort: effort,
 		modelProvider: "openai", agentRole: depth ? "default" : null, source: depth ? { subAgent: { thread_spawn: {
-			parent_thread_id: [null, epic, story][depth], depth,
+			parent_thread_id: [null, epic, story][depth], depth, agent_role: "default",
 		} } } : "vscode",
 	}));
 	const completed = started.map(({ id }, index) => ({ thread: id, id: oid(seed + 4 + index), status: "completed" })).reverse();
@@ -87,6 +87,14 @@ function canaryFixture(leafRoute, seed = 0) {
 test("positive V1 canary requires real targeted waits, ancestry, freshness, BMAD read and complete turns", () => {
 	const good = canaryFixture(leafRoutes[0]);
 	assert.equal(verifyCanaryTrace(good).actors.length, 3);
+	const defaulted = structuredClone(good);
+	defaulted.trace.started[2].agentRole = null;
+	defaulted.trace.started[2].source.subAgent.thread_spawn.agent_role = null;
+	const [reported, effective] = [verifyCanaryTrace(defaulted).actors[2].reportedRole,
+		verifyCanaryTrace(defaulted).actors[2].effectiveRole];
+	assert.equal(reported, null);
+	assert.equal(effective, "default");
+	assert.equal(verifyCanaryTrace(good).actors[2].reportedRole, "default");
 	const withTimeout = structuredClone(good);
 	withTimeout.trace.collaboration.splice(4, 0,
 		{ ...good.trace.collaboration[2], id: "timeout" },
@@ -98,6 +106,9 @@ test("positive V1 canary requires real targeted waits, ancestry, freshness, BMAD
 		(test) => { test.trace.collaboration[7].turn = test.rootTurn; },
 		(test) => { test.trace.started[1].path = "persisted"; },
 		(test) => { test.trace.started[2].parentThreadId = test.root.id; },
+		(test) => { test.trace.started[2].source.subAgent.thread_spawn.agent_role = null; },
+		(test) => { test.trace.started[2].agentRole = "custom"; test.trace.started[2].source.subAgent.thread_spawn.agent_role = "custom"; },
+		(test) => { delete test.trace.started[2].source.subAgent.thread_spawn.agent_role; },
 		(test) => { test.trace.completed.pop(); },
 		(test) => { test.trace.commands[0].status = "failed"; },
 		(test) => { test.trace.collaboration.push({ ...test.trace.collaboration[7], sender: test.trace.started[2].id }); },
@@ -242,4 +253,26 @@ test("primary preserves only the expressly approved paths, statuses and bytes", 
 	await assert.rejects(verifyPrimaryResidue(cwd, raw, [], process.getuid()), /differ/u);
 	await writeFile(join(cwd, path), "unexpected change");
 	await assert.rejects(verifyPrimaryResidue(cwd, raw, preserved, process.getuid()), /differ/u);
+});
+
+test("native layer proof refuses both declared and discovered custom roles", async (t) => {
+	const folder = await mkdtemp(join(tmpdir(), "project015-native-roles-"));
+	t.after(() => rm(folder, { recursive: true, force: true }));
+	const dir = join(folder, "agents");
+	const roleLayer = { name: { type: "project", dotCodexFolder: folder }, config: { agents: { max_depth: 2 } } };
+	const otherLayers = [
+		{ name: { type: "user", file: join(folder, "user", "config.toml") }, config: {} },
+		{ name: { type: "system", file: join(folder, "system", "config.toml") }, config: {} },
+		{ name: { type: "sessionFlags" }, config: {} },
+	];
+	const expected = [dir, join(folder, "system", "agents"), join(folder, "user", "agents")].sort();
+	await assert.rejects(verifyRoleLayers([roleLayer]), /Incomplete native role source layers/u);
+	assert.deepEqual(await verifyRoleLayers([roleLayer, ...otherLayers]), expected);
+	await assert.rejects(verifyRoleLayers([{ ...roleLayer, config: { agents: { default: { description: "override" } } } }, ...otherLayers]),
+		/declared native agent role/u);
+	await mkdir(join(dir, "nested"), { recursive: true });
+	await writeFile(join(dir, "README.md"), "Role documentation");
+	assert.deepEqual(await verifyRoleLayers([roleLayer, ...otherLayers]), expected);
+	await writeFile(join(dir, "nested", "custom.toml"), 'name = "default"');
+	await assert.rejects(verifyRoleLayers([roleLayer, ...otherLayers]), /discovered native agent role/u);
 });

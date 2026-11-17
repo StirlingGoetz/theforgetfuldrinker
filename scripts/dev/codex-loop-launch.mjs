@@ -164,8 +164,46 @@ export function effectiveIdentity(result, cwd, selector) {
 	return sha256(canonicalJson({ ...config, model_catalog_json: null }));
 }
 
+async function verifyRoleDirectories(directories) {
+	for (const directory of directories) {
+		let stat;
+		try {
+			stat = await lstat(directory);
+		} catch (error) {
+			if (error.code === "ENOENT") continue;
+			throw error;
+		}
+		demand(stat.isDirectory(), "Native agent role directory must be a real directory");
+		const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+		demand(!entries.some((entry) => entry.isSymbolicLink() || entry.isFile() && entry.name.endsWith(".toml")),
+			"Unqualified discovered native agent role");
+	}
+}
+
+export async function verifyRoleLayers(layers) {
+	demand(Array.isArray(layers) && layers.length > 0 && layers.length <= 32, "Missing native role source layers");
+	const expectedLayers = ["system", "user", "project", "sessionFlags"];
+	const observedLayers = new Set(layers.map((layer) => layer?.name?.type));
+	demand(expectedLayers.every((type) => observedLayers.has(type)), "Incomplete native role source layers");
+	const directories = new Set();
+	for (const { name, config } of layers) {
+		demand(name && config && typeof config === "object" && !Array.isArray(config) &&
+			Object.keys(config.agents ?? {}).every((key) => agentKeys.has(key)),
+			"Unqualified declared native agent role");
+		if (name.type === "sessionFlags") continue;
+		demand(["system", "user", "project"].includes(name.type), "Unsupported native role source layer");
+		const path = name.type === "project" ? name.dotCodexFolder : name.file;
+		demand(typeof path === "string" && path === resolve(path), "Invalid native role source path");
+		directories.add(join(name.type === "project" ? path : dirname(path), "agents"));
+	}
+	const result = [...directories].sort();
+	await verifyRoleDirectories(result);
+	return result;
+}
+
 async function observeSession(connection, cwd, selector) {
-	const config = await connection.request("config/read", { cwd, includeLayers: false });
+	const config = await connection.request("config/read", { cwd, includeLayers: true });
+	const roleDirectories = await verifyRoleLayers(config.layers);
 	const effectiveSha256 = effectiveIdentity(config, cwd, selector);
 	const catalog = await listModels(connection.request);
 	const toolServers = await connection.request("mcpServerStatus/list", { limit: 32 });
@@ -173,7 +211,7 @@ async function observeSession(connection, cwd, selector) {
 		"Unqualified native tool servers were registered");
 	const account = await connection.request("account/read", { refreshToken: false });
 	demand(account?.account?.type === "chatgpt" && typeof account.account.email === "string", "Unqualified native provider account");
-	return { catalog, effectiveSha256, accountSha256: sha256(canonicalJson(account)) };
+	return { catalog, effectiveSha256, roleDirectories, accountSha256: sha256(canonicalJson(account)) };
 }
 
 async function withSelector(scoped, use) {
@@ -236,8 +274,9 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 		withCodexStdio({ executable, cwd, selector, signal }, async (connection) => {
 			const observed = await observeSession(connection, cwd, selector);
 			verifyScopedList(observed.catalog, ordinary.catalog, JSON.parse(scoped));
-			demand(ordinary.accountSha256 === observed.accountSha256 && ordinary.effectiveSha256 === observed.effectiveSha256,
-				"Same-launch provider account or effective configuration drift");
+			demand(ordinary.accountSha256 === observed.accountSha256 && ordinary.effectiveSha256 === observed.effectiveSha256 &&
+				isDeepStrictEqual(ordinary.roleDirectories, observed.roleDirectories),
+				"Same-launch provider account, roles or effective configuration drift");
 			const binding = { ...source, ...runtime, configSha256, ownLauncherSha256,
 				sourceSha256: fingerprint.sourceDigest, runtimeId: fingerprint.runtimeId, skillSha256,
 				catalogSources, ordinaryCatalogSha256: sha256(catalogJson), scopedCatalogSha256: sha256(scoped),
@@ -246,12 +285,14 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 				accountSha256: observed.accountSha256, effectiveSha256: observed.effectiveSha256,
 				agentDepth: 2, agentCapacity: 3, provider: "openai", mode: "v1", routes: frozenRoutes,
 				registeredMcpServers: 0, accountAppsEnabled: false,
+				roleSourcesSha256: sha256(canonicalJson(observed.roleDirectories)),
 				permission: { sandbox: source.primaryControl ? "workspace-write" : "read-only", approval: "on-request", network: false } };
 			await verifySelector();
 			return use(connection, binding, skillPath, verifySelector);
 		}),
 	);
 	observeClosure(result);
+	await verifyRoleDirectories(ordinary.roleDirectories);
 	const finalSource = await sourceState(cwd, preserved, false);
 	demand((isDeepStrictEqual(finalSource, source) || equivalentPrimaryInputs(source, finalSource)) &&
 		readinessIdentity(cwd).sourceDigest === fingerprint.sourceDigest &&
