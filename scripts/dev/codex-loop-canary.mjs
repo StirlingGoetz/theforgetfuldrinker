@@ -61,14 +61,23 @@ export function collectCanaryEvent(trace, { method, params, id }) {
 
 function normalizeThread(thread, cwd, route, parent, depth) {
 	const spawn = thread?.source?.subAgent?.thread_spawn;
+	const reportedRole = thread?.agentRole;
+	const sourceRole = spawn?.agent_role;
+	// V1 records an omitted role as null. The admitted release applies default
+	// to both forms before spawning, and the launcher excludes role overrides.
+	demand(depth === 0 ? reportedRole === null :
+		(reportedRole === null || reportedRole === "default") && sourceRole === reportedRole,
+	"Native canary role metadata disagrees at depth " + depth + " (thread " +
+		String(reportedRole).slice(0, 32) + ", source " + String(sourceRole).slice(0, 32) + ")");
 	demand(thread && uuid.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.167.1" &&
 		thread.ephemeral === true && thread.path === null && thread.forkedFromId === null &&
 		thread.parentThreadId === parent && thread.modelProvider === "openai" && thread.model === route.model &&
 		thread.reasoningEffort === route.effort &&
-		(depth === 0 ? !spawn : spawn?.parent_thread_id === parent && spawn.depth === depth && thread.agentRole === "default"),
+		(depth === 0 ? !spawn : spawn?.parent_thread_id === parent && spawn.depth === depth),
 	"Native canary thread source, ancestry or route mismatch at depth " + depth);
 	return { id: thread.id, parent, depth, model: route.model, effort: route.effort,
-		ephemeral: true, path: null, fork: null, provider: "openai" };
+		ephemeral: true, path: null, fork: null, provider: "openai",
+		reportedRole, sourceRole: sourceRole ?? null, effectiveRole: depth === 0 ? null : "default" };
 }
 
 export function verifyCanaryTrace({ cwd, root, rootTurn, leafRoute, trace, skillSha256 }) {
@@ -152,6 +161,9 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 		demand(uuid.test(actor.id) && actor.parent === (ids[index - 1] ?? null) && actor.depth === index &&
 			actor.ephemeral === true && actor.path === null && actor.fork === null && actor.provider === "openai" &&
 			actor.model === routes[index].model && actor.effort === routes[index].effort &&
+			actor.reportedRole === actor.sourceRole &&
+			(index === 0 ? actor.reportedRole === null && actor.effectiveRole === null :
+				(actor.reportedRole === null || actor.reportedRole === "default") && actor.effectiveRole === "default") &&
 			turn.thread === actor.id && uuid.test(turn.id) && turn.status === "completed",
 		"Native receipt actor lineage, freshness or route mismatch");
 		if (index === 2) continue;
@@ -165,7 +177,19 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 	}
 }
 
-export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox) {
+function traceSummary(trace) {
+	return {
+		counts: { collab: trace.collaboration.length, turns: trace.completed.length, commands: trace.commands.length },
+		collab: trace.collaboration.slice(0, 20).map(({ receivers, ...event }) => ({
+			...event, receivers: Array.isArray(receivers) ? receivers.slice(0, 4) : null,
+			receiverCount: Array.isArray(receivers) ? receivers.length : null,
+		})),
+		turns: trace.completed.slice(0, 8),
+		commands: trace.commands.slice(0, 8).map(({ thread, turn, status, exitCode }) => ({ thread, turn, status, exitCode })),
+	};
+}
+
+export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox, verifyControls) {
 	const trace = { started: [], completed: [], collaboration: [], commands: [] };
 	const nonce = randomUUID();
 	const leaf = "Harmless Project 015 BMAD canary " + nonce +
@@ -193,6 +217,7 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 	try {
 		const root = await startRoot(connection, cwd, rootRoute, sandbox);
 		rootId = root.id;
+		await verifyControls();
 		const response = await connection.request("turn/start", { threadId: rootId, input: textInput(prompt) });
 		const rootTurn = response?.turn?.id;
 		demand(uuid.test(rootTurn), "Invalid native canary root turn");
@@ -203,12 +228,26 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 			.flatMap(({ receivers }) => receivers);
 		demand(childIds.length === 2 && childIds.every((id) => uuid.test(id)), "Native canary did not spawn two readable children");
 		for (const child of childIds) {
-			if (trace.started.some(({ id }) => id === child)) continue;
+			const prior = trace.started.findIndex(({ id }) => id === child);
 			const response = await connection.request("thread/read", { threadId: child, includeTurns: false });
 			demand(response?.thread?.id === child, "Native thread/read returned the wrong child");
-			trace.started.push(response.thread);
+			if (prior === -1) trace.started.push(response.thread);
+			else {
+				const observed = trace.started[prior];
+				demand(observed.parentThreadId === response.thread.parentThreadId &&
+					observed.ephemeral === response.thread.ephemeral &&
+					(observed.model == null || observed.model === response.thread.model) &&
+					(observed.reasoningEffort == null || observed.reasoningEffort === response.thread.reasoningEffort),
+				"Native child start disagrees with its authoritative thread/read metadata");
+				trace.started[prior] = response.thread;
+			}
 		}
 		return { ...verifyCanaryTrace({ cwd, root, rootTurn, leafRoute, trace, skillSha256 }), promptSha256: sha256(prompt) };
+	} catch (error) {
+		process.stderr.write(JSON.stringify({
+			kind: "native-canary-failure", leafRoute, rootId: rootId ?? null, observed: traceSummary(trace),
+		}) + "\n");
+		throw error;
 	} finally {
 		connection.events.removeListener("event", observe);
 		connection.events.removeListener("fault", rejectFinish);

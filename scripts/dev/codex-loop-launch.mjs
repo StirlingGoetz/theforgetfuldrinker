@@ -164,16 +164,72 @@ export function effectiveIdentity(result, cwd, selector) {
 	return sha256(canonicalJson({ ...config, model_catalog_json: null }));
 }
 
-async function observeSession(connection, cwd, selector) {
-	const config = await connection.request("config/read", { cwd, includeLayers: false });
+async function verifyRoleDirectories(directories) {
+	for (const directory of directories) {
+		let stat;
+		try {
+			stat = await lstat(directory);
+		} catch (error) {
+			if (error.code === "ENOENT") continue;
+			throw error;
+		}
+		demand(stat.isDirectory(), "Native agent role directory must be a real directory");
+		const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+		demand(!entries.some((entry) => entry.isSymbolicLink() || entry.isFile() && entry.name.endsWith(".toml")),
+			"Unqualified discovered native agent role");
+	}
+}
+
+export async function verifyRoleLayers(layers) {
+	demand(Array.isArray(layers) && layers.length > 0 && layers.length <= 32, "Missing native role source layers");
+	const expectedLayers = ["system", "user", "project", "sessionFlags"];
+	const observedLayers = new Set(layers.map((layer) => layer?.name?.type));
+	demand(expectedLayers.every((type) => observedLayers.has(type)), "Incomplete native role source layers");
+	// config/read also reports disabled layers. The native role loader skips them.
+	const activeLayers = layers.filter(({ disabledReason }) => disabledReason == null);
+	demand(["project", "sessionFlags"].every((type) => activeLayers.some((layer) => layer.name?.type === type)),
+		"Missing active native role source layers");
+	const directories = new Set();
+	for (const { name, config } of activeLayers) {
+		demand(name && config && typeof config === "object" && !Array.isArray(config) &&
+			Object.keys(config.agents ?? {}).every((key) => agentKeys.has(key)),
+			"Unqualified declared native agent role");
+		if (name.type === "sessionFlags") continue;
+		demand(["system", "user", "project"].includes(name.type), "Unsupported native role source layer");
+		const path = name.type === "project" ? name.dotCodexFolder : name.file;
+		demand(typeof path === "string" && path === resolve(path), "Invalid native role source path");
+		directories.add(join(name.type === "project" ? path : dirname(path), "agents"));
+	}
+	const result = [...directories].sort();
+	await verifyRoleDirectories(result);
+	return result;
+}
+
+async function observeControls(connection, cwd, selector) {
+	const config = await connection.request("config/read", { cwd, includeLayers: true });
+	const roleDirectories = await verifyRoleLayers(config.layers);
+	const roleSourcesSha256 = sha256(canonicalJson(config.layers.map(({ name, disabledReason }) => ({
+		name, disabledReason: disabledReason ?? null,
+	}))));
 	const effectiveSha256 = effectiveIdentity(config, cwd, selector);
+	return { effectiveSha256, roleDirectories, roleSourcesSha256 };
+}
+
+function sameControls(left, right) {
+	return left.effectiveSha256 === right.effectiveSha256 &&
+		left.roleSourcesSha256 === right.roleSourcesSha256 &&
+		isDeepStrictEqual(left.roleDirectories, right.roleDirectories);
+}
+
+async function observeSession(connection, cwd, selector) {
+	const controls = await observeControls(connection, cwd, selector);
 	const catalog = await listModels(connection.request);
 	const toolServers = await connection.request("mcpServerStatus/list", { limit: 32 });
 	demand(Array.isArray(toolServers?.data) && !toolServers.data.length && toolServers.nextCursor === null,
 		"Unqualified native tool servers were registered");
 	const account = await connection.request("account/read", { refreshToken: false });
 	demand(account?.account?.type === "chatgpt" && typeof account.account.email === "string", "Unqualified native provider account");
-	return { catalog, effectiveSha256, accountSha256: sha256(canonicalJson(account)) };
+	return { catalog, ...controls, accountSha256: sha256(canonicalJson(account)) };
 }
 
 async function withSelector(scoped, use) {
@@ -232,12 +288,13 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 	const ordinary = await withCodexStdio({ executable, cwd, signal }, (connection) => observeSession(connection, cwd));
 	const scoped = selectCodexLoopCatalog({ catalogJson, modelListJson: JSON.stringify(ordinary.catalog),
 		provider: "openai", frozenRoutes });
+	let departureError;
 	const result = await withSelector(scoped, (selector, verifySelector) =>
 		withCodexStdio({ executable, cwd, selector, signal }, async (connection) => {
 			const observed = await observeSession(connection, cwd, selector);
 			verifyScopedList(observed.catalog, ordinary.catalog, JSON.parse(scoped));
-			demand(ordinary.accountSha256 === observed.accountSha256 && ordinary.effectiveSha256 === observed.effectiveSha256,
-				"Same-launch provider account or effective configuration drift");
+			demand(ordinary.accountSha256 === observed.accountSha256 && sameControls(ordinary, observed),
+				"Same-launch provider account, roles or effective configuration drift");
 			const binding = { ...source, ...runtime, configSha256, ownLauncherSha256,
 				sourceSha256: fingerprint.sourceDigest, runtimeId: fingerprint.runtimeId, skillSha256,
 				catalogSources, ordinaryCatalogSha256: sha256(catalogJson), scopedCatalogSha256: sha256(scoped),
@@ -246,12 +303,26 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 				accountSha256: observed.accountSha256, effectiveSha256: observed.effectiveSha256,
 				agentDepth: 2, agentCapacity: 3, provider: "openai", mode: "v1", routes: frozenRoutes,
 				registeredMcpServers: 0, accountAppsEnabled: false,
+				roleSourcesSha256: observed.roleSourcesSha256,
 				permission: { sandbox: source.primaryControl ? "workspace-write" : "read-only", approval: "on-request", network: false } };
-			await verifySelector();
-			return use(connection, binding, skillPath, verifySelector);
+			const verifyControls = async () => {
+				const current = await observeControls(connection, cwd, selector);
+				demand(sameControls(observed, current), "Live Codex configuration or role source changed");
+				await verifySelector();
+			};
+			const result = await use(connection, binding, skillPath, verifyControls);
+			try {
+				await verifyControls();
+			} catch (error) {
+				// Independent departure drift must not erase confirmed shutdown evidence.
+				departureError = error;
+			}
+			return result;
 		}),
 	);
 	observeClosure(result);
+	if (departureError) throw departureError;
+	await verifyRoleDirectories(ordinary.roleDirectories);
 	const finalSource = await sourceState(cwd, preserved, false);
 	demand((isDeepStrictEqual(finalSource, source) || equivalentPrimaryInputs(source, finalSource)) &&
 		readinessIdentity(cwd).sourceDigest === fingerprint.sourceDigest &&
@@ -294,10 +365,11 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 		const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(mode === "qualify" ? 8 * 60_000 : 6 * 60 * 60_000)]);
 		if (mode === "qualify") {
 			const preserved = preservedPath ? JSON.parse(await boundedFile(preservedPath, 32 * 1024, true)) : [];
-			const evidence = await withProjectSession(signal, preserved, async (connection, binding, skillPath) => {
+			const evidence = await withProjectSession(signal, preserved, async (connection, binding, skillPath, verifyControls) => {
 				const nativeChains = [];
 				for (const route of leafRoutes) {
-					nativeChains.push(await runCanary(connection, binding.cwd, route, skillPath, binding.skillSha256, binding.permission.sandbox));
+					nativeChains.push(await runCanary(connection, binding.cwd, route, skillPath, binding.skillSha256,
+						binding.permission.sandbox, verifyControls));
 					process.stderr.write("Native hierarchy verified for " + route.model + "/" + route.effort + "\n");
 				}
 				return { binding, nativeChains };
@@ -314,10 +386,10 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 			const prompt = new TextDecoder("utf-8", { fatal: true }).decode(await boundedFile(promptPath, 128 * 1024));
 			const preserved = receipt?.binding?.preserved;
 			demand(Array.isArray(preserved), "Missing preserved path inventory");
-			await withProjectSession(signal, preserved, async (connection, binding, _skillPath, verifySelector) => {
+			await withProjectSession(signal, preserved, async (connection, binding, _skillPath, verifyControls) => {
 				demand(binding.primaryControl, "Product turns require an independently qualified primary control checkout");
 				verifyReceipt(receipt, binding);
-				return runRootTurn(connection, binding.cwd, rootRoute, prompt, verifySelector, { binding });
+				return runRootTurn(connection, binding.cwd, rootRoute, prompt, verifyControls, { binding });
 			}, (closure) => console.log(JSON.stringify({
 				kind: "closed", scope: "native-shutdown", ...closure, processGroupClear: true, scopedCatalogRemoved: true,
 			})));
