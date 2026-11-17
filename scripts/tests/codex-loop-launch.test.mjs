@@ -245,6 +245,99 @@ test("product client relays scoped operator approvals and forwards the same root
 	assert.deepEqual(requests.slice(requestStart).map(([method]) => method), ["thread/start"]);
 });
 
+test("native command choices keep one-time approval and offered refusals", async (t) => {
+	const { EventEmitter } = await import("node:events");
+	const { PassThrough } = await import("node:stream");
+	const { runRootTurn } = await import("../dev/codex-loop-product.mjs");
+	const { cwd, root, rootTurn } = canaryFixture(leafRoutes[0]);
+	const amendment = { acceptWithExecpolicyAmendment: { execpolicy_amendment: { command: ["pwd"] } } };
+	const cancelOnly = ["accept", "acceptForSession", amendment, "cancel"];
+	const cases = [
+		{ name: "offered accept is relayed", choices: cancelOnly, reply: "accept", sent: "accept" },
+		{ name: "offered cancel preserves interruption", choices: cancelOnly, reply: "cancel", sent: "cancel" },
+		{ name: "EOF uses offered cancel", choices: cancelOnly, eof: "pending", sent: "cancel" },
+		{ name: "EOF prefers offered decline", choices: [...cancelOnly, "decline"], eof: "pending", sent: "decline" },
+		{ name: "already closed input refuses with offered cancel", choices: cancelOnly, eof: "before", sent: "cancel" },
+		{ name: "file grant root is refused without operator exposure", grantRoot: cwd, sent: "decline" },
+		{ name: "unadvertised decline is rejected", choices: cancelOnly, reply: "decline", error: /No matching native approval/u },
+		{ name: "session approval is rejected", choices: cancelOnly, reply: "acceptForSession", error: /No matching native approval/u },
+		{ name: "policy amendment is rejected", choices: cancelOnly, reply: amendment, error: /No matching native approval/u },
+		{ name: "missing one-time refusal fails closed", choices: ["accept", amendment], error: /no supported one-time refusal/u },
+	];
+
+	for (const scenario of cases) {
+		await t.test(scenario.name, async (subtest) => {
+			const events = new EventEmitter();
+			const stdin = new PassThrough();
+			subtest.after(() => stdin.destroy());
+			const sent = [];
+			const published = [];
+			const terminalStatus = scenario.sent === "cancel" ? "interrupted" : "completed";
+			const offer = () => {
+				try {
+					events.emit("event", {
+						method: scenario.grantRoot ? "item/fileChange/requestApproval" : "item/commandExecution/requestApproval",
+						id: 0,
+						params: { threadId: root.id, turnId: rootTurn, itemId: "probe", command: "pwd", cwd,
+							availableDecisions: scenario.choices, grantRoot: scenario.grantRoot },
+					});
+				} catch (error) {
+					events.emit("fault", error);
+				}
+			};
+			const connection = {
+				events,
+				async request(method) {
+					if (method === "thread/start") return {
+						cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
+						reasoningEffort: rootRoute.effort, approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+						sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] },
+					};
+					assert.equal(method, "turn/start");
+					if (scenario.eof === "before") {
+						stdin.once("end", () => setImmediate(offer));
+						stdin.end();
+					} else setImmediate(offer);
+					return { turn: { id: rootTurn } };
+				},
+				send(message) {
+					sent.push(message);
+					events.emit("event", { method: "serverRequest/resolved", params: { threadId: root.id, requestId: 0 } });
+					events.emit("event", { method: "turn/completed",
+						params: { threadId: root.id, turn: { id: rootTurn, status: terminalStatus } } });
+				},
+			};
+			const result = runRootTurn(connection, cwd, rootRoute, "Harmless command", async () => {}, {
+				stdin,
+				stdout: { write(line) {
+					const event = JSON.parse(line);
+					published.push(event);
+					if (event.kind === "approval") {
+						if (scenario.eof === "pending") stdin.end();
+						else if (scenario.reply !== undefined) stdin.write(JSON.stringify({
+							kind: "approval", id: event.id, decision: scenario.reply,
+						}) + "\n");
+					}
+					return true;
+				} },
+			});
+			if (scenario.error) await assert.rejects(result, scenario.error);
+			else if (terminalStatus === "interrupted") await assert.rejects(result, /turn ended with status interrupted/u);
+			else await result;
+
+			const approval = published.find((event) => event.kind === "approval");
+			if (scenario.eof === "before" || scenario.grantRoot || scenario.sent === undefined && scenario.reply === undefined) {
+				assert.equal(approval, undefined);
+			} else {
+				assert.deepEqual(approval.availableOneTimeDecisions,
+					scenario.choices.filter((choice) => ["accept", "decline", "cancel"].includes(choice)));
+			}
+			assert.deepEqual(sent, scenario.sent ? [{ id: 0, result: { decision: scenario.sent } }] : []);
+			assert.equal(published.find((event) => event.kind === "completed")?.status, scenario.error ? undefined : terminalStatus);
+		});
+	}
+});
+
 test("primary preserves only the expressly approved paths, statuses and bytes", async (t) => {
 	const cwd = await mkdtemp(join(tmpdir(), "project015-preserve-"));
 	t.after(() => rm(cwd, { recursive: true, force: true }));

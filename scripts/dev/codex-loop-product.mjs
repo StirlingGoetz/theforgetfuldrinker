@@ -3,7 +3,7 @@ import { frozenRoutes, startRoot, textInput } from "./codex-loop-canary.mjs";
 import { demand } from "./codex-loop-transport.mjs";
 
 const approvalsSupported = new Set(["item/commandExecution/requestApproval", "item/fileChange/requestApproval"]);
-
+const oneTimeDecisions = ["accept", "decline", "cancel"];
 
 /** One generic native root turn. The client relays operator input only. */
 export async function runRootTurn(connection, cwd, route, prompt, verifyControls,
@@ -25,14 +25,16 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 			demand(approvalsSupported.has(method) && !approvals.has(id) && approvals.size < 16 &&
 				params && Buffer.byteLength(JSON.stringify(params)) <= 32 * 1024,
 			"Unsupported or duplicate native operator request");
-			const allowed = (params.availableDecisions ?? ["accept", "decline", "cancel"])
-				.filter((decision) => ["accept", "decline", "cancel"].includes(decision));
-			demand(allowed.includes("decline"), "Native approval does not support one-time review");
+			const advertised = params.availableDecisions ?? oneTimeDecisions;
+			demand(Array.isArray(advertised), "Invalid native approval choices");
+			const allowed = advertised.filter((decision) => oneTimeDecisions.includes(decision));
+			const refusal = allowed.includes("decline") ? "decline" : allowed.find((decision) => decision === "cancel");
+			demand(refusal, "Native approval offers no supported one-time refusal");
 			if (inputEnded || params.grantRoot != null) {
-				connection.send({ id, result: { decision: "decline" } });
+				connection.send({ id, result: { decision: refusal } });
 				return;
 			}
-			approvals.set(id, allowed);
+			approvals.set(id, { allowed, refusal });
 			publish("approval", { id, method, availableOneTimeDecisions: allowed, params });
 			return;
 		}
@@ -80,7 +82,7 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 					threadId: root.id, expectedTurnId: turnId, input: textInput(command.text),
 				});
 			} else if (command.kind === "approval") {
-				demand(approvals.get(command.id)?.includes(command.decision),
+				demand(approvals.get(command.id)?.allowed.includes(command.decision),
 					"No matching native approval request");
 				approvals.delete(command.id);
 				connection.send({ id: command.id, result: { decision: command.decision } });
@@ -96,8 +98,8 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 	const endInput = () => {
 		inputEnded = true;
 		try {
-			for (const id of approvals.keys()) {
-				connection.send({ id, result: { decision: "decline" } });
+			for (const [id, { refusal }] of approvals) {
+				connection.send({ id, result: { decision: refusal } });
 				approvals.delete(id);
 			}
 		} catch (error) {
