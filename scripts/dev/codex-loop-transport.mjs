@@ -9,8 +9,8 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const handshakeMs = 15_000;
 
 export class NativeShutdownError extends Error {
-	constructor(groupId) {
-		super("Could not verify closure of owned native process group " + (groupId ?? "(unknown)"));
+	constructor(groupId, cause) {
+		super("Could not verify closure of owned native process group " + (groupId ?? "(unknown)"), { cause });
 		this.groupId = groupId;
 	}
 }
@@ -27,7 +27,7 @@ function signalGroup(pid, signal) {
 		return true;
 	} catch (error) {
 		if (error.code === "ESRCH") return false;
-		throw error;
+		throw new NativeShutdownError(pid, error);
 	}
 }
 

@@ -246,7 +246,7 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 				accountSha256: observed.accountSha256, effectiveSha256: observed.effectiveSha256,
 				agentDepth: 2, agentCapacity: 3, provider: "openai", mode: "v1", routes: frozenRoutes,
 				registeredMcpServers: 0, accountAppsEnabled: false,
-				permission: { sandbox: "workspace-write", approval: "on-request", network: false, extraWritableRoots: [] } };
+				permission: { sandbox: source.primaryControl ? "workspace-write" : "read-only", approval: "on-request", network: false } };
 			await verifySelector();
 			return use(connection, binding, skillPath, verifySelector);
 		}),
@@ -256,7 +256,8 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 	demand((isDeepStrictEqual(finalSource, source) || equivalentPrimaryInputs(source, finalSource)) &&
 		readinessIdentity(cwd).sourceDigest === fingerprint.sourceDigest &&
 		sha256(await boundedFile(skillPath, 64 * 1024)) === skillSha256, "Project, launcher or BMAD skill changed while in use");
-	await verifyExecutable(executable, runtime.nativeSha256, signal);
+	demand(isDeepStrictEqual(await reviewedRuntime(cwd, signal), runtime),
+		"Codex artifact approval or installed executable/launcher changed while in use");
 	return result;
 }
 
@@ -296,7 +297,7 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 			const evidence = await withProjectSession(signal, preserved, async (connection, binding, skillPath) => {
 				const nativeChains = [];
 				for (const route of leafRoutes) {
-					nativeChains.push(await runCanary(connection, binding.cwd, route, skillPath, binding.skillSha256));
+					nativeChains.push(await runCanary(connection, binding.cwd, route, skillPath, binding.skillSha256, binding.permission.sandbox));
 					process.stderr.write("Native hierarchy verified for " + route.model + "/" + route.effort + "\n");
 				}
 				return { binding, nativeChains };
@@ -305,17 +306,20 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 				cleanup: { processGroupClear: true, scopedCatalogRemoved: true } };
 			verifyReceipt(receipt, evidence.binding);
 			await writeFile(receiptPath, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx", mode: 0o600 });
-			console.log(JSON.stringify({ qualification: "pass", receipt: receiptPath, head: receipt.binding.head, tree: receipt.binding.tree }));
+			console.log(JSON.stringify({ qualification: "pass",
+				scope: receipt.binding.primaryControl ? "primary-workspace-write" : "candidate-read-only",
+				receipt: receiptPath, head: receipt.binding.head, tree: receipt.binding.tree }));
 		} else {
 			const receipt = JSON.parse(await boundedFile(receiptPath, 128 * 1024, true));
 			const prompt = new TextDecoder("utf-8", { fatal: true }).decode(await boundedFile(promptPath, 128 * 1024));
 			const preserved = receipt?.binding?.preserved;
 			demand(Array.isArray(preserved), "Missing preserved path inventory");
 			await withProjectSession(signal, preserved, async (connection, binding, _skillPath, verifySelector) => {
+				demand(binding.primaryControl, "Product turns require an independently qualified primary control checkout");
 				verifyReceipt(receipt, binding);
 				return runRootTurn(connection, binding.cwd, rootRoute, prompt, verifySelector, { binding });
 			}, (closure) => console.log(JSON.stringify({
-				kind: "closed", ...closure, processGroupClear: true, scopedCatalogRemoved: true,
+				kind: "closed", scope: "native-shutdown", ...closure, processGroupClear: true, scopedCatalogRemoved: true,
 			})));
 		}
 	} finally {

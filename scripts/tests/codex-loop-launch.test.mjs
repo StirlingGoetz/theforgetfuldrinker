@@ -80,7 +80,7 @@ function canaryFixture(leafRoute, seed = 0) {
 			];
 		});
 	return { cwd, leafRoute, root: started[0], rootTurn, trace: { started, completed, collaboration,
-		commands: [{ thread: leaf, turn: oid(seed + 6), status: "completed", exitCode: 0, output: skillSha256 + "  SKILL.md" }] },
+		commands: [{ thread: leaf, turn: oid(seed + 6), status: "completed", exitCode: 0, command: "sha256sum -- SKILL.md", output: skillSha256 + "  SKILL.md" }] },
 		skillSha256 };
 }
 

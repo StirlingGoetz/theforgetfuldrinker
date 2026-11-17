@@ -17,11 +17,13 @@ export function textInput(text) {
 	return [{ type: "text", text, text_elements: [] }];
 }
 
-export async function startRoot(connection, cwd, route) {
+export async function startRoot(connection, cwd, route, sandbox = "workspace-write") {
+	const writable = sandbox === "workspace-write";
+	demand(writable || sandbox === "read-only", "Unsupported native sandbox");
 	const started = await connection.request("thread/start", {
 		cwd, model: route.model, modelProvider: "openai", allowProviderModelFallback: false,
 		config: { model_reasoning_effort: route.effort }, ephemeral: true,
-		historyMode: "paginated", sandbox: "workspace-write",
+		historyMode: "paginated", sandbox,
 		approvalPolicy: "on-request",
 	});
 	const root = started?.thread;
@@ -30,8 +32,8 @@ export async function startRoot(connection, cwd, route) {
 		root.forkedFromId === null && root.source === "vscode" && root.model === route.model && started.model === route.model &&
 		root.modelProvider === "openai" && started.modelProvider === "openai" &&
 		started.reasoningEffort === route.effort && root.reasoningEffort === route.effort &&
-		started.sandbox?.type === "workspaceWrite" && started.sandbox.networkAccess === false &&
-		started.sandbox.writableRoots?.length === 0 && started.approvalPolicy === "on-request" &&
+		started.sandbox?.type === (writable ? "workspaceWrite" : "readOnly") && started.sandbox.networkAccess === false &&
+		(!writable || started.sandbox.writableRoots?.length === 0) && started.approvalPolicy === "on-request" &&
 		started.instructionSources?.length === 1 && started.instructionSources[0] === cwd + "/AGENTS.md",
 	"Native root route, source or permission mismatch");
 	return root;
@@ -116,10 +118,14 @@ export function verifyCanaryTrace({ cwd, root, rootTurn, leafRoute, trace, skill
 		[rootRoute, storyRoute, leafRoute][index], ids[index - 1] ?? null, index));
 	demand(commands.length === 1 && commands[0].thread === leafId && commands[0].turn === turns[2].id &&
 		commands[0].status === "completed" && commands[0].exitCode === 0 &&
+		typeof commands[0].command === "string" && /\bsha256sum\b/u.test(commands[0].command) &&
 		commands[0].output?.trim().split(/\s+/u)[0] === skillSha256,
-	"Native canary leaf did not read the installed BMAD skill through the shell tool");
+	"Native canary leaf did not produce the installed BMAD digest through one successful shell command (" +
+		commands.length + " command completions, " + commands.filter((command) => command.thread === leafId).length + " leaf)");
 	const proof = {
 		actors, turns, spawns, waits, skillSha256,
+		skillRead: { threadId: leafId, turnId: turns[2].id, status: commands[0].status,
+			exitCode: commands[0].exitCode, commandSha256: sha256(commands[0].command) },
 		freshness: "ephemeral parents with no persisted history; a V1 full-history fork requires a parent rollout",
 		leafDelegation: "attested V1 tool planner omits collaboration at depth 2 with next depth 3",
 		providerObservedModel: null, providerObservedEffort: null, directLeafToolInventory: null,
@@ -135,6 +141,9 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 		chain.providerObservedModel === null && chain.providerObservedEffort === null &&
 		chain.directLeafToolInventory === null, "Native qualification chain is incomplete");
 	const ids = chain.actors.map((actor) => actor.id);
+	demand(chain.skillRead?.threadId === ids[2] && chain.skillRead.turnId === chain.turns[2].id &&
+		chain.skillRead.status === "completed" && chain.skillRead.exitCode === 0 &&
+		/^[a-f0-9]{64}$/u.test(chain.skillRead.commandSha256), "Native receipt lacks the leaf skill command execution");
 	const routes = [rootRoute, storyRoute, leafRoute];
 	demand(new Set(ids).size === 3 && new Set(chain.turns.map(({ id }) => id)).size === 3,
 		"Native chain reused an actor or turn");
@@ -156,11 +165,11 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 	}
 }
 
-export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256) {
+export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox) {
 	const trace = { started: [], completed: [], collaboration: [], commands: [] };
 	const nonce = randomUUID();
 	const leaf = "Harmless Project 015 BMAD canary " + nonce +
-		". Use the shell tool exactly once to execute sha256sum -- " + skillPath +
+		". Use the native exec_command shell tool exactly once with cmd sha256sum -- " + skillPath +
 		". Return the result; make no changes, spawn no agents, and run no other command.";
 	const story = "Harmless Project 015 story canary. Use native spawn_agent exactly once with " +
 		"agent_type default, fork_context false, model " + leafRoute.model + ", reasoning_effort " + leafRoute.effort +
@@ -182,7 +191,7 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 	connection.events.on("event", observe);
 	connection.events.on("fault", rejectFinish);
 	try {
-		const root = await startRoot(connection, cwd, rootRoute);
+		const root = await startRoot(connection, cwd, rootRoute, sandbox);
 		rootId = root.id;
 		const response = await connection.request("turn/start", { threadId: rootId, input: textInput(prompt) });
 		const rootTurn = response?.turn?.id;

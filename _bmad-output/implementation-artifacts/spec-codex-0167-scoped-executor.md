@@ -58,9 +58,10 @@ The reviewed selector and no-turn inspector came from the prior qualification br
 | Finding | Disposition |
 |---|---|
 | V1 wait receipts retained starts and completions while the loading check counted only completions. | High. Bind every native pair and revalidate the lineage, route and positive targeting on receipt load. |
-| The canary permission profile differed from the product root. | High. Use the same workspace-write and on-request start settings. Verify the resulting permission shape and run only the bounded local skill read in qualification. |
+| The canary permission profile differed from the product root. | High. Use workspace-write and on-request for the production primary canary and product turn. A typed native diagnostic proved the primary can read the installed BMAD skill with a sibling story worktree as command cwd. The Linux sandbox refuses the candidate worktree skill symlink in workspace-write mode, so candidate proof is explicitly read-only and cannot admit a product turn. |
 | The original relay omitted native approval scope and model reroute signals. | High. Forward complete bounded requests with one-time decisions, consume native resolution, and stop on an explicit route substitution. |
 | Clean Git status could hide locally skipped files. | High. Check the launcher, configuration, admission and instruction sources directly against their committed Git blobs. |
 | A detached product root would block normal post-merge worktree retirement. | High. Qualify production at synchronized stable primary with a precise private preserved-path manifest and allow ancestor advances only for byte-identical control inputs. Candidate checkout proof does not admit primary. |
 | Root completion alone could ignore active descendants. | High. Reconcile typed spawned IDs, terminal turns and closed or idle metadata before serializing a verified cleanup receipt. |
-| A catalog could be removed while process shutdown was unverified. | Medium. Report the exact process group and keep only its private catalog for recovery on that failure path. |
+| A catalog could be removed while process shutdown was unverified. | Medium. Report the exact process group and keep only its private catalog for recovery on every unverified signal/group shutdown path. |
+| The final source comparison omitted admission artifacts and the packaged launcher on primary advancement. | Medium. Revalidate full admitted runtime bytes after process cleanup, independently from native shutdown evidence. |
