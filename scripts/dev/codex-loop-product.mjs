@@ -6,7 +6,7 @@ const approvalsSupported = new Set(["item/commandExecution/requestApproval", "it
 
 
 /** One generic native root turn. The client relays operator input only. */
-export async function runRootTurn(connection, cwd, route, prompt, verifySelector,
+export async function runRootTurn(connection, cwd, route, prompt, verifyControls,
 	{ stdin = process.stdin, stdout = process.stdout, binding } = {}) {
 	const publish = (kind, data) => stdout.write(JSON.stringify({ kind, ...data }) + "\n");
 	const root = await startRoot(connection, cwd, route);
@@ -75,7 +75,7 @@ export async function runRootTurn(connection, cwd, route, prompt, verifySelector
 			const command = JSON.parse(line);
 			demand(turnId && !completion, "Operator input arrived outside the active root turn");
 			if (command.kind === "steer") {
-				await verifySelector();
+				await verifyControls();
 				await connection.request("turn/steer", {
 					threadId: root.id, expectedTurnId: turnId, input: textInput(command.text),
 				});
@@ -110,7 +110,7 @@ export async function runRootTurn(connection, cwd, route, prompt, verifySelector
 	input.pause();
 	input.on("close", endInput);
 	try {
-		await verifySelector();
+		await verifyControls();
 		const ownerContext = "Project 015 launcher context. Your authoritative native root thread ID is " + root.id +
 			". Record this actual ID for loop ownership. Follow the authorized scope below. " +
 			(binding ? "The launch checkout is bound to Git commit " + binding.head + " and tree " + binding.tree +

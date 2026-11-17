@@ -189,7 +189,7 @@ function traceSummary(trace) {
 	};
 }
 
-export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox) {
+export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox, verifyControls) {
 	const trace = { started: [], completed: [], collaboration: [], commands: [] };
 	const nonce = randomUUID();
 	const leaf = "Harmless Project 015 BMAD canary " + nonce +
@@ -217,6 +217,7 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 	try {
 		const root = await startRoot(connection, cwd, rootRoute, sandbox);
 		rootId = root.id;
+		await verifyControls();
 		const response = await connection.request("turn/start", { threadId: rootId, input: textInput(prompt) });
 		const rootTurn = response?.turn?.id;
 		demand(uuid.test(rootTurn), "Invalid native canary root turn");

@@ -236,6 +236,13 @@ test("product client relays scoped operator approvals and forwards the same root
 	assert.deepEqual(outbound[1].availableOneTimeDecisions, ["accept", "decline"]);
 	assert.equal(outbound.at(-1).status, "completed");
 	assert.equal(events.listenerCount("event"), 0);
+	const blockedInput = new PassThrough();
+	const requestStart = requests.length;
+	await assert.rejects(runRootTurn(connection, cwd, rootRoute, "Never dispatched", async () => {
+		throw new Error("Live Codex configuration or role source changed");
+	}, { stdin: blockedInput, stdout: { write: () => true } }), /role source changed/u);
+	blockedInput.destroy();
+	assert.deepEqual(requests.slice(requestStart).map(([method]) => method), ["thread/start"]);
 });
 
 test("primary preserves only the expressly approved paths, statuses and bytes", async (t) => {
