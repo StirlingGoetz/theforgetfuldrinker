@@ -44,3 +44,4 @@ context: []
 - The independent BMAD and DevOps review found gaps in generated shim target binding, dependency metadata, canonical path and executable checks, admission digest binding, final image placement, version exit status, per-tuple observations and historical wording. Addressed all eight before freezing the candidate.
 - The final Dockerfile check runs after store pruning and ownership setup in a networkless node-user login shell. The Dev Containers qualifier separately probes the resulting image read-only with no mounted state.
 - The first exact image build could not read the verifier through a BuildKit bind mount. Replaced the mount with explicit copies of the verifier and compact public package evidence, using the same build-context approach as the T3 review.
+- The qualifier checks out its disposable source under umask 077. Set explicit root-owned image modes so the final node-user verification can read the public inputs from that private checkout.

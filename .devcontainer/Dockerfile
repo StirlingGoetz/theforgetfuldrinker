@@ -268,11 +268,12 @@ LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
       org.opencontainers.image.description="Reproducible forgetfuldrinker TypeScript development environment" \
       devcontainer.workspace="015"
 
-# Retain the compact public package evidence alongside the image verifier.
-COPY .devcontainer/tools/verify-codex-install.mjs \
+# Explicit modes keep the public verifier readable after a private worktree checkout.
+COPY --chmod=0444 .devcontainer/tools/verify-codex-install.mjs \
      .devcontainer/tools/codex-${CODEX_VERSION}-review.json \
      .devcontainer/tools/codex-${CODEX_VERSION}-admission.json \
      /usr/local/share/codex-install-review/
+RUN chmod 0555 /usr/local/share/codex-install-review
 
 USER node
 WORKDIR /workspace
