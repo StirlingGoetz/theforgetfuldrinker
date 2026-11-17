@@ -275,4 +275,11 @@ test("native layer proof refuses both declared and discovered custom roles", asy
 	assert.deepEqual(await verifyRoleLayers([roleLayer, ...otherLayers]), expected);
 	await writeFile(join(dir, "nested", "custom.toml"), 'name = "default"');
 	await assert.rejects(verifyRoleLayers([roleLayer, ...otherLayers]), /discovered native agent role/u);
+	const disabled = structuredClone(otherLayers);
+	const user = disabled[0];
+	user.disabledReason = "disabled source";
+	user.name.file = join(folder, "config.toml");
+	user.config.agents = { default: { description: "disabled override" } };
+	assert.deepEqual(await verifyRoleLayers([{ ...roleLayer, name: { ...roleLayer.name, dotCodexFolder: join(folder, "clean") } }, ...disabled]),
+		[join(folder, "clean", "agents"), join(folder, "system", "agents")].sort());
 });

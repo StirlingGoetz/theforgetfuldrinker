@@ -185,8 +185,12 @@ export async function verifyRoleLayers(layers) {
 	const expectedLayers = ["system", "user", "project", "sessionFlags"];
 	const observedLayers = new Set(layers.map((layer) => layer?.name?.type));
 	demand(expectedLayers.every((type) => observedLayers.has(type)), "Incomplete native role source layers");
+	// config/read also reports disabled layers. The native role loader skips them.
+	const activeLayers = layers.filter(({ disabledReason }) => disabledReason == null);
+	demand(["project", "sessionFlags"].every((type) => activeLayers.some((layer) => layer.name?.type === type)),
+		"Missing active native role source layers");
 	const directories = new Set();
-	for (const { name, config } of layers) {
+	for (const { name, config } of activeLayers) {
 		demand(name && config && typeof config === "object" && !Array.isArray(config) &&
 			Object.keys(config.agents ?? {}).every((key) => agentKeys.has(key)),
 			"Unqualified declared native agent role");

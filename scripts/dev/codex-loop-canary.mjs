@@ -177,6 +177,15 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 	}
 }
 
+function traceSummary(trace) {
+	return {
+		counts: { collab: trace.collaboration.length, turns: trace.completed.length, commands: trace.commands.length },
+		collab: trace.collaboration.slice(0, 20),
+		turns: trace.completed.slice(0, 8),
+		commands: trace.commands.slice(0, 8).map(({ thread, turn, status, exitCode }) => ({ thread, turn, status, exitCode })),
+	};
+}
+
 export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox) {
 	const trace = { started: [], completed: [], collaboration: [], commands: [] };
 	const nonce = randomUUID();
@@ -230,6 +239,11 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 			}
 		}
 		return { ...verifyCanaryTrace({ cwd, root, rootTurn, leafRoute, trace, skillSha256 }), promptSha256: sha256(prompt) };
+	} catch (error) {
+		process.stderr.write(JSON.stringify({
+			kind: "native-canary-failure", leafRoute, rootId: rootId ?? null, observed: traceSummary(trace),
+		}) + "\n");
+		throw error;
 	} finally {
 		connection.events.removeListener("event", observe);
 		connection.events.removeListener("fault", rejectFinish);
