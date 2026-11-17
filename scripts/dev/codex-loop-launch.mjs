@@ -208,6 +208,9 @@ export async function verifyRoleLayers(layers) {
 async function observeSession(connection, cwd, selector) {
 	const config = await connection.request("config/read", { cwd, includeLayers: true });
 	const roleDirectories = await verifyRoleLayers(config.layers);
+	const roleSourcesSha256 = sha256(canonicalJson(config.layers.map(({ name, disabledReason }) => ({
+		name, disabledReason: disabledReason ?? null,
+	}))));
 	const effectiveSha256 = effectiveIdentity(config, cwd, selector);
 	const catalog = await listModels(connection.request);
 	const toolServers = await connection.request("mcpServerStatus/list", { limit: 32 });
@@ -215,7 +218,7 @@ async function observeSession(connection, cwd, selector) {
 		"Unqualified native tool servers were registered");
 	const account = await connection.request("account/read", { refreshToken: false });
 	demand(account?.account?.type === "chatgpt" && typeof account.account.email === "string", "Unqualified native provider account");
-	return { catalog, effectiveSha256, roleDirectories, accountSha256: sha256(canonicalJson(account)) };
+	return { catalog, effectiveSha256, roleDirectories, roleSourcesSha256, accountSha256: sha256(canonicalJson(account)) };
 }
 
 async function withSelector(scoped, use) {
@@ -279,6 +282,7 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 			const observed = await observeSession(connection, cwd, selector);
 			verifyScopedList(observed.catalog, ordinary.catalog, JSON.parse(scoped));
 			demand(ordinary.accountSha256 === observed.accountSha256 && ordinary.effectiveSha256 === observed.effectiveSha256 &&
+				ordinary.roleSourcesSha256 === observed.roleSourcesSha256 &&
 				isDeepStrictEqual(ordinary.roleDirectories, observed.roleDirectories),
 				"Same-launch provider account, roles or effective configuration drift");
 			const binding = { ...source, ...runtime, configSha256, ownLauncherSha256,
@@ -289,7 +293,7 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 				accountSha256: observed.accountSha256, effectiveSha256: observed.effectiveSha256,
 				agentDepth: 2, agentCapacity: 3, provider: "openai", mode: "v1", routes: frozenRoutes,
 				registeredMcpServers: 0, accountAppsEnabled: false,
-				roleSourcesSha256: sha256(canonicalJson(observed.roleDirectories)),
+				roleSourcesSha256: observed.roleSourcesSha256,
 				permission: { sandbox: source.primaryControl ? "workspace-write" : "read-only", approval: "on-request", network: false } };
 			await verifySelector();
 			return use(connection, binding, skillPath, verifySelector);

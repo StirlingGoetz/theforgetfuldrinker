@@ -180,7 +180,10 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 function traceSummary(trace) {
 	return {
 		counts: { collab: trace.collaboration.length, turns: trace.completed.length, commands: trace.commands.length },
-		collab: trace.collaboration.slice(0, 20),
+		collab: trace.collaboration.slice(0, 20).map(({ receivers, ...event }) => ({
+			...event, receivers: Array.isArray(receivers) ? receivers.slice(0, 4) : null,
+			receiverCount: Array.isArray(receivers) ? receivers.length : null,
+		})),
 		turns: trace.completed.slice(0, 8),
 		commands: trace.commands.slice(0, 8).map(({ thread, turn, status, exitCode }) => ({ thread, turn, status, exitCode })),
 	};
