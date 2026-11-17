@@ -25,7 +25,7 @@ ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.164.0
+ARG CODEX_VERSION=0.167.1
 ARG OPENCODE_VERSION=2.1.3
 ARG T3_VERSION=0.1.2
 ARG OPENCODE_AMD64_SHA512=5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f
@@ -196,7 +196,6 @@ RUN UV_TOOL_DIR=/opt/uv-tools \
 # hashes come from an earlier image build. A dedicated image-internal store keeps
 # the environment tools self-contained so a stale store volume cannot break them.
 RUN pnpm add --global --store-dir=/opt/pnpm-global-store --ignore-scripts "@openai/codex@${CODEX_VERSION}" \
-    && codex --version | grep -F "${CODEX_VERSION}" \
     && ! command -v kilo >/dev/null 2>&1 \
     && ! command -v kilocode >/dev/null 2>&1 \
     && pnpm store prune --store-dir=/opt/pnpm-global-store
@@ -269,8 +268,19 @@ LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
       org.opencontainers.image.description="Reproducible forgetfuldrinker TypeScript development environment" \
       devcontainer.workspace="015"
 
+# Explicit modes keep the public verifier readable after a private worktree checkout.
+COPY --chmod=0444 .devcontainer/tools/verify-codex-install.mjs \
+     .devcontainer/tools/codex-${CODEX_VERSION}-review.json \
+     .devcontainer/tools/codex-${CODEX_VERSION}-admission.json \
+     /usr/local/share/codex-install-review/
+RUN chmod 0555 /usr/local/share/codex-install-review
+
 USER node
 WORKDIR /workspace
+
+# Verify final login-shell paths and bytes after pruning and ownership setup.
+RUN --network=none \
+    bash -lc 'set -euo pipefail; node /usr/local/share/codex-install-review/verify-codex-install.mjs "${CODEX_VERSION}" "$(command -v codex)"; observed="$(codex --version)"; test "$observed" = "codex-cli ${CODEX_VERSION}"'
 
 # Docker owns headless initialization and the T3 lifecycle.
 CMD ["/usr/bin/bash", "/workspace/.devcontainer/post-start.sh", "--foreground"]

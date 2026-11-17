@@ -19,7 +19,7 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | BMAD Loop | 0.9.0 (immutable commit 72551742617b4e1c9cb72d2038dc67ce973f7eea) | build + post-create |
 | Gitleaks | 8.30.1 (amd64 sha256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb · arm64 sha256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080) | build + post-create |
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
-| Codex CLI | 0.164.0 | build + post-create |
+| Codex CLI | 0.167.1 | build + post-create |
 | OpenCode CLI | 2.1.3 (amd64 sha512 5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f · arm64 sha512 4f0a3c9c2ccb6d00b98d9739a007a2cdede108f2926b06bfb429b637bb3a108a9e11c74f53b54040d622c8492b0b85210c993dd44a6996c8b33e0f1798709d98 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
 | T3 Code | 0.1.2 (complete reviewed native bundle under `/opt/t3/0.1.2`) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
@@ -264,7 +264,7 @@ After every manual rebuild:
 3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.2`.
 4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.
 
-Codex 0.164.0 uses the existing scriptless pinned pnpm global-store installation and the exact upstream optional-package closure. Its immutable artifact review is `.devcontainer/tools/codex-0.164.0-review.json`; all seven tuples satisfy the normal seven-day age policy, with no exception. The separately attributed `.devcontainer/tools/codex-0.164.0-admission.json` references the later parent Astra/xhigh shell regression receipt that resolves preparation HOLD. The original review remains unchanged. Container qualification, persistent-state and T3 app-server runtime proof, and native loop requalification remain pending; preparation does not authorize live activation. npm provenance binds package digests to the official release workflow/tag/commit, without an independently reproduced native build claim.
+Codex 0.167.1 uses the scriptless pinned pnpm global store and exact upstream optional closure. The image build verifies the PATH-selected launcher and platform executable against the reviewed hashes before running Codex. `.devcontainer/tools/codex-0.167.1-review.json` preserves the original HOLD. `.devcontainer/tools/codex-0.167.1-admission.json` records the post-cutoff signature, provenance and seven-day age checks for all seven tuples and the isolated 0.167.1 Astra/xhigh shell result. The 0.164.0 records are historical. Live activation and the native BMAD route require their own verification.
 
 ### Reviewed BMAD maintenance (2026-10-16)
 
