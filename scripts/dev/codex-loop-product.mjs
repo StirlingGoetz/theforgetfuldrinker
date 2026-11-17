@@ -1,0 +1,156 @@
+import { createInterface } from "node:readline";
+import { frozenRoutes, startRoot, textInput } from "./codex-loop-canary.mjs";
+import { demand } from "./codex-loop-transport.mjs";
+
+const approvalsSupported = new Set(["item/commandExecution/requestApproval", "item/fileChange/requestApproval"]);
+
+
+/** One generic native root turn. The client relays operator input only. */
+export async function runRootTurn(connection, cwd, route, prompt, verifySelector,
+	{ stdin = process.stdin, stdout = process.stdout, binding } = {}) {
+	const publish = (kind, data) => stdout.write(JSON.stringify({ kind, ...data }) + "\n");
+	const root = await startRoot(connection, cwd, route);
+	const approvals = new Map();
+	const spawned = new Map();
+	const terminal = new Map();
+	const closed = new Set();
+	let turnId;
+	let completion;
+	let resolveCompletion;
+	let rejectCompletion;
+	const finished = new Promise((resolve, reject) => { resolveCompletion = resolve; rejectCompletion = reject; });
+	finished.catch(() => {});
+	const observe = ({ method, id, params }) => {
+		if (id != null) {
+			demand(approvalsSupported.has(method) && !approvals.has(id) && approvals.size < 16 &&
+				params && Buffer.byteLength(JSON.stringify(params)) <= 32 * 1024,
+			"Unsupported or duplicate native operator request");
+			const allowed = (params.availableDecisions ?? ["accept", "decline", "cancel"])
+				.filter((decision) => ["accept", "decline", "cancel"].includes(decision));
+			demand(allowed.includes("decline"), "Native approval does not support one-time review");
+			if (inputEnded || params.grantRoot != null) {
+				connection.send({ id, result: { decision: "decline" } });
+				return;
+			}
+			approvals.set(id, allowed);
+			publish("approval", { id, method, availableOneTimeDecisions: allowed, params });
+			return;
+		}
+		if (method === "model/rerouted") {
+			demand(params?.fromModel === params?.toModel, "Native product model route was substituted");
+		}
+		if (method === "item/completed" && params?.item?.type === "agentMessage" && params.threadId === root.id) {
+			publish("message", { threadId: root.id, turnId: params.turnId, text: params.item.text });
+		}
+		if (method === "serverRequest/resolved") approvals.delete(params.requestId);
+		if (method === "thread/closed") closed.add(params.threadId);
+		if (method === "item/completed" && params?.item?.type === "collabAgentToolCall") {
+			const item = params.item;
+			if (item.tool === "spawnAgent" && item.status === "completed") {
+				demand(frozenRoutes.some(({ model, effort }) => model === item.model && effort === item.reasoningEffort),
+					"Native worker started on a route outside the qualified set");
+				demand(item.receiverThreadIds?.length === 1 && item.senderThreadId === params.threadId &&
+					item.receiverThreadIds[0] !== root.id && !spawned.has(item.receiverThreadIds[0]),
+					"Native spawn returned invalid or duplicate worker identity");
+				spawned.set(item.receiverThreadIds[0], item.senderThreadId);
+			}
+			publish("collaboration", { threadId: params.threadId, turnId: params.turnId,
+				tool: item.tool, status: item.status, sender: item.senderThreadId, receivers: item.receiverThreadIds,
+				model: item.model, effort: item.reasoningEffort });
+		}
+		if (method === "turn/completed" && params.threadId !== root.id) {
+			terminal.set(params.threadId, params.turn);
+			publish("descendant-completed", { threadId: params.threadId, turnId: params.turn.id, status: params.turn.status });
+		}
+		if (method === "turn/completed" && params.threadId === root.id) {
+			completion = params.turn;
+			resolveCompletion(completion);
+		}
+	};
+	const input = createInterface({ input: stdin, terminal: false, crlfDelay: Infinity });
+	let operator = Promise.resolve();
+	const handle = (line) => {
+		operator = operator.then(async () => {
+			demand(Buffer.byteLength(line) <= 256 * 1024, "Oversized operator input");
+			const command = JSON.parse(line);
+			demand(turnId && !completion, "Operator input arrived outside the active root turn");
+			if (command.kind === "steer") {
+				await verifySelector();
+				await connection.request("turn/steer", {
+					threadId: root.id, expectedTurnId: turnId, input: textInput(command.text),
+				});
+			} else if (command.kind === "approval") {
+				demand(approvals.get(command.id)?.includes(command.decision),
+					"No matching native approval request");
+				approvals.delete(command.id);
+				connection.send({ id: command.id, result: { decision: command.decision } });
+			} else if (command.kind === "interrupt") {
+				await connection.request("turn/interrupt", { threadId: root.id, turnId });
+			} else {
+				throw new Error("Unsupported operator input");
+			}
+		});
+		operator.catch(rejectCompletion);
+	};
+	let inputEnded = false;
+	const endInput = () => {
+		inputEnded = true;
+		try {
+			for (const id of approvals.keys()) {
+				connection.send({ id, result: { decision: "decline" } });
+				approvals.delete(id);
+			}
+		} catch (error) {
+			rejectCompletion(error);
+		}
+	};
+
+	connection.events.on("event", observe);
+	connection.events.on("fault", rejectCompletion);
+	input.pause();
+	input.on("close", endInput);
+	try {
+		await verifySelector();
+		const ownerContext = "Project 015 launcher context. Your authoritative native root thread ID is " + root.id +
+			". Record this actual ID for loop ownership. Follow the authorized scope below. " +
+			(binding ? "The launch checkout is bound to Git commit " + binding.head + " and tree " + binding.tree +
+				". Read pinned committed planning and implementation records through Git. Existing uncommitted notes, if any, belong to other work. " : "") +
+			"Finish or checkpoint the authorized work in the native loop, and reconcile all descendants before the root turn ends.\n\n";
+		const started = await connection.request("turn/start", { threadId: root.id, input: textInput(ownerContext + prompt) });
+		turnId = started?.turn?.id;
+		demand(typeof turnId === "string" && turnId.length > 0, "Invalid native product turn identity");
+		publish("started", { threadId: root.id, turnId, model: route.model, effort: route.effort });
+		input.on("line", handle);
+		input.resume();
+		const turn = await finished;
+		await operator;
+		demand(turn.id === turnId && !approvals.size, "Native product turn or operator state did not reconcile");
+		const descendants = [];
+		demand([...terminal.keys()].every((id) => spawned.has(id)), "Observed an unowned native descendant turn");
+		for (const [id, parentId] of spawned) {
+			const depth = parentId === root.id ? 1 : spawned.get(parentId) === root.id ? 2 : null;
+			demand(depth !== null, "Observed native worker lineage is outside the project hierarchy");
+			const lastTurn = terminal.get(id);
+			demand(lastTurn && ["completed", "failed", "interrupted"].includes(lastTurn.status) || closed.has(id),
+				"Observed native worker has no terminal turn or explicit close");
+			let state = "closed";
+			if (!closed.has(id)) {
+				const metadata = await connection.request("thread/read", { threadId: id, includeTurns: false });
+				state = metadata?.thread?.status?.type;
+				const ancestry = metadata?.thread?.source?.subAgent?.thread_spawn;
+				demand(metadata?.thread?.id === id && metadata.thread.parentThreadId === parentId &&
+					ancestry?.parent_thread_id === parentId && ancestry.depth === depth && ["idle", "notLoaded"].includes(state), "Observed native worker is still active or could not be reconciled");
+			}
+			descendants.push({ id, parentId, depth, lastTurnId: lastTurn?.id ?? null, lastTurnStatus: lastTurn?.status ?? null, state });
+		}
+		publish("completed", { threadId: root.id, turnId, status: turn.status });
+		demand(turn.status === "completed", "Native product turn ended with status " + turn.status);
+		return { threadId: root.id, turnId, rootStatus: turn.status, descendants };
+	} finally {
+		connection.events.removeListener("event", observe);
+		connection.events.removeListener("fault", rejectCompletion);
+		input.removeListener("line", handle);
+		input.removeListener("close", endInput);
+		input.close();
+	}
+}
