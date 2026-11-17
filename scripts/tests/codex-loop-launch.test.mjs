@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { leafRoutes, rootRoute, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
+import { effectiveIdentity, verifyPrimaryResidue, verifyReceipt } from "../dev/codex-loop-launch.mjs";
+import { listModels, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
+
+test("model list follows all pages and rejects truncation and cursor loops", async () => {
+	const calls = [];
+	const result = await listModels(async (method, { cursor }) => {
+		calls.push([method, cursor]);
+		return { data: [{ model: cursor ?? "first" }], nextCursor: cursor ? null : "next" };
+	});
+	assert.deepEqual(calls, [["model/list", undefined], ["model/list", "next"]]);
+	assert.equal(result.data.length, 2);
+	await assert.rejects(listModels(async () => ({ data: [{}], nextCursor: "same" })), /cursor/u);
+	await assert.rejects(listModels(async () => ({ data: [] })), /Incomplete/u);
+	await assert.rejects(listModels(async () => ({ data: [{}] })), /cursor/u);
+});
+
+function effectiveFixture() {
+	const cwd = "/workspace/.worktrees/codex-proof";
+	const selector = "/tmp/owned/catalog.json";
+	const project = { name: { type: "project", dotCodexFolder: cwd + "/.codex" } };
+	const config = {
+		agents: { max_depth: 2, max_concurrent_threads_per_session: 3, default_subagent_model: null },
+		mcp_servers: {}, plugins: {}, model_provider: null,
+		features: { apps: false, codex_apps_mcp_2026_07_28: false, remote_control: false },
+		orchestrator: null, chatgpt_base_url: "https://chatgpt.com/backend-api/", openai_base_url: null,
+		model_catalog_json: selector,
+	};
+	const origins = { "agents.max_depth": project, "agents.max_concurrent_threads_per_session": project,
+		model_catalog_json: { name: { type: "sessionFlags" } }, "features.apps": { name: { type: "sessionFlags" } } };
+	return { cwd, selector, config, origins };
+}
+
+test("effective project and session origins match the actual selected catalog and native route", () => {
+	const { cwd, selector, config, origins } = effectiveFixture();
+	const expected = effectiveIdentity({ config, origins }, cwd, selector);
+	assert.equal(expected, effectiveIdentity({ config: { ...config, model_catalog_json: null }, origins }, cwd));
+	assert.throws(() => effectiveIdentity({ config, origins }, cwd), /already has a catalog override/u);
+	assert.throws(() => effectiveIdentity({ config, origins }, cwd, selector + "wrong"), /scoped catalog mismatch/u);
+	assert.throws(() => effectiveIdentity({ config, origins: { ...origins, "agents.max_depth": { name: { type: "user" } } } },
+		cwd, selector), /project agent configuration mismatch/u);
+	for (const [key, value] of [["mcp_servers", { extra: {} }], ["plugins", { extra: {} }],
+		["features", { ...config.features, multi_agent_v2: true }],
+		["agents", { ...config.agents, default_subagent_model: "other" }],
+		["chatgpt_base_url", "https://unexpected.invalid/"]]) {
+		assert.throws(() => effectiveIdentity({ config: { ...config, [key]: value }, origins }, cwd, selector), /mismatch|override|unqualified|differs/iu);
+	}
+});
+
+const oid = (number) => "0193ac00-0000-7123-abcd-" + String(number).padStart(12, "0");
+
+function canaryFixture(leafRoute, seed = 0) {
+	const cwd = "/workspace/.worktrees/example";
+	const [epic, story, leaf] = [oid(seed + 1), oid(seed + 2), oid(seed + 3)];
+	const rootTurn = oid(seed + 4);
+	const skillSha256 = "e".repeat(64);
+	const started = [rootRoute, storyRoute, leafRoute].map(({ model, effort }, depth, _routes) => ({
+		id: [epic, story, leaf][depth], cwd, cliVersion: "0.167.1", ephemeral: true, path: null,
+		forkedFromId: null, parentThreadId: [null, epic, story][depth], model, reasoningEffort: effort,
+		modelProvider: "openai", agentRole: depth ? "default" : null, source: depth ? { subAgent: { thread_spawn: {
+			parent_thread_id: [null, epic, story][depth], depth,
+		} } } : "vscode",
+	}));
+	const completed = started.map(({ id }, index) => ({ thread: id, id: oid(seed + 4 + index), status: "completed" })).reverse();
+	const collaboration = [[epic, story, rootTurn, storyRoute], [story, leaf, oid(seed + 5), leafRoute]].flatMap(
+		([sender, receiver, turn, route], index) => {
+			const edges = { sender, thread: sender, turn, receivers: [receiver] };
+			const spawn = { ...edges, id: "spawn" + index, tool: "spawnAgent", model: route.model, effort: route.effort };
+			const wait = { ...edges, id: "wait" + index, tool: "wait" };
+			return [
+				{ ...spawn, event: "item/started", status: "inProgress", receivers: [] },
+				{ ...spawn, event: "item/completed", status: "completed" },
+				{ ...wait, event: "item/started", status: "inProgress" },
+				{ ...wait, event: "item/completed", status: "completed" },
+			];
+		});
+	return { cwd, leafRoute, root: started[0], rootTurn, trace: { started, completed, collaboration,
+		commands: [{ thread: leaf, turn: oid(seed + 6), status: "completed", exitCode: 0, output: skillSha256 + "  SKILL.md" }] },
+		skillSha256 };
+}
+
+test("positive V1 canary requires real targeted waits, ancestry, freshness, BMAD read and complete turns", () => {
+	const good = canaryFixture(leafRoutes[0]);
+	assert.equal(verifyCanaryTrace(good).actors.length, 3);
+	const withTimeout = structuredClone(good);
+	withTimeout.trace.collaboration.splice(4, 0,
+		{ ...good.trace.collaboration[2], id: "timeout" },
+		{ ...good.trace.collaboration[3], id: "timeout", receivers: [] });
+	assert.equal(verifyCanaryTrace(withTimeout).actors.length, 3);
+	const changes = [
+		(test) => { test.trace.collaboration[3].receivers = []; },
+		(test) => { test.trace.collaboration[0].id = "wrong"; },
+		(test) => { test.trace.collaboration[7].turn = test.rootTurn; },
+		(test) => { test.trace.started[1].path = "persisted"; },
+		(test) => { test.trace.started[2].parentThreadId = test.root.id; },
+		(test) => { test.trace.completed.pop(); },
+		(test) => { test.trace.commands[0].status = "failed"; },
+		(test) => { test.trace.collaboration.push({ ...test.trace.collaboration[7], sender: test.trace.started[2].id }); },
+	];
+	for (const mutate of changes) {
+		const planted = structuredClone(good);
+		mutate(planted);
+		assert.throws(() => verifyCanaryTrace(planted), /Native|descendant/u);
+	}
+});
+
+test("receipt rejects source, cleanup, route and native proof drift", () => {
+	const binding = { cwd: "/workspace/.worktrees/example", tree: "expected", skillSha256: "e".repeat(64) };
+	const receipt = { schemaVersion: 1, status: "qualified", binding,
+		cleanup: { scopedCatalogRemoved: true, processGroupClear: true },
+		nativeChains: leafRoutes.map((route, i) => verifyCanaryTrace(canaryFixture(route, (i + 1) * 10))) };
+	verifyReceipt(receipt, binding);
+	assert.throws(() => verifyReceipt(receipt, { ...binding, tree: "other" }), /does not match/u);
+	for (const mutate of [
+		(value) => { value.cleanup.processGroupClear = false; },
+		(value) => { value.nativeChains[0].actors[2].parent = "unknown"; },
+		(value) => { value.nativeChains[1].spawns[1].effort = "low"; },
+		(value) => { value.nativeChains[2].waits[3].receivers = []; },
+		(value) => { value.nativeChains[3].turns[0].status = "failed"; },
+	]) {
+		const changed = structuredClone(receipt);
+		mutate(changed);
+		assert.throws(() => verifyReceipt(changed, binding), /Native/u);
+	}
+});
+
+async function fakeNative(t, behavior) {
+	const cwd = await mkdtemp(join(tmpdir(), "project015-codex-fake-"));
+	t.after(() => rm(cwd, { recursive: true, force: true }));
+	const executable = join(cwd, "native.cjs");
+	await writeFile(executable, "#!" + process.execPath + "\n" + [
+		"const readline = require('node:readline');",
+		"const send = (msg) => console.log(JSON.stringify(msg));",
+		"readline.createInterface({input:process.stdin}).on('line', line => {",
+		" const msg = JSON.parse(line);",
+		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.167.1' } });",
+		" if (msg.method === 'check') { " + behavior + " }",
+		"});",
+	].join("\n"));
+	await chmod(executable, 0o700);
+	return { cwd, executable };
+}
+
+test("bounded stdio rejects malformed frames and aborts active requests", async (t) => {
+	const malformed = await fakeNative(t, "console.log('{incomplete');");
+	await assert.rejects(withCodexStdio({ ...malformed, signal: AbortSignal.timeout(2000) },
+		(connection) => connection.request("check", {})), /Invalid native stdio/u);
+	const slow = await fakeNative(t, "");
+	const abort = new AbortController();
+	await assert.rejects(withCodexStdio({ ...slow, signal: abort.signal }, async (connection) => {
+		const request = connection.request("check", {});
+		abort.abort();
+		return request;
+	}), /interrupted/u);
+});
+
+test("stdio accepts a native request and verifies clean process-group exit", async (t) => {
+	const seed = await fakeNative(t, "send({ id: msg.id, result: { pid: process.pid } });");
+	const pid = await withCodexStdio({ ...seed, signal: AbortSignal.timeout(2500) },
+		async ({ request }) => (await request("check", {})).pid);
+	assert.throws(() => process.kill(-pid, 0), { code: "ESRCH" });
+});
+
+test("product client relays scoped operator approvals and forwards the same root turn", async () => {
+	const { EventEmitter } = await import("node:events");
+	const { PassThrough } = await import("node:stream");
+	const { runRootTurn } = await import("../dev/codex-loop-product.mjs");
+	const { cwd, root, rootTurn } = canaryFixture(leafRoutes[0]);
+	const child = oid(501);
+	const childTurn = oid(502);
+	const events = new EventEmitter();
+	const stdin = new PassThrough();
+	const outbound = [];
+	const requests = [];
+	const approved = [];
+	const params = { threadId: root.id, turnId: rootTurn, itemId: "shell-1",
+		command: "git status --short", cwd, availableDecisions: ["accept", "acceptForSession", "decline"],
+		additionalPermissions: { fileSystem: { read: [cwd] } } };
+	const connection = {
+		events,
+		async request(method, request) {
+			requests.push([method, request]);
+			if (method === "thread/start") return { cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
+				reasoningEffort: rootRoute.effort, approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+				sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] } };
+			if (method === "thread/read") return { thread: { id: child, parentThreadId: root.id,
+				source: { subAgent: { thread_spawn: { parent_thread_id: root.id, depth: 1 } } }, status: { type: "idle" } } };
+			assert.equal(method, "turn/start");
+			setImmediate(() => events.emit("event", { method: "item/commandExecution/requestApproval", id: 40, params }));
+			return { turn: { id: rootTurn } };
+		},
+		send(message) {
+			approved.push(message);
+			events.emit("event", { method: "serverRequest/resolved", params: { threadId: root.id, requestId: 40 } });
+			events.emit("event", { method: "item/completed", params: { threadId: root.id, turnId: rootTurn,
+				item: { type: "collabAgentToolCall", tool: "spawnAgent", status: "completed", senderThreadId: root.id,
+					receiverThreadIds: [child], model: storyRoute.model, reasoningEffort: storyRoute.effort } } });
+			events.emit("event", { method: "turn/completed", params: { threadId: child, turn: { id: childTurn, status: "completed" } } });
+			events.emit("event", { method: "turn/completed", params: { threadId: root.id, turn: { id: rootTurn, status: "completed" } } });
+		},
+	};
+	let selectorVerified = 0;
+	const closure = await runRootTurn(connection, cwd, rootRoute, "Authorized validation", async () => { selectorVerified++; }, {
+		stdin,
+		stdout: { write(value) {
+			const event = JSON.parse(value);
+			outbound.push(event);
+			if (event.kind === "approval") stdin.write(JSON.stringify({ kind: "approval", id: event.id, decision: "accept" }) + "\n");
+			return true;
+		} },
+	});
+	stdin.destroy();
+	assert.equal(selectorVerified, 1);
+	assert.equal(requests[1][1].threadId, root.id);
+	assert.match(requests[1][1].input[0].text, new RegExp(root.id, "u"));
+	assert.deepEqual(closure.descendants, [{ id: child, parentId: root.id, depth: 1,
+		lastTurnId: childTurn, lastTurnStatus: "completed", state: "idle" }]);
+	assert.deepEqual(approved, [{ id: 40, result: { decision: "accept" } }]);
+	assert.deepEqual(outbound[1].params, params);
+	assert.deepEqual(outbound[1].availableOneTimeDecisions, ["accept", "decline"]);
+	assert.equal(outbound.at(-1).status, "completed");
+	assert.equal(events.listenerCount("event"), 0);
+});
+
+test("primary preserves only the expressly approved paths, statuses and bytes", async (t) => {
+	const cwd = await mkdtemp(join(tmpdir(), "project015-preserve-"));
+	t.after(() => rm(cwd, { recursive: true, force: true }));
+	const path = "_bmad-output/implementation-artifacts/unrelated-note.md";
+	await mkdir(join(cwd, "_bmad-output/implementation-artifacts"), { recursive: true });
+	await mkdir(join(cwd, ".agents"));
+	await writeFile(join(cwd, path), "original");
+	const preserved = [{ path, status: "??", sha256: sha256("original") },
+		{ path: ".agents", status: " D", sha256: null }];
+	const raw = " D .agents\0?? " + path + "\0";
+	assert.equal((await verifyPrimaryResidue(cwd, raw, preserved, process.getuid())).length, 2);
+	await assert.rejects(verifyPrimaryResidue(cwd, raw + " M AGENTS.md\0", preserved, process.getuid()), /unapproved/u);
+	await assert.rejects(verifyPrimaryResidue(cwd, raw, [], process.getuid()), /differ/u);
+	await writeFile(join(cwd, path), "unexpected change");
+	await assert.rejects(verifyPrimaryResidue(cwd, raw, preserved, process.getuid()), /differ/u);
+});
