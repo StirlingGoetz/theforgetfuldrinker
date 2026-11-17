@@ -1,5 +1,15 @@
 ---
+status: final
 stepsCompleted: ["step-01-validate-prerequisites", "step-02-design-epics", "step-03-create-stories"]
+friendsBetaPlanning:
+  requirementsConfirmed: "2026-11-16"
+  stepsCompleted: ["step-01-validate-prerequisites", "step-02-design-epics", "step-03-create-stories", "step-04-final-validation"]
+  nextStep: null
+  sourceMain: "120362861becca367cb0e80964d2d300b29a60dc"
+  storiesConfirmed: "2026-11-16"
+  status: "complete"
+  workflowCompleted: "2026-11-16"
+  validationOpenChecks: 0
 inputDocuments:
   - "_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md"
   - "_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/addendum.md"
@@ -7,6 +17,13 @@ inputDocuments:
   - "_bmad-output/planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md"
   - "_bmad-output/planning-artifacts/ux-designs/ux-wds-bridge/DESIGN.md"
   - "_bmad-output/planning-artifacts/ux-designs/ux-wds-bridge/EXPERIENCE.md"
+  - "docs/ci-cd.md"
+  - "docs/catalog-performance-release-requirement.md"
+  - "docs/catalog-performance-release-requirement.json"
+  - "_bmad-output/implementation-artifacts/sprint-status.yaml"
+  - "_bmad-output/implementation-artifacts/deferred-work.md"
+  - "_bmad-output/test-artifacts/perfetto-performance-20261116.md"
+  - "_bmad-output/test-artifacts/perfetto-performance-20261116.json"
 ---
 
 # The Forgetful Drinker - Epic Breakdown
@@ -203,6 +220,55 @@ UX-DR8: Quiet Error pattern as the only error style — full-page or inline plai
 
 UX-DR9: Page-local extraction candidates — distillery picker (1.1), composite entry row (2.1), claim row (3.1), radio-row target switch (4.1), payload preview bubble (4.1), status row (5.1) built page-local until second use; promote to `packages/ui-native` only on second use.
 
+### Friends-beta release requirements — 2026-11-16
+
+This is an additive BMAD planning continuation, not a reopening of completed Epics 1–7. The founder confirmed the six release requirements with **C — Continue** on 2026-11-16. The previously approved PRD/addendum, architecture spine/full architecture, UX bridge pair, completed stories and release records remain the sources. Story 1.4 provides release machinery but does not deliver store submission. The founder subsequently approved Epic 8 and the reserved, deferred Epic 9 with **C — Approve and continue** on 2026-11-16; all eight Epic 8 stories and their acceptance checks were approved on the same date. Epic 9 remains deferred.
+
+#### Functional requirements
+
+BETA-FR1: Deliver a free, invite-only Android beta of The Forgetful Drinker through Google Play. Restrict eligibility to the founder's invited Google accounts; a non-Gmail address is valid when it is the tester's Google account. Keep the contact list outside Git. No public production release, open testing or audience expansion is authorized.
+
+BETA-FR2: Produce a signed, production-style Android App Bundle with EAS, correct application identity, monotonically increasing Android version codes, and a reproducible build record. Prove normal Play installation and a subsequent data-preserving update. EAS internal distribution is not the Play Internal testing track; do not send an internal-distribution APK to Play as a store bundle.
+
+BETA-FR3: Apply existing release checks to manual submission too. Reuse the recorded passing physical performance measurements, reconcile evidence against the selected release candidate, and verify saving/editing/deletion as applicable, draft continuity, encrypted local storage, backup/export/restore, accessibility, offline use and upgrades. Unsupported or stale evidence does not authorize release.
+
+BETA-FR4: Prepare accurate app description, screenshots, privacy information, age/content-rating answers and a working support contact reflecting the actual candidate. Evaluate Google Play declarations against the real binary and dependencies, including the offline/no-telemetry contract. Use synthetic examples in screenshots. Distinguish mandatory Internal testing setup from fuller listing requirements for later tracks; retain the requested materials even when not required for the first internal test.
+
+BETA-FR5: Give invited friends concise opt-in, installation, update and testing instructions, plus a simple feedback route. Explain using the same Google account in the opt-in page and Play Store, retaining backups, and the beta's limits. Prove access with an invited account and document the exclusion of non-invited accounts. Do not send invitations or feedback on the founder's behalf without the applicable explicit instruction.
+
+BETA-FR6: Keep iPhone development, EAS iOS builds, TestFlight and App Store publication as a separate later phase. Android beta completion does not claim iOS readiness or authorize iOS account creation, spending or publication.
+
+#### Non-functional and operating requirements
+
+BETA-NFR1: Preserve offline operation, zero application telemetry, no app account wall, encrypted on-device records, plain-file owner-controlled backups, and truthful privacy claims. Google-account eligibility is a store distribution requirement, not an in-app login feature.
+
+BETA-NFR2: Preserve existing data during installation/update qualification. Use task-owned synthetic fixtures and self-cleaning tests; never clear the founder's physical-phone app data as a shortcut. Check relevant backup coverage before any additional recovery copy; remove task-created temporary artifacts after verification.
+
+BETA-NFR3: Bind release authorization to the selected source revision, EAS build identity, version code, signed bundle digest, signing-certificate identity and the corresponding Play-delivered installation evidence. Explicitly reconcile benchmark instrumentation and Play-generated APKs with that candidate; an unrelated APK pass is not automatically a bundle qualification.
+
+BETA-NFR4: Keep GitHub Actions paused. Use the project's local check wrappers and required independent reviews, then the branch/worktree/PR and retirement workflow. Implementation uses the qualified native epic → story → task hierarchy. No waiver arises from manual publishing.
+
+BETA-NFR5: Use BMAD TEA for risk-based test design, evidence traceability and release-readiness assessment; use the installed Infrastructure/DevOps module for EAS, signing, credentials and release-operation validation. Scope these to this mobile app; no backend, cloud platform, custom performance-monitoring framework or CI reactivation is implied.
+
+#### Current evidence and reconciliation
+
+- Completed: Epics 1–7 are marked done. Performance results were merged in PR #741 at main `120362861becca367cb0e80964d2d300b29a60dc`: startup first display **374.977 ms** (375 ms rounded); scrolling P95 **9.333 / 8.988 / 9.393 ms**; deadline misses **0.164% / 0% / 0%**. All three 512-entry physical Pixel trials passed their declared percentile/deadline criteria. Do not rerun them merely because old emulator diagnostics failed.
+- Release-record boundary: the retained performance assessment explicitly leaves fully interactive readiness unmeasured and final release-owner/candidate reconciliation open. The RQ-4.1 machine record still has a null qualification receipt. Resolve that evidence/authorization boundary using the approved results and the existing release contract; do not relabel the measurements as failed, silently waive a gate, or build custom monitoring to reproduce them.
+- Current build configuration: package `com.forgetfuldrinker`, app version `0.0.1`, local EAS version source, development/preview internal profiles and a basic production profile. Expo account/project linkage, signing custody, beta versioning and an actual store bundle remain unverified.
+- Source reconciliation: the old FR-6 starter-10/closed-only flavor wording is superseded for the beta by the approved current always-open flavor picker and custom-flavor behavior in root AGENTS.md. Logged-pour deletion was also approved later and supersedes FR-21's no-delete exclusion. At the pinned main, deletion is present on the separate unmerged `delete-logged-pour` branch (`fa6849edff39963f6c98f25249c291a5bbac7d8e`), with an existing founder-approved spec in the primary working copy; it is not yet in this main snapshot. Treat its independently completed/merged delivery as a candidate dependency, preserve its ownership, and do not duplicate or advertise an absent feature. This continuation does not change historical completed-story acceptance records.
+- Console observation (Microsoft Edge, 2026-11-16): Personal developer account, first-app creation available, no app created and no outstanding setup banner on Home. Account summary has no incomplete-setup warning; contact email, contact phone and developer email each display verified status. Identity verification is complete per the founder. Check any remaining account/package verification and app-specific tasks before rollout; absence of a banner alone is not a universal compliance claim. The Policy status page explicitly reports **No issues found with your developer account**. No account settings were changed.
+- Still needed: chosen Expo owner/project and signing setup; working public support/feedback destination (the app still uses a placeholder); actual tester Google accounts outside Git; final candidate and its release evidence; Play app record and beta rollout. The known physical Pixel is evidence of available hardware, not permission to mutate the owner's data.
+
+#### Distribution choice and current official references
+
+Proposed first track: **Google Play Internal testing** for the invited friends (up to 100 testers). Its limited distribution matches this scope and can start before full app setup. If the invited group or a later production goal requires closed testing, record that separate decision; do not broaden access automatically. New-personal-account production eligibility is distinct from starting an internal beta.
+
+- [Google Play testing tracks and tester eligibility](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) (checked 2026-11-16).
+- [Google Play device verification](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en) (checked 2026-11-16; a completed device-verification task disappears from Home).
+- [Expo Android submission](https://docs.expo.dev/submit/android/) and [manual upload](https://docs.expo.dev/submit/android-manual/) (checked 2026-11-16). Use an EAS-built store bundle; choose manual Console upload or a narrowly authorized Submit integration during release design. Do not create persistent service credentials merely to plan the release.
+
+Final planning validation passed with zero open checks, and the founder selected C to complete the workflow on 2026-11-16. Epic 9 stays deferred without stories during this Android phase. Preserve the existing top-level `stepsCompleted` history; `friendsBetaPlanning` tracks this continuation separately.
+
 ### FR Coverage Map
 
 **Note:** Epic 1 (Build & Tooling) carries **no FRs by design** — it is a founder-decision tooling epic. Its requirements are the Additional Requirements block above (repo init, monorepo hygiene, devcontainer + toolchain persistence, CI/CD and security posture, manual implementation loop) plus NFR-13 release-machinery groundwork — recorded here so they are not orphaned. External build-automation requirements are descoped (founder decision 2026-08-08; tooling references retired 2026-08-16). (Party-review condition, 2026-08-03; amended 2026-08-08.)
@@ -257,6 +323,17 @@ FR-47: Epic 7 — restore entry point
 FR-48: Epic 7 — validate-before-touch, confirm-before-replace restore
 FR-49: Epic 7 — exhaustive settings inventory
 
+### Friends-beta requirement coverage
+
+| Requirement | Epic | Outcome |
+|---|---|---|
+| BETA-FR1 | 8 | Free distribution restricted to invited Google accounts |
+| BETA-FR2 | 8 | Signed store build, installation and safe versioned updates |
+| BETA-FR3 | 8 | Existing checks and valid candidate-linked release evidence |
+| BETA-FR4 | 8 | Accurate store, privacy, rating and support materials |
+| BETA-FR5 | 8 | Tester onboarding, checklist and feedback |
+| BETA-FR6 | 9 (deferred) | Separate later iPhone/TestFlight/App Store phase |
+
 ## Epic List
 
 ### Epic 1: Build & Tooling — The Foundation
@@ -299,6 +376,19 @@ One-time backup setup with proof round-trip, silent atomic full-snapshot backup 
 **Epic dependencies (one-way):** E1 → E2 (repo + CI govern all later code) · E3 → E4 (entries exist to browse/edit) · E4 → E5, E6 (claims open filtered catalog; share launches from detail) · E2 under all app epics.
 
 ---
+
+### Epic 8: Friends Beta — Install, Use and Update on Android
+
+Invited friends can install The Forgetful Drinker from Google Play, keep their records through updates, and provide useful feedback. Delivers the private Android beta end to end: account/app setup, EAS store bundle and signing, candidate-specific release evidence, truthful store/privacy/support materials, restricted tester access, installation/update verification and operating instructions.
+**FRs covered:** BETA-FR1, BETA-FR2, BETA-FR3, BETA-FR4, BETA-FR5. **NFRs:** BETA-NFR1–BETA-NFR5.
+**Dependencies:** Existing Epics 1–7; independently owned approved feature work (including logged-pour deletion) reconciled into the candidate; founder-controlled account/credential/tester inputs. Epic 8 does not depend on Epic 9.
+**Scope:** Google Play Internal testing proposed for up to 100 invited testers; no production/open release, no CI reactivation, no iOS implementation. TEA and Infrastructure/DevOps assessments are part of release readiness.
+
+### Epic 9: iPhone Beta — Test the Same Record on iOS (Deferred)
+
+Later, invited iPhone users can test an iOS build through EAS and TestFlight, with a separately authorized App Store release afterward.
+**FRs covered:** BETA-FR6. **NFRs:** The same privacy, data-preservation, release-evidence and credential principles, revalidated for iOS.
+**State:** Reserved future epic only. No iOS stories, implementation, credentials, fees or publication are authorized in the current Android phase. Revisit iOS-specific requirements and device/account readiness at kickoff; do not infer cross-device sync.
 
 ## Epic 1: Build & Tooling — Stories
 
@@ -1382,3 +1472,175 @@ so that every word on it stays literally true.
 **Then** every frozen string renders verbatim, and a literal-truth audit (NFR-10) maps every claim on the page to the behavior that keeps it true — evaluated against NFR-10's stated truth conditions (the app never transmits; a cloud-synced Backup Folder is user-side behavior disclosed by "in a folder you choose") — recorded as the page's shipping gate
 
 **Out of scope:** store listing content (release machinery owns it), any settings beyond the FR-49 inventory (founder-level decision to extend).
+
+## Epic 8: Friends Beta — Install, Use and Update on Android — Stories
+
+Invited friends can install the app through Google Play, trust their records, receive safe updates and report useful feedback. All stories preserve the existing product/UX contracts and the private-beta audience restriction.
+
+### Story 8.1: Establish the private-beta account and audience plan
+
+As the release owner,
+I want the store, Expo ownership and invited audience to be ready,
+So that I can prepare the beta without accidental public distribution or account surprises.
+
+**Requirements:** BETA-FR1, BETA-FR2, BETA-FR5; BETA-NFR4, BETA-NFR5.
+**Dependencies:** Existing completed Epics 1–7; founder account decisions. No future story prerequisite.
+
+**Acceptance Criteria:**
+
+- **Given** the verified personal Play account, **when** its live setup and policy tasks are checked, **then** all remaining account/device/package requirements are either completed with evidence or named as blockers, **and** absence of a task is distinguished from explicit verification.
+- **Given** the founder's free friends-beta scope, **when** the Play app record and track are prepared, **then** app identity, language, free pricing and Internal testing are recorded, **and** no production/open release, paid product or broader audience is enabled; any action-time account/declaration checkpoint is presented with the exact proposed values before submission.
+- **Given** access to the intended Expo account, **when** ownership and project linkage are checked, **then** the intended owner/project and build entitlement are confirmed without exposing credentials, **and** unavailable access or cost decisions are named before starting a paid build.
+- **Given** the invited friends, **when** tester eligibility and support arrangements are prepared, **then** the private list uses their Google Play account identities (non-Gmail permitted), **and** contacts/secrets stay outside Git; no invitation is sent without explicit instruction.
+- **Given** separately owned approved feature work, **when** release scope is recorded, **then** logged-pour deletion's reviewed merge is a named candidate prerequisite, **and** its existing worktree is neither duplicated nor modified by this story.
+
+### Story 8.2: Give beta users a working feedback route
+
+As a beta tester,
+I want the app's feedback action to reach a real support destination,
+So that I can report problems without losing my record or exposing it unexpectedly.
+
+**Requirements:** BETA-FR4, BETA-FR5; BETA-NFR1.
+**Dependencies:** 8.1 support destination confirmed.
+
+**Acceptance Criteria:**
+
+- **Given** the founder-approved support destination, **when** Settings → Send feedback is used, **then** the existing OS-owned mail action addresses that destination instead of the placeholder, **and** no automatic send, telemetry, private notes, price or backup attachment is introduced.
+- **Given** cancellation or no suitable mail app, **when** the handoff does not complete, **then** the record remains intact and the existing calm failure behavior remains, **and** tester instructions include a usable fallback contact route.
+- **Given** the project's secret/PII and copy rules, **when** the public release contact is configured, **then** its intentional public status and approved storage mechanism are documented without weakening broad scans or logging personal tester contacts, **and** focused existing checks prove the address/configuration and handoff behavior.
+
+### Story 8.3: Create a signed Android store build with durable update identity
+
+As the release owner,
+I want an identifiable, signed EAS store bundle,
+So that friends can install it through Google Play and receive compatible updates.
+
+**Requirements:** BETA-FR2; BETA-NFR1, BETA-NFR2, BETA-NFR3, BETA-NFR4, BETA-NFR5.
+**Dependencies:** 8.1, 8.2; approved deletion and other candidate prerequisites independently merged and verified.
+
+**Acceptance Criteria:**
+
+- **Given** a frozen, reviewed candidate, **when** the EAS Android beta/store build is configured and built, **then** it produces an optimized non-debuggable `.aab` with bundled JavaScript under `com.forgetfuldrinker`, **and** benchmark seed/observation hooks and development-only controls are absent from the ordinary store app.
+- **Given** the existing EAS profiles, **when** the beta profile is selected, **then** it is explicitly store-distributed with a recorded app version and unique increasing Android version code, **and** preview/development internal-distribution APK profiles cannot be mistaken for the Play track. Prepare a bounded lower-version baseline and higher-version candidate with compatible test-install signing for the pre-Play update test; retain the source/bundle-derived APK provenance for both. Use task-owned synthetic records and preserve the eventual Play App Signing identity; no earlier public or Play beta release is assumed.
+- **Given** signing setup, **when** credentials are selected, **then** upload-key custody, Play App Signing identity and recovery arrangements are documented using least privilege without putting secrets in Git, **and** any signature mismatch with an existing sideloaded app produces a data-preserving migration plan rather than an uninstall/clear-data shortcut.
+- **Given** the completed build, **when** the release record is generated, **then** source revision, resolved build settings, EAS build ID, bundle hash, version code and certificate identities are retained, **and** the path from that bundle to Play-generated APKs is explicit; required local security/privacy/build checks remain enforced while Actions stay paused.
+- **Given** the installed Infrastructure/DevOps module, **when** the release configuration is reviewed, **then** signing, access, artifact provenance, cost, recovery and promotion controls are assessed, **and** server/cloud/telemetry checklist items that do not apply to this offline mobile app are marked inapplicable with reasons rather than implemented.
+
+### Story 8.4: Reconcile the passing performance evidence with release authorization
+
+As the release owner,
+I want the recorded performance passes tied honestly to the store candidate,
+So that I can release without repeating resolved work or bypassing an existing gate.
+
+**Requirements:** BETA-FR3; BETA-NFR3, BETA-NFR4, BETA-NFR5.
+**Dependencies:** 8.3 candidate identity.
+
+**Acceptance Criteria:**
+
+- **Given** the retained 2026-11-16 Perfetto records, **when** TEA assesses performance evidence, **then** 374.977 ms first display and all three passing scrolling trials remain accepted as measured, **and** the founder-approved percentile/deadline criteria, exact source/APK identities and historical failed diagnostics remain distinguishable.
+- **Given** the instrumented benchmark package and ordinary store candidate, **when** their relevant source/native/build inputs are reconciled, **then** every reusable measurement has a documented equivalence boundary and provenance, **and** an unknown or material difference is named rather than silently counted as qualified. Do not recapture resolved trials merely to generate a new report, or introduce a custom monitor/collector framework.
+- **Given** the existing startup and catalog release checks, **when** their release authorization is evaluated, **then** saved first-display evidence is not relabeled as fully interactive readiness, **and** any separately required unmeasured criterion is explicitly resolved through the existing contract and supported evidence before authorization.
+- **Given** a supported receipt binding, **when** the existing release validator is exercised, **then** valid candidate evidence can satisfy only its documented claims, **and** missing, malformed, threshold-boundary, emulator/debug-only and stale-candidate inputs cannot falsely authorize release; changes to receipt handling receive targeted tests through existing wrappers.
+- **Given** the reviewed evidence decision, **when** RQ-4.1 and the E7-A4/E2-A1/E3-A1 lineage are reconciled, **then** human-readable and machine status agree, **and** release remains blocked for any unresolved obligation. A status edit alone never opens a gate.
+
+### Story 8.5: Verify records survive normal beta use and upgrades
+
+As a beta tester,
+I want my saved pours and backups to survive everyday use and updates,
+So that trying the beta does not risk my record.
+
+**Requirements:** BETA-FR2, BETA-FR3; BETA-NFR1, BETA-NFR2, BETA-NFR3, BETA-NFR5.
+**Dependencies:** 8.3; reuse 8.4's frozen candidate identity where unchanged.
+
+**Acceptance Criteria:**
+
+- **Given** the installed candidate and synthetic fixtures, **when** save/edit/delete, draft restart and Catalog/Palate flows are exercised, **then** committed data and current derived views match expected records, **and** cancellation/failure paths preserve their documented state; deletion is tested only after its approved implementation is present.
+- **Given** backup/export/restore on the actual Android platform, **when** valid, canceled and malformed restore cases run, **then** round-trip contents are verified, invalid inputs perform no replacement and the pre-restore record survives failures, **and** the backup reflects committed deletions without claiming old exports are retroactively changed.
+- **Given** the lower-version signed baseline prepared in 8.3 and installed with known synthetic records, **when** the candidate is installed as a compatible higher-version update, **then** record contents, encryption-key access and required device-local preferences survive, **and** the test documents signing/install provenance; an uninstall/reinstall is not update proof.
+- **Given** the candidate's local database and task-owned synthetic records, **when** the existing SQLCipher/security verification runs, **then** non-vacuous candidate-linked evidence establishes encryption at rest and legitimate reopen/read access, **and** key material never appears in Git or logs; successful migration alone is not encryption proof.
+- **Given** TEA's risk-based test plan and existing suites, **when** evidence is assembled, **then** each data-safety acceptance criterion has a non-vacuous result tied to the candidate, **and** gaps or defects are named; relevant fixes invalidate only affected evidence and cause a new signed candidate where required.
+- **Given** any exit path, **when** testing ends, **then** task-owned synthetic state and temporary files are removed and cleanup is verified, **and** the founder's real phone installation, data and existing backup repositories remain preserved.
+
+### Story 8.6: Verify accessible, offline use on the Android candidate
+
+As a beta tester,
+I want to use the app offline and with Android accessibility features,
+So that the beta works in the conditions where I record and recall pours.
+
+**Requirements:** BETA-FR3; BETA-NFR1, BETA-NFR2, BETA-NFR3, BETA-NFR5; existing UX-DR touch-target, type-scaling, screen-reader, reduced-motion and interruption requirements.
+**Dependencies:** 8.3, candidate-changing fixes from 8.5 if any.
+
+**Acceptance Criteria:**
+
+- **Given** the release candidate with networking unavailable, **when** capture, recall/search, editing/deletion, Palate and local backup/restore paths are exercised, **then** they retain the existing offline behavior, **and** OS-provider-dependent external destinations are described accurately rather than claimed as universally offline.
+- **Given** TalkBack, 130% font scaling and reduced-motion settings, **when** core capture, detail, edit, settings and recovery paths are traversed, **then** labels/order, touch targets, visible controls and announcements meet the existing contracts, **and** native spoken/geometry evidence is not replaced by component-test claims.
+- **Given** keyboard, background/resume and relevant Android navigation changes, **when** the tester edits or saves a record, **then** controls remain reachable and entered data is preserved, **and** known native carryovers from completed stories are reconciled explicitly in the TEA traceability record.
+- **Given** a frozen candidate and test exit, **when** results are reviewed, **then** unresolved release-blocking findings prevent rollout, **and** device/test state is restored without altering the founder's data or broadening app permissions.
+
+### Story 8.7: Prepare truthful store materials and simple tester guidance
+
+As an invited friend,
+I want clear app information, privacy details and setup instructions,
+So that I know what the beta does and how to test it.
+
+**Requirements:** BETA-FR1, BETA-FR4, BETA-FR5; BETA-NFR1, BETA-NFR2, BETA-NFR5.
+**Dependencies:** 8.1, 8.2, 8.3; use final verified candidate behavior from 8.5–8.6 where applicable.
+
+**Acceptance Criteria:**
+
+- **Given** the actual candidate, **when** description and screenshots are prepared, **then** every feature claim matches that build, screenshots use synthetic records and the established branding, **and** absent features, device data or unsupported platform claims are excluded.
+- **Given** the app's dependency and data-flow inventory, **when** privacy/Data safety, ads, app access, target-audience and content-rating answers are prepared, **then** they reflect actual app and OS-owned behavior, including alcohol-related content and user-initiated exports/shares, **and** the founder reviews any required factual/legal declarations before submission. Do not invent an age rating.
+- **Given** a privacy-policy URL and support contact required by the selected track, **when** readiness is checked, **then** links are reachable, wording matches the app and the contact works, **and** a public informational privacy page is distinguished from public app distribution; any new public publishing destination is explicitly approved before publication.
+- **Given** the private tester list, **when** the welcome instructions and checklist are prepared, **then** they cover the same Google account in Play and the opt-in page, installation/updates, basic save/recall/edit/delete, backup/restore, offline use and concise feedback steps, **and** explain retaining independent backup copies before updates or replacing a record, the beta's known limits and recovery expectations, and that sharing the link does not grant eligibility or authorize broader invitations.
+- **Given** Internal testing, **when** Console tasks are assessed, **then** required items are separated from materials prepared for a later listing, **and** production-testing eligibility is not confused with authorization to expand this beta. Tester details remain outside Git.
+
+### Story 8.8: Deliver and verify the invited Google Play beta
+
+As an invited friend,
+I want to install and update the beta directly through Google Play,
+So that I can test it without developer tools and keep my saved pours.
+
+**Requirements:** BETA-FR1–BETA-FR5; BETA-NFR1–BETA-NFR5.
+**Dependencies:** 8.1–8.7 all complete on the selected candidate; private tester account inputs and release-owner final review.
+
+**Acceptance Criteria:**
+
+- **Given** the candidate bundle and all required checks, **when** the release review is presented, **then** the exact app, track, version, artifact, invited audience and outstanding Console decisions are visible, **and** no upload/rollout bypasses mandatory evidence or an applicable explicit action-time confirmation.
+- **Given** the approved Internal testing release, **when** it is uploaded and rolled out, **then** only the selected invited Google accounts are eligible, **and** production/open tracks remain inactive; processing/review delay or rejection is reported without claiming delivery.
+- **Given** an eligible account and the opt-in link, **when** the app is installed from Play, **then** package/version/signing identity and a concise core-flow smoke check match the approved release, **and** an authorized non-invited-account check proves it cannot join/install the private test. Do not use an unrelated account or broaden the list to obtain a pass.
+- **Given** a Play-installed beta containing known synthetic records, **when** a subsequent approved higher-version Play build is delivered to the same small invited scope, **then** in-place update and record preservation are verified from Play, **and** that build independently carries valid candidate evidence; the pre-Play update check alone does not prove Play delivery.
+- **Given** successful delivery or a failed rollout, **when** the owner receives the operating handoff, **then** opt-in/support instructions, feedback triage, safe halt/removal-of-access limits, higher-version recovery and remaining issues are documented, **and** invitations are sent only if explicitly authorized; no rollback promise implies forced downgrade or recovery of already deleted local data.
+- **Given** completion or interruption, **when** closeout runs, **then** no test helper/capture, temporary credentials, installer, staging bundle or unneeded scratch copy remains, **and** only necessary final build/evidence records are retained with exact paths; merged task worktrees and branches are retired under the existing guardrail.
+
+### Epic 8 dependency order and coverage
+
+8.1 → 8.2 → 8.3 → 8.4 → 8.5 → 8.6 → 8.7 → 8.8. This conservative execution order avoids parallel writes and binds all final checks to the same candidate. A story may finish its bounded deliverable without a future story being implemented; no story before 8.8 claims the beta has reached friends.
+
+| Requirement | Stories |
+|---|---|
+| BETA-FR1 | 8.1, 8.7, 8.8 |
+| BETA-FR2 | 8.1, 8.3, 8.5, 8.8 |
+| BETA-FR3 | 8.4, 8.5, 8.6, 8.8 |
+| BETA-FR4 | 8.2, 8.7, 8.8 |
+| BETA-FR5 | 8.1, 8.2, 8.7, 8.8 |
+| BETA-FR6 | Epic 9 reserved for later; intentionally no current story |
+
+No story reopens completed Epics 1–7. Unmerged externally owned deletion is a hard candidate prerequisite, not permission to take over its delivery. Every implementation story gets its own fresh owner and bounded task agents, required reviews, local checks and cleanup through the project loop. Any oversized story discovered at readiness is decomposed with reviewed acceptance/dependency mapping before coding.
+
+
+### Friends-beta final planning validation — 2026-11-16
+
+Status: **All six validation groups pass; zero open planning checks.** This is planning readiness, not implementation, store acceptance or release authorization.
+
+| BMAD validation group | Result and evidence |
+|---|---|
+| Requirement coverage | BETA-FR1–FR5 map to the eight Android stories; BETA-FR6 maps to explicitly approved deferred Epic 9, without iOS stories now. All five beta NFRs have implementation/verification owners. The original 49 FR identifiers, nine UX requirements and completed story bodies are preserved. |
+| Architecture fit | Existing Expo/React Native app and storage are reused; no new starter, database table, backend, login or telemetry is introduced. EAS store distribution and Play track selection remain distinct. |
+| Story quality | Eight bounded stories with 39 Given/When/Then acceptance checks. Required release inputs are recorded honestly; implementation readiness may split any oversized work through the existing reviewed decomposition process. |
+| Epic structure | Epic 8 delivers the complete invited Android journey. Epic 9 is a separate deferred platform phase; it does not block Android. Shared privacy/build principles are intentional rather than duplicated implementation. |
+| Dependency flow | No forward story dependency. Story 8.3 explicitly prepares a compatible lower-version synthetic baseline for 8.5; 8.8 separately verifies a real Play-delivered update. External deletion delivery and founder account/tester inputs remain named prerequisites, not presumed completed work. |
+| Format and saved state | Existing installed `yaml@2.9.0` parsed the frontmatter; ordered story numbering, all acceptance-check forms, retained history and whitespace checks pass. Top-level status is `final` following the founder's final C selection on 2026-11-16. |
+
+Independent validation used a fresh, read-only BMAD validator. Three findings were corrected and rechecked closed: the update baseline, explicit encryption-at-rest evidence, and tester instructions about retaining backups and beta limits. No app/device tests were rerun for this documentation-only change. The passing performance measurements remain unchanged.
+
+DOX: root AGENTS.md points to this continuation and records the approved audience/privacy/phase boundary; no new child ownership boundary was introduced. The temporary story proposal was removed after its approved content was incorporated. Computer Use was released and the founder confirmed no extra pointer/glow remains; no further UI session was opened. The active planning worktree is retained through the normal PR path and retired after a verified merge; unrelated worktrees and primary-checkout edits remain untouched.
