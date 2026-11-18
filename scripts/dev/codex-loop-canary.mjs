@@ -195,14 +195,15 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 	const leaf = "Harmless Project 015 BMAD canary " + nonce +
 		". Use the native exec_command shell tool exactly once with cmd sha256sum -- " + skillPath +
 		". Return the result; make no changes, spawn no agents, and run no other command.";
-	const story = "Harmless Project 015 story canary. Use native spawn_agent exactly once with " +
-		"agent_type default, fork_context false, model " + leafRoute.model + ", reasoning_effort " + leafRoute.effort +
-		", message verbatim: " + JSON.stringify(leaf) +
-		". Call native wait_agent targeting that exact returned id with timeout_ms 120000 until complete. Return completion. No other tools.";
-	const prompt = "Harmless Project 015 BMAD root canary. Use native spawn_agent exactly once with " +
-		"agent_type default, fork_context false, model " + storyRoute.model + ", reasoning_effort " + storyRoute.effort +
-		", message verbatim: " + JSON.stringify(story) +
-		". Call native wait_agent targeting that exact returned id with timeout_ms 120000 until complete. Return completion. No other tools.";
+	const spawnAndWait = (route, message) => "Call native multi_agent_v1.spawn_agent exactly once with the JSON below. " +
+		"Submit every field unchanged.\n" + JSON.stringify({
+			agent_type: "default", fork_context: false, model: route.model, reasoning_effort: route.effort, message,
+		}) + "\n" +
+		'Call native multi_agent_v1.wait_agent with {"targets":["<returned agent ID>"],"timeout_ms":120000}. ' +
+		"Substitute the actual returned ID. Call the targeted wait at least once even if you already received a completion notification. " +
+		"Repeat the same wait if it times out. Return completion. Use no other tools.";
+	const story = "Harmless Project 015 story canary. " + spawnAndWait(leafRoute, leaf);
+	const prompt = "Harmless Project 015 BMAD root canary. " + spawnAndWait(storyRoute, story);
 	let rootId;
 	let resolveFinish;
 	let rejectFinish;
