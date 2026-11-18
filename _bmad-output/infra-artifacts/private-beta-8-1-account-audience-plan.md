@@ -1,99 +1,113 @@
 # Story 8.1 — Private-beta account and audience plan
 
-Status: prepared; action-time facts and external confirmations pending. No app record, Expo project, upload, release or invitation has been created by this preparation.
+Status: preparation reconciled on 2026-11-18; external actions and owner decisions remain pending. No app, Expo project, upload, release or invitation has been created. This plan does not certify any AC complete.
 
-## Scope and evidence
+## Authority, method and evidence
 
-- Authority: `epics.md` at `e021adc2defb59487575929d21d51b2cdc2917a2`, `friendsBetaPlanning`, BETA-FR1/2/5, BETA-NFR4/5 and Story 8.1 (lines 1476–1496). This plan records existing instructions; it does not add authority or change the workflow.
-- External observations below were supplied through HOST on 2026-11-17; they are relayed evidence, not direct observations by this leaf. Reconfirm changed or unavailable facts through root → HOST before external action. No direct browser, authentication or account-state access is authorized here.
-- Private source: `/workspace/.git/private-beta-inputs/release-inputs.json`. Discover field names first; use only necessary fields. Durable records contain counts and authorization references, never contact values, credentials, legal identity/address or private account identifiers.
-- Dependency receipts: `/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/{admission,dependency-status-audit}.json`, source `e021adc2defb59487575929d21d51b2cdc2917a2`. Completed Epics 1–7 are admitted; stale Story 2.6 header is superseded by PR #279 close and the Epic 2 retrospective. No completed work is reopened.
+- Requirements: `epics.md` at `e021adc2defb59487575929d21d51b2cdc2917a2`, `friendsBetaPlanning`, BETA-FR1/2/5, BETA-NFR4/5 and Story 8.1. Reconciled with the [current Story 8.1](../implementation-artifacts/8-1-establish-the-private-beta-account-and-audience-plan.md) at input HEAD `061821acb1b161bc138dc8d9067ad3b0ac8654db`. Completed Epics 1–7 are not reopened.
+- Private intake: `/workspace/.git/private-beta-inputs/release-inputs.json`; necessary fields only, after key discovery. Form wording/state: parent-owned `/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/orchestration-evidence.json`, `hostFormRelay`. Neither private object is copied into Git.
+- Account/form/Expo observations are dated root → HOST relays, not direct observations by this leaf. Native work has no browser, connector or credential access; HOST alone operates the authenticated host browser. Refresh changed facts through root before action.
+- Method: installed `bmad-agent-devops`, capability PI, using its platform-implementation template's scope, account/security, validation, rollback and handoff sections, plus infrastructure-checklist §§1, 7 and 8. This is analytical preparation, not an independent review or deployment. The task already selects PI; no menu, setup, legacy helper or dependency installation applies.
+- Durable module configuration is `_bmad/custom/config.toml`, `[modules.infra]`: output `_bmad-output/infra-artifacts`, hybrid provider, no container platform, Terraform, no GitOps. It remains unchanged. Cloud networks, clusters, service meshes, telemetry and platform provisioning are inapplicable to this mobile account/audience plan; no generic platform checks or architect sign-off are claimed.
 
-## Account readiness checkpoint
+## AC1–AC5 evidence and remaining ownership
 
-| Item | Evidence and boundary | Remaining action |
+| AC | Available evidence | Remaining result / accountable owner / next action |
 |---|---|---|
-| Play account | Verified personal account; HOST reports no policy issues, apps or registered packages. | Refresh relevant account/setup and policy views at action time; name any newly required task. |
-| Android phone verification | Owner confirms completion; HOST corroborates no remaining web Home task. Direct phone observation: **not performed**. | Preserve owner confirmation as its own evidence; absence of a Home task alone never proves phone verification. |
-| Contact email | `contacts.authorization`: all three uses confirmed on 2026-11-17. `contacts.consoleChangeEvidence`: approved Console contact verified by HOST. | Use the private source for authorized values; do not repeat or change the account contact here. |
-| Public developer profile | Older address remains on the separately verified public developer profile. | Preserve as observed; authorization for contact/support/feedback does not authorize changing developer-profile or legal details. |
-| Package registration | No packages observed; HOST-verified Android guide says new Play apps register their package automatically. | Check availability for `com.forgetfuldrinker` in the actual creation flow; availability is **unverified**. Avoid duplicate registration in a separate verification flow. |
-| Submission | New-app form observed; not submitted. | Exact declaration wording and owner factual confirmation remain pending. |
+| AC1 — account/device/package | Personal Play account verified. `playConsoleIntake.policyStatusObservation` at `2026-11-17T22:52:02.338303+00:00` explicitly reports “No issues found with your developer account”; web Home has no pending device task. Device verification is **owner-CONFIRMED**; direct phone observation was not performed. `latestCreateAppInspection` at `2026-11-18T00:43:41.225659+00:00` reports exactly “Package name available” for `com.forgetfuldrinker`. No app/package registration performed. | Root/HOST refresh relevant setup/policy/availability at authorized creation; name newly surfaced requirements. Absent Home tasks only corroborate the owner's confirmation. Account status proves neither actual-app compliance nor phone observation. Availability is neither reservation nor registration. |
+| AC2 — app/track | Latest unsubmitted Edge form: name blank; default `en-US`; App/Game and Free/Paid unselected; all three declarations unchecked; Create app never clicked. No Internal testing selector exists on Create app. Exact proposed fields and declarations appear below. | Root completes independent preparation and reviews, then presents the exact action-time checkpoint. Founder supplies the missing factual confirmations/acceptance and action authorization. HOST submits only that authorized action and verifies its result. Internal testing remains a later intended track, not configured distribution. |
+| AC3 — Expo | `expo.latestIntakeObservation` at `2026-11-18T00:05:32.052159+00:00`: signed into intended owner the account identified by private field `expo.latestIntakeObservation.owner`, Free plan **$0/month**, **15 included Android builds**, **0 used**; two unrelated projects, no matching app project. Local app config has neither `expo.owner` nor `extra.eas.projectId`. | Root obtains the exact create/link decision below; HOST rechecks account/project state before mutation. Story 8.3 owns authorized app-config linkage/build/signing work. Recheck allowance and price before a future build; changed access, entitlement or cost is a named decision gap, never a paid fallback. |
+| AC4 — audience/support | Exactly **1** founder-approved Google tester identity is privately present; `testers.invitationSent` is false. `contacts.authorization` records all three uses confirmed on 2026-11-17; Console/public-support/in-app-feedback fields are present and equal. Console contact change evidence is present. Older public developer-profile address is separately verified and distinct. | Founder/root retain the private allowlist and approved support input. Story 8.2 proves actual app feedback routing and usable delivery/fallback. Later authorized track/delivery work proves invited-account access and non-invited exclusion. No invitation, message or public-profile change is authorized here. |
+| AC5 — separate deletion work | Pinned epics and current story identify `/workspace/.worktrees/delete-logged-pour`, source `fa6849edff39963f6c98f25249c291a5bbac7d8e`, unmerged at intake. No new inspection or takeover is performed here. | Existing deletion owner supplies its independently reviewed merge and verification **before the Story 8.3 candidate**. Root checks that dependency then; no duplicate branch, edit or implementation. It does not block 8.1 preparation. |
 
-## Exact proposed Play values
+## Exact Play proposal and observed form
 
-| Field | Proposed value | State |
+| Field | Proposed action-time value | Latest observed state |
 |---|---|---|
-| App name | `The Forgetful Drinker` | Prepared |
-| Android package | `com.forgetfuldrinker` | Prepared; availability check pending |
-| Default language | `English (United States)` / `en-US` | Prepared |
-| App or game | `App` | Prepared |
-| Free or paid | `Free` | Prepared |
-| Distribution | `Internal testing` only; free, invited friends only | Planned; no track/release created |
-| Approved Android testers | Exactly **1** Google Play account, held privately | Prepared; no invitation authorized or sent |
-| Public support / in-app feedback | Approved private fields `contacts.publicAppSupportEmail` / `contacts.inAppFeedbackEmail` | Both present, same approved recipient; no public value committed |
+| App name | `The Forgetful Drinker` | Blank; observed maximum 30 characters; proposal fits |
+| Android package | `com.forgetfuldrinker` | Entered; Check availability returned exactly “Package name available”; observed maximum 150 characters; proposal fits |
+| Default language | English (United States), `en-US` | `en-US` default |
+| App or game | `App` | Neither selected |
+| Free or paid | `Free` | Neither selected |
+| Distribution | Later **Internal testing only**, free, invited friends | No track selector on Create app; no track configured |
+| Audience | Exactly the **1** privately approved Google account | No tester list configured or invitation sent by this preparation |
+| Public support / in-app feedback | Private `contacts.publicAppSupportEmail` / `contacts.inAppFeedbackEmail` | Authorized inputs available; candidate routing/publication/delivery still unproven |
 
-The account/app creation checkpoint must show these values with the exact live declarations before submission. Creating an app record does not release a build. Production, open testing, paid products and broader audiences remain outside the approved scope.
+HOST observed that pricing is editable until publication and a published free app cannot change to paid. These are dated relay facts, not a fresh platform/legal determination. The proposed Free choice does not authorize publication. Production, open testing, paid products and broader audiences remain outside the founder-approved scope.
 
-### Declarations: exact wording pending
+### Exact declarations and proposed answers
 
-HOST observed these declaration subjects; the labels below are descriptions, **not quotations of live checkbox text**. Do not infer checked states or acceptance from this plan.
+All **three** checkboxes remain **unchecked**. The wording/links below come from `hostFormRelay` and the current story. The proposed preparation answer to each is **leave unchecked pending its specific fact or acceptance and action-time authorization**. Planning approval is not an affirmative certification.
 
-| Subject observed | Proposed disposition before submission | Evidence still required |
-|---|---|---|
-| Package availability | Check only the proposed package through the supported flow. | Exact control/result and whether the check reserves/registers anything. |
-| Developer Program Policies | Present the complete live declaration and linked terms to the owner. | Exact wording, checkbox grouping/defaults and applicable terms link; owner confirmation of the represented facts and acceptance. |
-| Play App Signing terms | Present the complete live declaration and proposed signing enrollment. | Exact wording/terms and owner acceptance; no signing key or certificate is created or claimed here. |
-| US export / encryption | Leave unanswered until the complete live statement is read and its factual predicates are confirmed by the owner. | Exact wording, links, required selections and candidate-specific encryption facts. Planning approval is not export factual confirmation. |
+1. **“Confirm app meets the Developer Program Policies”**
+   Body: “The application meets Developer Program Policies.”
+   [Policy text](https://play.google.com/about/developer-content-policy.html).
+   Missing fact/decision: founder confirmation supported by the applicable policy assessment of the actual app and intended distribution. The account's “No issues” page is not that app assessment. Root must present the precise affirmative representation for review before this checkbox can be accepted.
+2. **“Accept the Play App Signing Terms of Service”**
+   Body: “To publish Android App Bundles on Google Play you need to accept the Play App Signing Terms of Service. You will be able to choose your app signing key when creating a release.”
+   [Terms](https://play.google.com/about/play-app-signing-updated-terms/), [Learn more](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en).
+   Missing acceptance: founder's acceptance of these exact terms. The later app-signing-key choice, upload-key custody and recovery arrangement remain Story 8.3 decisions; accepting terms must not be reported as choosing/enrolling a key or producing a signed artifact.
+3. **“Accept US export laws”**
+   Body: “I acknowledge that my software application may be subject to United States export laws, regardless of my location or nationality. I agree that I have complied with all such laws, including any requirements for software with encryption functions. I hereby certify that my application is authorized for export from the United States under these laws.”
+   [Linked guidance](https://support.google.com/googleplay/android-developer/answer/113770?hl=en).
+   Missing factual certification: founder's supported determination for the actual application that applicable US export obligations, including encryption requirements, have been met and that the application is authorized for export from the United States. Root records the determination and basis privately as appropriate before asking to accept the statement. SQLCipher presence, offline operation, free pricing, verified account status or approval of this plan does not establish that determination. No legal conclusion or affirmative answer is inferred here.
 
-HOST_INPUT_NEEDED (read-only relay through root; request already relayed): provide the exact visible declaration wording, checkbox/control grouping and defaults, linked policies/terms, required validation text and final submit-button label from the unsubmitted new-app form. Report package availability only if checking it is confirmed read-only; otherwise identify the effect for a later authorized action. Exclude contacts, legal details and account identifiers. Do not check boxes, reserve/register a package or submit.
+These links preserve the supplied exact form references; this leaf did not browse them or independently verify their present contents. Changed wording/links/defaults require a refreshed checkpoint rather than silent acceptance.
 
-Action-time owner questions, to be asked by root after the exact wording is available:
+### Root-owned execution checkpoint and duplicate prevention
 
-1. For **each quoted US export/encryption statement**, are all its factual assertions true for you and the app candidate? The app uses SQLCipher and SecureStore; this plan does not establish export classification, exemption or eligibility. Identify any assertion you cannot confirm; leave that declaration unanswered.
-2. Having read the **quoted live policy and Play App Signing statements and their linked terms**, do you accept each required statement for this exact app record? Record each answer against its quoted statement; do not treat earlier planning approval as the answer.
+1. Finish all independent preparation first: this concrete plan, fresh TEA epic strategy, story delta brief and required frozen independent reviews. The root owns completion evidence; none is claimed here. Do not create a Play app or Expo project or link a project before those finish.
+2. Root/HOST refresh the correct account, existing apps/packages, availability, setup tasks, form wording and values. Present the proposal above, each exact declaration with its specific unanswered fact/acceptance, and the creation consequences to the founder. Resolve factual uncertainty separately from approval to click **Create app**. Keep sensitive checkpoint evidence outside Git.
+3. Only after the applicable action-time approvals, HOST may populate the approved values, accept only supported declarations and submit once. An app record is not a release, upload, track setup or invitation. If the live form requires an unsupported certification, stop that external action and name the missing fact; preparation remains usable.
+4. The supplied Android verification guide says creation automatically registers the new app's package and links the account, subject to availability. After authorized creation, inspect the actual app/package status and resulting tasks; record dated redacted success or a named unresolved result. Do not run a second registration flow to duplicate it. “Available” alone never proves the creation result.
+5. If submission errors, times out or has an ambiguous result, inspect apps/packages before retrying. Resume an existing correct record only within the authorization; unexpected identity, reservation, registration or wording returns to root. Never substitute a package, create a duplicate, delete/recreate an app or broaden access to force progress.
 
-No statement can be finalized from its subject label alone. Any new factual predicate in the live wording requires its own precise owner question before representational submission.
+## Expo create/link decision, entitlement and signing boundary
 
-## Expo ownership and linkage proposal
+- Intended new identity for review: owner the account identified by private field `expo.latestIntakeObservation.owner`, slug `forgetfuldrinker`, project the private owner field combined with proposed slug `forgetfuldrinker`, display name `The Forgetful Drinker`, Android package `com.forgetfuldrinker`. This is a proposal, not a created/linked project. Latest intake supersedes older allowance fields; it is a dated Free-plan observation, not guaranteed future capacity.
+- Local `apps/mobile/app.json` already matches name/slug/package, version `0.0.1`; `expo.owner` and `extra.eas.projectId` are absent. The two visible unrelated projects must remain untouched. No project ID is invented or copied from another app.
+- Exact root checkpoint: confirm this owner/slug and authorize creation of one matching project **only if a fresh account inventory still has none**, then link only its verified returned identity to this app in the later authorized file scope. If a matching project now exists, prove owner/package association and obtain the exact reuse/link decision before linkage. If unavailable or ambiguous, name the conflict and return the actual alternatives; no silent transfer, alternate slug or unrelated-project linkage.
+- A later linkage must record the actual returned project identity, verify `expo.owner` and `extra.eas.projectId` against it, and confirm package/name/slug remain correct. This leaf makes no app-config changes. Authentication, tokens and recovery credentials remain host/private; no shared credential-store bridge or persistent service credential is created for planning.
+- Before any future authorized build, recheck Free entitlement, remaining included builds and price. Exhausted allowance, a paid plan or billed build needs a separate owner cost decision. No build, cost, upgrade or subscription change is authorized by this preparation.
+- Story 8.3 owns the signed production-style Android `.aab`, monotonic version codes, upload-key custody, Play App Signing identity, recovery and update compatibility. **EAS internal distribution is distinct from Play Internal testing.** Terms acceptance does not authorize key generation, enrollment or upload. A signature mismatch with an existing sideload must receive a data-preserving migration plan, never uninstall/clear-data as a shortcut.
 
-- Proposed project owner: the account identified by private field `expo.latestIntakeObservation.owner`; proposed slug: `forgetfuldrinker`; proposed project reference: the private owner field combined with proposed slug `forgetfuldrinker`; display name: `The Forgetful Drinker`; Android package: `com.forgetfuldrinker`.
-- HOST's latest intake: intended Expo account signed in on Free, **15** included Android builds, **0** used; **2** visible unrelated projects, none matching this app. These are intake observations, not a current entitlement guarantee. Older allowance fields must not override that latest intake.
-- Local `apps/mobile/app.json` agrees on name/slug/package and has no `expo.owner` or `extra.eas.projectId`. No matching project has been created or linked; do not invent a project ID or link either unrelated project.
-- Decision checkpoint: root obtains explicit confirmation that the private owner field combined with proposed slug `forgetfuldrinker` is the intended new project before creation/linkage. If the slug is unavailable or a matching project appears, return the actual choice for a new decision rather than silently selecting or transferring ownership.
-- Before a future authorized build, recheck free allowance and price. An exhausted/changed allowance, paid plan or billed build requires a separate cost decision. No build is started by this plan.
-- A later authorized linkage records the actual project ID privately as appropriate and changes app configuration only within that task's assigned scope. EAS internal distribution is distinct from Google Play Internal testing; the store candidate will need the signed production-style Android App Bundle required by BETA-FR2.
+## Private audience, support and feedback
 
-## Audience, support and feedback
+- Source `testers.androidGoogleAccounts` contains exactly **1** founder-approved Google account. A non-Gmail address is acceptable when it is that tester's actual Google Play identity; do not infer eligibility from the email domain. Use only this private allowlist in a later authorized Internal testing audience. A public/broad group, extra tester or invitation needs explicit scope authority.
+- Later instructions must use the same Google account on the private opt-in page and in Play Store. Private link creation/delivery, invited-account installation and exclusion of non-invited accounts remain unproven and belong to later delivery work. Personal-account closed-test production eligibility is separate from the intended Internal beta; no production-access claim is made.
+- `contacts.authorization` and `contacts.consoleChangeEvidence` supersede older contact/support assumptions: authorized Console, public app support and in-app feedback uses have the same approved private recipient. Store only field references and readiness facts in this plan. Intentional public-contact configuration must use the later story's approved storage mechanism; this preparation does not copy addresses into Git, logs or app code.
+- The older distinct public developer-profile address remains a separate observation. Approval for the three contact uses does not authorize changing that profile, legal details or other account settings. Tester contacts and account identifiers remain private too.
+- Founder owns feedback intake. Story 8.2 replaces the app's placeholder through the existing OS mail handoff and proves the addressed recipient and usable fallback. Mailbox delivery, app routing and public store contact publication are not established by input presence. No message or attachment is sent here; private notes, prices, backups, telemetry and app login remain outside feedback/distribution changes.
 
-- Private list source: `testers.androidGoogleAccounts`; count **1**. Use the tester's actual Google Play account; a non-Gmail address is eligible if it is that Google account. Do not infer Google-account eligibility from an email shape.
-- Use only that approved account in a private Internal testing audience. No broad Google Group, public/open audience, additional account or invitation is authorized. `testers.invitationSent` was false when inspected.
-- Internal testing does not require satisfying the personal-account closed-test production-access quota. That fact does not establish production access or waive other live Internal setup requirements.
-- Later opt-in instructions must use the same Google account on the private opt-in page and in Play Store. Private link creation, link delivery, invited-account installation and exclusion of non-invited accounts are **not yet proven**; later stories own those steps and any explicit invitation instruction.
-- `contacts.authorization` authorizes the Console contact, public support and in-app feedback uses. All three fields are present and equal in the private input. Actual contacts remain outside Git; no address is embedded in this document or app code by this task.
-- Support arrangement: founder receives feedback via the approved private recipient. Working mailbox delivery, store contact publication and replacement of the current app feedback placeholder are not established here; later candidate work must prove them. No message is sent by this preparation.
+## Failure handling, rollback and operational handoff
 
-## Candidate dependencies and handoff
+| Boundary / trigger | Safe response and next owner action |
+|---|---|
+| Unsubmitted Play form / unsupported declaration or changed availability | Leave declarations unaccepted and submission untouched; root retains the redacted gap and refreshes the checkpoint. The availability check reserved nothing, so no package rollback is needed. |
+| Authorized creation later succeeds, partially succeeds or becomes ambiguous | Inspect and retain the actual result before retry. Record creation/registration as durable side effects; do not promise deletion restores package availability. Root owns any correction decision; no automatic deletion, re-registration or duplicate creation. |
+| Wrong/ambiguous Expo project or partial linkage in a later task | Hold builds; compare remote identity and local config before retry. Revert only task-owned local config to its recorded prior state under that task's authorization; remote project deletion/transfer is a separate decision. Never touch either unrelated project. |
+| Missing tester/contact authorization or changed audience | Hold affected list/publication/invitation action, return to founder/root, and retain the private source. No fallback contact or additional tester is invented. Support approval does not expand the audience. |
+| Credential/signing exposure, access failure or changed cost | Stop the affected external action and name the gap privately to root; preserve existing identities and data. No credential broadening, paid fallback, key rotation, uninstall or data clear is implicit. |
+| HOST Computer Use cleanup | Latest intake says reset/session release recorded, no new task-owned capture helpers and shared helpers preserved; latest visual cleanup confirmation remains **pending** after the Play inspection. HOST owns verification. This leaf neither operates native browser cleanup nor declares it complete. |
 
-- Story 8.1 has no future-story prerequisite. Logged-pour deletion is independently owned at `/workspace/.worktrees/delete-logged-pour`, supplied HEAD `fa6849edff39963f6c98f25249c291a5bbac7d8e`, still unmerged. Its reviewed merge is a named **Story 8.3 candidate prerequisite**, not an 8.1 blocker. Do not modify or duplicate that worktree.
-- Preserve the supplied passing Pixel **375 ms** cold start and **3** scroll passes; do not rerun here or relabel them as final store-candidate qualification. Story 8.4 reconciles evidence against the actual candidate. Existing release obligations remain in force.
-- iPhone/Epic 9 remains deferred. GitHub Actions remain paused. No backend, cloud platform, new monitoring, shared-state repair, dependency installation or upstream BMAD setup/registration/cleanup is part of this preparation.
-- Parent owns story/sprint edits, helper evidence mutations, acceptance, publishing, merge and retirement. This leaf owns only this plan and its scoped commit.
+No rollback was executed or tested: this task changes only this document and performs no external mutation. The table defines handoff responses, not proven remote recovery capability.
 
-## Source references and verification boundary
+## Candidate sequence and preserved evidence
 
-HOST verified these official references on 2026-11-17; this leaf did not fetch them. They support the relayed guidance, not missing form text or current account state:
+- Approved order: **8.1 → 8.2 → 8.3 → 8.4 → 8.5 → 8.6 → 8.7 → 8.8**. No future story is an 8.1 prerequisite. This plan supplies account/support/identity inputs; it does not implement deletion or future release work.
+- Deletion's independent reviewed merge and verification are required before the 8.3 candidate. Story 8.4 owns performance reconciliation with the **actual final candidate**, including source revision, EAS build, version code, signed bundle digest, signing certificate and Play-delivered installation evidence as applicable. Existing release gates remain fail-closed; no waiver or new monitoring is introduced.
+- Retain [2026-11-16 Pixel evidence](../test-artifacts/perfetto-performance-20261116.md) and its JSON companion unchanged: first display **374.977 ms**; scroll P95 **9.333 / 8.988 / 9.393 ms**; completion-deadline misses **0.164% / 0% / 0%**. All three 512-entry physical trials passed their recorded percentile/deadline criteria. Fully interactive readiness was unmeasured; the instrumented benchmark APK is not automatically the final store bundle. No rerun or relabeling is performed; RQ-4.1 and final release-owner/candidate reconciliation remain separate obligations.
+- Story 8.5–8.6 owns candidate use/update/accessibility/offline evidence; 8.7 owns materials, candidate declarations and tester guidance; 8.8 owns explicitly authorized Play delivery/access/update proof. No beta-delivery completion claim precedes 8.8. iPhone/Epic 9, EAS iOS, TestFlight and App Store remain deferred.
+- GitHub Actions remain paused. This plan provisions no backend/platform, modifies no dependency/configuration and performs no app builds, device tests or product work. Parent owns story/sprint acceptance, helper state, publishing, merge and retirement.
 
-- [Android developer verification — Play Console guide](https://developer.android.com/developer-verification/guides/google-play-console): new Play app package registration; avoid duplicate registration.
-- [Play Console account/device verification](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en): Home task context; absence alone is not direct phone evidence.
-- [Personal developer account testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en): distinguish Internal testing from closed-test production-access requirements.
-- [Internal testing and chosen testers](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en): restricted testers and private opt-in link.
+## Verification, provenance and DOX closeout
 
-Method: one supplied DevOps skill, PI analytical preparation using its platform-implementation template (scope, decisions, operations and handoff) and infrastructure checklist (access/privacy, governance/costs, deployment and evidence). PI has a template rather than a separate platform workflow. `_bmad/custom/config.toml` owns durable module settings (`hybrid`, no container platform, Terraform, no GitOps); this mobile-only scope requires no platform provisioning. Generic platform sections are inapplicable, not completed checks.
+- Semantic preparation evidence: current Story 8.1, pinned epics/friendsBetaPlanning, necessary redacted private-field presence/count checks, exact sanitized HOST form relay, local app-identity inspection and retained Pixel report. External action success, declaration acceptance, signing enrollment, linkage, feedback delivery and tester access remain explicitly pending. All ACs have evidence, remaining ownership and next actions; none is certified complete here.
+- Verification for this document: scoped diff/whitespace, required facts/AC coverage and no-contact leakage checks; configured commit hooks run normally. No product/test-suite execution is needed for this document-only change. The parent supplied reuse of **152** qualified loop tests; this leaf neither reruns nor relabels that receipt as fresh execution or Play/account acceptance. Required independent reviews remain parent-owned and pending.
+- DOX pass: root `AGENTS.md` is the nearest owner; `_bmad-output/` and `infra-artifacts/` contain no intervening child contract. Root and Child DOX Index remain unchanged because this plan applies existing audience/privacy/authority/phase rules and adds no durable ownership, structure or operating contract. No new child boundary is created.
+- Worker `01a1ec3b-22f3-7670-97d2-9f3c97b86d18`; story owner `01a1ec27-401d-73e1-b413-ade7974d539e`; root `01a1ec26-a814-7603-9d4d-87cb5559edb0`; request `private-google-play-beta-20261117`; readiness worker-start 16 / telemetry 17. Assigned executor Codex, frozen `primary-high`, requested/configured model `gpt-6.1-sol`, requested/configured effort `high` under the explicit override and parent-supplied scoped native receipt `primary-e021adc2.json`, SHA-256 `56148b6e8feb594b0128bea4e6527ea276c94162193660f2e016c99a5d4f195e`. These are assignment bindings, not self-attested hidden provider settings. Observed effort, usage/tokens, quota, turns and wall-time telemetry: `null`. No delegation or helper mutation.
 
-DOX pass: root `AGENTS.md` owns this plan; no intervening child contract exists on `_bmad-output/infra-artifacts/`. Root and existing indexes intentionally remain byte-identical: the artifact records existing friends-beta authority and checkpoint boundaries, with no ownership, structure or rule change. No child contract is needed for one plan.
-
-Prepared evidence is limited to the pinned requirements, local app-config inspection, redacted private-input field checks and supplied HOST observations. No external action, live declaration acceptance, package availability, project linkage, tester delivery or release readiness is claimed. Pending HOST wording and owner factual answers do not prevent completing this bounded preparation; they remain explicit prerequisites to later submission.
+Additional supplied official references (HOST-checked 2026-11-17; not fetched by this leaf): [automatic Play package registration](https://developer.android.com/developer-verification/guides/google-play-console), [device verification](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en), [personal-account testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), [Internal testing/tester eligibility](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en). These support the relayed guidance, not missing actual-app certifications or later account state.
 
 ## Privacy repair provenance
 
