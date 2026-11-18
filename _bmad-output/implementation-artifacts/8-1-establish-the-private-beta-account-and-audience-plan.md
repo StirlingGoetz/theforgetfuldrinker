@@ -24,7 +24,7 @@ so that I can prepare the beta without accidental public distribution or account
 
 - [ ] Record the dated account and audience plan with evidence provenance and unresolved items (AC1–AC5).
 - [ ] Reconcile Play account, device, policy and package observations through the root's HOST relay (AC1).
-  - [ ] Separate owner confirmation, explicit Console observations, absent tasks and unknown package availability.
+  - [ ] Separate owner confirmation, explicit Console observations, absent tasks and observed package availability without treating it as registration.
 - [ ] Prepare the exact app/track values and action-time checkpoint without submitting it (AC2).
   - [ ] Capture the live declaration wording and proposed answers for founder review; leave unreviewed declarations unaccepted.
 - [ ] Reconcile Expo owner, free entitlement and missing project linkage; name the pending project decision (AC3).
@@ -36,17 +36,17 @@ so that I can prepare the beta without accidental public distribution or account
 
 ### Deliverable and ownership
 
-- The release-readiness deliverable is [the account and audience plan](../infra-artifacts/private-beta-8-1-account-audience-plan.md). Registered infrastructure leaf `01a1ec15-f112-7a13-9a24-3692df8ce172` owns that file; this readiness leaf owns only this story and its sprint transition. The link names the assigned deliverable and does not assert its completion.
+- The release-readiness deliverable is [the account and audience plan](../infra-artifacts/private-beta-8-1-account-audience-plan.md). The story orchestrator owns its delivery through separately registered infrastructure workers; this readiness assignment owns only this story and a necessary sprint-status correction. Existing Epic 8 activation and Story 8.1 readiness are resumed, not recreated. The link names the deliverable and does not assert its completion.
 - Implementation is account/audience preparation and evidence recording. No app code, dependency, schema, EAS configuration, credential, build, upload or rollout change is needed for this readiness assignment. Return any newly necessary file scope to the parent before writing it.
 - Live external observations/actions go through the root's HOST relay. This container leaf must not open host browsers, authenticate, create/link projects or operate external accounts directly. A prepared checkpoint is not submission authorization.
 
 ### AC mapping and current evidence
 
-These are root-relayed intake facts, not observations independently made by this leaf. Private input: `/workspace/.git/private-beta-inputs/release-inputs.json`; cite field paths and dates, never copy identities, addresses, credentials or the complete object into Git or logs.
+These are root-relayed intake facts, not observations independently made by this leaf. Private input: `/workspace/.git/private-beta-inputs/release-inputs.json`; latest Play and Expo facts come from `playConsoleIntake.latestCreateAppInspection` and `expo.latestIntakeObservation`. The parent-owned `orchestration-evidence.json` field `hostFormRelay` corroborates the form state and pending HOST cleanup. Cite field paths and dates, never copy identities, addresses, credentials or the complete object into Git or logs.
 
 | AC | Available evidence | Required implementation result / remaining boundary |
 |---|---|---|
-| AC1 | Personal Play account verified; explicit policy observation reports no account issues. No pending device task on web Home. Device verification is owner-confirmed, not directly observed on the phone. No apps/packages are registered. On 2026-11-18 the HOST relay entered `com.forgetfuldrinker`, used Check availability and observed exactly "Package name available". | Preserve each fact's provenance. Availability is neither reservation nor registration; recheck at the authorized creation step. Newly surfaced app-specific tasks remain pending. An absent Home banner alone never proves device verification or universal compliance. |
+| AC1 | Personal Play account verified; explicit policy observation reports no account issues. No pending device task on web Home. Device verification is owner-confirmed, not directly observed on the phone. No apps/packages are registered. At 2026-11-18T00:43:41.225659+00:00 the HOST relay entered `com.forgetfuldrinker`, used Check availability and observed exactly "Package name available". | Preserve each fact's provenance. Availability is neither reservation nor registration; recheck at the authorized creation step. Newly surfaced app-specific tasks remain pending. An absent Home banner alone never proves device verification or universal compliance. |
 | AC2 | First app has not been created. The 2026-11-18 HOST form observation found app name blank, `en-US` default, App/Game and Free/Paid unselected, all three declarations unchecked; Create app never clicked. There is no Internal testing selector on this form. | Separate the live form state from the proposed values below. Internal testing is a later intended track, not configured distribution. Obtain exact reviewed action-time approval before app creation/declaration acceptance. |
 | AC3 | Latest Expo intake: 2026-11-18T00:05:32.052159+00:00, signed into the account identified by private field `expo.latestIntakeObservation.owner`, Free plan, 15 included Android builds, zero used; two unrelated projects visible, no matching app project. | Intended owner is the account identified by private field `expo.latestIntakeObservation.owner`; matching project identity/linkage is pending. Name this gap; obtain an exact project/create/link decision before any mutation. Recheck quota before a later build; no paid action is authorized. |
 | AC4 | One founder-approved Google account is stored privately; authorized Console/public-support/in-app-feedback destinations exist. No invitation sent. Contacts newly verified; the public developer-profile address is an older, distinct address. | Use only the private allowlist; a non-Gmail Google identity is eligible in the plan. Preserve public-profile/contact scope distinctions and do not expose or change that older address. Support input readiness does not prove in-app routing or end-to-end delivery, which belongs to 8.2. |
@@ -83,6 +83,18 @@ Complete the concrete plan and required independent review **before** the root p
 - Preserve the full approved order: **8.1 → 8.2 → 8.3 → 8.4 → 8.5 → 8.6 → 8.7 → 8.8**. This story supplies support/account inputs to 8.2 and ownership/identity inputs to 8.3. Story 8.3 owns signed builds, signing custody and versioning; 8.4 owns final performance/candidate binding; 8.5–8.6 own candidate use/update/accessibility/offline evidence; 8.7 owns materials/declarations/tester guidance; 8.8 owns authorized Play delivery and update proof.
 - iPhone/EAS iOS/TestFlight and Epic 9 remain deferred. No installation, invitation, audience expansion, paid build or public release follows from activating Epic 8.
 
+### Failure modes and scope gates
+
+| Trigger / affected AC | Required handling and owner |
+|---|---|
+| Availability changes, a device/account task appears, or live declaration wording differs (AC1–AC2) | Root/HOST records the dated difference and holds the affected external action; retain the owner-confirmed phone provenance and recheck the exact proposed checkpoint. Never infer app compliance from account status. |
+| Expo access, entitlement or intended project cannot be confirmed (AC3) | Root names the missing evidence or decision before create/link/build; keep unrelated projects untouched and do not accept a paid fallback. |
+| Tester identity or contact authorization cannot be established (AC4) | Root resolves the private input before configuring access or sending anything; preserve the one-person audience and keep contact values outside Git. |
+| Deletion remains unmerged or candidate/performance identity is unresolved (AC5) | Preserve independent preparation; hold the affected 8.3 candidate or 8.4 release decision with its existing owner. Do not duplicate deletion or reinterpret retained Pixel passes. |
+| Additional files or executable behavior become necessary (AC1–AC5) | Return the bounded gap to the story orchestrator before editing beyond this assignment. This readiness change has no executable behavior surface; no ATDD scaffold, state-transition table or product/device execution is applicable here. |
+
+All five ACs have an evidence source and a remaining-result boundary above; none is certified complete. Independent plan preparation and required reviews must finish before the root's action-time owner question. No app, Expo project, upload, release or invitation has been created by this preparation.
+
 ### Existing system and preservation rules
 
 - At the pinned source, `apps/mobile/app.json` already owns app name/slug, `com.forgetfuldrinker`, version `0.0.1`, `runtimeVersion.policy: appVersion`, SQLCipher and branding. It has no Expo `owner` or EAS `projectId`; leave it unchanged here. Do not substitute either unrelated Expo project.
@@ -98,8 +110,8 @@ Complete the concrete plan and required independent review **before** the root p
 | AC coverage | Plan maps AC1–AC5 to dated observations, proposed values, private-source pointers and each named unknown/blocker; no inferred completion. |
 | Privacy / audience | Only redacted facts enter tracked artifacts; one approved private Google identity remains outside Git; no invitation/public/paid action occurred. |
 | Identity / cost | App identity matches pinned configuration; intended Expo owner is recorded, project remains honestly pending, latest Free quota is dated rather than guaranteed. |
-| Source / scope | Story and sprint transition only for this leaf; infrastructure plan stays with its owner; completed epics, later stories, deletion and retained performance remain untouched. |
-| Record integrity | Parse sprint YAML, preserve all other status entries/comments, verify exact Epic 8 activation and Story 8.1 readiness transition, run `git diff --check`. |
+| Source / scope | Story and necessary sprint-status correction only for this leaf; infrastructure plan stays with its separately registered owner; completed epics, later stories, deletion and retained performance remain untouched. |
+| Record integrity | Parse sprint YAML, preserve all other status entries/comments, verify existing Epic 8 `in-progress` and Story 8.1 `ready-for-dev` without repeating their transition, run `git diff --check`. |
 | Product testing | No product behavior changes in readiness; app/device tests are not applicable and no runtime/Play test pass is claimed. Later changed behavior uses existing truncated wrappers and self-cleaning runners. |
 
 Do not mark ACs complete merely because the story file exists. The story orchestrator decides acceptance from the completed infrastructure plan, reviewed evidence and explicit remaining decisions. BETA-NFR5's separate infrastructure/TEA work remains with the parent and its assigned leaves; this leaf uses exactly the assigned story skill and creates no review packet.
@@ -116,7 +128,7 @@ Do not mark ACs complete merely because the story file exists. The story orchest
 
 ### Agent Model Used
 
-Readiness leaf `01a1ec13-8d4c-78e0-8fd1-393ff6a4f4b0`; parent `01a1ec0a-7030-7561-b43b-2e7bc5cbd7f7`; root `01a1ec04-a5c9-7763-8ffb-feae55f816e5`. Assigned executor Codex 0.167.1 scoped V1; requested/resolved route `gpt-6.1-sol`, requested/configured effort `medium` per parent binding; observed provider effort/usage telemetry `null`. No delegation. Skill: installed `bmad-create-story`, explicitly invoked.
+Current readiness worker `01a1ec30-068b-7e80-900b-ec2ed860d9a4`; durable story owner `01a1ec27-401d-73e1-b413-ade7974d539e`; root/request owner `01a1ec26-a814-7603-9d4d-87cb5559edb0`; request `private-google-play-beta-20261117`. Parent registration: worker-start revision 9, telemetry revision 10, readiness phase, `reconcileRequired=false`. Assigned executor Codex, frozen `primary-medium` route `gpt-6.1-sol`, requested/configured effort `medium` under the explicit user override and scoped native qualification `primary-e021adc2.json` (SHA-256 `56148b6e8feb594b0128bea4e6527ea276c94162193660f2e016c99a5d4f195e`). Observed effort, tokens and quota remain `null`; the assigned route is not self-attested provider telemetry. No delegation. Skill: installed `bmad-create-story`, explicitly invoked; resolved workflow has no added activation steps or persistent facts.
 
 ### Debug Log References
 
@@ -124,8 +136,9 @@ Pinned task contract: `e021adc2:_bmad-output/planning-artifacts/implementation-l
 
 ### Completion Notes List
 
-- Story context analysis completed; comprehensive developer guide created. Implementation tasks/ACs remain uncompleted pending their evidence and the parent's acceptance.
-- Canonical first-story transition: Epic 8 `backlog` → `in-progress`; Story 8.1 `backlog` → `ready-for-dev`. All other lifecycle records are preserved.
+- Readiness resumed at `d1a0c7a2422c043610ba6a1a7ecd19348ab75a9d`: current ownership, latest intake provenance, failure handling and scope gates reconciled. Implementation tasks/ACs remain unchecked pending evidence and the parent's acceptance.
+- Existing canonical first-story transition is preserved: Epic 8 is `in-progress`; Story 8.1 is `ready-for-dev`. No new transition or sprint-status edit is needed. Parent-confirmed prerequisite reuse covers completed Epics 1–7 and the Story 2.6 retrospective/PR #279 reconciliation; history is not reopened.
+- Parent-authorized reuse: existing 152/152 loop tests and unchanged escalated static preflight; neither rerun nor repaired here. No product tests or external actions performed; readiness asserts no runtime or release pass.
 - DOX pass: root AGENTS.md already owns the beta audience/privacy/phase and existing workflow rules. No new operating rule or ownership boundary is introduced; root and child DOX files are intentionally unchanged.
 
 ### File List
