@@ -333,19 +333,35 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 	return result;
 }
 
-async function runShutdownCanary(connection, binding, verifyControls) {
+const validShutdownItemId = (id) => typeof id === "string" && id.length > 0 && id.length <= 256;
+
+export async function runShutdownCanary(connection, binding, verifyControls) {
+	const operations = [];
 	const observe = ({ method, id, params }) => {
 		demand(id == null, "Unexpected native server request during shutdown canary");
 		if (method !== "item/started" && method !== "item/completed") return;
-		const { type, tool } = params.item;
+		const { item, threadId, turnId } = params;
+		const { type, tool } = item;
 		demand(["userMessage", "agentMessage", "reasoning"].includes(type) ||
 			type === "collabAgentToolCall" && ["spawnAgent", "wait", "closeAgent"].includes(tool),
 		"Unexpected native tool during shutdown canary");
+		if (type === "collabAgentToolCall" && (tool === "wait" || tool === "closeAgent")) {
+			const { senderThreadId, status, receiverThreadIds, agentsStates } = item;
+			const itemId = validShutdownItemId(item.id) ? item.id : null;
+			const receiver = Array.isArray(receiverThreadIds) && receiverThreadIds.length === 1 ? receiverThreadIds[0] : null;
+			const receiverCompleted = typeof receiver === "string" && agentsStates?.[receiver]?.status === "completed";
+			operations.push({ method, itemId, threadId, turnId, senderThreadId, tool, status, receiver, receiverCompleted });
+		}
 	};
-	const prompt = "Harmless Project 015 shutdown canary. Spawn exactly one default agent with fork_context false, model " +
-		storyRoute.model + ", reasoning_effort " + storyRoute.effort +
-		', and message "Reply READY without tools or changes." Wait for that exact returned agent ID to finish. ' +
-		"Call native close_agent on that same agent ID after it finishes and return DONE. Use no other tools.";
+	const spawn = JSON.stringify({
+		agent_type: "default", fork_context: false, model: storyRoute.model, reasoning_effort: storyRoute.effort,
+		message: "Reply READY without tools or changes.",
+	});
+	const prompt = "Harmless Project 015 shutdown canary. Call native multi_agent_v1.spawn_agent once with " + spawn +
+		'. Call native multi_agent_v1.wait_agent with {"targets":["<returned agent ID>"],"timeout_ms":120000}. ' +
+		"Substitute the actual returned ID. Call the targeted wait even if you already received a completion notification. Repeat it after a timeout. " +
+		'After the wait confirms completion, call multi_agent_v1.close_agent once with {"target":"<returned agent ID>"}. ' +
+		"Return DONE. Use no other tools.";
 	const stdin = new PassThrough();
 	const sandbox = "read-only";
 	const approvalPolicy = "never";
@@ -354,7 +370,24 @@ async function runShutdownCanary(connection, binding, verifyControls) {
 		const proof = await runRootTurn(connection, binding.cwd, rootRoute, prompt, verifyControls, {
 			binding, sandbox, approvalPolicy, stdin, stdout: { write() {} },
 		});
-		return { ...proof, sandbox, approvalPolicy };
+		const child = proof.descendants[0];
+		const matchesChild = ({ threadId, turnId, senderThreadId, receiver }) => threadId === proof.threadId &&
+			senderThreadId === threadId && turnId === proof.turnId && receiver === child?.id;
+		const closes = operations.filter(({ tool }) => tool === "closeAgent");
+		const [beginClose, endClose] = closes;
+		const wait = operations.slice(0, operations.indexOf(beginClose)).find((operation) => matchesChild(operation) &&
+			operation.tool === "wait" && operation.method === "item/completed" && operation.status === "completed" &&
+			operation.receiverCompleted && operation.itemId);
+		const waitEvents = operations.filter(({ itemId }) => itemId === wait?.itemId);
+		const [beginWait, endWait] = waitEvents;
+		demand(wait && waitEvents.length === 2 && endWait === wait && matchesChild(beginWait) &&
+			beginWait.tool === "wait" && beginWait.method === "item/started" && beginWait.status === "inProgress" &&
+			closes.length === 2 && closes.every(matchesChild) &&
+			beginClose.method === "item/started" && beginClose.status === "inProgress" &&
+			endClose.method === "item/completed" && endClose.status === "completed" &&
+			endClose.itemId && beginClose.itemId === endClose.itemId && wait.itemId !== endClose.itemId,
+		"Native shutdown canary lacked a completed targeted wait before explicit close");
+		return { ...proof, sandbox, approvalPolicy, waitItemId: wait.itemId, closeItemId: endClose.itemId };
 	} finally {
 		connection.events.removeListener("event", observe);
 		stdin.destroy();
@@ -373,7 +406,9 @@ export function verifyReceipt(receipt, binding) {
 	demand(proofIds.every((id) => typeof id === "string" && nativeIdPattern.test(id)) && new Set(proofIds).size === proofIds.length &&
 		proof.sandbox === "read-only" && proof.approvalPolicy === "never" && proof.rootStatus === "completed" && Array.isArray(proof.descendants) && proof.descendants.length === 1 &&
 		child.parentId === proof.threadId && child.depth === 1 && child.lastTurnStatus === "completed" && child.state === "closed" &&
-		child.closeEvidence === "ownedCloseAndUnreadableThread", "Native qualification lacks explicit shutdown proof");
+		child.closeEvidence === "ownedCloseAndUnreadableThread" && validShutdownItemId(proof.waitItemId) &&
+		validShutdownItemId(proof.closeItemId) && proof.waitItemId !== proof.closeItemId,
+	"Native qualification lacks explicit shutdown proof");
 	const allIds = new Set([proof.threadId, child.id]);
 	for (const [index, chain] of receipt.nativeChains.entries()) {
 		verifyNativeChain(chain, leafRoutes[index], binding.skillSha256);

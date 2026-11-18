@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { leafRoutes, rootRoute, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
-import { effectiveIdentity, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers } from "../dev/codex-loop-launch.mjs";
+import { effectiveIdentity, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers } from "../dev/codex-loop-launch.mjs";
 import { listModels, NativeShutdownError, NativeThreadNotLoadedError, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
 
 test("model list follows all pages and rejects truncation and cursor loops", async () => {
@@ -123,7 +123,8 @@ test("positive V1 canary requires real targeted waits, ancestry, freshness, BMAD
 test("receipt rejects source, cleanup, route and native proof drift", () => {
 	const binding = { cwd: "/workspace/.worktrees/example", tree: "expected", skillSha256: "e".repeat(64) };
 	const receipt = { schemaVersion: 2, status: "qualified", binding,
-		shutdownCanary: { sandbox: "read-only", approvalPolicy: "never", threadId: oid(100), turnId: oid(101), rootStatus: "completed",
+		shutdownCanary: { sandbox: "read-only", approvalPolicy: "never", waitItemId: "wait-proof", closeItemId: "close-proof",
+			threadId: oid(100), turnId: oid(101), rootStatus: "completed",
 			descendants: [{ id: oid(102), parentId: oid(100), depth: 1, lastTurnId: oid(103),
 				lastTurnStatus: "completed", state: "closed", closeEvidence: "ownedCloseAndUnreadableThread" }] },
 		cleanup: { scopedCatalogRemoved: true, processGroupClear: true },
@@ -134,6 +135,9 @@ test("receipt rejects source, cleanup, route and native proof drift", () => {
 		(value) => { value.cleanup.processGroupClear = false; },
 		(value) => { value.schemaVersion = 1; },
 		(value) => { delete value.shutdownCanary; },
+		(value) => { delete value.shutdownCanary.waitItemId; },
+		(value) => { value.shutdownCanary.closeItemId = value.shutdownCanary.waitItemId; },
+		(value) => { value.shutdownCanary.waitItemId = "x".repeat(257); },
 		(value) => { value.shutdownCanary.sandbox = "workspace-write"; },
 		(value) => { value.shutdownCanary.approvalPolicy = "on-request"; },
 		(value) => { value.shutdownCanary.descendants[0].closeEvidence = "threadClosedNotification"; },
@@ -435,6 +439,10 @@ function productShutdownBehavior(boot) {
 			spawn(story, fixture.storyTurn, leaf, leafRoute);
 			complete(story, fixture.storyTurn);
 			complete(leaf, "leaf-turn");
+			if (read.notify) {
+				event("thread/closed", { threadId: story });
+				event("thread/closed", { threadId: leaf });
+			}
 			collab(close.source, close.turn, {
 				id: close.id, tool: "closeAgent", status: close.status, senderThreadId: close.sender,
 				receiverThreadIds: close.receivers,
@@ -467,6 +475,8 @@ test("native product shutdown requires an owned close and independent thread sta
 		["parent close with independently unloaded leaf", completed, missing, true],
 		["root closes its grandchild directly", { ...completed, receivers: [leaf] }, missing, true],
 		["failed close", { ...completed, status: "failed" }, missing],
+		["owned thread/closed with individual unreadable views", { ...completed, status: "failed" }, { ...missing, notify: true }, true],
+		["owned thread/closed with unrelated read error", { ...completed, status: "failed" }, { ...missing, notify: true, wrong: true }],
 		["self close", { ...completed, sender: story, source: story }, missing],
 		["nested agent closing its parent", { ...completed, sender: leaf, source: leaf }, missing],
 		["native shutdown exits unsuccessfully", completed, { ...missing, unclean: true }],
@@ -503,6 +513,7 @@ test("native product shutdown requires an owned close and independent thread sta
 					const result = await run;
 					assert.deepEqual(result.descendants.map(({ state }) => state), [boot.direct ? "idle" : "closed", "closed"]);
 					assert.equal(output.at(-1).kind, "completed");
+					if (read.notify) assert.ok(result.descendants.every(({ closeEvidence }) => closeEvidence === "threadClosedNotification"));
 				} else if (read.unclean) {
 					await assert.rejects(run, /Native process did not exit cleanly/u);
 					assert.equal(output.at(-1).kind, "completed");
@@ -562,3 +573,88 @@ test("scoped stdio withholds its result when the owned group cannot be verified"
 		if (ownedPid) assert.throws(() => kill(-ownedPid, 0), { code: "ESRCH" });
 	}
 });
+
+test("shutdown canary requires a targeted completed wait before close and rejects other requests", async (t) => {
+	const cases = [
+		["wait then close"],
+		["timeout then completed wait"],
+		["skipped wait", /shutdown canary.*wait/u],
+		["late wait", /shutdown canary.*wait/u],
+		["unrelated wait", /shutdown canary.*wait/u],
+		["nonterminal wait", /shutdown canary.*wait/u],
+		["missing wait start", /shutdown canary.*wait/u],
+		["mismatched wait IDs", /shutdown canary.*wait/u],
+		["duplicate wait completion", /shutdown canary.*wait/u],
+		["mismatched close IDs", /shutdown canary.*wait/u],
+		["forbidden tool", /Unexpected native tool/u],
+		["server request", /Unexpected native server request/u],
+	];
+	for (const [mode, error] of cases) {
+		await t.test(mode, async (sub) => {
+			const { cwd, root, rootTurn } = canaryFixture(leafRoutes[0]);
+			const boot = { cwd, root, rootTurn, storyRoute, rootRoute, childId: oid(2), childTurn: oid(3), foreign: oid(4), mode };
+			const seed = await fakeNative(sub, shutdownCanaryBehavior(boot), "msg.method !== 'initialize'");
+			const result = withCodexStdio({ ...seed, signal: AbortSignal.timeout(5000) },
+				(connection) => runShutdownCanary(connection, { cwd, head: "candidate", tree: "candidate-tree" }, async () => {}));
+			if (error) await assert.rejects(result, error);
+			else {
+				const proof = await result;
+				assert.equal(proof.descendants[0].closeEvidence, "ownedCloseAndUnreadableThread");
+				assert.equal(proof.waitItemId, "native-wait");
+				assert.equal(proof.closeItemId, "native-close");
+			}
+		});
+	}
+});
+
+function shutdownCanaryBehavior(boot) {
+	return "const fixture = " + JSON.stringify(boot) + ";" + `
+		const { cwd, root, rootTurn, storyRoute, rootRoute, childId, childTurn, foreign, mode } = fixture;
+		const reply = (result) => send({ id: msg.id, result });
+		const event = (method, params) => send({ method, params });
+		const collab = (method, id, tool, status, receiverThreadId, extra = {}) => event(method, {
+			threadId: root.id, turnId: rootTurn,
+			item: { type: "collabAgentToolCall", senderThreadId: root.id, id, tool, status,
+				receiverThreadIds: [receiverThreadId], ...extra },
+		});
+		const finish = (threadId, id) => event("turn/completed", { threadId, turn: { id, status: "completed" } });
+		const wait = () => {
+			const target = mode === "unrelated wait" ? foreign : childId;
+			if (mode !== "missing wait start") {
+				collab("item/started", mode === "mismatched wait IDs" ? "other-wait" : "native-wait", "wait", "inProgress", target);
+			}
+			const completeWait = () => collab("item/completed", "native-wait", "wait", "completed", target, {
+				agentsStates: { [target]: { status: mode === "nonterminal wait" ? "running" : "completed", message: null } },
+			});
+			completeWait();
+			if (mode === "duplicate wait completion") completeWait();
+		};
+		if (msg.method === "thread/start") reply({ cwd, thread: root, model: rootRoute.model,
+			modelProvider: "openai", reasoningEffort: rootRoute.effort, approvalPolicy: "never",
+			instructionSources: [cwd + "/AGENTS.md"], sandbox: { type: "readOnly", networkAccess: false },
+		});
+		if (msg.method === "turn/start") {
+			reply({ turn: { id: rootTurn } });
+			if (mode === "forbidden tool") event("item/started", { item: { type: "commandExecution" } });
+			if (mode === "server request") send({ id: 501, method: "item/commandExecution/requestApproval", params: {} });
+			collab("item/completed", "native-spawn", "spawnAgent", "completed", childId, {
+				model: storyRoute.model, reasoningEffort: storyRoute.effort,
+			});
+			finish(childId, childTurn);
+			if (mode === "timeout then completed wait") {
+				collab("item/started", "timed-out-wait", "wait", "inProgress", childId);
+				collab("item/completed", "timed-out-wait", "wait", "completed", childId, { receiverThreadIds: [], agentsStates: {} });
+			}
+			if (mode !== "skipped wait" && mode !== "late wait") wait();
+			collab("item/started", "native-close", "closeAgent", "inProgress", childId);
+			if (mode === "late wait") wait();
+			collab("item/completed", mode === "mismatched close IDs" ? "other-close" : "native-close", "closeAgent", "completed", childId, {
+				agentsStates: { [childId]: { status: "completed", message: null } },
+			});
+			finish(root.id, rootTurn);
+		}
+		if (msg.method === "thread/read") send({ id: msg.id, error: {
+			code: -32600, message: "thread not loaded: " + msg.params.threadId,
+		} });
+	`;
+}
