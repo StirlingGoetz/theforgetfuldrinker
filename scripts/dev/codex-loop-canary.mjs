@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { demand, sha256 } from "./codex-loop-transport.mjs";
+import { demand, nativeIdPattern, sha256 } from "./codex-loop-transport.mjs";
 
 export const rootRoute = Object.freeze({ model: "gpt-6.1-sol", effort: "high" });
 export const storyRoute = Object.freeze({ model: "gpt-6.1-sol", effort: "medium" });
@@ -10,30 +10,30 @@ export const leafRoutes = Object.freeze([
 	{ model: "gpt-6-astra", effort: "high" },
 ]);
 export const frozenRoutes = Object.freeze([rootRoute, storyRoute, ...leafRoutes]);
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 export function textInput(text) {
 	demand(typeof text === "string" && text.trim() && Buffer.byteLength(text) <= 128 * 1024, "Invalid native root input");
 	return [{ type: "text", text, text_elements: [] }];
 }
 
-export async function startRoot(connection, cwd, route, sandbox = "workspace-write") {
+export async function startRoot(connection, cwd, route, sandbox = "workspace-write", approvalPolicy = "on-request") {
 	const writable = sandbox === "workspace-write";
 	demand(writable || sandbox === "read-only", "Unsupported native sandbox");
+	demand(approvalPolicy === "on-request" || !writable && approvalPolicy === "never", "Unsupported native approval policy");
 	const started = await connection.request("thread/start", {
 		cwd, model: route.model, modelProvider: "openai", allowProviderModelFallback: false,
 		config: { model_reasoning_effort: route.effort }, ephemeral: true,
 		historyMode: "paginated", sandbox,
-		approvalPolicy: "on-request",
+		approvalPolicy,
 	});
 	const root = started?.thread;
-	demand(root && uuid.test(root.id) && root.cwd === cwd && started.cwd === cwd &&
+	demand(root && nativeIdPattern.test(root.id) && root.cwd === cwd && started.cwd === cwd &&
 		root.ephemeral === true && root.path === null && root.parentThreadId === null &&
 		root.forkedFromId === null && root.source === "vscode" && root.model === route.model && started.model === route.model &&
 		root.modelProvider === "openai" && started.modelProvider === "openai" &&
 		started.reasoningEffort === route.effort && root.reasoningEffort === route.effort &&
 		started.sandbox?.type === (writable ? "workspaceWrite" : "readOnly") && started.sandbox.networkAccess === false &&
-		(!writable || started.sandbox.writableRoots?.length === 0) && started.approvalPolicy === "on-request" &&
+		(!writable || started.sandbox.writableRoots?.length === 0) && started.approvalPolicy === approvalPolicy &&
 		started.instructionSources?.length === 1 && started.instructionSources[0] === cwd + "/AGENTS.md",
 	"Native root route, source or permission mismatch");
 	return root;
@@ -69,7 +69,7 @@ function normalizeThread(thread, cwd, route, parent, depth) {
 		(reportedRole === null || reportedRole === "default") && sourceRole === reportedRole,
 	"Native canary role metadata disagrees at depth " + depth + " (thread " +
 		String(reportedRole).slice(0, 32) + ", source " + String(sourceRole).slice(0, 32) + ")");
-	demand(thread && uuid.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.167.1" &&
+	demand(thread && nativeIdPattern.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.167.1" &&
 		thread.ephemeral === true && thread.path === null && thread.forkedFromId === null &&
 		thread.parentThreadId === parent && thread.modelProvider === "openai" && thread.model === route.model &&
 		thread.reasoningEffort === route.effort &&
@@ -90,11 +90,11 @@ export function verifyCanaryTrace({ cwd, root, rootTurn, leafRoute, trace, skill
 	const [storyId] = rootSpawn.receivers ?? [];
 	const [leafId] = storySpawn.receivers ?? [];
 	const ids = [root.id, storyId, leafId];
-	demand(ids.every((id) => uuid.test(id)) && new Set(ids).size === 3 &&
+	demand(ids.every((id) => nativeIdPattern.test(id)) && new Set(ids).size === 3 &&
 		started.length === 3 && ids.every((id) => started.some((thread) => thread.id === id)),
 	"Native canary requires exactly three observed unique threads");
 	const turns = ids.map((thread) => completed.find((turn) => turn.thread === thread));
-	demand(completed.length === 3 && turns.every((turn) => turn?.status === "completed" && uuid.test(turn.id)) &&
+	demand(completed.length === 3 && turns.every((turn) => turn?.status === "completed" && nativeIdPattern.test(turn.id)) &&
 		new Set(turns.map(({ id }) => id)).size === 3 && turns[0].id === rootTurn &&
 		completed[0].thread === leafId && completed[1].thread === storyId && completed[2].thread === root.id,
 	"Native canary completion or turn correlation mismatch");
@@ -158,13 +158,13 @@ export function verifyNativeChain(chain, leafRoute, skillSha256) {
 		"Native chain reused an actor or turn");
 	for (const [index, actor] of chain.actors.entries()) {
 		const turn = chain.turns[index];
-		demand(uuid.test(actor.id) && actor.parent === (ids[index - 1] ?? null) && actor.depth === index &&
+		demand(nativeIdPattern.test(actor.id) && actor.parent === (ids[index - 1] ?? null) && actor.depth === index &&
 			actor.ephemeral === true && actor.path === null && actor.fork === null && actor.provider === "openai" &&
 			actor.model === routes[index].model && actor.effort === routes[index].effort &&
 			actor.reportedRole === actor.sourceRole &&
 			(index === 0 ? actor.reportedRole === null && actor.effectiveRole === null :
 				(actor.reportedRole === null || actor.reportedRole === "default") && actor.effectiveRole === "default") &&
-			turn.thread === actor.id && uuid.test(turn.id) && turn.status === "completed",
+			turn.thread === actor.id && nativeIdPattern.test(turn.id) && turn.status === "completed",
 		"Native receipt actor lineage, freshness or route mismatch");
 		if (index === 2) continue;
 		const provesTarget = (event) => event.event === "item/completed" && event.status === "completed" &&
@@ -220,13 +220,13 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 		await verifyControls();
 		const response = await connection.request("turn/start", { threadId: rootId, input: textInput(prompt) });
 		const rootTurn = response?.turn?.id;
-		demand(uuid.test(rootTurn), "Invalid native canary root turn");
+		demand(nativeIdPattern.test(rootTurn), "Invalid native canary root turn");
 		const completion = await finished;
 		demand(completion.id === rootTurn, "Native canary root turn changed");
 		const childIds = trace.collaboration.filter(({ event, tool, status }) =>
 			event === "item/completed" && tool === "spawnAgent" && status === "completed")
 			.flatMap(({ receivers }) => receivers);
-		demand(childIds.length === 2 && childIds.every((id) => uuid.test(id)), "Native canary did not spawn two readable children");
+		demand(childIds.length === 2 && childIds.every((id) => nativeIdPattern.test(id)), "Native canary did not spawn two readable children");
 		for (const child of childIds) {
 			const prior = trace.started.findIndex(({ id }) => id === child);
 			const response = await connection.request("thread/read", { threadId: child, includeTurns: false });

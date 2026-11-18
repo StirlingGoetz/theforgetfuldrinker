@@ -14,6 +14,15 @@ export class NativeShutdownError extends Error {
 		this.groupId = groupId;
 	}
 }
+// Do not retain arbitrary server error text in launcher errors.
+export class NativeThreadNotLoadedError extends Error {
+	constructor(threadId) {
+		super("Native request rejected (code -32600)");
+		this.threadId = threadId;
+	}
+}
+
+export const nativeIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 export const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 export function demand(condition, message) {
@@ -127,7 +136,9 @@ export async function withCodexStdio({ executable, cwd, selector, signal }, use)
 		const id = ++nextId;
 		return new Promise((resolve, reject) => {
 			const timeout = setTimeout(() => fail("Native " + method + " timed out"), handshakeMs);
-			pending.set(id, { resolve, reject, timeout });
+			const threadId = method === "thread/read" && params?.includeTurns === false &&
+				typeof params.threadId === "string" && nativeIdPattern.test(params.threadId) ? params.threadId : undefined;
+			pending.set(id, { resolve, reject, timeout, threadId });
 			try {
 				send({ id, method, params });
 			} catch (error) {
@@ -162,8 +173,16 @@ export async function withCodexStdio({ executable, cwd, selector, signal }, use)
 					Object.hasOwn(message, "result") !== Object.hasOwn(message, "error"), "Unexpected native response");
 				pending.delete(message.id);
 				clearTimeout(matching.timeout);
-				if (Object.hasOwn(message, "error")) matching.reject(new Error("Native request rejected (code " + Number(message.error?.code) + ")"));
-				else matching.resolve(message.result);
+				if (Object.hasOwn(message, "error")) {
+					const { code, message: detail } = message.error ?? {};
+					const { threadId } = matching;
+					// The admitted version uses this exact error for an unavailable thread view.
+					matching.reject(threadId && code === -32600 && detail === "thread not loaded: " + threadId
+						? new NativeThreadNotLoadedError(threadId)
+						: new Error("Native request rejected (code " + Number(code) + ")"));
+				} else {
+					matching.resolve(message.result);
+				}
 			}
 			demand(buffer.length <= lineLimit, "Native stdio line exceeded limit");
 		} catch {

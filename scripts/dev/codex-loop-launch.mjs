@@ -4,13 +4,14 @@ import { isDeepStrictEqual } from "node:util";
 import { lstat, mkdtemp, readFile, readdir, realpath, rmdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { PassThrough } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readinessIdentity } from "../implementation-loop-preflight.mjs";
-import { frozenRoutes, leafRoutes, rootRoute, runCanary, verifyNativeChain } from "./codex-loop-canary.mjs";
+import { frozenRoutes, leafRoutes, rootRoute, runCanary, storyRoute, verifyNativeChain } from "./codex-loop-canary.mjs";
 import { selectCodexLoopCatalog } from "./codex-loop-catalog.mjs";
 import { runRootTurn } from "./codex-loop-product.mjs";
 import { verifyConfig, verifyExecutable, verifyScopedList } from "./codex-loop-stdio.mjs";
-import { demand, listModels, NativeShutdownError, readTypedCatalog, sha256, withCodexStdio } from "./codex-loop-transport.mjs";
+import { demand, listModels, nativeIdPattern, NativeShutdownError, readTypedCatalog, sha256, withCodexStdio } from "./codex-loop-transport.mjs";
 
 const project = fileURLToPath(new URL("../../", import.meta.url));
 const uid = process.getuid?.();
@@ -332,13 +333,48 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 	return result;
 }
 
+async function runShutdownCanary(connection, binding, verifyControls) {
+	const observe = ({ method, id, params }) => {
+		demand(id == null, "Unexpected native server request during shutdown canary");
+		if (method !== "item/started" && method !== "item/completed") return;
+		const { type, tool } = params.item;
+		demand(["userMessage", "agentMessage", "reasoning"].includes(type) ||
+			type === "collabAgentToolCall" && ["spawnAgent", "wait", "closeAgent"].includes(tool),
+		"Unexpected native tool during shutdown canary");
+	};
+	const prompt = "Harmless Project 015 shutdown canary. Spawn exactly one default agent with fork_context false, model " +
+		storyRoute.model + ", reasoning_effort " + storyRoute.effort +
+		', and message "Reply READY without tools or changes." Wait for that exact returned agent ID to finish. ' +
+		"Call native close_agent on that same agent ID after it finishes and return DONE. Use no other tools.";
+	const stdin = new PassThrough();
+	const sandbox = "read-only";
+	const approvalPolicy = "never";
+	connection.events.on("event", observe);
+	try {
+		const proof = await runRootTurn(connection, binding.cwd, rootRoute, prompt, verifyControls, {
+			binding, sandbox, approvalPolicy, stdin, stdout: { write() {} },
+		});
+		return { ...proof, sandbox, approvalPolicy };
+	} finally {
+		connection.events.removeListener("event", observe);
+		stdin.destroy();
+	}
+}
+
 export function verifyReceipt(receipt, binding) {
-	demand(receipt?.schemaVersion === 1 && receipt.status === "qualified" &&
+	demand(receipt?.schemaVersion === 2 && receipt.status === "qualified" &&
 		(isDeepStrictEqual(receipt.binding, binding) || equivalentPrimaryInputs(receipt.binding, binding)) &&
 		receipt.cleanup?.processGroupClear === true &&
 		receipt.cleanup.scopedCatalogRemoved === true && receipt.nativeChains?.length === leafRoutes.length,
 	"Native qualification receipt is missing or does not match the current project connection");
-	const allIds = new Set();
+	const proof = receipt.shutdownCanary;
+	const child = proof?.descendants?.[0];
+	const proofIds = [proof?.threadId, proof?.turnId, child?.id, child?.lastTurnId];
+	demand(proofIds.every((id) => typeof id === "string" && nativeIdPattern.test(id)) && new Set(proofIds).size === proofIds.length &&
+		proof.sandbox === "read-only" && proof.approvalPolicy === "never" && proof.rootStatus === "completed" && Array.isArray(proof.descendants) && proof.descendants.length === 1 &&
+		child.parentId === proof.threadId && child.depth === 1 && child.lastTurnStatus === "completed" && child.state === "closed" &&
+		child.closeEvidence === "ownedCloseAndUnreadableThread", "Native qualification lacks explicit shutdown proof");
+	const allIds = new Set([proof.threadId, child.id]);
 	for (const [index, chain] of receipt.nativeChains.entries()) {
 		verifyNativeChain(chain, leafRoutes[index], binding.skillSha256);
 		for (const actor of chain.actors) {
@@ -372,9 +408,10 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 						binding.permission.sandbox, verifyControls));
 					process.stderr.write("Native hierarchy verified for " + route.model + "/" + route.effort + "\n");
 				}
-				return { binding, nativeChains };
+				const shutdownCanary = await runShutdownCanary(connection, binding, verifyControls);
+				return { binding, nativeChains, shutdownCanary };
 			});
-			const receipt = { schemaVersion: 1, status: "qualified", ...evidence,
+			const receipt = { schemaVersion: 2, status: "qualified", ...evidence,
 				cleanup: { processGroupClear: true, scopedCatalogRemoved: true } };
 			verifyReceipt(receipt, evidence.binding);
 			await writeFile(receiptPath, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx", mode: 0o600 });
