@@ -102,6 +102,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
+- `skills/AGENTS.md` owns project-specific skills and release-review contracts, separate from upstream installer-owned skills.
 - `tools/opencode-infinite-header-timeout/AGENTS.md` owns the isolated Infinite header adapter and its dependency lifecycle.
 
 - `security/AGENTS.md` owns exact-source vulnerability dispositions and patch/lock evidence bindings.
