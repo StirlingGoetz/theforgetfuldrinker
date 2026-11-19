@@ -85,12 +85,14 @@ async function makePorts(): Promise<{
 			await rename(join(dir, fromName), join(dir, toName));
 		},
 	};
+	// R1 acknowledgement reads the same key after every put, including legacy ports.
+	const metaRows = new Map<string, string>();
 	const meta: MetaBookkeepingPort = {
-		async set() {
-			// T-Q3 asserts the rename seam only; bookkeeping rows are T-Q4's cases.
+		async set(key, value) {
+			metaRows.set(key, value);
 		},
-		async get() {
-			return null;
+		async get(key) {
+			return metaRows.get(key) ?? null;
 		},
 	};
 	const ports: SnapshotWritePorts = {
@@ -169,6 +171,7 @@ type GatedHarness = {
 	ports: SnapshotWritePorts;
 	dir: string;
 	metaSets: Array<{ key: string; value: string }>;
+	metaCalls: string[];
 	writes: Array<{ name: string; content: string }>;
 	readEntriesCalls: number;
 	/** H1/F018 — resolves once `target` run-time reads have been ENTERED (the
@@ -215,6 +218,7 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 	const h: GatedHarness = {
 		dir,
 		metaSets: [],
+		metaCalls: [],
 		writes: [],
 		readEntriesCalls: 0,
 		untilReadCalls: (target: number) =>
@@ -290,12 +294,16 @@ async function makeGatedHarness(): Promise<GatedHarness> {
 			await rename(join(dir, fromName), join(dir, toName));
 		},
 	};
+	const metaRows = new Map<string, string>();
 	const meta: MetaBookkeepingPort = {
 		async set(key, value) {
 			h.metaSets.push({ key, value });
+			h.metaCalls.push(`set:${key}`);
+			metaRows.set(key, value);
 		},
-		async get() {
-			return null;
+		async get(key) {
+			h.metaCalls.push(`get:${key}`);
+			return metaRows.get(key) ?? null;
 		},
 	};
 	h.ports = {
@@ -468,6 +476,16 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			);
 			assert.equal(h.metaSets[1]?.value, "1");
 			assert.equal(h.metaSets[2]?.value, "2026-09-20T12:01:00.000Z");
+			// AD-R1-TIME-1: one same-key readback acknowledges each put before
+			// the next field; timestamp remains last. The legacy port is injected raw.
+			assert.deepEqual(h.metaCalls, [
+				"set:backup_folder_reference",
+				"get:backup_folder_reference",
+				"set:backup_auto_configured",
+				"get:backup_auto_configured",
+				"set:backup_last_timestamp",
+				"get:backup_last_timestamp",
+			]);
 			// The timestamp value is the COMMITTED run's clock value — never invented.
 			assert.deepEqual(h.renames, [
 				{ from: SNAPSHOT_TEMP_FILE_NAME, to: SNAPSHOT_FINAL_FILE_NAME },
@@ -691,6 +709,7 @@ describe("Story 7.1 remediation wave 1 — the process-level snapshot-writer run
 			const dir = await mkdtemp(join(tmpdir(), "fd-backup-runtime-"));
 			const ops: Array<{ flow: string; op: string }> = [];
 			const metaSets: Array<{ flow: string; key: string }> = [];
+			const metaRows = new Map<string, string>();
 			const makeFlowPorts = (flow: string): SnapshotWritePorts => {
 				const filePort: FileSystemPort = {
 					async write(name, content) {
@@ -723,11 +742,12 @@ describe("Story 7.1 remediation wave 1 — the process-level snapshot-writer run
 					serialize: (entries, exportedAt) => JSON.stringify({ entries, exportedAt }),
 					filePort,
 					meta: {
-						async set(key) {
+						async set(key, value) {
 							metaSets.push({ flow, key });
+							metaRows.set(key, value);
 						},
-						async get() {
-							return null;
+						async get(key) {
+							return metaRows.get(key) ?? null;
 						},
 					},
 					clock: () => CLOCK_VALUE,

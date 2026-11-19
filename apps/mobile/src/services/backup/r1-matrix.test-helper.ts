@@ -99,6 +99,9 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const saf = makeR1MatrixSaf(first ? [] : [{ name: R1_F, bytes: r1Bytes("A") }]);
 	const meta = new Map<string, string>();
 	const trace: Trace[] = [];
+	const fixtureTrace: Trace[] = [];
+	let staleTemp: { uri: string; operationId: string; phase: ReplacementJournal["phase"] } | null =
+		null;
 	const foreign: R1Document[] = [];
 	let production = loadR1Production(saf);
 	let generation: Generation = "B";
@@ -345,6 +348,14 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			);
 		}
 		if (!receipt || event.uri !== receipt.uri) return false;
+		if (site === "stale-T-reprove" || site === "stale-T-delete")
+			return (
+				role === "T" &&
+				receipt.uri === staleTemp?.uri &&
+				receipt.creatorOperationId === staleTemp.operationId &&
+				journal.operationId === staleTemp.operationId &&
+				journal.phase === staleTemp.phase
+			);
 		if (site === "repair-source-read" || site === "recovery-pass")
 			return (
 				["needs-recovery", "promoting"].includes(journal.phase) && role === (first ? "T" : "P")
@@ -383,6 +394,35 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	};
 	return {
 		async arrange() {
+			if (row.bi === "BI-B07" && /^(stale-T-reprove|stale-T-delete)$/.test(site)) {
+				// Produce the stale role through the real pipeline, retaining its
+				// acknowledged creator receipt and F=A across a fresh runtime.
+				saf.observe((event, documents) => {
+					fixtureTrace.push({ event, documents, journal: journalRows().map(([, raw]) => raw) });
+				});
+				saf.arm({ op: "write", name: R1_T, variant: "close-then-throw" });
+				saf.onWriteFailure(() => saf.setUnavailable(true));
+				try {
+					const result = await write();
+					assert.equal(result.status, "failed", "stale T producer must fail before promotion");
+				} finally {
+					saf.observe(null);
+					saf.setUnavailable(false);
+					saf.onWriteFailure(null);
+				}
+				const journal = currentJournal();
+				assert.ok(journal?.roles.T && journal.roles.F, "stale T requires retained real receipts");
+				assert.equal(journal.roles.T.creatorOperationId, journal.operationId);
+				assert.equal(saf.documents.get(journal.roles.T.uri)?.bytes, r1Bytes("B"));
+				assert.equal(saf.documents.get(journal.roles.F.uri)?.bytes, r1Bytes("A"));
+				assert.equal(meta.get("backup_last_timestamp"), undefined);
+				staleTemp = {
+					uri: journal.roles.T.uri,
+					operationId: journal.operationId,
+					phase: journal.phase,
+				};
+				fresh();
+			}
 			if (
 				row.bi === "BI-B21" ||
 				row.bi === "BI-B03" ||
@@ -794,6 +834,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		inspect() {
 			return {
+				fixtureTrace,
 				witnesses,
 				faultState,
 				injectionCount: native ? saf.faultHits() : injectionCount,
@@ -812,6 +853,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			saf.destroy();
 			meta.clear();
 			trace.length = 0;
+			fixtureTrace.length = 0;
+			staleTemp = null;
 		},
 	};
 }
