@@ -1,25 +1,14 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 declare const R2_JEST_HOIST_ORDER: unique symbol;
 
 import { resolve } from "node:path";
-import { performance as hostPerformance } from "node:perf_hooks";
 import { TextDecoder as ExpoTextDecoder } from "expo/src/winter/TextDecoder";
 import { createRestoreFlow } from "./restore-flow";
+import { BYTE_LIMIT, CHUNK_LIMIT, deepText, producerText } from "./restore-security.test.helpers";
+import { isolatedResourceCase } from "./restore-security-resource.test.helpers";
 import {
-	BYTE_LIMIT,
-	CHUNK_LIMIT,
-	compatibilityRows,
-	deepText,
-	exactProducerBytes,
-	producerText,
-	securityRow,
-} from "./restore-security.test.helpers";
-import {
-	isolatedResourceCase,
-	type ResourceResult,
-} from "./restore-security-resource.test.helpers";
-import {
+	BoundaryFile,
 	defaultTransportOptions,
 	SIZE_THROWS,
 	type TransportCase,
@@ -35,6 +24,29 @@ jest.mock("expo-file-system", () => ({
 jest.mock("expo-document-picker", () => ({
 	getDocumentAsync: jest.fn(async () => ({ canceled: false, assets: [] })),
 }));
+
+// Dynamic imports use Jest's separate ESM mock registry.
+jest.unstable_mockModule("expo-file-system", () => ({
+	File: jest.requireActual<typeof import("./restore-transport.test.helpers")>(
+		"./restore-transport.test.helpers",
+	).BoundaryFile,
+	FileMode: { ReadOnly: "r", ReadWrite: "rw", WriteOnly: "w", Append: "wa", Truncate: "wt" },
+}));
+jest.unstable_mockModule("expo-document-picker", () => ({
+	getDocumentAsync: jest.fn(async () => ({ canceled: false, assets: [] })),
+}));
+
+// A swallowed import error must never masquerade as a successful invalid-file refusal.
+beforeAll(async () => {
+	try {
+		const boundary = await import("expo-file-system");
+		if (boundary.File !== BoundaryFile) throw new Error("R2-WRONG-FILE-DOUBLE");
+	} catch (error) {
+		throw new Error(
+			`R2-TRANSPORT-BOUNDARY-LOADER: require Jest ESM mocks and --experimental-vm-modules; code=${(error as { code?: string }).code ?? "unavailable"}`,
+		);
+	}
+});
 
 const previousDecoder = Object.getOwnPropertyDescriptor(globalThis, "TextDecoder");
 class ObservedExpoDecoder extends ExpoTextDecoder {
@@ -357,14 +369,10 @@ if (!process.env.R2_RESOURCE_CASE) {
 			const r = await isolatedResourceCase(
 				caseId,
 				[
-					require.resolve("jest/bin/jest"),
-					"--config",
-					resolve(__dirname, "../../..", "jest.config.js"),
-					"--runInBand",
-					"--runTestsByPath",
-					__filename,
-					"--testNamePattern",
-					"^R2-RES01 measured child$",
+					"--experimental-strip-types",
+					"--import",
+					resolve(__dirname, "restore-transport.test.loader.mjs"),
+					resolve(__dirname, "restore-transport.test.worker.ts"),
 				],
 				process.cwd(),
 			);
@@ -430,106 +438,4 @@ if (!process.env.R2_RESOURCE_CASE) {
 			if (/depth/.test(caseId)) expect(r.parseCalls).toBe(0);
 		}, 35000);
 	}
-} else {
-	test("R2-RES01 measured child", async () => {
-		await new Promise<void>((resolveBegin) => {
-			process.once("message", (message) => {
-				if ((message as { type?: string }).type === "r2-begin") resolveBegin();
-			});
-			process.send?.({ type: "r2-ready" });
-		});
-		const R0 = process.memoryUsage.rss();
-		const H0 = process.resourceUsage().maxRSS * 1024;
-		const start = hostPerformance.now();
-		process.send?.({ type: "r2-start", R0 });
-		const caseId = process.env.R2_RESOURCE_CASE as string;
-		let text = producerText();
-		let parts = [CHUNK_LIMIT];
-		if (/Bminus1$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT - 1);
-		if (/-B$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT);
-		if (/Bplus1$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT + 1);
-		if (/onebyte/.test(caseId)) parts = [1];
-		if (/irregular/.test(caseId)) parts = [1, 7, 4096, 31];
-		if (caseId === "native-depth5") text = deepText(5);
-		if (caseId === "native-depth9") text = deepText(9);
-		if (caseId === "native-wide")
-			text = `{"version":1,${Array.from({ length: 4096 }, (_, n) => `"x${n}":0`).join(",")}}`;
-		if (/higherror/.test(caseId)) {
-			const fault = /early/.test(caseId) ? 0 : /middle/.test(caseId) ? 64 : 127;
-			const tags = Array.from({ length: 128 }, (_, n) => (n >= fault ? 17 : "synthetic"));
-			text = producerText([securityRow({ flavor_tags: tags as string[] })]);
-		}
-		if (/malformed-eof/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT).slice(0, -1);
-		if (/bom-/.test(caseId)) {
-			text = `\uFEFF${text}`;
-			parts = /111/.test(caseId) ? [1] : /12/.test(caseId) ? [1, 2] : [2, 1];
-		}
-		if (caseId === "native-empty") text = producerText([]);
-		if (caseId === "native-512") text = producerText(compatibilityRows());
-		let bytes = new Uint8Array(Buffer.from(text, "utf8"));
-		if (/utf8-/.test(caseId))
-			bytes[
-				/early/.test(caseId)
-					? 0
-					: /middle/.test(caseId)
-						? Math.floor(bytes.length / 2)
-						: bytes.length - 1
-			] = 0x80;
-		transport.reset({ bytes, parts });
-		text = "";
-		let parseCalls = 0;
-		let facts = false;
-		const parse = jest.spyOn(JSON, "parse");
-		const options = defaultTransportOptions();
-		const validate = options.validate;
-		options.validate = (value) => {
-			const result = validate(value);
-			facts =
-				result.ok &&
-				result.snapshot.entryCount ===
-					(caseId === "native-empty" ? 0 : caseId === "native-512" ? 512 : 1);
-			return result;
-		};
-		let ok = false;
-		try {
-			ok = (await createRestoreFlow(options).pickAndValidate()).outcome === "gate";
-			parseCalls = parse.mock.calls.length;
-		} finally {
-			parse.mockRestore();
-		}
-		const partial = {
-			prohibited: transport.prohibited,
-			closes: transport.closes,
-			returned: transport.returned,
-			badRequests: transport.badRequests,
-			decoderInput: transport.decoderInput,
-			decoderOutput: transport.decoderOutput,
-			flushes: transport.flushes,
-			reads: transport.reads,
-			maxRequest: transport.maxRequest,
-			eof: transport.eof,
-		};
-		const cleanup = transport.live === 0;
-		transport.destroy();
-		bytes = new Uint8Array();
-		const H1 = process.resourceUsage().maxRSS * 1024;
-		const result: ResourceResult = {
-			caseId,
-			R0,
-			H0,
-			H1,
-			deltaPeakRSS: Math.max(0, H1 - R0),
-			elapsed: hostPerformance.now() - start,
-			ok,
-			facts,
-			parseCalls,
-			cleanup,
-			internalSchedule: null,
-			...partial,
-		};
-		await new Promise<void>((sent, reject) =>
-			process.send?.({ type: "r2-result", result }, (error) => (error ? reject(error) : sent())),
-		);
-		process.disconnect();
-	});
 }

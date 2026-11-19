@@ -9,6 +9,7 @@ import {
 } from "./restore-security.test.helpers.ts";
 import type { ResourceResult } from "./restore-security-resource.test.helpers.ts";
 
+if (!process.send) throw new Error("R2-RESOURCE-IPC-UNAVAILABLE");
 process.once("message", (message) => {
 	if ((message as { type?: string }).type !== "r2-begin") throw new Error("R2-RESOURCE-PROTOCOL");
 	const R0 = process.memoryUsage.rss();
@@ -62,4 +63,15 @@ process.once("message", (message) => {
 	};
 	process.send?.({ type: "r2-result", result }, () => process.disconnect());
 });
-process.send?.({ type: "r2-ready" });
+process.send({
+	type: "r2-ready",
+	runtime: {
+		execPath: process.execPath,
+		version: process.version,
+		v8: process.versions.v8,
+		execArgv: process.execArgv,
+		typescript: process.features.typescript,
+		nodeTestContext: process.env.NODE_TEST_CONTEXT ?? null,
+		nodeOptions: process.env.NODE_OPTIONS ?? null,
+	},
+});

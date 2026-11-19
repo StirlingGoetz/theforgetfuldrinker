@@ -16,7 +16,10 @@ describe("R2 isolated direct byte admission", { concurrency: false }, () => {
 		test(`R2-T16 direct text counts UTF8 before parse case=${caseId}`, async () => {
 			const r = await isolatedResourceCase(
 				caseId,
-				[fileURLToPath(new URL("./restore-security.test.worker.ts", import.meta.url))],
+				[
+					"--experimental-strip-types",
+					fileURLToPath(new URL("./restore-security.test.worker.ts", import.meta.url)),
+				],
 				process.cwd(),
 			);
 			// Scalar-only receipt; no text, URI, provider message or issue tree.

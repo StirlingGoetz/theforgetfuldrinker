@@ -6,7 +6,17 @@ import { release } from "node:os";
 
 export const SELECTED_NODE = "/usr/local/bin/node";
 const SELECTED_HASH = "41a74efb34cbde5c7632cdac0cf8bd1a14d0b8d73dc1e82755014d9a9ce70f5c";
+export type ResourceRuntime = {
+	execPath: string;
+	version: string;
+	v8: string;
+	execArgv: string[];
+	typescript: string | false;
+	nodeTestContext: string | null;
+	nodeOptions: string | null;
+};
 export type ResourceResult = {
+	runtime?: ResourceRuntime;
 	caseId: string;
 	R0: number;
 	H0: number;
@@ -57,21 +67,38 @@ export async function isolatedResourceCase(
 			"R2-RESOURCE-ENVIRONMENT: inherited NODE_OPTIONS or memory flags require qualification",
 		);
 	}
+	// A measured worker is not a node:test/Jest worker. Inherited child-v8 context
+	// changes Node's bootstrap/IPC handling even without --test in argv.
+	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
+	Reflect.deleteProperty(env, "NODE_TEST_CONTEXT");
+	Reflect.deleteProperty(env, "NODE_CHANNEL_FD");
+	Reflect.deleteProperty(env, "NODE_CHANNEL_SERIALIZATION_MODE");
+	Reflect.deleteProperty(env, "JEST_WORKER_ID");
 	const child = spawn(SELECTED_NODE, args, {
 		cwd,
-		env: { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId },
+		env,
+		detached: true,
 		stdio: ["ignore", "ignore", "pipe", "ipc"],
 	});
 	let result: ResourceResult | undefined;
 	let cause = "";
 	let stderr = "";
+	let ready = false;
 	let started = false;
+	let closed = false;
+	let runtime: ResourceRuntime | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let monitor: ReturnType<typeof setInterval> | undefined;
 	let baseline = 0;
 	const kill = (reason: string) => {
 		cause ||= reason;
-		child.kill("SIGKILL");
+		if (child.pid) {
+			try {
+				process.kill(-child.pid, "SIGKILL");
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+			}
+		}
 	};
 	const interrupted = () => kill("R2-RESOURCE-INTERRUPTED");
 	process.once("SIGINT", interrupted);
@@ -87,11 +114,36 @@ export async function isolatedResourceCase(
 				reject(new Error(cause));
 			});
 			child.on("message", (raw: unknown) => {
-				const message = raw as { type?: string; R0?: number; result?: ResourceResult };
-				if (message.type === "r2-ready") child.send({ type: "r2-begin" });
+				const message = raw as {
+					type?: string;
+					R0?: number;
+					result?: ResourceResult;
+					runtime?: ResourceRuntime;
+				};
+				if (message.type === "r2-ready") {
+					if (
+						ready ||
+						!message.runtime ||
+						message.runtime.execPath !== SELECTED_NODE ||
+						message.runtime.version !== process.version ||
+						message.runtime.v8 !== process.versions.v8 ||
+						message.runtime.typescript !== "strip" ||
+						message.runtime.nodeTestContext !== null ||
+						message.runtime.nodeOptions !== (env.NODE_OPTIONS ?? null) ||
+						JSON.stringify(message.runtime.execArgv) !== JSON.stringify(args.slice(0, -1))
+					) {
+						kill("R2-RESOURCE-READY-RUNTIME-MISMATCH");
+						return;
+					}
+					ready = true;
+					runtime = message.runtime;
+					child.send({ type: "r2-begin" }, (error) => {
+						if (error) kill("R2-RESOURCE-BEGIN-SEND-FAILED");
+					});
+				}
 				if (message.type === "r2-start") {
-					if (started) {
-						kill("R2-RESOURCE-DUPLICATE-START");
+					if (!ready || started || !Number.isFinite(message.R0) || (message.R0 ?? 0) <= 0) {
+						kill("R2-RESOURCE-INVALID-OR-DUPLICATE-START");
 						return;
 					}
 					started = true;
@@ -111,13 +163,24 @@ export async function isolatedResourceCase(
 					}, 20);
 				}
 				if (message.type === "r2-result") {
-					result = message.result;
+					if (
+						!started ||
+						result ||
+						!message.result ||
+						message.result.caseId !== caseId ||
+						message.result.R0 !== baseline
+					) {
+						kill("R2-RESOURCE-INVALID-RESULT");
+						return;
+					}
+					result = { ...message.result, runtime };
 					if (timer) clearTimeout(timer);
 					// Cleanup/result must also be followed by a bounded process exit.
 					timer = setTimeout(() => kill("R2-RESOURCE-EXIT-WATCHDOG"), 5000);
 				}
 			});
 			child.once("close", (code, signal) => {
+				closed = true;
 				if (cause || code !== 0 || signal || !started || !result) {
 					reject(
 						new Error(
@@ -134,9 +197,9 @@ export async function isolatedResourceCase(
 		if (monitor) clearInterval(monitor);
 		process.off("SIGINT", interrupted);
 		process.off("SIGTERM", interrupted);
-		if (child.exitCode === null && child.signalCode === null) {
+		if (child.pid && !closed) {
 			const reaped = new Promise<void>((resolve) => child.once("close", () => resolve()));
-			child.kill("SIGKILL");
+			kill("R2-RESOURCE-FINAL-CLEANUP");
 			await reaped;
 		}
 		child.removeAllListeners();
