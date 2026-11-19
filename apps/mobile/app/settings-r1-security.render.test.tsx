@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 
 declare const r1JestInitializationBarrier: unique symbol;
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform } from "react-native";
 import { createDraftRuntime, type StoreRuntime } from "../src/data/connection.ts";
 import { setStoreRuntime } from "../src/data/runtime-access.ts";
@@ -10,9 +10,10 @@ import {
 	R1_F,
 	R1_PROOF,
 	R1_REFERENCE,
+	R1_TIMES,
 	r1Deferred,
 } from "../src/services/backup/r1-atdd-fixtures.ts";
-import { makeR1Saf } from "../src/services/backup/r1-saf-native.test-helper.ts";
+import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "../src/services/backup/restore-decisions.ts";
 import {
@@ -21,7 +22,7 @@ import {
 } from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 
-const mockSaf = makeR1Saf();
+const mockSaf = makeR1MatrixSaf([]);
 let mockGrant: { granted: false } | { granted: true; directoryUri: string } = {
 	granted: true,
 	directoryUri: R1_REFERENCE.uri,
@@ -91,6 +92,169 @@ function page() {
 	const Settings = (require("./settings.tsx") as typeof import("./settings.tsx")).default;
 	return render(<Settings />);
 }
+
+// These paths keep the real Settings flows/writer/bookkeeping/Android adapter.
+// Only the OS provider and clock are controlled; the utterance is expected independently.
+async function announcementPath(operation: "setup" | "change") {
+	let iso = operation === "change" ? R1_TIMES.A : R1_TIMES.B;
+	jest.spyOn(Date.prototype, "toISOString").mockImplementation(() => iso);
+	const announce = jest
+		.spyOn(AccessibilityInfo, "announceForAccessibility")
+		.mockImplementation(() => undefined);
+	const view = page();
+	await act(async () => {});
+	expect(announce).not.toHaveBeenCalled();
+	if (operation === "change") {
+		await act(async () => {
+			fireEvent.press(screen.getByRole("button", { name: strings.settingsBackupChooseFolderCta }));
+		});
+		expect(await screen.findByText(strings.settingsBackupStatusTitle)).toBeTruthy();
+		expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.A);
+		announce.mockClear();
+		iso = R1_TIMES.B;
+		mockGrant = {
+			granted: true,
+			directoryUri: "content://r1.synthetic.documents/tree/TruthfulNewBackups",
+		};
+	}
+	const oldDocuments = mockSaf.snapshot();
+	const oldLedger = store.db
+		.prepare("SELECT key, value FROM meta WHERE key LIKE 'backup_replacement_journal:%'")
+		.all();
+	const priorSettings = await Promise.all(
+		["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"].map((key) =>
+			store.meta.get(key),
+		),
+	);
+	const press = () =>
+		fireEvent.press(
+			screen.getByRole("button", {
+				name:
+					operation === "setup"
+						? strings.settingsBackupChooseFolderCta
+						: strings.settingsBackupChangeFolderLabel,
+			}),
+		);
+	return { view, announce, oldDocuments, oldLedger, priorSettings, press };
+}
+
+describe("R1 actual-adapter Settings committed announcement proofs", () => {
+	for (const operation of ["setup", "change"] as const) {
+		test(`R1-AX0${operation === "setup" ? 1 : 2}-actual-${operation}-announcement: one exact committed folder/time status`, async () => {
+			const path = await announcementPath(operation);
+			await act(async () => {
+				path.press();
+			});
+			const name = operation === "setup" ? "backup-fixture" : "TruthfulNewBackups";
+			expect(await screen.findByText(`Folder: ${name}`)).toBeTruthy();
+			await waitFor(
+				() =>
+					expect(path.announce.mock.calls).toEqual([
+						[`Backed up. Last backup today, 02:00. Folder: ${name}`],
+					]),
+				{ timeout: 5000 },
+			);
+			const raw = await store.meta.get("backup_folder_reference");
+			expect(raw).not.toBeNull();
+			const reference = JSON.parse(raw!);
+			expect(reference.displayName).toBe(name);
+			expect(await store.meta.get("backup_auto_configured")).toBe("1");
+			expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.B);
+			const final = mockSaf
+				.snapshot()
+				.find((doc) => doc.name === R1_F && doc.uri.startsWith(`${reference.uri}/document/`));
+			expect(final).toBeDefined();
+			expect(validateSnapshotFile(final!.bytes).ok).toBe(true);
+			expect(JSON.parse(final!.bytes).exportedAt).toBe(R1_TIMES.B);
+			expect((await pending.at(-1)) as { status: string }).toMatchObject({ status: "committed" });
+			for (const doc of path.oldDocuments) expect(mockSaf.documents.get(doc.uri)).toEqual(doc);
+			for (const row of path.oldLedger)
+				expect(
+					store.db
+						.prepare("SELECT key, value FROM meta WHERE key = ?")
+						.get((row as { key: string }).key),
+				).toEqual(row);
+		}, 10000);
+		for (const outcome of ["cancel", "failure"] as const) {
+			test(`R1-AX0${outcome === "cancel" ? 3 : 4}-${outcome}-no-success/${operation}: actual adapter preserves committed truth`, async () => {
+				const path = await announcementPath(operation);
+				if (outcome === "cancel") mockGrant = { granted: false };
+				else
+					mockSaf.arm({
+						op: "create",
+						name: "forgetfuldrinker-backup.tmp.json",
+						variant: "reject-before",
+					});
+				await act(async () => {
+					path.press();
+				});
+				if (outcome === "failure")
+					expect(await screen.findByText(strings.settingsBackupFailureReason)).toBeTruthy();
+				expect(path.announce).not.toHaveBeenCalled();
+				expect(
+					await Promise.all(
+						["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"].map(
+							(key) => store.meta.get(key),
+						),
+					),
+				).toEqual(path.priorSettings);
+				expect(mockSaf.snapshot()).toEqual(path.oldDocuments);
+				for (const row of path.oldLedger)
+					expect(
+						store.db
+							.prepare("SELECT key, value FROM meta WHERE key = ?")
+							.get((row as { key: string }).key),
+					).toEqual(row);
+			});
+		}
+		test(`R1-AX05-late-completion-no-success/${operation}: real committed engine cannot announce into an unmounted page`, async () => {
+			const React = require("react") as typeof import("react");
+			const useState = React.useState;
+			let unmounted = false;
+			let mountedUpdates = 0;
+			const lateDisplayUpdates: unknown[] = [];
+			const stateSpy = jest.spyOn(React, "useState").mockImplementation(((initial: unknown) => {
+				const [state, setState] = useState(initial);
+				const observe: typeof setState = (update) => {
+					if (unmounted) lateDisplayUpdates.push(update);
+					else mountedUpdates++;
+					setState(update);
+				};
+				return [state, observe] as [typeof state, typeof observe];
+			}) as typeof React.useState);
+			const path = await announcementPath(operation);
+			const entered = r1Deferred<void>();
+			const released = r1Deferred<void>();
+			const scheduled = jest.spyOn(globalThis, "setTimeout");
+			mockSaf.setReadGate({ name: R1_PROOF, entered, released });
+			try {
+				await act(async () => {
+					path.press();
+					await entered.promise;
+				});
+				expect(mountedUpdates).toBeGreaterThan(0);
+				await path.view.unmountAsync();
+				unmounted = true;
+				await act(async () => {
+					released.resolve();
+					await Promise.allSettled([...pending]);
+				});
+				expect((await pending.at(-1)) as { status: string }).toMatchObject({ status: "committed" });
+				expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.B);
+				expect(path.announce).not.toHaveBeenCalled();
+				expect(lateDisplayUpdates).toEqual([]);
+			} finally {
+				released.resolve();
+				mockSaf.setReadGate(null);
+				await Promise.allSettled([...pending]);
+				for (const result of scheduled.mock.results)
+					if (result.type === "return") clearTimeout(result.value);
+				scheduled.mockRestore();
+				stateSpy.mockRestore();
+			}
+		});
+	}
+});
 
 describe("R1 Settings composition / real services and actual SAF adapter", () => {
 	for (const key of [

@@ -20,6 +20,7 @@ import {
 	type R1NativeEvent,
 } from "./r1-saf-native.test-helper.ts";
 import { assertR1CutTimestamp } from "./r1-timestamp-oracle.test-helper.ts";
+import { parseReplacementJournal } from "./replacement-journal.ts";
 import type { ReplacementJournal, ReplacementRole } from "./replacement-types.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 
@@ -34,6 +35,28 @@ export type R1MatrixCase = {
 };
 type Generation = keyof typeof R1_TIMES;
 type Trace = { event: R1NativeEvent; documents: R1Document[]; journal: string[] };
+
+function assertRecoveryGeneration(
+	id: string,
+	documents: R1Document[],
+	expected: { retained: string[]; selected: string | null },
+) {
+	for (const bytes of expected.retained)
+		assert.ok(
+			documents.some((doc) => doc.bytes === bytes && validateSnapshotFile(doc.bytes).ok),
+			`${id}: post-reopen exact complete recoverable generation must survive`,
+		);
+	if (expected.selected !== null)
+		assert.ok(
+			documents.some(
+				(doc) =>
+					doc.name === R1_F &&
+					doc.bytes === expected.selected &&
+					validateSnapshotFile(doc.bytes).ok,
+			),
+			`${id}: fresh recovery must select the expected exact complete final generation`,
+		);
+}
 
 function nativeSite(
 	site: string,
@@ -127,6 +150,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		traceIndex: number;
 	}> = [];
 	let faultState: { documents: R1Document[]; journal: string[]; stage: string } | null = null;
+	let recoveryExpectation: { retained: string[]; selected: string | null } | null = null;
 	const site = row.site ?? "";
 	const native = nativeSite(site, first);
 	if (native?.op === "read" && row.variant === "invalid-utf8") native.op = "bytes";
@@ -754,6 +778,36 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		async reopenAndRetry() {
 			active = false;
+			const retained = new Set<string>();
+			if (expectedPrior !== null) retained.add(expectedPrior);
+			if (
+				expectedPrior === null &&
+				(firstStagedKnown || saf.createdBytes.includes(r1Bytes(generation)))
+			)
+				retained.add(r1Bytes(generation));
+			const beforeRecovery = saf.snapshot();
+			const completeFinal = beforeRecovery.find(
+				(doc) =>
+					doc.name === R1_F &&
+					validateSnapshotFile(doc.bytes).ok &&
+					!foreign.some((f) => f.uri === doc.uri),
+			);
+			if (completeFinal) retained.add(completeFinal.bytes);
+			const orphans = [
+				...new Set(
+					beforeRecovery
+						.filter((doc) => [R1_P, R1_T].includes(doc.name) && validateSnapshotFile(doc.bytes).ok)
+						.map((doc) => doc.bytes),
+				),
+			];
+			const selected =
+				completeFinal?.bytes ??
+				expectedPrior ??
+				(retained.has(r1Bytes(generation))
+					? r1Bytes(generation)
+					: journalRows().length === 0 && orphans.length === 1
+						? orphans[0]!
+						: null);
 			// Persisted cut evidence is retained by inspect(); the new runtime can use metadata again.
 			const cutCount = saf.durableCuts.length;
 			fresh();
@@ -763,10 +817,25 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				meta.get("backup_auto_configured"),
 			];
 			await production.ownership.verifySnapshotTargetOwnership(ports().filePort);
+			let recovered = false;
 			try {
 				await recoverOnly();
+				recovered = true;
 			} catch {
 				/* Refusal/uncertainty is retained, never relabeled success. */
+			}
+			recoveryExpectation = { retained: [...retained], selected: recovered ? selected : null };
+			assertRecoveryGeneration(row.id, saf.snapshot(), recoveryExpectation);
+			// Re-read the selected document through a fresh actual adapter, not a map-only oracle.
+			if (recovered && selected !== null) {
+				const documents = ports().filePort.snapshotDocuments!;
+				const final = (await documents.list()).find((doc) => doc.name === R1_F);
+				assert.ok(final, `${row.id}: selected final must resolve through fresh adapter`);
+				assert.equal(
+					await documents.read(final),
+					selected,
+					`${row.id}: adapter-selected exact bytes`,
+				);
 			}
 			assert.equal(
 				meta.get("backup_last_timestamp"),
@@ -812,17 +881,63 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					"fresh recovery retains foreign originals",
 				);
 			if (row.recovery === "recovery-fails-then-next-event") {
-				const survivor = saf
-					.snapshot()
-					.find((doc) => doc.name === R1_F && validateSnapshotFile(doc.bytes).ok)?.bytes;
-				await write();
-				if (survivor !== undefined)
-					assert.equal(
-						saf
-							.snapshot()
-							.some((doc) => doc.bytes === survivor && validateSnapshotFile(doc.bytes).ok),
-						true,
-						`${row.id}: later retry must retain its own complete last-good generation`,
+				const retryBefore = saf.snapshot();
+				let ledger: ReplacementJournal | null = null;
+				let invalidLedger = false;
+				try {
+					const raw = journalRows()[0]?.[1];
+					if (raw) ledger = parseReplacementJournal(raw, journalKey.split(":")[1]!, R1_REFERENCE);
+				} catch {
+					invalidLedger = true;
+				}
+				const names = [R1_F, R1_P, R1_T];
+				const ambiguous = retryBefore.some((doc) => {
+					if (doc.name === R1_PROOF || doc.kind !== "file") return true;
+					if (!names.includes(doc.name)) return false;
+					if (retryBefore.filter((d) => d.name === doc.name).length !== 1) return true;
+					if (!ledger) return doc.name !== R1_F || !validateSnapshotFile(doc.bytes).ok;
+					return ledger.roles[roleFor(doc.name)]?.uri !== doc.uri;
+				});
+				const finalBefore = retryBefore.find(
+					(doc) => doc.name === R1_F && validateSnapshotFile(doc.bytes).ok,
+				);
+				const empty =
+					retryBefore.length === 0 &&
+					(!ledger ||
+						(["prepared", "staging"].includes(ledger.phase) &&
+							!ledger.bookkeeping &&
+							ledger.source === null &&
+							Object.values(ledger.roles).every((receipt) => receipt === null)));
+				const sourceBefore =
+					ledger &&
+					retryBefore.find(
+						(doc) =>
+							[R1_P, R1_T].includes(doc.name) &&
+							validateSnapshotFile(doc.bytes).ok &&
+							ledger.roles[roleFor(doc.name)]?.uri === doc.uri,
+					);
+				const eligible =
+					!invalidLedger &&
+					!ambiguous &&
+					!!(finalBefore || empty || (sourceBefore && ledger?.phase !== "completed"));
+				const survivor = finalBefore?.bytes ?? sourceBefore?.bytes ?? null;
+				const result = await write();
+				assert.equal(
+					result.status,
+					eligible ? "committed" : "failed",
+					`${row.id}: explicit later retry result from independent durable-state classification`,
+				);
+				assertRecoveryGeneration(row.id, saf.snapshot(), {
+					retained: survivor === null ? [] : [survivor],
+					selected: eligible ? r1Bytes(generation) : null,
+				});
+				for (const doc of retryBefore.filter(
+					(doc) => !names.includes(doc.name) && doc.name !== R1_PROOF,
+				))
+					assert.deepEqual(
+						saf.documents.get(doc.uri),
+						doc,
+						`${row.id}: retry preserves exact unrelated/unrecorded non-reserved occupants`,
 					);
 				for (const doc of foreign)
 					assert.deepEqual(
@@ -830,6 +945,35 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 						doc,
 						`${row.id}: retry cannot erase foreign originals`,
 					);
+			}
+		},
+		proveRecoveryOraclePlant(variant: "delete" | "corrupt") {
+			assert.ok(
+				recoveryExpectation && recoveryExpectation.retained.length > 0,
+				"plant needs an actual recovered generation",
+			);
+			const before = saf.snapshot();
+			const metadata = [...meta];
+			const target = recoveryExpectation.retained[0]!;
+			try {
+				for (const [uri, doc] of saf.documents) {
+					if (doc.bytes !== target) continue;
+					if (variant === "delete") saf.documents.delete(uri);
+					else doc.bytes = "{synthetic corrupted recovery generation";
+				}
+				assert.throws(
+					() => assertRecoveryGeneration(row.id, saf.snapshot(), recoveryExpectation!),
+					/post-reopen exact complete recoverable generation/,
+				);
+			} finally {
+				saf.documents.clear();
+				for (const doc of before) saf.documents.set(doc.uri, { ...doc });
+				assert.deepEqual(
+					saf.snapshot(),
+					before,
+					"negative plant restores exact provider bytes on every exit",
+				);
+				assert.deepEqual([...meta], metadata, "negative plant never mutates metadata");
 			}
 		},
 		inspect() {

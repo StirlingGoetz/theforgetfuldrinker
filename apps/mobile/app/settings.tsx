@@ -418,7 +418,7 @@ export default function SettingsScreen() {
 		decision: unknown,
 		reference: BackupFolderReference | null,
 	): void => {
-		if (epochRef.current !== epoch) return; // superseded epoch — nothing commits
+		if (!pageAliveRef.current || epochRef.current !== epoch) return; // superseded epoch — nothing commits
 		setBusy(false);
 		if (!isSetupDecision(decision)) {
 			setState({ arm: "state-a", failed: true });
@@ -597,7 +597,7 @@ export default function SettingsScreen() {
 	};
 
 	const applyChangeCommit = (epoch: number, commit: ChangeFolderCommit): void => {
-		if (epochRef.current !== epoch) return; // superseded epoch — nothing commits
+		if (!pageAliveRef.current || epochRef.current !== epoch) return; // superseded epoch — nothing commits
 		setBusy(false);
 		if (commit.arm === "canceled-remain") return; // silent remain (UX-DR8)
 		if (commit.arm === "committed") {

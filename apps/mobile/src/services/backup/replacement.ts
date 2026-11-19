@@ -27,6 +27,7 @@ export class SnapshotReplacement {
 	private key = "";
 	private fingerprint = "";
 	private uncertainCheckpoint = false;
+	private authorityRefused = false;
 	private recovered = false;
 	private identities = new Map<string, ContentIdentity>();
 	readonly documents: SnapshotDocuments;
@@ -97,10 +98,16 @@ export class SnapshotReplacement {
 		this.key = REPLACEMENT_JOURNAL_PREFIX + this.fingerprint;
 		await this.inventory();
 		const raw = await this.context.meta.get(this.key);
-		this.journal =
-			raw === null
-				? null
-				: parseReplacementJournal(raw, this.fingerprint, this.documents.reference);
+		try {
+			this.journal =
+				raw === null
+					? null
+					: parseReplacementJournal(raw, this.fingerprint, this.documents.reference);
+		} catch (error) {
+			// Invalid durable authority cannot be normalized by the failure handler.
+			this.authorityRefused = true;
+			throw error;
+		}
 	}
 	private async newJournal(
 		candidate: ContentIdentity,
@@ -198,9 +205,27 @@ export class SnapshotReplacement {
 					role === "F" ||
 					document.uri !== journal.source?.uri ||
 					journal.source.creatorOperationId !== null
-				)
+				) {
+					this.authorityRefused = true;
 					throw refuse();
+				}
 			}
+		}
+		if (
+			(journal.phase === "prepared" || journal.phase === "staging") &&
+			journal.source === null &&
+			roles.every((role) => journal.roles[role] === null) &&
+			!journal.bookkeeping &&
+			inventory.size === 0
+		) {
+			try {
+				// Exact-name filtering cannot prove absence of an unrecorded provider effect.
+				if ((await this.documents.list()).length !== 0) throw refuse();
+			} catch (error) {
+				this.authorityRefused = true;
+				throw error;
+			}
+			return;
 		}
 		let finalText: string | null = null;
 		if (inventory.has(REPLACEMENT_NAMES.F)) {
@@ -241,7 +266,10 @@ export class SnapshotReplacement {
 			return;
 		}
 		const source = journal.roles.P ?? (journal.source === null ? journal.roles.T : journal.source);
-		if (!source || source.name === REPLACEMENT_NAMES.F) throw refuse();
+		if (!source || source.name === REPLACEMENT_NAMES.F) {
+			this.authorityRefused = true;
+			throw refuse();
+		}
 		const bytes = await this.verify(source);
 		await this.checkpoint("repairing");
 		if (inventory.has(REPLACEMENT_NAMES.F)) {
@@ -358,11 +386,11 @@ export class SnapshotReplacement {
 	}
 	/** One immediate pass only; a checkpoint uncertainty never authorizes more file work. */
 	async recoverFailure(): Promise<void> {
-		if (this.uncertainCheckpoint) return;
+		if (this.uncertainCheckpoint || this.authorityRefused) return;
 		try {
 			await this.recover();
 		} catch {
-			if (this.journal && !this.uncertainCheckpoint) {
+			if (this.journal && !this.uncertainCheckpoint && !this.authorityRefused) {
 				try {
 					await this.checkpoint("needs-recovery");
 				} catch {
