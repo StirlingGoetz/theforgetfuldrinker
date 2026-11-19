@@ -114,6 +114,30 @@ for (const [name, bytes] of [
 		invalid(f, "json");
 	});
 }
+// Original JSON is opaque semantically, but must retain strict syntax checks.
+for (const [name, bytes, code] of [
+	["distinct keys in sibling objects", Buffer.from('{"a":{"key":1},"b":{"key":2}}'), null],
+	["nested duplicate key", Buffer.from('{"a":{"key":1,"key":2}}'), "json"],
+	["escaped duplicate decoded key", Buffer.from('{"key":1,"\\u006bey":2}'), "json"],
+	["invalid UTF-8 original", Buffer.from([0x22, 0xff, 0x22]), "json"],
+]) {
+	test(`TD03 original JSON ${name}`, (t) => {
+		const f = packetFixture(t);
+		f.packet.trace.report = f.put("trace.json", bytes);
+		f.freeze();
+		if (code === null) valid(f);
+		else invalid(f, code);
+	});
+}
+for (const depth of [64, 65]) {
+	test(`TD03 original JSON nesting boundary ${depth}`, (t) => {
+		const f = packetFixture(t);
+		f.packet.trace.report = f.put("trace.json", `${"[".repeat(depth)}0${"]".repeat(depth)}`);
+		f.freeze();
+		if (depth === 64) valid(f);
+		else invalid(f, "limit");
+	});
+}
 for (const field of ["request", "base", "head", "tree", "diffSha256"]) {
 	arm(`TD04 packet ${field} differs from independently frozen binding`, "binding", (f) => {
 		if (field === "request") f.packet.request = "other-request";
@@ -205,6 +229,20 @@ test("TD04 symlink escape never follows external evidence", (t) => {
 	fs.symlinkSync(outside, original);
 	invalid(f, "path");
 });
+for (const location of ["inside", "outside"]) {
+	test(`TD04 ${location}-root symlink in an artifact parent directory is rejected`, (t) => {
+		const f = packetFixture(t);
+		const original = f.put("linked-parent/original.txt", "synthetic original\n");
+		f.packet.trace.report = original;
+		f.freeze();
+		const directory = f.absolute("linked-parent");
+		const moved =
+			location === "inside" ? f.absolute("moved-parent") : path.join(f.directory, "moved-parent");
+		fs.renameSync(directory, moved);
+		fs.symlinkSync(moved, directory, "dir");
+		invalid(f, "path");
+	});
+}
 test("TD04 duplicate allowlist paths with conflicting hashes", (t) => {
 	const f = packetFixture(t);
 	f.binding.artifacts.push({ ...f.binding.artifacts[0], sha256: "0".repeat(64) });
