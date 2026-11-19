@@ -36,14 +36,30 @@ export type R1MatrixCase = {
 type Generation = keyof typeof R1_TIMES;
 type Trace = { event: R1NativeEvent; documents: R1Document[]; journal: string[] };
 
-function assertRecoveryGeneration(
+export type R1GenerationExpectation = Readonly<{
+	retained: readonly string[];
+	selected: string | null;
+}>;
+const expectation = (
+	retained: Iterable<string>,
+	selected: string | null,
+): R1GenerationExpectation =>
+	Object.freeze({ retained: Object.freeze([...new Set(retained)]), selected });
+
+export function assertRecoveryGeneration(
 	id: string,
 	documents: R1Document[],
-	expected: { retained: string[]; selected: string | null },
+	expected: R1GenerationExpectation,
 ) {
 	for (const bytes of expected.retained)
 		assert.ok(
-			documents.some((doc) => doc.bytes === bytes && validateSnapshotFile(doc.bytes).ok),
+			documents.some(
+				(doc) =>
+					doc.kind === "file" &&
+					doc.bytes === bytes &&
+					validateSnapshotFile(doc.bytes).ok &&
+					(!doc.rawBytes || Buffer.from(doc.rawBytes).equals(Buffer.from(bytes, "utf8"))),
+			),
 			`${id}: post-reopen exact complete recoverable generation must survive`,
 		);
 	if (expected.selected !== null)
@@ -51,8 +67,11 @@ function assertRecoveryGeneration(
 			documents.some(
 				(doc) =>
 					doc.name === R1_F &&
+					doc.kind === "file" &&
 					doc.bytes === expected.selected &&
-					validateSnapshotFile(doc.bytes).ok,
+					validateSnapshotFile(doc.bytes).ok &&
+					(!doc.rawBytes ||
+						Buffer.from(doc.rawBytes).equals(Buffer.from(expected.selected!, "utf8"))),
 			),
 			`${id}: fresh recovery must select the expected exact complete final generation`,
 		);
@@ -150,7 +169,68 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		traceIndex: number;
 	}> = [];
 	let faultState: { documents: R1Document[]; journal: string[]; stage: string } | null = null;
-	let recoveryExpectation: { retained: string[]; selected: string | null } | null = null;
+	let recoveryExpectation: R1GenerationExpectation | null = null;
+	let boundaryExpectation: R1GenerationExpectation | null = null;
+	const boundaries: Array<{
+		boundary: string;
+		expectation: R1GenerationExpectation;
+		outcome: string;
+	}> = [];
+	const checkpoints: Array<{
+		raw: string;
+		documents: R1Document[];
+		traceIndex: number;
+		stage: string;
+	}> = [];
+	let witnessStage = "operation";
+	let recoveryTraceStart = 0;
+	let pendingJournalPut: string | null = null;
+	const handoffProofs: Array<{ source: string; operationId: string; retiredPrior: boolean }> = [];
+	const generationDescriptors = Object.freeze(
+		Object.fromEntries(
+			(Object.keys(R1_TIMES) as Generation[]).map((generation) => {
+				const bytes = r1Bytes(generation);
+				assert.ok(
+					validateSnapshotFile(bytes).ok,
+					"fixed fixture must be a supported complete envelope",
+				);
+				return [
+					generation,
+					Object.freeze({
+						generation,
+						bytes,
+						byteLength: Buffer.byteLength(bytes, "utf8"),
+						sha256: createHash("sha256").update(bytes).digest("hex"),
+						envelope: Object.freeze({
+							format: "forgetfuldrinker-backup",
+							version: 1,
+							exportedAt: R1_TIMES[generation],
+							entryCount: 1,
+						}),
+					}),
+				];
+			}),
+		) as Record<
+			Generation,
+			Readonly<{
+				generation: Generation;
+				bytes: string;
+				byteLength: number;
+				sha256: string;
+				envelope: Readonly<{
+					format: string;
+					version: number;
+					exportedAt: string;
+					entryCount: number;
+				}>;
+			}>
+		>,
+	);
+	const generationBytes = Object.freeze(
+		Object.fromEntries(
+			(Object.keys(R1_TIMES) as Generation[]).map((key) => [key, generationDescriptors[key].bytes]),
+		) as Record<Generation, string>,
+	);
 	const site = row.site ?? "";
 	const native = nativeSite(site, first);
 	if (native?.op === "read" && row.variant === "invalid-utf8") native.op = "bytes";
@@ -295,12 +375,22 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				injectionCount++;
 				return row.variant === "short" ? (value?.slice(0, -1) ?? "") : `${value}!`;
 			}
+			if (key === journalKey && value !== null && pendingJournalPut === value) {
+				checkpoints.push({
+					raw: value,
+					documents: saf.snapshot(),
+					traceIndex: trace.length,
+					stage: witnessStage,
+				});
+				pendingJournalPut = null;
+			}
 			return value;
 		},
 		async set(key: string, value: string) {
 			mutateMetadata(key, value, false, "before");
 			meta.set(key, value);
 			mutateMetadata(key, value, false, "after");
+			if (key === journalKey) pendingJournalPut = value;
 		},
 	};
 	const ports = () => ({
@@ -324,12 +414,169 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		await replacement.recover();
 	};
 	const fresh = () => {
+		pendingJournalPut = null;
 		nativeCutBase = saf.durableCuts.length;
 		offline = false;
 		saf.setUnavailable(false);
 		saf.onPrimitiveFailure(null);
 		saf.reopen();
 		production = loadR1Production(saf);
+	};
+	// Exact identities are fixture inputs. Observations can prove transitions only;
+	// they never invent a replacement generation when an expected one disappears.
+	const descriptorMatches = (bytes: string, identity: { byteLength: number; sha256: string }) => {
+		const intended = Object.values(generationDescriptors).find(
+			(descriptor) => descriptor.bytes === bytes,
+		);
+		return (
+			intended !== undefined &&
+			identity.byteLength === intended.byteLength &&
+			identity.sha256 === intended.sha256
+		);
+	};
+	const completeDocument = (doc: R1Document, bytes: string) =>
+		doc.kind === "file" &&
+		doc.bytes === bytes &&
+		validateSnapshotFile(bytes).ok &&
+		(!doc.rawBytes || Buffer.from(doc.rawBytes).equals(Buffer.from(bytes, "utf8")));
+	const boundLedger = () => {
+		const raw = meta.get(journalKey);
+		return raw ? parseReplacementJournal(raw, journalKey.split(":")[1]!, R1_REFERENCE) : null;
+	};
+	const selectionPlan = (): string | null => {
+		const docs = saf.snapshot();
+		let ledger: ReplacementJournal | null;
+		try {
+			ledger = boundLedger();
+		} catch {
+			return null;
+		}
+		const names = [R1_F, R1_P, R1_T];
+		if (
+			docs.some(
+				(doc) =>
+					doc.kind !== "file" ||
+					doc.name === R1_PROOF ||
+					(names.includes(doc.name) && docs.filter((d) => d.name === doc.name).length !== 1),
+			)
+		)
+			return null;
+		if (ledger && ledger.source === null && Object.values(ledger.roles).every((v) => v === null))
+			return null; // only a truly empty inventory can restart; occupants never select.
+		if (
+			ledger &&
+			docs.some(
+				(doc) =>
+					names.includes(doc.name) &&
+					ledger.roles[roleFor(doc.name)]?.uri !== doc.uri &&
+					!(
+						doc.name !== R1_F &&
+						ledger.source?.uri === doc.uri &&
+						ledger.source.creatorOperationId === null
+					),
+			)
+		)
+			return null;
+		const final = docs.find((doc) => doc.name === R1_F);
+		// Match only the predetermined prior/intended identities, with separate URI authority.
+		const identities = [expectedPrior, generationBytes[generation]].filter(
+			(v): v is string => v !== null,
+		);
+		if (final) {
+			for (const bytes of identities) {
+				if (!completeDocument(final, bytes)) continue;
+				if (!ledger) return docs.some((d) => [R1_P, R1_T].includes(d.name)) ? null : bytes;
+				const receipt = ledger.roles.F;
+				return receipt?.uri === final.uri && descriptorMatches(bytes, receipt) ? bytes : null;
+			}
+			if (
+				!ledger?.roles.F ||
+				ledger.roles.F.creatorOperationId !== ledger.operationId ||
+				ledger.phase === "completed"
+			)
+				return null;
+			// A differing complete final is never rebound to a recognizable but unintended file.
+			if (validateSnapshotFile(final.bytes).ok) return null;
+		}
+		if (ledger) {
+			if (ledger.phase === "completed") return null;
+			const source = ledger.roles.P ?? (ledger.source === null ? ledger.roles.T : ledger.source);
+			if (!source || source.name === R1_F) return null;
+			const doc = docs.find((d) => d.uri === source.uri && d.name === source.name);
+			return doc
+				? (identities.find(
+						(bytes) => completeDocument(doc, bytes) && descriptorMatches(bytes, source),
+					) ?? null)
+				: null;
+		}
+		// Known orphan fixtures carry independently fixed bytes; equal orphan identity
+		// permits copying only to absent F, never confers deletion ownership.
+		const orphan = docs.filter((d) => [R1_P, R1_T].includes(d.name));
+		if (!orphan.length) return null;
+		const bytes = generationBytes.A;
+		return orphan.every((d) => completeDocument(d, bytes)) ? bytes : null;
+	};
+	const establishedCandidate = () => {
+		const bytes = generationBytes[generation];
+		return checkpoints.some((point) => {
+			let ledger: ReplacementJournal;
+			try {
+				ledger = parseReplacementJournal(point.raw, journalKey.split(":")[1]!, R1_REFERENCE);
+			} catch {
+				return false;
+			}
+			const receipt = ledger.roles.F;
+			if (
+				!["established", "completed"].includes(ledger.phase) ||
+				!receipt ||
+				receipt.creatorOperationId !== ledger.operationId ||
+				!descriptorMatches(bytes, receipt) ||
+				!point.documents.some(
+					(d) => d.uri === receipt.uri && d.name === R1_F && completeDocument(d, bytes),
+				)
+			)
+				return false;
+			const events = trace.slice(0, point.traceIndex);
+			const closed = events.findIndex(
+				(p) => p.event.op === "write" && p.event.stage === "after" && p.event.uri === receipt.uri,
+			);
+			// Recovery may freshly establish the known candidate after an earlier
+			// missing write acknowledgement. Its own full read/bytes/ack is mandatory.
+			if (closed < 0 && point.stage !== "recovery") return false;
+			const verifiedAfter = closed < 0 ? recoveryTraceStart : closed + 1;
+			return (
+				["read", "bytes"].every((op) =>
+					events
+						.slice(verifiedAfter)
+						.some(
+							(p) =>
+								p.event.op === op &&
+								p.event.stage === "after" &&
+								p.event.uri === receipt.uri &&
+								p.documents.some((d) => d.uri === receipt.uri && completeDocument(d, bytes)),
+						),
+				) &&
+				(point.stage === "recovery" ||
+					events.slice(0, closed).some(
+						(p) =>
+							p.event.op === "write" &&
+							p.event.stage === "before" &&
+							p.event.uri === receipt.uri &&
+							p.journal.some((raw) => {
+								try {
+									const j = JSON.parse(raw);
+									return (
+										j.operationId === ledger.operationId &&
+										j.roles.F?.uri === receipt.uri &&
+										descriptorMatches(bytes, j.roles.F)
+									);
+								} catch {
+									return false;
+								}
+							}),
+					))
+			);
+		});
 	};
 	const rememberForeign = (name: string, bytes = `synthetic foreign original: ${name}`) => {
 		const doc = saf.seed({ name, bytes });
@@ -415,6 +662,60 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		if (/reprove/.test(site))
 			return journal.phase === (row.bi === "BI-B09" ? "promoting" : "protecting");
 		return true;
+	};
+	const provePlant = (
+		variant: "delete" | "corrupt",
+		target = boundaryExpectation?.retained[0],
+	): string => {
+		assert.ok(
+			boundaryExpectation && target && boundaryExpectation.retained.includes(target),
+			"plant needs an independently required nonempty generation",
+		);
+		const before = saf.snapshot();
+		const metadata = [...meta];
+		let hits = 0;
+		let diagnostic = "";
+		try {
+			for (const [uri, doc] of saf.documents) {
+				if (doc.bytes !== target) continue;
+				hits++;
+				if (variant === "delete") saf.documents.delete(uri);
+				else doc.bytes = "{synthetic corrupted recovery generation";
+			}
+			assert.ok(hits > 0, "plant must mutate every existing exact target copy");
+			assert.throws(
+				() => assertRecoveryGeneration(row.id, saf.snapshot(), boundaryExpectation!),
+				(error: unknown) => {
+					assert.ok(error instanceof assert.AssertionError);
+					assert.match(
+						error.message,
+						/post-reopen exact complete recoverable generation must survive/,
+					);
+					diagnostic = error.message;
+					return true;
+				},
+			);
+			return diagnostic;
+		} finally {
+			saf.documents.clear();
+			for (const doc of before)
+				saf.documents.set(doc.uri, {
+					...doc,
+					...(doc.rawBytes ? { rawBytes: [...doc.rawBytes] } : {}),
+				});
+			meta.clear();
+			for (const [key, value] of metadata) meta.set(key, value);
+			assert.deepEqual(
+				saf.snapshot(),
+				before,
+				"negative plant restores exact provider bytes on every exit",
+			);
+			assert.deepEqual(
+				[...meta],
+				metadata,
+				"negative plant restores exact J/configuration/time on every exit",
+			);
+		}
 	};
 	return {
 		async arrange() {
@@ -776,7 +1077,19 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				);
 			if (thrown && !/cut-/.test(row.variant)) throw thrown;
 		},
-		async reopenAndRetry() {
+		async reopenAndRetry(
+			options: {
+				failRecovery?: boolean;
+				displaceBeforeRetry?: "missing" | "unrecognized" | "unrelated-final";
+				onBoundary?: (
+					boundary: "recovery" | "retry",
+					scenario: {
+						expectation: R1GenerationExpectation;
+						provePlant: (variant: "delete" | "corrupt", target?: string) => string;
+					},
+				) => void;
+			} = {},
+		) {
 			active = false;
 			const retained = new Set<string>();
 			if (expectedPrior !== null) retained.add(expectedPrior);
@@ -785,29 +1098,11 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				(firstStagedKnown || saf.createdBytes.includes(r1Bytes(generation)))
 			)
 				retained.add(r1Bytes(generation));
-			const beforeRecovery = saf.snapshot();
-			const completeFinal = beforeRecovery.find(
-				(doc) =>
-					doc.name === R1_F &&
-					validateSnapshotFile(doc.bytes).ok &&
-					!foreign.some((f) => f.uri === doc.uri),
-			);
-			if (completeFinal) retained.add(completeFinal.bytes);
-			const orphans = [
-				...new Set(
-					beforeRecovery
-						.filter((doc) => [R1_P, R1_T].includes(doc.name) && validateSnapshotFile(doc.bytes).ok)
-						.map((doc) => doc.bytes),
-				),
-			];
-			const selected =
-				completeFinal?.bytes ??
-				expectedPrior ??
-				(retained.has(r1Bytes(generation))
-					? r1Bytes(generation)
-					: journalRows().length === 0 && orphans.length === 1
-						? orphans[0]!
-						: null);
+			if (establishedCandidate()) retained.add(generationBytes[generation]);
+			const selected = options.failRecovery ? null : selectionPlan();
+			// Freeze BEFORE recovery. Neither a caught failure nor the eventual F can
+			// erase the independently specified generation obligation.
+			recoveryExpectation = expectation(retained, selected);
 			// Persisted cut evidence is retained by inspect(); the new runtime can use metadata again.
 			const cutCount = saf.durableCuts.length;
 			fresh();
@@ -818,14 +1113,30 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			];
 			await production.ownership.verifySnapshotTargetOwnership(ports().filePort);
 			let recovered = false;
+			witnessStage = "recovery";
+			recoveryTraceStart = trace.length;
+			const recoveryState = { documents: saf.snapshot(), meta: [...meta] };
+			if (options.failRecovery) saf.setUnavailable(true);
 			try {
 				await recoverOnly();
 				recovered = true;
 			} catch {
 				/* Refusal/uncertainty is retained, never relabeled success. */
+			} finally {
+				if (options.failRecovery) saf.setUnavailable(false);
 			}
-			recoveryExpectation = { retained: [...retained], selected: recovered ? selected : null };
-			assertRecoveryGeneration(row.id, saf.snapshot(), recoveryExpectation);
+			if (options.failRecovery) {
+				assert.equal(recovered, false, "scheduled unavailable recovery must really fail");
+				assert.deepEqual({ documents: saf.snapshot(), meta: [...meta] }, recoveryState);
+			}
+			boundaryExpectation = recoveryExpectation;
+			boundaries.push({
+				boundary: "recovery",
+				expectation: boundaryExpectation,
+				outcome: recovered ? "recovered" : "failed/refused",
+			});
+			options.onBoundary?.("recovery", { expectation: boundaryExpectation, provePlant });
+			assertRecoveryGeneration(row.id, saf.snapshot(), boundaryExpectation);
 			// Re-read the selected document through a fresh actual adapter, not a map-only oracle.
 			if (recovered && selected !== null) {
 				const documents = ports().filePort.snapshotDocuments!;
@@ -881,103 +1192,227 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					"fresh recovery retains foreign originals",
 				);
 			if (row.recovery === "recovery-fails-then-next-event") {
-				const retryBefore = saf.snapshot();
-				let ledger: ReplacementJournal | null = null;
-				let invalidLedger = false;
+				const displacedState = options.displaceBeforeRetry
+					? { documents: saf.snapshot(), meta: [...meta] }
+					: null;
 				try {
-					const raw = journalRows()[0]?.[1];
-					if (raw) ledger = parseReplacementJournal(raw, journalKey.split(":")[1]!, R1_REFERENCE);
-				} catch {
-					invalidLedger = true;
+					if (options.displaceBeforeRetry) {
+						assert.ok(
+							expectedPrior !== null,
+							"displacement needs independently established prior generation",
+						);
+						for (const [uri, doc] of saf.documents) {
+							if (doc.bytes === expectedPrior) {
+								if (options.displaceBeforeRetry === "missing") saf.documents.delete(uri);
+								if (options.displaceBeforeRetry === "unrecognized")
+									doc.name = "unexpected-prior-copy.bin";
+							}
+							if (options.displaceBeforeRetry === "unrelated-final" && doc.name === R1_F) {
+								doc.bytes = generationBytes.C;
+								doc.rawBytes = [...Buffer.from(generationBytes.C, "utf8")];
+							}
+						}
+					}
+					const retryBefore = saf.snapshot();
+					let ledger: ReplacementJournal | null = null;
+					let invalidLedger = false;
+					try {
+						const raw = journalRows()[0]?.[1];
+						if (raw) ledger = parseReplacementJournal(raw, journalKey.split(":")[1]!, R1_REFERENCE);
+					} catch {
+						invalidLedger = true;
+					}
+					const names = [R1_F, R1_P, R1_T];
+					const ambiguous = retryBefore.some((doc) => {
+						if (doc.name === R1_PROOF || doc.kind !== "file") return true;
+						if (!names.includes(doc.name)) return false;
+						if (retryBefore.filter((d) => d.name === doc.name).length !== 1) return true;
+						if (!ledger) return doc.name !== R1_F || !validateSnapshotFile(doc.bytes).ok;
+						return ledger.roles[roleFor(doc.name)]?.uri !== doc.uri;
+					});
+					const finalBefore = retryBefore.find(
+						(doc) => doc.name === R1_F && validateSnapshotFile(doc.bytes).ok,
+					);
+					const empty =
+						retryBefore.length === 0 &&
+						(!ledger ||
+							(["prepared", "staging"].includes(ledger.phase) &&
+								!ledger.bookkeeping &&
+								ledger.source === null &&
+								Object.values(ledger.roles).every((receipt) => receipt === null)));
+					const sourceBefore =
+						ledger &&
+						retryBefore.find(
+							(doc) =>
+								[R1_P, R1_T].includes(doc.name) &&
+								validateSnapshotFile(doc.bytes).ok &&
+								ledger.roles[roleFor(doc.name)]?.uri === doc.uri,
+						);
+					const eligible =
+						!invalidLedger &&
+						!ambiguous &&
+						!!(finalBefore || empty || (sourceBefore && ledger?.phase !== "completed"));
+					// A later handoff may retire G only after intended N was independently
+					// established, before this retry. Otherwise carry the complete G obligation.
+					const advance = establishedCandidate();
+					const retryRetained =
+						advance && eligible
+							? [generationBytes[generation]]
+							: [
+									...recoveryExpectation.retained,
+									...(advance ? [generationBytes[generation]] : []),
+								];
+					const checkpointStart = checkpoints.length;
+					const retryTraceStart = trace.length;
+					const retryExpectation = expectation(
+						retryRetained,
+						eligible ? generationBytes[generation] : selectionPlan(),
+					);
+					const refusedState = { documents: saf.snapshot(), meta: [...meta] };
+					// An acknowledged but still EMPTY first T has valid creator authority,
+					// but no complete generation to recover. This is failed verification,
+					// not authority refusal: the existing immediate repair may stamp only
+					// needs-recovery. Freeze that exact transition rather than allowing any J drift.
+					const temp = ledger?.roles.T ?? null;
+					const emptyOwnedFirstTemp =
+						ledger !== null &&
+						ledger.source === null &&
+						ledger.roles.F === null &&
+						ledger.roles.P === null &&
+						temp !== null &&
+						temp.creatorOperationId === ledger.operationId &&
+						descriptorMatches(generationBytes[generation], temp) &&
+						["staging", "needs-recovery"].includes(ledger.phase) &&
+						retryBefore.length === 1 &&
+						retryBefore[0]!.uri === temp.uri &&
+						retryBefore[0]!.name === R1_T &&
+						retryBefore[0]!.kind === "file" &&
+						retryBefore[0]!.bytes === "";
+					const expectedMetadata = emptyOwnedFirstTemp
+						? refusedState.meta.map(([key, raw]) => [
+								key,
+								key === journalKey ? JSON.stringify({ ...ledger, phase: "needs-recovery" }) : raw,
+							])
+						: refusedState.meta;
+
+					witnessStage = "retry";
+					const result = await write();
+					assert.equal(
+						result.status,
+						eligible ? "committed" : "failed",
+						`${row.id}: explicit later retry result from independent durable-state classification`,
+					);
+					if (advance && eligible) {
+						// The pre-frozen plan permits G retirement only at an actually acknowledged
+						// new handoff, with exact N independently re-proved before obsolete P removal.
+						const sourceBytes = generationBytes[generation];
+						const handoff = checkpoints.slice(checkpointStart).find((point) => {
+							const j = parseReplacementJournal(point.raw, journalKey.split(":")[1]!, R1_REFERENCE);
+							return (
+								j.phase === "prepared" &&
+								j.operationId !== ledger?.operationId &&
+								j.source?.uri === finalBefore?.uri &&
+								j.roles.F?.uri === j.source?.uri &&
+								descriptorMatches(sourceBytes, j.source!) &&
+								point.documents.some(
+									(d) => d.uri === j.source?.uri && completeDocument(d, sourceBytes),
+								)
+							);
+						});
+						assert.ok(
+							handoff,
+							`${row.id}: supersession requires acknowledged new handoff with exact established source`,
+						);
+						const next = JSON.parse(handoff.raw) as ReplacementJournal;
+						const obsolete = retryBefore.find(
+							(d) => d.name === R1_P && d.bytes === expectedPrior && d.bytes !== sourceBytes,
+						);
+						if (obsolete) {
+							const removal = trace.findIndex(
+								(point, index) =>
+									index >= retryTraceStart &&
+									point.event.op === "delete" &&
+									point.event.stage === "before" &&
+									point.event.uri === obsolete.uri,
+							);
+							assert.ok(
+								removal >= handoff.traceIndex,
+								`${row.id}: obsolete P retirement must follow acknowledged handoff`,
+							);
+							assert.equal(
+								next.roles.P?.uri,
+								obsolete.uri,
+								"handoff carries exact obsolete P receipt",
+							);
+							assert.ok(
+								trace[removal]!.documents.some(
+									(d) => d.uri === finalBefore?.uri && completeDocument(d, sourceBytes),
+								),
+								`${row.id}: exact established source survives before obsolete-P deletion`,
+							);
+						}
+						handoffProofs.push({
+							source: sourceBytes,
+							operationId: next.operationId,
+							retiredPrior: !!obsolete,
+						});
+					}
+					boundaryExpectation = retryExpectation;
+					boundaries.push({
+						boundary: "retry",
+						expectation: boundaryExpectation,
+						outcome: result.status,
+					});
+					options.onBoundary?.("retry", { expectation: boundaryExpectation, provePlant });
+					assertRecoveryGeneration(row.id, saf.snapshot(), boundaryExpectation);
+					if (!eligible)
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							{ documents: refusedState.documents, meta: expectedMetadata },
+							`${row.id}: refusal preserves exact state; owned-empty-T failure permits only its bound needs-recovery checkpoint`,
+						);
+					for (const doc of retryBefore.filter(
+						(doc) => !names.includes(doc.name) && doc.name !== R1_PROOF,
+					))
+						assert.deepEqual(
+							saf.documents.get(doc.uri),
+							doc,
+							`${row.id}: retry preserves exact unrelated/unrecorded non-reserved occupants`,
+						);
+					for (const doc of foreign)
+						assert.deepEqual(
+							saf.documents.get(doc.uri),
+							doc,
+							`${row.id}: retry cannot erase foreign originals`,
+						);
+				} finally {
+					if (displacedState) {
+						saf.documents.clear();
+						for (const doc of displacedState.documents)
+							saf.documents.set(doc.uri, {
+								...doc,
+								...(doc.rawBytes ? { rawBytes: [...doc.rawBytes] } : {}),
+							});
+						meta.clear();
+						for (const [key, value] of displacedState.meta) meta.set(key, value);
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							displacedState,
+							"before-retry displacement restores exact documents/J/time on every exit",
+						);
+					}
 				}
-				const names = [R1_F, R1_P, R1_T];
-				const ambiguous = retryBefore.some((doc) => {
-					if (doc.name === R1_PROOF || doc.kind !== "file") return true;
-					if (!names.includes(doc.name)) return false;
-					if (retryBefore.filter((d) => d.name === doc.name).length !== 1) return true;
-					if (!ledger) return doc.name !== R1_F || !validateSnapshotFile(doc.bytes).ok;
-					return ledger.roles[roleFor(doc.name)]?.uri !== doc.uri;
-				});
-				const finalBefore = retryBefore.find(
-					(doc) => doc.name === R1_F && validateSnapshotFile(doc.bytes).ok,
-				);
-				const empty =
-					retryBefore.length === 0 &&
-					(!ledger ||
-						(["prepared", "staging"].includes(ledger.phase) &&
-							!ledger.bookkeeping &&
-							ledger.source === null &&
-							Object.values(ledger.roles).every((receipt) => receipt === null)));
-				const sourceBefore =
-					ledger &&
-					retryBefore.find(
-						(doc) =>
-							[R1_P, R1_T].includes(doc.name) &&
-							validateSnapshotFile(doc.bytes).ok &&
-							ledger.roles[roleFor(doc.name)]?.uri === doc.uri,
-					);
-				const eligible =
-					!invalidLedger &&
-					!ambiguous &&
-					!!(finalBefore || empty || (sourceBefore && ledger?.phase !== "completed"));
-				const survivor = finalBefore?.bytes ?? sourceBefore?.bytes ?? null;
-				const result = await write();
-				assert.equal(
-					result.status,
-					eligible ? "committed" : "failed",
-					`${row.id}: explicit later retry result from independent durable-state classification`,
-				);
-				assertRecoveryGeneration(row.id, saf.snapshot(), {
-					retained: survivor === null ? [] : [survivor],
-					selected: eligible ? r1Bytes(generation) : null,
-				});
-				for (const doc of retryBefore.filter(
-					(doc) => !names.includes(doc.name) && doc.name !== R1_PROOF,
-				))
-					assert.deepEqual(
-						saf.documents.get(doc.uri),
-						doc,
-						`${row.id}: retry preserves exact unrelated/unrecorded non-reserved occupants`,
-					);
-				for (const doc of foreign)
-					assert.deepEqual(
-						saf.documents.get(doc.uri),
-						doc,
-						`${row.id}: retry cannot erase foreign originals`,
-					);
 			}
 		},
 		proveRecoveryOraclePlant(variant: "delete" | "corrupt") {
-			assert.ok(
-				recoveryExpectation && recoveryExpectation.retained.length > 0,
-				"plant needs an actual recovered generation",
-			);
-			const before = saf.snapshot();
-			const metadata = [...meta];
-			const target = recoveryExpectation.retained[0]!;
-			try {
-				for (const [uri, doc] of saf.documents) {
-					if (doc.bytes !== target) continue;
-					if (variant === "delete") saf.documents.delete(uri);
-					else doc.bytes = "{synthetic corrupted recovery generation";
-				}
-				assert.throws(
-					() => assertRecoveryGeneration(row.id, saf.snapshot(), recoveryExpectation!),
-					/post-reopen exact complete recoverable generation/,
-				);
-			} finally {
-				saf.documents.clear();
-				for (const doc of before) saf.documents.set(doc.uri, { ...doc });
-				assert.deepEqual(
-					saf.snapshot(),
-					before,
-					"negative plant restores exact provider bytes on every exit",
-				);
-				assert.deepEqual([...meta], metadata, "negative plant never mutates metadata");
-			}
+			boundaryExpectation = recoveryExpectation;
+			return provePlant(variant);
 		},
 		inspect() {
 			return {
+				handoffProofs,
+				boundaries,
+				checkpoints,
 				fixtureTrace,
 				witnesses,
 				faultState,

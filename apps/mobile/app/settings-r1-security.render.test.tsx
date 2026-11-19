@@ -39,12 +39,17 @@ jest.mock("expo-file-system/legacy", () => ({
 let store: ReturnType<typeof createR1Sqlite>;
 const timers = new Set<ReturnType<typeof setTimeout>>();
 const pending: Promise<unknown>[] = [];
+const pageOperations: Promise<void>[] = [];
+const pageTokens = new Map<object, ReturnType<typeof r1Deferred<void>>>();
+let trackedPageSets = new WeakSet<Set<object>>();
 beforeEach(() => {
+	trackedPageSets = new WeakSet();
 	mockSaf.reopen();
 	mockSaf.documents.clear();
 	mockSaf.events.length = 0;
 	mockGrant = { granted: true, directoryUri: R1_REFERENCE.uri };
-	mockPicker.mockClear();
+	mockPicker.mockReset();
+	mockPicker.mockImplementation(async () => mockGrant);
 	jest.replaceProperty(Platform, "OS", "android");
 	jest.clearAllMocks();
 	store = createR1Sqlite();
@@ -76,21 +81,66 @@ beforeEach(() => {
 	} as unknown as StoreRuntime);
 });
 afterEach(async () => {
-	cleanup();
-	mockSaf.setReadGate(null);
-	await Promise.allSettled(pending.splice(0));
-	mockSaf.destroy();
-	for (const timer of timers) clearTimeout(timer);
-	timers.clear();
-	setStoreRuntime(null);
-	setSnapshotWriterRuntime(null);
-	await store.destroy();
-	jest.restoreAllMocks();
+	try {
+		cleanup();
+		mockSaf.setReadGate(null);
+		// A proof/picker can still be active without any queued writer promise.
+		// Wait for terminal page finally paths before reusing shared fixtures.
+		await Promise.allSettled(pageOperations.splice(0));
+		await Promise.allSettled(pending.splice(0));
+		expect(pageTokens.size).toBe(0);
+	} finally {
+		mockSaf.destroy();
+		for (const timer of timers) clearTimeout(timer);
+		timers.clear();
+		setStoreRuntime(null);
+		setSnapshotWriterRuntime(null);
+		try {
+			await store.destroy();
+		} finally {
+			pageTokens.clear();
+			pageOperations.length = 0;
+			jest.restoreAllMocks();
+		}
+	}
 });
 
 function page() {
-	const Settings = (require("./settings.tsx") as typeof import("./settings.tsx")).default;
-	return render(<Settings />);
+	const React = require("react") as typeof import("react");
+	const original = React.useRef;
+	const previous = jest.isMockFunction(original) ? original.getMockImplementation() : undefined;
+	const delegate = (previous ?? original) as typeof React.useRef;
+	const spy = jest.spyOn(React, "useRef").mockImplementation(((initial: unknown) => {
+		const ref = delegate(initial);
+		if (initial instanceof Set && ref.current instanceof Set && !trackedPageSets.has(ref.current)) {
+			const owners = ref.current as Set<object>;
+			trackedPageSets.add(owners);
+			const add = owners.add.bind(owners);
+			const remove = owners.delete.bind(owners);
+			// Normal forwarding methods let the per-case observer wrap the same real
+			// token calls without replacing an existing Jest mock's implementation.
+			owners.add = (token) => {
+				const terminal = r1Deferred<void>();
+				pageTokens.set(token, terminal);
+				pageOperations.push(terminal.promise);
+				return add(token);
+			};
+			owners.delete = (token) => {
+				const removed = remove(token);
+				pageTokens.get(token)?.resolve();
+				pageTokens.delete(token);
+				return removed;
+			};
+		}
+		return ref;
+	}) as typeof React.useRef);
+	try {
+		const Settings = (require("./settings.tsx") as typeof import("./settings.tsx")).default;
+		return render(<Settings />);
+	} finally {
+		if (previous) spy.mockImplementation(previous as typeof React.useRef);
+		else spy.mockRestore();
+	}
 }
 
 // These paths keep the real Settings flows/writer/bookkeeping/Android adapter.
@@ -415,4 +465,204 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 			});
 		}
 	});
+});
+
+// Observe forwarding setter attempts and the real page token's terminal release.
+// runSetup/runChange have no await after release; its promise resumes after finally.
+function observePageOperation() {
+	const React = require("react") as typeof import("react");
+	const useState = React.useState;
+	const useRef = React.useRef;
+	let dead = false;
+	let mounted = 0;
+	const late: unknown[] = [];
+	const acquired: object[] = [];
+	const released: object[] = [];
+	const settled = r1Deferred<void>();
+	let owners: Set<object> | null = null;
+	const stateSpy = jest.spyOn(React, "useState").mockImplementation(((initial: unknown) => {
+		const [state, setter] = useState(initial);
+		return [
+			state,
+			(update: unknown) => {
+				if (dead) late.push(update);
+				else mounted++;
+				setter(update);
+			},
+		];
+	}) as typeof React.useState);
+	const refSpy = jest.spyOn(React, "useRef").mockImplementation(((initial: unknown) => {
+		const ref = useRef(initial);
+		if (initial instanceof Set && owners === null) owners = ref.current as Set<object>;
+		return ref;
+	}) as typeof React.useRef);
+	return {
+		late,
+		acquired,
+		released,
+		get mounted() {
+			return mounted;
+		},
+		markDead() {
+			dead = true;
+		},
+		arm() {
+			expect(owners).not.toBeNull();
+			const target = owners!;
+			const add = target.add.bind(target);
+			const remove = target.delete.bind(target);
+			jest.spyOn(target, "add").mockImplementation((token) => {
+				acquired.push(token);
+				return add(token);
+			});
+			jest.spyOn(target, "delete").mockImplementation((token) => {
+				const result = remove(token);
+				released.push(token);
+				settled.resolve();
+				return result;
+			});
+		},
+		async settlement() {
+			expect(acquired).toHaveLength(1);
+			await settled.promise;
+			await Promise.allSettled([...pending]);
+			expect(released).toEqual(acquired);
+			expect(owners!.size).toBe(0);
+		},
+		restore() {
+			refSpy.mockRestore();
+			stateSpy.mockRestore();
+		},
+	};
+}
+
+describe("R1 run6 composed picker lifetime proofs", () => {
+	for (const operation of ["setup", "change"] as const) {
+		for (const outcome of ["cancel", "reject", "adapter-failure", "grant"] as const) {
+			const name =
+				outcome === "cancel"
+					? operation === "setup"
+						? "AX01-setup-cancel"
+						: "AX03-change-cancel"
+					: outcome === "grant"
+						? "AX05-valid-grant-after-unmount-still-backs-up"
+						: operation === "setup"
+							? "AX02-setup-catch"
+							: "AX04-change-failure";
+			test(`R1-R6-${name}-after-unmount/${operation}/${outcome}: full operation settlement has zero setter attempts and utterances`, async () => {
+				const observer = observePageOperation();
+				const path = await announcementPath(operation);
+				const providerEventCount = mockSaf.events.length;
+				const pendingCount = pending.length;
+				const entered = r1Deferred<void>();
+				const release = r1Deferred<void>();
+				const grant = mockGrant;
+				observer.arm();
+				mockPicker.mockImplementationOnce(async () => {
+					entered.resolve();
+					await release.promise;
+					if (outcome === "reject") throw new Error("run6 actual OS picker rejection");
+					return outcome === "cancel" ? { granted: false } : grant;
+				});
+				if (outcome === "adapter-failure")
+					mockSaf.arm({
+						op: "create",
+						name: "forgetfuldrinker-backup.tmp.json",
+						variant: "reject-before",
+					});
+				try {
+					await act(async () => {
+						path.press();
+						await entered.promise;
+					});
+					expect(observer.mounted).toBeGreaterThan(0);
+					await path.view.unmountAsync();
+					observer.markDead();
+					await act(async () => {
+						release.resolve();
+						await observer.settlement();
+					});
+					expect(path.announce).not.toHaveBeenCalled();
+					expect(observer.late).toEqual([]);
+					if (outcome === "grant") {
+						expect(pending.length).toBeGreaterThan(0);
+						expect(await pending.at(-1)).toMatchObject({ status: "committed" });
+						expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.B);
+						expect(await store.meta.get("backup_auto_configured")).toBe("1");
+						const reference = JSON.parse((await store.meta.get("backup_folder_reference"))!);
+						const final = mockSaf
+							.snapshot()
+							.find((d) => d.name === R1_F && d.uri.startsWith(`${reference.uri}/document/`));
+						expect(final).toBeDefined();
+						expect(validateSnapshotFile(final!.bytes).ok).toBe(true);
+						expect(JSON.parse(final!.bytes).exportedAt).toBe(R1_TIMES.B);
+					} else {
+						if (outcome === "cancel" || outcome === "reject") {
+							expect(mockSaf.events).toHaveLength(providerEventCount);
+							expect(pending).toHaveLength(pendingCount);
+						}
+						expect(
+							await Promise.all(
+								["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"].map(
+									(k) => store.meta.get(k),
+								),
+							),
+						).toEqual(path.priorSettings);
+						expect(mockSaf.snapshot()).toEqual(path.oldDocuments);
+						for (const row of path.oldLedger)
+							expect(
+								store.db
+									.prepare("SELECT key, value FROM meta WHERE key = ?")
+									.get((row as { key: string }).key),
+							).toEqual(row);
+					}
+				} finally {
+					release.resolve();
+					mockSaf.setReadGate(null);
+					if (observer.acquired.length)
+						await act(async () => {
+							await observer.settlement();
+						});
+					observer.restore();
+				}
+			}, 10000);
+		}
+		for (const outcome of ["cancel", "reject"] as const) {
+			test(`R1-R6-AX06-mounted-picker-error-sensitive-control/${operation}/${outcome}: forwarded mounted setters remain observable`, async () => {
+				const observer = observePageOperation();
+				const path = await announcementPath(operation);
+				observer.arm();
+				const before = observer.mounted;
+				mockPicker.mockImplementationOnce(async () => {
+					if (outcome === "reject") throw new Error("mounted picker rejection");
+					return { granted: false };
+				});
+				try {
+					await act(async () => {
+						path.press();
+						await observer.settlement();
+					});
+					expect(observer.mounted).toBeGreaterThan(before + 1);
+					expect(observer.late).toEqual([]);
+					expect(path.announce).not.toHaveBeenCalled();
+					if (outcome === "reject")
+						expect(screen.getByText(strings.settingsBackupFailureReason)).toBeTruthy();
+					expect(
+						await Promise.all(
+							["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"].map(
+								(k) => store.meta.get(k),
+							),
+						),
+					).toEqual(path.priorSettings);
+					expect(mockSaf.snapshot()).toEqual(path.oldDocuments);
+				} finally {
+					if (observer.acquired.length)
+						await act(async () => {
+							await observer.settlement();
+						});
+					observer.restore();
+				}
+			});
+		}
+	}
 });

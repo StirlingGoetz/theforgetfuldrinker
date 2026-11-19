@@ -446,7 +446,7 @@ export default function SettingsScreen() {
 			// Canceled picker: the silent no-op (UX-DR8) — BEFORE any enqueue, no
 			// error, no message, no state change beyond leaving State E.
 			if (!outcome.granted) {
-				setBusy(false);
+				if (pageAliveRef.current && epochRef.current === epoch) setBusy(false);
 				return;
 			}
 			// The persisted reference is the ONLY source of State B (S01-4): a grant
@@ -524,7 +524,7 @@ export default function SettingsScreen() {
 		} catch {
 			// Any unexpected failure lands on the ONE honest failed arm (never blank,
 			// never a crash); the button stays live for MANUAL retry only.
-			if (epochRef.current === epoch) {
+			if (pageAliveRef.current && epochRef.current === epoch) {
 				setBusy(false);
 				setState({ arm: "state-a", failed: true });
 			}
