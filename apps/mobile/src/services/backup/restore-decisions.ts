@@ -1,74 +1,22 @@
-// Story 7.5 (FR-48; AD-5; E7-R01/R07) — the restore VALIDATE-BEFORE-TOUCH
-// decision module: pure / copy-free / store-free / RN-free / IO-free (the
-// Node lane is the proof lane). ONE mechanism: the file bytes are validated
-// ENTIRELY before any write — parse → the SAME locked envelope 7.1 serializes
-// (contract 2 — a forked shape or drifted key order never validates) → the
-// version ∩ the app's explicit supported-version set (EXACTLY
-// {SNAPSHOT_FORMAT_VERSION} — ANY present-but-not-exactly-1 value rejects with
-// the founder-ruled plain reason CELL REFERENCE, checked BEFORE the
-// fixed-key-order fence so the version reason is ABSOLUTE; a MISSING version
-// is the generic malformed arm) → entry count ≥ 0 → entryCount == the actual
-// entry count → all entry ids unique → taxonomy ids preserved-as-is (never
-// normalized, never migrated — NFR-14) → the record-owned meta read through
-// the CONSUMED `readRecordOwnedSnapshotMeta` semantics (exact-"1" sentinels
-// only; a device-local key present in the file's meta is REJECTED fail-closed
-// — the serializer's leak fence extends to the read direction). EVERY invalid
-// arm emits the `ERR_RESTORE_INVALID` decision with a frozen-reason CELL
-// REFERENCE and ZERO writes (the module performs no I/O and consults no
-// store); the valid arm emits the validated record plus the {m}/{n}/{date}
-// count-delta gate composition ({m} is the CALLER'S committed-count INPUT —
-// the only store consult in the whole pre-gate flow, a FIFO queued READ taken
-// AFTER validation, never inside it; {n} = the file count; {date} =
-// exportedAt). An empty backup ({n} = 0) is VALID and restorable — the count
-// delta makes its consequence explicit at the gate.
-//
-// REMEDIATION WAVE 1 (migration-data verdict-null): the entry verdict is
-// validated as a LOCKED-VOCABULARY STRING, never nullable — `entries.verdict`
-// is a NOT NULL column (schema.ts), so a gate-authorized file carrying a null
-// verdict would fail the replace INSERT wholesale (a partial-write hazard the
-// validator must own). Null is NOT a valid stored verdict: it lands the
-// generic invalid arm with ZERO writes, gate-authorization never reached.
-//
-// REMEDIATION WAVE 1 (security-privacy sec-2, unbounded read/parse): the
-// validator is RESOURCE-BOUNDED. The file text is size-capped BEFORE parse
-// (`RESTORE_MAX_FILE_TEXT_LENGTH` — an over-cap file is the invalid decision
-// without ever reaching JSON.parse), and the envelope schema bounds the parsed
-// shape to the product's stored reality: the entries array is cardinality-
-// capped, every producer-bounded string field is length-capped, and a cap
-// exceeded is the generic invalid arm — fail-closed, never a throw past the
-// catch.
-//
-// REMEDIATION WAVE 2 (the caps-rejects-app-produced-backups converged class —
-// sec2-restore-caps-reject-app-produced-data + migration-data.restore-caps-
-// reject-app-producible-freetext + code-acceptance/restore-caps-reject-app-
-// produced-backups): every remaining length cap is PRODUCER-BOUND — sized
-// above what the app itself can store — because a cap below a producible
-// stored value would let the validator reject a backup the app itself
-// produced (denial-of-recovery, FR-47). The producer-UNCAPPED free-text
-// fields (name_override, notes, price_paid — the capture/edit TextInputs
-// carry no maxLength and store verbatim; the schema has no length CHECKs)
-// carry NO validator cap at all: the restore contract validates the ENVELOPE
-// + version + counts + ids + the locked vocabulary, never free-text sizes,
-// and the write-side preservation contract (NFR-14) extends to restore. The
-// file-text cap stays as a DISTINCT transport-bound resource invariant (see
-// the caps block below — never a field cap).
-//
-// The optional `observation` parameter is the zero-write proof channel (the
-// D45 write-observing port doubles): the module accepts it, validates its
-// shape fail-closed, and NEVER invokes it — validation performs zero writes
-// in every arm (E7-R01's catastrophic class starts at zero). Structurally
-// malformed decision inputs raise `TypeError` (the house purity conventions):
-// a partial state is never invented and the caller never crashes mid-write.
+// Restore admission is pure/copy-free/store-free: UTF8 bytes and iterative
+// depth admission precede one parse, root/version/key gates, then fail-fast
+// scalar/row/tag/meta predicates. Rejections retain one fixed reason only.
+// The parsed entry graph is retained verbatim; no aggregate Zod parse/clone.
+// Existing field limits, uncapped free text/flavor cardinality, exact facts,
+// confirmation and explicit version reasons are preserved under R2/S1.
+// Optional write-observation ports are checked structurally and never invoked.
 
 import { VERDICTS } from "@forgetfuldrinker/domain";
-import { z } from "zod";
 
 import type { FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
+import { admitRestoreText, createRestoreBudget } from "./restore-admission.ts";
 import {
 	RECORD_OWNED_SNAPSHOT_META_KEYS,
 	SNAPSHOT_FORMAT_ID,
 	SNAPSHOT_FORMAT_VERSION,
 } from "./serializer.ts";
+
+export { RESTORE_BYTE_LIMIT as RESTORE_MAX_FILE_TEXT_LENGTH } from "./restore-admission.ts";
 
 /** The version-mismatch arm's frozen-reason CELL REFERENCE (the founder-ruled
  * plain reason bytes are pinned at the strings level, CPIN-7.5a — the module
@@ -84,9 +32,9 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  * itself can store, so the app's own backups always restore; a cap below a
  * producible stored value was the wave-2 denial-of-recovery class):
  * - `RESTORE_MAX_FILE_TEXT_LENGTH` — the file text cap enforced BEFORE parse
- *   (the read seam's guard and this validator's first check agree on it). It
+ *   (legacy export name; R2 enforces UTF8 BYTES, never code units). It
  *   is a TRANSPORT-BOUND RESOURCE invariant, never a field cap: it bounds
- *   pre-parse memory (the sec-2 pathological-bytes class), and no field-size
+ *   pre-parse byte admission (R2/S1), and no field-size
  *   derivation can size it — producer-uncapped free text makes the producible
  *   file envelope unbounded. Measured sizing: the worst-case app-produced
  *   BOUNDED-field entry is ≈ 0.86 KB over the bundled lexicons (the enforced
@@ -138,7 +86,7 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  * (v3) AND lets the user add arbitrarily many 40-char custom ids, so any
  * fixed array cap (the retired `RESTORE_MAX_FLAVOR_TAGS` = 64) sat BELOW a
  * producible stored value and could reject a backup the app itself wrote.
- * Resources stay bounded by the whole-file 32 MiB text cap and the entries
+ * Resources use the whole-file 32 MiB UTF8 byte cap and the entries
  * cardinality cap above; the per-ID length cap (128, itself ~3× above the
  * 40-char custom-id producer bound) is still enforced per element.
  * The producer-UNCAPPED free-text fields (`name_override`, `notes`,
@@ -147,7 +95,6 @@ export const RESTORE_GENERIC_REASON_KEY = "settingsRestoreFailureReason";
  * extends to restore. A cap exceeded is ALWAYS the generic invalid arm —
  * fail-closed, never a throw past the catch, never a normalization.
  */
-export const RESTORE_MAX_FILE_TEXT_LENGTH = 32 * 1024 * 1024;
 export const RESTORE_MAX_ENTRIES = 100_000;
 export const RESTORE_MAX_TIMESTAMP_LENGTH = 64;
 export const RESTORE_MAX_ID_LENGTH = 128;
@@ -222,81 +169,93 @@ export type RestoreObservation = {
 const isParseableDate = (value: string): boolean =>
 	value.length > 0 && !Number.isNaN(Date.parse(value));
 
-const sliderSchema = z.number().finite().min(0).max(1).nullable();
+// Direct predicates retain the original scalar semantics without Zod issue
+// arrays, aggregate traversal or a second validated graph. Bounded enumeration
+// stops at the first unknown key; engine enumerator costs need RSS evidence.
+const ENTRY_KEYS = new Set([
+	"id",
+	"type",
+	"distillery",
+	"expression",
+	"name_override",
+	"origin",
+	"flavor_tags",
+	"slider_sweet_dry",
+	"slider_light_full",
+	"slider_smooth_punchy",
+	"verdict",
+	"notes",
+	"price_paid",
+	"logged_at",
+	"activity_at",
+]);
 
-const entrySchema = z
-	.object({
-		id: z.string().min(1).max(RESTORE_MAX_ID_LENGTH),
-		type: z
-			.string()
-			.max(RESTORE_MAX_TYPE_LENGTH)
-			.refine((value) => value.trim().length > 0, "the entry type must be nonblank"),
-		distillery: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
-		expression: z.string().max(RESTORE_MAX_IDENTITY_LENGTH).nullable(),
-		// Producer-UNCAPPED free text (wave 2): the edit name input carries no
-		// maxLength and stores verbatim — the app's own backups always restore.
-		name_override: z.string().nullable(),
-		origin: z.string().max(RESTORE_MAX_ORIGIN_LENGTH).nullable(),
-		flavor_tags: z.array(z.string().max(RESTORE_MAX_FLAVOR_TAG_LENGTH)),
-		slider_sweet_dry: sliderSchema,
-		slider_light_full: sliderSchema,
-		slider_smooth_punchy: sliderSchema,
-		// The verdict is a LOCKED-VOCABULARY STRING, never nullable: the stored
-		// column is NOT NULL (schema.ts), so a null verdict is not a valid
-		// stored shape — it lands the generic invalid arm (the migration-data
-		// verdict-null remediation; the validator owns the strictness, never a
-		// normalization).
-		verdict: z
-			.string()
-			.refine(
-				(value) => (VERDICTS as readonly string[]).includes(value),
-				"the verdict must be a locked vocabulary word (the stored column is NOT NULL)",
-			),
-		// Producer-UNCAPPED free text (wave 2): the notes and price inputs
-		// carry no maxLength and store verbatim — the app's own backups always
-		// restore (the wave-1 field caps here were the denial-of-recovery
-		// class; the restore contract validates the envelope + counts + ids +
-		// the locked vocabulary, never free-text sizes).
-		notes: z.string().nullable(),
-		price_paid: z.string().nullable(),
-		logged_at: z
-			.string()
-			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
-			.refine(isParseableDate, "logged_at must be a parseable timestamp"),
-		activity_at: z
-			.string()
-			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
-			.refine(isParseableDate, "activity_at must be a parseable timestamp"),
-	})
-	.strict();
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-const envelopeSchema = z
-	.object({
-		format: z.literal(SNAPSHOT_FORMAT_ID),
-		version: z.number(),
-		exportedAt: z
-			.string()
-			.max(RESTORE_MAX_TIMESTAMP_LENGTH)
-			.refine(isParseableDate, "exportedAt must be a parseable timestamp"),
-		entryCount: z.number().int().min(0),
-		// The cardinality cap (sec-2): the entries array is bounded to the
-		// product's stored reality (RESTORE_MAX_ENTRIES) — an over-cap file is
-		// the invalid decision, never an unbounded parse.
-		entries: z.array(entrySchema).max(RESTORE_MAX_ENTRIES),
-		// The record-owned meta class ONLY: every key must belong to the pinned
-		// record-owned set (the serializer never emits another key) and a
-		// device-local key is REJECTED fail-closed (the leak fence extends to
-		// the read direction). Values are bounded strings; the exact-"1" sentinel
-		// selection happens after validation (a stray value is absence, never
-		// fabricated and never invalidity).
-		meta: z
-			.record(z.string(), z.string().max(RESTORE_MAX_META_VALUE_LENGTH))
-			.refine(
-				(meta) => Object.keys(meta).every((key) => RECORD_OWNED_SNAPSHOT_META_KEYS.includes(key)),
-				"the snapshot meta must carry record-owned keys only (device-local keys never travel)",
-			),
-	})
-	.strict();
+function boundedString(value: unknown, limit: number): value is string {
+	return typeof value === "string" && value.length <= limit;
+}
+
+function nullableString(value: unknown, limit?: number): boolean {
+	return (
+		value === null || (typeof value === "string" && (limit === undefined || value.length <= limit))
+	);
+}
+
+function validDate(value: unknown): value is string {
+	return boundedString(value, RESTORE_MAX_TIMESTAMP_LENGTH) && isParseableDate(value);
+}
+
+function validSlider(value: unknown): boolean {
+	return (
+		value === null ||
+		(typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1)
+	);
+}
+
+function validEntry(
+	value: unknown,
+	seen: Set<string>,
+	checkBudget: () => void,
+): value is RestoreEntryRow {
+	if (!isRecord(value)) return false;
+	let keys = 0;
+	for (const key in value) {
+		if (!Object.hasOwn(value, key)) continue;
+		keys += 1;
+		if (keys > ENTRY_KEYS.size || !ENTRY_KEYS.has(key)) return false;
+	}
+	if (keys !== ENTRY_KEYS.size) return false;
+	const id = value.id;
+	if (!boundedString(id, RESTORE_MAX_ID_LENGTH) || id.length === 0 || seen.has(id)) return false;
+	seen.add(id);
+	const type = value.type;
+	if (!boundedString(type, RESTORE_MAX_TYPE_LENGTH) || type.trim().length === 0) return false;
+	if (!nullableString(value.distillery, RESTORE_MAX_IDENTITY_LENGTH)) return false;
+	if (!nullableString(value.expression, RESTORE_MAX_IDENTITY_LENGTH)) return false;
+	if (!nullableString(value.name_override)) return false;
+	if (!nullableString(value.origin, RESTORE_MAX_ORIGIN_LENGTH)) return false;
+	const tags = value.flavor_tags;
+	if (!Array.isArray(tags)) return false;
+	for (let index = 0; index < tags.length; index += 1) {
+		if ((index & 0xffff) === 0) checkBudget();
+		const tag: unknown = tags[index];
+		if (!boundedString(tag, RESTORE_MAX_FLAVOR_TAG_LENGTH)) return false;
+	}
+	if (!validSlider(value.slider_sweet_dry)) return false;
+	if (!validSlider(value.slider_light_full)) return false;
+	if (!validSlider(value.slider_smooth_punchy)) return false;
+	const verdict = value.verdict;
+	if (typeof verdict !== "string" || !(VERDICTS as readonly string[]).includes(verdict))
+		return false;
+	if (!nullableString(value.notes)) return false;
+	if (!nullableString(value.price_paid)) return false;
+	if (!validDate(value.logged_at)) return false;
+	if (!validDate(value.activity_at)) return false;
+	return true;
+}
 
 /**
  * The locked envelope's FIXED key order (the serializer's deterministic bytes
@@ -356,76 +315,74 @@ export function validateSnapshotFile(
 		throw new TypeError("Snapshot file text must be a string");
 	}
 	assertObservation(observation);
-	// The file-size cap (sec-2) — enforced BEFORE parse: an over-cap file is
-	// the invalid decision without ever reaching JSON.parse (the read seam's
-	// guard and this check agree on the same constant; fail-closed, never a
-	// throw past the catch).
-	if (text.length > RESTORE_MAX_FILE_TEXT_LENGTH) {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	let parsed: unknown;
 	try {
-		parsed = JSON.parse(text) as unknown;
-	} catch {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	const root = parsed as Record<string, unknown>;
-	// The version gate (7.5 remediation wave 1, the version-precedence
-	// remediation): hoisted ABOVE the fixed-key-order fence so ANY
-	// present-but-not-exactly-1 version lands the founder-ruled version reason
-	// — the ABSOLUTE reading (a forked serializer that also drifted the key
-	// order still speaks the version reason). A MISSING version is a malformed
-	// shape (the generic arm), never a version mismatch.
-	if ("version" in root && root.version !== SNAPSHOT_FORMAT_VERSION) {
-		return fail(RESTORE_VERSION_REASON_KEY);
-	}
-	// The FIXED-KEY-ORDER fence (contract 2): the validated shape is the locked
-	// envelope exactly as 7.1 serializes it — a drifted key order (a forked
-	// serializer's bytes) never validates.
-	const rootKeys = Object.keys(root);
-	if (
-		rootKeys.length !== ENVELOPE_KEY_ORDER.length ||
-		ENVELOPE_KEY_ORDER.some((key, index) => rootKeys[index] !== key)
-	) {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	const parsedEnvelope = envelopeSchema.safeParse(root);
-	if (!parsedEnvelope.success) {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	const envelope = parsedEnvelope.data;
-	if (envelope.entryCount !== envelope.entries.length) {
-		return fail(RESTORE_GENERIC_REASON_KEY);
-	}
-	const seen = new Set<string>();
-	for (const entry of envelope.entries) {
-		if (seen.has(entry.id)) {
+		const checkBudget = createRestoreBudget();
+		if (!admitRestoreText(text, checkBudget)) return fail(RESTORE_GENERIC_REASON_KEY);
+		const parsed: unknown = JSON.parse(text);
+		checkBudget();
+		if (!isRecord(parsed)) return fail(RESTORE_GENERIC_REASON_KEY);
+		// Resource admission precedes the existing present-version precedence.
+		if (Object.hasOwn(parsed, "version") && parsed.version !== SNAPSHOT_FORMAT_VERSION) {
+			return fail(RESTORE_VERSION_REASON_KEY);
+		}
+		let keyCount = 0;
+		for (const key in parsed) {
+			if (!Object.hasOwn(parsed, key)) continue;
+			if (key !== ENVELOPE_KEY_ORDER[keyCount]) return fail(RESTORE_GENERIC_REASON_KEY);
+			keyCount += 1;
+		}
+		if (
+			keyCount !== ENVELOPE_KEY_ORDER.length ||
+			parsed.version !== SNAPSHOT_FORMAT_VERSION ||
+			parsed.format !== SNAPSHOT_FORMAT_ID ||
+			!validDate(parsed.exportedAt)
+		) {
 			return fail(RESTORE_GENERIC_REASON_KEY);
 		}
-		seen.add(entry.id);
-	}
-	// The record-owned meta selection: exact-"1" sentinels only — a stray value
-	// is absence, never fabricated (the consumed readRecordOwnedSnapshotMeta
-	// semantics, read direction).
-	const recordMeta: Record<string, string> = {};
-	for (const key of RECORD_OWNED_SNAPSHOT_META_KEYS) {
-		const value = envelope.meta[key];
-		if (value === "1") {
-			recordMeta[key] = value;
+		const count = parsed.entryCount;
+		const entries = parsed.entries;
+		if (
+			typeof count !== "number" ||
+			!Number.isInteger(count) ||
+			count < 0 ||
+			count > RESTORE_MAX_ENTRIES ||
+			!Array.isArray(entries) ||
+			entries.length > RESTORE_MAX_ENTRIES ||
+			entries.length !== count
+		) {
+			return fail(RESTORE_GENERIC_REASON_KEY);
 		}
+		const meta = parsed.meta;
+		if (!isRecord(meta)) return fail(RESTORE_GENERIC_REASON_KEY);
+		const recordMeta: Record<string, string> = {};
+		for (const key in meta) {
+			if (!Object.hasOwn(meta, key)) continue;
+			if (!RECORD_OWNED_SNAPSHOT_META_KEYS.includes(key)) return fail(RESTORE_GENERIC_REASON_KEY);
+			const value = meta[key];
+			if (!boundedString(value, RESTORE_MAX_META_VALUE_LENGTH))
+				return fail(RESTORE_GENERIC_REASON_KEY);
+			if (value === "1") recordMeta[key] = value;
+		}
+		const seen = new Set<string>();
+		for (let index = 0; index < count; index += 1) {
+			checkBudget();
+			const row: unknown = entries[index];
+			if (!validEntry(row, seen, checkBudget)) return fail(RESTORE_GENERIC_REASON_KEY);
+		}
+		checkBudget();
+		return {
+			ok: true,
+			snapshot: {
+				exportedAt: parsed.exportedAt,
+				entryCount: count,
+				entries: entries as RestoreEntryRow[],
+				recordMeta,
+			},
+		};
+	} catch {
+		// No provider/input details, schema issues or paths escape the fixed reason.
+		return fail(RESTORE_GENERIC_REASON_KEY);
 	}
-	return {
-		ok: true,
-		snapshot: {
-			exportedAt: envelope.exportedAt,
-			entryCount: envelope.entryCount,
-			entries: envelope.entries,
-			recordMeta,
-		},
-	};
 }
 
 /**
