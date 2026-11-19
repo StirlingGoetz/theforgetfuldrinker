@@ -8,6 +8,7 @@ import {
 	type SnapshotWriteRequest,
 	type SnapshotWriteResult,
 } from "./atomicity.ts";
+import { putBackupBookkeeping } from "./bookkeeping.ts";
 import { SnapshotReplacement } from "./replacement.ts";
 import { resolveReplacementContext } from "./replacement-context.ts";
 import { runDocumentRoundTripProof } from "./round-trip.ts";
@@ -56,11 +57,7 @@ export async function runRecoverableSnapshotWrite(
 			boundary(at);
 		});
 		step = "bookkeeping";
-		const put = async (key: string, value: string) => {
-			await context.meta.set(key, value);
-			if ((await context.meta.get(key)) !== value)
-				throw new Error("backup bookkeeping unconfirmed");
-		};
+		const put = (key: string, value: string) => putBackupBookkeeping(context.meta, key, value);
 		if (request.folderReference !== null && request.folderReference !== undefined) {
 			await put(BACKUP_META_KEY_FOLDER_REFERENCE, JSON.stringify(documents.reference));
 			boundary("after-bookkeeping-reference");

@@ -5,6 +5,107 @@ import { R1_F, R1_REFERENCE, R1_TIMES, r1Deferred } from "./r1-atdd-fixtures.ts"
 import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
 
 describe("R1 narrow FIFO acceptance / real migrated SQLite", () => {
+	for (const key of [
+		"backup_folder_reference",
+		"backup_auto_configured",
+		"backup_last_timestamp",
+	]) {
+		for (const acknowledgement of ["exact", "mismatch", "unavailable"] as const) {
+			test(`R1-TIME/FIFO-ack/${key}/${acknowledgement}: put and readback survive unrelated rollback`, async () => {
+				const s = createR1Sqlite();
+				const release = r1Deferred<void>();
+				const opened = r1Deferred<void>();
+				const keys = ["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"];
+				const set = s.ports.meta.set.bind(s.ports.meta);
+				const get = s.ports.meta.get.bind(s.ports.meta);
+				let awaitingRead = false;
+				let putCount = 0;
+				let readCount = 0;
+				const written: string[] = [];
+				s.ports.meta.set = async (k, value) => {
+					if (keys.includes(k)) written.push(k);
+					await set(k, value);
+					if (k === key) {
+						putCount++;
+						awaitingRead = true;
+						throw new Error("R1-TIME FIFO primary put failure");
+					}
+				};
+				s.ports.meta.get = async (k) => {
+					if (k === key && awaitingRead) {
+						awaitingRead = false;
+						readCount++;
+						assert.equal(s.db.isTransaction, false);
+						if (acknowledgement === "unavailable") throw new Error("secondary FIFO read failure");
+						if (acknowledgement === "mismatch") return null;
+					}
+					return await get(k);
+				};
+				let pending: Promise<unknown> = Promise.resolve();
+				const transaction = s.writeQueue.enqueue(async () => {
+					s.db.exec("BEGIN");
+					s.seed("A");
+					opened.resolve();
+					try {
+						await release.promise;
+					} finally {
+						s.db.exec("ROLLBACK");
+					}
+				});
+				try {
+					await opened.promise;
+					const result = runSnapshotWrite(s.ports, { folderReference: R1_REFERENCE });
+					pending = result;
+					await Promise.race([s.dispatched.promise, s.metaReached.promise]);
+					const acquisitionEnqueues = s.counts().nestedEnqueues;
+					assert.equal(
+						acquisitionEnqueues,
+						1,
+						"one external acquisition queued behind the held transaction",
+					);
+					release.resolve();
+					await transaction;
+					const outcome = await result;
+					assert.equal(outcome.status, acknowledgement === "exact" ? "committed" : "failed");
+					if (outcome.status === "failed")
+						assert.equal(outcome.cause, "R1-TIME FIFO primary put failure");
+					assert.equal(putCount, 1);
+					assert.equal(readCount, 1);
+					assert.deepEqual(
+						written,
+						acknowledgement === "exact" ? keys : keys.slice(0, keys.indexOf(key) + 1),
+					);
+					assert.ok(s.rawOperations.every((op) => !op.transaction));
+					assert.ok(
+						s.rawOperations
+							.filter((op) => op.key.startsWith("backup_"))
+							.every((op) => op.depth === 1),
+						"only protocol/bookkeeping dispatch changes; record-owned flag reads retain their direct R1 seam",
+					);
+					assert.equal(
+						s.counts().nestedEnqueues,
+						acquisitionEnqueues,
+						"no additional self-dispatch inside a protocol/bookkeeping job",
+					);
+					await s.writeQueue.enqueue(async () => {
+						s.db.exec("BEGIN");
+						s.seed("C");
+						s.db.exec("ROLLBACK");
+					});
+					assert.equal(
+						await get(key),
+						key === keys[0] ? JSON.stringify(R1_REFERENCE) : key === keys[1] ? "1" : R1_TIMES.B,
+					);
+					assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM entries").get()?.n, 0);
+					await s.writeQueue.enqueue(async () => undefined);
+				} finally {
+					release.resolve();
+					await Promise.allSettled([transaction, pending]);
+					await s.destroy();
+				}
+			});
+		}
+	}
 	for (const ending of ["COMMIT", "ROLLBACK", "failed-job"] as const) {
 		test(`R1-FIFO-01/${ending} / BI-B13 / R1-AC4: checkpoint SQL cannot join entries transaction`, {
 			timeout: 10000,

@@ -93,6 +93,69 @@ function page() {
 }
 
 describe("R1 Settings composition / real services and actual SAF adapter", () => {
+	for (const key of [
+		"backup_folder_reference",
+		"backup_auto_configured",
+		"backup_last_timestamp",
+	]) {
+		for (const acknowledgement of ["exact", "mismatch", "unavailable"] as const) {
+			test(`R1-TIME/setup/${key}/${acknowledgement}: actual Settings acknowledges one durable put`, async () => {
+				const keys = ["backup_folder_reference", "backup_auto_configured", "backup_last_timestamp"];
+				const calls: string[] = [];
+				let awaitingRead = false;
+				const get = store.meta.get.bind(store.meta);
+				const set = store.meta.set.bind(store.meta);
+				jest.spyOn(store.meta, "set").mockImplementation(async (k, value) => {
+					if (keys.includes(k)) calls.push(`set:${k}`);
+					await set(k, value);
+					if (k === key) {
+						awaitingRead = true;
+						throw new Error("R1-TIME/setup primary put failure");
+					}
+				});
+				jest.spyOn(store.meta, "get").mockImplementation(async (k) => {
+					if (keys.includes(k)) calls.push(`get:${k}`);
+					if (k === key && awaitingRead) {
+						awaitingRead = false;
+						if (acknowledgement === "unavailable") throw new Error("secondary read failure");
+						if (acknowledgement === "mismatch") return null;
+					}
+					return await get(k);
+				});
+				page();
+				await act(async () => {
+					fireEvent.press(
+						screen.getByRole("button", { name: strings.settingsBackupChooseFolderCta }),
+					);
+				});
+				const committed = acknowledgement === "exact";
+				expect(
+					await screen.findByText(
+						committed ? strings.settingsBackupStatusTitle : strings.settingsBackupFailureReason,
+					),
+				).toBeTruthy();
+				const result = (await pending.at(-1)) as { status: string; cause?: string };
+				expect(result.status).toBe(committed ? "committed" : "failed");
+				if (!committed) expect(result.cause).toBe("R1-TIME/setup primary put failure");
+				const writes = calls.filter((c) => c.startsWith("set:"));
+				expect(writes).toEqual(
+					(committed ? keys : keys.slice(0, keys.indexOf(key) + 1)).map((k) => `set:${k}`),
+				);
+				const put = calls.indexOf(`set:${key}`);
+				expect(calls[put + 1]).toBe(`get:${key}`);
+				expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(1);
+				if (committed) {
+					// The actual SAF picker derives its display name from the returned grant URI.
+					expect(await get("backup_folder_reference")).toBe(
+						JSON.stringify({ ...R1_REFERENCE, displayName: "backup-fixture" }),
+					);
+					expect(await get("backup_auto_configured")).toBe("1");
+					const final = mockSaf.snapshot().find((doc) => doc.name === R1_F)!;
+					expect(await get("backup_last_timestamp")).toBe(JSON.parse(final.bytes).exportedAt);
+				}
+			});
+		}
+	}
 	test("R1-CONSUMERS-01/setup / BI-B06,B20-R1 / R1-AC5: grant→proof→snapshot→State B", async () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")

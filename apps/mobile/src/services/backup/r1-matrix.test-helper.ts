@@ -19,6 +19,7 @@ import {
 	type R1FaultVariant,
 	type R1NativeEvent,
 } from "./r1-saf-native.test-helper.ts";
+import { assertR1CutTimestamp } from "./r1-timestamp-oracle.test-helper.ts";
 import type { ReplacementJournal, ReplacementRole } from "./replacement-types.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 
@@ -105,6 +106,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	let injectionCount = 0;
 	let siteObserved = false;
 	let offline = false;
+	let nativeCutBase = 0;
 	let active = false;
 	let firstStagedKnown = false;
 	let priorTimestamp: string | undefined;
@@ -198,7 +200,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		read: boolean,
 		stage: "before" | "after",
 	) => {
-		if (offline) throw new Error("R1-matrix/discarded-runtime");
+		if (offline || saf.durableCuts.length > nativeCutBase)
+			throw new Error("R1-matrix/discarded-runtime");
 		if (!metadataMatch(key, value, read)) return;
 		siteObserved = true;
 		const journal = key.startsWith("backup_replacement_journal:")
@@ -294,6 +297,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		await replacement.recover();
 	};
 	const fresh = () => {
+		nativeCutBase = saf.durableCuts.length;
 		offline = false;
 		saf.setUnavailable(false);
 		saf.onPrimitiveFailure(null);
@@ -540,32 +544,42 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			active = true;
 		},
 		async exercise() {
-			if (site === "reconcile-T") {
-				try {
-					await recoverOnly();
-					return { status: "recovered" };
-				} catch (error) {
-					return { status: "failed", cause: String(error) };
+			const execute = async () => {
+				if (site === "reconcile-T") {
+					try {
+						await recoverOnly();
+						return { status: "recovered" };
+					} catch (error) {
+						return { status: "failed", cause: String(error) };
+					}
 				}
+				if (/picker-cancel|permission-denied|malformed-grant/.test(row.fixture)) {
+					const flow = production.change.createChangeFolderFlow({
+						picker: {
+							pickFolder: async () =>
+								/malformed-grant/.test(row.fixture)
+									? { granted: true, reference: null }
+									: { granted: false },
+						},
+						buildFilePort: production.platform.createFolderFilePort,
+						writer: production.writer.getSnapshotWriterRuntime(),
+						...ports(),
+					});
+					return await flow.beginChange();
+				}
+				// Existing setup ordering, actual exports only; no mocked replacement.
+				const guard = await production.ownership.verifySnapshotTargetOwnership(ports().filePort);
+				if (guard.status !== "clear") return { status: "refused" };
+				return await write();
+			};
+			try {
+				const result = await execute();
+				// A killed process cannot return its caught synthetic offline error to a caller.
+				return offline || saf.durableCuts.length > nativeCutBase ? undefined : result;
+			} catch (error) {
+				if (offline || saf.durableCuts.length > nativeCutBase) return undefined;
+				throw error;
 			}
-			if (/picker-cancel|permission-denied|malformed-grant/.test(row.fixture)) {
-				const flow = production.change.createChangeFolderFlow({
-					picker: {
-						pickFolder: async () =>
-							/malformed-grant/.test(row.fixture)
-								? { granted: true, reference: null }
-								: { granted: false },
-					},
-					buildFilePort: production.platform.createFolderFilePort,
-					writer: production.writer.getSnapshotWriterRuntime(),
-					...ports(),
-				});
-				return await flow.beginChange();
-			}
-			// Existing setup ordering, actual exports only; no mocked replacement.
-			const guard = await production.ownership.verifySnapshotTargetOwnership(ports().filePort);
-			if (guard.status !== "clear") return { status: "refused" };
-			return await write();
 		},
 		async assertOutcome(result: unknown, thrown: unknown) {
 			const resultStatus = (result as { status?: string } | null)?.status;
@@ -654,7 +668,18 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					`${row.id}: actual created URI must be checkpointed before write`,
 				);
 			}
-			if (resultStatus === "committed") {
+			if (offline || saf.durableCuts.length > nativeCutBase) {
+				assert.equal(result, undefined, `${row.id}: process cut has no observable result`);
+				assertR1CutTimestamp({
+					timestamp: meta.get("backup_last_timestamp"),
+					priorTimestamp,
+					operationTimestamp: R1_TIMES[generation],
+					expectedNew: r1Bytes(generation),
+					expectedPrior,
+					documents: snapshot,
+					journal: journalRows(),
+				});
+			} else if (resultStatus === "committed") {
 				assert.equal(
 					snapshot.some(
 						(doc) =>
@@ -689,8 +714,14 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		async reopenAndRetry() {
 			active = false;
+			// Persisted cut evidence is retained by inspect(); the new runtime can use metadata again.
+			const cutCount = saf.durableCuts.length;
 			fresh();
 			const before = meta.get("backup_last_timestamp");
+			const configuration = [
+				meta.get("backup_folder_reference"),
+				meta.get("backup_auto_configured"),
+			];
 			await production.ownership.verifySnapshotTargetOwnership(ports().filePort);
 			try {
 				await recoverOnly();
@@ -701,6 +732,11 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				meta.get("backup_last_timestamp"),
 				before,
 				`${row.id}: classification/recovery alone cannot refresh time`,
+			);
+			assert.deepEqual(
+				[meta.get("backup_folder_reference"), meta.get("backup_auto_configured")],
+				configuration,
+				`${row.id}: recovery cannot refresh configuration (${cutCount} prior provider cuts)`,
 			);
 			if (site === "reconcile-T") {
 				fresh();

@@ -5,6 +5,7 @@
 // they are compatibility evidence, never SAF durability evidence. Fatal/programmer
 // throws retain the queue's original-error rejection and advancement behavior.
 
+import { putBackupBookkeeping } from "./bookkeeping.ts";
 import type {
 	BackupClock,
 	FileSystemPort,
@@ -237,15 +238,17 @@ async function runLegacySnapshotWrite(
 	// the SQL itself stays direct single-statement execution, and the engine
 	// still calls the port directly, so the T-Q proofs' semantics are
 	// unchanged.) Each
-	// upsert rides its own mini try/catch (a real write failure lands the
-	// honest failed arm) with the fatal/fault boundary checks BETWEEN them,
+	// put is acknowledged by one same-key readback even if it throws; an
+	// unconfirmed put lands the failed arm, preserving its primary error.
+	// The fatal/fault boundary checks stay BETWEEN them,
 	// OUTSIDE any try scope — the sibling-boundary pattern, so a fatal fault
 	// at a bookkeeping boundary rethrows (the process-death shape) instead of
 	// being absorbed into a failed result (the absorbed-boundary advisory,
 	// fixed while restructuring this block in wave 1).
 	if (request.folderReference !== null && request.folderReference !== undefined) {
 		try {
-			await ports.meta.set(
+			await putBackupBookkeeping(
+				ports.meta,
 				BACKUP_META_KEY_FOLDER_REFERENCE,
 				JSON.stringify(request.folderReference),
 			);
@@ -268,7 +271,7 @@ async function runLegacySnapshotWrite(
 			};
 		}
 		try {
-			await ports.meta.set(BACKUP_META_KEY_AUTO_CONFIGURED, "1");
+			await putBackupBookkeeping(ports.meta, BACKUP_META_KEY_AUTO_CONFIGURED, "1");
 		} catch (error) {
 			await cleanupTemp(ports.filePort);
 			return {
@@ -289,7 +292,7 @@ async function runLegacySnapshotWrite(
 		}
 	}
 	try {
-		await ports.meta.set(BACKUP_META_KEY_LAST_TIMESTAMP, exportedAt);
+		await putBackupBookkeeping(ports.meta, BACKUP_META_KEY_LAST_TIMESTAMP, exportedAt);
 	} catch (error) {
 		await cleanupTemp(ports.filePort);
 		return {
