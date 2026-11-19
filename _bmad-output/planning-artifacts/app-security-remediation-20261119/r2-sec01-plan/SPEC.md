@@ -1,6 +1,6 @@
 ---
 id: SPEC-r2-sec01
-companions: [acceptance-test-plan.md]
+companions: [acceptance-test-plan.md, ../r2-sec01-architecture/ARCHITECTURE-SPINE.md, ../r2-sec01-architecture/transport-validation-state-table.md]
 sources: []
 ---
 
@@ -19,23 +19,22 @@ Hostile selected backups can exhaust resources before restore validation: the cu
 ## Constraints
 
 - Implement only R2-AC1–5 in the companion; inherit FR-48/NFR-14 and existing Epic 8 requirements. Preserve dependencies, later-story statuses, all freeze suites, version/count/key/unique-ID/meta checks, confirmation and existing copy/ERR surfaces.
-- Admit transport **bytes before decoding/full-file materialization**; size metadata alone and post-`File.text()` string checks cannot establish the bound.
-- Producer free text (`name_override`, `notes`, `price_paid`) and flavor-array cardinality remain uncapped by fields; the whole-file transport budget still applies. Preserve existing per-ID/type/identity/timestamp bounds and taxonomy compatibility.
-- This is unapproved planning only. Fresh independent readiness and architecture approval must bind exact plan, companion, architecture and transition-table hashes before ATDD. Expected architecture paths and measurable proposed limits are in the companion.
+- Admit transport bytes before decoding/full-file materialization. Adopt frozen architecture AD-1–6, T01–26/P01–06 and its single shared resource schedule S1, reproduced in the companion: B=33,554,432 inclusive, C=65,536, D=4/root depth1; no competing limits.
+- Precedence is byte/resource admission → successful close → strict decode → string-byte/depth checks → parse/root-object admission → present unsupported version → key/row semantics. Resource, decode, depth, malformed JSON and missing-version failures are generic; admitted version2 with bad keys/rows retains the existing version reason.
+- Preserve leading BOM with fatal:true/ignoreBOM:true streaming decode and flush: native EF BB BF/direct U+FEFF remain generic invalid JSON, never stripped/trimmed. Literal U+FEFF inside producer strings remains valid/verbatim. Decode/depth refusal encounters an already-closed handle, without another close.
+- S1 preserves both work ceilings and selects 384 MiB incremental peak total RSS as an explicit observable replacement for the unobservable 384 MiB incremental peak-JS-heap proposal; the prior 512 MiB RSS outer ceiling and 5,000 ms stay. Sampled heap/external are diagnostic only. Exact host/runtime, baseline/peak and RED rules are in S1; no peak-heap certification or measured feasibility is claimed.
+- Producer free text (name_override, notes, price_paid) and flavor-array cardinality remain uncapped by fields; the whole-file transport budget applies. Preserve per-ID/type/identity/timestamp bounds, unknown nonblank types and unknown/custom/retired IDs, exact stored facts and taxonomy compatibility.
+- Latest actual user Process2 order, after independent admission: executable ATDD RED → ONE initial bounded automation pass using a fresh skill → implementation. This overrides the generic after-implementation placement. Never repeat the initial pass or omit fresh skill/assurance to fit remaining four approvals; if supported progression cannot fit, return an exact checkpoint without fabricated acceptance/ruling.
+- This is an unapproved planning correction. Fresh independent readiness and architecture judgments must bind the corrected six documents and source/DOX hashes before ATDD. Failed readiness and earlier attempts remain evidence; no self-approval.
 
 ## Non-goals
 
-- R1 repair or delivery; R3 committed-outcome/flag changes; R4 cache policy; R5 copy/privacy/feedback changes; schema/migration changes, new errors, dependency/network execution, installer/framework repair, device work or release qualification.
+- R1 repair or delivery; R3 committed-outcome/flag changes; R4 cache policy; R5 copy/privacy/feedback changes; schema/migration or producer-format changes, new errors, dependency/network execution, installer/framework repair, device work or release qualification.
 
 ## Success signal
 
-Candidate-bound hostile cases fail within the approved resource ceilings, leave real stored records and draft state unchanged, and emit no private input. Producer controls still restore faithfully. Independent acceptance remains required; no tests or implementation are delivered here.
-
-## Assumptions
-
-- The companion's explicit resource limits are proposals for independent approval, not measured passes or new field restrictions.
+Candidate-bound hostile cases fail within S1's reviewed ceilings, leave real stored records and draft state unchanged, and emit no private input. Valid under-B producer controls restore faithfully; resource refusal on them is RED. Independent acceptance remains required; no tests or implementation are delivered here.
 
 ## Open Questions
 
-- Confirm resource-admission rejection takes precedence when an otherwise unsupported-version file also exceeds depth/byte limits; preserve existing version-reason priority for admitted inputs.
-- Project 017 admission and native provider behavior remain unverified; neither can be inferred from installed types or local port doubles.
+- Future resource feasibility, actual native/provider/Hermes behavior and Project 017 dependency admission remain unverified. S1's author-selected decisions resolve the earlier depth, precedence, BOM and measurement-selection questions; independent approval remains pending.
