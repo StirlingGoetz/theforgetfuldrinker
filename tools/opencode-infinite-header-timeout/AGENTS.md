@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Extend only `synthetic/infinite:small:vision` response-header waiting to 600000 ms in native OpenCode 2.1.3.
+Disable the independent response-header timer for `synthetic/infinite:small:vision` in native OpenCode 2.1.3. A supplied whole-request deadline still bounds the wait.
 
 ## Ownership
 
-- `model.js` delegates to the pinned native compatible adapter and changes only request HTTP header timeout at transport execution.
+- `model.js` delegates to the pinned native compatible adapter and disables the request header timer at transport execution. After an HTTP error status, its composed middleware bounds native error-text reading to ten minutes.
 - `package.json`, the complete npm lock, and `verify-dependencies.mjs` own isolated frozen setup and ongoing dependency verification.
 - Setup owns the ignored `runtime-package.txt` absolute file URL. Native config reads it with the supported config-relative file token; root legacy config and global plugins stay unchanged.
 - `README.md` owns activation, compatibility and rollback guidance.
@@ -26,7 +26,7 @@ Extend only `synthetic/infinite:small:vision` response-header waiting to 600000 
 ## Work Guidance
 
 - Keep the wrapper small; do not replace native HTTP/protocol behavior, patch global fetch or broaden provider deadlines.
-- Run bounded focused tests before native late-header qualification. A short simulated deadline does not prove the actual five-minute failure is fixed.
+- Run bounded focused tests before native late-header qualification. A short simulated deadline does not prove the observed ten-minute failure is fixed.
 
 ## Verification
 
@@ -37,6 +37,6 @@ Extend only `synthetic/infinite:small:vision` response-header waiting to 600000 
 - Run isolated `install` once before the first focused/full gate in each new or moved checkout; the root app install does not cover this tool. The unit wrapper must check `ready` first and provide the setup command on failure, without a network install.
 - The owning unit gate must run the real portable `*.test.mjs` corpus through a bounded subprocess; keep the factory/manifest/lock in the native readiness source fingerprint, excluding the generated pointer.
 - Run the owning project's focused native configuration and dependency-gate tests, repository hygiene and `git diff --check`.
-- Before activation, confirm the native effective model uses the generated URL, qualify the installed CLI past 300 seconds, then perform separately authorized live-provider and T3 checks. Catalog discovery and conversation execution are distinct evidence.
+- Before activation, confirm the native effective model uses the generated URL, qualify the installed CLI past 600 seconds, then perform separately authorized live-provider and T3 checks. Catalog discovery and conversation execution are distinct evidence.
 
 ## Child DOX Index
