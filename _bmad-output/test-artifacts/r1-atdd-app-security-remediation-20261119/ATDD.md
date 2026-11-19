@@ -7,3 +7,11 @@
 - Exactly one skill: bmad-testarch-atdd. Mobile/English, sequential and nondelegating; explicit dispatch overrides generic skipped scaffolds and one-leaf-per-AC defaults. No additional skill or workflow/lifecycle change.
 - R3 entries/flag/draft/UI parity remains prospective. D1–D4 and their runner/selector remain pending; no device mutation, product GREEN or release claim.
 - DOX pass: root owns all changed paths; no applicable child AGENTS. Root unchanged because this task adds test coverage and evidence only. Existing bound behavior prose is not rewritten before implementation.
+
+## Expanded freeze 2 justification
+
+- Preserve original run and expanded freeze `6680de43648f1549c939a7ee51f07bf4b3894beb`, including all failed evidence.
+- Clear native accessibility mock history between independently destroyed Settings fixtures. The inherited mock retained its call history after spy restoration; cancellation/error oracles still require zero announcements in that scenario.
+- Correct unconfigured restore fixture: existing restore performs one drain sentinel and suppresses the final configured snapshot. Assert exactly that one current sentinel, actual restored entries, and successful committed restore. The original zero-enqueue expectation incorrectly prohibited the required current drain.
+- Add first-setup UI partial-write preservation and same/different-grant automatic-versus-change overlap cases. Add refusal-before-mutation, real interrupted-state setup for recovery cases, permission-unavailable recovery and next-event retry observations. Original R1-RED-01/02/03 assertions and their original native/producer fixtures remain byte-identical.
+- Jest's actual deferred platform import needs the Node `--experimental-vm-modules` flag in this installed runtime. Bind that child-run environment and exact sanctioned wrapper command in the new execution receipt. No repository runner/configuration or dependency is edited.

@@ -45,6 +45,7 @@ beforeEach(() => {
 	mockGrant = { granted: true, directoryUri: R1_REFERENCE.uri };
 	mockPicker.mockClear();
 	jest.replaceProperty(Platform, "OS", "android");
+	jest.clearAllMocks();
 	store = createR1Sqlite();
 	const core = getSnapshotWriterRuntime();
 	const enqueue = core.enqueue.bind(core);
@@ -135,6 +136,21 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 			expect(announce).not.toHaveBeenCalled();
 		});
 	}
+	test("R1-CONSUMERS-01/first-setup-partial-final / BI-B06,B11,B15 / R1-AC1,AC5: failure leaves complete staged backup", async () => {
+		mockSaf.arm({ op: "write", name: R1_F, variant: "partial-then-throw" });
+		page();
+		await act(async () => {
+			fireEvent.press(screen.getByRole("button", { name: strings.settingsBackupChooseFolderCta }));
+		});
+		expect(await screen.findByText(strings.settingsBackupFailureReason)).toBeTruthy();
+		expect(screen.queryByText(strings.settingsBackupStatusTitle)).toBeNull();
+		const staged = mockSaf.createdBytes.find((bytes) => validateSnapshotFile(bytes).ok);
+		expect(staged).toBeDefined();
+		expect(
+			mockSaf.snapshot().some((doc) => doc.bytes === staged && validateSnapshotFile(doc.bytes).ok),
+		).toBe(true);
+		expect(await store.meta.get("backup_last_timestamp")).toBeNull();
+	});
 	test("R1-CONSUMERS-03/same-runtime-cross-mount/setup / BI-B19,B20-R1 / R1-AC4,AC5: proof stays under global writer", async () => {
 		const entered = r1Deferred<void>();
 		const released = r1Deferred<void>();

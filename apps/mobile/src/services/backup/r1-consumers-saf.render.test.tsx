@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, jest, test } from "@jest/globals";
-import { R1_F, R1_REFERENCE, R1_T, R1_TIMES, r1Bytes, r1Entries } from "./r1-atdd-fixtures.ts";
+import {
+	R1_F,
+	R1_PROOF,
+	R1_REFERENCE,
+	R1_T,
+	R1_TIMES,
+	r1Bytes,
+	r1Deferred,
+	r1Entries,
+} from "./r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
 import { loadR1Production } from "./r1-saf-native.test-helper.ts";
 
@@ -10,6 +19,97 @@ afterEach(() => {
 	jest.dontMock("react-native");
 	jest.dontMock("expo-file-system");
 	jest.dontMock("expo-file-system/legacy");
+});
+
+describe("R1 same-runtime automatic writer versus mount-created change flow", () => {
+	for (const otherFolder of [false, true]) {
+		test(`R1-CONSUMERS-03/auto-versus-change/${otherFolder ? "different" : "same"}-grant / BI-B19,B20-R1 / R1-AC4,AC5`, async () => {
+			const saf = makeR1MatrixSaf([{ name: R1_F, bytes: r1Bytes("A") }]);
+			const production = loadR1Production(saf);
+			const writer = production.writer.getSnapshotWriterRuntime();
+			const entered = r1Deferred<void>();
+			const released = r1Deferred<void>();
+			const followup = r1Deferred<void>();
+			const proof = r1Deferred<void>();
+			let proofDuringHold = false;
+			let followupSettled = false;
+			const pending: Promise<unknown>[] = [];
+			const enqueue = writer.enqueue.bind(writer);
+			writer.enqueue = (ports, request) => {
+				if (pending.length > 0) followup.resolve();
+				const work = enqueue(ports, request);
+				pending.push(work);
+				return work;
+			};
+			saf.setReadGate({ name: R1_T, entered, released });
+			saf.observe((event) => {
+				if (event.op === "create" && event.name === R1_PROOF) {
+					proofDuringHold = true;
+					proof.resolve();
+				}
+			});
+			const meta = new Map<string, string>([
+				["backup_folder_reference", JSON.stringify(R1_REFERENCE)],
+				["backup_auto_configured", "1"],
+			]);
+			const bookkeeping = {
+				get: async (key: string) => meta.get(key) ?? null,
+				set: async (key: string, value: string) => {
+					meta.set(key, value);
+				},
+			};
+			const ports = {
+				readEntries: async () => r1Entries("B"),
+				readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
+				serialize: production.serializer.serializeSnapshot,
+				filePort: production.platform.createFolderFilePort(R1_REFERENCE),
+				meta: bookkeeping,
+				clock: () => R1_TIMES.B,
+			};
+			const auto = production.auto.createAutoSnapshotEnqueuer({
+				...ports,
+				writeQueue: { enqueue: async (job) => await job() },
+			});
+			let change: Promise<unknown> = Promise.resolve();
+			try {
+				auto.onRealSave();
+				await entered.promise;
+				const flow = production.change.createChangeFolderFlow({
+					...ports,
+					picker: {
+						pickFolder: async () => ({
+							granted: true,
+							reference: otherFolder ? second : R1_REFERENCE,
+						}),
+					},
+					buildFilePort: production.platform.createFolderFilePort,
+					writer,
+				});
+				change = flow.beginChange().then((value) => {
+					followupSettled = true;
+					return value;
+				});
+				await Promise.race([followup.promise, proof.promise, change]);
+				assert.equal(
+					proofDuringHold,
+					false,
+					"no mount-created proof work may overlap active global replacement",
+				);
+				assert.equal(
+					followupSettled,
+					false,
+					"a second mount queues rather than refusing its in-flight sibling's temp",
+				);
+			} finally {
+				released.resolve();
+				saf.setReadGate(null);
+				await Promise.allSettled([change, ...pending]);
+				production.writer.setSnapshotWriterRuntime(null);
+				saf.destroy();
+				meta.clear();
+			}
+		});
+	}
 });
 const second = {
 	...R1_REFERENCE,

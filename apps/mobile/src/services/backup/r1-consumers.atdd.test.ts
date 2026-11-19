@@ -5,14 +5,7 @@ import { createEditUpdateRuntime } from "../../data/entry-update.ts";
 import { createEntrySaveRuntime } from "../../data/entry-write.ts";
 import { createAutoSnapshotEnqueuer } from "./auto-snapshot.ts";
 import { createManualExporter } from "./manual-export.ts";
-import {
-	R1_F,
-	R1_REFERENCE,
-	R1_TIMES,
-	r1Bytes,
-	r1Deferred,
-	r1Entries,
-} from "./r1-atdd-fixtures.ts";
+import { R1_F, R1_TIMES, r1Bytes, r1Deferred, r1Entries } from "./r1-atdd-fixtures.ts";
 import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { createRestoreFlow } from "./restore-flow.ts";
@@ -156,7 +149,9 @@ describe("R1 current consumers / actual services + migrated SQLite (SAF proved s
 					await Promise.allSettled(queued);
 					assert.deepEqual(await s.ports.readEntries(), r1Entries("B"));
 					if (configured && !backupFailure) assert.equal(s.fileBytes.get(R1_F), r1Bytes("B"));
-					if (!configured) assert.equal(queued.length, 0);
+					// Existing restore always drains once; unconfigured suppresses
+					// only the final post-restore snapshot, preserving that consumer.
+					if (!configured) assert.equal(queued.length, 1);
 				} finally {
 					await Promise.allSettled(queued);
 					await s.destroy();

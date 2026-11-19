@@ -4,15 +4,7 @@ import { createDraftRuntime } from "../../data/connection.ts";
 import { createEntrySaveRuntime } from "../../data/entry-write.ts";
 import { verifySnapshotTargetOwnership } from "./ownership.ts";
 import { createSnapshotWriterCore } from "./queue.ts";
-import {
-	R1_F,
-	R1_PROOF,
-	R1_REFERENCE,
-	R1_TIMES,
-	r1Bytes,
-	r1Deferred,
-	r1Entries,
-} from "./r1-atdd-fixtures.ts";
+import { R1_F, R1_PROOF, R1_TIMES, r1Bytes, r1Deferred, r1Entries } from "./r1-atdd-fixtures.ts";
 import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";

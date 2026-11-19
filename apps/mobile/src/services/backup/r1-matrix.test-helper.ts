@@ -1,6 +1,7 @@
 // Acceptance driver, not a replacement implementation: every operation goes
 // through the current production adapter, ownership guard, queue and pipeline.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
 	R1_F,
 	R1_P,
@@ -33,6 +34,7 @@ type Generation = keyof typeof R1_TIMES;
 type Trace = { event: R1NativeEvent; documents: R1Document[]; journal: string[] };
 
 function nativeSite(site: string): { op: R1NativeEvent["op"]; name: string } | null {
+	if (site === "recovery-pass") return { op: "read", name: R1_P };
 	if (
 		/receipt|upsert|checkpoint|compaction|handoff|journal|ledger|setup-|change-|auto-time/.test(
 			site,
@@ -82,6 +84,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	let siteObserved = false;
 	let offline = false;
 	let active = false;
+	let firstStagedKnown = false;
 	const site = row.site ?? "";
 	const native = nativeSite(site);
 	const journalRows = () =>
@@ -164,6 +167,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			.enqueue(ports(), { folderReference: R1_REFERENCE });
 	const fresh = () => {
 		offline = false;
+		saf.setUnavailable(false);
+		saf.onPrimitiveFailure(null);
 		saf.reopen();
 		production = loadR1Production(saf);
 	};
@@ -176,13 +181,19 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			if (
 				row.bi === "BI-B21" ||
 				row.bi === "BI-B03" ||
-				/completed|carried|owned-A/.test(row.fixture)
+				/completed|carried|owned-A|lost-ledger-after-B|missing-ledger|invalid-journal|malicious-journal/.test(
+					row.fixture,
+				)
 			) {
 				saf.documents.clear();
 				generation = "A";
 				await write();
 				fresh();
-				if (row.bi === "BI-B21" || row.bi === "BI-B03") {
+				if (
+					row.bi === "BI-B21" ||
+					row.bi === "BI-B03" ||
+					/lost-ledger-after-B|missing-ledger/.test(row.fixture)
+				) {
 					generation = "B";
 					await write();
 					fresh();
@@ -231,17 +242,39 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				expectedPrior = null;
 			}
 			if (/invalid-journal|malicious-journal/.test(row.fixture)) {
-				meta.set(
-					"backup_replacement_journal:invalid-fixture",
-					JSON.stringify({
-						version: -1,
-						phase: "completed",
-						uri: "content://foreign.synthetic/never-follow",
-					}),
-				);
+				const [key, raw] = journalRows()[0] ?? [
+					`backup_replacement_journal:${createHash("sha256").update(R1_REFERENCE.uri).digest("hex")}`,
+					"{}",
+				];
+				let value = raw;
+				if (/shape/.test(row.fixture))
+					value = JSON.stringify({ ...JSON.parse(raw), unexpectedR1Field: true });
+				else if (/folder/.test(row.fixture))
+					value = raw.replaceAll(R1_REFERENCE.uri, "content://foreign.synthetic/wrong-folder");
+				else if (/uri/.test(row.fixture))
+					value = raw.replace(
+						saf.snapshot()[0]?.uri ?? "{}",
+						"content://foreign.synthetic/never-follow",
+					);
+				else value = raw.replace(/("[^"]*version"\s*:\s*)1/i, "$1-1");
+				meta.set(key, value === raw ? "[]" : value);
 			}
 			if (/missing-ledger|lost-ledger/.test(row.fixture))
 				for (const [key] of journalRows()) meta.delete(key);
+			if (row.bi === "BI-B17" || site === "recovery-pass") {
+				// Establish the actual interrupted production state. Keep provider
+				// access unavailable until its immediate recovery has stopped.
+				saf.arm({ op: "write", name: R1_F, variant: "partial-then-throw" });
+				saf.onWriteFailure(() => saf.setUnavailable(true));
+				try {
+					await write();
+				} finally {
+					saf.setUnavailable(false);
+					saf.onWriteFailure(null);
+				}
+				firstStagedKnown = expectedPrior === null && saf.createdBytes.includes(r1Bytes(generation));
+				fresh();
+			}
 			trace.length = 0;
 			saf.events.length = 0;
 			saf.createdBytes.length = 0;
@@ -251,6 +284,12 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			});
 			if (native && row.variant !== "normal")
 				saf.arm({ ...native, variant: row.variant as R1FaultVariant });
+			if (row.recovery === "recovery-fails-then-next-event")
+				saf.onPrimitiveFailure(() => saf.setUnavailable(true));
+			if (/denied-list/.test(row.fixture))
+				saf.arm({ op: "list", name: "*", variant: "reject-before" });
+			if (/permission-revoked/.test(row.fixture))
+				saf.arm({ op: "list", name: "*", variant: "reject-before", occurrence: 2 });
 			active = true;
 		},
 		async exercise() {
@@ -285,7 +324,10 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					true,
 					`${row.id}: last-good full generation must remain provider-resident`,
 				);
-			if (expectedPrior === null && saf.createdBytes.includes(r1Bytes(generation)))
+			if (
+				expectedPrior === null &&
+				(firstStagedKnown || saf.createdBytes.includes(r1Bytes(generation)))
+			)
 				assert.equal(
 					complete(r1Bytes(generation)),
 					true,
@@ -297,9 +339,29 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					doc,
 					`${row.id}: foreign URI/name/bytes must remain unchanged`,
 				);
+			if (
+				/duplicate|directory|foreign|unowned|invalid-journal|denied-list|partial-orphan|unreadable-orphan|different-P-T/.test(
+					row.fixture,
+				)
+			) {
+				assert.equal(
+					trace.some(({ event }) => ["create", "write", "delete"].includes(event.op)),
+					false,
+					`${row.id}: ambiguous classification must refuse before every provider mutation`,
+				);
+			}
 			const finalDeletes = trace.filter(
 				({ event }) => event.op === "delete" && event.name === R1_F && event.stage === "before",
 			);
+			for (const name of [R1_F, R1_P, R1_T]) {
+				assert.equal(
+					trace.filter(
+						({ event }) => event.op === "create" && event.name === name && event.stage === "before",
+					).length <= 2,
+					true,
+					`${row.id}: at most initial create plus one immediate recovery create per role`,
+				);
+			}
 			for (const point of finalDeletes) {
 				if (expectedPrior !== null)
 					assert.equal(
@@ -368,6 +430,26 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				before,
 				`${row.id}: classification/recovery alone cannot refresh time`,
 			);
+			if (row.recovery === "recovery-fails-then-next-event") {
+				const survivor = saf
+					.snapshot()
+					.find((doc) => doc.name === R1_F && validateSnapshotFile(doc.bytes).ok)?.bytes;
+				await write();
+				if (survivor !== undefined)
+					assert.equal(
+						saf
+							.snapshot()
+							.some((doc) => doc.bytes === survivor && validateSnapshotFile(doc.bytes).ok),
+						true,
+						`${row.id}: later retry must retain its own complete last-good generation`,
+					);
+				for (const doc of foreign)
+					assert.deepEqual(
+						saf.documents.get(doc.uri),
+						doc,
+						`${row.id}: retry cannot erase foreign originals`,
+					);
+			}
 		},
 		destroy() {
 			production.writer.setSnapshotWriterRuntime(null);
