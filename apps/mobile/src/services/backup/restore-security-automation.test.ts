@@ -4,7 +4,7 @@ import { describe, mock, test } from "node:test";
 import { RESTORE_GENERIC_REASON_KEY, validateSnapshotFile } from "./restore-decisions.ts";
 import { compatibilityRows, producerText } from "./restore-security.test.helpers.ts";
 
-describe("R2 additive pure admission automation", { concurrency: false }, () => {
+await describe("R2 additive pure admission automation", { concurrency: false }, () => {
 	test("R2-AUTO-T20 P0 over-count stops before every offered row", (t) => {
 		const root = JSON.parse(producerText([]));
 		root.entryCount = 100_001;

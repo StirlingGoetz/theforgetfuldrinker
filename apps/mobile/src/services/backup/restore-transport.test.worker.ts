@@ -8,7 +8,7 @@ import {
 	CHUNK_LIMIT,
 	compatibilityRows,
 	deepText,
-	exactProducerBytes,
+	exactProducerByteArray,
 	fixtureActivity,
 	producerText,
 	securityRow,
@@ -58,15 +58,16 @@ async function measure(): Promise<void> {
 	process.send?.({ type: "r2-start", R0 });
 	const caseId = process.env.R2_RESOURCE_CASE as string;
 	let text = producerText();
+	let exactSize: number | undefined;
 	let parts = [CHUNK_LIMIT];
-	if (/small$/.test(caseId)) text = exactProducerBytes(4096);
-	if (/medium$/.test(caseId)) text = exactProducerBytes(1048576);
-	if (/Cminus1$/.test(caseId)) text = exactProducerBytes(CHUNK_LIMIT - 1);
-	if (/-C$/.test(caseId)) text = exactProducerBytes(CHUNK_LIMIT);
-	if (/Cplus1$/.test(caseId)) text = exactProducerBytes(CHUNK_LIMIT + 1);
-	if (/Bminus1$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT - 1);
-	if (/-B$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT);
-	if (/Bplus1$/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT + 1);
+	if (/small$/.test(caseId)) exactSize = 4096;
+	if (/medium$/.test(caseId)) exactSize = 1048576;
+	if (/Cminus1$/.test(caseId)) exactSize = CHUNK_LIMIT - 1;
+	if (/-C$/.test(caseId)) exactSize = CHUNK_LIMIT;
+	if (/Cplus1$/.test(caseId)) exactSize = CHUNK_LIMIT + 1;
+	if (/Bminus1$/.test(caseId)) exactSize = BYTE_LIMIT - 1;
+	if (/-B$/.test(caseId)) exactSize = BYTE_LIMIT;
+	if (/Bplus1$/.test(caseId)) exactSize = BYTE_LIMIT + 1;
 	if (/onebyte/.test(caseId)) parts = [1];
 	if (/irregular/.test(caseId)) parts = [1, 7, 4096, 31];
 	if (caseId === "native-depth5") text = deepText(5);
@@ -93,14 +94,16 @@ async function measure(): Promise<void> {
 		const tags = Array.from({ length: 128 }, (_, n) => (n >= fault ? 17 : "synthetic"));
 		text = producerText([securityRow({ flavor_tags: tags as string[] })]);
 	}
-	if (/malformed-eof/.test(caseId)) text = exactProducerBytes(BYTE_LIMIT).slice(0, -1);
+	if (/malformed-eof/.test(caseId)) exactSize = BYTE_LIMIT;
 	if (/bom-/.test(caseId)) {
 		text = `\uFEFF${text}`;
 		parts = /111/.test(caseId) ? [1] : /12/.test(caseId) ? [1, 2] : [2, 1];
 	}
 	if (caseId === "native-empty") text = producerText([]);
 	if (caseId === "native-512") text = producerText(compatibilityRows());
-	let bytes = new Uint8Array(Buffer.from(text, "utf8"));
+	let bytes =
+		exactSize === undefined ? Buffer.from(text, "utf8") : exactProducerByteArray(exactSize);
+	if (/malformed-eof/.test(caseId)) bytes = bytes.subarray(0, -1);
 	if (/utf8-/.test(caseId))
 		bytes[
 			/early/.test(caseId)
@@ -117,8 +120,11 @@ async function measure(): Promise<void> {
 		const fixtureView = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 		unicodeSplits = [fixtureView.indexOf("😀"), fixtureView.indexOf("\uFEFF")];
 	}
-	transport.reset({ bytes, parts });
+	transport.reset({ bytes, parts, releaseBytesOnClose: true });
 	text = "";
+	// Transfer the sole fixture owner to the File double before reading. Close
+	// releases it after the last accumulator identity check, before decode/parse.
+	bytes = new Uint8Array();
 	let parseCalls = 0;
 	let facts = false;
 	let parsed: { entries?: unknown; exportedAt?: unknown; entryCount?: unknown } | undefined;

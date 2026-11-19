@@ -15,7 +15,7 @@ import {
 } from "./restore-security.test.helpers.ts";
 import { serializeSnapshot } from "./serializer.ts";
 
-describe("R2 bounded pure admission", { concurrency: false }, () => {
+await describe("R2 bounded pure admission", { concurrency: false }, () => {
 	test("R2-T20 count mismatch stops before row traversal", (t) => {
 		const original = JSON.parse;
 		let rowReads = 0;

@@ -4,6 +4,8 @@ import { validateSnapshotFile } from "./restore-decisions.ts";
 import type { RestoreFlowOptions } from "./restore-flow.ts";
 import { BYTE_LIMIT, CHUNK_LIMIT, producerText } from "./restore-security.test.helpers.ts";
 
+const EMPTY_BYTES = new Uint8Array();
+
 export type Accumulation = {
 	copied: number;
 	identityErrors: number;
@@ -44,11 +46,12 @@ export type TransportCase = {
 	readFault?: number;
 	badReturn?: "null" | "array" | "over" | "view";
 	onRead?: () => void;
+	releaseBytesOnClose?: boolean;
 };
 
 export const transport = {
 	config: {} as TransportCase,
-	bytes: new Uint8Array(),
+	bytes: EMPTY_BYTES,
 	offset: 0,
 	fill: 0,
 	fileSizeReads: 0,
@@ -77,9 +80,10 @@ export const transport = {
 	finalRequest: 0,
 	observeReturn: undefined as ((value: Uint8Array) => void) | undefined,
 	reset(config: TransportCase = {}) {
+		const { bytes, ...options } = config;
 		Object.assign(this, {
-			config,
-			bytes: config.bytes ?? new Uint8Array(Buffer.from(producerText(), "utf8")),
+			config: options,
+			bytes: bytes ?? new Uint8Array(Buffer.from(producerText(), "utf8")),
 			offset: 0,
 			fill: 0,
 			fileSizeReads: 0,
@@ -109,7 +113,7 @@ export const transport = {
 		});
 	},
 	destroy() {
-		this.bytes = new Uint8Array();
+		this.bytes = EMPTY_BYTES;
 		this.config = {};
 		this.live = 0;
 	},
@@ -188,6 +192,7 @@ export class BoundaryFile {
 			},
 			close() {
 				transport.closes += 1;
+				if (transport.config.releaseBytesOnClose) transport.bytes = EMPTY_BYTES;
 				if (transport.config.closeFails) throw new Error("R2-CLOSE-REFUSAL");
 				transport.live -= 1;
 			},

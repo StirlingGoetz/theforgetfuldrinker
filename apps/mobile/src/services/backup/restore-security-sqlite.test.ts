@@ -15,7 +15,7 @@ const zero = {
 	count: 0,
 };
 
-describe("R2 real migrated SQLite admission", { concurrency: false }, () => {
+await describe("R2 real migrated SQLite admission", { concurrency: false }, () => {
 	for (const [id, text] of [
 		["deep5", deepText(5)],
 		["deep9", deepText(9)],

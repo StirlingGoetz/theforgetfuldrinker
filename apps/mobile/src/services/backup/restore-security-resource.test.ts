@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
 import { isolatedResourceCase } from "./restore-security-resource.test.helpers.ts";
 
-describe("R2 isolated direct byte admission", { concurrency: false }, () => {
+await describe("R2 isolated direct byte admission", { concurrency: false }, () => {
 	for (const caseId of [
 		"direct-Bminus1",
 		"direct-B",

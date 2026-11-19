@@ -68,6 +68,22 @@ export function exactProducerBytes(size: number, multibyte = false): string {
 	return producerText([securityRow({ notes })]);
 }
 
+// The native boundary owns bytes, so do not first allocate a full notes string,
+// serialized string and Buffer. Only the small producer envelope is encoded.
+export function exactProducerByteArray(size: number): Uint8Array {
+	const base = producerText([securityRow({ notes: "" })]);
+	const start = base.indexOf('"notes":""') + '"notes":"'.length;
+	if (start < '"notes":"'.length) throw new Error("R2-FIXTURE-NOTES");
+	const prefix = Buffer.from(base.slice(0, start), "utf8");
+	const suffix = Buffer.from(base.slice(start), "utf8");
+	if (size < prefix.length + suffix.length) throw new Error("R2-FIXTURE-SIZE");
+	const bytes = new Uint8Array(size);
+	bytes.set(prefix);
+	bytes.fill(0x78, prefix.length, size - suffix.length);
+	bytes.set(suffix, size - suffix.length);
+	return bytes;
+}
+
 export function deepText(depth: number, version = 1): string {
 	fixtureActivity.calls += 1;
 	// Iterative text generation; no recursive hostile object allocation.
