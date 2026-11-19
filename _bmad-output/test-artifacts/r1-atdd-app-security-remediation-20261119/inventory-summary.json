@@ -1,0 +1,47 @@
+{
+  "phase": "atdd",
+  "status": "in-progress",
+  "sourceHead": "291e05d8d5d908fc0c350c542e8a2e17afe7101b",
+  "briefSha256": "2c2d922a4bbd5363d4314a3565bda52c274e791bf57b29a2b3cdf7b42852c77f",
+  "inventoryKind": "planned concrete obligations only; no row is execution evidence",
+  "obligations": {
+    "B01": 46,
+    "B02": 69,
+    "B03": 115,
+    "B04": 46,
+    "B05": 80,
+    "B06": 32,
+    "B07": 76,
+    "B08": 160,
+    "B09": 104,
+    "B10": 110,
+    "B11": 67,
+    "B12": 57,
+    "B13": 64,
+    "B14": 47,
+    "B15": 238,
+    "B16": 58,
+    "B17": 234,
+    "B18": 10,
+    "B19": 43,
+    "B20-R1": 10,
+    "B21": 32
+  },
+  "totalPlannedConcreteIds": 1698,
+  "executables": [
+    "apps/mobile/src/services/backup/r1-saf-preservation.render.test.tsx"
+  ],
+  "scaffoldFixtures": [
+    "apps/mobile/src/services/backup/r1-atdd-fixtures.ts",
+    "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts"
+  ],
+  "coverageStatus": "partial; current-interface preservation scaffold only; no full-matrix completion claim",
+  "additionalRequired": [
+    "R1-COMPAT-01..05",
+    "R1-FIFO-01..05",
+    "R1-CONSUMERS-01..07"
+  ],
+  "nativeD1D4": "pending runner/selector; no mutation or native claim",
+  "R3": "prospective and excluded",
+  "dox": "Root unchanged: tests add coverage only; existing bound behavior text not edited."
+}

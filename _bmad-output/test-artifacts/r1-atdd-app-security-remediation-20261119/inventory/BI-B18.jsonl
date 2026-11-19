@@ -1,0 +1,10 @@
+{"id":"R1-B18/legacy-F/normal","fixture":"legacy-F","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/no-F-one-P/normal","fixture":"no-F-one-P","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/no-F-one-T/normal","fixture":"no-F-one-T","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/equal-P-T/normal","fixture":"equal-P-T","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/different-P-T/normal","fixture":"different-P-T","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/partial-orphan/normal","fixture":"partial-orphan","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/unreadable-orphan/normal","fixture":"unreadable-orphan","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/malicious-journal-uri/normal","fixture":"malicious-journal-uri","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/lost-ledger-after-B/normal","fixture":"lost-ledger-after-B","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
+{"id":"R1-B18/valid-foreign-P/normal","fixture":"valid-foreign-P","variant":"normal","ac":["R1-AC2","R1-AC3"],"bi":"BI-B18","priority":"P0","risks":["ASR-01"],"execution":"not-executed; frozen obligation, not coverage"}
