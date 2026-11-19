@@ -36,6 +36,10 @@ export type BackupFolderReference = {
  * expo-file-system binding is the only real implementation (DEV Task 5).
  */
 export interface FileSystemPort {
+	/** Recoverable production document boundary; legacy injected atomic ports remain compatible. */
+	snapshotDocuments?: import("./replacement-types.ts").SnapshotDocuments;
+	/** Persisted-reference adapters resolve once when the writer job starts. */
+	bindSnapshot?: () => Promise<FileSystemPort>;
 	write(name: string, content: string): Promise<void>;
 	read(name: string): Promise<string>;
 	delete(name: string): Promise<void>;
@@ -44,8 +48,8 @@ export interface FileSystemPort {
 }
 
 /**
- * The `StoreRuntime.meta` DIRECT PK upsert seam (never the FIFO `writeQueue`):
- * meta bookkeeping rides exactly this shape (the 5.5 precedent).
+ * Raw PK meta seam. R1 wraps protocol/bookkeeping dispatch in standalone FIFO
+ * jobs; unrelated raw-meta consumers retain their existing dispatch semantics.
  */
 export interface MetaBookkeepingPort {
 	set(key: string, value: string): Promise<void>;

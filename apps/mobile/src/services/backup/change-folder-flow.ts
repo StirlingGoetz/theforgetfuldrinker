@@ -1,33 +1,9 @@
-// Story 7.3 (FR-44/FR-45; the change-folder trigger) — the change flow is the
-// 7.1 setup pipeline RE-INVOKED from State B against the NEW folder. Replaces
-// the ATDD RED scaffold stub (scaffold-correction convention: replaced, never
-// extended — the draft-payload precedent; the retained sentinel below keeps
-// the committed red arms' shims loading byte-green).
-//
-// Contract (test-design-story-7-3 §7.3-UNIT-001 R31-1…6 + §7.3-UNIT-004
-// H31-1…7; the story's C1–C4 rows consumed onto the T-Q1…T-Q7 spine): one
-// mechanism, zero forks — the flow consumes the verified engine seams
-// UNCHANGED (never re-declared): `isWellFormedFolderReference` (the exact-shape
-// predicate) + `verifySnapshotTargetOwnership` BEFORE any proof/snapshot write
-// (a foreign occupant refuses honestly with ZERO deletes/overwrites; a
-// parseable app-owned envelope is a sanctioned replace target) +
-// `runRoundTripProof` re-run against the NEW folder BEFORE any configure
-// (contract 11) + enqueue `{folderReference: <new reference>}` (the SETUP
-// bookkeeping shape — NEVER the 7.2 timestamp-only shape) into the writer
-// instance bound by the composition root (THE `getSnapshotWriterRuntime()`
-// process-level instance — ST31-3: no page names a per-press queue factory) +
-// `decideSetupOutcome` with the SAME attempt-record mapping the page's
-// `toAttempt` implements (consumed UNCHANGED — the State-A fallback commit is
-// setup-only semantics and never clobbers a configured State B). The flow
-// constructs a file port ONLY for the NEW reference — the OLD folder is
-// STRUCTURALLY invisible (no port, no delete, no write, no read: E7-R05
-// "verified, not deleted").
-//
-// Purity holds (ST31/ST1 fences): copy-free / store-free / RN-free / IO-free —
-// the module imports only backup services modules and adds NO copy (the frozen
-// failure reason rides the decision seam's CELL REFERENCE). The commit arms
-// carry no display state: the page owns the epoch/`cancelled` suppression and
-// the composed announcement (the flow never speaks).
+// Change-folder acquisition binds only the newly chosen grant; the old folder
+// and its ownership ledger are never opened or cleared. Native ports enqueue
+// recovery, round-trip proof and replacement under the same process writer before
+// any configuration bookkeeping. Legacy injected ports retain proof-before-enqueue
+// compatibility. Cancellation is silent; failure holds State B; successful commit
+// supplies the existing page status/announcement mapping without new UI or copy.
 
 import { verifySnapshotTargetOwnership } from "./ownership.ts";
 import type {
@@ -97,6 +73,7 @@ export type ChangeFolderFlowDeps = {
 	meta: MetaBookkeepingPort;
 	/** The ISO 8601 UTC clock (the engine's exportedAt + bookkeeping value). */
 	clock: BackupClock;
+	writeQueue?: import("./replacement-context.ts").ReplacementFifo;
 };
 
 /**
@@ -196,6 +173,25 @@ export function createChangeFolderFlow(deps: ChangeFolderFlowDeps): ChangeFolder
 			// ONE file port — bound for the NEW reference only (the OLD folder is
 			// structurally invisible: no port, no delete, no write, no read).
 			const filePort = deps.buildFilePort(reference);
+			if (filePort.snapshotDocuments) {
+				// Queue acquisition too: a remounted flow cannot probe during autosave.
+				const result = await deps.writer.enqueue(
+					{
+						readEntries: deps.readEntries,
+						readRecordMeta: deps.readRecordMeta,
+						serialize: deps.serialize,
+						filePort,
+						meta: deps.meta,
+						clock: deps.clock,
+						...(deps.writeQueue ? { writeQueue: deps.writeQueue } : {}),
+						proveFolder: true,
+					},
+					{ folderReference: reference },
+				);
+				return result.status === "committed"
+					? { arm: "committed", reference, timestamp: result.timestamp }
+					: failedHeld();
+			}
 			// The pre-existence ownership guard BEFORE any proof/snapshot write: a
 			// foreign occupant refuses honestly (frozen reason, zero deletes, zero
 			// overwrites); a parseable app-owned envelope is a sanctioned replace

@@ -36,7 +36,7 @@ function* walk(dir: string): Generator<string> {
 function isProduction(file: string): boolean {
 	const base = path.basename(file);
 	if (base.endsWith(".d.ts")) return false;
-	return !base.includes(".test.");
+	return !base.includes(".test.") && !base.endsWith(".test-helper.ts");
 }
 
 describe("Story 7.1 structural census (7.1-STAT-001)", () => {
@@ -62,12 +62,17 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 		const coreDir = path.join(APP_DIR, "src", "services", "backup");
 		const coreFiles = fs
 			.readdirSync(coreDir)
-			.filter((name) => name.endsWith(".ts") && !name.includes(".test.") && name !== "platform.ts");
+			.filter((name) => name.endsWith(".ts") && isProduction(name) && name !== "platform.ts");
 		assert.ok(coreFiles.length > 0, "non-vacuity: the engine core census scanned real files");
 		for (const name of coreFiles) {
 			const source = fs.readFileSync(path.join(coreDir, name), "utf8");
 			for (const match of source.matchAll(/from\s+"([^"]+)"/g)) {
 				const specifier = match[1] ?? "";
+				assert.equal(
+					specifier.includes(".test-helper"),
+					false,
+					"production must not import a test fixture",
+				);
 				assert.equal(
 					specifier.startsWith("expo-") || specifier === "react-native" || specifier === "react",
 					false,

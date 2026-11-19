@@ -1,40 +1,9 @@
-// Story 7.1 (DEV Task 2) — the snapshot-write pipeline (the interruption/
-// atomicity probe surface). Replaces the ATDD RED scaffold stub (scaffold-
-// correction convention: replaced, never extended).
-//
-// Contract (test-design-story-7-1 §7.1-UNIT-003; NFR-14 / AC clause (g); the
-// story's COMMITTED state-transition table rows T-Q2…T-Q5): ONE pipeline run =
-// run-time DB read (injected read seam, never an enqueue-captured payload) →
-// serialize → temp file in the granted folder → RENAME into the final snapshot
-// name (the atomicity seam — no reader ever sees a partial snapshot) → meta
-// bookkeeping — all through `StoreRuntime.meta` DIRECTLY, never the FIFO
-// `writeQueue`. The timestamp is refreshed ONLY on a real committed write.
-// Injected faults at each boundary fail the run into the honest failed arm
-// (best-effort temp cleanup, never masking the original error); a FATAL fault
-// simulates process death — it rethrows without any cleanup, leaving ONLY the
-// temp file, never the snapshot.
-//
-// Remediation wave 1 (f2-flag-write-window-state-b) — bookkeeping ORDER
-// amended: reference → configured flag → timestamp (the timestamp LAST). The
-// original timestamp-first order had an unenumerated window where a meta.set
-// failure after the reference+timestamp upserts left State B truth on disk
-// with `backup_auto_configured` absent — the page would render "✓ Backed up"
-// while 5.5's suppression stayed unarmed (a permanent dishonest state: no
-// setup button renders in State B to heal it). The amended order makes that
-// window STRUCTURALLY IMPOSSIBLE — State B requires reference+timestamp and
-// the timestamp is written only after the flag — and the worst residual
-// window (reference+flag without a timestamp) is the conservative-safe
-// direction: honest State A with a live retry button, and a 5.5 suppression
-// flag whose statement is TRUE (the snapshot itself already committed). The
-// MetaStore seam has no multi-key transaction API (PK upserts only), so
-// ordering — not a transaction — is the honesty mechanism (the full tradeoff
-// analysis lives in the story record, remediation wave 1).
-//
-// DEV correction (recorded): the pipeline reads the record-owned meta flags at
-// run time through the OPTIONAL `readRecordMeta` port and hands them to the
-// serializer — the envelope's `meta` field is record-owned truth read when the
-// job runs (the queue's re-read-at-run discipline extends to it). The optional
-// field keeps every committed harness literal valid.
+// Snapshot pipeline: production document ports use recoverable F/P/T replacement,
+// then acknowledged FIFO bookkeeping (reference, configured flag, timestamp last).
+// Runtime entry/record reads and deterministic v1 serialization retain their seams.
+// Legacy injected atomic ports retain the original temp/rename interruption contract;
+// they are compatibility evidence, never SAF durability evidence. Fatal/programmer
+// throws retain the queue's original-error rejection and advancement behavior.
 
 import type {
 	BackupClock,
@@ -44,6 +13,9 @@ import type {
 	SnapshotRecordMeta,
 	SnapshotSerializer,
 } from "./ports.ts";
+import { runRecoverableSnapshotWrite } from "./recoverable-write.ts";
+import { type ReplacementFifo, resolveReplacementContext } from "./replacement-context.ts";
+import { type ReplacementCrypto, withBackupFileLock } from "./replacement-types.ts";
 
 /** Final snapshot name inside the granted folder (suggested; binds at DEV). */
 export const SNAPSHOT_FINAL_FILE_NAME = "forgetfuldrinker-backup.json";
@@ -94,6 +66,7 @@ export type SnapshotWriteFaults = { at: SnapshotWriteBoundary; fatal?: boolean }
 export type SnapshotWriteRequest = { folderReference: unknown };
 
 export type SnapshotWriteFailedStep =
+	| "proof"
 	| "read"
 	| "serialize"
 	| "temp-write"
@@ -101,7 +74,7 @@ export type SnapshotWriteFailedStep =
 	| "bookkeeping";
 
 export type SnapshotWriteResult =
-	| { status: "committed"; timestamp: string }
+	| { status: "committed"; timestamp: string; cleanupPending?: boolean }
 	| { status: "failed"; failedStep: SnapshotWriteFailedStep; cause: string };
 
 export type SnapshotWritePorts = {
@@ -112,6 +85,10 @@ export type SnapshotWritePorts = {
 	clock: BackupClock;
 	/** Optional run-time record-owned meta reader (DEV correction — see header). */
 	readRecordMeta?: () => Promise<SnapshotRecordMeta>;
+	writeQueue?: ReplacementFifo;
+	replacementCrypto?: ReplacementCrypto;
+	/** Acquisition proof executes under the same writer slot, after recovery. */
+	proveFolder?: boolean;
 };
 
 /** Best-effort temp cleanup: a failed cleanup never masks the original failure. */
@@ -143,6 +120,35 @@ function fatalFault(boundary: SnapshotWriteBoundary, faults: SnapshotWriteFaults
 }
 
 export async function runSnapshotWrite(
+	ports: SnapshotWritePorts,
+	request: SnapshotWriteRequest,
+	faults?: SnapshotWriteFaults,
+): Promise<SnapshotWriteResult> {
+	return await withBackupFileLock(async () => {
+		let filePort: FileSystemPort;
+		let meta = ports.meta;
+		try {
+			filePort = ports.filePort.bindSnapshot ? await ports.filePort.bindSnapshot() : ports.filePort;
+			if (!filePort.snapshotDocuments) {
+				// Retained injected atomic ports still serialize bookkeeping SQL.
+				meta = (await resolveReplacementContext(ports)).meta;
+			}
+		} catch (error) {
+			if (faults?.fatal) throw error;
+			return {
+				status: "failed",
+				failedStep: "temp-write",
+				cause: error instanceof Error ? error.message : String(error),
+			};
+		}
+		// Preserve programmer/fatal pipeline throws and the queue's original-error fan-out.
+		return filePort.snapshotDocuments
+			? await runRecoverableSnapshotWrite({ ...ports, filePort }, request, faults)
+			: await runLegacySnapshotWrite({ ...ports, filePort, meta }, request, faults);
+	});
+}
+
+async function runLegacySnapshotWrite(
 	ports: SnapshotWritePorts,
 	request: SnapshotWriteRequest,
 	faults?: SnapshotWriteFaults,

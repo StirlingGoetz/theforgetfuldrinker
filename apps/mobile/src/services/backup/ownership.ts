@@ -1,33 +1,14 @@
-// Story 7.1 remediation wave 1 (sp-7-1-foreign-file-overwrite) — the
-// pre-existence ownership guard for the setup path's three fixed file names.
-//
-// Invariant: writing user data into a user-chosen folder must never silently
-// destroy pre-existing content. The platform binding implements the SANCTIONED
-// replace semantics (a stale same-name app artifact must never block the next
-// proof; SAF rename cannot replace an existing document) with an unconditional
-// pre-delete — which is honest only for files the app OWNS. This guard runs
-// BEFORE any proof/snapshot write and refuses the folder honestly when a
-// target name is occupied by something the app cannot prove it owns:
-//
-// - `forgetfuldrinker-backup-proof.txt` and `forgetfuldrinker-backup.tmp.json`
-//   carry no ownership marker BY DESIGN — any pre-existing file with one of
-//   these names is FOREIGN (name-class rule). Residual recorded honestly: a
-//   temp orphaned by a fatal process death also matches the name class, so the
-//   next setup fails with the frozen reason until the file is removed by the
-//   user (conservative — we never delete content we cannot prove is ours).
-// - `forgetfuldrinker-backup.json` is app-owned when its content parses as the
-//   locked snapshot envelope (`format: "forgetfuldrinker-backup"` — the
-//   serializer's format discriminator; version validation stays 7.5's restore
-//   concern). A parseable envelope is a sanctioned replace target; anything
-//   else — unparseable bytes, a wrong format id, an unreadable file — is
-//   FOREIGN (an unreadable file cannot prove ownership either).
-//
-// A foreign finding fails the setup with the ONE frozen reason (no deletion,
-// no overwrite, the button stays live); the classification itself is pure and
-// lives with the envelope owner (`isAppOwnedSnapshotText` in serializer.ts).
+// Read-only acquisition classification. Native folder classification waits behind
+// active proof/replacement work; exact ledger recovery runs before any subsequent
+// probe or snapshot mutation. A reserved duplicate/directory/proof occupant refuses.
+// The replacement controller, not this preliminary guard, decides whether a
+// partial F/P/T has durable exact-URI ownership and a separate complete survivor.
+// Retained generic atomic-port guards keep their final-format discriminator and
+// conservative probe/temp refusal for existing consumers and compatibility tests.
 
 import { SNAPSHOT_FINAL_FILE_NAME, SNAPSHOT_TEMP_FILE_NAME } from "./atomicity.ts";
 import type { FileSystemPort } from "./ports.ts";
+import { withBackupFileLock } from "./replacement-types.ts";
 import { ROUND_TRIP_PROBE_FILE_NAME } from "./round-trip.ts";
 import { isAppOwnedSnapshotText } from "./serializer.ts";
 
@@ -51,6 +32,30 @@ export type SnapshotOwnershipGuardResult =
 export async function verifySnapshotTargetOwnership(
 	filePort: FileSystemPort,
 ): Promise<SnapshotOwnershipGuardResult> {
+	if (filePort.snapshotDocuments) {
+		// Classification is read-only. Exact ledger-based recovery runs in the writer
+		// before any proof/replacement, including registered partial F/T fragments.
+		return await withBackupFileLock(async () => {
+			try {
+				const names = [...SNAPSHOT_TARGET_FILE_NAMES, "forgetfuldrinker-backup.previous.json"];
+				const seen = new Set<string>();
+				for (const item of await filePort.snapshotDocuments!.list()) {
+					if (!names.includes(item.name)) continue;
+					if (
+						item.kind !== "file" ||
+						seen.has(item.name) ||
+						item.name === ROUND_TRIP_PROBE_FILE_NAME
+					) {
+						return { status: "foreign", name: item.name };
+					}
+					seen.add(item.name);
+				}
+				return { status: "clear" };
+			} catch {
+				return { status: "foreign", name: SNAPSHOT_FINAL_FILE_NAME };
+			}
+		});
+	}
 	for (const name of SNAPSHOT_TARGET_FILE_NAMES) {
 		let exists = false;
 		try {

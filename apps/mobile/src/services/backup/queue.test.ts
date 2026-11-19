@@ -602,13 +602,17 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 	test("Story 7.1 DEV gap: a pipeline THROW (the fatal process-death shape) rejects EVERY waiting caller with the ORIGINAL error — the queued caller AND the coalesced caller (the rejecter fan-out) — and the queue still advances so the follow-up is never stranded", async () => {
 		const h = await makeGatedHarness();
 		h.writeGate = makeDeferred();
+		const pending: Promise<unknown>[] = [];
 		try {
 			const queue = createSnapshotWriterQueue(h.ports);
 			const first = queue.enqueue(REQUEST);
+			pending.push(first);
 			// H1/F018 — the read boundary: run 1 is provably in flight.
 			await h.untilReadCalls(1);
+			await h.untilWrites(1);
 			const second = queue.enqueue(REQUEST); // → the ONE queued follow-up
 			const third = queue.enqueue(REQUEST); // → COALESCES into the queued slot
+			pending.push(second, third);
 			// Arm the fatal shape BEFORE the queued run starts: run 1's clock already
 			// fired (run 1 is gated at the temp write), so the fault lands on the
 			// queued run's clock call — a THROW, not a failed result.
@@ -656,6 +660,7 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			// The queue advanced past the throw (never stranded): the next request
 			// RUNS and commits normally.
 			const fourth = queue.enqueue(REQUEST);
+			pending.push(fourth);
 			const committedFourth = await fourth;
 			assert.deepEqual(committedFourth, {
 				status: "committed",
@@ -666,6 +671,9 @@ describe("Story 7.1 snapshot-writer queue acceptance (7.1-UNIT-002 DEV rows)", (
 			assert.equal(h.readEntriesCalls, 3);
 			assert.deepEqual(h.renames.length, 2);
 		} finally {
+			h.releaseRead();
+			h.releaseWrite();
+			await Promise.allSettled(pending);
 			await rm(h.dir, { recursive: true, force: true });
 		}
 	});

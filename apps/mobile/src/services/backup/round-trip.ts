@@ -1,17 +1,18 @@
-// Story 7.1 (DEV Task 2) — the round-trip proof seam. Replaces the ATDD RED
-// scaffold stub (scaffold-correction convention: replaced, never extended).
-//
-// Contract (test-design-story-7-1 §7.1-UNIT-001; story AC clause (b)): the proof
-// writes a probe file into the granted folder, reads the bytes back, verifies
-// them, and deletes the probe — each step individually observed before the next
-// begins; ANY step failure (write / read-mismatch / read / delete) resolves the
-// honest failed arm and the probe file is deleted best-effort (never left
-// behind; a failed cleanup never masks the original step failure). The proof is
-// re-runnable at EVERY acquisition (7.3 consumes it) and deterministic: same
-// folder state in, same outcome out. Pure engine code over the injected
-// FileSystemPort — no copy, no store, no IO of its own.
+// Acquisition proof: native ports recover under the process file slot, then
+// write/read/delete an exact newly returned probe URI. Existing or ambiguous
+// occupants never grant cleanup authority; a crash orphan refuses the next run.
+// Generic injected ports retain their original per-step proof/failure vocabulary.
+// A cleanup failure never replaces the primary outcome; no provider cancellation
+// or native durability is inferred from these host-side seams.
 
 import type { FileSystemPort } from "./ports.ts";
+import { SnapshotReplacement } from "./replacement.ts";
+import { resolveReplacementContext } from "./replacement-context.ts";
+import {
+	type DocumentIdentity,
+	type SnapshotDocuments,
+	withBackupFileLock,
+} from "./replacement-types.ts";
 
 /** The probe file the proof writes/reads/deletes inside the granted folder. */
 export const ROUND_TRIP_PROBE_FILE_NAME = "forgetfuldrinker-backup-proof.txt";
@@ -42,6 +43,18 @@ async function cleanupProbe(filePort: FileSystemPort): Promise<void> {
 }
 
 export async function runRoundTripProof(filePort: FileSystemPort): Promise<RoundTripProofResult> {
+	if (filePort.snapshotDocuments) {
+		return await withBackupFileLock(async () => {
+			try {
+				const documents = filePort.snapshotDocuments;
+				if (!documents) throw new Error("backup document binding unavailable");
+				await new SnapshotReplacement(documents, await resolveReplacementContext()).recover();
+				return await runDocumentRoundTripProof(documents);
+			} catch {
+				return { status: "failed", failedStep: "write", cause: "write-failed" };
+			}
+		});
+	}
 	// Step 1 — write the probe, observed alone before anything reads it.
 	try {
 		await filePort.write(ROUND_TRIP_PROBE_FILE_NAME, ROUND_TRIP_PROBE_BYTES);
@@ -69,4 +82,50 @@ export async function runRoundTripProof(filePort: FileSystemPort): Promise<Round
 		return { status: "failed", failedStep: "delete", cause: "delete-failed" };
 	}
 	return { status: "proven" };
+}
+
+/** Native proof has exact returned-URI cleanup authority only; ambiguous creates survive. */
+export async function runDocumentRoundTripProof(
+	documents: SnapshotDocuments,
+): Promise<RoundTripProofResult> {
+	let created: DocumentIdentity | null = null;
+	let step: RoundTripStep = "write";
+	try {
+		if ((await documents.list()).some((item) => item.name === ROUND_TRIP_PROBE_FILE_NAME))
+			throw new Error("backup proof occupied");
+		const returned = await documents.create(ROUND_TRIP_PROBE_FILE_NAME);
+		const matches = (await documents.list()).filter(
+			(item) => item.name === ROUND_TRIP_PROBE_FILE_NAME,
+		);
+		if (
+			returned.name !== ROUND_TRIP_PROBE_FILE_NAME ||
+			returned.kind !== "file" ||
+			matches.length !== 1 ||
+			matches[0]?.uri !== returned.uri
+		)
+			throw new Error("backup proof identity ambiguous");
+		created = returned;
+		await documents.write(created, ROUND_TRIP_PROBE_BYTES);
+		step = "read";
+		if ((await documents.read(created)) !== ROUND_TRIP_PROBE_BYTES)
+			throw new Error("backup proof mismatch");
+		step = "delete";
+		await documents.remove(created);
+		created = null;
+		return { status: "proven" };
+	} catch {
+		return {
+			status: "failed",
+			failedStep: step,
+			cause: step === "read" ? "read-failed" : step === "delete" ? "delete-failed" : "write-failed",
+		};
+	} finally {
+		if (created) {
+			try {
+				await documents.remove(created);
+			} catch {
+				/* Exact identity only; never delete by intended name. */
+			}
+		}
+	}
 }

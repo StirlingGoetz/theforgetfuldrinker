@@ -170,6 +170,9 @@ export function makeR1Saf(
 			event("write", doc.name, this.uri, "after");
 			interrupt(matched, "after");
 		}
+		async bytes() {
+			return new Uint8Array(Buffer.from(lookup(this.uri).bytes, "utf8"));
+		}
 		delete() {
 			const doc = lookup(this.uri);
 			const matched = event("delete", doc.name, this.uri, "before");

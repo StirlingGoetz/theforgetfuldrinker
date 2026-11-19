@@ -55,12 +55,12 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			assert.equal(outcome.outcome, "succeeded", "the idle-drain restore commits");
 			// The drain preceded the replace: the sentinel was the ONLY writer
 			// run (one snapshot read + one write), and the replace job is the
-			// SECOND FIFO job (the first is the sentinel's FIFO-riding DB read).
+			// THIRD FIFO job: the sentinel's read and timestamp are isolated jobs.
 			const fifoJobs = h.events.filter((event) => event === "fifo:job").length;
 			assert.equal(
 				fifoJobs,
-				2,
-				"exactly TWO FIFO jobs (the sentinel's queued DB read + the replace) when unconfigured",
+				3,
+				"exactly THREE FIFO jobs (sentinel read + isolated timestamp + replace) when unconfigured",
 			);
 			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
 			assert.equal(snapshotReads, 1, "the sentinel was the ONLY writer run");

@@ -1,53 +1,12 @@
-// Story 7.2 (FR-42/FR-43) — the post-save automation glue: the enqueue adapter
-// (the 4.8/3.9 real-save emission seams' FIRST consumer) plus the persisted-
-// reference file port. Consume, never fork: the adapter enqueues into THE
-// process-level snapshot-writer instance from `writer-runtime.ts` with ports
-// bound PER ENQUEUE from the live runtime — never a per-save queue factory
-// (the T-Q1 one-writer invariant is global; the consumption shape is pinned by
-// 7.2-UNIT-002 G01-6 and 7.2-STAT-001 ST1-1).
-//
-// Contract (the story's R1–R4 mapping rows):
-//   - The handler reads eligibility from persisted meta AT THE EVENT (one
-//     `meta.get` per key, folder reference first, then the configured
-//     sentinel), decides through the pure module, and enqueues ONLY when
-//     eligible. Absent/unconfigured/stray/malformed or a meta READ failure
-//     resolves to the silent no-enqueue arm — honest State A semantics, never
-//     an enqueue failure, never fabricated eligibility, never module memory.
-//   - The queued pipeline reads the DB AT ITS OWN RUN TIME through the
-//     injected `readEntries` seam (the dedicated backup read seam bound by the
-//     composition root) — the adapter carries NO entry payload, NO serialized
-//     bytes, and NO folder reference snapshot.
-//   - REMEDIATION WAVE 1 (the R2/T-Q7 run-time-truth property, review finding
-//     `snapshot-read-interleaves-fifo-transaction`): the queued run's DB read
-//     AND the engine's bookkeeping upserts are DISPATCHED THROUGH the store's
-//     FIFO `writeQueue` as queued jobs, so they execute only after every
-//     earlier job — including an open save transaction's BEGIN→INSERT→COMMIT
-//     window — has settled. A snapshot read can never run mid-transaction (a
-//     mid-window ROLLBACK can never leak a phantom never-committed row into a
-//     committed backup file), and the timestamp upsert can never join an open
-//     transaction (a rollback can never erase it). FIFO dispatch = dequeue
-//     time = post-commit of any earlier transaction; the job still READS at
-//     its own execution time (T-Q7 semantics unchanged — the read is queued,
-//     never captured at enqueue). The upserts remain direct-PK single-statement
-//     writes on `StoreRuntime.meta`; only their DISPATCH rides the FIFO. The
-//     timestamp request is still the timestamp-only shape (`folderReference:
-//     null`): the setup path (7.1) owns writing the folder reference and the
-//     configured flag; the automation re-arms ONLY the engine's committed-write
-//     timestamp (T-Q4 — never a second timestamp writer). The 7.1 setup path's
-//     own run-time read keeps its direct dispatch (pre-existing sibling class,
-//     recorded out of story scope in the review packet).
-//   - FR-43 silence: the enqueue outcome — a failed RESULT or a REJECTED
-//     promise — is observed and counted silently on the BACKUP side and NEVER
-//     surfaces (no error code, no notification, no announcement); the retry is
-//     the NEXT real save's re-entry (R3→R1), never an inline retry.
-//
-// Purity: engine-core imports only (ports/atomicity/decisions/writer-runtime);
-// the store FIFO seam is a STRUCTURAL type declared below (no store import —
-// the 7.1-STAT-001 ST1-2 fence holds). The ONE production
-// expo-file-system binding stays `platform.ts`, loaded here through the
-// deferred-value dynamic-import discipline (the `connection.ts` idiom) so
-// plain-node lanes and the render lane never load it from this seam.
-// Zero copy, zero telemetry, zero UI.
+// Real-save automation: eligibility reads persisted meta at the event, then
+// enqueues into the process-level writer with runtime reads and ports per request.
+// Entries reads retain their existing store FIFO job; record-flag reads stay direct.
+// Journal and bookkeeping reads/writes use marked FIFO meta wrappers exactly once.
+// Failure stays silent and is retried only on the next real save; saves never wait.
+// The persisted-reference port exposes bindSnapshot so a job resolves its folder
+// once at execution, then uses that immutable grant throughout provider work.
+// Native platform resolution remains deferred; no UI, telemetry or store binding
+// is loaded statically by this adapter.
 
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
@@ -61,6 +20,7 @@ import {
 	isWellFormedFolderReference,
 	type MetaBookkeepingPort,
 } from "./ports.ts";
+import { serializeReplacementMeta } from "./replacement-context.ts";
 import { getSnapshotWriterRuntime } from "./writer-runtime.ts";
 
 /** The enqueue adapter the composition roots hand to the real-save hooks. */
@@ -142,10 +102,7 @@ export function createAutoSnapshotEnqueuer(
 	// transaction observes identical values either way.
 	const queuedReadEntries = async (): Promise<readonly unknown[]> =>
 		await writeQueue.enqueue(() => readEntries());
-	const serializedMeta: MetaBookkeepingPort = {
-		set: (key: string, value: string) => writeQueue.enqueue(() => meta.set(key, value)),
-		get: (key: string) => meta.get(key),
-	};
+	const serializedMeta = serializeReplacementMeta(meta, writeQueue);
 	const recordFailure = (failure: unknown): void => {
 		enqueueFailures += 1;
 		try {
@@ -241,6 +198,7 @@ export function createPersistedReferenceFilePort(meta: MetaBookkeepingPort): Fil
 		return createFolderFilePort(parsed);
 	};
 	return {
+		bindSnapshot: resolvePort,
 		async write(name: string, content: string): Promise<void> {
 			return await (await resolvePort()).write(name, content);
 		},

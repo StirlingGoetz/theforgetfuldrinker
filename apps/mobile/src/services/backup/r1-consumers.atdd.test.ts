@@ -74,7 +74,7 @@ describe("R1 current consumers / actual services + migrated SQLite (SAF proved s
 			next = r1Deferred<void>();
 			const edited = await edit.saveEdits({
 				id: stored.id,
-				stored,
+				stored: { ...stored, flavor_tags: JSON.stringify(stored.flavor_tags) },
 				loadedName: "Synthetic",
 				touched: ["notes"],
 				form: {

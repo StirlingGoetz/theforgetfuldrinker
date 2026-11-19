@@ -119,6 +119,44 @@ export function createR1Sqlite() {
 		clock: () => R1_TIMES.B,
 		readRecordMeta: () => readRecordOwnedSnapshotMeta(meta),
 	};
+	// Exercise the declared document-identity boundary. This fixture is SQL evidence,
+	// not native SAF evidence; the same production replacement kernel owns its journal.
+	let documentSequence = 0;
+	const documentUris = new Map<string, string>();
+	const documents: import("./replacement-types.ts").SnapshotDocuments = {
+		reference: R1_REFERENCE,
+		async list() {
+			return [...fileBytes.keys()].map((name) => ({
+				name,
+				uri: documentUris.get(name) ?? "",
+				kind: "file" as const,
+			}));
+		},
+		async create(name) {
+			if (fileBytes.has(name)) throw new Error("R1 SQL fixture: document occupied");
+			const uri = `content://r1-sql-fixture/document/${++documentSequence}`;
+			documentUris.set(name, uri);
+			fileBytes.set(name, "");
+			return { name, uri, kind: "file" };
+		},
+		async read(document) {
+			if (documentUris.get(document.name) !== document.uri)
+				throw new Error("R1 SQL fixture: identity changed");
+			return await filePort.read(document.name);
+		},
+		async write(document, text) {
+			if (documentUris.get(document.name) !== document.uri)
+				throw new Error("R1 SQL fixture: identity changed");
+			await filePort.write(document.name, text);
+		},
+		async remove(document) {
+			if (documentUris.get(document.name) !== document.uri)
+				throw new Error("R1 SQL fixture: identity changed");
+			await filePort.delete(document.name);
+			documentUris.delete(document.name);
+		},
+	};
+	Object.assign(filePort, { snapshotDocuments: documents });
 	return {
 		db,
 		meta,
@@ -142,6 +180,7 @@ export function createR1Sqlite() {
 			if (db.isTransaction) db.exec("ROLLBACK");
 			db.close();
 			fileBytes.clear();
+			documentUris.clear();
 			rawOperations.length = 0;
 		},
 		writer: getSnapshotWriterRuntime(),
