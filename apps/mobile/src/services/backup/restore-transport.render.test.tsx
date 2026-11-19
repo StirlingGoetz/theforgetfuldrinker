@@ -346,7 +346,19 @@ if (!process.env.R2_RESOURCE_CASE) {
 		"native-Bminus1",
 		"native-B",
 		"native-Bplus1",
-		"native-onebyte-B",
+		// Original native-onebyte-B remains FAILED/unqualified; see r2-sec01-resolution.json.
+		"native-onebyte-small",
+		"native-irregular-small",
+		"native-onebyte-medium",
+		"native-irregular-medium",
+		"native-onebyte-Cminus1",
+		"native-irregular-Cminus1",
+		"native-onebyte-C",
+		"native-irregular-C",
+		"native-onebyte-Cplus1",
+		"native-irregular-Cplus1",
+		"native-irregular-Bminus1",
+		"native-irregular-Bplus1",
 		"native-irregular-B",
 		"native-depth5",
 		"native-depth9",
@@ -364,6 +376,8 @@ if (!process.env.R2_RESOURCE_CASE) {
 		"native-no-bom",
 		"native-empty",
 		"native-512",
+		"native-onebyte-unicode-rollover",
+		"native-irregular-unicode-rollover",
 	]) {
 		test(`R2-RES01 isolated S1 resource matrix case=${caseId}`, async () => {
 			const r = await isolatedResourceCase(
@@ -384,11 +398,23 @@ if (!process.env.R2_RESOURCE_CASE) {
 			const valid = [
 				"native-Bminus1",
 				"native-B",
-				"native-onebyte-B",
+				"native-onebyte-small",
+				"native-irregular-small",
+				"native-onebyte-medium",
+				"native-irregular-medium",
+				"native-onebyte-Cminus1",
+				"native-irregular-Cminus1",
+				"native-onebyte-C",
+				"native-irregular-C",
+				"native-onebyte-Cplus1",
+				"native-irregular-Cplus1",
+				"native-irregular-Bminus1",
 				"native-irregular-B",
 				"native-no-bom",
 				"native-empty",
 				"native-512",
+				"native-onebyte-unicode-rollover",
+				"native-irregular-unicode-rollover",
 			].includes(caseId);
 			expect({ marker: "R2-RES01-DECISION", admitted: r.ok }).toEqual({
 				marker: "R2-RES01-DECISION",
@@ -421,14 +447,14 @@ if (!process.env.R2_RESOURCE_CASE) {
 			expect(r.returned as number).toBeLessThanOrEqual(BYTE_LIMIT + 1);
 			expect(r.reads as number).toBeLessThanOrEqual(BYTE_LIMIT + 2);
 			expect(r.maxRequest as number).toBeLessThanOrEqual(CHUNK_LIMIT);
-			if (caseId === "native-Bplus1") {
+			if (/Bplus1$/.test(caseId)) {
 				expect({
 					marker: "R2-T08-SENTINEL",
 					bytes: r.returned,
 					decoderInput: r.decoderInput,
 				}).toEqual({ marker: "R2-T08-SENTINEL", bytes: BYTE_LIMIT + 1, decoderInput: 0 });
 			}
-			if (caseId === "native-B") {
+			if (/-B$/.test(caseId)) {
 				expect({ marker: "R2-T08-EXACT-B-EOF", bytes: r.returned, eof: r.eof }).toEqual({
 					marker: "R2-T08-EXACT-B-EOF",
 					bytes: BYTE_LIMIT,
@@ -436,6 +462,88 @@ if (!process.env.R2_RESOURCE_CASE) {
 				});
 			}
 			if (/depth/.test(caseId)) expect(r.parseCalls).toBe(0);
+			// Amended evidence only: the original full-size one-byte failure is not waived.
+			expect({ marker: "R2-PRELOAD-DEFINITIONS-ONLY", preload: r.preload }).toEqual({
+				marker: "R2-PRELOAD-DEFINITIONS-ONLY",
+				preload: {
+					sameFile: true,
+					sameMode: true,
+					beforeReady: true,
+					beforeBaseline: true,
+					fixtureCalls: 0,
+					fixtureBytes: 0,
+					constructs: 0,
+					opens: 0,
+					reads: 0,
+					decoderCalls: 0,
+					parseCalls: 0,
+					validateCalls: 0,
+				},
+			});
+			expect(r.deltaPeakRSS).toBe(Math.max(0, r.H1 - r.R0));
+			const size = /small$/.test(caseId)
+				? 4096
+				: /medium$/.test(caseId)
+					? 1048576
+					: /Cminus1$/.test(caseId)
+						? CHUNK_LIMIT - 1
+						: /-C$/.test(caseId)
+							? CHUNK_LIMIT
+							: /Cplus1$/.test(caseId)
+								? CHUNK_LIMIT + 1
+								: /Bminus1$/.test(caseId)
+									? BYTE_LIMIT - 1
+									: /-B$/.test(caseId)
+										? BYTE_LIMIT
+										: /Bplus1$/.test(caseId)
+											? BYTE_LIMIT + 1
+											: undefined;
+			if (size !== undefined) {
+				const copied = Math.min(size, BYTE_LIMIT);
+				expect({ marker: "R2-ROLLOVER-COPY-RETENTION", observations: r.accumulation }).toEqual({
+					marker: "R2-ROLLOVER-COPY-RETENTION",
+					observations: {
+						copied,
+						identityErrors: 0,
+						sentinelCopies: 0,
+						chunks: Math.ceil(copied / CHUNK_LIMIT),
+						fullChunks: Math.floor(copied / CHUNK_LIMIT),
+						partialChunks: copied % CHUNK_LIMIT === 0 ? 0 : 1,
+						retainedBytes: copied,
+						shortReadRetentions: 0,
+						maxAccumulator: CHUNK_LIMIT,
+						accumulators: Math.floor(copied / CHUNK_LIMIT) + 1,
+						chunkListCleared: true,
+					},
+				});
+				expect(r.fixtureBytes).toBe(size);
+				expect(r.fixtureSha256).toMatch(/^[a-f0-9]{64}$/);
+				expect(r.returned).toBe(size);
+				if (valid) {
+					expect(r.eof).toBe(true);
+					expect(r.parseCalls).toBe(1);
+					expect(r.flushes).toBe(1);
+					expect(r.decoderInput).toBe(size);
+					expect(r.countReads).toBe(1);
+					if (/onebyte/.test(caseId)) expect(r.reads).toBe(size + 1);
+				} else {
+					expect(r.parseCalls).toBe(0);
+					expect(r.validateCalls).toBe(0);
+					expect(r.countReads).toBe(0);
+				}
+				if (/-B$/.test(caseId)) expect(r.finalRequest).toBe(1);
+			}
+			if (/unicode-rollover$/.test(caseId)) {
+				expect(r.unicodeSplits).toEqual([CHUNK_LIMIT - 2, 2 * CHUNK_LIMIT - 1]);
+				expect(r.accumulation?.identityErrors).toBe(0);
+				expect(r.accumulation?.shortReadRetentions).toBe(0);
+				expect(r.accumulation?.chunks).toBe(3);
+				expect(r.decoderInput).toBe(r.fixtureBytes);
+				expect(r.flushes).toBe(1);
+				expect(r.parseCalls).toBe(1);
+				expect(r.eof).toBe(true);
+			}
+			expect(r.effects).toBe(0);
 		}, 35000);
 	}
 }

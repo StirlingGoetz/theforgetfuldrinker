@@ -1,0 +1,642 @@
+{
+  "request": "app-security-remediation-20261119-r2",
+  "story": "8.102",
+  "scope": "Approved test-only a+c; no production behavior delta",
+  "baseHEAD": "264f17081f371f7901af9c3ace294fee5d779fca",
+  "authority": {
+    "verdictSha256": "f2bb8bea4a259cd53a0e5045a41664779a9994dbfeccec81f8ee68af6e0bdd27",
+    "decisionSha256": "bc2a295f1c8f09dbe426882172011b122c1d2c0bd57d98706f6d71a6e312e33f",
+    "evidenceSha256": "7132a06b11116915012c8ca74a3bfce0818c2e3a79e5896ad15c5bf285b53a29",
+    "inputManifestSha256": "2d6909afa1e1ae0fe9f46061810c3f9282f06c973c2fbb536f463361cd5f4648"
+  },
+  "originalFailure": {
+    "name": "R2-RES01 isolated S1 resource matrix case=native-onebyte-B",
+    "status": "FAILED/unqualified",
+    "receipt": "/tmp/app-security-remediation-20261119/r2d/diagnosis/initial-five-case/diagnosis-stage.json",
+    "receiptSha256": "b9a0b373e44221cc7c945be06c2871139fe4dc5aa195d62049a7ef46b61581b2",
+    "originalFixtureSha256": null,
+    "EOF": null,
+    "H1": null,
+    "cleanup": null,
+    "fullS1Qualified": false,
+    "allPartitionTimingQualified": false
+  },
+  "amendment": {
+    "onlyReplacedObligation": "Combined native-onebyte-B size-by-partition resource stress; all other obligations unchanged",
+    "replacementNames": [
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-small",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-small",
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-medium",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-medium",
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-Cminus1",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Cminus1",
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-C",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-C",
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-Cplus1",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Cplus1"
+    ],
+    "additionalBoundaryNames": [
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Bminus1",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Bplus1"
+    ],
+    "timingIsNotCompositional": true,
+    "residual": "A legitimate extremely fragmented under-B recovery may still exceed five seconds; no universal/native/all-partition timing assurance and no new product refusal rule."
+  },
+  "matrix": [
+    {
+      "bytes": [
+        4096,
+        1048576,
+        65535,
+        65536,
+        65537
+      ],
+      "parts": [
+        [
+          1
+        ],
+        [
+          1,
+          7,
+          4096,
+          31
+        ]
+      ],
+      "admit": true,
+      "oracles": [
+        "EOF and exact bytes/facts",
+        "one-byte reads=size+1",
+        "precise request/return/copy/chunk/retention highwater",
+        "no retained short-read buffer",
+        "1MiB crosses16 full C accumulators"
+      ]
+    },
+    {
+      "bytes": [
+        33554431,
+        33554432,
+        33554433
+      ],
+      "parts": [
+        [
+          65536
+        ],
+        [
+          1,
+          7,
+          4096,
+          31
+        ]
+      ],
+      "metadata": "unavailable",
+      "oracles": [
+        "Bminus1/B admit with exact bytes/facts",
+        "B EOF request1",
+        "Bplus1 counts B+1; zero sentinel copy/decode/parse/validate/count/mutation"
+      ]
+    },
+    {
+      "cases": [
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-unicode-rollover",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-unicode-rollover"
+      ],
+      "oracles": [
+        "Astral codepoint at C\u22122 and embedded U+FEFF at2C\u22121 split across accumulator boundaries",
+        "one-byte/irregular read partitions",
+        "exact decoded SHA and parsed entry identity, EOF/flush/parse and zero-effect assertions"
+      ]
+    }
+  ],
+  "limits": {
+    "B": 33554432,
+    "C": 65536,
+    "D": 4,
+    "elapsedMs": 5000,
+    "deltaRSSMiB": 384,
+    "outerDeltaRSSMiB": 512,
+    "deltaFormula": "max(0,H1-R0)"
+  },
+  "preload": "Await exact existing fileDoubleURL definitions and cached File/FileMode identity before ready and R0; zero fixture generation/bytes/File/open/read/decode/parse/validation before baseline. Production deferred import unchanged. No warmup or dummy parse. Measured SDK load was 0.8\u201314ms, not three seconds.",
+  "census": {
+    "input": "/tmp/app-security-remediation-20261119/r2c/automation/case-inventory.json",
+    "sha256": "a748d45849cd2d197174c57966f3f936945569a05aaa7b07eb917f464b3909a0",
+    "unchangedNameMappings": {
+      "node": [
+        "R2-T16 direct text counts UTF8 before parse case=direct-Bminus1",
+        "R2-T16 direct text counts UTF8 before parse case=direct-B",
+        "R2-T16 direct text counts UTF8 before parse case=direct-Bplus1",
+        "R2-T16 direct text counts UTF8 before parse case=direct-multibyte-B",
+        "R2-T16 direct text counts UTF8 before parse case=direct-multibyte-Bplus1",
+        "R2-T16 direct text counts UTF8 before parse case=direct-empty",
+        "R2-T16 direct text counts UTF8 before parse case=direct-512",
+        "R2-T23 settled rejection preserves full SQL values types and draft case=deep5",
+        "R2-T23 settled rejection preserves full SQL values types and draft case=deep9",
+        "R2-T23 settled rejection preserves full SQL values types and draft case=malformed",
+        "R2-T23 settled rejection preserves full SQL values types and draft case=higherror",
+        "R2-T23 failed gate clears held authority control",
+        "R2-T23 invalid repick clears authority variant=deep",
+        "R2-T23 invalid repick clears authority variant=malformed",
+        "R2-T23 invalid repick clears authority variant=higherror",
+        "R2-T22 producer corpus reaches only count gate real SQLite control",
+        "R2-T24 cancel preserves record and pending draft action=reject",
+        "R2-T24 cancel preserves record and pending draft action=cancel",
+        "R2-T24 cancel preserves record and pending draft action=untreated",
+        "R2-T25 explicit valid confirm restores exact facts",
+        "R2-T20 count mismatch stops before row traversal",
+        "R2-T17 depth stops before parser at five depth=5 version=1",
+        "R2-T17 depth stops before parser at five depth=5 version=2",
+        "R2-T17 depth stops before parser at five depth=9 version=1",
+        "R2-T17 depth stops before parser at five depth=9 version=2",
+        "R2-T17 depth4 producer ignores quoted brackets control",
+        "R2-T18 malformed JSON stays generic suffix=\"\"",
+        "R2-T18 malformed JSON stays generic suffix=\" trailing\"",
+        "R2-T18 malformed JSON stays generic suffix=\"e+\"",
+        "R2-T18 malformed JSON stays generic suffix=\"\\\\\"",
+        "R2-T18 direct leading BOM stays generic whitespace=false",
+        "R2-T18 direct leading BOM stays generic whitespace=true",
+        "R2-T19 admitted unsupported version wins semantic faults variant=24",
+        "R2-T19 admitted unsupported version wins semantic faults variant=30",
+        "R2-T19 admitted unsupported version wins semantic faults variant=13",
+        "R2-T19 missing version remains generic control",
+        "R2-T21 first scalar or tag fault ends validation tag=0",
+        "R2-T21 first scalar or tag fault ends validation tag=3",
+        "R2-T21 first scalar or tag fault ends validation tag=7",
+        "R2-T21 progressing valid tag census control",
+        "R2-T20 shape gates reject variant=wrong-format",
+        "R2-T20 shape gates reject variant=wrong-count",
+        "R2-T20 shape gates reject variant=wrong-container",
+        "R2-T20 shape gates reject variant=device-meta",
+        "R2-T20 shape gates reject variant=journal-meta",
+        "R2-T20 shape gates reject variant=extra-key",
+        "R2-T20 shape gates reject variant=duplicate-id",
+        "R2-T22 producer corpus preserves facts rows=0",
+        "R2-T22 producer corpus preserves facts rows=1",
+        "R2-T22 producer corpus preserves facts rows=512",
+        "R2-T22 bounded stray record flag selects absence control"
+      ],
+      "render": [
+        "R2-T14 installed Expo decoder streaming positive control",
+        "R2-RES01 isolated S1 resource matrix case=native-Bminus1",
+        "R2-RES01 isolated S1 resource matrix case=native-B",
+        "R2-RES01 isolated S1 resource matrix case=native-Bplus1",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-B",
+        "R2-RES01 isolated S1 resource matrix case=native-depth5",
+        "R2-RES01 isolated S1 resource matrix case=native-depth9",
+        "R2-RES01 isolated S1 resource matrix case=native-wide",
+        "R2-RES01 isolated S1 resource matrix case=native-higherror-early",
+        "R2-RES01 isolated S1 resource matrix case=native-higherror-middle",
+        "R2-RES01 isolated S1 resource matrix case=native-higherror-late",
+        "R2-RES01 isolated S1 resource matrix case=native-utf8-early",
+        "R2-RES01 isolated S1 resource matrix case=native-utf8-middle",
+        "R2-RES01 isolated S1 resource matrix case=native-utf8-late",
+        "R2-RES01 isolated S1 resource matrix case=native-malformed-eof",
+        "R2-RES01 isolated S1 resource matrix case=native-bom-111",
+        "R2-RES01 isolated S1 resource matrix case=native-bom-12",
+        "R2-RES01 isolated S1 resource matrix case=native-bom-21",
+        "R2-RES01 isolated S1 resource matrix case=native-no-bom",
+        "R2-RES01 isolated S1 resource matrix case=native-empty",
+        "R2-RES01 isolated S1 resource matrix case=native-512",
+        "R2-T01 picker exits without admission variant=cancel",
+        "R2-T01 picker exits without admission variant=reject",
+        "R2-T01 picker exits without admission variant=missing-uri",
+        "R2-T02 advertised oversize never opens size=33554433",
+        "R2-T02 advertised oversize never opens size=9007199254740991",
+        "R2-T03 unknown size still reads safely variant=absent",
+        "R2-T03 unknown size still reads safely variant=zero",
+        "R2-T03 unknown size still reads safely variant=null",
+        "R2-T03 unknown size still reads safely variant=nan",
+        "R2-T03 unknown size still reads safely variant=negative",
+        "R2-T03 unknown size still reads safely variant=unsafe",
+        "R2-T03 unknown size still reads safely variant=text",
+        "R2-T03 unknown size still reads safely variant=throws",
+        "R2-T04 one explicit readonly owner scheme=file",
+        "R2-T04 one explicit readonly owner scheme=content",
+        "R2-T05 failed open has no phantom close stage=construct",
+        "R2-T05 failed open has no phantom close stage=open",
+        "R2-T06 handle metadata cannot authorize bytes oversize",
+        "R2-T07 partial reads fill bounded accumulator pattern=1",
+        "R2-T07 partial reads fill bounded accumulator pattern=1-2-7-31",
+        "R2-T07 partial reads fill bounded accumulator pattern=65536",
+        "R2-T09 only zero read proves EOF empty source",
+        "R2-T10 broken reads cannot admit a prefix variant=first",
+        "R2-T10 broken reads cannot admit a prefix variant=middle",
+        "R2-T10 broken reads cannot admit a prefix variant=null",
+        "R2-T10 broken reads cannot admit a prefix variant=array",
+        "R2-T10 broken reads cannot admit a prefix variant=view",
+        "R2-T10 broken reads cannot admit a prefix variant=over",
+        "R2-T11 inconsistent sizes refuse without chasing sizes=1",
+        "R2-T11 inconsistent sizes refuse without chasing sizes=1-2",
+        "R2-T11 inconsistent sizes refuse without chasing sizes=100000-2",
+        "R2-T12 close precedes decode and gate",
+        "R2-T13 failed close cannot yield admission readFault=none",
+        "R2-T13 failed close cannot yield admission readFault=1",
+        "R2-T14 actual Expo streaming preserves facts",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=continuation",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=overlong",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=surrogate",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=too-high",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=flush",
+        "R2-T15 malformed UTF8 refuses at decode or flush variant=bom-prefix",
+        "R2-T18 native leading BOM stays generic split=1",
+        "R2-T18 native leading BOM stays generic split=1-2",
+        "R2-T18 native leading BOM stays generic split=2-1",
+        "R2-T17 native depth stops before parser depth=5",
+        "R2-T17 native depth stops before parser depth=9",
+        "R2-T26 cooperative exhaustion never becomes safety green"
+      ],
+      "automation": [
+        "R2-AUTO-T20 P0 over-count stops before every offered row",
+        "R2-AUTO-T21 P0 first invalid row stops traversal row=0",
+        "R2-AUTO-T21 P0 first invalid row stops traversal row=3",
+        "R2-AUTO-T21 P0 first invalid row stops traversal row=7",
+        "R2-AUTO-T21 P0 valid rows exercise indexed census control"
+      ]
+    },
+    "replaced": {
+      "oldName": "R2-RES01 isolated S1 resource matrix case=native-onebyte-B",
+      "newNames": [
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-small",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-small",
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-medium",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-medium",
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-Cminus1",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-Cminus1",
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-C",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-C",
+        "R2-RES01 isolated S1 resource matrix case=native-onebyte-Cplus1",
+        "R2-RES01 isolated S1 resource matrix case=native-irregular-Cplus1"
+      ],
+      "originalOutcome": "FAILED/unqualified"
+    },
+    "newBoundaryNames": [
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Bminus1",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-Bplus1"
+    ],
+    "expectedOriginal": {
+      "node": 51,
+      "render": 69,
+      "automation": 5,
+      "total": 125
+    },
+    "expectedAmended": {
+      "node": 51,
+      "render": 82,
+      "automation": 5,
+      "total": 138,
+      "renderResource": 34,
+      "renderFunctional": 48
+    },
+    "countsAreExpectedNotExecution": true,
+    "newUnicodeControlNames": [
+      "R2-RES01 isolated S1 resource matrix case=native-onebyte-unicode-rollover",
+      "R2-RES01 isolated S1 resource matrix case=native-irregular-unicode-rollover"
+    ]
+  },
+  "plants": {
+    "P01": "Unchanged no-eager assertions T02/T03/T04/T08; loader/import failure never counts as kill",
+    "P02": "Retain direct-multibyte B+1 and native B/B+1; add irregular B-1/B+1; sentinel-copy oracle plant",
+    "P03": "Unchanged depth5/9 preparse and depth4 quoted facts",
+    "P04": "Unchanged first-tag/row prefix and five automation cases; full V/W/issues remain unobserved",
+    "P05": "Unchanged mode/close/fault assertions plus measured copy/chunk/retention and short-retention/rollover oracle plants",
+    "P06": "Unchanged 70+501 custom/retired,512-row/null/zero/date/Unicode producer and stored SQL facts",
+    "M01": "Unchanged zero-attempted SQL/draft/meta/provider/writer/drain/enqueue and pending/stale-authority controls",
+    "scope": "Fresh fault plants are test-only boundary/oracle plants, not claims of fresh production mutation-kill proof for every P01\u201306/M01. Production source immutable."
+  },
+  "residualObligations": [
+    "Original one-byte-B FAILED/unqualified; original S1 and all-partition timing unproven",
+    "Full V/W/transient issue/aggregate call observations remain explicit gaps; never infer from timing",
+    "Independent acceptance/security/data/test/code reviews and ruling pending",
+    "Parent owns full Node/render/preflight/test-loop/native loop qualification after freeze",
+    "TS2375 FileSystem559 and TS2307 expo-modules-core; no typecheck PASS",
+    "Zod4.6.5 GHSA-mrhx-c7xc-m3w5 unresolved; native/provider/AT/ARM/store/release no claim"
+  ],
+  "archive": {
+    "method": "Original full bytes remain at pinned Git HEAD; original hash-bound manifests and diagnosis durable copies retained, never attributed to amended docs",
+    "inputs": {
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/SPEC.md": {
+        "sha256": "8cf8cd3b162502b1ed5fe9efe6e0fa7014fbb2217b843a6b1de25bf1283c5589",
+        "bytes": 4766
+      },
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/.memlog.md": {
+        "sha256": "77561d42823d602de583fd90e7b63a7be3b826a611801e90a79e1fed0772a1c1",
+        "bytes": 17648
+      },
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md": {
+        "sha256": "9e4a8e9d88608b489bf8b526444cd21059a9a6fc0a1f58bb67855b5fe808b895",
+        "bytes": 23158
+      },
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md": {
+        "sha256": "5ea10d582768a92646f31d707c460d2b33c14fdc33cfb5071e8b3545a262854e",
+        "bytes": 10508
+      },
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/.memlog.md": {
+        "sha256": "46606a5eeb6b3dc6906634dd827dbabffac3175f45bc7c0b1f5c8c7cbf047173",
+        "bytes": 15633
+      },
+      "_bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md": {
+        "sha256": "d0b533923880f5ff1204067748ae799e6d0852a5761c70b29372a85da4255cff",
+        "bytes": 27491
+      }
+    }
+  },
+  "execution": {
+    "status": "PARTIAL/BLOCKED; no original or amended matrix qualification",
+    "expectedCounts": {
+      "focusedNodeOriginal": 51,
+      "focusedRender": 82,
+      "automation": 5,
+      "combined": 138
+    },
+    "original82CaseRED": {
+      "passed": 80,
+      "failed": 2,
+      "skipped": 0,
+      "receipt": "/tmp/app-security-remediation-20261119/r2d/implementation/focused-render-final.json",
+      "failedMeasurements": [
+        {
+          "caseId": "native-Bminus1",
+          "R0": 99868672,
+          "H0": 151351296,
+          "H1": 554070016,
+          "deltaPeakRSS": 454201344,
+          "elapsed": 4304.080782,
+          "ok": true,
+          "facts": true,
+          "parseCalls": 1,
+          "cleanup": true,
+          "internalSchedule": null,
+          "fixtureSha256": "3b6800395be02e1dce0a1b10b6a541143917268a9bc8930b512c9c784bab9b92",
+          "fixtureBytes": 33554431,
+          "preload": {
+            "sameFile": true,
+            "sameMode": true,
+            "beforeReady": true,
+            "beforeBaseline": true,
+            "fixtureCalls": 0,
+            "fixtureBytes": 0,
+            "constructs": 0,
+            "opens": 0,
+            "reads": 0,
+            "decoderCalls": 0,
+            "parseCalls": 0,
+            "validateCalls": 0
+          },
+          "accumulation": {
+            "copied": 33554431,
+            "identityErrors": 0,
+            "sentinelCopies": 0,
+            "chunks": 512,
+            "fullChunks": 511,
+            "partialChunks": 1,
+            "retainedBytes": 33554431,
+            "shortReadRetentions": 0,
+            "maxAccumulator": 65536,
+            "accumulators": 512,
+            "chunkListCleared": true
+          },
+          "prohibited": 0,
+          "closes": 1,
+          "returned": 33554431,
+          "badRequests": 0,
+          "decoderInput": 33554431,
+          "decoderOutput": 33554431,
+          "flushes": 1,
+          "reads": 513,
+          "maxRequest": 65536,
+          "eof": true,
+          "finalRequest": 1,
+          "countReads": 1,
+          "validateCalls": 1,
+          "effects": 0,
+          "runtime": {
+            "execPath": "/usr/local/bin/node",
+            "version": "v24.18.0",
+            "v8": "13.6.233.17-node.50",
+            "execArgv": [
+              "--experimental-strip-types",
+              "--import",
+              "/workspace/.worktrees/app-security-remediation-20261119-r2/apps/mobile/src/services/backup/restore-transport.test.loader.mjs"
+            ],
+            "typescript": "strip",
+            "nodeTestContext": null,
+            "nodeOptions": "--experimental-vm-modules"
+          }
+        },
+        {
+          "caseId": "native-irregular-B",
+          "R0": 97570816,
+          "H0": 275021824,
+          "H1": 536117248,
+          "deltaPeakRSS": 438546432,
+          "elapsed": 4289.583599,
+          "ok": true,
+          "facts": true,
+          "parseCalls": 1,
+          "cleanup": true,
+          "internalSchedule": null,
+          "fixtureSha256": "27f6bbe66331af23cf02fc5236a17cb2220dacb49dcfd1073609b520a326e380",
+          "fixtureBytes": 33554432,
+          "preload": {
+            "sameFile": true,
+            "sameMode": true,
+            "beforeReady": true,
+            "beforeBaseline": true,
+            "fixtureCalls": 0,
+            "fixtureBytes": 0,
+            "constructs": 0,
+            "opens": 0,
+            "reads": 0,
+            "decoderCalls": 0,
+            "parseCalls": 0,
+            "validateCalls": 0
+          },
+          "accumulation": {
+            "copied": 33554432,
+            "identityErrors": 0,
+            "sentinelCopies": 0,
+            "chunks": 512,
+            "fullChunks": 512,
+            "partialChunks": 0,
+            "retainedBytes": 33554432,
+            "shortReadRetentions": 0,
+            "maxAccumulator": 65536,
+            "accumulators": 513,
+            "chunkListCleared": true
+          },
+          "prohibited": 0,
+          "closes": 1,
+          "returned": 33554432,
+          "badRequests": 0,
+          "decoderInput": 33554432,
+          "decoderOutput": 33554432,
+          "flushes": 1,
+          "reads": 32768,
+          "maxRequest": 65536,
+          "eof": true,
+          "finalRequest": 1,
+          "countReads": 1,
+          "validateCalls": 1,
+          "effects": 0,
+          "runtime": {
+            "execPath": "/usr/local/bin/node",
+            "version": "v24.18.0",
+            "v8": "13.6.233.17-node.50",
+            "execArgv": [
+              "--experimental-strip-types",
+              "--import",
+              "/workspace/.worktrees/app-security-remediation-20261119-r2/apps/mobile/src/services/backup/restore-transport.test.loader.mjs"
+            ],
+            "typescript": "strip",
+            "nodeTestContext": null,
+            "nodeOptions": "--experimental-vm-modules"
+          }
+        }
+      ]
+    },
+    "latest82CaseRED": {
+      "passed": 81,
+      "failed": 1,
+      "skipped": 0,
+      "receipt": "/tmp/app-security-remediation-20261119/r2d/implementation/focused-render-bounded-hash.json",
+      "failedMeasurements": [
+        {
+          "caseId": "native-irregular-Bminus1",
+          "R0": 99713024,
+          "H0": 266489856,
+          "H1": 507068416,
+          "deltaPeakRSS": 407355392,
+          "elapsed": 4260.923893,
+          "ok": true,
+          "facts": true,
+          "parseCalls": 1,
+          "cleanup": true,
+          "internalSchedule": null,
+          "fixtureSha256": "3b6800395be02e1dce0a1b10b6a541143917268a9bc8930b512c9c784bab9b92",
+          "fixtureBytes": 33554431,
+          "preload": {
+            "sameFile": true,
+            "sameMode": true,
+            "beforeReady": true,
+            "beforeBaseline": true,
+            "fixtureCalls": 0,
+            "fixtureBytes": 0,
+            "constructs": 0,
+            "opens": 0,
+            "reads": 0,
+            "decoderCalls": 0,
+            "parseCalls": 0,
+            "validateCalls": 0
+          },
+          "accumulation": {
+            "copied": 33554431,
+            "identityErrors": 0,
+            "sentinelCopies": 0,
+            "chunks": 512,
+            "fullChunks": 511,
+            "partialChunks": 1,
+            "retainedBytes": 33554431,
+            "shortReadRetentions": 0,
+            "maxAccumulator": 65536,
+            "accumulators": 512,
+            "chunkListCleared": true
+          },
+          "prohibited": 0,
+          "closes": 1,
+          "returned": 33554431,
+          "badRequests": 0,
+          "decoderInput": 33554431,
+          "decoderOutput": 33554431,
+          "flushes": 1,
+          "reads": 32768,
+          "maxRequest": 65536,
+          "eof": true,
+          "finalRequest": 1,
+          "countReads": 1,
+          "validateCalls": 1,
+          "effects": 0,
+          "runtime": {
+            "execPath": "/usr/local/bin/node",
+            "version": "v24.18.0",
+            "v8": "13.6.233.17-node.50",
+            "execArgv": [
+              "--experimental-strip-types",
+              "--import",
+              "/workspace/.worktrees/app-security-remediation-20261119-r2/apps/mobile/src/services/backup/restore-transport.test.loader.mjs"
+            ],
+            "typescript": "strip",
+            "nodeTestContext": null,
+            "nodeOptions": "--experimental-vm-modules"
+          }
+        }
+      ]
+    },
+    "NodeDefault": {
+      "fileResults": 4,
+      "suites": 0,
+      "required56CaseProof": false,
+      "qualification": "not qualified individual-case execution"
+    },
+    "NodeIndividualDiagnostic": {
+      "tests": 56,
+      "passed": 56,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "nativeDefaultRunnerQualified": false,
+      "receipt": "/tmp/app-security-remediation-20261119/r2d/implementation/focused-node-individual-diagnostic.json"
+    },
+    "observerAttribution": "Hash input was made incremental without changing SHA/facts/oracles/window. Exact before/after worker bytes verified. Exclusive RSS allocation attribution remains unproven; both full focused runs remain RED. No further optimization/rerun authorized by this checkpoint.",
+    "originalOneByteB": "FAILED/unqualified; unchanged historical receipt; never skipped/waived/PASS",
+    "sourceOverlapAttempt": {
+      "receipt": "/tmp/app-security-remediation-20261119/r2d/implementation/green-b-facts-identity.json",
+      "status": "INVALID for candidate proof; source changed after dispatch; failed attempt preserved"
+    },
+    "resourceCaseIds": {
+      "native": [
+        "native-Bminus1",
+        "native-B",
+        "native-Bplus1",
+        "native-onebyte-small",
+        "native-irregular-small",
+        "native-onebyte-medium",
+        "native-irregular-medium",
+        "native-onebyte-Cminus1",
+        "native-irregular-Cminus1",
+        "native-onebyte-C",
+        "native-irregular-C",
+        "native-onebyte-Cplus1",
+        "native-irregular-Cplus1",
+        "native-irregular-Bminus1",
+        "native-irregular-Bplus1",
+        "native-irregular-B",
+        "native-depth5",
+        "native-depth9",
+        "native-wide",
+        "native-higherror-early",
+        "native-higherror-middle",
+        "native-higherror-late",
+        "native-utf8-early",
+        "native-utf8-middle",
+        "native-utf8-late",
+        "native-malformed-eof",
+        "native-bom-111",
+        "native-bom-12",
+        "native-bom-21",
+        "native-no-bom",
+        "native-empty",
+        "native-512",
+        "native-onebyte-unicode-rollover",
+        "native-irregular-unicode-rollover"
+      ],
+      "directDiagnostic": [
+        "direct-Bminus1",
+        "direct-B",
+        "direct-Bplus1",
+        "direct-multibyte-B",
+        "direct-multibyte-Bplus1",
+        "direct-empty",
+        "direct-512"
+      ]
+    }
+  }
+}

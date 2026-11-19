@@ -3,12 +3,15 @@ import flavorLexicon from "../../assets/data/flavor-lexicon.json" with { type: "
 import type { RestoreEntryRow } from "./restore-decisions.ts";
 import { serializeSnapshot } from "./serializer.ts";
 
+export const fixtureActivity = { calls: 0, bytes: 0 };
+
 export const BYTE_LIMIT = 33_554_432;
 export const CHUNK_LIMIT = 65_536;
 export const EXPORTED_AT = "2026-09-10T09:00:00.000Z";
 export const FLAG = "milestone_backup_suggestion_dismissed";
 
 export function securityRow(overrides: Partial<RestoreEntryRow> = {}): RestoreEntryRow {
+	fixtureActivity.calls += 1;
 	return {
 		id: "r2-synthetic-1",
 		type: "unknown-nonblank-type",
@@ -30,6 +33,7 @@ export function securityRow(overrides: Partial<RestoreEntryRow> = {}): RestoreEn
 }
 
 export function producerText(rows: readonly RestoreEntryRow[] = [securityRow()]): string {
+	fixtureActivity.calls += 1;
 	return serializeSnapshot(rows, EXPORTED_AT, { [FLAG]: "1" });
 }
 
@@ -65,6 +69,7 @@ export function exactProducerBytes(size: number, multibyte = false): string {
 }
 
 export function deepText(depth: number, version = 1): string {
+	fixtureActivity.calls += 1;
 	// Iterative text generation; no recursive hostile object allocation.
 	return `{"version":${version},"nested":${"[".repeat(depth - 1)}0${"]".repeat(depth - 1)}}`;
 }

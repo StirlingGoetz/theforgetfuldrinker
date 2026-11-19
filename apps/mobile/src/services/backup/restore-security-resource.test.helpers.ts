@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { release } from "node:os";
+import type { Accumulation, Preload } from "./restore-transport.test.helpers.ts";
 
 export const SELECTED_NODE = "/usr/local/bin/node";
 const SELECTED_HASH = "41a74efb34cbde5c7632cdac0cf8bd1a14d0b8d73dc1e82755014d9a9ce70f5c";
@@ -46,6 +47,15 @@ export type ResourceResult = {
 	reads?: number;
 	maxRequest?: number;
 	eof?: boolean;
+	fixtureBytes?: number;
+	unicodeSplits?: number[];
+	fixtureSha256?: string;
+	accumulation?: Accumulation;
+	preload?: Preload;
+	finalRequest?: number;
+	countReads?: number;
+	validateCalls?: number;
+	effects?: number;
 	// No invented product counters. Missing authority is an explicit observation gap.
 	internalSchedule: null;
 };

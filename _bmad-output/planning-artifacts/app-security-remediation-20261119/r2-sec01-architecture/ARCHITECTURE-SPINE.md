@@ -34,7 +34,7 @@ flowchart LR
 
 ## Inherited constraints
 
-Root DOX and committed parent `../SPEC.md` R2-AC1–5 govern. `../backup-restore-integrity.md` AD-1–3 and current R1 addenda remain unchanged for writer/recovery consumers; its prospective R3 AD-4–6 are outside this slice. Preserve version-1 producer envelope, stored facts, single writer/FIFO, confirmation and existing errors/copy. Only the frozen failed sibling plan was read to identify contradictions; its author must derive the correction from these frozen architecture artifacts. **Schedule S1 in `transport-validation-state-table.md` is the shared resource authority**, including counts, issue bounds, runtime and measurement; no competing plan constants.
+Root DOX and committed parent `../SPEC.md` R2-AC1–5 govern. `../backup-restore-integrity.md` AD-1–3 and current R1 addenda remain unchanged for writer/recovery consumers; its prospective R3 AD-4–6 are outside this slice. Preserve version-1 producer envelope, stored facts, single writer/FIFO, confirmation and existing errors/copy. Only the frozen failed sibling plan was read to identify contradictions; its author must derive the correction from these frozen architecture artifacts. **Schedule S1 in `transport-validation-state-table.md` is the shared resource authority**, including counts, issue bounds, runtime and measurement; no competing plan constants. The approved a+c [evidence amendment](../r2-sec01-resolution.md) changes only size/partition case selection and definitions-only SDK preload. Original one-byte-B remains FAILED/unqualified; no original-S1/all-partition timing claim. Production decisions and every other obligation remain unchanged.
 
 ## Invariants and rules
 

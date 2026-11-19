@@ -31,3 +31,8 @@ registerHooks({
 		return nextLoad(url, context);
 	},
 });
+
+// Imports definitions only, using exactly the URL selected for restore-flow's deferred import.
+export async function initializeFileDouble() {
+	return await import(fileDoubleURL);
+}

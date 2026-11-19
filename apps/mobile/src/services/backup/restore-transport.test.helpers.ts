@@ -4,6 +4,34 @@ import { validateSnapshotFile } from "./restore-decisions.ts";
 import type { RestoreFlowOptions } from "./restore-flow.ts";
 import { BYTE_LIMIT, CHUNK_LIMIT, producerText } from "./restore-security.test.helpers.ts";
 
+export type Accumulation = {
+	copied: number;
+	identityErrors: number;
+	sentinelCopies: number;
+	chunks: number;
+	fullChunks: number;
+	partialChunks: number;
+	retainedBytes: number;
+	shortReadRetentions: number;
+	maxAccumulator: number;
+	accumulators: number;
+	chunkListCleared: boolean;
+};
+export type Preload = {
+	sameFile: boolean;
+	sameMode: boolean;
+	beforeReady: boolean;
+	beforeBaseline: boolean;
+	fixtureCalls: number;
+	fixtureBytes: number;
+	constructs: number;
+	opens: number;
+	reads: number;
+	decoderCalls: number;
+	parseCalls: number;
+	validateCalls: number;
+};
+
 export const SIZE_THROWS = Symbol("R2-size-unavailable");
 export type TransportCase = {
 	bytes?: Uint8Array;
@@ -46,6 +74,8 @@ export const transport = {
 	ignoreBOM: false,
 	effects: 0,
 	eof: false,
+	finalRequest: 0,
+	observeReturn: undefined as ((value: Uint8Array) => void) | undefined,
 	reset(config: TransportCase = {}) {
 		Object.assign(this, {
 			config,
@@ -75,6 +105,7 @@ export const transport = {
 			ignoreBOM: false,
 			effects: 0,
 			eof: false,
+			finalRequest: 0,
 		});
 	},
 	destroy() {
@@ -131,6 +162,7 @@ export class BoundaryFile {
 				transport.config.onRead?.();
 				transport.reads += 1;
 				transport.maxRequest = Math.max(transport.maxRequest, request);
+				transport.finalRequest = request;
 				if (request !== Math.min(CHUNK_LIMIT - transport.fill, BYTE_LIMIT + 1 - transport.returned))
 					transport.badRequests += 1;
 				if (request <= 0 || request > CHUNK_LIMIT) throw new Error("R2-UNBOUNDED-REQUEST");
@@ -151,6 +183,7 @@ export class BoundaryFile {
 				transport.returned += amount;
 				transport.fill = (transport.fill + amount) % CHUNK_LIMIT;
 				if (amount === 0) transport.eof = true;
+				transport.observeReturn?.(value);
 				return value;
 			},
 			close() {
@@ -206,5 +239,89 @@ export function defaultTransportOptions(uri = "file:///r2-synthetic"): RestoreFl
 		},
 		readFolderConfigured: async () => false,
 		clock: () => "2026-09-10T09:00:00.000Z",
+	};
+}
+
+// Observe the actual accumulator writes and chunk-list appends, without rewriting product source.
+// Provider returns are weakly identified, never retained by the observer. Only scalar totals survive.
+export function observeAccumulation() {
+	const Original = globalThis.Uint8Array;
+	const push = Array.prototype.push;
+	const providerBuffers = new WeakSet<Uint8Array>();
+	const originals = new WeakMap<Uint8Array, Uint8Array>();
+	let chunkList: unknown[] | undefined;
+	let retainedBytes = 0;
+	const counters: Accumulation = {
+		copied: 0,
+		identityErrors: 0,
+		sentinelCopies: 0,
+		chunks: 0,
+		fullChunks: 0,
+		partialChunks: 0,
+		retainedBytes: 0,
+		shortReadRetentions: 0,
+		maxAccumulator: 0,
+		accumulators: 0,
+		chunkListCleared: false,
+	};
+	transport.observeReturn = (value) => {
+		providerBuffers.add(value);
+	};
+	function copy(value: number) {
+		if (value !== transport.bytes[counters.copied]) counters.identityErrors += 1;
+		if (counters.copied >= BYTE_LIMIT) counters.sentinelCopies += 1;
+		counters.copied += 1;
+	}
+	globalThis.Uint8Array = new Proxy(Original, {
+		construct(target, args) {
+			const array = Reflect.construct(target, args) as Uint8Array;
+			if (transport.live === 0) return array;
+			counters.accumulators += 1;
+			counters.maxAccumulator = Math.max(counters.maxAccumulator, array.byteLength);
+			const proxy = new Proxy(array, {
+				set(targetArray, key, value) {
+					if (typeof key === "string" && /^\d+$/.test(key)) copy(value as number);
+					return Reflect.set(targetArray, key, value);
+				},
+				get(targetArray, key) {
+					if (key === "set")
+						return (source: ArrayLike<number>, offset = 0) => {
+							for (let n = 0; n < source.length; n += 1) copy(source[n] as number);
+							targetArray.set(source, offset);
+						};
+					const value = Reflect.get(targetArray, key, targetArray);
+					return typeof value === "function" ? value.bind(targetArray) : value;
+				},
+			});
+			originals.set(proxy, array);
+			return proxy;
+		},
+	});
+	Array.prototype.push = function (...items: unknown[]) {
+		for (const item of items) {
+			if (transport.live > 0 && item instanceof Original) {
+				chunkList = this;
+				counters.chunks = Math.max(counters.chunks, this.length + 1);
+				if (providerBuffers.has(item)) counters.shortReadRetentions += 1;
+				if (item.byteLength === CHUNK_LIMIT) counters.fullChunks += 1;
+				else counters.partialChunks += 1;
+				retainedBytes += item.byteLength;
+				counters.retainedBytes = Math.max(counters.retainedBytes, retainedBytes);
+				// Observe byte identity at the actual retention point as well as at each copy.
+				const actual = originals.get(item) ?? item;
+				const begin = retainedBytes - item.byteLength;
+				for (let n = 0; n < actual.byteLength; n += 1)
+					if (actual[n] !== transport.bytes[begin + n]) counters.identityErrors += 1;
+			}
+		}
+		return Reflect.apply(push, this, items);
+	};
+	return () => {
+		globalThis.Uint8Array = Original;
+		Array.prototype.push = push;
+		transport.observeReturn = undefined;
+		counters.chunkListCleared = chunkList === undefined || chunkList.length === 0;
+		chunkList = undefined;
+		return counters;
 	};
 }
