@@ -1,4 +1,4 @@
-// Additional observation around the byte-frozen original native double. The
+// Additional observation around the URI-keyed native double. The
 // wrappers delegate each primitive exactly once; no replacement logic here.
 import { makeR1Saf, type R1Document, type R1NativeEvent } from "./r1-saf-native.test-helper.ts";
 
@@ -31,6 +31,20 @@ export function makeR1MatrixSaf(initial: Parameters<typeof makeR1Saf>[0]) {
 			throw error;
 		}
 		notify("read", name, this.uri, "after");
+		return result;
+	};
+	const bytes = file.bytes;
+	file.bytes = async function () {
+		const name = this.name;
+		notify("bytes", name, this.uri, "before");
+		let result: Awaited<ReturnType<typeof bytes>>;
+		try {
+			result = await bytes.call(this);
+		} catch (error) {
+			primitiveFailure?.();
+			throw error;
+		}
+		notify("bytes", name, this.uri, "after");
 		return result;
 	};
 	const write = file.write;

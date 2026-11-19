@@ -7,11 +7,13 @@ export type R1Document = {
 	uri: string;
 	name: string;
 	bytes: string;
+	/** Optional provider bytes, including sequences which cannot be represented by a JS string. */
+	rawBytes?: number[];
 	mime: string;
 	kind: "file" | "directory";
 };
 export type R1NativeEvent = {
-	op: "list" | "read" | "write" | "create" | "delete";
+	op: "list" | "read" | "bytes" | "write" | "create" | "delete";
 	name: string;
 	uri: string;
 	stage: "before" | "after";
@@ -37,6 +39,7 @@ export type R1Fault = {
 	name: string;
 	variant: R1FaultVariant;
 	occurrence?: number;
+	uri?: string;
 };
 
 export function makeR1Saf(
@@ -59,12 +62,17 @@ export function makeR1Saf(
 			bytes: input.bytes,
 			mime: input.mime ?? "application/json",
 			kind: input.kind ?? "file",
+			...(input.rawBytes ? { rawBytes: [...input.rawBytes] } : {}),
 		};
 		documents.set(uri, doc);
 		return doc;
 	};
 	for (const doc of initial) seed(doc);
-	const snapshot = () => [...documents.values()].map((doc) => ({ ...doc }));
+	const snapshot = () =>
+		[...documents.values()].map((doc) => ({
+			...doc,
+			...(doc.rawBytes ? { rawBytes: [...doc.rawBytes] } : {}),
+		}));
 	const failure = () => new Error(`R1-native/${fault?.op}/${fault?.name}/${fault?.variant}`);
 	const event = (
 		op: R1NativeEvent["op"],
@@ -75,10 +83,9 @@ export function makeR1Saf(
 		if (offline)
 			throw new Error("R1-native/process-cut: discarded continuation cannot mutate provider");
 		events.push({ op, name, uri, stage });
-		if (stage === "before" && fault?.op === op && fault.name === name) hits++;
-		return (
-			fault?.op === op && fault.name === name && hits === (fault.occurrence ?? 1) && fired === 0
-		);
+		const target = fault?.op === op && fault.name === name && (!fault.uri || fault.uri === uri);
+		if (stage === "before" && target) hits++;
+		return target && hits === (fault?.occurrence ?? 1) && fired === 0;
 	};
 	const interrupt = (matched: boolean, stage: "before" | "after") => {
 		if (!matched || fault === null) return;
@@ -104,6 +111,7 @@ export function makeR1Saf(
 	};
 	let readGate: {
 		name: string;
+		op?: "read" | "bytes";
 		entered: ReturnType<typeof import("./r1-atdd-fixtures.ts").r1Deferred<void>>;
 		released: ReturnType<typeof import("./r1-atdd-fixtures.ts").r1Deferred<void>>;
 	} | null = null;
@@ -119,18 +127,19 @@ export function makeR1Saf(
 			return documents.has(this.uri);
 		}
 		get size() {
-			return Buffer.byteLength(lookup(this.uri).bytes, "utf8");
+			const doc = lookup(this.uri);
+			return doc.rawBytes?.length ?? Buffer.byteLength(doc.bytes, "utf8");
 		}
 		async text() {
 			const doc = lookup(this.uri);
 			const matched = event("read", doc.name, this.uri, "before");
 			interrupt(matched, "before");
-			if (readGate?.name === doc.name) {
+			if (readGate?.name === doc.name && (readGate.op ?? "read") === "read") {
 				const held = readGate;
 				held.entered.resolve();
 				await held.released.promise;
 			}
-			let bytes = doc.bytes;
+			let bytes = doc.rawBytes ? Buffer.from(doc.rawBytes).toString("utf8") : doc.bytes;
 			if (
 				matched &&
 				fault &&
@@ -162,16 +171,45 @@ export function makeR1Saf(
 			interrupt(matched, "before");
 			if (matched && fault?.variant === "partial-then-throw") {
 				doc.bytes = bytes.slice(0, Math.floor(bytes.length / 3));
+				delete doc.rawBytes;
 				fired++;
 				throw failure();
 			}
 			doc.bytes = bytes;
+			delete doc.rawBytes;
 			createdBytes.push(bytes);
 			event("write", doc.name, this.uri, "after");
 			interrupt(matched, "after");
 		}
 		async bytes() {
-			return new Uint8Array(Buffer.from(lookup(this.uri).bytes, "utf8"));
+			const doc = lookup(this.uri);
+			const matched = event("bytes", doc.name, this.uri, "before");
+			interrupt(matched, "before");
+			if (readGate?.name === doc.name && readGate.op === "bytes") {
+				const held = readGate;
+				held.entered.resolve();
+				await held.released.promise;
+			}
+			let bytes = new Uint8Array(doc.rawBytes ?? Buffer.from(doc.bytes, "utf8"));
+			if (matched && fault) {
+				const variants: Partial<Record<R1FaultVariant, Uint8Array>> = {
+					short: bytes.slice(0, -1),
+					"same-length-wrong-bytes": Uint8Array.from(bytes, (byte, index) =>
+						index === 0 ? byte ^ 1 : byte,
+					),
+					"invalid-envelope": new Uint8Array(Buffer.from("{}")),
+					"invalid-utf8": new Uint8Array([0xc3, 0x28]),
+					"trailing-garbage": new Uint8Array([...bytes, 0x21]),
+				};
+				const replacement = variants[fault.variant];
+				if (replacement) {
+					bytes = Uint8Array.from(replacement);
+					fired++;
+				}
+			}
+			event("bytes", doc.name, this.uri, "after");
+			interrupt(matched, "after");
+			return bytes;
 		}
 		delete() {
 			const doc = lookup(this.uri);
@@ -270,6 +308,8 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 		writer: typeof import("./writer-runtime.ts");
 		auto: typeof import("./auto-snapshot.ts");
 		change: typeof import("./change-folder-flow.ts");
+		replacement: typeof import("./replacement.ts");
+		context: typeof import("./replacement-context.ts");
 	};
 	jest.resetModules();
 	jest.isolateModules(() => {
@@ -294,6 +334,8 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 			writer: require("./writer-runtime.ts"),
 			auto: require("./auto-snapshot.ts"),
 			change: require("./change-folder-flow.ts"),
+			replacement: require("./replacement.ts"),
+			context: require("./replacement-context.ts"),
 		};
 	});
 	return modules;
