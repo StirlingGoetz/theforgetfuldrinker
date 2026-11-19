@@ -31,4 +31,4 @@ Describe each finding's invariant/AC, severity, origin, consequences, affected s
 
 The story orchestrator owns acceptance and progression. Successful agent exit alone proves neither a completed phase nor story.
 
-Project release-review dispatch uses the explicit absolute `{worktree}/skills/release-review/SKILL.md` path for Codex or OpenCode, never an installed alias. A fresh independent judge receives the complete frozen packet, exact schemas and dispatcher-trusted binding digest on the executor-specific primary-medium route. Input validation is not approval; return the original ruling for coordinator validation and persistence.
+Project release-review dispatch uses the explicit absolute `{worktree}/skills/release-review/SKILL.md` path for Codex or OpenCode, never an installed alias. A fresh independent judge receives the complete existing frozen evidence packet, terminal exact-candidate CI digest and existing source/worker/result bindings on the executor-specific primary-medium route. Input validation is not approval; return the original ruling for coordinator validation and persistence.

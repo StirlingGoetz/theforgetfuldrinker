@@ -11,7 +11,7 @@ Deliver the user's exact requested scope through three native agent levels: the 
 - When the harness assigns native IDs only after spawn, start the child with a harmless waiting bootstrap. Register its actual identity and claim/worker/review binding, generate the bound schema, then send the substantive assignment. The bootstrap performs no product work or review before that follow-up. Register every active leaf, not just reviewers, and record native completion through `worker-stop`.
 - Single-story requests use these same three levels. With no target, select and freeze exactly one eligible story, then stop after it. Never infer epic-wide authorization.
 
-Project-owned release review is dispatched by the absolute `{worktree}/skills/release-review/SKILL.md` path in Codex and OpenCode. Preflight fingerprints its fixed resources separately from installed BMAD skills. Never resolve it as an upstream alias. The story contract owns independent primary-medium dispatch and exact packet/schema/binding requirements.
+Project-owned release review is dispatched by the absolute `{worktree}/skills/release-review/SKILL.md` path in Codex and OpenCode. Preflight fingerprints the skill and owning DOX separately from installed BMAD skills. Never resolve it as an upstream alias. The story contract owns independent primary-medium dispatch and exact packet/schema/binding requirements.
 
 ## Qualify before product work
 
