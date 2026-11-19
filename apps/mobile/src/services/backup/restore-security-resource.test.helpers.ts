@@ -6,6 +6,15 @@ import { release } from "node:os";
 
 export const SELECTED_NODE = "/usr/local/bin/node";
 const SELECTED_HASH = "41a74efb34cbde5c7632cdac0cf8bd1a14d0b8d73dc1e82755014d9a9ce70f5c";
+// Node 24.18.0's file-isolated runner serializes these inert defaults into
+// execArgv even when the invoking shell supplied no memory/heap options.
+// They configure no V8 heap limit and are not forwarded to the measured child.
+const ISOLATED_RUNNER_DEFAULTS = new Set([
+	"--heap-prof-interval=524288",
+	"--secure-heap-min=2",
+	"--secure-heap=0",
+	"--heapsnapshot-near-heap-limit=0",
+]);
 export type ResourceRuntime = {
 	execPath: string;
 	version: string;
@@ -59,17 +68,24 @@ export async function isolatedResourceCase(
 			"R2-RESOURCE-ENVIRONMENT: selected S1 host/binary mismatch; explicit requalification required",
 		);
 	}
+	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
+	const memoryFlags = process.execArgv.filter(
+		(arg) =>
+			/memory|heap|max-old|max-semi/.test(arg) &&
+			!(process.env.NODE_TEST_CONTEXT === "child-v8" && ISOLATED_RUNNER_DEFAULTS.has(arg)),
+	);
 	if (
 		/memory|heap|max-old|max-semi/.test(process.env.NODE_OPTIONS ?? "") ||
-		process.execArgv.some((arg) => /memory|heap|max-old|max-semi/.test(arg))
+		/memory|heap|max-old|max-semi/.test(env.NODE_OPTIONS ?? "") ||
+		memoryFlags.length > 0 ||
+		args.some((arg) => /memory|heap|max-old|max-semi/.test(arg))
 	) {
 		throw new Error(
-			"R2-RESOURCE-ENVIRONMENT: inherited NODE_OPTIONS or memory flags require qualification",
+			`R2-RESOURCE-ENVIRONMENT: inherited NODE_OPTIONS or memory flags require qualification; parentMemoryFlags=${JSON.stringify(memoryFlags)}`,
 		);
 	}
 	// A measured worker is not a node:test/Jest worker. Inherited child-v8 context
 	// changes Node's bootstrap/IPC handling even without --test in argv.
-	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
 	Reflect.deleteProperty(env, "NODE_TEST_CONTEXT");
 	Reflect.deleteProperty(env, "NODE_CHANNEL_FD");
 	Reflect.deleteProperty(env, "NODE_CHANNEL_SERIALIZATION_MODE");
