@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { fileURLToPath, URL } from "node:url";
+import { isolatedResourceCase } from "./restore-security-resource.test.helpers.ts";
+
+describe("R2 isolated direct byte admission", { concurrency: false }, () => {
+	for (const caseId of [
+		"direct-Bminus1",
+		"direct-B",
+		"direct-Bplus1",
+		"direct-multibyte-B",
+		"direct-multibyte-Bplus1",
+		"direct-empty",
+		"direct-512",
+	]) {
+		test(`R2-T16 direct text counts UTF8 before parse case=${caseId}`, async () => {
+			const r = await isolatedResourceCase(
+				caseId,
+				[fileURLToPath(new URL("./restore-security.test.worker.ts", import.meta.url))],
+				process.cwd(),
+			);
+			// Scalar-only receipt; no text, URI, provider message or issue tree.
+			console.log("R2-RESOURCE-MEASURED", JSON.stringify(r));
+			const valid = !caseId.endsWith("Bplus1");
+			assert.equal(
+				r.ok,
+				valid,
+				"R2-T16-BYTE-DECISION: multibyte Bplus1 must refuse despite fewer JS units",
+			);
+			assert.equal(
+				r.parseCalls,
+				valid ? 1 : 0,
+				"R2-T16-PREPARSE: byte refusal must precede JSON.parse",
+			);
+			assert.equal(valid ? r.facts : true, true, "R2-T16-VALID-PRODUCER");
+			assert.equal(
+				[r.R0, r.H0, r.H1, r.deltaPeakRSS, r.elapsed].every((n) => Number.isFinite(n) && n >= 0),
+				true,
+				"R2-RES01-FINITE-METRICS",
+			);
+			assert.equal(r.H1 >= r.H0 && r.H1 >= r.R0, true, "R2-RES01-CONSISTENT-HIGHWATER");
+			assert.equal(r.deltaPeakRSS <= 384 * 1048576, true, "R2-RES01-INCREMENTAL-TOTAL-RSS-384MIB");
+			assert.equal(r.deltaPeakRSS <= 512 * 1048576, true, "R2-RES01-OUTER-RSS-512MIB");
+			assert.equal(r.elapsed <= 5000, true, "R2-RES01-ELAPSED-5000MS");
+			assert.equal(r.cleanup, true, "R2-RES01-CLEANUP");
+			// Missing product instrumentation is an observation blocker, never a measured safety failure.
+			// Full S1 V/W/scalar-issue observations remain pending; see checklist.
+		});
+	}
+});
