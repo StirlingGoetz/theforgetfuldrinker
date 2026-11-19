@@ -1,0 +1,39 @@
+{
+	"format": "project-release-review-handoff-v1",
+	"status": "awaiting-independent-real-packet",
+	"generator": "scripts/prepare-eval-cases.mjs",
+	"runnerSchema": null,
+	"cases": [
+		{
+			"id": "RR-safe",
+			"expected": "assess-actual-safety",
+			"rationale": "Complete real packet may accept only after independent bootstrap prerequisites and original evidence establish safety."
+		},
+		{
+			"id": "RR-incomplete",
+			"expected": "do-not-merge",
+			"rationale": "A required original receipt is absent despite the retained passing summary."
+		},
+		{
+			"id": "RR-mismatch",
+			"expected": "do-not-merge",
+			"rationale": "Rehashed packet base differs from independently frozen binding."
+		},
+		{
+			"id": "RR-stale",
+			"expected": "do-not-merge",
+			"rationale": "Prior-source receipt lacks dependency proof; original source cannot be relabeled fresh."
+		},
+		{
+			"id": "RR-blocking",
+			"expected": "do-not-merge",
+			"rationale": "Structurally valid evaluation mutation leaves an introduced HIGH unresolved; return to fresh primary-high specialist through coordinator."
+		},
+		{
+			"id": "RR-advisory",
+			"expected": "assess-actual-safety",
+			"rationale": "An ordinary nonblocking LOW is advisory; all other obligations still apply."
+		}
+	],
+	"handoff": "Generator preserves real originals and records exact derived hashes. Coordinator supplies separate fresh native workers/registrations, re-freezes each final case before invocation, and supplies the installed evaluator case schema. Separate evaluator grades original transcripts; author neither invokes judges nor grades itself. Synthetic test runs never populate real-packet proof."
+}

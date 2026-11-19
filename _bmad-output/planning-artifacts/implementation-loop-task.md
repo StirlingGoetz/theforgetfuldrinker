@@ -30,3 +30,5 @@ Describe each finding's invariant/AC, severity, origin, consequences, affected s
 - Return compact status and evidence pointers, not copied source, full diffs, transcripts or raw logs. Record requested/resolved model, desired/configured/observed effort, capability evidence or fallback reason, usage/turns/wall time and outcome. A requested effort is not proof of actual internal reasoning; unavailable telemetry is `null` and alone never blocks task work. Reject a known configuration contradiction, but do not self-attest hidden model settings.
 
 The story orchestrator owns acceptance and progression. Successful agent exit alone proves neither a completed phase nor story.
+
+Project release-review dispatch uses the explicit absolute `{worktree}/skills/release-review/SKILL.md` path for Codex or OpenCode, never an installed alias. A fresh independent judge receives the complete frozen packet, exact schemas and dispatcher-trusted binding digest on the executor-specific primary-medium route. Input validation is not approval; return the original ruling for coordinator validation and persistence.

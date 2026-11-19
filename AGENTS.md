@@ -122,6 +122,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `_bmad/custom/config.toml` owns tracked team-level BMAD answers that must survive installer regeneration. `_bmad/config.toml`, `_bmad/config.user.toml`, `.agents/skills`, `.opencode/commands`, and `*.bak` files are installer-owned or generated state; preserve intentional installer updates, but do not treat generated materializations or backups as durable project configuration.
 - Community infrastructure skills are subordinate to project contracts. The restore script generates shared YAML/help compatibility from durable TOML; do not invoke upstream automatic setup or legacy cleanup helpers, install their development dependencies, or run template commands merely because a skill was installed.
+- Project-owned `skills/release-review/SKILL.md` is dispatched by absolute owned-worktree path for both executors. Preflight fingerprints fixed skill resources; the read-only validator proves input consistency only. Independent original-evidence judgment and separate evaluation/qualification remain required. `skills/AGENTS.md` owns local limits and interfaces.
 - `.devcontainer/install-bmad.sh` owns rebuild-time BMAD restoration; its more specific safety and verification rules live in `.devcontainer/AGENTS.md`.
 
 # Token-Optimized Agent Protocol

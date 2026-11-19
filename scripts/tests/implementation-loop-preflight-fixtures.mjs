@@ -10,6 +10,7 @@ import {
 	CONCRETE_ROUTES,
 	CONTRACT_FILES,
 	NATIVE_LAYER,
+	PROJECT_SKILL_FILES,
 	REQUIRED_SKILLS,
 	TASK_MODELS,
 } from "../implementation-loop-preflight.mjs";
@@ -50,7 +51,11 @@ export function fixture(t, catalogLines = CONCRETE_CATALOG_ROUTES) {
 		fs.mkdirSync(path.dirname(target), { recursive: true });
 		fs.writeFileSync(
 			target,
-			file === "opencode.json" ? JSON.stringify(config) : "fixture",
+			PROJECT_SKILL_FILES.includes(file)
+				? fs.readFileSync(path.join(root, file))
+				: file === "opencode.json"
+					? JSON.stringify(config)
+					: "fixture",
 		);
 	}
 	fs.writeFileSync(path.join(repo, NATIVE_LAYER), JSON.stringify(nativeConfig));
@@ -84,8 +89,7 @@ export function fixture(t, catalogLines = CONCRETE_CATALOG_ROUTES) {
 		if (command === "opencode" && args[0] === "models" && args[1] === "--standalone")
 			return { status: 0, stdout: catalogLines.join("\n") };
 		// The unsupported legacy positional provider filter must never be used.
-		if (command === "opencode" && args[0] === "models")
-			return { status: 1, stdout: "" };
+		if (command === "opencode" && args[0] === "models") return { status: 1, stdout: "" };
 		return { status: 0, stdout: versionFor(command) };
 	};
 	return { directory, repo, common, calls, runner };

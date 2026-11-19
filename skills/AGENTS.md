@@ -4,6 +4,7 @@
 
 # Ownership
 
+- `release-review/scripts/` owns scoped dependency-free Node validation; fixed runtime resources are preflight-fingerprinted.
 - `release-review/assets/` owns release packet, binding and judgment schemas.
 - `release-review/references/` owns their interface and evaluation handoff.
 - `release-review/.memlog.md` records builder decisions; it is not release evidence.
@@ -12,7 +13,7 @@
 # Local Contracts
 
 - Project skill names have no reserved `bmad-` prefix. Dispatch resolves an explicit absolute path inside the owned worktree; generated installed skills cannot substitute for it.
-- Contracts-only staging does not provide an executable skill. Add `release-review/SKILL.md`, validation and discovery behavior only after a fresh ATDD leaf executes RED.
+- `release-review/SKILL.md` is a stateless independent judge; `scripts/` performs bounded read-only consistency checks. JSON inputs stay within 131072 bytes; non-JSON originals within 262144; aggregate within 8388608. Retain originals for semantic inspection; input-valid grants no approval.
 - Frozen packet and manifest hashes bind a fresh independent judgment. Structural validation grants no merge or release approval.
 - Never modify installer-owned `.agents/skills`, `.opencode/commands` or exact restoration manifests to install a project skill.
 

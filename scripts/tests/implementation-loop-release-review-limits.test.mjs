@@ -6,35 +6,50 @@ import { hash, json, packetFixture } from "./implementation-loop-release-review-
 
 function expectStatus(f, code, options) {
 	const result = f.invoke(options);
-	assert.equal(result.status, code === null ? 0 : 2, `expected ${code ?? "input-valid"}; ${result.stderr}`);
+	assert.equal(
+		result.status,
+		code === null ? 0 : 2,
+		`expected ${code ?? "input-valid"}; ${result.stderr}`,
+	);
 	const output = JSON.parse(result.stdout);
 	assert.equal(output.status, code === null ? "input-valid" : "input-invalid");
 	if (code !== null) assert.equal(output.code, code);
 	assert.doesNotMatch(result.stdout, /"accept"/);
 }
 for (const target of ["packet", "binding", "artifact"]) {
-	for (const bytes of [131072, 131073]) {
+	const limit = target === "artifact" ? 262144 : 131072;
+	for (const bytes of [limit, limit + 1]) {
 		test(`TD03 ${target} byte boundary ${bytes}`, (t) => {
 			const f = packetFixture(t);
 			if (target === "artifact") {
-				f.put("padding.txt", Buffer.alloc(bytes, 0x78)); f.freeze();
+				f.put("padding.txt", Buffer.alloc(bytes, 0x78));
+				f.freeze();
 			} else if (target === "packet") {
 				const content = json(f.packet);
-				f.binding.packet = f.put("packet.json", content + " ".repeat(bytes - Buffer.byteLength(content)));
+				f.binding.packet = f.put(
+					"packet.json",
+					content + " ".repeat(bytes - Buffer.byteLength(content)),
+				);
 				f.binding.artifacts = [...f.artifacts.values()];
 				fs.writeFileSync(f.absolute("binding.json"), json(f.binding));
 			} else {
 				const content = json(f.binding);
-				fs.writeFileSync(f.absolute("binding.json"), content + " ".repeat(bytes - Buffer.byteLength(content)));
+				fs.writeFileSync(
+					f.absolute("binding.json"),
+					content + " ".repeat(bytes - Buffer.byteLength(content)),
+				);
 			}
-			expectStatus(f, bytes === 131072 ? null : "limit");
+			expectStatus(f, bytes === limit ? null : "limit");
 		});
 	}
 }
 for (const count of [64, 65]) {
 	test(`TD03 acceptance array boundary ${count}`, (t) => {
 		const f = packetFixture(t);
-		f.packet.acceptance = Array.from({ length: count }, (_, i) => ({ id: `M-AC${i + 1}`, evidence: [f.packet.receipts[0].report] }));
+		f.packet.acceptance = Array.from({ length: count }, (_, i) => ({
+			id: `M-AC${i + 1}`,
+			evidence: [f.packet.receipts[0].report],
+		}));
 		f.binding.requiredACs = f.packet.acceptance.map((ac) => ac.id);
 		f.freeze();
 		expectStatus(f, count === 64 ? null : "limit");
@@ -58,7 +73,10 @@ for (const count of [256, 257]) {
 for (const bytes of [8388608, 8388609]) {
 	test(`TD03 aggregate allowlist byte boundary ${bytes}`, (t) => {
 		const f = packetFixture(t);
-		const initial = f.binding.artifacts.reduce((sum, artifact) => sum + fs.statSync(f.absolute(artifact.path)).size, 0);
+		const initial = f.binding.artifacts.reduce(
+			(sum, artifact) => sum + fs.statSync(f.absolute(artifact.path)).size,
+			0,
+		);
 		let remaining = bytes - initial;
 		let index = 0;
 		while (remaining > 0) {
@@ -67,15 +85,36 @@ for (const bytes of [8388608, 8388609]) {
 			remaining -= size;
 		}
 		f.freeze();
-		assert.equal(f.binding.artifacts.reduce((sum, artifact) => sum + fs.statSync(f.absolute(artifact.path)).size, 0), bytes);
+		assert.equal(
+			f.binding.artifacts.reduce(
+				(sum, artifact) => sum + fs.statSync(f.absolute(artifact.path)).size,
+				0,
+			),
+			bytes,
+		);
 		expectStatus(f, bytes === 8388608 ? null : "limit");
 	});
 }
-for (const optionMutation of ["absent", "duplicate", "unknown", "positional", "relative", "stdin"]) {
+for (const optionMutation of [
+	"absent",
+	"duplicate",
+	"unknown",
+	"positional",
+	"relative",
+	"stdin",
+]) {
 	test(`TD03 exact four-option CLI rejects ${optionMutation}`, (t) => {
 		const f = packetFixture(t);
-		const options = ["--schema", f.absolute(f.binding.schemas.packet.path), "--packet", f.absolute("packet.json"),
-			"--binding", f.absolute("binding.json"), "--binding-sha256", hash(fs.readFileSync(f.absolute("binding.json")))];
+		const options = [
+			"--schema",
+			f.absolute(f.binding.schemas.packet.path),
+			"--packet",
+			f.absolute("packet.json"),
+			"--binding",
+			f.absolute("binding.json"),
+			"--binding-sha256",
+			hash(fs.readFileSync(f.absolute("binding.json"))),
+		];
 		if (optionMutation === "absent") options.splice(0, 2);
 		if (optionMutation === "duplicate") options.push("--packet", f.absolute("packet.json"));
 		if (optionMutation === "unknown") options.push("--approve", "true");

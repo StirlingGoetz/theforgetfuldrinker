@@ -149,7 +149,11 @@ export const ROUTE_CAPABILITY = {
 export const LEGACY_EFFORT_FIELDS = ["reasoningEffort", "reasoning_effort"];
 export const LEGACY_EFFORT_MAPPING = {
 	"implementation-task-primary-low": { ignored: "low", mappedToVariant: "high", mode: "explicit" },
-	"implementation-task-primary-medium": { ignored: "low", mappedToVariant: "high", mode: "explicit" },
+	"implementation-task-primary-medium": {
+		ignored: "low",
+		mappedToVariant: "high",
+		mode: "explicit",
+	},
 	"implementation-task-primary-high": {
 		ignored: "high",
 		mappedToVariant: "high",
@@ -319,7 +323,22 @@ export const REQUIRED_SKILLS = [
 	"bmad-retrospective",
 	"bmad-sprint-planning",
 ];
+export const PROJECT_SKILL_FILES = [
+	"skills/AGENTS.md",
+	"skills/release-review/SKILL.md",
+	...["packet", "binding", "ruling"].map(
+		(name) => `skills/release-review/assets/${name}.schema.json`,
+	),
+	...["packet-contract", "eval-handoff"].map(
+		(name) => `skills/release-review/references/${name}.md`,
+	),
+	"skills/release-review/evals/cases.json",
+	...["io", "checks", "packet", "validate-packet", "prepare-eval-cases"].map(
+		(name) => `skills/release-review/scripts/${name}.mjs`,
+	),
+];
 export const CONTRACT_FILES = [
+	...PROJECT_SKILL_FILES,
 	"AGENTS.md",
 	"opencode.json",
 	".opencode/opencode.json",
@@ -383,7 +402,8 @@ export function validateNativeHierarchy(config) {
 	}
 	// AC2: dropped top-level depth is not an effective control.
 	if (config.subagent_depth !== undefined) issues.push("dropped-top-level-depth-forbidden");
-	if (config.experimental?.subagent_depth !== 2) issues.push("effective-subagent-depth-must-be-two");
+	if (config.experimental?.subagent_depth !== 2)
+		issues.push("effective-subagent-depth-must-be-two");
 	if (config.autoupdate !== undefined && config.autoupdate !== false)
 		issues.push("automatic-updates-must-remain-disabled");
 	for (const name of ["default_agent", "defaultAgent"]) {
@@ -402,7 +422,8 @@ export function validateNativeHierarchy(config) {
 	const productLeaves = leafNames.filter((name) => !CANARY_ROLES.includes(name));
 	const isLeaf = (name) => leafNames.includes(name);
 	for (const [name, role] of Object.entries(agents)) {
-		if (/q015|route-|canary|temporary/i.test(name)) issues.push(`temporary-agent-forbidden:${name}`);
+		if (/q015|route-|canary|temporary/i.test(name))
+			issues.push(`temporary-agent-forbidden:${name}`);
 		if (!role || typeof role !== "object") {
 			issues.push(`${name}-native-agent-missing`);
 			continue;
@@ -434,9 +455,7 @@ export function validateNativeHierarchy(config) {
 		if (route) {
 			const expectedBinding = `${route.nativeModel}#${route.variant}`;
 			if (role.model !== expectedBinding) issues.push(`${name}-concrete-route-binding-mismatch`);
-			if (
-				role.system !== `${NATIVE_SYSTEM_PREFIX}${ROLE_FILES[name]}}`
-			) {
+			if (role.system !== `${NATIVE_SYSTEM_PREFIX}${ROLE_FILES[name]}}`) {
 				issues.push(`${name}-canonical-system-missing`);
 			}
 		}
@@ -739,10 +758,7 @@ export function validateEffectiveHierarchy({ legacy, native } = {}) {
 export const CODEX_NATIVE_DEPTH = 2;
 export const CODEX_NATIVE_CAPACITY = 3;
 export const CODEX_AGENTS_TABLE = "agents";
-export const CODEX_ALLOWED_AGENTS_KEYS = [
-	"max_depth",
-	"max_concurrent_threads_per_session",
-];
+export const CODEX_ALLOWED_AGENTS_KEYS = ["max_depth", "max_concurrent_threads_per_session"];
 // Real Codex global/default model keys. Their presence anywhere is the
 // prohibited model/effort migration this layer must never carry.
 export const CODEX_MODEL_MIGRATION_KEYS = [
@@ -767,7 +783,7 @@ export function parseCodexAgents(text) {
 	lines.forEach((line, index) => {
 		const stripped = line.replace(/#.*$/, "").trim();
 		if (!stripped) return;
-		const section = stripped.match(/^\[([^\]\[]+)\]$/);
+		const section = stripped.match(/^\[([^\][]+)\]$/);
 		if (section) {
 			const name = section[1].trim();
 			if (name === CODEX_AGENTS_TABLE) {
@@ -811,8 +827,15 @@ export function parseCodexAgents(text) {
 export function validateCodexHierarchy(text) {
 	const issues = [];
 	if (typeof text !== "string") return ["codex-config-unreadable"];
-	const { hasAgentsTable, values, outsideKeys, otherTables, malformed, duplicateAgentsKeys, duplicateTables } =
-		parseCodexAgents(text);
+	const {
+		hasAgentsTable,
+		values,
+		outsideKeys,
+		otherTables,
+		malformed,
+		duplicateAgentsKeys,
+		duplicateTables,
+	} = parseCodexAgents(text);
 	if (!hasAgentsTable) issues.push("codex-agents-table-missing");
 	// Model/effort migration is forbidden anywhere in the file.
 	for (const key of outsideKeys) {
@@ -831,7 +854,8 @@ export function validateCodexHierarchy(text) {
 	for (const table of duplicateTables) issues.push(`codex-duplicate-table:${table}`);
 	for (const bad of malformed) issues.push(`codex-malformed-line:${bad.line}`);
 	// A decimal value is a bare integer literal only; "2.0" is not the integer 2.
-	const strictInteger = (raw) => (typeof raw === "string" && /^[+-]?\d+$/.test(raw.trim()) ? Number(raw) : NaN);
+	const strictInteger = (raw) =>
+		typeof raw === "string" && /^[+-]?\d+$/.test(raw.trim()) ? Number(raw) : NaN;
 	const depth = strictInteger(values.max_depth);
 	if (values.max_depth === undefined) issues.push("codex-max-depth-missing");
 	else if (!Number.isInteger(depth) || depth !== CODEX_NATIVE_DEPTH) {
@@ -1047,6 +1071,31 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		record("bmad-skills", false, "Required BMAD skills are unreadable.");
 	}
 	try {
+		for (const relative of PROJECT_SKILL_FILES) {
+			const file = path.join(root, relative);
+			let current = root;
+			for (const part of relative.split("/")) {
+				current = path.join(current, part);
+				if (fs.lstatSync(current).isSymbolicLink()) throw new Error("project-skill-link");
+			}
+			const stat = fs.statSync(file);
+			if (!stat.isFile() || !(stat.mode & 0o444) || !stat.size || stat.size > 262144)
+				throw new Error("project-skill-file");
+			if (relative.endsWith(".json")) JSON.parse(fs.readFileSync(file, "utf8"));
+		}
+		record(
+			"project-release-review",
+			true,
+			"Explicit worktree skills/release-review/SKILL.md and fixed resources are readable; static discovery only.",
+		);
+	} catch {
+		record(
+			"project-release-review",
+			false,
+			"Project release-review skill or fixed resource is missing, invalid, linked or unreadable; installed shadows cannot substitute.",
+		);
+	}
+	try {
 		Object.assign(result, readinessIdentity(root));
 		record(
 			"loop-contracts",
@@ -1063,7 +1112,9 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 	try {
 		const legacy = JSON.parse(fs.readFileSync(path.join(root, LEGACY_LAYER), "utf8"));
 		const native = JSON.parse(fs.readFileSync(path.join(root, NATIVE_LAYER), "utf8"));
-		const codex = validateCodexHierarchy(fs.readFileSync(path.join(root, CODEX_NATIVE_LAYER), "utf8"));
+		const codex = validateCodexHierarchy(
+			fs.readFileSync(path.join(root, CODEX_NATIVE_LAYER), "utf8"),
+		);
 		const issues = [...validateEffectiveHierarchy({ legacy, native }), ...codex];
 		record(
 			"tracked-hierarchy",
