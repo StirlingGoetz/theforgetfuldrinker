@@ -5,11 +5,13 @@ Deliver the user's exact requested scope through three native agent levels: the 
 ## Role boundaries
 
 - You are the epic orchestrator. Own user communication, exact scope, dependencies, story selection, cross-story decisions, and independently verified completion. Never implement, review, or run the story workflow in this context.
-- Delegate one exact story to a fresh story orchestrator using [implementation-loop-story.md](implementation-loop-story.md). It owns its worktree, branch, PR, validation, rebase merge, lifecycle and cleanup. Run one story at a time.
+- Delegate one exact story to a fresh story orchestrator using [implementation-loop-story.md](implementation-loop-story.md). It owns its worktree, branch, PR, validation, merge-commit delivery, lifecycle and cleanup. Run one story at a time.
 - The story orchestrator delegates one skill or bounded validator per fresh leaf using [implementation-loop-task.md](implementation-loop-task.md). Leaves cannot delegate or own lifecycle operations. Independent read-only reviews may run concurrently against the same frozen snapshot; constrained runtimes may serialize them.
 - Disable inherited conversation at both boundaries (`fork_turns: none` where supported). A default subagent setting is not fresh-context proof. Pass only exact identities, pinned source, relevant contracts, frozen route, bounded artifact references, ownership and checkpoint state. Retain at most 250 words per story result plus structured IDs/paths; detailed evidence stays on disk.
 - When the harness assigns native IDs only after spawn, start the child with a harmless waiting bootstrap. Register its actual identity and claim/worker/review binding, generate the bound schema, then send the substantive assignment. The bootstrap performs no product work or review before that follow-up. Register every active leaf, not just reviewers, and record native completion through `worker-stop`.
 - Single-story requests use these same three levels. With no target, select and freeze exactly one eligible story, then stop after it. Never infer epic-wide authorization.
+
+Project-owned release review is dispatched by the absolute `{worktree}/skills/release-review/SKILL.md` path in Codex and OpenCode. Preflight fingerprints the skill and owning DOX separately from installed BMAD skills. Never resolve it as an upstream alias. The story contract owns independent primary-medium dispatch and exact packet/schema/binding requirements.
 
 ## Qualify before product work
 
@@ -111,7 +113,7 @@ If the story merged before recording completion, refresh main and inspect the ex
 
 ## Verify delivery
 
-An agent's success message is insufficient. Independently verify the exact PR targets main and is merged, the rebase-merge result is reachable from refreshed `origin/main`, its landed changes correspond to the reviewed candidate, required checks and post-merge evidence are valid, story `Status` and sprint lifecycle are done, terminal evidence is archived, and owned cleanup completed or has a documented safe deferral. 015 uses rebase merge semantics; do not import 010's two-parent merge checks or require the pre-rebase candidate ID to survive unchanged.
+An agent's success message is insufficient. Independently verify the exact PR targets main and is merged, the merge commit and reviewed candidate are reachable from refreshed `origin/main`, its landed changes correspond to the reviewed candidate, required checks and post-merge evidence are valid, story `Status` and sprint lifecycle are done, terminal evidence is archived, and owned cleanup completed or has a documented safe deferral. 015 requires a two-parent merge commit preserving the exact reviewed candidate as an ancestor. Verify exact ancestry before retiring the owned worktree and local/remote branch; squash/rebase landing is insufficient retirement proof.
 
 The helper records completion facts and validates its local contracts; native PR, test execution, device identity, release and external evidence remain the orchestrator's verification responsibility. Preserve the Actions pause, all ten-wave/three-ruling limits, 015-only mobile ownership, shared ADB boundaries, representative-ARM release requirements and exact RQ-4.1 waiver from `AGENTS.md` and the story contract.
 
