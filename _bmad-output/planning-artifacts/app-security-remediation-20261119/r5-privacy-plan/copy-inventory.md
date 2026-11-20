@@ -1,6 +1,6 @@
 # Complete presentation-copy inventory
 
-Pinned source `2fcaa4f6124aae5edb8a5ee7a931634689a933b3`; every static cell in en.ts is inventoried below (222 cells), including dormant/tombstoned values so absence cannot hide an incentive. Merged PR751 contributes 7 additional cells inventoried separately. This is source analysis, not an executed externalized-copy gate or a store-policy ruling.
+Pinned source `2fcaa4f6124aae5edb8a5ee7a931634689a933b3`; every static cell in en.ts is inventoried below (222 cells), including dormant/tombstoned values so absence cannot hide an incentive. Separate primary context PR751 has 7 additional cells inventoried below; they are not assigned-source cells or capability proof. This is source analysis, not an executed externalized-copy gate or a store-policy ruling.
 
 ## Decisions and interpretation
 
@@ -238,9 +238,9 @@ Pinned source `2fcaa4f6124aae5edb8a5ee7a931634689a933b3`; every static cell in e
 | `flavorSearchAddTemplate`:594 | Add "{query}" as a flavor | Identical; production-referenced |
 | `entryEditRetiredFlavorsNote`:602 | Still saved: {tags} | Identical; production-referenced |
 
-## Merged PR751 additions, to preserve after source reconciliation
+## Separate primary context: PR751 additions (not assigned behavior proof)
 
-Read-only source `040a1ebf17d32019b1ab9fb33bce30b7d17556a8`; these cells are absent from assigned HEAD and must not be reimplemented here.
+Read-only source `040a1ebf17d32019b1ab9fb33bce30b7d17556a8`; these cells are absent from assigned HEAD and are retained solely as optional primary context. No R5 implementation, integration or test prerequisite follows. Owner reconciles policy/proof after PR751 is in the EXACT actual release candidate.
 
 | Key / merged line | Exact merged copy | Proposed |
 |---|---|---|
@@ -267,6 +267,6 @@ Read-only source `040a1ebf17d32019b1ab9fb33bce30b7d17556a8`; these cells are abs
 
 ## Coverage limits and owner handoff
 
-Full static prose inventory is based on all en.ts cells plus merged deletion additions; production references were mapped over non-test app/shared UI TS/TSX. A targeted production-source search found the sharpening line as the sole matching incentive phrase and no breathalyzer, sobriety, health, consumption-volume/rate or urgency prose. Matches about key accessibility and backup health are comments/technical concepts, not user advice. This is not a scanner execution or proof against every imaginable phrasing; downstream copy census/externalization gates and independent review remain required.
+Full assigned static prose inventory is based on all 222 en.ts cells; the seven separate primary deletion additions remain optional context only; production references were mapped over non-test app/shared UI TS/TSX. A targeted production-source search found the sharpening line as the sole matching incentive phrase and no breathalyzer, sobriety, health, consumption-volume/rate or urgency prose. Matches about key accessibility and backup health are comments/technical concepts, not user advice. This is not a scanner execution or proof against every imaginable phrasing; downstream copy census/externalization gates and independent review remain required.
 
 Existing release/materials owner receives INF-02 LOW/original MEDIUM and the changed sentence for candidate screenshots/listing review. No age-rating number, store classification, underage feature, public audience expansion or legal conclusion is invented. Hosting/Console/inbox/candidate evidence stays pending with its owner.

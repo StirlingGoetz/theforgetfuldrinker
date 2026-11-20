@@ -24,8 +24,8 @@ Settings currently makes a universal location claim contradicted by its export a
 
 ## Constraints
 
-- Scope is helper story 8.105, request `app-security-remediation-20261119-r5`, revision 3. The committed parent SPEC's R5-AC1–7 remain binding with the later deletion correction; exact authority and source hashes are in `current-behavior.md` and `source-bindings.json`.
-- Source is `2fcaa4f6124aae5edb8a5ee7a931634689a933b3`, tree `d218bf6c18ae20e6d03e6ed8d2bba14f82ef02d5`. PR #751 is merged at `040a1ebf17d32019b1ab9fb33bce30b7d17556a8`, but is NOT an ancestor of this assigned branch. Parent must reconcile that dependency before product copy advertises deletion. Do not implement deletion again or alter source history in this planning leaf.
+- Scope is helper story 8.105, request `app-security-remediation-20261119-r5`, revision 8 amendment of original plan commit `519d16b7d5c7c04bf15f850d29977f3364ea6ab4`. The committed parent SPEC's R5-AC1–7 remain binding; exact authority and source hashes are in `current-behavior.md` and `source-bindings.json`.
+- Source is `2fcaa4f6124aae5edb8a5ee7a931634689a933b3`, tree `d218bf6c18ae20e6d03e6ed8d2bba14f82ef02d5`. PR #751 is merged at `040a1ebf17d32019b1ab9fb33bce30b7d17556a8`, but is NOT an ancestor of this assigned branch. Preserve the assigned stack/history and omit per-pour deletion claims from policy. Authority `/tmp/r5-root-deletion-source-reconciliation.json`, SHA256 `bfb506caec7560adf841e84589245ba4d08fb985350e90d02c6ca9817cb29b84`, controls this amendment. No deletion implementation or source integration is authorized.
 - CONTACT-1 is the exact address in frozen root authority line 1, never reproduced or encoded here. Product/policy/fixture wiring must use that exact value and hook-safe, path-and-literal-scoped PII allowances.
 - One short About body cell; caps headings and spacing retained. Policy access is an explicit user tap, merged accessible link, one no-param `/privacy` push. New route is outside tabs, back-only, one ScrollView, token-styled, offline and without data mutations.
 - Policy distinguishes encrypted local storage from plaintext full files, built-in text sharing from user-edited content, and local deletion from independent copies. No iOS device-only, guaranteed cache erasure, native/signed-candidate or recipient deletion claim.
@@ -40,9 +40,9 @@ Settings currently makes a universal location claim contradicted by its export a
 
 ## Success signal
 
-The parent receives a committed, bounded implementation/test brief with exact current→new copy, complete policy cells, source-backed claim limits, AC-to-RED/proving cases, and hook-safe scanner sequencing. It can reconcile the deletion source and dispatch fresh execution leaves without rediscovery or invented external evidence.
+The parent receives a committed, bounded implementation/test brief with exact current→new copy, complete policy cells, source-backed claim limits, AC-to-RED/proving cases, and hook-safe scanner sequencing. A fresh independent reviewer assesses this committed amendment before ATDD/product dispatch. The author makes no readiness or approval claim.
 
 ## Open Questions
 
-- **Candidate reconciliation:** the expected R5 HEAD lacks merged deletion. The parent must supply a reconciled source candidate and revalidate affected bindings before implementation. This is a source dependency, not a question about whether deletion is authorized or merged.
+- **Owner final-consolidation checkpoint:** after PR #751 is in the EXACT actual release candidate, reconcile the policy and affected source/proof bindings against that candidate. PR #751 is separate primary context, not assigned behavior evidence; its integration is not an R5 prerequisite. Per-pour absence stays in engineering proof/checkpoint records, not product wording.
 - Public policy URL/Console declarations, representative candidate evidence and owner-operated synthetic inbox arrival remain with existing external owners; no destination or completion is assumed.

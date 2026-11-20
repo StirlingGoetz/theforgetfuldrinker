@@ -182,25 +182,25 @@
       "path": "apps/mobile/src/data/entry-delete.ts",
       "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
       "sha256": "8f55c82dcbdfc2b76a4bbc62adca77d7d1c04c8f3e9eb028b462a4a95c88b379",
-      "scope": "merged deletion; not ancestor of assigned HEAD"
+      "scope": "separate primary context only; not assigned behavior proof or R5 execution prerequisite"
     },
     {
       "path": "apps/mobile/app/entry/[id].tsx",
       "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
       "sha256": "2a340a856a950a1e00aa90099c6bb74eeebf0931308b173e0854181bef965157",
-      "scope": "merged deletion; not ancestor of assigned HEAD"
+      "scope": "separate primary context only; not assigned behavior proof or R5 execution prerequisite"
     },
     {
       "path": "apps/mobile/src/strings/en.ts",
       "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
       "sha256": "13ae802d1e6358a61292333aecf24ea60ad34cfb9476e922964831e0fdf7d6f1",
-      "scope": "merged deletion; not ancestor of assigned HEAD"
+      "scope": "separate primary context only; not assigned behavior proof or R5 execution prerequisite"
     },
     {
       "path": "apps/mobile/src/services/backup/auto-snapshot.ts",
       "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
       "sha256": "8dba3dbdc755787a80edce7cadc4d43da721f4ae1f21f468fb11d0d268423c88",
-      "scope": "merged deletion; not ancestor of assigned HEAD"
+      "scope": "separate primary context only; not assigned behavior proof or R5 execution prerequisite"
     },
     {
       "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/root-prompt.txt",
@@ -236,6 +236,28 @@
       "path": "/workspace/.worktrees/app-security-remediation-20261119-r5/apps/mobile/node_modules/react-native/types_generated/Libraries/Linking/Linking.d.ts",
       "sha256": "a11ff3a439fd9dd9576e5e96f8ed58244e15d4876aa438de42ab650ae57724d3",
       "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/tmp/r5-root-deletion-source-reconciliation.json",
+      "sha256": "bfb506caec7560adf841e84589245ba4d08fb985350e90d02c6ca9817cb29b84",
+      "scope": "verified revision8 root authority; source-honesty amendment, no integration authorization"
     }
-  ]
+  ],
+  "amendment": {
+    "revision": 8,
+    "worker": "01a1f8fd-132e-7ca2-8d4a-4fa96f25476f",
+    "parent": "01a1f8e9-eef8-7c01-9c2b-5db8a1a45fa2",
+    "root": "01a1f8e8-babc-7c03-b5f8-30fa97f4967c",
+    "originalPlanCommit": "519d16b7d5c7c04bf15f850d29977f3364ea6ab4",
+    "authorityPath": "/tmp/r5-root-deletion-source-reconciliation.json",
+    "authoritySha256": "bfb506caec7560adf841e84589245ba4d08fb985350e90d02c6ca9817cb29b84",
+    "decision": "Preserve assigned stack/history; omit per-pour deletion claims from offline/public policy; no feature implementation or source integration.",
+    "nextAction": "Fresh independent readiness review of committed amendment before ATDD/product.",
+    "ownerCheckpoint": "After PR751 is in the EXACT actual release candidate, reconcile policy and affected source/proof bindings at final consolidation.",
+    "observedModel": null,
+    "observedEffort": null,
+    "usage": null,
+    "turns": null,
+    "wallTime": null
+  }
 }
