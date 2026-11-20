@@ -2,19 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, mkdir, readFile, writeFile, copyFile, rm, access, readdir, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, copyFile, rm, access, readdir, symlink, link, stat, utimes } from "node:fs/promises";
+import { readFileSync, watch } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { acquireInstallLock, assertUnchanged, loadClosure, publishRuntimePackage, rejectProjectConfig,
   run, toolDirectory, validateAudit, verifyCli, verifyInstalledClosure, verifyRegistry } from "./verify-dependencies.mjs";
 
 const source = await loadClosure();
-async function fixture(t) {
+async function fixture(t, checkout = false) {
   const base = await mkdtemp(join(tmpdir(), "infinite-review-"));
   t.after(() => rm(base, { recursive: true, force: true }));
-  const root = join(base, "adapter");
-  await mkdir(root);
+  const root = join(base, checkout ? "tools/opencode-infinite-header-timeout" : "standalone/adapter");
+  await mkdir(root, { recursive: true });
   await Promise.all(["bin", "temp"].map((name) => mkdir(join(root, name))));
   await Promise.all(source.raw.map((raw, index) => writeFile(join(root, index ? "package-lock.json" : "package.json"), raw)));
   return root;
@@ -123,8 +124,8 @@ test("CLI readiness requires the exact installed native version", async (t) => {
 
 // Run the real helper in a private process. Substitute only the registry and npm
 // boundaries; its locking, snapshot, signal handling and cleanup remain unchanged.
-async function subprocessFixture(t, behavior) {
-  const root = await fixture(t);
+async function subprocessFixture(t, behavior, root) {
+  root ??= await fixture(t);
   await copyFile(new URL("./verify-dependencies.mjs", import.meta.url), join(root, "verify-dependencies.mjs"));
   const preload = join(root, "preload.mjs");
   await writeFile(preload, `import fs from "node:fs";
@@ -169,7 +170,7 @@ if (mode==="hang") {
   setInterval(()=>{},1000);
 } else {
   const command=process.argv[2];
-  if (mode==="late-interrupt" && command==="ci") {
+  if ((mode==="late-interrupt" || mode==="complete") && command==="ci") {
     const lock=JSON.parse(fs.readFileSync(root+"/package-lock.json","utf8")), packages={};
     for (const [path, row] of Object.entries(lock.packages)) {
       if (!path) continue;
@@ -243,4 +244,89 @@ test("SIGTERM immediately after atomic publication removes pointer before lock r
   await absent(join(root, ".install.lock"));
   assert.deepEqual(await readdir(join(root, "temp")), []);
   assert.deepEqual((await readdir(root)).filter((name) => name.startsWith(".runtime-package-")), []);
+});
+
+async function checkoutFixture(t) {
+  const root = await fixture(t, true);
+  const checkout = dirname(dirname(root));
+  const config = join(checkout, ".opencode/opencode.json");
+  await mkdir(dirname(config));
+  await copyFile(new URL("../../.opencode/opencode.json", import.meta.url), config);
+  await utimes(config, 1, 1);
+  return { root, config };
+}
+
+test("every successful install refreshes the owning config with the pointer already visible", async (t) => {
+  const { root, config } = await checkoutFixture(t);
+  const original = await readFile(config);
+  const inode = (await stat(config)).ino;
+  const expected = pathToFileURL(join(root, "model.js")).href + "\n";
+  for (let install = 0; install < 2; install++) {
+    const watcher = watch(config);
+    try {
+      // Read the pointer at the first real file event, before either awaiting install or running it again.
+      const observed = once(watcher, "change", { signal: AbortSignal.timeout(8000) }).then(() =>
+        readFileSync(join(root, "runtime-package.txt"), "utf8"));
+      const { completion, output } = await subprocessFixture(t, "complete", root);
+      const [[status], atNotification] = await Promise.all([completion, observed]);
+      assert.equal(status, 0, output());
+      assert.equal(atNotification, expected);
+    } finally {
+      watcher.close();
+    }
+    assert.deepEqual(await readFile(config), original);
+    assert.equal((await stat(config)).ino, inode);
+    assert.notEqual((await stat(config)).mtimeMs, 1000);
+  }
+  const modified = (await stat(config, { bigint: true })).mtimeNs;
+  await run("ready", root);
+  assert.equal((await stat(config, { bigint: true })).mtimeNs, modified);
+});
+
+for (const kind of ["missing", "symlink", "directory symlink", "hard link", "unrelated config"]) {
+  test("install rejects " + kind + " refresh target and releases its lock", async (t) => {
+    const { root, config } = await checkoutFixture(t);
+    const elsewhere = join(dirname(dirname(root)), "other/opencode.json");
+    await mkdir(dirname(elsewhere));
+    await copyFile(config, elsewhere);
+    await rm(config);
+    if (kind === "symlink") await symlink(elsewhere, config);
+    if (kind === "directory symlink") {
+      await rm(dirname(config), { recursive: true });
+      await symlink(dirname(elsewhere), dirname(config));
+    }
+    if (kind === "hard link") await link(elsewhere, config);
+    if (kind === "unrelated config") {
+      await writeFile(config, "{}");
+      await utimes(config, 1, 1);
+    }
+    const before = (await stat(elsewhere, { bigint: true })).mtimeNs;
+    const { completion, output } = await subprocessFixture(t, "complete", root);
+    assert.equal((await completion)[0], 1, output());
+    assert.doesNotMatch(output(), /install and local factory initialization complete/);
+    await absent(join(root, "runtime-package.txt"));
+    await absent(join(root, ".install.lock"));
+    assert.equal((await stat(elsewhere, { bigint: true })).mtimeNs, before);
+    if (kind === "unrelated config") assert.equal((await stat(config)).mtimeMs, 1000);
+  });
+}
+
+test("interruption after pointer publication leaves checkout config untouched", async (t) => {
+  const { root, config } = await checkoutFixture(t);
+  const { completion, output } = await subprocessFixture(t, "late-interrupt", root);
+  assert.equal((await completion)[0], 143, output());
+  assert.equal((await stat(config)).mtimeMs, 1000);
+  await absent(join(root, "runtime-package.txt"));
+  await absent(join(root, ".install.lock"));
+});
+
+test("standalone install leaves unrelated parent config untouched", async (t) => {
+  const root = await fixture(t);
+  const sibling = join(dirname(dirname(root)), ".opencode/opencode.json");
+  await mkdir(dirname(sibling));
+  await writeFile(sibling, "{}");
+  await utimes(sibling, 1, 1);
+  const { completion, output } = await subprocessFixture(t, "complete", root);
+  assert.equal((await completion)[0], 0, output());
+  assert.equal((await stat(sibling)).mtimeMs, 1000);
 });

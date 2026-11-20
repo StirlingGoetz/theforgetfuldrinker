@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One isolated npm closure. Never inherits the app audit baseline or age exceptions.
 import { readFile, mkdtemp, writeFile, rm, rename, lstat, open, realpath } from "node:fs/promises";
-import { lstatSync, rmSync, unlinkSync } from "node:fs";
+import { closeSync, constants, fstatSync, futimesSync, lstatSync, openSync, readFileSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -329,6 +329,29 @@ export async function publishRuntimePackage(directory = toolDirectory, beforePub
   }
 }
 
+// OpenCode watches the native config, but does not watch its interpolated files.
+function refreshCheckoutConfig(directory) {
+  const adapter = resolve(directory);
+  const checkout = resolve(adapter, "../..");
+  if (adapter !== join(checkout, "tools/opencode-infinite-header-timeout")) return; // Standalone helper fixture.
+  const config = join(checkout, ".opencode/opencode.json");
+  requireCondition(realpathSync(adapter) === adapter && realpathSync(config) === config,
+    "OpenCode config refresh requires a checkout-local regular file");
+  const fd = openSync(config, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const file = fstatSync(fd);
+    const named = lstatSync(config);
+    requireCondition(file.isFile() && file.nlink === 1 && file.ino === named.ino && file.dev === named.dev &&
+      realpathSync(config) === config, "OpenCode config refresh requires a checkout-local regular file");
+    const native = JSON.parse(readFileSync(fd, "utf8"));
+    requireCondition(native.providers?.synthetic?.models?.["infinite:small:vision"]?.package ===
+      "{file:../tools/opencode-infinite-header-timeout/runtime-package.txt}", "OpenCode config does not reference this adapter");
+    futimesSync(fd, file.atimeMs / 1000, Date.now() / 1000);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export async function run(command, directory = toolDirectory, { signal } = {}) {
   requireCondition(["shape", "age", "audit", "install", "ready"].includes(command), "Usage: node verify-dependencies.mjs <shape|age|audit|install|ready>");
   let release, installed = false;
@@ -383,9 +406,15 @@ export async function run(command, directory = toolDirectory, { signal } = {}) {
     }
     if (command === "shape") console.log("Adapter dependencies: complete owned npm closure validated.");
   } finally {
+    let refreshError;
     if (release) await release(() => {
-      if (!installed || signal?.aborted) rmSync(join(directory, "runtime-package.txt"), { force: true });
+      if (installed && !signal?.aborted) {
+        try { refreshCheckoutConfig(directory); }
+        catch (error) { refreshError = error; }
+      }
+      if (!installed || signal?.aborted || refreshError) rmSync(join(directory, "runtime-package.txt"), { force: true });
     });
+    if (refreshError) throw refreshError;
   }
   signal?.throwIfAborted();
   if (command === "install") console.log("Adapter dependencies: frozen scriptless install and local factory initialization complete.");

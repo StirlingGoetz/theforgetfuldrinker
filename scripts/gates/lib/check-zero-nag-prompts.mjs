@@ -1,12 +1,18 @@
 // Story 5.5 zero-nag gate (NFR-2; AC And) — lib for
-// scripts/gates/check-zero-nag-prompts.sh. Exactly ONE proactive prompt is
+// scripts/gates/check-zero-nag-prompts.mjs. Exactly ONE proactive prompt is
 // allowed in the product: the Story 5.5 one-time milestone suggestion. Every
 // other proactive-prompt shape (in-app review/rating APIs, push/notification
 // scheduling, badge counters, delayed-prompt timers, solicitation copy in
 // user-facing channels) fails closed unless the carrying surface is explicitly
-// registered — and the only two registered non-milestone surfaces are the
-// OS-native DISCARD CONFIRMS, declared NON-PROMPTS because they answer an
-// explicit user action (never proactive, never silently whitelisted).
+// registered — and the only registered non-milestone surfaces are the
+// OS-native DISCARD/DESTRUCTIVE CONFIRMS, declared NON-PROMPTS because they
+// answer an explicit user action (never proactive, never silently
+// whitelisted). Story delete-logged-pour (2026-11-06 founder request) adds
+// the detail page's ONE user-initiated destructive-delete confirm to the SAME
+// declared class — the root contract's rule ("any future prompt-shaped
+// surface must be added to that registry explicitly or the gate fails
+// closed") is exactly what this entry executes; the sanctioned-prompt count
+// stays ONE.
 //
 // Judged surfaces (production only — never test/mock files): apps/mobile/app/**,
 // apps/mobile/src/** (the strings table IS a judged copy channel here, unlike
@@ -51,6 +57,14 @@ const REGISTRY = [
 		bindLabel: "its OS-native discard confirm (Alert.alert)",
 		justification:
 			"user-initiated dirty-exit discard confirmation (Story 4.8): an OS-native answer to an explicit user exit action, never proactive",
+	},
+	{
+		file: "apps/mobile/app/entry/[id].tsx",
+		kind: "declared-non-prompt",
+		bind: /Alert\.alert/,
+		bindLabel: "its OS-native destructive-delete confirm (Alert.alert)",
+		justification:
+			"user-initiated destructive-delete confirmation (Story delete-logged-pour, 2026-11-06 founder request): an OS-native answer to an explicit Delete tap, the SAME declared discard-confirm class, never proactive",
 	},
 ];
 
@@ -334,9 +348,10 @@ function writeScratchRoot(base, { milestoneBound = true, stringsCells = [] } = {
 	const root = path.join(base, "root");
 	const palateDir = path.join(root, "apps", "mobile", "app", "(tabs)");
 	const logDir = path.join(root, "apps", "mobile", "app", "log");
+	const detailDir = path.join(root, "apps", "mobile", "app", "entry");
 	const editDir = path.join(root, "apps", "mobile", "app", "entry", "[id]");
 	const stringsDir = path.join(root, "apps", "mobile", "src", "strings");
-	for (const dir of [palateDir, logDir, editDir, stringsDir])
+	for (const dir of [palateDir, logDir, detailDir, editDir, stringsDir])
 		fs.mkdirSync(dir, { recursive: true });
 	fs.writeFileSync(
 		path.join(palateDir, "palate.tsx"),
@@ -352,6 +367,10 @@ function writeScratchRoot(base, { milestoneBound = true, stringsCells = [] } = {
 	fs.writeFileSync(
 		path.join(logDir, "new.tsx"),
 		'import { Alert } from "react-native";\nexport const confirmDiscard = () => Alert.alert("Discard entry");\n',
+	);
+	fs.writeFileSync(
+		path.join(detailDir, "[id].tsx"),
+		'import { Alert } from "react-native";\nexport const confirmDelete = () => Alert.alert("Delete this pour?");\n',
 	);
 	fs.writeFileSync(
 		path.join(editDir, "edit.tsx"),
@@ -440,15 +459,16 @@ function selftest() {
 		);
 		checked += 1;
 
-		// (4) declared NON-PROMPTS honored: the two discard confirms are never
-		// flagged, and the clean root has ZERO unexplained hits (the sanctioned
-		// milestone surface binds, so nothing else fires).
+		// (4) declared NON-PROMPTS honored: the three user-initiated confirms
+		// (capture discard, detail delete, edit discard) are never flagged, and
+		// the clean root has ZERO unexplained hits (the sanctioned milestone
+		// surface binds, so nothing else fires).
 		expect(
-			"declared NON-PROMPT honored: the two discard confirms never flagged, clean root passes",
+			"declared NON-PROMPT honored: the three user-initiated confirms never flagged, clean root passes",
 			cleanViolations.length === 0 &&
-				cleanCounters.honoredHits === 2 &&
+				cleanCounters.honoredHits === 3 &&
 				cleanCounters.sanctionedPrompts === 1 &&
-				cleanCounters.declaredNonPrompts === 2,
+				cleanCounters.declaredNonPrompts === 3,
 		);
 		checked += 1;
 
@@ -508,11 +528,11 @@ function selftest() {
 
 		// (8) counter positivity: the clean-root counters are real and positive.
 		expect(
-			"counter positivity: files scanned > 0, registry = 3, sanctioned = 1, non-prompts = 2",
+			"counter positivity: files scanned > 0, registry = 4, sanctioned = 1, non-prompts = 3",
 			cleanCounters.filesScanned > 0 &&
-				cleanCounters.registryEntries === 3 &&
+				cleanCounters.registryEntries === 4 &&
 				cleanCounters.sanctionedPrompts === 1 &&
-				cleanCounters.declaredNonPrompts === 2 &&
+				cleanCounters.declaredNonPrompts === 3 &&
 				cleanCounters.copyCellsChecked === 2,
 		);
 		checked += 1;
@@ -526,16 +546,17 @@ function selftest() {
 		process.exit(1);
 	}
 	console.log(
-		`PASS ${GATE_NAME} --selftest (one sanctioned proactive prompt; two declared non-prompts)`,
+		`PASS ${GATE_NAME} --selftest (one sanctioned proactive prompt; three declared non-prompts)`,
 	);
 }
 
 function plantedArm(kind) {
 	// Planted-violation arm: the scratch root is the well-formed production
-	// shape (the sanctioned milestone surface binds; the two discard confirms
-	// are declared NON-PROMPTS) PLUS the planted offender — the scan must FAIL
-	// with a named VIOLATION naming the planted offender and never the
-	// sanctioned surface. The arm IS the red demonstration: exit non-zero.
+	// shape (the sanctioned milestone surface binds; the three user-initiated
+	// discard/delete confirms are declared NON-PROMPTS) PLUS the planted
+	// offender — the scan must FAIL with a named VIOLATION naming the planted
+	// offender and never the sanctioned surface. The arm IS the red
+	// demonstration: exit non-zero.
 	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `zero-nag-gate-plant-${kind}-`));
 	// 5.5 REMEDIATION WAVE 1 (testquality finding 5.5.gate-plant-scratch-leak,
 	// explicit reason): process.exit never runs finally blocks, so every
@@ -621,7 +642,7 @@ function main() {
 		`scanned ${counters.filesScanned} source files, ${counters.copyCellsChecked} copy-table cells, ${counters.jsxTextsChecked} JSX text nodes, ${counters.propLiteralsChecked} named prop literals, ${counters.braceLiteralsChecked} brace literals; registry ${counters.registryEntries} entries (sanctioned prompts ${counters.sanctionedPrompts}, declared non-prompts ${counters.declaredNonPrompts}, honored hits ${counters.honoredHits}, unexplained hits ${counters.unexplainedHits})`,
 	);
 	r.finish(
-		"exactly one sanctioned proactive prompt (the milestone suggestion); the two discard confirms are declared NON-PROMPTS; zero unexplained prompt-shaped surfaces",
+		"exactly one sanctioned proactive prompt (the milestone suggestion); the user-initiated discard/delete confirms are declared NON-PROMPTS; zero unexplained prompt-shaped surfaces",
 	);
 }
 
