@@ -1,3 +1,4 @@
+// R3-S01/S06/S08: verified outcome requires resolved COMMIT and matching actual count; retained case identities.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { MetaStore } from "../../data/meta.ts";
@@ -76,7 +77,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			const gate = await instance.pickAndValidate();
 			assert.equal(gate.outcome, "gate", "a valid file reaches the confirmation gate");
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed restore commits");
 			assert.equal(
 				run.restoredCount,
 				3,
@@ -167,7 +168,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			await instance.pickAndValidate();
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed restore commits");
 			for (const entry of restored) {
 				const row = s.db
 					.prepare('SELECT "logged_at", "activity_at" FROM "entries" WHERE "id" = ?')
@@ -257,7 +258,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				const sentinelOutcome = await inFlight;
 				assert.equal(sentinelOutcome.status, "committed", "the in-flight run settled");
 				const run = await confirm;
-				assert.equal(run.outcome, "succeeded", "the replace ran after the drain settled");
+				assert.equal(run.outcome, "committed-verified", "the replace ran after the drain settled");
 				assert.equal(s.countRows(), 1, "the replace committed after the drain (real)");
 
 				// Part B — a snapshot dispatched MID-replace reads POST-restore truth:
@@ -297,7 +298,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				);
 				s.releaseCommit(false);
 				const midOutcome = await midRun;
-				assert.equal(midOutcome.outcome, "succeeded", "the mid-window replace commits");
+				assert.equal(midOutcome.outcome, "committed-verified", "the mid-window replace commits");
 				const observed = await observer;
 				assert.equal(
 					observed.status,
@@ -358,7 +359,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			await instance.pickAndValidate();
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed restore commits");
 			assert.equal(
 				await s.metaStore.get(RECORD_OWNED_KEY),
 				"1",
@@ -386,7 +387,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				);
 				await instance2.pickAndValidate();
 				const run2 = await instance2.confirmRestore();
-				assert.equal(run2.outcome, "succeeded", "the confirmed restore commits");
+				assert.equal(run2.outcome, "committed-verified", "the confirmed restore commits");
 				assert.equal(
 					await s2.metaStore.get(RECORD_OWNED_KEY),
 					null,
@@ -400,9 +401,8 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			} finally {
 				s2.cleanup();
 			}
-			// Case (iii): an injected meta-write failure is observed + counted
-			// SILENTLY — the restore stays committed (the success panel's statement
-			// stays literally true), never an error surface, no new ERR code.
+			// R3-S02/S05 repin: inject the flag fault inside the raw transaction,
+			// then prove the complete prior entries/draft/meta state was restored.
 			const s3 = buildScenario();
 			try {
 				await s3.seedEntries(PRE_RESTORE);
@@ -421,26 +421,30 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 					readCounts: [2, 1],
 					folderConfigured: false,
 				});
-				const failingMeta = {
-					...options.meta,
-					set: async () => {
-						throw new Error("7.5 harness: the meta write failed (injected)");
+				const before = await s3.storeFingerprint();
+				const failingDatabase = {
+					...options.database,
+					runAsync: async (sql: string, params: readonly unknown[]) => {
+						if (/^INSERT INTO "meta"/i.test(sql) && params[0] === RECORD_OWNED_KEY) {
+							throw new Error("7.5 harness: the meta write failed (injected)");
+						}
+						return await options.database.runAsync(sql, params);
 					},
 				};
-				const instance3 = flow.createRestoreFlow({ ...options, meta: failingMeta });
+				const instance3 = flow.createRestoreFlow({ ...options, database: failingDatabase });
 				await instance3.pickAndValidate();
 				const run3 = await instance3.confirmRestore();
 				assert.equal(
 					run3.outcome,
-					"succeeded",
-					"a meta-write failure does NOT fail the restore (the record IS restored)",
+					"precommit-unchanged",
+					"R3-S02: atomic flag failure rolls entries/draft/meta back before COMMIT",
 				);
 				assert.equal(
-					instance3.restoreFailureCount(),
-					1,
-					"the meta-write failure is observed + counted silently",
+					await s3.storeFingerprint(),
+					before,
+					"R3-S02: every prior stored entry, draft and meta row remains exact",
 				);
-				assert.equal(s3.countRows(), 1, "the committed restore stays committed");
+				assert.equal(s3.countRows(), PRE_RESTORE.length, "the original catalog remains intact");
 			} finally {
 				s3.cleanup();
 			}
@@ -477,7 +481,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			await instance.pickAndValidate();
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed restore commits");
 			assert.equal(s.draftRow(), null, "the draft singleton is cleared by the confirmed restore");
 
 			// Arm (b) — the raced-delivery heal: a delivery racing BEHIND the replace
@@ -512,7 +516,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				await s2.drainDraft();
 				s2.releaseCommit(false);
 				const run2 = await confirm2;
-				assert.equal(run2.outcome, "succeeded", "the replace commits");
+				assert.equal(run2.outcome, "committed-verified", "the replace commits");
 				// The raced upsert landed after the commit (it would resurrect); the
 				// post-commit discardDraft's idempotent DELETE clears it again.
 				await s2.drainDraft();
@@ -574,7 +578,11 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				await s3.untilCommitHold(1);
 				s3.releaseCommit(true);
 				const run3 = await confirm3;
-				assert.equal(run3.outcome, "failed", "the injected failure fails the restore");
+				assert.equal(
+					run3.outcome,
+					"outcome-unknown",
+					"R3-S03: a throwing COMMIT remains unknown even when rollback restores the draft",
+				);
 				assert.ok(
 					s3.draftRow() !== null,
 					"the FAILED arm preserves the draft row (the discard belongs to the CONFIRMED record only)",
@@ -737,7 +745,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			);
 			await instance.pickAndValidate();
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed restore commits");
 			// H1/F022 — the post-restore final write's boundary: the observed
 			// writer core settles (the file rename + bookkeeping committed)
 			// and the FIFO drains, before the bytes are read.
@@ -796,7 +804,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 					const run2 = await instance2.confirmRestore();
 					assert.equal(
 						run2.outcome,
-						"succeeded",
+						"committed-verified",
 						"the restore commits regardless of the final write",
 					);
 					assert.equal(

@@ -681,6 +681,8 @@ describe("R3-R07 existing recovery actions, consent and About / R3-AC2 AC5", () 
 					await press(strings.settingsRestoreViewCatalogLabel);
 					expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
 				} else if (action === "retry") {
+					// End the first attempt's proof fault before the fresh gate count read.
+					f.setProof("actual");
 					f.setText(serializeSnapshot([], R3_DATE, { [R3_FLAG]: "1" }));
 					await press(strings.settingsRestoreTryAnotherLabel);
 					await settlePage();

@@ -1,3 +1,4 @@
+// R3-S01/S06/S08: verified outcome requires resolved COMMIT and matching actual count; retained case identities.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { BACKUP_META_KEY_FOLDER_REFERENCE, BACKUP_META_KEY_LAST_TIMESTAMP } from "./atomicity.ts";
@@ -131,7 +132,7 @@ describe("E7 automation expansion: the composed E7-JOURNEY-001 restore hop", () 
 			assert.equal(gate.fileCount, 3, "{n} is the file count composed from the validated envelope");
 			assert.equal(gate.backupDate, exportedAt, "{date} is the snapshot's exportedAt verbatim");
 			const run = await instance.confirmRestore();
-			assert.equal(run.outcome, "succeeded", "the confirmed composed restore commits");
+			assert.equal(run.outcome, "committed-verified", "the confirmed composed restore commits");
 			const restoredCount = run.restoredCount;
 			assert.equal(
 				restoredCount,

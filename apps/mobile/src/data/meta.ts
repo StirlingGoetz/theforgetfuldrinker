@@ -25,10 +25,8 @@ export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
 	get(key: string): Promise<string | null>;
 	/**
-	 * Story 7.5 (FR-48; the transition table's R9 row) — the ADDITIVE direct-PK
-	 * delete seam: the restore's record-owned meta EXACT-set replacement deletes
-	 * the record-owned keys a restored record no longer carries (an absent flag
-	 * is the restored record's truth). Direct dispatch exactly like `set` — a
+	 * Direct-PK delete seam. Restore's atomic record-flag replacement uses raw
+	 * transaction SQL instead. Direct dispatch exactly like `set` — a
 	 * single-statement write outside any transaction, never transaction-wrapped,
 	 * never executed inside a FIFO job (the standing meta rule). Idempotent on an
 	 * absent key.

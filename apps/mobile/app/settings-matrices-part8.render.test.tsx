@@ -1,3 +1,4 @@
+// R3-R02/R06/R07: retained verified/precommit fixtures use the four-outcome contract; no case identities changed.
 // UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native navigation/routing proof.
 //
 // ATDD Story 2.4 — AC1 S2 drill-in chrome (settings) — Coverage Plan S2-drillin-chrome:
@@ -207,7 +208,9 @@ type RestorePickScript = Array<
 	| "hold"
 >;
 type RestoreConfirmScript = Array<
-	{ outcome: "succeeded"; restoredCount: number } | { outcome: "failed" } | "hold"
+	| { outcome: "committed-verified"; restoredCount: number }
+	| { outcome: "precommit-unchanged" }
+	| "hold"
 >;
 
 function armRestoreFlowDouble(
@@ -544,7 +547,7 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		});
 		const restore = armRestoreFlowDouble(
 			[restoreGateOutcome(GATE_DATE, {})],
-			[{ outcome: "succeeded", restoredCount: 2 }],
+			[{ outcome: "committed-verified", restoredCount: 2 }],
 		);
 		restore.setConfirmGate(confirmHold);
 		const view = render(<Settings />);
@@ -568,8 +571,8 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 	test("7.5-COMP-001 W45-9 [P0] State C renders the success overlay with the post-restore DATABASE-count proof composition ({n} entries restored — never a file echo) + Backup from {date} + [View my catalog] pushing EXACTLY /(tabs)/catalog with NO params (the R10/R14 arms)", async () => {
 		mountRuntime(makeFakeMeta());
 		armRestoreFlowDouble(
-			[restoreGateOutcome(GATE_DATE, {})],
-			[{ outcome: "succeeded", restoredCount: 6 }],
+			[restoreGateOutcome(GATE_DATE, { fileCount: 6 })],
+			[{ outcome: "committed-verified", restoredCount: 6 }],
 		);
 		const view = render(<Settings />);
 		await act(async () => {});
@@ -577,8 +580,8 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 		await act(async () => {});
 		await user().press(screen.getByRole("button", { name: RESTORE_GATE_CONFIRM }));
 		await act(async () => {});
-		// The proof is the post-restore DATABASE count (6), NEVER the file's
-		// entryCount echo (2) — the composed frozen cell bytes.
+		// R3-R02/S06: actual proof matches the six-entry admitted file. Keep
+		// the frozen six-entry success composition and negative other-count pin.
 		expect(screen.queryByText(RESTORE_SUCCESS_TITLE)).not.toBeNull();
 		expect(screen.queryByText(composeProof(6))).not.toBeNull();
 		expect(screen.queryByText(composeBackupDate(READABLE_GATE_DATE))).not.toBeNull();
@@ -639,11 +642,11 @@ describe("settings: restore matrix (7.5-COMP-001 ATDD RED scaffold)", () => {
 			armRestoreFlowDouble(
 				[
 					{ outcome: "canceled" },
-					restoreGateOutcome(GATE_DATE, {}),
-					restoreGateOutcome(GATE_DATE, {}),
+					restoreGateOutcome(GATE_DATE, { fileCount: 6 }),
+					restoreGateOutcome(GATE_DATE, { fileCount: 6 }),
 					{ outcome: "invalid", reasonKey: "settingsRestoreFailureVersionReason" },
 				],
-				[{ outcome: "succeeded", restoredCount: 6 }],
+				[{ outcome: "committed-verified", restoredCount: 6 }],
 			);
 			const view = render(<Settings />);
 			await act(async () => {});

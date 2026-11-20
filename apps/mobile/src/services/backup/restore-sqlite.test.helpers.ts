@@ -71,7 +71,15 @@ export type PlannedValidationDecision = {
 
 export type PlannedGateDecision = { outcome: "gate" | "invalid" | "canceled"; reasonKey?: string };
 
-export type PlannedRunOutcome = { outcome: "succeeded" | "failed"; restoredCount?: number };
+export type PlannedRunOutcome = {
+	outcome:
+		| "committed-verified"
+		| "precommit-unchanged"
+		| "committed-unverified"
+		| "outcome-unknown"
+		| "canceled";
+	restoredCount?: number;
+};
 
 export type PlannedFlowOptions = {
 	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;

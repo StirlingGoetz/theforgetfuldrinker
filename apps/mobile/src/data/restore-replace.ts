@@ -1,26 +1,26 @@
 // Story 7.5 (FR-48; AD-5; E7-R01/R04) — the ONE guarded FIFO replace
 // transaction: replace-NEVER-merge (founder-ruled 2026-08-02) as a single
 // all-or-nothing job on THE `StoreRuntime.writeQueue` single-writer queue —
-// the byte-equivalent `entry-write.ts`/`entry-update.ts` guarded-window
-// discipline reused (BEGIN → DELETE all entries → INSERT each validated entry
+// the `entry-write.ts`/`entry-update.ts` guarded-window discipline reused
+// (BEGIN → DELETE all entries → INSERT each validated entry
 // with its STORED `logged_at`/`activity_at` VERBATIM → DELETE the draft
-// singleton row → COMMIT; best-effort ROLLBACK that never masks the original
-// error; a BEGIN failure has nothing to clean). The restored entries' stored
+// singleton row → exact-set record flags → COMMIT; best-effort ROLLBACK that
+// never masks the original error). The restored entries' stored
 // timestamps ride the INSERT verbatim — never re-composed, never re-stamped
 // (AD-12's immutability is preserved through the restore). The draft
 // singleton delete rides the SAME transaction so a 3.8-scheduler pending
 // payload can never resurrect a cleared row; the restore's session-external
 // `discardDraft()` act belongs to the CONFIRMED record only (a FAILED replace
-// rolls the deleted row back — the draft is preserved). Record-owned meta is
-// NOT touched here: it replaces AFTER the commit through direct PK upserts
-// OUTSIDE any transaction (the standing meta rule). No schema/migration
-// change: the statements target the shipped `entries`/`draft` columns exactly
+// with acknowledged rollback preserves it). Only the fixed record-owned meta
+// set shares this transaction; device-local keys are never accessed. No schema/
+// migration change: the statements target shipped `entries`/`draft`/`meta` columns
 // (the 3.9 INSERT precedent — schema-shipped columns only).
 //
 // Purity: everything injected (the driver surface, the single-writer queue);
 // the statement builders are pure and deterministic; zero copy, zero
 // instrumentation, zero UI.
 
+import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../services/backup/serializer.ts";
 import { buildDraftDeleteStatement } from "./draft-writer.ts";
 import type { WriteQueue } from "./writer.ts";
 
@@ -98,13 +98,55 @@ export function buildRestoreEntryInsertStatement(entry: RestoreReplaceEntry): {
 	};
 }
 
+/** Pure exact-set emissions: snapshot absence deletes only the fixed key. */
+export function buildRestoreRecordMetaStatements(recordMeta: Readonly<Record<string, string>>): {
+	sql: string;
+	params: readonly unknown[];
+}[] {
+	if (typeof recordMeta !== "object" || recordMeta === null || Array.isArray(recordMeta)) {
+		throw new TypeError("restore: invalid record meta");
+	}
+	for (const key of Object.keys(recordMeta)) {
+		if (!RECORD_OWNED_SNAPSHOT_META_KEYS.includes(key) || recordMeta[key] !== "1") {
+			throw new TypeError("restore: invalid record meta");
+		}
+	}
+	return RECORD_OWNED_SNAPSHOT_META_KEYS.map((key) =>
+		Object.hasOwn(recordMeta, key)
+			? {
+					sql:
+						'INSERT INTO "meta" ("key", "value") VALUES (?, ?) ' +
+						'ON CONFLICT("key") DO UPDATE SET "value" = excluded."value"',
+					params: [key, recordMeta[key]],
+				}
+			: { sql: 'DELETE FROM "meta" WHERE "key" = ?', params: [key] },
+	);
+}
+
+export type RestoreReplacePhase =
+	| "not-started"
+	| "begin-attempted"
+	| "begin-not-started"
+	| "begin-resolved"
+	| "commit-attempted"
+	| "commit-resolved"
+	| "rollback-resolved"
+	| "rollback-failed";
+
 export interface RestoreReplaceOptions {
 	/** The driver surface the transaction writes through (params cast at the border). */
-	database: { runAsync(sql: string, params: never): Promise<unknown> };
+	database: {
+		runAsync(sql: string, params: never): Promise<unknown>;
+		isInTransactionAsync?(): Promise<boolean>;
+	};
 	/** THE store runtime's single-writer FIFO queue (the 7.5 restore lock face). */
 	writeQueue: WriteQueue;
 	/** The validated entries — the whole restored record, stored truth verbatim. */
 	entries: readonly RestoreReplaceEntry[];
+	/** Validated record-owned flags; absent keys are removed, never device keys. */
+	recordMeta?: Readonly<Record<string, string>>;
+	/** Synchronous evidence sink; observational failures cannot change SQL outcomes. */
+	onPhase?: (phase: RestoreReplacePhase) => void;
 	/**
 	 * Consulted when the transaction job starts (the 4.8/3.9 probe discipline):
 	 * a cancelled replace skips entirely — never a commit-against-cancel.
@@ -116,32 +158,38 @@ export interface RestoreReplaceOptions {
  * Run the ONE guarded replace transaction as a single FIFO job on the
  * single-writer queue (it holds the write slot — inner statements go straight
  * to the driver, never re-enqueue): BEGIN → DELETE all entries → INSERT each
- * validated entry (stored timestamps verbatim) → DELETE the draft singleton →
- * COMMIT. EVERY failure in the window leaves the shared connection clean and
- * non-transactional: the still-open transaction is rolled back best-effort (a
- * failed rollback never masks the original error — the pre-restore catalog
- * and the draft row are restored intact), a BEGIN failure surfaces with
- * nothing to clean, and the original rejection surfaces to the caller (the
- * failed-restore arm's surface family).
+ * validated entry → DELETE draft → exact-set record flags → COMMIT. A rejected
+ * BEGIN observes this connection once: affirmative no-start skips rollback;
+ * otherwise rollback is attempted once. COMMIT rejection and rollback failure
+ * remain uncertain, even if cleanup appears successful. The original rejection
+ * always surfaces unchanged; phase evidence carries cleanup separately.
  */
 export async function runRestoreReplace(
 	options: RestoreReplaceOptions,
 ): Promise<"committed" | "cancelled"> {
 	const { database, writeQueue, entries, isCancelled } = options;
+	const report = (phase: RestoreReplacePhase): void => {
+		try {
+			options.onPhase?.(phase);
+		} catch {
+			// An observer cannot turn an acknowledged COMMIT into a failed replace.
+		}
+	};
 	return await writeQueue.enqueue(async (): Promise<"committed" | "cancelled"> => {
 		// The job-start probe window: an already-enqueued replace that starts
 		// after a cancel skips entirely — never a commit-against-cancel.
 		if (isCancelled?.()) return "cancelled";
+		const metaStatements = buildRestoreRecordMetaStatements(
+			options.recordMeta === undefined ? {} : options.recordMeta,
+		);
 		const exec = (sql: string, params: readonly unknown[]): Promise<unknown> =>
 			database.runAsync(sql, [...params] as never);
-		// The guarded window covers BEGIN → clear → INSERTs → draft DELETE →
-		// COMMIT; `open` tracks whether THIS job opened a transaction so a BEGIN
-		// failure surfaces with nothing to clean while every later phase failure
-		// still rolls the transaction back.
 		let open = false;
 		try {
+			report("begin-attempted");
 			await exec("BEGIN", []);
 			open = true;
+			report("begin-resolved");
 			const clear = buildRestoreClearEntriesStatement();
 			await exec(clear.sql, clear.params);
 			for (const entry of entries) {
@@ -150,14 +198,32 @@ export async function runRestoreReplace(
 			}
 			const removeDraft = buildDraftDeleteStatement();
 			await exec(removeDraft.sql, removeDraft.params);
+			for (const statement of metaStatements) {
+				await exec(statement.sql, statement.params);
+			}
+			report("commit-attempted");
 			await exec("COMMIT", []);
 			open = false;
+			report("commit-resolved");
 		} catch (error) {
+			if (!open) {
+				// Only rejected BEGIN reaches this branch. Missing/throwing state
+				// evidence is unknown, never proof that no transaction began.
+				let noStart = false;
+				try {
+					noStart = (await database.isInTransactionAsync?.()) === false;
+				} catch {
+					// Preserve the BEGIN rejection, then attempt conservative cleanup.
+				}
+				if (noStart) report("begin-not-started");
+				else open = true;
+			}
 			if (open) {
 				try {
 					await exec("ROLLBACK", []);
+					report("rollback-resolved");
 				} catch {
-					// A failed rollback never masks the original rejection.
+					report("rollback-failed");
 				}
 			}
 			throw error;

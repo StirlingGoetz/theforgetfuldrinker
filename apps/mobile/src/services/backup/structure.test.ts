@@ -631,6 +631,19 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 			flowSource.includes("getSnapshotWriterRuntime"),
 			"the restore flow consumes THE process-level writer runtime (the bound sentinel-settle drain face)",
 		);
+		// R3-S01/S02: atomic raw-driver flags supersede direct postcommit meta.
+		const replaceSource = fs.readFileSync(
+			path.join(APP_DIR, "src", "data", "restore-replace.ts"),
+			"utf8",
+		);
+		assert.ok(replaceSource.includes("RECORD_OWNED_SNAPSHOT_META_KEYS"));
+		assert.ok(replaceSource.includes("buildRestoreRecordMetaStatements"));
+		assert.ok(
+			replaceSource.indexOf("for (const statement of metaStatements)") <
+				replaceSource.indexOf('await exec("COMMIT"'),
+		);
+		assert.ok(!flowSource.includes("replaceRecordOwnedMeta"));
+		assert.ok(!/await meta\.(set|delete)\(/.test(flowSource));
 	});
 
 	test("7.5-STAT-001 ST45-5 [P1] zero-nag + workflow inactivity: the zero-nag registry stays EXACTLY as locked (the restore control is a user-initiated ACTION, never registered), no new 7.5 gate exists, and no active workflow files exist (the owner-approved Actions pause) — GREEN at scaffold (never carried as a red receipt)", () => {
