@@ -9,7 +9,7 @@
 import { VERDICTS } from "@forgetfuldrinker/domain";
 
 import type { FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
-import { admitRestoreText, createRestoreBudget } from "./restore-admission.ts";
+import { admitRestoreText, createRestoreBudget, inspectRestoreShape } from "./restore-admission.ts";
 import {
 	RECORD_OWNED_SNAPSHOT_META_KEYS,
 	SNAPSHOT_FORMAT_ID,
@@ -318,7 +318,17 @@ export function validateSnapshotFile(
 	try {
 		const checkBudget = createRestoreBudget();
 		if (!admitRestoreText(text, checkBudget)) return fail(RESTORE_GENERIC_REASON_KEY);
-		const parsed: unknown = JSON.parse(text);
+		const inspected = inspectRestoreShape(text, checkBudget, {
+			rootKeys: ENVELOPE_KEY_ORDER,
+			rowKeys: ENTRY_KEYS,
+			metaKeys: RECORD_OWNED_SNAPSHOT_META_KEYS,
+			maxEntries: RESTORE_MAX_ENTRIES,
+		});
+		if (inspected.refusal)
+			return fail(
+				inspected.refusal === "version" ? RESTORE_VERSION_REASON_KEY : RESTORE_GENERIC_REASON_KEY,
+			);
+		const parsed: unknown = JSON.parse(inspected.text);
 		checkBudget();
 		if (!isRecord(parsed)) return fail(RESTORE_GENERIC_REASON_KEY);
 		// Resource admission precedes the existing present-version precedence.

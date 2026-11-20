@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
+import { BYTE_LIMIT, compatibilityRows, producerText } from "./restore-security.test.helpers.ts";
 import { isolatedResourceCase } from "./restore-security-resource.test.helpers.ts";
 
 await describe("R2 isolated direct byte admission", { concurrency: false }, () => {
@@ -22,6 +23,18 @@ await describe("R2 isolated direct byte admission", { concurrency: false }, () =
 				],
 				process.cwd(),
 			);
+			const expectedBytes =
+				caseId === "direct-empty"
+					? Buffer.byteLength(producerText([]), "utf8")
+					: caseId === "direct-512"
+						? Buffer.byteLength(producerText(compatibilityRows()), "utf8")
+						: caseId.endsWith("Bminus1")
+							? BYTE_LIMIT - 1
+							: caseId.endsWith("Bplus1")
+								? BYTE_LIMIT + 1
+								: BYTE_LIMIT;
+			assert.equal(r.fixtureBytes, expectedBytes, "R2-DIRECT-ACTUAL-UTF8-BINDING");
+			assert.match(r.fixtureSha256 ?? "", /^[a-f0-9]{64}$/, "R2-DIRECT-ACTUAL-SHA256-BINDING");
 			// Scalar-only receipt; no text, URI, provider message or issue tree.
 			console.log("R2-RESOURCE-MEASURED", JSON.stringify(r));
 			const valid = !caseId.endsWith("Bplus1");

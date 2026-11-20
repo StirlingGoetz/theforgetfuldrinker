@@ -57,7 +57,14 @@ export type ResourceResult = {
 	validateCalls?: number;
 	effects?: number;
 	// No invented product counters. Missing authority is an explicit observation gap.
-	internalSchedule: null;
+	internalSchedule: null | {
+		coverage: string;
+		complete: boolean;
+		counts: Record<string, number>;
+		V: number;
+		W: number;
+		residual: string[];
+	};
 };
 
 export async function isolatedResourceCase(
@@ -78,6 +85,11 @@ export async function isolatedResourceCase(
 			"R2-RESOURCE-ENVIRONMENT: selected S1 host/binary mismatch; explicit requalification required",
 		);
 	}
+	// Opt-in source-bound observation is loaded only in the measured child.
+	// It never instruments this parent, changes limits, or replaces the SDK loader.
+	const observer = process.env.R2_RESOURCE_OBSERVER;
+	if (observer)
+		args = [...args.slice(0, -1), "--import", observer, args[args.length - 1] as string];
 	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
 	const memoryFlags = process.execArgv.filter(
 		(arg) =>

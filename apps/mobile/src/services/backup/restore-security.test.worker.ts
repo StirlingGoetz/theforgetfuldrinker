@@ -1,4 +1,5 @@
 // Fresh Node process: modules load before readiness; input is allocated after START.
+import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import {
@@ -26,6 +27,20 @@ process.once("message", (message) => {
 	if (caseId === "direct-empty") text = producerText([]);
 	if (caseId === "direct-512") text = producerText(compatibilityRows());
 	if (!text) throw new Error("R2-RESOURCE-UNKNOWN-CASE");
+	const hash = createHash("sha256");
+	let fixtureBytes = 0;
+	for (let cursor = 0; cursor < text.length; ) {
+		let end = Math.min(cursor + 65_536, text.length);
+		const last = text.charCodeAt(end - 1),
+			next = text.charCodeAt(end);
+		if (end < text.length && last >= 0xd800 && last <= 0xdbff && next >= 0xdc00 && next <= 0xdfff)
+			end -= 1;
+		const chunk = text.slice(cursor, end);
+		fixtureBytes += Buffer.byteLength(chunk, "utf8");
+		hash.update(chunk, "utf8");
+		cursor = end;
+	}
+	const fixtureSha256 = hash.digest("hex");
 	const parse = JSON.parse;
 	let parseCalls = 0;
 	JSON.parse = (value: string) => {
@@ -50,6 +65,8 @@ process.once("message", (message) => {
 	const H1 = process.resourceUsage().maxRSS * 1024;
 	const result: ResourceResult = {
 		caseId,
+		fixtureBytes,
+		fixtureSha256,
 		R0,
 		H0,
 		H1,

@@ -14,7 +14,7 @@ import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-run
 export async function securityScenario(t: TestContext) {
 	const previousWriter = getSnapshotWriterRuntime();
 	let scenario: SqliteScenario | undefined;
-	let cleaned = false;
+	let cleanupPromise: Promise<void> | undefined;
 	const restores: Array<() => void> = [];
 	const effects = {
 		sql: 0,
@@ -26,38 +26,56 @@ export async function securityScenario(t: TestContext) {
 		provider: 0,
 		count: 0,
 	};
-	const cleanup = async () => {
-		if (cleaned) return;
-		cleaned = true;
-		try {
-			if (scenario) {
-				scenario.releaseCommit();
-				scenario.draft.flushWrite();
-				await scenario.drainDraft();
-				await scenario.queueIdle();
-				await scenario.untilCoreSettled();
-			}
-		} finally {
-			for (const restore of restores.reverse()) restore();
-			setSnapshotWriterRuntime(previousWriter);
+	const cleanup = (): Promise<void> => {
+		if (cleanupPromise) return cleanupPromise;
+		// A pending Promise alone does not keep Node alive. This handle is owned
+		// by cleanup, including the normal-teardown-first / signal-second ordering.
+		const keepAlive = setInterval(() => {}, 1000);
+		cleanupPromise = Promise.resolve().then(async () => {
+			const failures: unknown[] = [];
 			try {
-				scenario?.cleanup();
+				if (scenario) {
+					scenario.releaseCommit();
+					scenario.draft.flushWrite();
+					await scenario.drainDraft();
+					await scenario.queueIdle();
+					await scenario.untilCoreSettled();
+				}
+			} catch (error) {
+				failures.push(error);
 			} finally {
-				process.off("SIGINT", interrupted);
-				process.off("SIGTERM", interrupted);
+				for (const restore of restores.reverse()) {
+					try {
+						restore();
+					} catch (error) {
+						failures.push(error);
+					}
+				}
+				try {
+					setSnapshotWriterRuntime(previousWriter);
+				} catch (error) {
+					failures.push(error);
+				}
+				try {
+					scenario?.cleanup();
+				} catch (error) {
+					failures.push(error);
+				} finally {
+					process.off("SIGINT", interrupted);
+					process.off("SIGTERM", interrupted);
+					clearInterval(keepAlive);
+				}
 			}
-		}
+			if (failures.length) throw new AggregateError(failures, "R2-SQLITE-CLEANUP-FAILED");
+		});
+		return cleanupPromise;
 	};
 	const interrupted = () => {
-		void cleanup().then(
-			() => {
-				process.exitCode = 130;
-			},
-			() => {
-				process.stderr.write("R2-SQLITE-CLEANUP-FAILED\n");
-				process.exitCode = 1;
-			},
-		);
+		process.exitCode = 130;
+		void cleanup().catch(() => {
+			process.stderr.write("R2-SQLITE-CLEANUP-FAILED\n");
+			process.exitCode = 1;
+		});
 	};
 	t.after(cleanup);
 	process.once("SIGINT", interrupted);
