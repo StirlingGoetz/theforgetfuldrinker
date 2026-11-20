@@ -61,6 +61,14 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
     '''^_bmad/wds/skills/shared/git\.md$''',                         # generated WDS fixture; synthetic example email
   ]
 
+
+  # CONTACT-1: public authorized fixture only; both exact root path and entire match required.
+  [[rules.allowlists]]
+  condition = "AND"
+  regexTarget = "match"
+  paths = ['''^apps/mobile/src/strings/privacy-contact\.fixture\.json$''']
+  regexes = ['''^stirling\.dev@outlook\.com$''']
+
 # --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an
 # email-shaped token (e.g. Cyrillic 'а' in 'gаil.com') ---
 [[rules]]

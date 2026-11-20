@@ -3,15 +3,21 @@
 # Coverage matrix: plain personal email, plus-aliased variant, fullwidth-@ (U+FF20) and
 # one-dot-leader (U+2024) separator evasions, homoglyph (Cyrillic) domain, allowlist-anchor
 # lookalikes that must NOT pass, and non-noreply commit METADATA (author/committer env).
-# All fixture addresses use RFC 6761 .invalid TLD — fictional by construction, so this
-# file's own content can never carry real PII.
+# Planted addresses are fictional; the authorized CONTACT-1 matrix loads its one
+# actual literal at runtime from the independently pinned fixture, never this source.
 # Isolation: scratch repo in mktemp — never touches the real repo's history or index.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="AC4 pre-commit PII gate (content + metadata + evasions)"
 SCRATCH="$(mktemp -d)"
-trap 'rm -rf "$SCRATCH"' EXIT
+cleanup_scratch() {
+  rm -rf "$SCRATCH" || { echo "FAIL [$TEST_NAME]: R5-SCRATCH-CLEANUP-FAILED" >&2; exit 1; }
+  [ ! -e "$SCRATCH" ] || { echo "FAIL [$TEST_NAME]: R5-SCRATCH-STILL-EXISTS" >&2; exit 1; }
+}
+trap cleanup_scratch EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 
@@ -85,5 +91,82 @@ git add f-noreply-ok.txt
 git commit -q -m "positive control: noreply address" \
   || fail "noreply address incorrectly blocked (false positive)"
 git reset -q --hard "$HEAD_BEFORE" >/dev/null
+
+# CONTACT-1 exception matrix. Enumerate only paths already in the exact-value
+# AND allowance, so later product literals participate only when introduced.
+# No planted value or hook output containing it is ever printed.
+R5_FIXTURE="$REPO_ROOT/apps/mobile/src/strings/privacy-contact.fixture.json"
+[ -f "$R5_FIXTURE" ] || fail "R5 CONTACT-1 oracle missing"
+R5_CONTACT="$(python3 - "$R5_FIXTURE" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1]))['contact'])
+PY
+)"
+python3 - "$R5_FIXTURE" > "$SCRATCH/allowed-paths.txt" <<'PY'
+import json, re, sys, tomllib
+contact = json.load(open(sys.argv[1]))['contact']
+config = tomllib.load(open('.gitleaks.toml', 'rb'))
+rule = next(r for r in config['rules'] if r['id'] == 'pii-personal-email')
+rows = [a for a in rule['allowlists'] if a.get('condition') == 'AND' and a.get('regexTarget') == 'match' and a.get('regexes') == ['^' + re.escape(contact) + '$']]
+assert len(rows) == 1, 'R5-CONTACT-1-exact-AND-rule-missing'
+known = ['apps/mobile/src/strings/privacy-contact.fixture.json', 'apps/mobile/app/settings.tsx', 'apps/mobile/src/strings/en.ts', 'docs/privacy-policy.md']
+paths = rows[0]['paths']
+assert paths and len(set(paths)) == len(paths), 'R5-CONTACT-1-duplicate-or-empty-paths'
+for pattern in paths:
+    matches = [p for p in known if pattern == '^' + p.replace('.', r'\.') + '$']
+    assert len(matches) == 1, 'R5-CONTACT-1-non-exact-or-unapproved-path'
+    print(matches[0])
+assert '^' + known[0].replace('.', r'\.') + '$' in paths, 'R5-CONTACT-1-fixture-path-missing'
+PY
+mapfile -t R5_ALLOWED_PATHS < "$SCRATCH/allowed-paths.txt"
+R5_POSITIVE=0
+R5_NEGATIVE=0
+write_contact_plant() {
+  mkdir -p "$(dirname "$1")"
+  # JSON remains a literal at the exact fixture path; all other scratch plants
+  # also use JSON, avoiding any change to the scanner's actual match bytes.
+  python3 - "$1" "$2" <<'PY'
+import json, pathlib, sys
+pathlib.Path(sys.argv[1]).write_text(json.dumps({'contact': sys.argv[2]}) + '\n')
+PY
+}
+assert_contact_blocked() {
+  local desc="$1" file="$2" value="$3" out code
+  write_contact_plant "$file" "$value"
+  git add "$file"
+  set +e
+  out="$(git commit -m "R5 negative: $desc" 2>&1)"
+  code=$?
+  set -e
+  [ "$code" -ne 0 ] || fail "R5 $desc unexpectedly committed"
+  echo "$out" | grep -qE '^RuleID:[[:space:]]+pii-personal-email' \
+    || fail "R5 $desc did not name pii-personal-email (payload withheld)"
+  [ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || fail "R5 $desc changed scratch HEAD"
+  git reset -q --hard "$HEAD_BEFORE" >/dev/null
+  rm -f "$file"
+  R5_NEGATIVE=$((R5_NEGATIVE + 1))
+}
+assert_contact_blocked "same literal outside approved paths" docs/unapproved-contact.txt "$R5_CONTACT"
+for R5_PATH in "${R5_ALLOWED_PATHS[@]}"; do
+  write_contact_plant "$R5_PATH" "$R5_CONTACT"
+  git add "$R5_PATH"
+  set +e
+  R5_OUT="$(git commit -q -m "R5 positive: exact literal and exact path" 2>&1)"
+  R5_CODE=$?
+  set -e
+  [ "$R5_CODE" -eq 0 ] || fail "R5 exact literal/path falsely blocked (payload withheld)"
+  [ "$(git rev-parse HEAD)" != "$HEAD_BEFORE" ] || fail "R5 positive created no commit"
+  git reset -q --hard "$HEAD_BEFORE" >/dev/null
+  R5_POSITIVE=$((R5_POSITIVE + 1))
+  assert_contact_blocked "nested path lookalike" "nested/$R5_PATH" "$R5_CONTACT"
+  assert_contact_blocked "filename suffix lookalike" "$R5_PATH.extra" "$R5_CONTACT"
+  assert_contact_blocked "domain suffix lookalike" "$R5_PATH" "$R5_CONTACT.evil.invalid"
+  assert_contact_blocked "localpart prefix lookalike" "$R5_PATH" "x$R5_CONTACT"
+  assert_contact_blocked "other fictional address" "$R5_PATH" "fixture.person@mail.invalid"
+done
+[ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || fail "R5 matrix did not restore scratch HEAD"
+[ -z "$(git diff --cached --name-only)" ] || fail "R5 matrix left staged state"
+unset R5_CONTACT R5_OUT
+echo "PASS [R5 CONTACT-1 real-hook matrix]: positives=$R5_POSITIVE negatives=$R5_NEGATIVE; named pii-personal-email; HEAD restored"
 
 echo "PASS [$TEST_NAME]: content PII (plain/alias/3 evasions/2 anchor lookalikes) + metadata PII rejected, named; noreply allowed"
