@@ -1,4 +1,6 @@
-// Independent literal oracle frozen from the approved R5 policy, plus current user INF01/R5 precision amendment.
+// Independent literal oracle: INF01/R5 source-required correction after review A.
+// Frozen 6.4 C01-6 sends the previous finished text while editing remains open;
+// only privacySharesBody changes. The other 17 cells and CONTACT-1 stay frozen.
 // Never derive expected prose from production cells or hosting output. CONTACT-1 diagnostics stay symbolic.
 import fixture from "./privacy-contact.fixture.json" with { type: "json" };
 
@@ -25,7 +27,7 @@ export const POLICY = [
 	["privacySharesHeading", "Text shares and previews"],
 	[
 		"privacySharesBody",
-		"Built-in text shares use selected entry details, not the full record. Tell a friend can include the spirit category, verdict, bottle identity, flavors and intensity descriptions; an unnamed entry can include its logged date. Ask AI to find similar can include the spirit type, category, verdict, flavors and, for a named entry, identity and intensity descriptions. Ask AI to buy uses bottle identity and category. Built-in text shares never include your notes or price paid. You can edit the preview and add your own content. The text shown in the preview is the text handed to your device's share sheet.",
+		"Built-in text shares use selected entry details, not the full record. Tell a friend can include the spirit category, verdict, bottle identity, flavors and intensity descriptions; an unnamed entry can include its logged date. Ask AI to find similar can include the spirit type, category, verdict, flavors and, for a named entry, identity and intensity descriptions. Ask AI to buy uses bottle identity and category. Built-in text shares never include your notes or price paid. You can edit the preview and add your own content. Finish editing by tapping Edit again before sharing. Your finished edits are handed to your device's share sheet. If you share while editing is still open, the share sheet receives the previous text, without your unfinished changes.",
 	],
 	["privacyRecipientsHeading", "Other apps and providers"],
 	[

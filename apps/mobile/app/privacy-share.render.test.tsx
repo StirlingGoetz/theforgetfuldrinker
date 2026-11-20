@@ -78,6 +78,63 @@ async function send() {
 }
 
 describe("R5 editable preview disclosure uses actual composer and share seam", () => {
+	test("R5-P04 synthetic identity redaction while editing stays open sends previous finished text only", async () => {
+		await mount();
+		const before = fixture!.state();
+		const counts = fixture!.counts();
+		// First finish an edit that explicitly contains a synthetic bottle identity.
+		const finished = "SYNTHETIC BOTTLE IDENTITY — previous finished preview";
+		await edit(finished);
+		await act(async () => {
+			fireEvent.press(screen.getByTestId("share-preview-edit"));
+		});
+		expect(screen.getByText(finished)).toBeTruthy();
+		const redacted = "Bottle identity removed — SYNTHETIC unfinished redaction";
+		await edit(redacted);
+		const editor = () =>
+			screen.UNSAFE_getAllByType(TextInput).find((node) => node.props.multiline)!;
+		expect(editor().props.value).toBe(redacted);
+		await send();
+		expect(jest.mocked(Share.share).mock.calls).toEqual([[{ message: finished }]]);
+		expect(editor().props.value).toBe(redacted);
+		// Finishing the same edit changes the next message, never stored record data.
+		await act(async () => {
+			fireEvent.press(screen.getByTestId("share-preview-edit"));
+		});
+		await send();
+		expect(jest.mocked(Share.share).mock.calls).toEqual([
+			[{ message: finished }],
+			[{ message: redacted }],
+		]);
+		expect(fixture!.state()).toBe(before);
+		expect(fixture!.counts()).toEqual(counts);
+		expect(fixture!.writerRequests).toHaveLength(0);
+		expect(__control.calls).toEqual([]);
+		expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
+	});
+	test("R5-P04 whitespace-only finished edit reverts to composed message without store effects", async () => {
+		await mount();
+		const before = fixture!.state();
+		const counts = fixture!.counts();
+		await send();
+		const composed = jest.mocked(Share.share).mock.calls[0]![0].message!;
+		await edit(" \n\t\u200b\u2060 ");
+		await act(async () => {
+			fireEvent.press(screen.getByTestId("share-preview-edit"));
+		});
+		expect(screen.getByText(composed)).toBeTruthy();
+		await send();
+		expect(jest.mocked(Share.share).mock.calls).toEqual([
+			[{ message: composed }],
+			[{ message: composed }],
+		]);
+		expect(fixture!.state()).toBe(before);
+		expect(fixture!.counts()).toEqual(counts);
+		expect(fixture!.writerRequests).toHaveLength(0);
+		expect(__control.calls).toEqual([]);
+		expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
+	});
+
 	test("R5-P04 user-added synthetic private text goes verbatim to OS message only; dismiss retains editor", async () => {
 		await mount();
 		const before = fixture!.state();

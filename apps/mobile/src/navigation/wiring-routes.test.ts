@@ -44,7 +44,9 @@ function census(dir: string, base: string, out: string[]): void {
 // 4.6 re-pin (explicit reason): Story 4.6 IS the E4 story the 2.4 negative arm
 // deferred the edit/share routes to — the two handoff-destination stubs join
 // the seed table at their AD-13 paths (`entry/[id]/edit.tsx`, `share.tsx`,
-// Task 3; 4.7/E6 own their bodies). Nothing else joins.
+// Task 3; 4.7/E6 own their bodies).
+// INF01/R5 re-pin: the authorized offline privacy policy adds ONLY privacy.tsx;
+// preserve the ten prior paths and both missing/unexpected route comparisons.
 const expected = [
 	"_layout.tsx",
 	"index.tsx",
@@ -56,6 +58,7 @@ const expected = [
 	"entry/[id]/edit.tsx",
 	"entry/[id]/share.tsx",
 	"settings.tsx",
+	"privacy.tsx",
 ];
 
 const actual: string[] = [];
@@ -68,7 +71,7 @@ assert.ok(
 	"app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)",
 );
 
-test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (10 files, exact paths)", () => {
+test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (11 files, exact paths; R5 privacy addition only)", () => {
 	const missing = expected.filter((p) => !actual.includes(p));
 	const unexpected = actual.filter((p) => !expected.includes(p));
 	assert.deepEqual(

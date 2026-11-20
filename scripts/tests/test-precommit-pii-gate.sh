@@ -92,8 +92,8 @@ git commit -q -m "positive control: noreply address" \
   || fail "noreply address incorrectly blocked (false positive)"
 git reset -q --hard "$HEAD_BEFORE" >/dev/null
 
-# CONTACT-1 exception matrix. Enumerate only paths already in the exact-value
-# AND allowance, so later product literals participate only when introduced.
+# Final R5 CONTACT-1 matrix independently requires all four approved paths.
+# The original fixture-only RED receipt remains immutable stage history.
 # No planted value or hook output containing it is ever printed.
 R5_FIXTURE="$REPO_ROOT/apps/mobile/src/strings/privacy-contact.fixture.json"
 [ -f "$R5_FIXTURE" ] || fail "R5 CONTACT-1 oracle missing"
@@ -102,15 +102,20 @@ import json, sys
 print(json.load(open(sys.argv[1]))['contact'])
 PY
 )"
-python3 - "$R5_FIXTURE" > "$SCRATCH/allowed-paths.txt" <<'PY'
+validate_contact_paths() {
+python3 - "$R5_FIXTURE" "$1" <<'PY'
 import json, re, sys, tomllib
 contact = json.load(open(sys.argv[1]))['contact']
-config = tomllib.load(open('.gitleaks.toml', 'rb'))
+config = tomllib.load(open(sys.argv[2], 'rb'))
 rule = next(r for r in config['rules'] if r['id'] == 'pii-personal-email')
 rows = [a for a in rule['allowlists'] if a.get('condition') == 'AND' and a.get('regexTarget') == 'match' and a.get('regexes') == ['^' + re.escape(contact) + '$']]
 assert len(rows) == 1, 'R5-CONTACT-1-exact-AND-rule-missing'
 known = ['apps/mobile/src/strings/privacy-contact.fixture.json', 'apps/mobile/app/settings.tsx', 'apps/mobile/src/strings/en.ts', 'docs/privacy-policy.md']
 paths = rows[0]['paths']
+required = ['^' + p.replace('.', r'\.') + '$' for p in known]
+missing = [p for p, pattern in zip(known, required) if pattern not in paths]
+unexpected = [pattern for pattern in paths if pattern not in required]
+assert not missing and not unexpected and len(paths) == 4, 'R5-CONTACT-1-final-path-set-mismatch: missing=' + ','.join(missing) + '; unexpected-count=' + str(len(unexpected))
 assert paths and len(set(paths)) == len(paths), 'R5-CONTACT-1-duplicate-or-empty-paths'
 for pattern in paths:
     matches = [p for p in known if pattern == '^' + p.replace('.', r'\.') + '$']
@@ -118,6 +123,29 @@ for pattern in paths:
     print(matches[0])
 assert '^' + known[0].replace('.', r'\.') + '$' in paths, 'R5-CONTACT-1-fixture-path-missing'
 PY
+}
+# Omission counterfactuals mutate only owned scratch copies, never candidate config.
+R5_COMPLETENESS=0
+for R5_OMITTED in apps/mobile/app/settings.tsx apps/mobile/src/strings/en.ts docs/privacy-policy.md; do
+  python3 - "$R5_OMITTED" "$SCRATCH/omitted.toml" <<'PY'
+import pathlib, sys
+pattern = '^' + sys.argv[1].replace('.', r'\.') + '$'
+source = pathlib.Path('.gitleaks.toml').read_text()
+needle = "'''" + pattern + "'''"
+assert source.count(needle) == 1, 'R5-OMISSION-PLANT-NOT-EXACT'
+# Preserve array punctuation even when the omitted path is the last element.
+pathlib.Path(sys.argv[2]).write_text(source.replace(needle + ',', '').replace(needle, ''))
+PY
+  if validate_contact_paths "$SCRATCH/omitted.toml" > "$SCRATCH/completeness.log" 2>&1; then
+    fail "R5 omitted product path was accepted: $R5_OMITTED"
+  fi
+  grep -Fq "R5-CONTACT-1-final-path-set-mismatch: missing=$R5_OMITTED" "$SCRATCH/completeness.log" \
+    || fail "R5 omission not rejected by name: $R5_OMITTED (payload withheld)"
+  R5_COMPLETENESS=$((R5_COMPLETENESS + 1))
+done
+[ "$R5_COMPLETENESS" -eq 3 ] || fail "R5 completeness fault-plant count mismatch"
+echo "PASS [R5 CONTACT-1 completeness counterfactuals]: plants=3 named-rejections=3 (separate from real-hook 4/21)"
+validate_contact_paths .gitleaks.toml > "$SCRATCH/allowed-paths.txt"
 mapfile -t R5_ALLOWED_PATHS < "$SCRATCH/allowed-paths.txt"
 R5_POSITIVE=0
 R5_NEGATIVE=0
@@ -166,6 +194,8 @@ for R5_PATH in "${R5_ALLOWED_PATHS[@]}"; do
 done
 [ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || fail "R5 matrix did not restore scratch HEAD"
 [ -z "$(git diff --cached --name-only)" ] || fail "R5 matrix left staged state"
+[ "$R5_POSITIVE" -eq 4 ] || fail "R5 final real-hook positives must be exactly 4"
+[ "$R5_NEGATIVE" -eq 21 ] || fail "R5 final real-hook named negatives must be exactly 21"
 unset R5_CONTACT R5_OUT
 echo "PASS [R5 CONTACT-1 real-hook matrix]: positives=$R5_POSITIVE negatives=$R5_NEGATIVE; named pii-personal-email; HEAD restored"
 

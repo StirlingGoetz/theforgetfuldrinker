@@ -17,7 +17,7 @@ import {
 	View,
 } from "react-native";
 import { __control } from "../src/__mocks__/expo-router.ts";
-import { setStoreRuntime } from "../src/data/runtime-access.ts";
+import { getStoreRuntime, setStoreRuntime } from "../src/data/runtime-access.ts";
 import {
 	createR3Fixture,
 	type R3Fixture,
@@ -65,36 +65,40 @@ beforeEach(() => {
 	jest.spyOn(Linking, "canOpenURL").mockResolvedValue(true);
 	jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
 });
-afterEach(async () => {
+async function cleanupSettingsPrivacy(rendererCleanup = cleanup) {
 	const errors: unknown[] = [];
-	try {
-		cleanup();
-		for (const release of releases.splice(0)) release();
-		await act(async () => {});
-	} catch (error) {
-		errors.push(error);
-	}
-	try {
-		if (fixture) {
-			await fixture.cleanup();
-			expect(fixture.cleanupState()).toEqual({
+	const attempt = async (step: () => unknown) => {
+		try {
+			await step();
+		} catch (error) {
+			errors.push(error);
+		}
+	};
+	await attempt(rendererCleanup);
+	// Clear ownership before invoking callbacks; one throwing release cannot skip another.
+	const pendingReleases = releases.splice(0);
+	for (const release of pendingReleases) await attempt(release);
+	await attempt(() => act(async () => {}));
+	const owned = fixture;
+	if (owned) {
+		await attempt(() => owned.cleanup());
+		await attempt(() =>
+			expect(owned.cleanupState()).toEqual({
 				closed: true,
 				destroyed: true,
 				pending: 0,
 				intListener: false,
 				termListener: false,
-			});
-		}
-	} catch (error) {
-		errors.push(error);
-	} finally {
-		fixture = undefined;
-		setStoreRuntime(null);
-		__control.reset();
-		jest.restoreAllMocks();
+			}),
+		);
 	}
+	fixture = undefined;
+	await attempt(() => setStoreRuntime(null));
+	await attempt(() => __control.reset());
+	await attempt(() => jest.restoreAllMocks());
 	if (errors.length) throw new AggregateError(errors, "R5-SQLITE/MOCK-CLEANUP-FAILED");
-});
+}
+afterEach(() => cleanupSettingsPrivacy());
 
 async function mount(state = "A") {
 	fixture = createR3Fixture({ installSignals: true });
@@ -170,6 +174,79 @@ function exactMail(count: number) {
 }
 
 describe("R5 Settings privacy access and stateless feedback", () => {
+	test("R5-P06 cleanup fault: throwing renderer still releases every held deferred and reports named RED", async () => {
+		await mount("E");
+		const owned = fixture!;
+		const marker = { cleanupProof: () => true };
+		const originalMarker = marker.cleanupProof;
+		jest.spyOn(marker, "cleanupProof");
+		const held = r3Deferred<void>();
+		let settled = false;
+		const settlement = held.promise.then(() => {
+			settled = true;
+		});
+		let laterRelease = false;
+		releases.push(() => {
+			held.resolve();
+			throw new Error("R5-RELEASE-FAULT");
+		});
+		releases.push(() => {
+			laterRelease = true;
+		});
+		try {
+			let failure: unknown;
+			try {
+				await cleanupSettingsPrivacy(() => {
+					cleanup();
+					throw new Error("R5-RENDERER-CLEANUP-FAULT");
+				});
+			} catch (error) {
+				failure = error;
+			}
+			expect(failure).toBeInstanceOf(AggregateError);
+			expect((failure as AggregateError).message).toBe("R5-SQLITE/MOCK-CLEANUP-FAILED");
+			expect((failure as AggregateError).errors.map((e: Error) => e.message)).toEqual([
+				"R5-RENDERER-CLEANUP-FAULT",
+				"R5-RELEASE-FAULT",
+			]);
+			expect(settled).toBe(true);
+			expect(laterRelease).toBe(true);
+			expect(releases).toHaveLength(0);
+			expect(fixture).toBeUndefined();
+			expect(owned.cleanupState()).toEqual({
+				closed: true,
+				destroyed: true,
+				pending: 0,
+				intListener: false,
+				termListener: false,
+			});
+			expect(__control.calls).toEqual([]);
+			expect(marker.cleanupProof).toBe(originalMarker);
+			expect(getStoreRuntime()).toBeNull();
+		} finally {
+			// The deliberate RED probe must restore even the pre-fix leaking path.
+			held.resolve();
+			const remaining = releases.splice(0);
+			const cleanupErrors: unknown[] = [];
+			for (const release of remaining) {
+				try {
+					release();
+				} catch (error) {
+					// Only the deliberate release fault is expected on a pre-fix replay.
+					if (!(error instanceof Error) || error.message !== "R5-RELEASE-FAULT")
+						cleanupErrors.push(error);
+				}
+			}
+			await settlement;
+			try {
+				await cleanupSettingsPrivacy();
+			} catch (error) {
+				cleanupErrors.push(error);
+			}
+			expect(cleanupErrors.length ? "R5-FAULT-PROBE-CLEANUP-FAILED" : "clean").toBe("clean");
+		}
+	});
+
 	test("R5-P05 exact CONTACT-1 recipient-only single handoff (placeholder RED)", async () => {
 		await mount();
 		await press("link", "Send feedback →");

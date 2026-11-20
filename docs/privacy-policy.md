@@ -12,7 +12,7 @@ Backups in a folder you choose and full JSON exports are plain text, not encrypt
 
 ## Text shares and previews
 
-Built-in text shares use selected entry details, not the full record. Tell a friend can include the spirit category, verdict, bottle identity, flavors and intensity descriptions; an unnamed entry can include its logged date. Ask AI to find similar can include the spirit type, category, verdict, flavors and, for a named entry, identity and intensity descriptions. Ask AI to buy uses bottle identity and category. Built-in text shares never include your notes or price paid. You can edit the preview and add your own content. The text shown in the preview is the text handed to your device's share sheet.
+Built-in text shares use selected entry details, not the full record. Tell a friend can include the spirit category, verdict, bottle identity, flavors and intensity descriptions; an unnamed entry can include its logged date. Ask AI to find similar can include the spirit type, category, verdict, flavors and, for a named entry, identity and intensity descriptions. Ask AI to buy uses bottle identity and category. Built-in text shares never include your notes or price paid. You can edit the preview and add your own content. Finish editing by tapping Edit again before sharing. Your finished edits are handed to your device's share sheet. If you share while editing is still open, the share sheet receives the previous text, without your unfinished changes.
 
 ## Other apps and providers
 

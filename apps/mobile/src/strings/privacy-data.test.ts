@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { composeSharePayload } from "../../../../packages/domain/src/share-payload.ts";
-import { options, snap } from "../../../../packages/domain/src/share-payload-fixtures.ts";
+import { composeSharePayload, type SharePayloadOptions } from "@forgetfuldrinker/domain";
 import {
 	decidePalateState,
 	PALATE_FULL_VIEW_MINIMUM,
@@ -18,6 +17,60 @@ import {
 	UNCHANGED_COPY_COUNT,
 	UNCHANGED_COPY_SHA256,
 } from "./privacy-policy.test.helpers.ts";
+
+// Mobile-owned independent synthetic corpus; public composer contract only.
+function snap(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+	return {
+		type: "single malt",
+		name_override: null,
+		distillery: null,
+		expression: null,
+		origin: null,
+		flavor_tags: null,
+		verdict: "Loved",
+		notes: null,
+		price_paid: null,
+		slider_sweet_dry: null,
+		slider_light_full: null,
+		slider_smooth_punchy: null,
+		logged_at: "2026-07-30T23:30:00.000Z",
+		activity_at: "2026-09-16T00:00:00.000Z",
+		...overrides,
+	};
+}
+function options(): SharePayloadOptions {
+	return {
+		shareFriendIntroLoved: "I loved this {category}:",
+		shareFriendIntroLiked: "I liked this {category}:",
+		shareFriendIntroFine: "This {category} was fine:",
+		shareFriendIntroDisliked: "I disliked this {category}:",
+		shareFriendIntroLovedUnnamed: "I loved this {category}, logged {date}.",
+		shareFriendIntroLikedUnnamed: "I liked this {category}, logged {date}.",
+		shareFriendIntroFineUnnamed: "This {category} was fine, logged {date}.",
+		shareFriendIntroDislikedUnnamed: "I disliked this {category}, logged {date}.",
+		shareFriendTagsTwo: "{tag} and {tag}",
+		shareFriendTagsThree: "{tag}, {tag} and {tag}",
+		shareFriendIntensityTwo: "{pole}, {pole}",
+		shareFriendIntensityThree: "{pole}, {pole}, {pole}",
+		shareFriendExperienceBoth: "{tags} — {intensity}.",
+		shareFriendExperienceTagsOnly: "{tags}.",
+		shareFriendExperienceIntensityOnly: "{intensity}.",
+		shareFindSimilarTemplate:
+			"Find me other {type}s similar to one I {verdict}: {identity} ({category}) — {tags}, {intensity}. Suggest bottles with a one-line reason each.",
+		shareBuyTemplate:
+			"Find the best current price for {identity} ({category}) from reputable online shops.",
+		logIntensitySweet: "Sweet",
+		logIntensityDry: "Dry",
+		logIntensityLight: "Light",
+		logIntensityFull: "Full",
+		logIntensitySmooth: "Smooth",
+		logIntensityPunchy: "Punchy",
+		typeLabelFor: (stored) => (typeof stored === "string" ? stored : ""),
+		originLabelFor: (stored) => (stored === "islay" ? "Islay" : null),
+		flavorLabelFor: (tag) => (tag === "flavor-peat" ? "Peat" : null),
+		dateFor: (iso) => (iso === "2026-07-30T23:30:00.000Z" ? "30 Jul 2026" : null),
+	};
+}
 
 describe("R5 privacy claim behavior proofs", () => {
 	test("R5-P01 SQLCipher configuration retained; key never enters full-file envelope", () => {
