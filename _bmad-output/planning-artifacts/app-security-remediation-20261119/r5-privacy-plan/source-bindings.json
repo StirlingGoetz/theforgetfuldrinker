@@ -1,0 +1,241 @@
+{
+  "sourceHead": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+  "sourceTree": "d218bf6c18ae20e6d03e6ed8d2bba14f82ef02d5",
+  "branch": "codex/app-security-remediation-20261119-r5",
+  "deletionMerge": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
+  "deletionMergeIsAncestorOfSource": false,
+  "requestedModel": "gpt-6.1-sol",
+  "desiredEffort": "high",
+  "observedEffort": null,
+  "usage": null,
+  "wallTime": null,
+  "testsExecuted": false,
+  "testTotals": null,
+  "initialLoopRawFullLog": null,
+  "bindings": [
+    {
+      "path": "AGENTS.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "80a9e784499b2e3b1479a49fab0994d002f4b0306ca5cc8ecc456be3d1409b31"
+    },
+    {
+      "path": "_bmad-output/planning-artifacts/implementation-loop-task.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "52ec9af3682920a6a2883fbb9aeb90b078456bd0487a246756a2d19dcc51174c"
+    },
+    {
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/SPEC.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "22b4d7a49288f2f37f89692410e6e8fbe009d4d83335f6cbbcfce8faace95fab"
+    },
+    {
+      "path": "apps/mobile/app.json",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "f7270d4427bea7d4c059f6d2cbb2197f9980f05f0d2bd752185e4cf626fa3ae2"
+    },
+    {
+      "path": "apps/mobile/src/data/key.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "2a3ac787407390aa7aa2c6b5e15228cce335f8bb2cdce1c3ee5b61669fad747a"
+    },
+    {
+      "path": "apps/mobile/src/data/connection.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "227f744d5f84451a4fa9009c625741ac6d2427002b037a8a658815ea416c564f"
+    },
+    {
+      "path": "apps/mobile/src/data/schema.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "80bcf626fd9cd5d3a601b3665633fea011ddc781c76cb1fe9b760e5d8f7b3213"
+    },
+    {
+      "path": "apps/mobile/src/data/pragma-key.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "a38e960e3732e3ff1c3fef9f74679317ffba19f7d43416ab80ad84de93e1b519"
+    },
+    {
+      "path": "apps/mobile/src/data/secure-store-options.render.test.tsx",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "01a7534f5b67edbc68178e22edefb9b7c0b17341fca9169540a110e41cbf1a47"
+    },
+    {
+      "path": "apps/mobile/src/data/backup-read.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "732268edafc5a5ff8de889834bed9ac67742dfc88fcac75a51e7a31bb26d9eb6"
+    },
+    {
+      "path": "apps/mobile/src/data/restore-replace.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "d5cc106ad84562595ccd2034c986f58460e54eea92b237a5e386a06d37c3aae9"
+    },
+    {
+      "path": "apps/mobile/src/data/share-decisions.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "95ca89c8e8fcb26ec96b74b67d401d94b64b6bcdc31dac864580726ccdc9d98e"
+    },
+    {
+      "path": "packages/domain/src/share-payload.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "12665cc0491c7491c9972cfedcdb967d25e71bceb41270d1f224ecfbdd45de38"
+    },
+    {
+      "path": "apps/mobile/app/entry/[id]/share.tsx",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "bf41b3b6d5f26d7b67551cb63837d0c0855bfd1282557897f68c93c903e5c754"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/serializer.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "08d40686bc7338c582c93f5403f567ca1f37381751a823922b7ceb7250af7e83"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/manual-export.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "b3ddc55fcaa4b2c700eb1f6e8d9ecfd637e513a981acd4027b4402bbb9547f96"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/restore-flow.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "a296f5ceecd42228b2fc026176fda9d041f1c7b7a72e94fbc146e15dc0182eea"
+    },
+    {
+      "path": "apps/mobile/app/settings.tsx",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "703013bebbfd1e2c0d9ebb96189e7be4da5d68a9f4ca514947eeeaad5d988934"
+    },
+    {
+      "path": "apps/mobile/src/strings/en.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "3bcf72894bf5182b9adfa97638e176e5fcbce62e64bfb8d743d01172a57584ec"
+    },
+    {
+      "path": "apps/mobile/src/strings/content-cpins.test.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "6d2729e9042fc517ba39ae49a5740ef419552bdc0b4355858253f7a93d0cbef2"
+    },
+    {
+      "path": "apps/mobile/src/strings/content-cpins.part2.test.ts",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "fcd301bb6fa4d9684cae420d00c9ec4fc59d4234ec922aea41d6f35efae84bec"
+    },
+    {
+      "path": ".gitleaks.toml",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "c7622884fdd8256db07e583deddbd69dbf2b50bed396877156efc8110d75558d"
+    },
+    {
+      "path": "scripts/tests/test-precommit-pii-gate.sh",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "c1f295c458075b54a66d7a66702bb87480bf614719244c3277a0aee65721d3c6"
+    },
+    {
+      "path": "scripts/dev/test-unit.sh",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "ebaf406980714afb865753cf44bafe4b48bc34d815dcd36def663f8701c74ca8"
+    },
+    {
+      "path": "scripts/dev/test-integration.sh",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "128f74d9147bb2a647ad8760d38c4424becd05c40275f9689f3a06f17b7924c6"
+    },
+    {
+      "path": "scripts/dev/test-loop.sh",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "acf9b00b8c1726a6f4eff1c28cdb8daec031a8360100d85557e1a3f9d3024fcb"
+    },
+    {
+      "path": "scripts/dev/lib-filter.sh",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "d51887a04afc693d93afbc52ce59da9b07b1b06286de84c4ff00c1d0a3740567"
+    },
+    {
+      "path": "design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "aed4193d8ae292e73a6688d3e93984d6cf08e8e479c5f3cf7e235e7ef0ca30c1"
+    },
+    {
+      "path": "design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/3.1-your-palate/3.1-your-palate.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "f39508b253c089cbbe9674add09a039c4611cadff1b327992dff5f6bd02c269b"
+    },
+    {
+      "path": "_bmad-output/planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "8f8b35f6201221837fd3bbe0495fb7b56b6ae79c3b1869dd119ed02ecd5657c8"
+    },
+    {
+      "path": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "1a26584afe12112684295e164df5b52fedbfe942c255cd78d5670b2a994bea7d"
+    },
+    {
+      "path": "apps/mobile/src/assets/data/origin-options.json",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "f86d2846c743935f56a9a1d0a9e44dd859de08c7fcbc3b710c67fbcef9e06a05"
+    },
+    {
+      "path": "apps/mobile/src/assets/data/distilleries.json",
+      "commit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+      "sha256": "86c7e9c2fefd2920646bae34c5c4e32411fd8eab8a2669b64f3e0cf979cfc98c"
+    },
+    {
+      "path": "apps/mobile/src/data/entry-delete.ts",
+      "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
+      "sha256": "8f55c82dcbdfc2b76a4bbc62adca77d7d1c04c8f3e9eb028b462a4a95c88b379",
+      "scope": "merged deletion; not ancestor of assigned HEAD"
+    },
+    {
+      "path": "apps/mobile/app/entry/[id].tsx",
+      "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
+      "sha256": "2a340a856a950a1e00aa90099c6bb74eeebf0931308b173e0854181bef965157",
+      "scope": "merged deletion; not ancestor of assigned HEAD"
+    },
+    {
+      "path": "apps/mobile/src/strings/en.ts",
+      "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
+      "sha256": "13ae802d1e6358a61292333aecf24ea60ad34cfb9476e922964831e0fdf7d6f1",
+      "scope": "merged deletion; not ancestor of assigned HEAD"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/auto-snapshot.ts",
+      "commit": "040a1ebf17d32019b1ab9fb33bce30b7d17556a8",
+      "sha256": "8dba3dbdc755787a80edce7cadc4d43da721f4ae1f21f468fb11d0d268423c88",
+      "scope": "merged deletion; not ancestor of assigned HEAD"
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/root-prompt.txt",
+      "sha256": "f84b9e086f408fcc0953357a43005779ddf53291e73f4c6aaf0db15206781609",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/device-testing-constraint.md",
+      "sha256": "a2cf640a45a65803ac7491013a61db7ea16085194eec11c8a0a80a2231ed826b",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119-r5/native-ownership.json",
+      "sha256": "edcfc122bb2fefcd5b3f00729a21b86f9128bdea7b18fe4d868dd3f8ac3f11d7",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/tmp/app-security-remediation-20261119/r2j/native-primary-040a1ebf.json",
+      "sha256": "1b7bf51664068f4d20472bb9ddd19eb3994dee8aa835b07b0d03b2b98727b371",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/workspace/.agents/skills/bmad-spec/SKILL.md",
+      "sha256": "46a2c3d5541d63af1520fac6b7abfff161a94b52fed51df6454115e3da5639c7",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/workspace/.worktrees/app-security-remediation-20261119-r5/apps/mobile/node_modules/expo-secure-store/build/SecureStore.d.ts",
+      "sha256": "b4ef512188dfb9655725fd8c098de73de6ae1debeb5402bbf57842e031aaf3cc",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    },
+    {
+      "path": "/workspace/.worktrees/app-security-remediation-20261119-r5/apps/mobile/node_modules/react-native/types_generated/Libraries/Linking/Linking.d.ts",
+      "sha256": "a11ff3a439fd9dd9576e5e96f8ed58244e15d4876aa438de42ab650ae57724d3",
+      "scope": "read-only authority/installed declaration; no new qualification"
+    }
+  ]
+}

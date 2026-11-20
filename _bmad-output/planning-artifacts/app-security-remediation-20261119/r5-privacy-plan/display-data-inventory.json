@@ -1,0 +1,1242 @@
+{
+  "sourceCommit": "2fcaa4f6124aae5edb8a5ee7a931634689a933b3",
+  "kind": "display-data-copy-inventory",
+  "records": [
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/0/label",
+      "text": "Smoke",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/0/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/1/label",
+      "text": "Vanilla",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/1/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/2/label",
+      "text": "Caramel",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/2/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/3/label",
+      "text": "Honey",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/3/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/4/label",
+      "text": "Citrus",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/4/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/5/label",
+      "text": "Apple & Pear",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/5/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/6/label",
+      "text": "Tropical Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/6/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/7/label",
+      "text": "Dried Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/7/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/8/label",
+      "text": "Spice",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/8/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/9/label",
+      "text": "Oak",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/9/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/10/label",
+      "text": "Peat",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/10/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/11/label",
+      "text": "Coriander",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/11/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/12/label",
+      "text": "Lavender",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/12/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/13/label",
+      "text": "Lemon Grass",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/13/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/14/label",
+      "text": "Barley",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/14/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/15/label",
+      "text": "Rye",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/15/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/16/label",
+      "text": "Red Berries",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/16/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/17/label",
+      "text": "Grapes",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/17/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/18/label",
+      "text": "Ginger",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/18/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/19/label",
+      "text": "Chocolate",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/19/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/20/label",
+      "text": "Molasses",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/20/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/21/label",
+      "text": "Berries",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/21/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/22/label",
+      "text": "Plums",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/22/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/23/label",
+      "text": "Raisin",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/23/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/24/label",
+      "text": "Butterscotch",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/24/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/25/label",
+      "text": "Toffee",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/25/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/26/label",
+      "text": "Brown Sugar",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/26/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/27/label",
+      "text": "Maple Syrup",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/27/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/28/label",
+      "text": "Treacle",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/28/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/29/label",
+      "text": "Licorice",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/29/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/30/label",
+      "text": "Creamy",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/30/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/31/label",
+      "text": "Coffee",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/31/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/32/label",
+      "text": "Marzipan",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/32/family",
+      "text": "Sweet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/33/label",
+      "text": "Peach & Apricot",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/33/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/34/label",
+      "text": "Banana",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/34/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/35/label",
+      "text": "Cherry",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/35/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/36/label",
+      "text": "Fig & Date",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/36/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/37/label",
+      "text": "Prune",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/37/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/38/label",
+      "text": "Marmalade",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/38/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/39/label",
+      "text": "Fruit Cake",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/39/family",
+      "text": "Fruit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/40/label",
+      "text": "Cinnamon",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/40/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/41/label",
+      "text": "Clove",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/41/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/42/label",
+      "text": "Nutmeg",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/42/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/43/label",
+      "text": "Black Pepper",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/43/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/44/label",
+      "text": "Mint",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/44/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/45/label",
+      "text": "Fresh Herbs",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/45/family",
+      "text": "Spice & Herbal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/46/label",
+      "text": "Rose",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/46/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/47/label",
+      "text": "Violet",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/47/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/48/label",
+      "text": "Honeysuckle",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/48/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/49/label",
+      "text": "Heather",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/49/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/50/label",
+      "text": "Grass & Hay",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/50/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/51/label",
+      "text": "Tea",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/51/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/52/label",
+      "text": "Green Pepper",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/52/family",
+      "text": "Floral & Green",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/53/label",
+      "text": "Medicinal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/53/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/54/label",
+      "text": "Charcoal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/54/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/55/label",
+      "text": "Brine",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/55/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/56/label",
+      "text": "Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/56/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/57/label",
+      "text": "Tar",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/57/family",
+      "text": "Smoke & Earth",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/58/label",
+      "text": "Almond",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/58/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/59/label",
+      "text": "Hazelnut",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/59/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/60/label",
+      "text": "Walnut",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/60/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/61/label",
+      "text": "Pecan",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/61/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/62/label",
+      "text": "Coconut",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/62/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/63/label",
+      "text": "Cedar",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/63/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/64/label",
+      "text": "Tobacco",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/64/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/65/label",
+      "text": "Leather",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/65/family",
+      "text": "Aged & Woody",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/66/label",
+      "text": "Corn",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/66/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/67/label",
+      "text": "Wheat",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/67/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/68/label",
+      "text": "Malt",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/68/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/69/label",
+      "text": "Bread & Biscuit",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/flavor-lexicon.json",
+      "pointer": "/tags/69/family",
+      "text": "Grain",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/0/name",
+      "text": "Islay",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/1/name",
+      "text": "Speyside",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/2/name",
+      "text": "Highlands",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/3/name",
+      "text": "Lowlands",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/4/name",
+      "text": "Campbeltown",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/scotch/options/5/name",
+      "text": "Islands",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/bourbon/options/0/name",
+      "text": "bourbon",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/bourbon/options/1/name",
+      "text": "rye",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/bourbon/options/2/name",
+      "text": "Tennessee",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rye/options/0/name",
+      "text": "bourbon",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rye/options/1/name",
+      "text": "rye",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rye/options/2/name",
+      "text": "Tennessee",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/american_single_malt/options/0/name",
+      "text": "bourbon",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/american_single_malt/options/1/name",
+      "text": "rye",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/american_single_malt/options/2/name",
+      "text": "Tennessee",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/0/name",
+      "text": "Jamaica",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/1/name",
+      "text": "Barbados",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/2/name",
+      "text": "Guyana",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/3/name",
+      "text": "Martinique",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/4/name",
+      "text": "Venezuela",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/5/name",
+      "text": "Panama",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/6/name",
+      "text": "Agricole",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/rum/options/7/name",
+      "text": "Other",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/irish/options/0/name",
+      "text": "Ireland",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/irish/options/1/name",
+      "text": "Scotland",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/irish/options/2/name",
+      "text": "Other",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/japanese/options/0/name",
+      "text": "Japan",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/japanese/options/1/name",
+      "text": "Taiwan",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/japanese/options/2/name",
+      "text": "Other",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/canadian/options/0/name",
+      "text": "Canada",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/canadian/options/1/name",
+      "text": "United States",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/origin-options.json",
+      "pointer": "/types/canadian/options/2/name",
+      "text": "Other",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/0/name",
+      "text": "Glenfiddich",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/1/name",
+      "text": "The Macallan",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/2/name",
+      "text": "Springbank",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/3/name",
+      "text": "Ardbeg",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/4/name",
+      "text": "Laphroaig",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/5/name",
+      "text": "Talisker",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/6/name",
+      "text": "Oban",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/7/name",
+      "text": "Highland Park",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/8/name",
+      "text": "Glenmorangie",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/9/name",
+      "text": "Dalmore",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/10/name",
+      "text": "Buffalo Trace",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/11/name",
+      "text": "Woodford Reserve",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/12/name",
+      "text": "Maker's Mark",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/13/name",
+      "text": "Jim Beam",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/14/name",
+      "text": "Wild Turkey",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/15/name",
+      "text": "Rittenhouse",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/16/name",
+      "text": "Old Forester",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/17/name",
+      "text": "High West",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/18/name",
+      "text": "Breckinridge",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/19/name",
+      "text": "Yamazaki",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/20/name",
+      "text": "Hakushu",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/21/name",
+      "text": "Hibiki",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/22/name",
+      "text": "Jameson",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/23/name",
+      "text": "Tullamore D.E.W.",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/24/name",
+      "text": "Redbreast",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/25/name",
+      "text": "Crown Royal",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/26/name",
+      "text": "Canadian Club",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/27/name",
+      "text": "Piper",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/28/name",
+      "text": "Appleton Estate",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/29/name",
+      "text": "Foursquare",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/30/name",
+      "text": "Worthy Park",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/31/name",
+      "text": "Eldorado",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/32/name",
+      "text": "Paul John",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    },
+    {
+      "source": "apps/mobile/src/assets/data/distilleries.json",
+      "pointer": "/distilleries/33/name",
+      "text": "Jinro Malt",
+      "decision": "preserve display data; no app-authored consumption instruction"
+    }
+  ]
+}
