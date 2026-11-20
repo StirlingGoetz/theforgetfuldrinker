@@ -487,12 +487,17 @@ describe("Story 7.1 real-store acceptance (7.1-I01)", () => {
 		// The round-trip proof is NOT part of the persisted state: State B composes
 		// from the rows alone (C02-4's persisted-proof source — the engine proof is
 		// re-run at acquisition, never at relaunch).
-		const proof = await runRoundTripProof((await realFolderPort()).port);
-		assert.deepEqual(proof, { status: "proven" });
-		assert.deepEqual(
-			await read(),
-			{ arm: "state-a" },
-			"a proof run alone never fabricates State B",
-		);
+		const { port, dir } = await realFolderPort();
+		try {
+			const proof = await runRoundTripProof(port);
+			assert.deepEqual(proof, { status: "proven" });
+			assert.deepEqual(
+				await read(),
+				{ arm: "state-a" },
+				"a proof run alone never fabricates State B",
+			);
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
 	});
 });
