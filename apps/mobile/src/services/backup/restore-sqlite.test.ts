@@ -406,6 +406,11 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 			const s3 = buildScenario();
 			try {
 				await s3.seedEntries(PRE_RESTORE);
+				s3.draft.scheduleWrite('{"notes":"retained rollback draft"}');
+				await s3.drainDraft();
+				assert.ok(s3.draftRow() !== null, "control: the rollback draft is stored");
+				await s3.metaStore.set(RECORD_OWNED_KEY, "0");
+				await s3.metaStore.set(BACKUP_META_KEY_LAST_TIMESTAMP, "2026-09-20T12:00:00.000Z");
 				const restored3 = [restoredEntry("restored-1", "2026-08-01T10:00:00.000Z")];
 				s3.writeSnapshotFile(snapshotTextFor(restored3, { [RECORD_OWNED_KEY]: "1" }));
 				const options = plannedFlowOptions(s3, {
@@ -422,9 +427,19 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 					folderConfigured: false,
 				});
 				const before = await s3.storeFingerprint();
+				let afterDrain: string | undefined;
+				const replaceSql: string[] = [];
 				const failingDatabase = {
 					...options.database,
 					runAsync: async (sql: string, params: readonly unknown[]) => {
+						// R3: the drain sentinel commits a real backup at CLOCK before
+						// replacement starts. Capture its exact state outside BEGIN.
+						if (/^BEGIN$/i.test(sql)) afterDrain = await s3.storeFingerprint();
+						replaceSql.push(sql);
+						if (/\bmeta\b/i.test(sql)) {
+							assert.notEqual(params[0], BACKUP_META_KEY_LAST_TIMESTAMP);
+							assert.ok(!sql.includes(BACKUP_META_KEY_LAST_TIMESTAMP));
+						}
 						if (/^INSERT INTO "meta"/i.test(sql) && params[0] === RECORD_OWNED_KEY) {
 							throw new Error("7.5 harness: the meta write failed (injected)");
 						}
@@ -441,9 +456,23 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				);
 				assert.equal(
 					await s3.storeFingerprint(),
-					before,
-					"R3-S02: every prior stored entry, draft and meta row remains exact",
+					afterDrain,
+					"R3-S02: rollback preserves exact after-drain entries, draft and fixed record-owned meta",
 				);
+				// The sole pre-drain difference is the sentinel's device-local time;
+				// never grant REPLACE permission to write that bookkeeping key.
+				const expectedAfterDrain = JSON.parse(before);
+				for (const row of expectedAfterDrain.meta) {
+					if (row.key === BACKUP_META_KEY_LAST_TIMESTAMP) row.value = CLOCK;
+				}
+				assert.equal(afterDrain, JSON.stringify(expectedAfterDrain));
+				assert.equal(await s3.metaStore.get(BACKUP_META_KEY_LAST_TIMESTAMP), CLOCK);
+				assert.equal(await s3.metaStore.get(RECORD_OWNED_KEY), "0");
+				assert.ok(s3.draftRow() !== null, "the exact prior draft survives flag rollback");
+				assert.deepEqual(replaceSql.filter((sql) => /^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)), [
+					"BEGIN",
+					"ROLLBACK",
+				]);
 				assert.equal(s3.countRows(), PRE_RESTORE.length, "the original catalog remains intact");
 			} finally {
 				s3.cleanup();

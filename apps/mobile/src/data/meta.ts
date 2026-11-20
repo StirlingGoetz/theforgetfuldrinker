@@ -21,6 +21,12 @@ export const META_SEED_ROWS: readonly MetaSeedRow[] = [];
  * runtime by the boot composition — never a seed row (registry split documented at schema.ts). */
 export const TAXONOMY_VERSIONS_KEY = "taxonomy_versions";
 
+/** Fixed record-owned flags shared by atomic restore and snapshot consumers.
+ * The schema ownership split excludes all device-local bookkeeping keys. */
+export const RECORD_OWNED_SNAPSHOT_META_KEYS: readonly string[] = [
+	"milestone_backup_suggestion_dismissed",
+];
+
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
 	get(key: string): Promise<string | null>;

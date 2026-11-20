@@ -53,6 +53,10 @@ jest.mock("../src/services/backup/manual-export.ts", () => ({
 let mockBinding = false;
 let mockFixture: R3Fixture | undefined;
 let mockEscape = false;
+let mockThrowAfterCommit = false;
+let mockKnownCommitOutcome: string | undefined;
+let mockSetterThrows = 0;
+let mockStateAtSetterThrow: string | undefined;
 let mockPickCount = 0;
 let mockFileReads = 0;
 let mockConfirmCount = 0;
@@ -101,7 +105,9 @@ function mockBindFlow(
 				(async () => {
 					mockConfirmCount++;
 					if (mockEscape) throw new Error("R3-UNCLASSIFIED-CALLER-ESCAPE");
-					return await actual.confirmRestore();
+					const result = await actual.confirmRestore();
+					if (mockThrowAfterCommit) mockKnownCommitOutcome = result.outcome;
+					return result;
 				})(),
 			),
 	};
@@ -119,6 +125,10 @@ function resetOwnedState() {
 	mockFixture = undefined;
 	mockBinding = false;
 	mockEscape = false;
+	mockThrowAfterCommit = false;
+	mockKnownCommitOutcome = undefined;
+	mockSetterThrows = 0;
+	mockStateAtSetterThrow = undefined;
 	mockPickCount = 0;
 	mockFileReads = 0;
 	mockConfirmCount = 0;
@@ -151,6 +161,15 @@ beforeEach(() => {
 			value,
 			(next: unknown) => {
 				if (mockDeadMounts.has(owner)) mockLateSets.push(next);
+				// The real confirm result has returned. Settings sets its committed
+				// latch before this first setRestoreBusy(false); throw only ONCE,
+				// allowing the catch's fallback setters and ownership release to run.
+				if (mockThrowAfterCommit && mockKnownCommitOutcome !== undefined && next === false) {
+					mockThrowAfterCommit = false;
+					mockSetterThrows++;
+					mockStateAtSetterThrow = mockFixture!.state();
+					throw new Error("R3-KNOWN-COMMIT-STATE-SETTER-ESCAPE");
+				}
 				set(next);
 			},
 		];
@@ -204,6 +223,13 @@ afterEach(async () => {
 		}
 		try {
 			await mockFixture.cleanup();
+			expect(mockFixture.cleanupState()).toEqual({
+				closed: true,
+				destroyed: true,
+				pending: 0,
+				intListener: false,
+				termListener: false,
+			});
 		} catch (error) {
 			errors.push(error);
 		}
@@ -519,6 +545,81 @@ describe("R3-R05 uncertain COMMIT/rollback/caller escape / R3-AC1 AC5", () => {
 			if (variant === "rollback-before") expect(f.db.isTransaction).toBe(true);
 			if (variant === "escape") expect(f.trace).toEqual([]);
 		});
+	}
+});
+
+describe("R3-R08 known COMMIT survives post-latch setter escape / R3-AC1 AC5", () => {
+	for (const outcome of ["committed-verified", "committed-unverified"] as const) {
+		const caseName = `R3-R08/${outcome}-post-latch-setter-throw-keeps-committed-record-and-actions`;
+		for (const action of ["retry", "catalog"] as const) {
+			test(`${caseName}${action === "catalog" ? "-catalog" : ""}`, async () => {
+				const f = provision(outcome === "committed-unverified" ? { proof: "throws" } : {});
+				await mount();
+				await gate();
+				expect(f.trace).toEqual([]);
+				mockThrowAfterCommit = true;
+				await press(strings.settingsRestoreGateConfirmLabel);
+				await settlePage();
+				expect(mockKnownCommitOutcome).toBe(outcome);
+				expect(mockSetterThrows).toBe(1);
+				expect(mockThrowAfterCommit).toBe(false);
+				expect(f.trace.filter((row) => row.point === "commit" && row.applied)).toHaveLength(1);
+				expect(f.trace.some((row) => row.point === "rollback")).toBe(false);
+				expect(f.db.isTransaction).toBe(false);
+				expect(f.state()).toBe(mockStateAtSetterThrow);
+				expect(JSON.parse(JSON.stringify(f.rows()))).toEqual(r3ExpectedRows(R3_NEW_ROWS));
+				expect(f.db.prepare("SELECT COUNT(*) AS n FROM draft").get()?.n).toBe(0);
+				expect(f.metaRows().some((row) => row.key === R3_FLAG)).toBe(false);
+				// Pins title AND body, exactly one composed polite-channel utterance,
+				// no unchanged reassurance, unknown outcome, success or invented count.
+				uncertain("unverified");
+				expect(screen.queryByText(R3_COPY.settingsRestoreUnknownTitle)).toBeNull();
+				expect(utterances()).toHaveLength(1);
+				expect(mockPageTokens.size).toBe(0);
+				expect(f.writerRequests).toHaveLength(1);
+				const committedState = f.state();
+				const sqlCount = f.trace.length;
+				// Catalog clears the panel before routing. Exercise each mutually
+				// exclusive recovery action from its own real post-latch outcome.
+				if (action === "catalog") {
+					await press(strings.settingsRestoreViewCatalogLabel);
+					expect(__control.calls).toEqual([{ method: "push", args: ["/(tabs)/catalog"] }]);
+					expect(f.state()).toBe(committedState);
+					expect(f.trace).toHaveLength(sqlCount);
+					expect(mockPickCount).toBe(1);
+					expect(mockConfirmCount).toBe(1);
+					expect(utterances()).toHaveLength(1);
+					expect(
+						screen.queryByRole("button", { name: strings.settingsRestoreTryAnotherLabel }),
+					).toBeNull();
+					return;
+				}
+				expect(__control.calls).toEqual([]);
+				// Retry must reopen the picker and gate before a second real replace.
+				f.setProof("actual");
+				f.setText(serializeSnapshot([], R3_DATE, { [R3_FLAG]: "1" }));
+				await press(strings.settingsRestoreTryAnotherLabel);
+				await settlePage();
+				expect(mockPickCount).toBe(2);
+				expect(mockConfirmCount).toBe(1);
+				expect(f.trace).toHaveLength(sqlCount);
+				expect(f.state()).toBe(committedState);
+				expect(screen.getByText(strings.settingsRestoreGateTitle)).toBeTruthy();
+				expect(utterances()).toEqual([
+					`${R3_COPY.settingsRestoreUnverifiedTitle}. ${R3_COPY.settingsRestoreUnverifiedBody}`,
+				]);
+				await press(strings.settingsRestoreGateConfirmLabel);
+				await settlePage();
+				expect(mockConfirmCount).toBe(2);
+				expect(mockSetterThrows).toBe(1);
+				expect(f.rows()).toEqual([]);
+				expect(f.db.prepare("SELECT value FROM meta WHERE key = ?").get(R3_FLAG)?.value).toBe("1");
+				expect(f.trace.filter((row) => row.point === "commit" && row.applied)).toHaveLength(2);
+				expect(screen.getByText(strings.settingsRestoreSuccessTitle)).toBeTruthy();
+				expect(screen.getByText("0 entries restored")).toBeTruthy();
+				expect(mockPageTokens.size).toBe(0);
+			});
+		}
 	}
 });
 

@@ -14,24 +14,17 @@
 // ride the dedicated read seam verbatim (stored truth in the authoritative
 // order the seam guarantees — never display projections, never re-sorted here).
 
+import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/meta.ts";
 import type { MetaBookkeepingPort, SnapshotRecordMeta } from "./ports.ts";
+
+// Compatibility export; the data layer owns the single authoritative set.
+export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/meta.ts";
 
 /** The locked snapshot format discriminator (7.5 validates it behind Zod). */
 export const SNAPSHOT_FORMAT_ID = "forgetfuldrinker-backup";
 
 /** The locked snapshot format version (integer; bumps are 7.5+ migration territory). */
 export const SNAPSHOT_FORMAT_VERSION = 1;
-
-/**
- * The pinned RECORD-OWNED meta key set (the schema.ts ownership-split comment is
- * the authority): the FR-34 milestone-dismissed flag travels; the transient draft
- * and every device-local class never does. Pinned locally (no cross-layer
- * import); `structure.test.ts` pins the equality with the owning 5.5 module's
- * exported key so the two can never drift apart silently.
- */
-export const RECORD_OWNED_SNAPSHOT_META_KEYS: readonly string[] = [
-	"milestone_backup_suggestion_dismissed",
-];
 
 /**
  * The device-local meta classes that must NEVER travel in a snapshot (the

@@ -20,8 +20,8 @@
 // the statement builders are pure and deterministic; zero copy, zero
 // instrumentation, zero UI.
 
-import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../services/backup/serializer.ts";
 import { buildDraftDeleteStatement } from "./draft-writer.ts";
+import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./meta.ts";
 import type { WriteQueue } from "./writer.ts";
 
 /** The restored entry's stored shape (the validated snapshot's entries — the

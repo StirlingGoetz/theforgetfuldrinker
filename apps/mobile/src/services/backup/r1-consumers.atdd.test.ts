@@ -145,7 +145,9 @@ describe("R1 current consumers / actual services + migrated SQLite (SAF proved s
 						clock: () => R1_TIMES.B,
 					});
 					assert.equal((await flow.pickAndValidate()).outcome, "gate");
-					assert.equal((await flow.confirmRestore()).outcome, "succeeded");
+					// R3: acknowledged COMMIT plus actual database count proof is
+					// committed-verified; backup health does not change that outcome.
+					assert.equal((await flow.confirmRestore()).outcome, "committed-verified");
 					await Promise.allSettled(queued);
 					assert.deepEqual(await s.ports.readEntries(), r1Entries("B"));
 					if (configured && !backupFailure) assert.equal(s.fileBytes.get(R1_F), r1Bytes("B"));
