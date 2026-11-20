@@ -15,6 +15,10 @@ export async function securityScenario(t: TestContext) {
 	const previousWriter = getSnapshotWriterRuntime();
 	let scenario: SqliteScenario | undefined;
 	let cleanupPromise: Promise<void> | undefined;
+	// Own liveness from setup, including signal-first callers: a signal listener
+	// and an unresolved Promise alone cannot keep the worker alive for SIGTERM.
+	// The single cleanup below releases this handle on both success and failure.
+	const keepAlive = setInterval(() => {}, 1000);
 	const restores: Array<() => void> = [];
 	const effects = {
 		sql: 0,
@@ -28,9 +32,6 @@ export async function securityScenario(t: TestContext) {
 	};
 	const cleanup = (): Promise<void> => {
 		if (cleanupPromise) return cleanupPromise;
-		// A pending Promise alone does not keep Node alive. This handle is owned
-		// by cleanup, including the normal-teardown-first / signal-second ordering.
-		const keepAlive = setInterval(() => {}, 1000);
 		cleanupPromise = Promise.resolve().then(async () => {
 			const failures: unknown[] = [];
 			try {

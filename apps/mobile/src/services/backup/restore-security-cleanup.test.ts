@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -29,7 +29,10 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 					{ env, detached: true, stdio: ["ignore", "ignore", "pipe", "ipc"] },
 				);
 				let stderr = "",
-					result: { cleanup: boolean; scratch: string } | undefined,
+					result:
+						| { cleanup: boolean; scratch: string; drains: number; destroyed: number; outcome: string }
+						| undefined,
+					readyScratch: string | undefined,
 					closed = false,
 					signaled = false;
 				let timedOut = false;
@@ -60,21 +63,40 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 						});
 					},
 				);
-				child.on("message", (message: { type?: string; cleanup: boolean; scratch: string }) => {
-					if (message.type === "ready" && !signaled && child.pid) {
-						signaled = true;
-						process.kill(child.pid, "SIGTERM");
-					}
-					if (message.type === "result") result = message;
-				});
+				child.on(
+					"message",
+					(message: {
+						type?: string;
+						cleanup: boolean;
+						scratch: string;
+						drains: number;
+						destroyed: number;
+						outcome: string;
+					}) => {
+						if (message.type === "ready" && !signaled && child.pid) {
+							readyScratch = message.scratch;
+							process.kill(child.pid, 0);
+							signaled = true;
+							process.kill(child.pid, "SIGTERM");
+						}
+						if (message.type === "result") result = message;
+					},
+				);
 				try {
 					const exit = await completion;
 					assert.equal(timedOut, false, "R2-CLEANUP-NATURAL-COMPLETION");
+					assert.equal(signaled, true, "R2-CLEANUP-LIVE-CHILD-SIGTERM-SENT");
 					assert.equal(exit.signal, null, "R2-CLEANUP-SIGNAL-HANDLED");
 					assert.equal(exit.code, failure ? 1 : 130, "R2-CLEANUP-NAMED-RED-EXIT");
 					assert.equal(result?.cleanup, true, "R2-CLEANUP-MISSING-RESULT");
+					assert.ok(result, "R2-CLEANUP-RESULT-REQUIRED");
+					assert.equal(dirname(result.scratch), scratch, "R2-CLEANUP-OWNED-SCRATCH-PARENT");
+					assert.equal(result.scratch, readyScratch, "R2-CLEANUP-SAME-EXACT-SCRATCH");
+					assert.equal(result.drains, 1, "R2-CLEANUP-JOINED-ONE-DRAIN");
+					assert.equal(result.destroyed, 1, "R2-CLEANUP-JOINED-ONE-DESTROY");
+					assert.equal(result.outcome, failure ? "rejected" : "fulfilled", "R2-CLEANUP-JOINED-OUTCOME");
 					assert.equal(
-						existsSync(result?.scratch ?? scratch),
+						existsSync(result.scratch),
 						false,
 						"R2-CLEANUP-EXACT-RESOURCE-GONE",
 					);
