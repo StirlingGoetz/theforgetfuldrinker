@@ -1,10 +1,41 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+async function cleanupChildScratch(
+	child: ChildProcess,
+	completion: Promise<unknown>,
+	isClosed: () => boolean,
+	stop: () => void,
+	scratch: string,
+) {
+	let reapFailure: unknown;
+	try {
+		if (!isClosed()) {
+			stop();
+			await completion;
+		}
+	} catch (error) {
+		reapFailure = error;
+		throw error;
+	} finally {
+		child.removeAllListeners();
+		child.stderr?.removeAllListeners();
+		try {
+			rmSync(scratch, { recursive: true, force: true });
+		} catch (error) {
+			throw new AggregateError(
+				reapFailure === undefined ? [error] : [reapFailure, error],
+				"R2-CLEANUP-SCRATCH-REMOVAL-FAILED",
+				{ cause: reapFailure ?? error },
+			);
+		}
+	}
+}
 
 await describe("R2 SQLite cleanup interruption ownership", { concurrency: false }, () => {
 	for (const order of ["signal-first", "normal-first"])
@@ -113,14 +144,62 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 					clearTimeout(deadline);
 					process.off("SIGTERM", interrupted);
 					process.off("SIGINT", interrupted);
-					if (!closed) {
-						stop();
-						await completion;
-					}
-					child.removeAllListeners();
-					child.stderr?.removeAllListeners();
-					rmSync(scratch, { recursive: true, force: true });
+					await cleanupChildScratch(child, completion, () => closed, stop, scratch);
 				}
 			});
 		}
+
+	test("R2-CLEANUP spawn error before close preserves failure and removes exact scratch", async () => {
+		const scratch = mkdtempSync(join(tmpdir(), "r2-cleanup-spawn-error-"));
+		const child = spawn(join(scratch, "missing-executable"), [], {
+			detached: true,
+			stdio: ["ignore", "ignore", "pipe"],
+		});
+		let closed = false,
+			closedAtReap: boolean | undefined,
+			spawnFailure: Error | undefined,
+			stopCalls = 0;
+		const completion = new Promise<void>((resolve, reject) => {
+			child.once("error", reject);
+			child.once("close", () => {
+				closed = true;
+				resolve();
+			});
+		});
+		const cleanup = new Promise<void>((resolve, reject) => {
+			// Enter synchronously on the real spawn error, before close can hide the rejected reaping path.
+			child.once("error", (error) => {
+				spawnFailure = error;
+				cleanupChildScratch(
+					child,
+					completion,
+					() => {
+						closedAtReap = closed;
+						return closed;
+					},
+					() => {
+						stopCalls++;
+					},
+					scratch,
+				).then(resolve, reject);
+			});
+		});
+		try {
+			await assert.rejects(
+				cleanup,
+				(error: unknown) => error === spawnFailure && (error as NodeJS.ErrnoException).code === "ENOENT",
+				"R2-CLEANUP-SPAWN-ERROR-ORIGINAL-FAILURE",
+			);
+			assert.equal(child.pid, undefined, "R2-CLEANUP-SPAWN-ERROR-NO-PROCESS");
+			assert.equal(closedAtReap, false, "R2-CLEANUP-SPAWN-ERROR-BEFORE-CLOSE");
+			assert.equal(stopCalls, 1, "R2-CLEANUP-SPAWN-ERROR-REAP-ATTEMPTED");
+			assert.equal(existsSync(scratch), false, "R2-CLEANUP-SPAWN-ERROR-EXACT-SCRATCH-GONE");
+			assert.deepEqual(child.eventNames(), [], "R2-CLEANUP-SPAWN-ERROR-LISTENERS-REMOVED");
+			assert.deepEqual(child.stderr?.eventNames(), [], "R2-CLEANUP-SPAWN-ERROR-STDERR-DETACHED");
+		} finally {
+			child.removeAllListeners();
+			child.stderr?.removeAllListeners();
+			rmSync(scratch, { recursive: true, force: true });
+		}
+	});
 });
