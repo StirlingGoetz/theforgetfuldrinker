@@ -6,12 +6,11 @@ import { describe, test } from "node:test";
 // ATDD Story 2.4 — B5 app.json guards + X5 SDK-pinned plugin set + X2 jest-roots
 // (test-design-story-2-4.md Coverage Plan B5-splash/scheme, X5-appjson-pins,
 // X2-jest-roots; contract pins §F-runtimeVersion, TD-1).
-// B5 (GREEN GUARD, classified): app.json carries NO expo-splash-screen (FR-1
-// no-splash anywhere) and the scheme + runtimeVersion anchors are intact — the
-// baseline is clean; the value is drift alarm for the story + successors.
-// X5 (GREEN GUARD, classified): the SDK-pinned plugin set is exactly
-// { expo-router, expo-sqlite(+useSQLCipher:true), expo-secure-store } — 2.4
-// adds NO plugins (zero-new-deps plan, AD-2/AD-10).
+// B5 (2026-11-13 user-authorized re-pin): the OS-owned native launch brand auto-yields;
+// no JS splash-residency API may hold a launch wall over the instant-open journey.
+// X5 (GREEN GUARD, re-pinned at the same request): the SDK-pinned plugin set is exactly
+// { expo-router, expo-sqlite(+useSQLCipher:true), expo-secure-store,
+// expo-splash-screen } — the native branding dependency is the only additive plugin.
 // X2 (RED at baseline → GREEN after the recorded config edit): jest.config.js
 // roots RETAIN the existing two AND GAIN <rootDir>/app (TD-1 — the NEW jest root
 // is a TEST-side step-4 edit recorded in this checklist: baseline-red → edit →
@@ -38,14 +37,16 @@ console.log(
 // (suite-level failure label; interleaved harness defs ride inside the
 // describe scope; assertions byte-preserved, nothing moved).
 describe("app-config wiring pins (B5/X5/X2)", () => {
-	test("B5-splash (GREEN GUARD): app.json plugins contain NO expo-splash-screen (FR-1: no splash anywhere)", () => {
+	test("B5-splash (2026-11-13 re-pin): native splash is configured but never becomes a JS-held launch wall", () => {
 		const splash = plugins.filter((p) => p.name === "expo-splash-screen");
-		assert.deepEqual(
-			splash,
-			[],
-			`expo-splash-screen plugin present — FR-1 forbids a splash (no-splash-is-absolute)`,
+		assert.equal(splash.length, 1, "exactly one native splash configuration");
+		const rootLayout = readFileSync(join(PKG, "app/_layout.tsx"), "utf8");
+		assert.doesNotMatch(
+			rootLayout,
+			/preventAutoHideAsync|hideAsync/,
+			"FR-1 instant-open: native branding auto-yields; no JS residency call holds it",
 		);
-		console.log("[B5-splash] expo-splash-screen absent (guard held)");
+		console.log("[B5-splash] native launch brand configured; zero JS hold calls (guard held)");
 	});
 
 	test("B5-anchors (GREEN GUARD): scheme forgetfuldrinker + runtimeVersion policy appVersion intact", () => {
@@ -62,19 +63,19 @@ describe("app-config wiring pins (B5/X5/X2)", () => {
 		console.log("[B5-anchors] scheme + runtimeVersion anchors intact (guard held)");
 	});
 
-	test("X5-appjson-pins (GREEN GUARD): the SDK-pinned plugin set is intact — expo-router, expo-sqlite(+useSQLCipher), expo-secure-store; 2.4 adds NO plugin", () => {
+	test("X5-appjson-pins (2026-11-13 re-pin): SDK plugins plus the user-requested native splash are exact", () => {
 		const names = plugins.map((p) => p.name).sort();
 		assert.deepEqual(
 			names,
-			["expo-router", "expo-secure-store", "expo-sqlite"].sort(),
-			`plugin set drifted from the SDK-pinned baseline (got: ${names.join(", ")}) — 2.4 changes no plugins (zero-new-deps plan)`,
+			["expo-router", "expo-secure-store", "expo-splash-screen", "expo-sqlite"].sort(),
+			`plugin set drifted from the native-branding baseline (got: ${names.join(", ")})`,
 		);
 		const sqlite = plugins.find((p) => p.name === "expo-sqlite");
 		assert.ok(
 			sqlite && (sqlite.options as { useSQLCipher?: boolean })?.useSQLCipher === true,
 			"expo-sqlite must keep its { useSQLCipher: true } option (2.3 SQLCipher-at-rest wiring)",
 		);
-		console.log("[X5-appjson-pins] plugin set exact + useSQLCipher held (guard held)");
+		console.log("[X5-appjson-pins] plugin set exact + useSQLCipher + native splash held");
 	});
 
 	test("X2-jest-roots (TD-1): jest.config.js roots RETAIN src + ui-native AND GAIN <rootDir>/app; testMatch unchanged", () => {

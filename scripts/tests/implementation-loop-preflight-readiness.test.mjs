@@ -287,3 +287,16 @@ describe("post-start ordering", () => {
 		);
 	});
 });
+
+test("Infinite adapter source inputs invalidate readiness but generated paths do not", (t) => {
+  const f = fixture(t);
+  let previous = readinessIdentity(f.repo).sourceDigest;
+  for (const name of ["model.js", "package.json", "package-lock.json"]) {
+    fs.appendFileSync(path.join(f.repo, "tools/opencode-infinite-header-timeout", name), "\nchanged");
+    const current = readinessIdentity(f.repo).sourceDigest;
+    assert.notEqual(current, previous, name);
+    previous = current;
+  }
+  fs.writeFileSync(path.join(f.repo, "tools/opencode-infinite-header-timeout/runtime-package.txt"), "file:///fixture/model.js");
+  assert.equal(readinessIdentity(f.repo).sourceDigest, previous);
+});

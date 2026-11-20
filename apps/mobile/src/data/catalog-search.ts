@@ -16,6 +16,12 @@ export interface CatalogSearchOptions {
 	typeLabels: Readonly<Record<string, string>>;
 	originLabelFor: (type: string, origin: string | null) => string | null;
 	flavorLabelFor: (tagId: string) => string | null;
+	/**
+	 * Optional additive fact (Story 5.4 defect fix): resolve a stored flavor tag to
+	 * its FAMILY label so a palate claim's landing query ("Sweet", "Smoke & Earth",
+	 * …) finds the claim's supporting set. Absent ⇒ byte-identical legacy matching.
+	 */
+	flavorFamilyLabelFor?: (tagId: string) => string | null;
 }
 
 export function truncateCatalogQuery(input: string): string {
@@ -48,11 +54,17 @@ function searchableFacts(row: CatalogSearchRow, options: CatalogSearchOptions): 
 		const originLabel = options.originLabelFor(row.type, row.origin);
 		if (isNonblankString(originLabel)) facts.push(originLabel);
 	}
-	if (Array.isArray(row.flavor_tags) && typeof options.flavorLabelFor === "function") {
+	if (Array.isArray(row.flavor_tags)) {
 		for (const tag of row.flavor_tags) {
 			if (typeof tag !== "string") continue;
-			const label = options.flavorLabelFor(tag);
-			if (isNonblankString(label)) facts.push(label);
+			if (typeof options.flavorLabelFor === "function") {
+				const label = options.flavorLabelFor(tag);
+				if (isNonblankString(label)) facts.push(label);
+			}
+			if (typeof options.flavorFamilyLabelFor === "function") {
+				const familyLabel = options.flavorFamilyLabelFor(tag);
+				if (isNonblankString(familyLabel)) facts.push(familyLabel);
+			}
 		}
 	}
 	if (isNonblankString(row.notes)) facts.push(row.notes);

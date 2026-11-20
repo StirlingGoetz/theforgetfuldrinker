@@ -13,7 +13,7 @@
 # EVERY asserted string is single-sourced (M4):
 #   "What kind of spirit?"  = logTypeLabel (3.1) — the draft-resume route proof
 #   "Scotch"                = logTypeScotch (3.1)
-#   "Smoke"                 = FLAVOR_STARTER_10[0] (3.5)
+#   "Smoke"                 = flavor-smoke (v3 lexicon; not a starter — starters retired 2026-11-06)
 #   "Sweet" / "Dry"         = logIntensitySweet / logIntensityDry (3.6 axis-1
 #                             endpoints — the slider section rendered untouched)
 # The RUNNER additionally greps the post-resume uiautomator dump for
@@ -27,6 +27,15 @@ appId: com.forgetfuldrinker
     visible: "What kind of spirit?"
     timeout: 120000
 - assertVisible: "Scotch"
+# The restored flavor tile lives below the fold in the always-open picker
+# (2026-11-06 redesign retired the starter row). Scrolling it into view is the
+# presence proof of the restored selection; the runner's post-flow
+# selected="true" census then re-proves the selected state at the top.
+- scrollUntilVisible:
+    element: "Smoke"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
 - assertVisible: "Smoke"
 # The slider section sits below the fold on the tall capture form; assertVisible
 # only inspects the CURRENT hierarchy (it never scrolls — only taps do), so the
@@ -42,4 +51,4 @@ appId: com.forgetfuldrinker
 - scrollUntilVisible:
     element: "What kind of spirit?"
     direction: UP
-    timeout: 15000
+    timeout: 45000

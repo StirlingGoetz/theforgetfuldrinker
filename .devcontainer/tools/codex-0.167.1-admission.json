@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "product": "OpenAI Codex",
+  "version": "0.167.1",
+  "scope": "Project 015 source preparation under Project 017's ordinary seven-day policy",
+  "artifactReview": {
+    "path": "codex-0.167.1-review.json",
+    "sha256": "9f6d4cb82bb1d9c584174ac042c2949a570b87789bfc8e50420267bae2909dc2",
+    "originalPreparationStatus": "HOLD"
+  },
+  "postCutoffRefresh": {
+    "checkedAt": "2026-11-17T21:52:52.556Z",
+    "completeClosureEligibleAt": "2026-11-17T21:44:23.820Z",
+    "sourceCommit": "0a94398fa60c4fac0e7659e4213a0a36e613dd46",
+    "exactTuples": [
+      {
+        "version": "0.167.1",
+        "eligibleAt": "2026-11-17T21:39:51.990Z",
+        "observedAgeMilliseconds": 605570915,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-linux-arm64",
+        "eligibleAt": "2026-11-17T21:41:38.174Z",
+        "observedAgeMilliseconds": 605464750,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-linux-x64",
+        "eligibleAt": "2026-11-17T21:42:54.761Z",
+        "observedAgeMilliseconds": 605388285,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-darwin-arm64",
+        "eligibleAt": "2026-11-17T21:42:37.115Z",
+        "observedAgeMilliseconds": 605405912,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-darwin-x64",
+        "eligibleAt": "2026-11-17T21:42:04.874Z",
+        "observedAgeMilliseconds": 605438134,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-win32-arm64",
+        "eligibleAt": "2026-11-17T21:44:03.937Z",
+        "observedAgeMilliseconds": 605319132,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.167.1-win32-x64",
+        "eligibleAt": "2026-11-17T21:44:23.820Z",
+        "observedAgeMilliseconds": 605299164,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      }
+    ],
+    "registrySignaturesVerified": 14,
+    "sigstoreAttestationsVerified": 14,
+    "verifier": "Node v24.18.0 and Sigstore 4.1.1",
+    "status": "PASS; revalidated official release tag and commit, exact package identities, ages, optional closure, SHA-512 integrity, registry signatures, and npm publish and GitHub workflow attestations",
+    "streamedArchives": [
+      {
+        "version": "0.167.1",
+        "compressedBytes": 4994
+      },
+      {
+        "version": "0.167.1-linux-arm64",
+        "compressedBytes": 166000592
+      },
+      {
+        "version": "0.167.1-linux-x64",
+        "compressedBytes": 173799203
+      }
+    ],
+    "archiveChecks": "Compressed size, SHA-512 and SHA-1 matched the original reviewed launcher and both Linux platform archives. Non-Linux tuples received metadata, signature and provenance checks.",
+    "matchingPackageAdvisories": {
+      "osv": [],
+      "github": []
+    },
+    "releaseAgeException": false
+  },
+  "compatibilityReceipt": {
+    "startedAt": "2026-11-17T21:54:48.992522Z",
+    "container": "015-dev-container",
+    "platform": "linux-x64",
+    "mode": "ephemeral read-only in-process exec using the exact installed native binary and existing auth",
+    "launcherSha256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af",
+    "binarySha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02",
+    "model": "gpt-6-astra",
+    "reasoningEffort": "xhigh",
+    "command": "sha256sum nonce.txt",
+    "commandsCompleted": 1,
+    "replyMatched": true,
+    "turnCompleted": true,
+    "exit": 0,
+    "elapsedSeconds": 11.737,
+    "processGroupClear": true,
+    "temporaryWorkspaceRemoved": true,
+    "status": "PASS",
+    "performedBy": "Project 015 maintenance qualification",
+    "commandMatched": true,
+    "otherToolCount": 0
+  },
+  "decision": {
+    "preparationStatus": "ADMITTED for Project 015 source preparation",
+    "liveActivationApproved": false,
+    "requiredBeforeLanding": [
+      "Exact candidate image build and networkless probe",
+      "Normal Project 015 integration and review"
+    ],
+    "runtimeProofRequired": [
+      "Persistent state and T3 app-server behavior after any separately approved rebuild",
+      "Fresh native BMAD route evidence for the actual executor before product work"
+    ]
+  },
+  "proofLimit": "Registry provenance binds npm package bytes to the release workflow. The bounded shell result covers only the exact installed 0.167.1 binary and does not qualify a native hierarchy or T3."
+}

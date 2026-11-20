@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>The Forgetful Drinker monochrome icon</title>
+  <!-- Android themed-icon alpha mask: white only; the OS supplies the tint. -->
+  <g transform="translate(51.2 51.2) scale(0.9)" fill="#FFFFFF">
+    <circle cx="604" cy="216" r="13"/>
+    <path d="M694 194C701 237 721 258 764 264C721 270 701 291 694 334C687 291 667 270 624 264C667 258 687 237 694 194Z"/>
+    <path d="M300 342H724L678 742Q673 794 620 794H404Q351 794 346 742Z" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linejoin="round"/>
+    <path d="M342 548Q512 496 682 548L650 718Q645 750 610 750H414Q379 750 374 718Z"/>
+  </g>
+</svg>

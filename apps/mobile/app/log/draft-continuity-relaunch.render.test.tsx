@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, BackHandler } from "react-native";
 
@@ -154,6 +154,11 @@ function captureAlertButtons(): {
 	const buttons = (call[2] ?? []) as { text: string; style?: string; onPress?: () => void }[];
 	return { title: call[0], buttons };
 }
+
+beforeEach(() => {
+	__control.reset();
+	__control.focus("root");
+});
 
 afterEach(() => {
 	jest.restoreAllMocks();

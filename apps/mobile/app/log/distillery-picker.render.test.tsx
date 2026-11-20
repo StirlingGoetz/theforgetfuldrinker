@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	Alert,
 	BackHandler,
+	Keyboard,
 	KeyboardAvoidingView,
 	Platform,
 	StyleSheet,
@@ -109,6 +110,13 @@ function pickerRowLabels(): string[] {
 		);
 }
 
+function resetFocusedCapture(): void {
+	__control.reset();
+	__control.focus("root");
+}
+
+beforeEach(resetFocusedCapture);
+
 afterEach(() => {
 	mockPinnedNames = [...OWN_PINS];
 	jest.restoreAllMocks();
@@ -175,7 +183,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	// through to the discard confirmation while the sheet was open.
 	test("3.2-DEV-001 [P0] the scrim dismisses the sheet without selecting, exiting, or writing", async () => {
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -204,7 +212,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		const remove = jest.fn();
 		const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		// Dirty draft (a type is selected) so the exit gate WOULD prompt.
@@ -236,7 +244,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	// below the whole corpus and (with the sheet over the verdict bar) under it.
 	// It is hoisted above the rows now, so it is reachable on activation.
 	test("3.2-DEV-003 [P0] the Other free-text input is pinned above the scrolling rows, not inside them", async () => {
-		__control.reset();
+		resetFocusedCapture();
 		const user = userEvent.setup();
 		render(<LogNew />);
 		await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -598,7 +606,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		});
 
 		try {
-			__control.reset();
+			resetFocusedCapture();
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
@@ -753,5 +761,36 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(screen.getByLabelText(copy.logDistilleryOtherOption).props.accessibilityState).toEqual({
 			selected: false,
 		});
+	});
+
+	test("3.2-DEV-011 [P0] closing the sheet takes its keyboard with it — no orphaned IME over the save bar (2026-11-12 device defect)", async () => {
+		const dismissSpy = jest.spyOn(Keyboard, "dismiss");
+		const user = userEvent.setup();
+		render(<LogNew />);
+		const openOtherPath = async () => {
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			// Dismissing the sheet keeps the Other path armed, so only activate it
+			// when the custom field is not already the sheet's free-form input.
+			if (screen.queryByTestId("log-flow-distillery-other-input") === null) {
+				await user.press(await screen.findByLabelText(copy.logDistilleryOtherOption));
+			}
+			await user.type(await screen.findByTestId("log-flow-distillery-other-input"), "Dingle");
+			dismissSpy.mockClear();
+		};
+		// Scrim dismissal — the reported path: the input unmounts, so the IME must too
+		// (a lingering keyboard covered the pinned verdict bar and swallowed the save tap).
+		await openOtherPath();
+		await user.press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
+		// Row selection closes the same sheet and clears the Other path with it.
+		await openOtherPath();
+		await user.press(screen.getByLabelText("Glenfiddich"));
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
+		// Re-tapping the Other row leaves the custom path (its input unmounts).
+		await openOtherPath();
+		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
+		expect(dismissSpy).toHaveBeenCalledTimes(1);
 	});
 });

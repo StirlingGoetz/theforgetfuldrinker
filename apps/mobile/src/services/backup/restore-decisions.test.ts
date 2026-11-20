@@ -41,6 +41,7 @@
 
 import assert from "node:assert/strict";
 import { describe, mock, test } from "node:test";
+import flavorLexicon from "../../assets/data/flavor-lexicon.json" with { type: "json" };
 import type { FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
 import { DEVICE_LOCAL_SNAPSHOT_EXCLUDED_META_KEYS, serializeSnapshot } from "./serializer.ts";
 
@@ -116,6 +117,7 @@ type PlannedDecisions = {
 	RESTORE_MAX_FILE_TEXT_LENGTH: number;
 	RESTORE_MAX_ENTRIES: number;
 	RESTORE_MAX_TIMESTAMP_LENGTH: number;
+	RESTORE_MAX_FLAVOR_TAG_LENGTH: number;
 };
 
 const DECISIONS_PATH = "./restore-decisions.ts";
@@ -935,6 +937,108 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 		}
 		// (The zero-write proof rides observedValidate's assertZeroWrites gate —
 		// every arm above, valid or invalid, performed ZERO writes.)
+	});
+
+	test("7.5-UNIT-003 V45-10 [P0] (7.5 remediation wave 1, the caps-rejects-app-produced-backups class — flavor_tags) the flavor_tags producer bound is NON-DENIABLE: an app-produced entry carrying ALL 70 bundled v3 lexicon ids validates, 500 distinct user-typed custom ids validate (the retired 64-tag array cap sat BELOW a producible stored value — denial-of-recovery), while the KEPT per-ID length cap and the string-element shape still land the generic invalid arm with ZERO writes", async () => {
+		const { RESTORE_MAX_FLAVOR_TAG_LENGTH } = await plannedDecisions();
+		const bundledIds = flavorLexicon.tags.map((tag: { id: string }) => tag.id);
+		assert.equal(
+			bundledIds.length,
+			70,
+			"non-vacuity: the bundled v3 lexicon carries 70 active tags (the capture picker offers all of them)",
+		);
+		assert.equal(
+			new Set(bundledIds).size,
+			bundledIds.length,
+			"non-vacuity: the bundled ids are distinct",
+		);
+		// 1. ALL 70 bundled ids on ONE entry validate (the app itself can
+		// produce this row: the picker offers every active tag).
+		const bundledArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.flavor_tags = bundledIds;
+				});
+			}),
+		);
+		assert.equal(
+			bundledArm.decision.ok,
+			true,
+			"an app-produced entry carrying all 70 bundled ids validates (no array-count cap)",
+		);
+		if (!bundledArm.decision.ok) assert.fail("the all-70-bundled-ids arm must validate");
+		assert.deepEqual(
+			bundledArm.decision.snapshot.entries[0]?.flavor_tags,
+			bundledIds,
+			"the 70 bundled ids round-trip verbatim (stored order preserved)",
+		);
+		// 2. Custom ids are producer-UNCAPPED free text (each ≤ the 40-char
+		// custom-id cap): 500 distinct customs validate.
+		const customIds = Array.from({ length: 500 }, (_, index) => `custom flavor ${index}`);
+		assert.equal(new Set(customIds).size, 500, "the custom fixture ids are distinct");
+		assert.ok(
+			customIds.every((id) => id.length <= 40),
+			"every custom fixture id stays within the 40-char producer cap",
+		);
+		const customArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.flavor_tags = customIds;
+				});
+			}),
+		);
+		assert.equal(
+			customArm.decision.ok,
+			true,
+			"500 distinct app-produced custom ids validate (no array-count cap)",
+		);
+		if (!customArm.decision.ok) assert.fail("the 500-custom-ids arm must validate");
+		assert.deepEqual(
+			customArm.decision.snapshot.entries[0]?.flavor_tags,
+			customIds,
+			"all 500 custom ids round-trip verbatim",
+		);
+		// 3. The KEPT per-ID length cap still binds: the exact boundary
+		// validates, one character beyond lands the generic invalid arm.
+		const atTagLengthCap = "t".repeat(RESTORE_MAX_FLAVOR_TAG_LENGTH);
+		const atCapArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.flavor_tags = [atTagLengthCap];
+				});
+			}),
+		);
+		assert.equal(
+			atCapArm.decision.ok,
+			true,
+			"an id exactly at the per-ID length cap validates (boundary control)",
+		);
+		const overLongTagArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.flavor_tags = ["t".repeat(RESTORE_MAX_FLAVOR_TAG_LENGTH + 1)];
+				});
+			}),
+		);
+		assert.deepEqual(
+			overLongTagArm.decision,
+			{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+			"a tag id longer than the per-ID cap lands the generic invalid arm without writes",
+		);
+		// 4. A non-string tag element still rejects (the string-element
+		// shape, unchanged by the count-cap removal).
+		const nonStringTagArm = await observedValidate(
+			mutateCorpus((root) => {
+				mutateFirstEntry(root, (entry) => {
+					entry.flavor_tags = [...bundledIds.slice(0, 2), 42];
+				});
+			}),
+		);
+		assert.deepEqual(
+			nonStringTagArm.decision,
+			{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+			"a non-string tag element lands the generic invalid arm without writes",
+		);
 	});
 });
 

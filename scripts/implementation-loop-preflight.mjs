@@ -319,10 +319,15 @@ export const REQUIRED_SKILLS = [
 	"bmad-retrospective",
 	"bmad-sprint-planning",
 ];
+export const PROJECT_SKILL_FILES = ["skills/AGENTS.md", "skills/release-review/SKILL.md"];
 export const CONTRACT_FILES = [
+	...PROJECT_SKILL_FILES,
 	"AGENTS.md",
 	"opencode.json",
 	".opencode/opencode.json",
+	"tools/opencode-infinite-header-timeout/model.js",
+	"tools/opencode-infinite-header-timeout/package.json",
+	"tools/opencode-infinite-header-timeout/package-lock.json",
 	".codex/config.toml",
 	"package.json",
 	"pnpm-lock.yaml",
@@ -337,6 +342,12 @@ export const CONTRACT_FILES = [
 	"scripts/implementation-loop-store.mjs",
 	"scripts/implementation-loop-preflight.mjs",
 	"scripts/implementation-loop-self-test.mjs",
+	"scripts/dev/codex-loop-catalog.mjs",
+	"scripts/dev/codex-loop-stdio.mjs",
+	"scripts/dev/codex-loop-transport.mjs",
+	"scripts/dev/codex-loop-canary.mjs",
+	"scripts/dev/codex-loop-launch.mjs",
+	"scripts/dev/codex-loop-product.mjs",
 	"scripts/dev/test-loop.sh",
 	"scripts/tests/test-implementation-loop.sh",
 	"scripts/tests/implementation-loop.test.mjs",
@@ -1036,6 +1047,22 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		);
 	} catch {
 		record("bmad-skills", false, "Required BMAD skills are unreadable.");
+	}
+	try {
+		for (const relative of PROJECT_SKILL_FILES) {
+			let current = root;
+			for (const part of relative.split("/")) {
+				current = path.join(current, part);
+				if (fs.lstatSync(current).isSymbolicLink()) throw new Error("project-skill-link");
+			}
+			const stat = fs.statSync(current);
+			if (!stat.isFile() || !(stat.mode & 0o444) || !stat.size)
+				throw new Error("project-skill-unreadable");
+			fs.accessSync(current, fs.constants.R_OK);
+		}
+		record("project-release-review", true, "Owned worktree release-review skill is readable; static discovery only.");
+	} catch {
+		record("project-release-review", false, "Owned release-review source missing, linked or unreadable; installed aliases cannot substitute.");
 	}
 	try {
 		Object.assign(result, readinessIdentity(root));

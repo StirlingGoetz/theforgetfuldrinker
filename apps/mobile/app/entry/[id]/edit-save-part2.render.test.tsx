@@ -134,14 +134,15 @@ function stringChildren(instance: { props: { children?: unknown } }): string[] {
 const FIXT_ID_47 = "FIXT-ENTRY-4701";
 const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 
-// 2.3 registry inventory: 9 body sections — 8 under SectionLabels (verdict,
-// name, type, origin, what-I-tasted, how-intense, my-notes, details) plus the
-// read-only logged-date line (NOT a SectionLabel); the price field's visible
-// label is the consumed entryDetailPricePaidLabel cell. The four NEW label
-// cells landed with DEV Task 2 — bound byte-exact below.
-const SECTION_LABEL_COUNT_47 = 8;
+// The original body plus the additive Distillery or brand and Bottling name
+// sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
+// SectionLabel). The price field's visible label is the consumed
+// entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
+const SECTION_LABEL_COUNT_47 = 10;
 
 const CONSUMED_SECTION_LABELS_47 = [
+	strings.logDistilleryLabel,
+	strings.logExpressionInputLabel,
 	strings.entryDetailTastedLabel,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
@@ -636,6 +637,67 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 			.split(", ")
 			.map((pair) => pair.split(" = ")[0]!.replaceAll('"', ""));
 		expect(setColumns).toEqual(["notes", "activity_at"]);
+	});
+
+	test("identity correction: Save writes only the touched identity columns, trimmed, and leaves the independent Name override untouched", async () => {
+		const seeded = seedStoreRuntime48();
+		mockRead47.mockResolvedValue(
+			row47({
+				name_override: "Existing display override",
+				distillery: "Grendalough",
+				expression: "Old bottling",
+			}),
+		);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		const distillery = screen.getByLabelText(strings.logDistilleryLabel);
+		const expression = screen.getByLabelText(strings.logExpressionInputLabel);
+		await user().clear(distillery);
+		await user().type(distillery, "  Glendalough  ");
+		await user().clear(expression);
+		await user().type(expression, "   ");
+		await user().press(saveAction48() as never);
+		await act(async () => {});
+		const updates = seeded.statements.filter((statement) =>
+			statement.sql.startsWith('UPDATE "entries"'),
+		);
+		expect(updates).toHaveLength(1);
+		const setClause = /UPDATE "entries" SET (.*) WHERE "id" = \?/.exec(updates[0]!.sql);
+		expect(setClause).toBeTruthy();
+		const setColumns = setClause![1]!
+			.split(", ")
+			.map((pair) => pair.split(" = ")[0]!.replaceAll('"', ""));
+		expect(setColumns).toEqual(["distillery", "expression", "activity_at"]);
+		expect(updates[0]!.params).toEqual([
+			"Glendalough",
+			null,
+			expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+			FIXT_ID_47,
+		]);
+		expect(updates[0]!.sql).not.toContain("name_override");
+	});
+
+	test("identity no-op: padding-only and retyped facts exit without SQL or a fabricated override", async () => {
+		const seeded = seedStoreRuntime48();
+		mockRead47.mockResolvedValue(
+			row47({ name_override: null, distillery: "Ardbeg", expression: "Uigeadail" }),
+		);
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(nameFieldHost().props.value).toBe("Ardbeg Uigeadail");
+		const distillery = screen.getByLabelText(strings.logDistilleryLabel);
+		const expression = screen.getByLabelText(strings.logExpressionInputLabel);
+		await user().clear(distillery);
+		await user().type(distillery, "  Ardbeg  ");
+		await user().clear(expression);
+		await user().type(expression, "Uigeadail");
+		expect(nameFieldHost().props.value).toBe("Ardbeg Uigeadail");
+		await user().press(saveAction48() as never);
+		await act(async () => {});
+		expect(seeded.statements).toEqual([]);
+		expect(__control.calls.filter(({ method }) => method === "back")).toHaveLength(1);
 	});
 
 	// R7 (C04) — S7: a committed real save exits to the re-rendered Detail; silence.

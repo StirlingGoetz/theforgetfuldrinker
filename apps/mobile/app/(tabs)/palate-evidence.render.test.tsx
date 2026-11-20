@@ -770,7 +770,7 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		view.unmount();
 	});
 
-	test("5.4-COMP-001 C01-1b [P1] the non-cooperative family landing is honestly empty — tapping the Smoke & Earth claim row lands the frozen no-results state (the composed family label matches no display fact; w1 remediation: the recorded general-corpus limitation is observable in evidence for the very claim row the fixture renders, never silently treated as exact)", async () => {
+	test("5.4-COMP-001 C01-1b [P1] the family landing is the claim's supporting n-set — tapping the Smoke & Earth claim row lands its three family pours (defect-fix re-pin, 2026-11-13: the former recorded no-results limitation is superseded because the family label is now a searchable fact, per the 5.4 contract)", async () => {
 		view = render(<Palate />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(screen.queryByTestId("palate-derivation-result")).not.toBeNull());
@@ -784,15 +784,16 @@ describe("Story 5.4 claim-to-catalog navigation (ATDD RED scaffold)", () => {
 		view = render(<Catalog />);
 		await act(async () => __control.focus("root"));
 		await waitFor(() => expect(mockReadCatalogRows).toHaveBeenCalledTimes(1));
-		// Family "Smoke & Earth" composes the query verbatim; no display fact
-		// contains it (the tag label is "Smoke"), so the honest landing is the
-		// frozen no-results state — the recorded limitation, not exactness.
+		// Defect fix (2026-11-13): the family label "Smoke & Earth" resolves to a
+		// family fact for every stored flavor-smoke tag, so the landing is the
+		// claim's SUPPORTING SET (e6/e7/e8) — never the frozen no-results state
+		// the former recorded limitation pinned.
 		expect(
 			(screen.getByPlaceholderText(strings.catalogSearchPlaceholder).props.value as string) ?? "",
 		).toBe(CLAIM_SMOKE_FAMILY_QUERY);
 		expect(selectedChipNames54()).toEqual(["Filter: All"]);
-		expect(landedCatalogIds()).toEqual([]);
-		expect(screen.getByText(strings.catalogNoResultsBody)).toBeTruthy();
+		expect(landedCatalogIds()).toEqual(["e6", "e7", "e8"]);
+		expect(screen.queryByText(strings.catalogNoResultsBody)).toBeNull();
 	});
 
 	test("5.4-COMP-001 C01-1 [P0] the tap composes the HELD subsection label verbatim during an async recompute and the landing shows it — RED: no affordance, no consumption", async () => {

@@ -1,0 +1,55 @@
+{
+	"kind": "dependency-change-receipt",
+	"story": "user-requested-mobile-icon-and-native-splash-2026-11-13",
+	"recordedAt": "2026-11-13T01:47:33Z",
+	"baseCommit": "01926f30eb3033a070e2fcf56bf796de57bfcf30",
+	"baseLockSha256": "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a",
+	"candidateLockSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+	"basePolicySha256": null,
+	"policyUnchanged": true,
+	"patchesUnchanged": true,
+	"packageCount": 1008,
+	"removed": [],
+	"added": [
+		"@expo/config-plugins@57.0.12",
+		"@expo/image-utils@0.11.7",
+		"@expo/plist@0.8.2",
+		"@expo/require-utils@57.0.7",
+		"@isaacs/nonrecursive-glob-match@1.1.0",
+		"expo-splash-screen@57.0.11",
+		"glob@14.0.3",
+		"minimatch@11.0.5",
+		"path-scurry@3.0.0",
+		"xcode@4.0.0"
+	],
+	"importerDelta": {
+		"apps/mobile": "expo-splash-screen@57.0.11 added as the sole new DIRECT dependency (specifier 57.0.11, exact pin), for the user-requested native launch brand"
+	},
+	"resolution": {
+		"method": "SDK-57-aligned via expo@57.0.12 bundledNativeModules.json, which names expo-splash-screen ~57.0.6; exact pin 57.0.11 is the latest SDK-57 patch at resolution and satisfies the seven-day release-age policy",
+		"releaseAgeDays": 8,
+		"publishedAt": "2026-11-05T09:31:41.138Z",
+		"registryOnly": true,
+		"lifecycleScripts": "none: expo-splash-screen declares only expo-module build/clean/lint/test scripts and no install/postinstall hook"
+	},
+	"graphDeltaNotes": [
+		"The complete lockfile delta is additive-only: 121 inserted lines and zero deleted lines; one apps/mobile importer plus ten new package identities and their snapshots.",
+		"No existing package version, policy override, patch binding, or other workspace importer changed.",
+		"pnpm's installed lockfile supply-chain policy check accepted all new tuples at resolution."
+	],
+	"vexRebaseline": {
+		"document": "security/project015.openvex.json",
+		"versionAdvanced": 14,
+		"documentTimestamp": "2026-11-13T01:47:33Z",
+		"statementTimestampsPinned": "2026-09-05T05:24:45.099597+00:00",
+		"patchSha256Unchanged": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
+		"newLockSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+		"regressionTestUpdated": "scripts/tests/source-security-regression.test.cjs (version 14 comment + timestamp assertion)"
+	},
+	"certificationOrder": "This receipt and the OpenVEX version-14 re-baseline landed in the same change wave as the lockfile entry and before tree-keyed verification; no scan result is relabeled as an installed-image or release qualification.",
+	"constitutionChecks": {
+		"offlineAlways": "expo-splash-screen renders bundled native launch assets and opens no sockets itself; the production app never imports its JavaScript residency API, and the static network-ban gate must stay green.",
+		"privacyLabels": "No data collection, data sharing, or tracking is introduced; icon and splash assets are static bundled artwork.",
+		"nativeQualification": "Only an Android debug build on the owned emulator is claimed by the change verification; iOS and representative-ARM evidence remain pending/no-claim."
+	}
+}

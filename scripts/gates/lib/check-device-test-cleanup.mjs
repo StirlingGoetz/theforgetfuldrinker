@@ -58,6 +58,7 @@ const REGISTRY = [
 	{ file: "scripts/e2e/run-shell-cold-start-arms.sh", kind: "covered" },
 	{ file: "scripts/e2e/run-epic3-device-arms.sh", kind: "covered" },
 	{ file: "scripts/e2e/run-store-native-arms.sh", kind: "covered" },
+	{ file: "scripts/e2e/run-identity-suggestion-device.sh", kind: "covered" },
 	{
 		file: "scripts/e2e/run-android-smoke.sh",
 		kind: "exempt",

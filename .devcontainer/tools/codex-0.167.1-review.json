@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-11-17T12:52:03.102Z",
+  "reviewer": "Project 015 BMAD maintenance preparation",
+  "product": "OpenAI Codex",
+  "version": "0.167.1",
+  "decision": {
+    "artifactStatus": "PASS within stated archive and metadata inspection scope",
+    "preparationStatus": "HOLD",
+    "ageStatus": "HOLD until the newest of the seven exact tuples reaches 168 hours; no exception",
+    "completeClosureEligibleAt": "2026-11-17T21:44:23.820Z",
+    "liveActivationApproved": false,
+    "pending": [
+      "At or after the cutoff, refresh official registry metadata and recompute the age of all seven tuples. Maintain HOLD if any exact version, integrity or provenance binding changes or cannot be verified.",
+      "Obtain exact-version source-preparation admission after the age and evidence recheck, then update the three source pins. The draft review itself requires devcontainer qualification before local integration or merge.",
+      "Qualify the final pinned commit in a disposable Dev Containers CLI image, including matching the packaged launcher and architecture-specific Codex executable to the reviewed hashes. Run the normal integration and PR checks on that commit.",
+      "Require separate owner approval for any live rebuild. Verify persistent-state and T3 app-server behavior and requalify the native loop before product execution."
+    ],
+    "priorCompatibilityEvidence": "The 0.164.0 Astra/xhigh shell comparison is version-specific and provides no 0.167.1 compatibility evidence. The 0.167.1 native route and T3 evidence remain pending."
+  },
+  "scope": {
+    "project": "015",
+    "platformRuntimeScope": [
+      "linux-x64",
+      "linux-arm64"
+    ],
+    "candidateExecutionPerformed": false,
+    "liveMutationPerformed": false
+  },
+  "sourceRelease": {
+    "repository": "https://github.com/openai/codex",
+    "releaseUrl": "https://github.com/openai/codex/releases/tag/rust-v0.167.1",
+    "releasePublishedAt": "2026-11-10T21:32:01Z",
+    "tag": "rust-v0.167.1",
+    "tagObject": "595a35e837a1b6752e60a5de85b89adf415b0ccb",
+    "sourceCommit": "0a94398fa60c4fac0e7659e4213a0a36e613dd46",
+    "tagSignature": {
+      "verified": false,
+      "reason": "unsigned"
+    },
+    "packumentUrl": "https://registry.npmjs.org/%40openai%2Fcodex",
+    "expectedCertificateIssuer": "https://token.actions.githubusercontent.com",
+    "expectedCertificateIdentity": "https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.167.1"
+  },
+  "verification": {
+    "methods": [
+      "Node crypto.verify over exact package ID and SHA-512 SRI with all npm registry signatures",
+      "Sigstore DSSE verification with the registry public key for npm publish and exact GitHub issuer/workflow URI for SLSA provenance",
+      "Single exact subject, release workflow, tag and commit verification for every tuple",
+      "Streamed launcher/Linux archives against registry SHA-512 and SHA-1; verified safe unique regular-file/directory paths, package manifests, file count and expanded bytes"
+    ],
+    "node": "v24.18.0",
+    "sigstore": "4.1.1",
+    "registryKeysUrl": "https://registry.npmjs.org/-/npm/v1/keys",
+    "usedRegistryKeys": [
+      {
+        "expires": null,
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "keytype": "ecdsa-sha2-nistp256",
+        "scheme": "ecdsa-sha2-nistp256",
+        "publicSpkiDerSha256": "fb190a462123443500cbcdb6519623e7179e9f38d84ad4e9362b72d2b68b62c1"
+      }
+    ],
+    "scopeNote": "The seven-day release-age policy applies to all seven tuples. Full archives were inspected for the launcher and both Project 015 Linux architectures."
+  },
+  "closure": {
+    "root": "@openai/codex@0.167.1",
+    "optionalDependencies": {
+      "@openai/codex-linux-arm64": "npm:@openai/codex@0.167.1-linux-arm64",
+      "@openai/codex-linux-x64": "npm:@openai/codex@0.167.1-linux-x64",
+      "@openai/codex-darwin-arm64": "npm:@openai/codex@0.167.1-darwin-arm64",
+      "@openai/codex-darwin-x64": "npm:@openai/codex@0.167.1-darwin-x64",
+      "@openai/codex-win32-arm64": "npm:@openai/codex@0.167.1-win32-arm64",
+      "@openai/codex-win32-x64": "npm:@openai/codex@0.167.1-win32-x64"
+    },
+    "requiredDependencies": {},
+    "lifecycleScripts": {},
+    "description": "Root plus six direct exact platform tuples; no further dependencies or lifecycle scripts"
+  },
+  "packages": [
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1",
+      "alias": null,
+      "os": [],
+      "cpu": [],
+      "publishedAt": "2026-11-10T21:39:51.990Z",
+      "eligibleAt": "2026-11-17T21:39:51.990Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1.tgz",
+      "integrity": "sha512-39uApTRT9bkhE8tMXTIfZxaZ27oi7hPqWoF2Coyp+iQFAD3NVHgH838IYVUfJaX85leMSP2s4JOmVw0mMSCN5Q==",
+      "sha1": "966fe3d480c919283d16db5b7472d18e35daeab2",
+      "fileCount": 3,
+      "unpackedSize": 13570,
+      "registrySignatures": [
+        {
+          "sig": "MEUCIQCaKbZp7RRvuGYGxDQf1vKq2nDILH9h3yiLvA8qrXZ+QgIgI0NdsMUYTV/B6os640mnXHZByjenIKbDHhuT4yK5HPg=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEQCIDwIV/z4+N3V3dYM9liW7TqiNWAMpsuCQnPGzZo8jm58AiBFw2nov4hVKs6n8q2NNPBZeHJUCWcImTje5odx0U8OXw==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "1c9c2402ce16a40b189e8ee097d9948085b1fe8ff82fc1dabec0e4f9d08f44b7",
+          "transparencyLogIndices": [
+            "3794154708"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "5f7c1c77f6c4970084f73979dee7ebac03ef60077f3ae6c2d7e5c0ab903abcc9",
+          "transparencyLogIndices": [
+            "3794099822"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Full streamed archive, no extraction",
+        "compressedBytes": 4994,
+        "sha512Hex": "dfdb80a53453f5b92113cb4c5d321f671699dbba22ee13ea5a81760a8ca9fa2405003dcd547807f37f0861551f25a5fce6578c48fdace093a6570d2631208de5",
+        "regularFiles": 3,
+        "expandedRegularFileBytes": 13570,
+        "directoryEntries": 0,
+        "launcherOrExecutable": {
+          "path": "package/bin/codex.js",
+          "sha256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-linux-arm64",
+      "alias": "@openai/codex-linux-arm64",
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "publishedAt": "2026-11-10T21:41:38.174Z",
+      "eligibleAt": "2026-11-17T21:41:38.174Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-linux-arm64.tgz",
+      "integrity": "sha512-z13jj4X4GDk7CTd1kXHkhXC8Gj8zomd1jYsU2//0KjevbLelPxowWLSTqIcR1rarJCtzveBHsS8gR7B9pAWB0g==",
+      "sha1": "0f07b4dfe06a2bd374ce68228b3cc3ede6691dce",
+      "fileCount": 45,
+      "unpackedSize": 411585484,
+      "registrySignatures": [
+        {
+          "sig": "MEQCIEtm4rtbCdrPDbvxyslK4EVOrVf4FCeAnLpL2EF7Bd2iAiAXuYlwxXplNbDhIDaPzwCyq/uh+Ayj7EPkeKnIQ1e+bA==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEYCIQDOq50+oF9OfHRAUEmkHIb1F1Bk0fjB9ZEqpoGMw/1rbQIhAJb05ja8XIPFpR/Z8eciU6x/8O5NCRaHURRu7uO+QIVU",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-linux-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "10e68f04c7d71b584837b0872512c520d3803090d09886b5e9187c69019e782b",
+          "transparencyLogIndices": [
+            "3794184525"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "cbcd4f2dcb46831f73601404144b04e04800e46aa4a826f1c1bebedca8e8ec49",
+          "transparencyLogIndices": [
+            "3794060152"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Full streamed archive, no extraction",
+        "compressedBytes": 166000592,
+        "sha512Hex": "cf5de38f85f818393b0937759171e48570bc1a3f33a267758d8b14dbfff42a37af6cb7a53f1a3058b493a88711d6b6ab242b73bde047b12f2047b07da40581d2",
+        "regularFiles": 45,
+        "expandedRegularFileBytes": 411585484,
+        "directoryEntries": 0,
+        "launcherOrExecutable": {
+          "path": "package/vendor/aarch64-unknown-linux-musl/bin/codex",
+          "sha256": "c912f1179d0d8b8e18ee8c4dd856d92bd54a98f1b430b243da819f2a4e63841f"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-linux-x64",
+      "alias": "@openai/codex-linux-x64",
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "publishedAt": "2026-11-10T21:42:54.761Z",
+      "eligibleAt": "2026-11-17T21:42:54.761Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-linux-x64.tgz",
+      "integrity": "sha512-qZteglyvMCj1QVymMyPyKdtw38HaXCv5gvw8WN+N0+JJstu3k/d8xiYj9ciL7OwFLhcujgP8bCGJgaREeqrHkw==",
+      "sha1": "4f6a825aa126a84064324613f36696a7d632b394",
+      "fileCount": 45,
+      "unpackedSize": 458212730,
+      "registrySignatures": [
+        {
+          "sig": "MEUCICMxuovYG1l6gH3KP61uNeMUkeKjXu30l7ECHm5LRTAXAiEAx4Gc+JDsPj3EqZ+HiFrIUjIjdVXoU2+milpaFodUYpc=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCIQC/WKCywZJrDT9mRenqjqi839sXJlMYwrQAUHNOrPa8BgIgIcsk/Vp3jC6luGKEEas4ldibhNo63T2ugIDE5amg5Ts=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-linux-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "31c0769afe16d514c792b7e1066a22f76d5667e68335afe99fc29ad418b9e237",
+          "transparencyLogIndices": [
+            "3794207864"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "21a999cb85150f9007a41761c07101f952f6a2547f558300f392299ab38ef839",
+          "transparencyLogIndices": [
+            "3794053715"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Full streamed archive, no extraction",
+        "compressedBytes": 173799203,
+        "sha512Hex": "a99b5e825caf3028f5415ca63323f229db70dfc1da5c2bf982fc3c58df8dd3e249b2dbb793f77cc62623f5c88becec052e172e8e03fc6c218981a4447aaac793",
+        "regularFiles": 45,
+        "expandedRegularFileBytes": 458212730,
+        "directoryEntries": 0,
+        "launcherOrExecutable": {
+          "path": "package/vendor/x86_64-unknown-linux-musl/bin/codex",
+          "sha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-darwin-arm64",
+      "alias": "@openai/codex-darwin-arm64",
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "publishedAt": "2026-11-10T21:42:37.115Z",
+      "eligibleAt": "2026-11-17T21:42:37.115Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-darwin-arm64.tgz",
+      "integrity": "sha512-IMUByWGPhdbJFZzuk18iIdF/mfd21cPwalRTp5vGYIsOCyv3SJGRY5snbzZd0zO37WGuNjfUvH/62LvQHqNT2A==",
+      "sha1": "c2e9fc893b0223fa9ff813bc19f69b9828bc9c80",
+      "fileCount": 43,
+      "unpackedSize": 366519006,
+      "registrySignatures": [
+        {
+          "sig": "MEUCIEqw089CUngvfYNWazvDKu3sWqBHA6Z1aN0Xav2vPwYTAiEA5dLoixbdWHU1BsZffbHmeG2ndvmCK6wckeCpd9XSeBA=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEQCIGSSHDf5wyk/LlIgArq0zUfAkP3/n3PdVNOBRWDu114vAiB3xVGzl5sKyraBGIeMRXF3m9b6/z5YZiTmf36vSyK2pQ==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-darwin-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "7c1d7bdd06c070c71fcdd985e0b7e9a42a8211d542da4a150e606bf14ae261a0",
+          "transparencyLogIndices": [
+            "3794205866"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "254605b159d91ff0ce82a8d838d41cdd1f6b20703ca08465a30cb27e686313e4",
+          "transparencyLogIndices": [
+            "3794066272"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Registry signature and attestation metadata only; excluded from the Linux image"
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-darwin-x64",
+      "alias": "@openai/codex-darwin-x64",
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "publishedAt": "2026-11-10T21:42:04.874Z",
+      "eligibleAt": "2026-11-17T21:42:04.874Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-darwin-x64.tgz",
+      "integrity": "sha512-SwJf87Qtuktk8qHSDsbNkjVjOerqQRCBgdrqw6gvAlF3tO8UizEp/Vs8qQVznNI1aJfFc6GoJLvcgBGVWVylDg==",
+      "sha1": "2990c5ee134e6665544c4b48803e66bb150947d4",
+      "fileCount": 43,
+      "unpackedSize": 389840198,
+      "registrySignatures": [
+        {
+          "sig": "MEQCIGr86D7nBT/ajOWHxFKj/AjapVfC9ckOMLWS+8iksUxJAiA/zYZ8swfkCccRxUBQCI9TiZfE96y9AAurfOQic7pVow==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEUCIQDBeRfnz9NisKVdJxm6DxMFj08ST5KO2XktNSNjCDwceQIgdcILKMotERh+lSQtAFiCFYNpnkIDgSW/ogA5NXotGxw=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-darwin-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "efdefc6c725d09a52ac65cea6a55ae8d2238fefdc775afdbba1dc1ea28fb0064",
+          "transparencyLogIndices": [
+            "3794191279"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "fdc6b9ab275dbd924443de7aeb327fc0a50f01d03ba8a41b63a379c1d3362b07",
+          "transparencyLogIndices": [
+            "3794063561"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Registry signature and attestation metadata only; excluded from the Linux image"
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-win32-arm64",
+      "alias": "@openai/codex-win32-arm64",
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "publishedAt": "2026-11-10T21:44:03.937Z",
+      "eligibleAt": "2026-11-17T21:44:03.937Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-win32-arm64.tgz",
+      "integrity": "sha512-KFUMwSMBlQmabCSbpfv7AgouF+kNJE8iNw/nYv+IgHbHCY0v1pAzLFdt3BscYRUD+KNOeJqnp6n4xwCteA5OcQ==",
+      "sha1": "15378c38379f0b6e5343aa049d5846eead767ada",
+      "fileCount": 47,
+      "unpackedSize": 433869951,
+      "registrySignatures": [
+        {
+          "sig": "MEQCIBdc0oM2DeNMWucj+7RizUZQQQ/a8b2chjqne1fffEwBAiAMGUyCIOZ6yXdfVOkoyo2SsYgmZLIwtU5pkUkBJ3QDaw==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEYCIQDnpAyAVnp3HMSqSaJgzuQ3J7on92mOAlpQApZ5isS2+wIhAKzt2WnYyOTkMZg5FQVfuoc+qfYm9ZybPgz3RRVXILyi",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-win32-arm64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "ff1afe164195445cbdd1651f33cd2518797a76f14613fba24eed3621dadcc385",
+          "transparencyLogIndices": [
+            "3794225368"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "40de7b582fa422bb4af8e1d6db9a9bf1041baafedf652148f2accaf08692fe00",
+          "transparencyLogIndices": [
+            "3794085649"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Registry signature and attestation metadata only; excluded from the Linux image"
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.167.1-win32-x64",
+      "alias": "@openai/codex-win32-x64",
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "publishedAt": "2026-11-10T21:44:23.820Z",
+      "eligibleAt": "2026-11-17T21:44:23.820Z",
+      "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.167.1-win32-x64.tgz",
+      "integrity": "sha512-yvUA7s46paDIT5I3Phz8KcoGpSGlWR3pOS0npqQ3LQMpjtTOBWoLPRdjuoKVreuKIuOLDMxwWCID4nwojbbrSA==",
+      "sha1": "0f771fb3a41085bf1b0523f69b875c8f31846b36",
+      "fileCount": 47,
+      "unpackedSize": 501497975,
+      "registrySignatures": [
+        {
+          "sig": "MEQCIESBfnXZWiIKvSG8+/IH6t+RIcOtd1X/K47sT97g0AK9AiBHrdfKTfjgw2zsPpUp9qd/ci5VAxnvN8f6GxzrjPIWZQ==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEQCICsVdScdO4iBnZog9GYewyQh1r0xeX6YY8I7VyKkVtLvAiAsahC9OgUtxinLUZEgKVQ3COF0qL1gLkG/agtQRuL1cQ==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/@openai%2fcodex@0.167.1-win32-x64",
+      "verifiedAttestations": [
+        {
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "bundleSha256": "eb05906063961ca0f834f8c5f846313e5ce4871bbe98b2261fa87c6b1ffca56e",
+          "transparencyLogIndices": [
+            "3794229564"
+          ]
+        },
+        {
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "bundleSha256": "299c02924b7dd081868200cbd92c2617901eda6b96d51f26f4f9539f036c6389",
+          "transparencyLogIndices": [
+            "3794073117"
+          ],
+          "invocationId": "https://github.com/openai/codex/actions/runs/42871068371/attempts/1"
+        }
+      ],
+      "ageStatusAtReview": "HOLD",
+      "archive": {
+        "scope": "Registry signature and attestation metadata only; excluded from the Linux image"
+      }
+    }
+  ],
+  "installedBinding": {
+    "status": "PASS byte match for the PATH-selected pnpm launcher and its selected Linux Codex executable",
+    "platform": "linux-x64",
+    "launcherVersion": "0.167.1",
+    "nativeVersion": "0.167.1-linux-x64",
+    "method": "Existing pnpm shim target and Node package resolution from the real launcher pathname; SHA-256 compared against both reviewed streamed archives; no candidate execution",
+    "proofLimit": "PATH and byte identity only; no T3 app-server behavior or native route qualification",
+    "invocationContext": "PATH seen by bash -lc as node through docker exec in 015-dev-container",
+    "selectedShim": "/home/node/.local/share/pnpm/bin/codex",
+    "launcher": {
+      "path": "/home/node/.local/share/pnpm/store/v11/links/@openai/codex/0.167.1/e50775269d47ce28e47decf2ad0253055acd7b20761e2398d8bd5ef7e397be40/node_modules/@openai/codex/bin/codex.js",
+      "observedSha256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af"
+    },
+    "nativeExecutable": {
+      "path": "/home/node/.local/share/pnpm/store/v11/links/@openai/codex/0.167.1-linux-x64/72ffd4eb226be6150723396099da63f27a2dd6051eba00b9585cb620560af9bf/node_modules/@openai/codex/vendor/x86_64-unknown-linux-musl/bin/codex",
+      "observedSha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02"
+    }
+  },
+  "proofLimit": "Verified npm SLSA provenance binds each package digest to the official release workflow, tag and commit. It supplies no independently reproduced build or separate embedded executable attestation."
+}

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 case "${1:-}" in
-  --foreground) /usr/bin/bash /workspace/.devcontainer/post-create.sh ;;
+  --foreground) /usr/bin/bash /workspace/.devcontainer/post-create.sh --runtime-init ;;
   "") ;;
   *) printf 'Unknown post-start argument: %s\n' "$1" >&2; exit 2 ;;
 esac

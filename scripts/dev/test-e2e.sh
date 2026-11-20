@@ -2,7 +2,7 @@
 # E2E suite, token-capped. The underlying runners (scripts/e2e/) are already fail-fast:
 # hard boot/adb budgets, maestro halts on first failed flow. This wrapper adds the
 # output cap: PASS line on green; failing names + diffs + 35-line tail on red.
-# Usage: scripts/dev/test-e2e.sh [smoke|shell-arms|epic3|catalog-performance|android-smoke|arms]
+# Usage: scripts/dev/test-e2e.sh [smoke|shell-arms|epic3|catalog-performance|identity-suggestions|android-smoke|arms]
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$REPO_ROOT/scripts/dev/lib-filter.sh"
@@ -26,9 +26,15 @@ case "$SUITE" in
     PREPARE=(bash "$REPO_ROOT/scripts/dev/connect-project-android.sh")
     RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-catalog-performance-arm.sh")
     ;;
+  identity-suggestions)
+    # Maestro-free adb/uiautomator arm: it resolves the owned AVD on the contract
+    # socket itself (the epic3 precedent) and asserts the own-record suggestion
+    # census through the real capture/edit UI.
+    RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-identity-suggestion-device.sh")
+    ;;
   android-smoke)            RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-android-smoke.sh") ;;
   arms|store-native-arms)   RUNNER=(bash "$REPO_ROOT/scripts/e2e/run-store-native-arms.sh") ;;
-  *) echo "unknown E2E suite '$SUITE' (expected: smoke|shell-arms|epic3|catalog-performance|android-smoke|arms)" >&2; exit 2 ;;
+  *) echo "unknown E2E suite '$SUITE' (expected: smoke|shell-arms|epic3|catalog-performance|identity-suggestions|android-smoke|arms)" >&2; exit 2 ;;
 esac
 
 run_selected() {

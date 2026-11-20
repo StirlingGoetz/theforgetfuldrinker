@@ -88,7 +88,12 @@ const REPO = join(import.meta.dirname, "../../../..");
 // security/dependency-change-bmad-20261016.json binds the exact source hashes.
 // Frozen install passes all 998 policy entries; the user preapproved the exact
 // BMAD release-age exception. Existing application audit findings stay visible.
-const BASELINE_LOCK_SHA256 = "6cda9e6896ca967f35a2339402253a4fea403be24bf184cf479c97ea20fb994a";
+// Re-baselined 2026-11-13 for the user's explicit icon/native-splash request:
+// expo-splash-screen@57.0.11 is the sole new direct dependency, with exactly ten
+// additive package identities and no removed or changed existing package version.
+// security/dependency-change-mobile-branding-20261113.json binds the reviewed diff;
+// OpenVEX v14 and the settings lock fence bind these same bytes.
+const BASELINE_LOCK_SHA256 = "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
