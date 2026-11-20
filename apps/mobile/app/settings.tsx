@@ -66,7 +66,10 @@ import {
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
 import { decideBackupSetupState } from "../src/services/backup/setup-state.ts";
-import { getSnapshotWriterRuntime } from "../src/services/backup/writer-runtime.ts";
+import {
+	getSnapshotWriterRuntime,
+	observeSnapshotWriterSettlement,
+} from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 
 // Story 7.1 (FR-41; spec 5.1) — the settings drill-in's section 2: one-time
@@ -312,17 +315,25 @@ export default function SettingsScreen() {
 		// The persisted folder reference + committed timestamp are the ONLY State B
 		// source (C02 exact-shape honesty): every fresh mount re-reads persisted
 		// truth, never module memory; absent/stray/malformed keeps honest State A.
-		// State A is the safe default arm — the read can only ever UPGRADE to a
-		// validated State B, never fabricate one.
-		const epochAtMount = epochRef.current;
+		// A writer settlement silently re-reads that same truth so a replacement
+		// mount converges after another mount's setup/change, without provider work.
 		let cancelled = false;
+		let readVersion = 0;
 		const runtime = getStoreRuntime();
 		if (runtime === null) return undefined;
-		void (async () => {
+		const reconcilePersistedState = async (): Promise<void> => {
+			const version = ++readVersion;
+			const epochAtRead = epochRef.current;
 			try {
 				const storedReference = await runtime.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE);
 				const storedTimestamp = await runtime.meta.get(BACKUP_META_KEY_LAST_TIMESTAMP);
-				if (cancelled || epochRef.current !== epochAtMount) return;
+				if (
+					cancelled ||
+					version !== readVersion ||
+					epochRef.current !== epochAtRead ||
+					!pageAliveRef.current
+				)
+					return;
 				const derived = decideBackupSetupState(storedReference, storedTimestamp);
 				if (derived.arm === "state-b") {
 					setState({
@@ -335,9 +346,19 @@ export default function SettingsScreen() {
 			} catch {
 				// A meta read failure degrades to honest State A — never fabricated truth.
 			}
-		})();
+		};
+		const unsubscribe = observeSnapshotWriterSettlement?.(() => {
+			// This mount's own setup/change already commits through applyDecision /
+			// applyChangeCommit. Its lock is held until after writer settlement, so
+			// skip that echo; another live mount has no such owner and reconciles.
+			if (writeLockOwnersRef.current.size > 0) return;
+			void reconcilePersistedState();
+		});
+		void reconcilePersistedState();
 		return () => {
 			cancelled = true;
+			readVersion += 1;
+			unsubscribe?.();
 		};
 	}, []);
 

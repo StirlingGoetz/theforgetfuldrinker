@@ -306,6 +306,67 @@ describe("R1 actual-adapter Settings committed announcement proofs", () => {
 	}
 });
 
+describe("R1-REMOUNT committed writer state reconciles a later live mount", () => {
+	for (const operation of ["setup", "change"] as const) {
+		test(`R1-REMOUNT/${operation}: silent persisted convergence without a second picker, proof, snapshot or tap`, async () => {
+			const observer = observePageOperation();
+			const path = await announcementPath(operation);
+			const entered = r1Deferred<void>();
+			const released = r1Deferred<void>();
+			mockSaf.setReadGate({ name: R1_PROOF, entered, released });
+			let remount: ReturnType<typeof page> | null = null;
+			try {
+				await act(async () => {
+					path.press();
+					await entered.promise;
+				});
+				await path.view.unmountAsync();
+				observer.markDead();
+				// Keep the dead mount's already-created forwarding setters observable,
+				// without misclassifying the replacement mount's live setters as dead.
+				observer.restore();
+				remount = page();
+				await act(async () => {});
+				if (operation === "setup") {
+					expect(screen.queryByText(strings.settingsBackupStatusTitle)).toBeNull();
+					expect(
+						screen.getByRole("button", { name: strings.settingsBackupChooseFolderCta }),
+					).toBeTruthy();
+				} else {
+					expect(screen.getByText("Folder: backup-fixture")).toBeTruthy();
+				}
+				await act(async () => {
+					released.resolve();
+					await Promise.allSettled([...pending]);
+				});
+				expect((await pending.at(-1)) as { status: string }).toMatchObject({ status: "committed" });
+				const expectedName = operation === "setup" ? "backup-fixture" : "TruthfulNewBackups";
+				expect(await screen.findByText(`Folder: ${expectedName}`)).toBeTruthy();
+				expect(screen.getByText(strings.settingsBackupStatusTitle)).toBeTruthy();
+				expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.B);
+				const expectedOperations = operation === "setup" ? 1 : 2;
+				expect(mockPicker).toHaveBeenCalledTimes(expectedOperations);
+				expect(getSnapshotWriterRuntime().enqueueCount()).toBe(expectedOperations);
+				expect(
+					mockSaf.events.filter(
+						(event) => event.op === "create" && event.name === R1_PROOF && event.stage === "before",
+					),
+				).toHaveLength(expectedOperations);
+				expect(observer.late).toEqual([]);
+				expect(path.announce).not.toHaveBeenCalled();
+			} finally {
+				released.resolve();
+				mockSaf.setReadGate(null);
+				await act(async () => {
+					await Promise.allSettled([...pending]);
+				});
+				remount?.unmount();
+				observer.restore();
+			}
+		});
+	}
+});
+
 describe("R1 Settings composition / real services and actual SAF adapter", () => {
 	for (const key of [
 		"backup_folder_reference",

@@ -110,15 +110,6 @@ export function createR1Sqlite() {
 		}
 	};
 	setSnapshotWriterRuntime(null);
-	const ports = {
-		filePort,
-		readEntries,
-		serialize: serializeSnapshot,
-		meta,
-		writeQueue,
-		clock: () => R1_TIMES.B,
-		readRecordMeta: () => readRecordOwnedSnapshotMeta(meta),
-	};
 	// Exercise the declared document-identity boundary. This fixture is SQL evidence,
 	// not native SAF evidence; the same production replacement kernel owns its journal.
 	let documentSequence = 0;
@@ -156,7 +147,19 @@ export function createR1Sqlite() {
 			documentUris.delete(document.name);
 		},
 	};
-	Object.assign(filePort, { snapshotDocuments: documents });
+	// Object.assign's return type records the required document double on the
+	// exact ports object exposed to tests; calling it for side effects alone
+	// would leave ports.filePort typed as the legacy document-less shape.
+	const documentFilePort = Object.assign(filePort, { snapshotDocuments: documents });
+	const ports = {
+		filePort: documentFilePort,
+		readEntries,
+		serialize: serializeSnapshot,
+		meta,
+		writeQueue,
+		clock: () => R1_TIMES.B,
+		readRecordMeta: () => readRecordOwnedSnapshotMeta(meta),
+	};
 	return {
 		db,
 		meta,

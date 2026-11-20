@@ -71,8 +71,26 @@ export class SnapshotReplacement {
 	}
 	async verify(receipt: ReplacementReceipt): Promise<string> {
 		const text = await this.documents.read(await this.resolve(receipt));
-		if (!isCompleteSnapshot(text) || !sameContent(receipt, await this.identity(text)))
+		if (!isCompleteSnapshot(text)) {
+			// An acknowledged incomplete T from THIS operation is an interrupted
+			// generation, not foreign authority. Preserve it and let recoverFailure
+			// stamp needs-recovery; every other incomplete role refuses authority.
+			const currentTemporary =
+				receipt.name === REPLACEMENT_NAMES.T &&
+				this.journal?.roles.T?.uri === receipt.uri &&
+				this.journal.roles.T.creatorOperationId !== null &&
+				this.journal.roles.T.creatorOperationId === this.journal.operationId &&
+				receipt.creatorOperationId === this.journal.roles.T.creatorOperationId;
+			if (!currentTemporary) this.authorityRefused = true;
 			throw refuse();
+		}
+		if (!sameContent(receipt, await this.identity(text))) {
+			// Explicit retained-content/authority mismatch: failure handling must not
+			// rewrite J or mutate either retained generation. Provider exceptions do
+			// not take this arm and remain ordinarily recoverable.
+			this.authorityRefused = true;
+			throw refuse();
+		}
 		return text;
 	}
 	async observe(
@@ -233,7 +251,10 @@ export class SnapshotReplacement {
 			if (!receipt) throw refuse();
 			const text = await this.documents.read(await this.resolve(receipt));
 			if (isCompleteSnapshot(text)) {
-				if (!sameContent(receipt, await this.identity(text))) throw refuse();
+				if (!sameContent(receipt, await this.identity(text))) {
+					this.authorityRefused = true;
+					throw refuse();
+				}
 				finalText = text;
 			} else if (
 				receipt.creatorOperationId !== journal.operationId ||
