@@ -14,11 +14,11 @@
 // ride the dedicated read seam verbatim (stored truth in the authoritative
 // order the seam guarantees — never display projections, never re-sorted here).
 
-import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/meta.ts";
+import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
 import type { MetaBookkeepingPort, SnapshotRecordMeta } from "./ports.ts";
 
 // Compatibility export; the data layer owns the single authoritative set.
-export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/meta.ts";
+export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
 
 /** The locked snapshot format discriminator (7.5 validates it behind Zod). */
 export const SNAPSHOT_FORMAT_ID = "forgetfuldrinker-backup";

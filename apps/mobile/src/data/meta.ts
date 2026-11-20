@@ -4,7 +4,7 @@
 // founder-ruled ownership split documented at schema.ts). Ownership is by key
 // naming; this module pre-creates nothing.
 //
-// L1 recording-double suite: zero imports; the exec/query seams are injected
+// L1 recording-double seam: pure key authority only; exec/query are injected
 // (the real driver binds at the composition root, through the single-writer
 // seam per AD-4/AD-14).
 
@@ -21,11 +21,8 @@ export const META_SEED_ROWS: readonly MetaSeedRow[] = [];
  * runtime by the boot composition — never a seed row (registry split documented at schema.ts). */
 export const TAXONOMY_VERSIONS_KEY = "taxonomy_versions";
 
-/** Fixed record-owned flags shared by atomic restore and snapshot consumers.
- * The schema ownership split excludes all device-local bookkeeping keys. */
-export const RECORD_OWNED_SNAPSHOT_META_KEYS: readonly string[] = [
-	"milestone_backup_suggestion_dismissed",
-];
+// Data-layer compatibility export shared by atomic restore and snapshots.
+export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./record-owned-snapshot-meta.ts";
 
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;

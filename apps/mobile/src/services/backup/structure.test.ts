@@ -13,7 +13,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 
+import { RECORD_OWNED_SNAPSHOT_META_KEYS as META_RECORD_OWNED_KEYS } from "../../data/meta.ts";
 import { MILESTONE_DISMISSAL_META_KEY } from "../../data/milestone-suggestion.ts";
+import { RECORD_OWNED_SNAPSHOT_META_KEYS as PURE_RECORD_OWNED_KEYS } from "../../data/record-owned-snapshot-meta.ts";
 import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./serializer.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../..");
@@ -59,6 +61,23 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 	});
 
 	test("7.1-STAT-001 ST1-2 [P0] the engine core imports no Expo/RN/store rendering — the Node lane is the proof lane", () => {
+		// R3: only the serializer may consume this import-free literal authority.
+		// meta.ts still owns SQL-backed operations and remains forbidden below.
+		const authority = fs.readFileSync(
+			path.join(APP_DIR, "src", "data", "record-owned-snapshot-meta.ts"),
+			"utf8",
+		);
+		assert.match(
+			authority.replace(/\/\/[^\r\n]*/g, ""),
+			/^\s*export const RECORD_OWNED_SNAPSHOT_META_KEYS:\s*readonly string\[\]\s*=\s*\[\s*"milestone_backup_suggestion_dismissed",\s*\];\s*$/,
+			"the pure data authority contains only the pinned literal export, no imports or executable store/platform code",
+		);
+		assert.equal(META_RECORD_OWNED_KEYS, PURE_RECORD_OWNED_KEYS, "meta reexports the pure authority");
+		assert.equal(
+			RECORD_OWNED_SNAPSHOT_META_KEYS,
+			PURE_RECORD_OWNED_KEYS,
+			"serializer reexports the same data-owned object",
+		);
 		const coreDir = path.join(APP_DIR, "src", "services", "backup");
 		const coreFiles = fs
 			.readdirSync(coreDir)
@@ -68,6 +87,8 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 			const source = fs.readFileSync(path.join(coreDir, name), "utf8");
 			for (const match of source.matchAll(/from\s+"([^"]+)"/g)) {
 				const specifier = match[1] ?? "";
+				const pureKeyImport =
+					name === "serializer.ts" && specifier === "../../data/record-owned-snapshot-meta.ts";
 				assert.equal(
 					specifier.includes(".test-helper"),
 					false,
@@ -79,7 +100,7 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 					`engine core file ${name} must not import "${specifier}" (purity — port interfaces only)`,
 				);
 				assert.equal(
-					specifier.includes("/data/") && !specifier.includes("backup-relative-date"),
+					specifier.includes("/data/") && !specifier.includes("backup-relative-date") && !pureKeyImport,
 					false,
 					`engine core file ${name} must not import store/rendering data modules (${specifier})`,
 				);
