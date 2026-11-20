@@ -12,7 +12,6 @@ import {
 	AccessibilityInfo,
 	Linking,
 	Platform,
-	Pressable,
 	ScrollView,
 	Share,
 	StyleSheet,
@@ -99,7 +98,13 @@ describe("R5 offline back-only policy", () => {
 		expect(screen.UNSAFE_queryAllByType(BottomBar)).toHaveLength(0);
 		expect(screen.UNSAFE_queryAllByType(GlobalHeader)).toHaveLength(0);
 		expect(screen.queryAllByRole("button").length).toBe(1);
-		expect(screen.UNSAFE_queryAllByType(Pressable).length).toBe(1);
+		// R5 scaffold correction: the installed Pressable renders responder handlers,
+		// not an onPress host prop. The consumed header owns the sole button;
+		// forbid every additional page-local control constructor in route source.
+		expect(screen.queryAllByTestId("drill-in-header-exit")).toHaveLength(1);
+		const pageSource = readFileSync(join(__dirname, "privacy.tsx"), "utf8");
+		expect(pageSource).not.toMatch(/\b(?:Pressable|Touchable\w*|Button|TextInput|Switch)\b/);
+
 		expect(screen.queryAllByRole("link")).toHaveLength(0);
 		const scroll = screen.UNSAFE_queryAllByType(ScrollView)[0]!;
 		expect(scroll.props.refreshControl).toBeUndefined();

@@ -128,11 +128,12 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 
 	test("Story 7.6 CPIN-7.6a: the THREE additive About cells are seeded BYTE-EXACT, distinct, exactly once, with no digit tokens (FR-49; NFR-9; the section-4 label rides the founder-confirmed sketch caps bytes) — RED: the cells do not exist yet", () => {
 		const table = strings as unknown as Record<string, unknown>;
+		// INF01/R5: current-user exact JSON-files summary supersedes the universal location claim.
 		const requiredCells = [
 			["settingsAboutSectionLabel", "ABOUT"],
 			[
 				"settingsAboutPrivacyStatement",
-				"This app collects no data. Everything stays on your device and in your backup folder.",
+				"No account, tracking or telemetry. Your local record is encrypted. Backups and exports you choose are plain JSON files; shares and feedback use your device's apps.",
 			],
 			["settingsAboutFeedbackLink", "Send feedback →"],
 		] as const;
@@ -189,6 +190,8 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 			"settingsAboutSectionLabel",
 			"settingsAboutPrivacyStatement",
 			"settingsAboutFeedbackLink",
+			// R5: precisely one additional in-app policy control.
+			"settingsAboutPrivacyLink",
 		]) {
 			assert.ok(
 				settingsPage.includes(key),
@@ -219,6 +222,7 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 		const mailtoCells = Object.entries(strings).filter(([, value]) =>
 			String(value).includes("mailto:"),
 		);
+		// R5: privacyContactAddress is display-only; mailto remains fixed release configuration.
 		assert.equal(mailtoCells.length, 0, "no strings-table cell carries the mailto: bytes");
 		console.log("[strings] 7.6 consumed cells + vocabulary continuity verified");
 	});

@@ -66,7 +66,10 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
   [[rules.allowlists]]
   condition = "AND"
   regexTarget = "match"
-  paths = ['''^apps/mobile/src/strings/privacy-contact\.fixture\.json$''']
+  paths = ['''^apps/mobile/src/strings/privacy-contact\.fixture\.json$''',
+      '''^apps/mobile/app/settings\.tsx$''',
+      '''^apps/mobile/src/strings/en\.ts$''',
+      '''^docs/privacy-policy\.md$''']
   regexes = ['''^stirling\.dev@outlook\.com$''']
 
 # --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an

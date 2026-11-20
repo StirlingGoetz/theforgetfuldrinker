@@ -9,6 +9,10 @@ declare const R5_ANDROID_JEST_BARRIER: unique symbol;
 jest.mock("react-native", () => {
 	const actual = jest.requireActual<typeof import("react-native")>("react-native");
 	jest.replaceProperty(actual.Platform, "OS", "android");
+	// RN's installed iOS Platform.select closes over iOS; OS assignment alone cannot change it.
+	jest
+		.spyOn(actual.Platform, "select")
+		.mockImplementation((options) => options.android ?? options.native ?? options.default);
 	return actual;
 });
 

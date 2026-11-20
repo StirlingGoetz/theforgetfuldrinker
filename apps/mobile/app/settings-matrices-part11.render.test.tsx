@@ -650,6 +650,8 @@ const ABOUT_PRIVACY_STATEMENT = strings.settingsAboutPrivacyStatement;
 // The arrow is the EXACT U+2192 codepoint (byte-verified against spec L257;
 // the seeded cell carries it — CPIN-7.6a pins the codepoint).
 const FEEDBACK_LABEL = strings.settingsAboutFeedbackLink;
+// R5 W46-1/2 + matcher liveness: admit exactly the new policy link, retain zero-surplus checks.
+const PRIVACY_LABEL = strings.settingsAboutPrivacyLink;
 
 const TOMBSTONED_PLACEHOLDER = strings.settingsPlaceholderBody;
 
@@ -790,6 +792,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			...NEGATIVE_INVENTORY.flatMap((entry) => [...entry.bytes]),
 			"About",
 			ABOUT_SECTION_LABEL,
+			PRIVACY_LABEL,
 			FEEDBACK_LABEL,
 		];
 		// render() mounts ONE element node — the probe wraps the planted bytes
@@ -832,10 +835,12 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
 		// The EXACTLY side: the button-role census admits EXACTLY the chrome exit
 		// + the FR-49 controls — zero surplus, zero nagging/tracking/upselling;
-		// the feedback text link is the ONE link-role control (the 6.2
+		// R5: privacy + feedback are the TWO link-role controls (the 6.2
 		// sparse-note precedent).
 		expect(screen.getAllByRole("button")).toHaveLength(4);
 		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("link", { name: PRIVACY_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("link")).toHaveLength(2);
 		expectNegativeBytesAbsent76();
 		// The tq-2 rendered-text inventory half: EVERY rendered text maps to the
 		// FR-49 inventory (a frozen cell, the 2.4 chrome cells, or a composed
@@ -854,6 +859,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 				RESTORE_CTA_LABEL,
 				ABOUT_SECTION_LABEL,
 				ABOUT_PRIVACY_STATEMENT,
+				PRIVACY_LABEL,
 				FEEDBACK_LABEL,
 			],
 			[],

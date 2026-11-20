@@ -39,6 +39,7 @@ import {
 } from "../src/services/backup/setup-decisions.ts";
 import { getSnapshotWriterRuntime } from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
+import { CONTACT } from "../src/strings/privacy-policy.test.helpers.ts";
 import { backupFolderReference } from "../src/test-fixtures/backup-folder-reference.ts";
 // Baseline 8f218cb: the route module below is the ATDD red — jest names the missing module
 // at suite load (file-level red, 2.3 precedent).
@@ -747,7 +748,11 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			// release-config-bound in the implementation record; NEVER an en.ts
 			// cell — CPIN-7.6b pins the strings-table negative).
 			const boundPageSource = readFileSync(join(__dirname, "settings.tsx"), "utf8");
-			expect(boundPageSource).toContain('FEEDBACK_MAILTO_RECIPIENT = "feedback@example.com"');
+			// R5 W46-11: independent CONTACT-1 replaces the placeholder; boolean diagnostics protect it.
+			expect(url === `mailto:${CONTACT}`).toBe(true);
+			expect(
+				boundPageSource.includes(`FEEDBACK_MAILTO_RECIPIENT = ${JSON.stringify(CONTACT)}`),
+			).toBe(true);
 			view.unmount();
 		} finally {
 			openURLSpy.mockRestore();

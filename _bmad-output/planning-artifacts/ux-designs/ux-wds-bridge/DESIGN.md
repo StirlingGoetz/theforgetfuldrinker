@@ -12,6 +12,8 @@ source: WDS (Whiteport Design Studio) Phases 1–4 — all 7 pages specified and
 
 ---
 
+R5 privacy discovery: Settings ABOUT retains its heading/rhythm and single body, then the quiet `Privacy policy →` link before feedback. The exact summary and all 18 policy cells live in `apps/mobile/src/strings/en.ts`; the current summary specifies “plain JSON files”. `/privacy` is outside tabs and consumes back-only DrillInHeader plus one ordinary ScrollView, token typography/spacing, heading roles, OS font scaling and selectable contact. Merged link name equals visible text; both platform target dimensions are ≥44pt/48dp. No new CTA, automatic prompt, store/network/focus work or browser. Hosting copy `docs/privacy-policy.md` matches ordered bytes; `docs/privacy-claims.md` owns source/proof limits and the owner checkpoint after PR751 is in the EXACT actual release candidate. No hosting/Console/inbox/native qualification is implied. Palate sharpening now says “Patterns reflect the pours already in your record.”; internal 3/10 thresholds and other framing remain frozen.
+
 ## Visual Identity Direction
 
 Dark-first. The design metaphor is **the room and the liquid**: warm near-black surfaces (`#14100D` base family) form a quiet bar-room stage, and a **single scarce amber accent** (`#E8A33D` family) is spent only on commitment moments — selected chips, set sliders, the save morph. Everything else stays bar-room quiet so amber reads instantly in low light (the pour moment is the design context).

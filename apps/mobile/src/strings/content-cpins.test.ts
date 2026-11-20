@@ -19,7 +19,8 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 		const requiredVerbatim = [
 			"From your {n} pours:",
 			"Early signal from {n} pours:",
-			"The picture sharpens as you log — around 10 pours it gets genuinely interesting.",
+			// INF02/R5: bounded sharpening wording only; other nine framing cells unchanged.
+			"Patterns reflect the pours already in your record.",
 			"So far, in counts",
 			"Your palate emerges from what you log.",
 			// 2026-10-31 founder decision (supersedes the earlier "{n} pours logged ·

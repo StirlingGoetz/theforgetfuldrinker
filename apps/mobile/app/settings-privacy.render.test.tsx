@@ -112,9 +112,9 @@ async function mount(state = "A") {
 		draft: fixture.options.draft,
 	} as never);
 	const view = render(
-		<>
+		<View testID="r5-settings-stack">
 			<Settings key="settings" />
-		</>,
+		</View>,
 	);
 	await act(async () => {});
 	if (state === "E") {
@@ -280,13 +280,14 @@ describe("R5 Settings privacy access and stateless feedback", () => {
 			Privacy = jest.requireActual<{ default: ComponentType }>("./privacy.tsx").default;
 		expect(typeof Privacy).toBe("function");
 		const Policy = Privacy!;
-		view.update(
-			<>
+		// Keep one mounted stack root: RNTL queries retain their initial root instance.
+		await view.updateAsync(
+			<View testID="r5-settings-stack">
 				<Settings key="settings" />
 				<View key="privacy" testID="r5-policy-frame">
 					<Policy />
 				</View>
-			</>,
+			</View>,
 		);
 		const frames = screen.queryAllByTestId("r5-policy-frame");
 		expect(frames.length).toBe(1);
@@ -299,10 +300,11 @@ describe("R5 Settings privacy access and stateless feedback", () => {
 			{ method: "push", args: ["/privacy"] },
 			{ method: "back", args: [] },
 		]);
-		view.update(
-			<>
+		// Keep one mounted stack root: RNTL queries retain their initial root instance.
+		await view.updateAsync(
+			<View testID="r5-settings-stack">
 				<Settings key="settings" />
-			</>,
+			</View>,
 		);
 		await act(async () => {});
 		expect(view.toJSON()).toEqual(tree);
