@@ -67,6 +67,17 @@ import { getSnapshotWriterRuntime } from "./writer-runtime.ts";
 export interface AutoSnapshotEnqueuer {
 	/** The real-save hook handler: eligibility read AT the event → enqueue. */
 	onRealSave(): void;
+	/**
+	 * Story delete-logged-pour (founder decision A, 2026-11-06): the
+	 * record-mutation hook — a committed destructive entry DELETE re-arms the
+	 * SAME eligibility-gated timestamp-only enqueue, so the deleted pour
+	 * leaves the next snapshot (restore never resurrects it). Identical
+	 * silence family: a failure is observed + counted on the BACKUP side and
+	 * never surfaced (FR-43); the retry is the next record mutation's
+	 * re-entry. NEVER the real-save event — a delete is not a save, and the
+	 * exactly-once-per-committed-SAVE contract holds untouched.
+	 */
+	onRecordMutation(): void;
 	/** Silent backup-side counter: failed results + rejected enqueues (FR-43). */
 	enqueueFailureCount(): number;
 }
@@ -204,6 +215,12 @@ export function createAutoSnapshotEnqueuer(
 		onRealSave(): void {
 			// Fire-and-forget both ways: the save path never awaits the enqueue
 			// or the snapshot result, and the adapter's own fault never escapes.
+			void run().catch(() => undefined);
+		},
+		onRecordMutation(): void {
+			// The delete hook rides the SAME fire-and-forget run: the delete
+			// path never awaits the enqueue, and a failure is counted silently
+			// (the run()'s own recordFailure + the catch below).
 			void run().catch(() => undefined);
 		},
 		enqueueFailureCount(): number {
