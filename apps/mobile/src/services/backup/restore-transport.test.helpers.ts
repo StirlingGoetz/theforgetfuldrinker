@@ -206,6 +206,8 @@ export function defaultTransportOptions(uri = "file:///r2-synthetic"): RestoreFl
 	};
 	return {
 		pickFile: async () => ({ canceled: false, uri }),
+		// R2 isolates read-only handle ownership; R4 covers copy deletion separately.
+		cleanupPickedCopy: async () => undefined,
 		// Deliberately NO readFile. The actual deferred File adapter must run.
 		validate(text) {
 			transport.validateCalls += 1;

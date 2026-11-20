@@ -392,6 +392,7 @@ export function createR3Fixture(settings: R3FixtureOptions = {}) {
 	const options: RestoreFlowOptions = {
 		pickFile: async () => await picker!(),
 		readFile: async () => selectionText,
+		cleanupPickedCopy: async () => undefined,
 		validate: validateSnapshotFile,
 		readCurrentCount: () => writeQueue.enqueue(readCount),
 		readEntries: reader.readEntries,

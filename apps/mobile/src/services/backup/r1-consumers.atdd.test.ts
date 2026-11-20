@@ -130,6 +130,7 @@ describe("R1 current consumers / actual services + migrated SQLite (SAF proved s
 					const flow = createRestoreFlow({
 						pickFile: async () => ({ canceled: false, uri: "content://synthetic/r1-import" }),
 						readFile: async () => r1Bytes("B"),
+						cleanupPickedCopy: async () => undefined,
 						validate: validateSnapshotFile,
 						readCurrentCount: () =>
 							s.writeQueue.enqueue(async () =>

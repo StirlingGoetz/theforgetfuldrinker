@@ -130,6 +130,7 @@ export type PlannedRunOutcome =
 export type PlannedFlowOptions = {
 	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;
 	readFile: (uri: string) => Promise<string>;
+	cleanupPickedCopy: (uri: string) => Promise<void>;
 	validate: (text: string, observation?: unknown) => PlannedValidationDecision;
 	readCurrentCount: () => Promise<number>;
 	readEntries: () => Promise<readonly unknown[]>;
@@ -486,6 +487,7 @@ export function plannedFlowOptions(h: FlowHarness): PlannedFlowOptions {
 	return {
 		pickFile: async () => ({ canceled: false, uri: "file:///backup.json" }),
 		readFile: async () => snapshotText(),
+		cleanupPickedCopy: async () => undefined,
 		// 7.5 DEV scaffold correction (recorded): the validate double now records
 		// its own event so the C45-1 ordering assertion observes the flow's
 		// validate→{m}-read order (the other harness doubles record theirs; the

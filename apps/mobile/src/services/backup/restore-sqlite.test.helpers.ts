@@ -84,6 +84,7 @@ export type PlannedRunOutcome = {
 export type PlannedFlowOptions = {
 	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;
 	readFile: (uri: string) => Promise<string>;
+	cleanupPickedCopy: (uri: string) => Promise<void>;
 	validate: (text: string) => PlannedValidationDecision;
 	readCurrentCount: () => Promise<number>;
 	readEntries: () => Promise<readonly unknown[]>;
@@ -605,6 +606,7 @@ export function plannedFlowOptions(s: SqliteScenario, script: FlowScript): Plann
 	return {
 		pickFile: async () => ({ canceled: false, uri: s.writeSnapshotFile(pickerText(s)) }),
 		readFile: async (uri) => s.readSnapshotFile(uri),
+		cleanupPickedCopy: async () => undefined,
 		validate: (text) => {
 			void text;
 			const next = script.validate[validateIndex];

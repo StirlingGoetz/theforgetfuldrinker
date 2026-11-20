@@ -7,7 +7,7 @@
 //   1. the OS document picker (`expo-document-picker` — the OS-owned outward
 //      path; a canceled OR failed picker result lands the SAME silent no-op
 //      arm, UX-DR8/E7-R06);
-//   2. the picked file's text read (`expo-file-system`'s modern `File` — the
+//   2. the picked cache copy's read and cleanup (`expo-file-system`'s modern `File` — the
 //      constructor-level `content://` behavior stays device-pending exactly as
 //      platform.ts's recorded caveat; device presentation stays pending/no-claim).
 //
@@ -95,6 +95,8 @@ export type RestoreFlowOptions = {
 	 * the injected override is the test lanes' seam.
 	 */
 	readFile?: (uri: string) => Promise<string>;
+	/** Invocation-owned picker cache copy cleanup; awaited before pick settles. */
+	cleanupPickedCopy?: (uri: string) => Promise<void>;
 	/** The CONSUMED validate-before-touch decision seam (restore-decisions). */
 	validate: (text: string) => RestoreValidationDecision;
 	/**
@@ -160,10 +162,10 @@ export type RestoreFlow = {
 async function pickBackupFileViaOS(): Promise<RestoreFilePick> {
 	try {
 		const DocumentPicker = await import("expo-document-picker");
-		const result = await DocumentPicker.getDocumentAsync();
+		const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
 		if (result.canceled) return { canceled: true };
 		const uri = result.assets[0]?.uri;
-		if (typeof uri !== "string" || uri.length === 0) return { canceled: true };
+		if (typeof uri !== "string" || uri.trim().length === 0) return { canceled: true };
 		return { canceled: false, uri };
 	} catch {
 		// A rejected pick-seam promise is indistinguishable from a canceled pick
@@ -184,8 +186,15 @@ function usableSize(readSize: () => unknown): number | null {
 	}
 }
 
+const loadPickedFileSystem = () => import("expo-file-system");
+
+async function cleanupPickedCopy(uri: string): Promise<void> {
+	const { File } = await loadPickedFileSystem();
+	new File(uri).delete();
+}
+
 async function readPickedBackupText(uri: string, checkBudget: () => void): Promise<string> {
-	const { File, FileMode } = await import("expo-file-system");
+	const { File, FileMode } = await loadPickedFileSystem();
 	checkBudget();
 	const file = new File(uri);
 	let knownSize: number | null = null;
@@ -336,12 +345,16 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 		// A canceled (or failed) picker is the silent no-op BEFORE any file
 		// read or store consult (the R2 row; UX-DR8).
 		if (picked.canceled) return { outcome: "canceled" };
+		if (typeof picked.uri !== "string" || picked.uri.trim().length === 0) {
+			return { outcome: "canceled" };
+		}
+		const pickedUri = picked.uri;
 		held = null;
 		try {
 			const checkBudget = createRestoreBudget();
 			const text = options.readFile
-				? await options.readFile(picked.uri)
-				: await readPickedBackupText(picked.uri, checkBudget);
+				? await options.readFile(pickedUri)
+				: await readPickedBackupText(pickedUri, checkBudget);
 			// Injected readers share UTF8/depth admission, even with custom validation.
 			if (options.readFile && !admitRestoreText(text, checkBudget)) {
 				return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY };
@@ -368,6 +381,12 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 			// zero writes, zero partial state, never a crash (the R3 row).
 			held = null;
 			return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY };
+		} finally {
+			try {
+				await (options.cleanupPickedCopy ?? cleanupPickedCopy)(pickedUri);
+			} catch {
+				silentFailures += 1;
+			}
 		}
 	};
 
