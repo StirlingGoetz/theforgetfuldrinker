@@ -17,7 +17,7 @@ import {
 
 const roles = ["F", "P", "T"] as const;
 function fail(): never {
-	throw new Error("backup replacement authority is invalid or ambiguous");
+	throw new Error("backup replacement ownership authority is invalid or ambiguous");
 }
 const object = (v: unknown): v is Record<string, unknown> =>
 	typeof v === "object" && v !== null && !Array.isArray(v);

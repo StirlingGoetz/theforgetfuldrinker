@@ -444,7 +444,7 @@ export class SnapshotReplacement {
 		if (!authority?.value) throw refuse();
 		const target = findAuthority(authority.value, receipt).id;
 		const survivorId = findAuthority(authority.value, survivor).id;
-		await this.transfer(role === "F" ? "promoting" : phase, "remove", {
+		await this.transfer(this.journal.phase, "remove", {
 			target,
 			survivor: survivorId,
 		});
