@@ -862,6 +862,8 @@ export async function run9PositiveControl(c: {
 	const f = createRun9Fixture();
 	let hits = 0;
 	let atFault: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let repairWitness: Record<string, unknown> | null = null;
+	let repairCutWitness: { event: R1NativeEvent | undefined; phase: string } | null = null;
 	try {
 		if (c.id.includes("historical-C")) f.values.set(RUN9_C, run9LegacyConfirmed());
 		if (
@@ -871,11 +873,84 @@ export async function run9PositiveControl(c: {
 			await f.established();
 			hits = 1;
 			atFault = f.freeze();
-		} else if (c.id.includes("first-T-F-repair") || c.id.includes("repair-first-cut-after")) {
+		} else if (c.id.includes("repair-first-cut-after")) {
+			// B17 has TWO distinct writes: fail the normal promotion, then cut
+			// AFTER the actual repair write. Phase + exact acknowledged receipt,
+			// rather than a generic nth F write, identify the approved site.
+			const before = f.freeze();
+			let initialFailure = false;
+			let normalWrite = false;
+			f.saf.onWriteFailure(() => {
+				const journal = f.journal();
+				if (journal.phase === "promoting" && normalWrite && !initialFailure) {
+					initialFailure = true;
+					return;
+				}
+				if (journal.phase === "repairing" && repairWitness !== null) {
+					hits = f.saf.faultHits();
+					repairCutWitness = { event: f.saf.events.at(-1), phase: journal.phase };
+					atFault = f.freeze();
+					f.cut(); // Permanently discard this cut continuation's ports.
+				}
+			});
+			f.observe((event) => {
+				if (
+					event.channel !== "provider" ||
+					event.op !== "write" ||
+					event.name !== R1_F ||
+					event.stage !== "before"
+				)
+					return;
+				const journal = f.journal();
+				const receipt = journal.roles.F;
+				if (journal.phase === "promoting" && !normalWrite) {
+					assert.ok(event.uri);
+					assert.equal(receipt?.uri, event.uri);
+					normalWrite = true;
+					f.saf.arm({ op: "write", name: R1_F, uri: event.uri, variant: "partial-then-throw" });
+				} else if (journal.phase === "repairing" && initialFailure && repairWitness === null) {
+					assert.ok(event.uri);
+					assert.equal(receipt?.uri, event.uri);
+					assert.equal(receipt?.creatorOperationId, journal.operationId);
+					assertRun9Survivor(f, RUN9_EXPECTED.N, "complete first T before distinct repair write");
+					repairWitness = {
+						event: { ...event },
+						phase: journal.phase,
+						operationId: journal.operationId,
+						receipt: structuredClone(receipt),
+						initialFailure,
+						expected: { G0: RUN9_EXPECTED.G0, N: RUN9_EXPECTED.N, Q: RUN9_EXPECTED.Q },
+					};
+					f.saf.arm({ op: "write", name: R1_F, uri: event.uri, variant: "cut-after" });
+				}
+			});
+			assert.equal((await f.write()).status, "failed", "cut operation cannot return committed");
+			assert.equal(initialFailure, true, "normal promotion must fail BEFORE repair");
+			assert.ok(repairWitness, "DISTINCT actual repairing/write-F must be reached");
+			assert.ok(atFault, "cut-after must capture the actual post-effect repair state");
+			// The underlying native double records its AFTER event before cutting;
+			// the outer wrapper cannot report a returned write after process death.
+			assert.deepEqual(repairCutWitness, {
+				event: { op: "write", name: R1_F, uri: f.journal().roles.F?.uri, stage: "after" },
+				phase: "repairing",
+			});
+			assert.equal(f.journal().phase, "repairing");
+			assert.equal(f.journal().bookkeeping, false);
+			assert.equal(
+				f.saf.snapshot().find((d) => d.uri === f.journal().roles.F?.uri)?.bytes,
+				RUN9_EXPECTED.N,
+			);
+			assertRun9Survivor(f, RUN9_EXPECTED.N, "N survives actual repair cut");
+			assert.deepEqual(
+				RUN9_RAW.map((k) => f.values.get(k)),
+				RUN9_RAW.map((k) => new Map(before.metadata).get(k)),
+			);
+			assert.equal(f.values.get(RUN9_C), new Map(before.metadata).get(RUN9_C));
+		} else if (c.id.includes("first-T-F-repair")) {
 			f.saf.arm({
 				op: "write",
 				name: R1_F,
-				variant: c.id.includes("repair-first-cut-after") ? "cut-after" : "effect-then-throw",
+				variant: "effect-then-throw",
 			});
 			f.saf.onWriteFailure(() => f.cut());
 			await f.write();
@@ -937,7 +1012,18 @@ export async function run9PositiveControl(c: {
 		assert.ok(f.values.get(RUN9_C), "actual Q requires its durable confirmation");
 		assert.equal(JSON.parse(f.values.get(RUN9_C)!).timestamp, R1_TIMES.C);
 	} finally {
-		run9Record({ id: c.id, reached: hits, faultSite: c.faultSite, atFault });
+		run9Record({
+			id: c.id,
+			reached: hits,
+			faultSite: c.faultSite,
+			atFault,
+			repairWitness,
+			repairCutWitness,
+			unreachedReason:
+				c.id.includes("repair-first-cut-after") && repairWitness === null
+					? "actual repairing/write-F after initial normal-write failure was not reached"
+					: null,
+		});
 		await f.destroy();
 	}
 }
