@@ -422,6 +422,8 @@ afterEach(async () => {
 						remainingOwners: trace.locks?.size ?? 0,
 					})),
 					flowEvents: [...flowEvents],
+					announcements: announce.mock.calls.map((call: readonly unknown[]) => call[0]),
+					cleanupSpeechTimers: speechTimers.size,
 					storeMeta: store.rawOperations.map((operation) => ({ ...operation })),
 					statusReadProbes: readProbes,
 					provider: mockSaf.events.map((event) => ({ ...event })),
@@ -961,6 +963,7 @@ describe("R1 run9 composed observation races", () => {
 		"new-lock",
 		"ABA-lock",
 		"new-event",
+		"coalesced-events",
 		"store-swap",
 		"unmount",
 	] as const) {
@@ -978,9 +981,13 @@ describe("R1 run9 composed observation races", () => {
 			const before = backupCalls(view.trace).length;
 			let lock: ReturnType<typeof nativePickGate> | null = null;
 			let restore: ReturnType<typeof restoreGates> | null = null;
-			if (race === "new-event") {
+			if (race === "new-event" || race === "coalesced-events") {
 				await seedPair("ConfirmedC", R1_TIMES.C);
 				await settledEvent();
+				if (race === "coalesced-events") {
+					await settledEvent();
+					await settledEvent();
+				}
 			} else if (race === "new-epoch") {
 				lock = nativePickGate();
 				await act(async () => {
@@ -1044,6 +1051,16 @@ describe("R1 run9 composed observation races", () => {
 				reads: reads.events,
 			});
 			expect(reads.maximum()).toBe(1); // One in-flight read plus one dirty indication.
+			if (race === "coalesced-events") {
+				// Valid C is one atomic get. Three new events during the held
+				// read permit ONE later read, never one queued read per event.
+				expect(
+					reads.events.filter(
+						(event) => event.stage === "before" && (event.key === C_KEY || event.key === REF_KEY),
+					),
+				).toHaveLength(2);
+				expect(flowEvents.filter((event) => event === "actual-writer-settled")).toHaveLength(4);
+			}
 			if (race === "unmount" || race === "store-swap") {
 				expect(callsAtOldReadReturn).toBe(before);
 			} else {
