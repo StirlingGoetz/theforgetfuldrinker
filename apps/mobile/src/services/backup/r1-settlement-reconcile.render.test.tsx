@@ -201,21 +201,63 @@ describe("R1 run9 N13 actual execution identity", () => {
 	test("R1-R9-N13/store-swap/durable-pair-survives-core-reset-without-cross-store-witness", async () => {
 		const f = createRun9Fixture();
 		const other = createRun9Fixture();
+		let reached = 0;
 		try {
+			// Both writes use this SAME loaded production context. A second cold
+			// module alone cannot expose a process-memory witness leaking stores.
+			const shared = f.production;
 			assert.equal((await f.write()).status, "committed");
 			const confirmed = f.values.get(RUN9_C);
 			assert.ok(confirmed, "only actual writer-persisted C is evidence");
+			assert.equal(await other.meta.get(RUN9_C), null, "new raw store has no durable confirmation");
+			const actual = {
+				...R1_REFERENCE,
+				uri: `${R1_REFERENCE.uri}/other-store`,
+				displayName: "OtherStore",
+			};
+			reached++;
+			const result = await shared.atomicity.runSnapshotWrite(
+				{
+					...f.ports("C"),
+					meta: other.meta,
+					writeQueue: other.ports().writeQueue,
+					filePort: shared.platform.createFolderFilePort(actual),
+				},
+				{ folderReference: actual },
+			);
+			assert.equal(result.status, "committed");
+			assert.equal(
+				f.values.get(RUN9_C),
+				confirmed,
+				"same-module second store cannot rewrite the first store's C",
+			);
+			const second = other.values.get(RUN9_C);
+			assert.ok(second, "a cached first-store witness cannot replace the second durable C write");
+			const c = JSON.parse(second);
+			assert.deepEqual(c.folder, actual);
+			assert.equal(c.fingerprint, RUN9_HASH(actual.uri));
+			assert.equal(c.timestamp, R1_TIMES.C);
+			const j = JSON.parse(
+				other.values.get(`backup_replacement_journal:${RUN9_HASH(actual.uri)}`)!,
+			);
+			assert.equal(c.operationId, j.operationId);
+			assert.equal(c.final.creatorOperationId, j.operationId);
+			assert.equal(f.saf.snapshot().find((d) => d.uri === c.final.uri)?.bytes, RUN9_EXPECTED.Q);
 			f.reopen();
-			assert.equal(f.values.get(RUN9_C), confirmed);
+			assert.equal(f.values.get(RUN9_C), confirmed, "core reset keeps first store's durable pair");
 			assert.equal(
 				await other.meta.get(RUN9_C),
-				null,
-				"new raw store never inherits a module witness",
+				second,
+				"core reset keeps second store's durable pair",
 			);
-			assert.equal((await other.write("C")).status, "committed");
-			assert.equal(f.values.get(RUN9_C), confirmed);
-			assert.equal(JSON.parse(other.values.get(RUN9_C)!).timestamp, R1_TIMES.C);
 		} finally {
+			run9Record({
+				entered: true,
+				site: "same-module-store-confirmation",
+				reached,
+				sameProductionModule: true,
+				secondStoreConfirmed: other.values.has(RUN9_C),
+			});
 			await f.destroy();
 			await other.destroy();
 		}
