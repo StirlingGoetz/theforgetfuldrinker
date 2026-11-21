@@ -131,7 +131,7 @@ export class SnapshotReplacement {
 		this.journal.phase = phase;
 		this.uncertainCheckpoint = true;
 		await this.authority.begin(this.journal, kind, options);
-		await acknowledgePrivate(this.context.meta, this.key, JSON.stringify(this.journal));
+		await acknowledgePrivate(this.context.meta, this.key, this.authority.value!.transition.nextJ);
 		await this.authority.settle();
 		this.uncertainCheckpoint = false;
 	}
@@ -703,6 +703,18 @@ export class SnapshotReplacement {
 	}
 	async finish(): Promise<void> {
 		if (!this.journal?.roles.F) throw refuse();
+		const confirmed = await readConfirmedRecord(this.context.meta, this.context.crypto);
+		if (
+			!confirmed ||
+			confirmed.origin !== "native" ||
+			confirmed.operationId !== this.journal.operationId ||
+			confirmed.fingerprint !== this.journal.fingerprint ||
+			JSON.stringify(confirmed.folder) !== JSON.stringify(this.journal.folder) ||
+			!confirmed.candidate ||
+			!sameContent(confirmed.candidate, this.journal.candidate) ||
+			JSON.stringify(confirmed.final) !== JSON.stringify(this.journal.roles.F)
+		)
+			this.refuseAuthority();
 		await this.verify(this.journal.roles.F);
 		if (this.journal.roles.T) await this.remove("T", this.journal.roles.F, "established");
 		this.journal.bookkeeping = true;

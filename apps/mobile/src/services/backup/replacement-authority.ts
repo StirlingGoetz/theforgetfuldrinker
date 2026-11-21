@@ -215,6 +215,11 @@ export function parseReplacementAuthority(
 			!validOrigin(r.origin)
 		)
 			fail();
+		if (
+			(r.origin.kind === "legacy-final" && r.document.name !== REPLACEMENT_NAMES.F) ||
+			(r.origin.kind === "read-only-orphan" && r.document.name === REPLACEMENT_NAMES.F)
+		)
+			fail();
 		ids.add(r.id);
 	}
 	for (const role of roles)
@@ -303,7 +308,8 @@ export function parseReplacementAuthority(
 			fail();
 		if (
 			t.kind === "remove" &&
-			(!equal(accepted.roles, next.roles) ||
+			(next.phase !== accepted.phase ||
+				!equal(accepted.roles, next.roles) ||
 				!equal(accepted.source, next.source) ||
 				!sameContent(accepted.candidate, next.candidate) ||
 				accepted.bookkeeping !== next.bookkeeping)
@@ -320,6 +326,61 @@ export function parseReplacementAuthority(
 		)
 			fail();
 	} else if (t.targetReceiptId !== null || t.survivorReceiptId !== null) fail();
+	if (!settled && accepted && t.kind !== "handoff") {
+		if (!equal(accepted.source, next.source) || !sameContent(accepted.candidate, next.candidate))
+			fail();
+		if (t.kind !== "complete" && accepted.bookkeeping !== next.bookkeeping) fail();
+	}
+	if (!settled && ["checkpoint", "repair", "complete"].includes(t.kind)) {
+		if (!accepted || !equal(accepted.roles, next.roles)) fail();
+		if (t.kind === "complete") {
+			if (accepted.phase !== "established" || next.phase !== "completed" || !next.bookkeeping)
+				fail();
+		} else {
+			const edges: Record<string, readonly string[]> = {
+				prepared: [
+					"prepared",
+					"protecting",
+					"staging",
+					"established",
+					"repairing",
+					"needs-recovery",
+				],
+				protecting: ["protecting", "protected", "established", "repairing", "needs-recovery"],
+				protected: ["protected", "staging", "established", "repairing", "needs-recovery"],
+				staging: ["staging", "staged", "established", "repairing", "needs-recovery"],
+				staged: ["staged", "promoting", "established", "repairing", "needs-recovery"],
+				promoting: ["promoting", "established", "repairing", "needs-recovery"],
+				repairing: ["repairing", "promoting", "established", "needs-recovery"],
+				established: ["established", "needs-recovery"],
+				completed: ["completed", "needs-recovery"],
+				"needs-recovery": ["needs-recovery", "repairing", "established"],
+			};
+			if (
+				!edges[accepted.phase]?.includes(next.phase) ||
+				(t.kind === "repair" ? next.phase !== "repairing" : next.phase === "repairing") ||
+				(next.phase === "completed" && accepted.phase !== "completed")
+			)
+				fail();
+		}
+	}
+	if (!settled && t.kind === "initialize") {
+		if (
+			accepted !== null ||
+			next.phase !== "prepared" ||
+			next.bookkeeping ||
+			next.roles.P ||
+			next.roles.T ||
+			k.receipts.some(
+				(r) => r.origin.kind !== "legacy-final" && r.origin.kind !== "read-only-orphan",
+			)
+		)
+			fail();
+	}
+	if (!settled && t.kind === "compatibility-admission") {
+		if (t.acceptedJ !== t.nextJ || k.receipts.some((r) => r.origin.kind === "created")) fail();
+		admitOldJournal(next);
+	}
 	if (!settled && t.kind === "create") {
 		if (!accepted) fail();
 		const added = roles.filter((role) => !equal(accepted.roles[role], next.roles[role]));
@@ -327,6 +388,18 @@ export function parseReplacementAuthority(
 		const role = added[0]!;
 		const receipt = next.roles[role];
 		if (accepted.roles[role] !== null || !receipt) fail();
+		if (
+			accepted.phase !== next.phase ||
+			!sameContent(
+				receipt,
+				role === "P"
+					? (next.source ?? fail())
+					: role === "F" && next.phase === "repairing"
+						? (next.source ?? next.candidate)
+						: next.candidate,
+			)
+		)
+			fail();
 		const r = findAuthority(k, receipt);
 		if (
 			r.origin.kind !== "created" ||
@@ -515,7 +588,10 @@ export class ReplacementAuthorityStore {
 				fromOperationId: this.accepted === null ? null : JSON.parse(this.accepted).operationId,
 				toOperationId: j.operationId,
 				acceptedJ: this.accepted,
-				nextJ: JSON.stringify(j),
+				nextJ:
+					kind === "compatibility-admission" && this.accepted !== null
+						? this.accepted
+						: JSON.stringify(j),
 				targetReceiptId: options.target ?? null,
 				survivorReceiptId: options.survivor ?? null,
 			},
