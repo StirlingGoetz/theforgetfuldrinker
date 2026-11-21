@@ -868,6 +868,7 @@ export default function SettingsScreen() {
 				// dismissal, rejection, composition failure) — a re-tap during the
 				// transient starts a fresh export (X7; manual retries unbounded).
 				exportInFlightRef.current = false;
+				requestReconciliationRef.current();
 			});
 	};
 
