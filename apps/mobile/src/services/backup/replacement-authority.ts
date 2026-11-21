@@ -58,6 +58,7 @@ export function findAuthority(
 export function validateProjection(k: ReplacementAuthority, raw: string): ReplacementJournal {
 	const j = parseReplacementJournal(raw, k.fingerprint, k.folder);
 	const current = j.operationId === k.operation.id;
+	if (j.phase === "established" && !j.roles.F) fail();
 	if (j.bookkeeping)
 		parseReplacementJournal(JSON.stringify({ ...j, phase: "completed" }), k.fingerprint, k.folder);
 	if (current && !sameContent(j.candidate, k.operation.candidate)) fail();
@@ -347,7 +348,7 @@ export function parseReplacementAuthority(
 export function admitOldJournal(j: ReplacementJournal): void {
 	const { F, P, T } = j.roles;
 	if (j.phase === "completed") return;
-	if (j.bookkeeping) fail();
+	if (j.bookkeeping || (j.phase === "established" && !F)) fail();
 	if (
 		P &&
 		(j.phase === "prepared" ||
@@ -498,6 +499,7 @@ export class ReplacementAuthorityStore {
 		const base = options.base ?? this.value;
 		if (!base || (this.value && this.value.transition.fromRevision !== this.value.revision)) fail();
 		if (this.value?.transition.kind === "remove" && kind !== "remove-clear") fail();
+		if (kind === "remove-clear" && this.value?.transition.kind !== "remove") fail();
 		const k: ReplacementAuthority = {
 			...base,
 			revision: (this.value?.revision ?? 0) + 1,

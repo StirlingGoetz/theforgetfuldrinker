@@ -475,7 +475,19 @@ export class SnapshotReplacement {
 		if (d) {
 			const receipt = j.roles[role]!;
 			const actual = await this.documents.read(await this.resolve(receipt));
-			if (isCompleteSnapshot(actual) && !sameContent(receipt, await this.identity(actual)))
+			if (isCompleteSnapshot(actual)) {
+				if (!sameContent(receipt, await this.identity(actual))) this.refuseAuthority();
+			} else if (
+				receipt.creatorOperationId !== j.operationId ||
+				!(
+					(role === "F" && ["promoting", "repairing", "needs-recovery"].includes(j.phase)) ||
+					(role === "P" && ["protecting", "needs-recovery"].includes(j.phase)) ||
+					(role === "T" && ["staging", "needs-recovery"].includes(j.phase))
+				)
+			)
+				this.refuseAuthority();
+			await this.verify(safe);
+			if ((await this.documents.read(await this.resolve(receipt))) !== actual)
 				this.refuseAuthority();
 			await this.documents.remove(await this.resolve(receipt));
 			await this.confirmRemoval(role, receipt, actual);
