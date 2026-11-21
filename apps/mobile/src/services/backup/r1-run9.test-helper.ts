@@ -340,6 +340,31 @@ export function assertRun9MutationAuthority(events: Run9Event[]) {
 		);
 	}
 }
+// Freeze from the acknowledged, independently known generation identities;
+// never pick an expectation from whichever provider bytes happen to survive.
+export function freezeRun9NextSource(f: Run9Fixture) {
+	const j = f.journal();
+	assert.ok(
+		["established", "completed"].includes(j.phase),
+		"new write needs acknowledged established predecessor",
+	);
+	const receipt = j.roles.F;
+	assert.ok(receipt, "a missing receipt cannot empty the survivor oracle");
+	const expected = Object.values(RUN9_EXPECTED).find(
+		(bytes) =>
+			RUN9_HASH(bytes) === receipt.sha256 && Buffer.byteLength(bytes) === receipt.byteLength,
+	);
+	assert.ok(expected, "unrecognized predecessor cannot weaken expected generations");
+	const final = f.saf.snapshot().filter((d) => d.name === R1_F);
+	assert.equal(final.length, 1);
+	assert.equal(final[0]!.uri, receipt.uri);
+	assert.equal(final[0]!.bytes, expected, "acknowledged predecessor must equal independent bytes");
+	return Object.freeze({
+		bytes: expected,
+		receipt: structuredClone(receipt),
+		operationId: j.operationId,
+	});
+}
 export function assertRun9NoMutations(
 	f: Run9Fixture,
 	before: ReturnType<Run9Fixture["freeze"]>,
@@ -527,7 +552,8 @@ export async function run9DeletionCase(c: Run9Case) {
 			await interruptedFragment(f, target);
 			recoveryOnly = true;
 		}
-		if (["F-repair-prior", "P-partial", "T-partial"].includes(family)) survivor = RUN9_EXPECTED.G0;
+		if (["F-promotion", "F-repair-prior", "P-partial", "T-partial"].includes(family))
+			survivor = RUN9_EXPECTED.G0;
 		const beforeSuccess = RUN9_RAW.map((k) => f.values.get(k));
 		probe = armRun9Fault(f, c, target);
 		const start = f.events.length;
@@ -581,6 +607,8 @@ export async function run9DeletionCase(c: Run9Case) {
 			primary = error;
 		});
 		assertRun9Survivor(f, survivor, `${c.id}/after-cold-recovery`);
+		const nextSource = freezeRun9NextSource(f);
+		const nextStart = f.events.length;
 		const result = await f.write("C");
 		assert.equal(
 			result.status,
@@ -588,7 +616,13 @@ export async function run9DeletionCase(c: Run9Case) {
 			"distinct real Q must progress after admitted reconciliation",
 		);
 		assert.equal(f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, RUN9_EXPECTED.Q);
-		assertRun9Survivor(f, survivor, `${c.id}/after-real-Q`);
+		assertRun9Survivor(f, nextSource.bytes, `${c.id}/after-real-Q`);
+		assert.equal(
+			f.journal().source?.uri,
+			nextSource.receipt.uri,
+			"real Q handoff retains exact independently verified source",
+		);
+		assertRun9MutationAuthority(f.events.slice(nextStart));
 		assert.ok(f.values.get(RUN9_K));
 		assert.ok(f.values.get(RUN9_C));
 	} finally {
