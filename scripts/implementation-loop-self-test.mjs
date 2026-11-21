@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 const suites = [
 	"scripts/tests/implementation-loop-release-review-discovery.test.mjs",
 	"scripts/tests/implementation-loop.test.mjs",
+	"scripts/tests/implementation-loop-supersede.test.mjs",
 	"scripts/tests/implementation-loop-limits.test.mjs",
 	// The preflight suite is split by validator subject (registry H5/M3/M4); the
 	// shared fixture module (implementation-loop-preflight-fixtures.mjs) is not a
