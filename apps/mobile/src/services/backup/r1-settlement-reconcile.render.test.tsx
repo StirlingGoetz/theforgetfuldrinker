@@ -67,3 +67,157 @@ test("R1-R9/exact-619-new-planned-IDs/no-drop-rename-or-skip", () => {
 	assert.equal(ids.length, 619);
 	assert.equal(new Set(ids).size, 619);
 });
+
+import { R1_REFERENCE, R1_T, R1_TIMES, r1Deferred } from "./r1-atdd-fixtures.ts";
+import {
+	assertRun9Survivor,
+	createRun9Fixture,
+	RUN9_C,
+	RUN9_EXPECTED,
+	RUN9_HASH,
+	RUN9_RAW,
+	run9Record,
+} from "./r1-run9.test-helper.ts";
+
+describe("R1 run9 N13 actual execution identity", () => {
+	test("R1-R9-N13/raw-reference-swap/actual-auto-folder-X-not-raw-Y", async () => {
+		const f = createRun9Fixture();
+		const entered = r1Deferred<void>();
+		const released = r1Deferred<void>();
+		const enqueued = r1Deferred<void>();
+		const pending: Promise<unknown>[] = [];
+		let reached = 0;
+		try {
+			f.values.set(RUN9_RAW[0]!, JSON.stringify(R1_REFERENCE));
+			f.values.set(RUN9_RAW[1]!, "1");
+			const core = f.production.writer.getSnapshotWriterRuntime();
+			const enqueue = core.enqueue.bind(core);
+			core.enqueue = (ports, request) => {
+				const job = enqueue(ports, request);
+				pending.push(job);
+				enqueued.resolve();
+				return job;
+			};
+			f.saf.setReadGate({ name: R1_T, entered, released });
+			const auto = f.production.auto.createAutoSnapshotEnqueuer({
+				...f.ports(),
+				writeQueue: { enqueue: async (job) => await job() },
+				filePort: f.production.auto.createPersistedReferenceFilePort(f.meta),
+			});
+			auto.onRealSave();
+			await enqueued.promise;
+			await Promise.race([entered.promise, pending[0]]);
+			assert.ok(
+				f.saf.events.some((e) => e.name === R1_T && e.op === "read"),
+				"actual auto writer must reach bound-folder T",
+			);
+			reached++;
+			const changed = {
+				...R1_REFERENCE,
+				uri: `${R1_REFERENCE.uri}/changed`,
+				displayName: "ChangedRaw",
+			};
+			f.values.set(RUN9_RAW[0]!, JSON.stringify(changed));
+			released.resolve();
+			await pending[0];
+			assert.equal(auto.enqueueFailureCount(), 0);
+			assertRun9Survivor(f, RUN9_EXPECTED.N, "actual auto new bytes in bound X");
+			assert.ok(f.values.get(RUN9_C), "actual native auto must persist C");
+			const c = JSON.parse(f.values.get(RUN9_C)!);
+			assert.deepEqual(c.folder, R1_REFERENCE);
+			assert.equal(c.fingerprint, RUN9_HASH(R1_REFERENCE.uri));
+			assert.equal(c.timestamp, R1_TIMES.B);
+			assert.equal(
+				f.values.get(RUN9_RAW[0]!),
+				JSON.stringify(changed),
+				"auto does not restore externally changed raw reference",
+			);
+		} finally {
+			released.resolve();
+			await Promise.allSettled(pending);
+			run9Record({
+				entered: true,
+				site: "actual-bound-auto-raw-reference-swap",
+				reached,
+				fired: reached,
+			});
+			await f.destroy();
+		}
+	});
+	test("R1-R9-N13/grant-mismatch/coalesced-unexecuted-grant-never-confirmed", async () => {
+		const f = createRun9Fixture();
+		const entered = r1Deferred<void>();
+		const released = r1Deferred<void>();
+		const pending: Promise<unknown>[] = [];
+		let reached = 0;
+		try {
+			const core = f.production.writer.getSnapshotWriterRuntime();
+			f.saf.setReadGate({ name: R1_T, entered, released });
+			const first = core.enqueue(f.ports("A"), { folderReference: R1_REFERENCE });
+			pending.push(first);
+			await Promise.race([entered.promise, first]);
+			reached++;
+			const actual = {
+				...R1_REFERENCE,
+				uri: `${R1_REFERENCE.uri}/actual-followup`,
+				displayName: "ActualFollowup",
+			};
+			const never = {
+				...R1_REFERENCE,
+				uri: `${R1_REFERENCE.uri}/unexecuted`,
+				displayName: "Unexecuted",
+			};
+			const next = core.enqueue(
+				{ ...f.ports(), filePort: f.production.platform.createFolderFilePort(actual) },
+				{ folderReference: actual },
+			);
+			const other = core.enqueue(
+				{ ...f.ports("C"), filePort: f.production.platform.createFolderFilePort(never) },
+				{ folderReference: never },
+			);
+			pending.push(next, other);
+			released.resolve();
+			assert.equal((await first).status, "committed");
+			assert.equal((await next).status, "committed");
+			assert.equal((await other).status, "failed");
+			assert.ok(f.values.get(RUN9_C), "executed followup requires its durable confirmation");
+			assert.deepEqual(JSON.parse(f.values.get(RUN9_C)!).folder, actual);
+			assert.equal(
+				f.saf.snapshot().some((d) => d.uri.startsWith(`${never.uri}/document/`)),
+				false,
+			);
+		} finally {
+			released.resolve();
+			await Promise.allSettled(pending);
+			run9Record({
+				entered: true,
+				site: "actual-coalesced-distinct-grant",
+				reached,
+				fired: reached,
+			});
+			await f.destroy();
+		}
+	});
+	test("R1-R9-N13/store-swap/durable-pair-survives-core-reset-without-cross-store-witness", async () => {
+		const f = createRun9Fixture();
+		const other = createRun9Fixture();
+		try {
+			assert.equal((await f.write()).status, "committed");
+			const confirmed = f.values.get(RUN9_C);
+			assert.ok(confirmed, "only actual writer-persisted C is evidence");
+			f.reopen();
+			assert.equal(f.values.get(RUN9_C), confirmed);
+			assert.equal(
+				await other.meta.get(RUN9_C),
+				null,
+				"new raw store never inherits a module witness",
+			);
+			assert.equal((await other.write("C")).status, "committed");
+			assert.equal(f.values.get(RUN9_C), confirmed);
+			assert.equal(JSON.parse(other.values.get(RUN9_C)!).timestamp, R1_TIMES.C);
+		} finally {
+			await f.destroy();
+			await other.destroy();
+		}
+	});
+});

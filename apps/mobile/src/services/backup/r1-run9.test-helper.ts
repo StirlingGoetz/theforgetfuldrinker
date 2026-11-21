@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { jest } from "@jest/globals";
+import { jest, expect as jestExpect } from "@jest/globals";
 import { createWriteQueue } from "../../data/writer.ts";
 import type { SnapshotWriteFaults } from "./atomicity.ts";
 import {
@@ -166,7 +166,10 @@ export function run9DeletionCases(): Run9Case[] {
 export function run9Record(record: Record<string, unknown>) {
 	const directory = process.env.R1_RUN9_EVIDENCE_DIR;
 	if (directory)
-		appendFileSync(resolve(directory, "case-reach.jsonl"), `${JSON.stringify(record)}\n`);
+		appendFileSync(
+			resolve(directory, "case-reach.jsonl"),
+			`${JSON.stringify({ test: jestExpect.getState().currentTestName, ...record })}\n`,
+		);
 }
 
 export function createRun9Fixture(prior = false) {
@@ -297,6 +300,9 @@ export function createRun9Fixture(prior = false) {
 			saf.destroy();
 			values.clear();
 			events.length = 0;
+			const cleaned = saf.snapshot().length === 0 && values.size === 0 && events.length === 0;
+			run9Record({ cleanup: cleaned, resource: "destroyed-provider-and-private-store" });
+			assert.equal(cleaned, true, "run9 fixture cleanup failed");
 		},
 	};
 }
@@ -329,6 +335,77 @@ export function assertRun9MutationAuthority(events: Run9Event[]) {
 		);
 		const k = JSON.parse(event.authority!);
 		assert.equal(k.version, 1);
+		const j = object(event.journal)!;
+		assert.ok(j, "provider mutation requires an acknowledged closed J");
+		assert.equal(k.operation.id, j.operationId);
+		assert.deepEqual(k.operation.candidate, j.candidate);
+		const live = Object.entries(j.roles).filter(([, receipt]) => receipt !== null) as Array<
+			[string, JsonObject]
+		>;
+		assert.equal(
+			new Set(live.map(([, r]) => r.uri)).size,
+			live.length,
+			"live roles may not alias a URI",
+		);
+		for (const [role, receipt] of live) {
+			const matches = records(k).filter(
+				(r: JsonObject) =>
+					r.document.name === receipt.name &&
+					r.document.uri === receipt.uri &&
+					r.content.byteLength === receipt.byteLength &&
+					r.content.sha256 === receipt.sha256 &&
+					(r.origin.kind === "created"
+						? r.origin.creatorOperationId === receipt.creatorOperationId
+						: r.origin.kind === "v1-current"
+							? r.origin.operationId === receipt.creatorOperationId
+							: receipt.creatorOperationId === null),
+			);
+			assert.equal(
+				matches.length,
+				1,
+				`every live ${role} must have exact independent receipt/content authority`,
+			);
+			const origin = matches[0].origin;
+			assert.ok(
+				["created", "v1-current", "legacy-final", "read-only-orphan"].includes(origin.kind),
+			);
+			if (origin.kind === "created")
+				assert.equal(origin.creatorOperationId, receipt.creatorOperationId);
+			if (origin.kind === "v1-current") {
+				assert.equal(origin.operationId, receipt.creatorOperationId);
+				assert.equal(origin.role, role);
+			}
+		}
+		if (event.op === "delete") {
+			assert.equal(
+				k.transition.kind,
+				"remove",
+				"a deletion requires retained armed removal intent",
+			);
+			assert.ok(k.transition.targetReceiptId);
+			assert.ok(k.transition.survivorReceiptId);
+			assert.notEqual(k.transition.targetReceiptId, k.transition.survivorReceiptId);
+			const target = records(k).find((r: JsonObject) => r.id === k.transition.targetReceiptId);
+			const survivor = records(k).find((r: JsonObject) => r.id === k.transition.survivorReceiptId);
+			assert.equal(target?.document.uri, event.uri);
+			assert.equal(target?.document.name, event.name);
+			assert.ok(
+				live.some(([, receipt]) => receipt.uri === event.uri && receipt.name === event.name),
+				"armed intent retains the target in J until exact absence is acknowledged",
+			);
+			assert.ok(survivor);
+			assert.notEqual(target.document.uri, survivor.document.uri);
+		} else {
+			const phases: Record<string, string[]> = {
+				[R1_F]: ["promoting", "repairing"],
+				[R1_P]: ["protecting"],
+				[R1_T]: ["staging"],
+			};
+			assert.ok(
+				phases[event.name!]?.includes(j.phase),
+				"write requires its original creation/repair phase",
+			);
+		}
 		assert.ok(
 			[k.transition.acceptedJ, k.transition.nextJ].includes(event.journal),
 			"provider mutation cannot use a third J projection",
@@ -442,6 +519,7 @@ export function armRun9Fault(f: Run9Fixture, c: Run9Case, targetName: string) {
 	let deleted = false;
 	let active: JsonObject | null = null;
 	let atFault: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let witness: Run9Event | null = null;
 	const trace: string[] = [];
 	const error = () => new Error(`run9 fault ${c.id}`);
 	const match = (e: Run9Event): boolean => {
@@ -489,6 +567,7 @@ export function armRun9Fault(f: Run9Fixture, c: Run9Case, targetName: string) {
 		if (/mismatch/.test(c.fault) && e.stage !== "after") return;
 		fired++;
 		atFault = f.freeze();
+		witness = { ...e };
 		if (c.fault === "normal") return;
 		if (/cut/.test(c.fault)) f.cut();
 		if (/mismatch/.test(c.fault)) return "run9 mismatched same-key readback";
@@ -513,6 +592,9 @@ export function armRun9Fault(f: Run9Fixture, c: Run9Case, targetName: string) {
 				reached,
 				fired,
 				injected: c.fault === "normal" ? 0 : fired,
+				entered: true,
+				witness,
+				atFault,
 				trace,
 				...extra,
 			});
@@ -711,7 +793,10 @@ export async function run9PrimitiveCase(c: Run9Case) {
 	let writing = false;
 	let atFault: ReturnType<Run9Fixture["freeze"]> | null = null;
 	let oldOperation = "";
+	let witness: Run9Event | null = null;
 	let pendingReadbackKey: string | null = null;
+	let nativeMismatch: "read" | "bytes" | "list" | null = null;
+	let projectedReturns = 0;
 	try {
 		if (c.site.startsWith("repair/")) await interruptedFragment(f, R1_F);
 		else await f.established();
@@ -724,7 +809,16 @@ export async function run9PrimitiveCase(c: Run9Case) {
 		const initialReceiptIds = new Set(
 			initialK ? records(initialK).map((r: JsonObject) => r.id) : [],
 		);
-		if (c.site.startsWith("actual-Q/")) await (await f.controller()).recover();
+		if (c.site.startsWith("actual-Q/") || c.site.startsWith("quiescent/")) {
+			await (await f.controller()).recover();
+			assert.equal(
+				f.journal().roles.T,
+				null,
+				"quiescent primitive requires actual prior R07 cleanup",
+			);
+			assert.equal(f.journal().bookkeeping, false);
+		}
+		let matchedTransfer: { eventId: string; revision: number } | null = null;
 		const metadataMatch = (e: Run9Event) => {
 			const io = e.op === "set" ? "put" : "read";
 			const k = object(e.key === RUN9_K && e.op === "set" ? e.value : e.authority);
@@ -739,7 +833,16 @@ export async function run9PrimitiveCase(c: Run9Case) {
 				"compatibility-admission": "compatibility-admission",
 				handoff: "handoff",
 			};
-			if (t?.kind !== kinds[detail ?? ""]) return false;
+			if (t?.kind === kinds[detail ?? ""] && k)
+				matchedTransfer = { eventId: t.eventId, revision: k.revision };
+			if (
+				!t ||
+				!k ||
+				!matchedTransfer ||
+				t.eventId !== matchedTransfer.eventId ||
+				k.revision !== matchedTransfer.revision
+			)
+				return false;
 			if (group === "actual-Q" && t.toOperationId === oldOperation) return false;
 			if (detail === "established" && object(t.nextJ)?.phase !== "established") return false;
 			if (step === `Jnext-${io}`) return e.key === RUN9_J;
@@ -764,6 +867,35 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			return rules[c.site] ?? false;
 		};
 		const primitiveStart = f.events.length;
+		// Provider observers do not control return values. Delegate each real
+		// primitive, then corrupt its returned projection at the named AFTER cut.
+		const nativeText = f.saf.NativeFile.prototype.text;
+		f.saf.NativeFile.prototype.text = async function () {
+			const result = await nativeText.call(this);
+			if (nativeMismatch !== "read") return result;
+			nativeMismatch = null;
+			projectedReturns++;
+			return `${result}!run9-corrupt-readback`;
+		};
+		const nativeBytes = f.saf.NativeFile.prototype.bytes;
+		f.saf.NativeFile.prototype.bytes = async function () {
+			const result = await nativeBytes.call(this);
+			if (nativeMismatch !== "bytes") return result;
+			nativeMismatch = null;
+			projectedReturns++;
+			const corrupt = result.length ? result.slice() : new Uint8Array(1);
+			corrupt[0] = (corrupt[0] ?? 0) ^ 255;
+			return corrupt;
+		};
+		const nativeList = f.saf.NativeDirectory.prototype.list;
+		f.saf.NativeDirectory.prototype.list = function () {
+			const result = nativeList.call(this);
+			if (nativeMismatch !== "list") return result;
+			nativeMismatch = null;
+			projectedReturns++;
+			assert.ok(result.length > 0, "named list cut must have real F/T inventory");
+			return [...result, result[0]!];
+		};
 		if (c.fault === "partial-then-throw") {
 			f.saf.arm({ op: "write", name: R1_F, variant: "partial-then-throw" });
 			f.saf.onWriteFailure(() => {
@@ -783,17 +915,34 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			const after = /after|effect|readback/.test(c.fault) && !/before-effect/.test(c.fault);
 			if (e.stage !== (after ? "after" : "before")) return;
 			fired++;
+			witness = { ...e };
 			atFault = f.freeze();
-			if (/effect-throw/.test(c.fault) && e.op === "set") pendingReadbackKey = e.key!;
+			if (/effect-throw/.test(c.fault) && e.op === "set") {
+				pendingReadbackKey = e.key!;
+				throw new Error(`run9 primitive primary effect-throw ${c.id}`);
+			}
 			if (c.fault === "normal") return;
 			if (/cut/.test(c.fault)) f.cut();
-			if (/mismatch/.test(c.fault)) return "run9 deliberate readback mismatch";
+			if (/mismatch/.test(c.fault)) {
+				if (e.channel === "provider") {
+					assert.ok(["read", "bytes", "list"].includes(e.op));
+					nativeMismatch = e.op as "read" | "bytes" | "list";
+					return;
+				}
+				return "run9 deliberate readback mismatch";
+			}
 			throw new Error(`run9 primitive ${c.id}`);
 		});
 		if (c.site.startsWith("actual-Q/")) await f.write("C").catch(() => undefined);
 		else await (await f.controller()).recover().catch(() => undefined);
 		assert.equal(reached, 1, `${c.id}: exact primitive reached once`);
 		assert.equal(fired, 1, `${c.id}: fault injected once`);
+		if ((witness as Run9Event | null)?.channel === "provider" && /mismatch/.test(c.fault))
+			assert.equal(
+				projectedReturns,
+				1,
+				"actual corrupted provider result must reach production, not be discarded by a void observer",
+			);
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "after primitive recovery failure");
 		assertRun9MutationAuthority(f.events.slice(primitiveStart));
 		// Revision4 corrections: pre-effect create-F is absent, has no returned receipt/origin/handle.
@@ -849,7 +998,18 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			assertRun9Survivor(f, RUN9_EXPECTED.Q, "after genuine Q");
 		}
 	} finally {
-		run9Record({ id: c.id, site: c.site, fault: c.fault, reached, fired, oldOperation });
+		run9Record({
+			id: c.id,
+			entered: true,
+			site: c.site,
+			fault: c.fault,
+			reached,
+			fired,
+			witness,
+			projectedReturns,
+			atFault,
+			oldOperation,
+		});
 		await f.destroy();
 	}
 }
@@ -1341,6 +1501,434 @@ export async function run9MutationPlant(c: { id: string }) {
 		);
 	} finally {
 		run9Record({ id: c.id, planted });
+		await f.destroy();
+	}
+}
+
+// Future protocol sites are observed, never synthesized. A missing production
+// event is an explicit unreached RED; this driver cannot advance a K/J state.
+export const RUN9_TRANSFER_STEPS = [
+	"Kpending-put",
+	"Kpending-read",
+	"Jnext-put",
+	"Jnext-read",
+	"Ksettled-put",
+	"Ksettled-read",
+] as const;
+export function run9TransferFaults(step: string) {
+	return step.endsWith("put")
+		? [
+				"normal",
+				"reject-before-effect",
+				"effect-throw-exact-readback",
+				"effect-throw-mismatched-readback",
+				"effect-throw-unavailable-readback",
+				"cut-before",
+				"cut-after",
+			]
+		: [
+				"normal",
+				"reject-before-effect",
+				"mismatched-readback",
+				"unavailable-readback",
+				"cut-before",
+				"cut-after",
+			];
+}
+export async function run9TransferCase(family: string, step: string, fault: string) {
+	const row = family.startsWith("initialize") ? "N02" : family === "handoff" ? "N06" : "N03";
+	const id = `R1-R9-${row}/${family}/${step}/${fault}`;
+	const f = createRun9Fixture(family === "create-P" || family === "initialize-legacy");
+	let reached = 0;
+	let fired = 0;
+	let awaitingRead: string | null = null;
+	let active: JsonObject | null = null;
+	let witness: Run9Event | null = null;
+	let projection: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let result: Awaited<ReturnType<Run9Fixture["write"]>> | null = null;
+	try {
+		if (family === "initialize-orphan") f.saf.seed({ name: R1_P, bytes: RUN9_EXPECTED.G0 });
+		if (family === "handoff") {
+			assert.equal((await f.write("A")).status, "committed");
+			assertRun9Survivor(f, RUN9_EXPECTED.G0, "fixed G0 before handoff fault");
+		}
+		const start = f.events.length;
+		const rawBefore = RUN9_RAW.map((key) => f.values.get(key));
+		const cBefore = f.values.get(RUN9_C);
+		f.observe((event) => {
+			if (awaitingRead === event.key && event.op === "get" && event.stage === "after") {
+				awaitingRead = null;
+				if (fault.includes("mismatched")) return "run9 transfer mismatched acknowledgement";
+				if (fault.includes("unavailable"))
+					throw new Error("run9 transfer unavailable acknowledgement");
+			}
+			if (event.channel !== "meta" || fired) return;
+			const k = object(event.key === RUN9_K && event.op === "set" ? event.value : event.authority);
+			const t = k?.transition;
+			const role = family.startsWith("create-") ? family.split("-")[1] : null;
+			const kind = family.startsWith("create-")
+				? "create"
+				: family.startsWith("initialize")
+					? "initialize"
+					: family;
+			if (
+				t?.kind === kind &&
+				(!role ||
+					records(k!).some(
+						(r: JsonObject) =>
+							r.origin.kind === "created" &&
+							r.origin.eventId === t.eventId &&
+							r.origin.role === role,
+					))
+			)
+				active = k;
+			if (
+				!active ||
+				!t ||
+				t.eventId !== active.transition.eventId ||
+				k!.revision !== active.revision
+			)
+				return;
+			const io = event.op === "set" ? "put" : "read";
+			const currentStep =
+				event.key === RUN9_J
+					? `Jnext-${io}`
+					: event.key === RUN9_K
+						? `K${t?.fromRevision === k!.revision - 1 ? "pending" : "settled"}-${io}`
+						: null;
+			if (currentStep !== step) return;
+			if (event.stage === "before") reached++;
+			const after = /after|effect-throw|readback/.test(fault) && !/before-effect/.test(fault);
+			if (event.stage !== (after ? "after" : "before")) return;
+			fired++;
+			witness = { ...event };
+			projection = f.freeze();
+			if (fault === "normal") return;
+			if (fault.includes("cut")) f.cut();
+			if (fault.startsWith("effect-throw")) {
+				awaitingRead = event.key!;
+				throw new Error(`run9 transfer primary ${id}`);
+			}
+			if (fault.includes("mismatched")) return "run9 transfer mismatched acknowledgement";
+			throw new Error(`run9 transfer ${id}`);
+		});
+		result = await f.write().catch(() => null);
+		assert.equal(reached, 1, `${id}: actual independent ${step} must be reached`);
+		assert.equal(fired, 1, `${id}: exact phase/effect projection must execute`);
+		const effect = projection as ReturnType<Run9Fixture["freeze"]> | null;
+		const observed = witness as Run9Event | null;
+		assert.ok(observed);
+		assert.ok(effect);
+		const durable = new Map(effect.metadata);
+		if (observed.op === "set" && observed.stage === "after")
+			assert.equal(
+				durable.get(observed.key!),
+				observed.value,
+				"effect-throw/cut retains actual stored value",
+			);
+		const k = object(
+			observed.key === RUN9_K && observed.op === "set" ? observed.value : observed.authority,
+		);
+		assert.ok(k, "the attempted transfer must be a real production K event, never derived from J");
+		if (observed.op === "set" && observed.stage === "before")
+			assert.equal(
+				durable.get(observed.key!) ?? null,
+				observed.key === RUN9_K ? observed.authority : observed.journal,
+				"before-effect projection retains exact prior row",
+			);
+		assert.ok([k.transition.acceptedJ, k.transition.nextJ].includes(durable.get(RUN9_J) ?? null));
+		if (step.startsWith("Kpending")) assert.equal(k.transition.fromRevision, k.revision - 1);
+		if (family.startsWith("create-")) {
+			const role = family.split("-")[1]!;
+			const name = { F: R1_F, P: R1_P, T: R1_T }[role]!;
+			const origin = records(k).find((r: JsonObject) => r.origin.eventId === k.transition.eventId);
+			assert.equal(origin?.origin.kind, "created");
+			assert.equal(origin?.origin.role, role);
+			assert.ok(
+				f.events
+					.slice(start)
+					.some(
+						(e) =>
+							e.channel === "provider" &&
+							e.op === "create" &&
+							e.name === name &&
+							e.stage === "after" &&
+							e.uri === origin.document.uri,
+					),
+				"create origin requires the actual returned handle",
+			);
+		}
+		assertRun9MutationAuthority(f.events.slice(start));
+		if (
+			fault.includes("mismatched") ||
+			fault.includes("unavailable") ||
+			fault === "reject-before-effect"
+		) {
+			assert.notEqual(result?.status, "committed", "uncertain transfer stops this pass");
+			assert.deepEqual(
+				RUN9_RAW.map((key) => f.values.get(key)),
+				rawBefore,
+			);
+			assert.equal(f.values.get(RUN9_C), cBefore);
+			assert.deepEqual(
+				f.freeze(),
+				effect,
+				"uncertain metadata checkpoint stops dependent effects in this live pass",
+			);
+		}
+		const raw = RUN9_RAW.map((key) => f.values.get(key));
+		const confirmed = f.values.get(RUN9_C);
+		f.reopen();
+		const unregisteredCreate =
+			family.startsWith("create-") &&
+			step === "Kpending-put" &&
+			["reject-before-effect", "cut-before"].includes(fault);
+		if (unregisteredCreate) {
+			const before = f.freeze();
+			const at = f.events.length;
+			await assert.rejects((await f.controller()).recover());
+			assertRun9NoMutations(f, before, at);
+			return;
+		}
+		await (await f.controller()).recover();
+		assert.deepEqual(
+			RUN9_RAW.map((key) => f.values.get(key)),
+			raw,
+		);
+		assert.equal(f.values.get(RUN9_C), confirmed, "transfer recovery never replays success");
+		assert.equal((await f.write("C")).status, "committed");
+		assertRun9Survivor(f, RUN9_EXPECTED.Q, "new Q after real transfer reconciliation");
+	} finally {
+		run9Record({
+			id,
+			entered: true,
+			reached,
+			fired,
+			injected: fault === "normal" ? 0 : fired,
+			witness,
+			projection,
+			status: result?.status ?? null,
+		});
+		await f.destroy();
+	}
+}
+
+export function run9NativeConfirmed(j: ReplacementJournal, timestamp = R1_TIMES.B) {
+	return {
+		version: 1,
+		origin: "native",
+		folder: structuredClone(j.folder),
+		fingerprint: j.fingerprint,
+		operationId: j.operationId,
+		timestamp,
+		candidate: structuredClone(j.candidate),
+		final: structuredClone(j.roles.F),
+	};
+}
+
+// Serialization fixture ONLY for closed-record negative controls. It describes
+// an admitted v1-current baseline, never a claimed native create or handoff.
+export function run9CurrentAuthorityFixture(j: ReplacementJournal) {
+	const receipts = Object.entries(j.roles)
+		.filter(([, r]) => r !== null)
+		.map(([role, r], index) => ({
+			id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+			document: { name: r!.name, uri: r!.uri, kind: "file" },
+			content: { byteLength: r!.byteLength, sha256: r!.sha256 },
+			origin: { kind: "v1-current", operationId: j.operationId, role },
+		}));
+	return {
+		version: 1,
+		folder: structuredClone(j.folder),
+		fingerprint: j.fingerprint,
+		revision: 1,
+		operation: {
+			id: j.operationId,
+			candidate: structuredClone(j.candidate),
+			source: null,
+			carried: { F: null, P: null, T: null },
+		},
+		receipts,
+		transition: {
+			eventId: "20000000-0000-4000-8000-000000000001",
+			kind: "checkpoint",
+			fromRevision: 1,
+			fromOperationId: j.operationId,
+			toOperationId: j.operationId,
+			acceptedJ: JSON.stringify(j),
+			nextJ: JSON.stringify(j),
+			targetReceiptId: null,
+			survivorReceiptId: null,
+		},
+	};
+}
+
+export async function run9PendingCase(
+	kind: string,
+	projection: "acceptedJ" | "nextJ" | "thirdJ" | "tampered-origin",
+) {
+	const id = `R1-R9-${projection === "acceptedJ" ? "N04" : "N05"}/${kind}/${projection}`;
+	const f = createRun9Fixture(kind === "create-P" || kind === "remove");
+	let reached = 0;
+	let witness: Run9Event | null = null;
+	try {
+		if (kind === "handoff") assert.equal((await f.write("A")).status, "committed");
+		if (kind === "repair") await interruptedFragment(f, R1_F);
+		f.observe((event) => {
+			if (reached || event.key !== RUN9_J || event.op !== "set") return;
+			const k = object(event.authority);
+			const expectedKind = kind.startsWith("create-") ? "create" : kind;
+			if (k?.transition.kind !== expectedKind || k.transition.fromRevision !== k.revision - 1)
+				return;
+			if (
+				kind.startsWith("create-") &&
+				!records(k).some(
+					(r: JsonObject) =>
+						r.origin.role === kind.at(-1) && r.origin.eventId === k.transition.eventId,
+				)
+			)
+				return;
+			if (event.stage !== (projection === "acceptedJ" ? "before" : "after")) return;
+			reached++;
+			witness = { ...event };
+			f.cut();
+			throw new Error("run9 pending exact J boundary");
+		});
+		if (kind === "repair") await (await f.controller()).recover().catch(() => undefined);
+		else await f.write().catch(() => undefined);
+		assert.equal(reached, 1, `${id}: actual pending event must be reached; no synthetic K`);
+		const k = object(f.values.get(RUN9_K))!;
+		assert.equal(k.transition.fromRevision, k.revision - 1);
+		assert.equal(
+			f.values.get(RUN9_J) ?? null,
+			k.transition[projection === "acceptedJ" ? "acceptedJ" : "nextJ"],
+		);
+		if (projection === "thirdJ" || projection === "tampered-origin") {
+			const j = f.journal();
+			if (projection === "thirdJ") j.bookkeeping = !j.bookkeeping;
+			else {
+				const role = Object.values(j.roles).find((r) => r !== null)!;
+				role.creatorOperationId = RUN9_OTHER;
+			}
+			f.values.set(RUN9_J, JSON.stringify(j));
+			f.reopen();
+			await run9Refusal(f);
+		} else {
+			const raw = RUN9_RAW.map((key) => f.values.get(key));
+			const confirmed = f.values.get(RUN9_C);
+			f.reopen();
+			const start = f.events.length;
+			await (await f.controller()).recover();
+			assertRun9MutationAuthority(f.events.slice(start));
+			assert.deepEqual(
+				RUN9_RAW.map((key) => f.values.get(key)),
+				raw,
+			);
+			assert.equal(f.values.get(RUN9_C), confirmed);
+			const returnedUri = kind.startsWith("create-")
+				? records(k).find((r: JsonObject) => r.origin.eventId === k.transition.eventId)?.document
+						.uri
+				: null;
+			if (returnedUri)
+				assert.equal(
+					f.events.slice(start).some((e) => e.op === "create" && e.uri === returnedUri),
+					false,
+					"metadata reconciliation never re-executes returned create",
+				);
+			assert.equal((await f.write("C")).status, "committed");
+			assertRun9Survivor(f, RUN9_EXPECTED.Q, "fresh Q following real pending event");
+		}
+	} finally {
+		run9Record({ id, entered: true, reached, fired: reached, witness });
+		await f.destroy();
+	}
+}
+
+export async function run9CompletionCase(step: string, fault: string) {
+	const id = `R1-R9-C04/complete/${step}/${fault}`;
+	const f = createRun9Fixture();
+	let reached = 0;
+	let fired = 0;
+	let active: JsonObject | null = null;
+	let witness: Run9Event | null = null;
+	let projection: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let awaitingRead: string | null = null;
+	try {
+		f.observe((e) => {
+			if (awaitingRead === e.key && e.op === "get" && e.stage === "after") {
+				awaitingRead = null;
+				if (fault.includes("mismatched")) return "completion mismatched acknowledgement";
+				if (fault.includes("unavailable"))
+					throw new Error("completion unavailable acknowledgement");
+			}
+			if (fired || e.channel !== "meta") return;
+			const k = object(e.key === RUN9_K && e.op === "set" ? e.value : e.authority);
+			const t = k?.transition;
+			if (t?.kind === "complete") active = k;
+			if (
+				!active ||
+				!t ||
+				t.eventId !== active.transition.eventId ||
+				k!.revision !== active.revision
+			)
+				return;
+			const io = e.op === "set" ? "put" : "read";
+			const current =
+				e.key === RUN9_J
+					? `Jnext-${io}`
+					: e.key === RUN9_K
+						? `K${t.fromRevision === k!.revision - 1 ? "pending" : "settled"}-${io}`
+						: null;
+			if (current !== step) return;
+			if (e.stage === "before") reached++;
+			const after = /after|effect-throw|readback/.test(fault) && !/before-effect/.test(fault);
+			if (e.stage !== (after ? "after" : "before")) return;
+			fired++;
+			witness = { ...e };
+			projection = f.freeze();
+			assert.ok(e.confirmed, "normal completion starts only after durable C");
+			assert.equal(JSON.parse(e.confirmed!).timestamp, R1_TIMES.B);
+			if (fault === "normal") return;
+			if (fault.includes("cut")) f.cut();
+			if (fault.startsWith("effect-throw")) {
+				awaitingRead = e.key!;
+				throw new Error("completion primary after-effect failure");
+			}
+			if (fault.includes("mismatched")) return "completion mismatched acknowledgement";
+			throw new Error("completion injected failure");
+		});
+		const result = await f.write().catch(() => null);
+		assert.equal(reached, 1, `${id}: actual post-C complete event must execute`);
+		assert.equal(fired, 1, `${id}: exact completion primitive must fire`);
+		assert.ok(f.values.get(RUN9_C));
+		assertRun9Survivor(f, RUN9_EXPECTED.N, "post-C metadata failure retains exact N");
+		if (!fault.startsWith("cut"))
+			assert.equal(
+				result?.status,
+				"committed",
+				"post-C completion uncertainty is committed with pending cleanup",
+			);
+		const confirmed = f.values.get(RUN9_C);
+		const raw = RUN9_RAW.map((key) => f.values.get(key));
+		f.reopen();
+		await (await f.controller()).recover();
+		assert.equal(f.values.get(RUN9_C), confirmed);
+		assert.deepEqual(
+			RUN9_RAW.map((key) => f.values.get(key)),
+			raw,
+		);
+		assert.equal((await f.write("C")).status, "committed");
+		assertRun9Survivor(f, RUN9_EXPECTED.Q, "new Q after completion metadata interruption");
+	} finally {
+		run9Record({
+			id,
+			entered: true,
+			reached,
+			fired,
+			witness,
+			projection,
+			injected: fault === "normal" ? 0 : fired,
+		});
 		await f.destroy();
 	}
 }
