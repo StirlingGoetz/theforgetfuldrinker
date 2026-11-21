@@ -55,51 +55,62 @@ export class SnapshotReplacement {
 				)
 			)
 				continue;
-			if (document.kind !== "file" || !document.uri || found.has(document.name)) throw refuse();
+			if (document.kind !== "file" || !document.uri || found.has(document.name))
+				this.refuseAuthority();
 			found.set(document.name, document);
 		}
-		if (found.has("forgetfuldrinker-backup-proof.txt")) throw refuse();
+		if (found.has("forgetfuldrinker-backup-proof.txt")) this.refuseAuthority();
 		return found;
 	}
 	async document(role: ReplacementRole): Promise<DocumentIdentity | null> {
 		return (await this.inventory()).get(REPLACEMENT_NAMES[role]) ?? null;
 	}
+	private refuseAuthority(): never {
+		this.authorityRefused = true;
+		throw refuse();
+	}
+	private ownsCurrentReceipt(role: ReplacementRole, receipt: ReplacementReceipt): boolean {
+		return (
+			this.journal?.roles[role] === receipt &&
+			receipt.creatorOperationId !== null &&
+			receipt.creatorOperationId === this.journal.operationId
+		);
+	}
 	async resolve(receipt: ReplacementReceipt): Promise<DocumentIdentity> {
 		const document = (await this.inventory()).get(receipt.name);
-		if (!document || document.uri !== receipt.uri) throw refuse();
+		if (!document || document.uri !== receipt.uri) this.refuseAuthority();
 		return document;
 	}
-	async verify(receipt: ReplacementReceipt): Promise<string> {
+	async verify(receipt: ReplacementReceipt, creating?: ReplacementRole): Promise<string> {
 		const text = await this.documents.read(await this.resolve(receipt));
 		if (!isCompleteSnapshot(text)) {
-			// An acknowledged incomplete T from THIS operation is an interrupted
-			// generation, not foreign authority. Preserve it and let recoverFailure
-			// stamp needs-recovery; every other incomplete role refuses authority.
-			const currentTemporary =
-				receipt.name === REPLACEMENT_NAMES.T &&
-				this.journal?.roles.T?.uri === receipt.uri &&
-				this.journal.roles.T.creatorOperationId !== null &&
-				this.journal.roles.T.creatorOperationId === this.journal.operationId &&
-				receipt.creatorOperationId === this.journal.roles.T.creatorOperationId;
-			if (!currentTemporary) this.authorityRefused = true;
+			const phase = this.journal?.phase;
+			const currentWrite =
+				creating !== undefined &&
+				this.ownsCurrentReceipt(creating, receipt) &&
+				((creating === "P" && phase === "protecting") ||
+					(creating === "T" && phase === "staging") ||
+					(creating === "F" && (phase === "promoting" || phase === "repairing")));
+			const interruptedTemp =
+				this.ownsCurrentReceipt("T", receipt) &&
+				(phase === "staging" || phase === "needs-recovery");
+			// A short write with acknowledged creation can use bounded recovery.
+			// A verification of retained authority cannot authorize that recovery.
+			if (!currentWrite && !interruptedTemp) this.refuseAuthority();
 			throw refuse();
 		}
 		if (!sameContent(receipt, await this.identity(text))) {
 			// Explicit retained-content/authority mismatch: failure handling must not
 			// rewrite J or mutate either retained generation. Provider exceptions do
 			// not take this arm and remain ordinarily recoverable.
-			this.authorityRefused = true;
-			throw refuse();
+			this.refuseAuthority();
 		}
 		return text;
 	}
-	async observe(
-		document: DocumentIdentity,
-		creatorOperationId: string | null,
-	): Promise<ReplacementReceipt> {
+	private async observeUnowned(document: DocumentIdentity): Promise<ReplacementReceipt> {
 		const text = await this.documents.read(document);
 		if (!isCompleteSnapshot(text)) throw refuse();
-		return { ...document, ...(await this.identity(text)), creatorOperationId };
+		return { ...document, ...(await this.identity(text)), creatorOperationId: null };
 	}
 	async checkpoint(phase: ReplacementPhase): Promise<void> {
 		if (!this.journal) throw refuse();
@@ -157,7 +168,8 @@ export class SnapshotReplacement {
 		text: string,
 		phase: ReplacementPhase,
 	): Promise<ReplacementReceipt> {
-		if (!this.journal || (await this.document(role))) throw refuse();
+		if (!this.journal) throw refuse();
+		if (await this.document(role)) this.refuseAuthority();
 		const created = await this.documents.create(REPLACEMENT_NAMES[role]);
 		const resolved = await this.document(role);
 		if (
@@ -166,7 +178,7 @@ export class SnapshotReplacement {
 			!created.uri ||
 			resolved?.uri !== created.uri
 		)
-			throw refuse();
+			this.refuseAuthority();
 		const receipt: ReplacementReceipt = {
 			...created,
 			...(await this.identity(text)),
@@ -175,10 +187,22 @@ export class SnapshotReplacement {
 		this.journal.roles[role] = receipt;
 		// A returned URI is not deletion/write authority until this exact receipt is acknowledged.
 		await this.checkpoint(phase);
-		if ((await this.documents.read(await this.resolve(receipt))) !== "") throw refuse();
+		if ((await this.documents.read(await this.resolve(receipt))) !== "") this.refuseAuthority();
 		await this.documents.write(await this.resolve(receipt), text);
-		if ((await this.verify(receipt)) !== text) throw refuse();
+		if ((await this.verify(receipt, role)) !== text) this.refuseAuthority();
 		return receipt;
+	}
+	private async confirmRemoval(
+		role: ReplacementRole,
+		receipt: ReplacementReceipt,
+		priorText: string,
+	): Promise<void> {
+		const remaining = await this.document(role);
+		if (!remaining) return;
+		if (remaining.uri !== receipt.uri || (await this.documents.read(remaining)) !== priorText)
+			this.refuseAuthority();
+		// The provider left the original untouched. Let normal recovery recheck it.
+		throw refuse();
 	}
 	async remove(
 		role: ReplacementRole,
@@ -189,24 +213,20 @@ export class SnapshotReplacement {
 		if (!this.journal) throw refuse();
 		const receipt = this.journal.roles[role];
 		if (!receipt || receipt.creatorOperationId === null || receipt.uri === survivor.uri)
-			throw refuse();
+			this.refuseAuthority();
 		await this.verify(survivor);
 		const document = await this.resolve(receipt);
 		const actual = await this.documents.read(document);
 		const equal = sameContent(receipt, await this.identity(actual)) && isCompleteSnapshot(actual);
 		if (
 			!equal &&
-			!(
-				partial &&
-				receipt.creatorOperationId === this.journal.operationId &&
-				!isCompleteSnapshot(actual)
-			)
+			!(partial && this.ownsCurrentReceipt(role, receipt) && !isCompleteSnapshot(actual))
 		)
-			throw refuse();
+			this.refuseAuthority();
 		await this.verify(survivor);
-		if ((await this.documents.read(await this.resolve(receipt))) !== actual) throw refuse();
+		if ((await this.documents.read(await this.resolve(receipt))) !== actual) this.refuseAuthority();
 		await this.documents.remove(await this.resolve(receipt));
-		if (await this.document(role)) throw refuse();
+		await this.confirmRemoval(role, receipt, actual);
 		this.journal.roles[role] = null;
 		await this.checkpoint(phase);
 	}
@@ -248,22 +268,20 @@ export class SnapshotReplacement {
 		let finalText: string | null = null;
 		if (inventory.has(REPLACEMENT_NAMES.F)) {
 			const receipt = journal.roles.F;
-			if (!receipt) throw refuse();
+			if (!receipt) this.refuseAuthority();
 			const text = await this.documents.read(await this.resolve(receipt));
 			if (isCompleteSnapshot(text)) {
-				if (!sameContent(receipt, await this.identity(text))) {
-					this.authorityRefused = true;
-					throw refuse();
-				}
+				if (!sameContent(receipt, await this.identity(text))) this.refuseAuthority();
 				finalText = text;
 			} else if (
-				receipt.creatorOperationId !== journal.operationId ||
-				journal.phase === "completed"
+				!this.ownsCurrentReceipt("F", receipt) ||
+				journal.bookkeeping ||
+				!["promoting", "repairing", "needs-recovery"].includes(journal.phase)
 			)
-				throw refuse();
+				this.refuseAuthority();
 		}
 		if (journal.phase === "completed") {
-			if (finalText === null) throw refuse();
+			if (finalText === null) this.refuseAuthority();
 			if (journal.roles.P) await this.verify(journal.roles.P);
 			return;
 		}
@@ -320,7 +338,7 @@ export class SnapshotReplacement {
 		const inventory = await this.inventory();
 		const final = inventory.get(REPLACEMENT_NAMES.F);
 		if (final) {
-			await this.observe(final, null);
+			await this.observeUnowned(final);
 			if (inventory.has(REPLACEMENT_NAMES.P) || inventory.has(REPLACEMENT_NAMES.T)) throw refuse();
 			return;
 		}
@@ -328,7 +346,7 @@ export class SnapshotReplacement {
 		for (const role of ["P", "T"] as const) {
 			const document = inventory.get(REPLACEMENT_NAMES[role]);
 			if (document) {
-				const receipt = await this.observe(document, null);
+				const receipt = await this.observeUnowned(document);
 				candidates.push({ receipt, text: await this.verify(receipt) });
 			}
 		}
@@ -350,23 +368,25 @@ export class SnapshotReplacement {
 		if (!this.recovered) await this.recover();
 		const inventory = await this.inventory();
 		const final = inventory.get(REPLACEMENT_NAMES.F);
+		const recordedFinal = this.journal?.roles.F ?? null;
 		// Database/proof work may have yielded since recovery. Re-prove the
 		// recorded F, without starting a second pre-write repair pass.
-		if (this.journal?.roles.F) await this.verify(this.journal.roles.F);
-		else if (this.journal && final) throw refuse();
-		const source = final
-			? await this.observe(final, this.journal?.roles.F?.creatorOperationId ?? null)
-			: null;
+		if (recordedFinal) await this.verify(recordedFinal);
+		else if (this.journal && final) this.refuseAuthority();
+		const source = recordedFinal ?? (final ? await this.observeUnowned(final) : null);
 		for (const role of ["P", "T"] as const) {
 			const present = inventory.get(REPLACEMENT_NAMES[role]);
 			const receipt = this.journal?.roles[role];
 			if (present && (!receipt || receipt.uri !== present.uri || !receipt.creatorOperationId))
-				throw refuse();
+				this.refuseAuthority();
 			if (receipt && present) await this.verify(receipt);
 		}
 		// A single acknowledged handoff carries the old P authority. Never erase J first.
 		if (this.journal?.roles.T) throw refuse();
-		await this.newJournal(await this.identity(text), source);
+		const candidate = await this.identity(text);
+		// Keep verification attached to the durable receipt, even if F changes in place.
+		if (recordedFinal) await this.verify(recordedFinal);
+		await this.newJournal(candidate, source);
 		if (!this.journal) throw refuse();
 		if (source) {
 			const bytes = await this.verify(source);
@@ -386,11 +406,13 @@ export class SnapshotReplacement {
 		await this.verify(temp);
 		if (source) {
 			const previous = this.journal.roles.P;
-			if (!previous || (await this.verify(previous)) !== (await this.verify(source)))
-				throw refuse();
+			if (!previous) this.refuseAuthority();
+			const retained = await this.verify(previous);
+			const actual = await this.verify(source);
+			if (retained !== actual) this.refuseAuthority();
 			// Legacy F adoption grants this one validated final deletion, not P/T ownership.
 			await this.documents.remove(await this.resolve(source));
-			if (await this.document("F")) throw refuse();
+			await this.confirmRemoval("F", source, actual);
 			this.journal.roles.F = null;
 			await this.checkpoint("promoting");
 		}

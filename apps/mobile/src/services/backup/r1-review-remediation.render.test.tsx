@@ -163,6 +163,210 @@ async function unchangedRefusal(f: Fixture) {
 }
 
 describe("R1 consolidated review / active creator and empty initialization", () => {
+	test("R1-AUTH/final-changed-before-handoff: a second successful read cannot replace the recorded receipt", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			const finalUri = f.journal().roles.F!.uri;
+			let reads = 0;
+			let prior: ReturnType<typeof snapshot> | undefined;
+			let putCount = 0;
+			f.saf.observe((event) => {
+				if (event.op !== "read" || event.stage !== "before" || event.uri !== finalUri) return;
+				// Let recovery and the first retained-receipt verification read A.
+				if (++reads !== 3) return;
+				f.saf.documents.get(finalUri)!.bytes = r1Bytes("C");
+				prior = snapshot(f);
+				putCount = f.puts.length;
+			});
+			assert.equal((await f.write("B")).status, "failed");
+			assert.ok(prior, "the provider changes the contents before the prepare checkpoint");
+			assert.deepEqual(snapshot(f), prior);
+			assert.equal(f.puts.length, putCount);
+		} finally {
+			f.destroy();
+		}
+	});
+	test("R1-AUTH/wrong-name-previous: ambiguous creation leaves the last acknowledged checkpoint", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			f.saf.arm({ op: "create", name: R1_P, variant: "wrong-suffix" });
+			assert.equal((await f.write("B")).status, "failed");
+			assert.equal(f.saf.faultHits(), 1);
+			assert.equal(f.journal().phase, "protecting");
+			assert.equal(f.journal().roles.P, null);
+			assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_F)?.bytes, r1Bytes("A"));
+			assert.ok(f.saf.snapshot().some((doc) => doc.name === `${R1_P}.json`));
+		} finally {
+			f.destroy();
+		}
+	});
+	test("R1-AUTH/final-reappears-after-delete: a new identity preserves the promoting checkpoint", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			const final = f.saf.documents.get(f.journal().roles.F!.uri)!;
+			const replacement = { ...final, uri: `${final.uri}-new` };
+			let prior: ReturnType<typeof snapshot> | undefined;
+			let putCount = 0;
+			f.saf.observe((event) => {
+				if (event.op !== "delete" || event.stage !== "after" || event.uri !== final.uri) return;
+				f.saf.documents.set(replacement.uri, replacement);
+				prior = snapshot(f);
+				putCount = f.puts.length;
+			});
+			assert.equal((await f.write("B")).status, "failed");
+			assert.ok(prior);
+			assert.equal(f.journal().phase, "promoting");
+			assert.deepEqual(snapshot(f), prior);
+			assert.equal(f.puts.length, putCount);
+		} finally {
+			f.destroy();
+		}
+	});
+	test("R1-AUTH/nonempty-creation: never overwrite contents the operation did not write", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			let putCount: number | undefined;
+			f.saf.observe((event) => {
+				if (event.name !== R1_P) return;
+				if (event.op === "create" && event.stage === "after") {
+					f.saf.documents.get(event.uri)!.bytes = r1Bytes("C");
+				}
+				if (event.op === "read" && event.stage === "before") putCount ??= f.puts.length;
+			});
+			assert.equal((await f.write("B")).status, "failed");
+			assert.ok(putCount !== undefined);
+			assert.equal(f.puts.length, putCount);
+			assert.equal(f.journal().phase, "protecting");
+			assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_F)?.bytes, r1Bytes("A"));
+			assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_P)?.bytes, r1Bytes("C"));
+		} finally {
+			f.destroy();
+		}
+	});
+	for (const reappeared of ["same", "different"] as const) {
+		test(`R1-AUTH/previous-delete-${reappeared}: recovery requires unchanged identity`, async () => {
+			const f = fixture();
+			try {
+				assert.equal((await f.write("A")).status, "committed");
+				assert.equal((await f.write("B")).status, "committed");
+				const previous = f.saf.documents.get(f.journal().roles.P!.uri)!;
+				const occupant =
+					reappeared === "same" ? previous : { ...previous, uri: `${previous.uri}-new` };
+				let putCount: number | undefined;
+				f.saf.observe((event) => {
+					if (event.op === "delete" && event.stage === "after" && event.uri === previous.uri) {
+						f.saf.documents.set(occupant.uri, occupant);
+						putCount = f.puts.length;
+					}
+				});
+				assert.equal((await f.write("C")).status, "failed");
+				assert.ok(putCount !== undefined);
+				assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_P)?.uri, occupant.uri);
+				assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_F)?.bytes, r1Bytes("B"));
+				if (reappeared === "different") {
+					assert.equal(f.journal().phase, "protecting");
+					assert.equal(f.puts.length, putCount);
+				} else {
+					assert.equal(f.journal().phase, "established");
+					assert.ok(f.puts.length > putCount, "same-identity provider no-op permits recovery");
+				}
+			} finally {
+				f.destroy();
+			}
+		});
+	}
+	for (const name of [R1_P, R1_F]) {
+		test(`R1-AUTH/short-owned-write/${name}: repair retains the last complete backup`, async () => {
+			const f = fixture();
+			try {
+				assert.equal((await f.write("A")).status, "committed");
+				const previousSettings = settings(f);
+				let shortWrites = 0;
+				f.saf.observe((event) => {
+					if (event.op !== "write" || event.stage !== "after" || event.name !== name || shortWrites)
+						return;
+					const doc = f.saf.documents.get(event.uri)!;
+					doc.bytes = doc.bytes.slice(0, Math.floor(doc.bytes.length / 2));
+					shortWrites++;
+				});
+				assert.equal((await f.write("B")).status, "failed");
+				assert.equal(shortWrites, 1);
+				assert.equal(f.journal().phase, "established");
+				assert.equal(f.saf.snapshot().find((doc) => doc.name === R1_F)?.bytes, r1Bytes("A"));
+				assert.equal(
+					f.saf.snapshot().find((doc) => doc.name === R1_P)?.bytes,
+					name === R1_F ? r1Bytes("A") : undefined,
+				);
+				assert.equal(
+					f.saf.snapshot().some((doc) => doc.name === R1_T),
+					false,
+				);
+				assert.deepEqual(settings(f), previousSettings);
+				f.reopen();
+				assert.equal((await f.write("B")).status, "committed");
+			} finally {
+				f.destroy();
+			}
+		});
+	}
+	test("R1-AUTH/completed-final-shortened: reconcile leaves the journal and documents unchanged", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			assert.equal((await f.write("B")).status, "committed");
+			f.reopen();
+			const final = f.saf.documents.get(f.journal().roles.F!.uri)!;
+			final.bytes = final.bytes.slice(0, Math.floor(final.bytes.length / 2));
+			await unchangedRefusal(f);
+		} finally {
+			f.destroy();
+		}
+	});
+	test("R1-AUTH/carried-previous-shortened: removal refuses without rewriting the journal", async () => {
+		const f = fixture();
+		try {
+			assert.equal((await f.write("A")).status, "committed");
+			assert.equal((await f.write("B")).status, "committed");
+			let baseline: ReturnType<typeof snapshot> | undefined;
+			let eventStart = 0;
+			let putCount = 0;
+			f.saf.observe((event) => {
+				if (
+					baseline ||
+					event.op !== "read" ||
+					event.stage !== "before" ||
+					event.name !== R1_P ||
+					f.journal().phase !== "protecting"
+				)
+					return;
+				const previous = f.saf.documents.get(event.uri)!;
+				previous.bytes = previous.bytes.slice(0, Math.floor(previous.bytes.length / 2));
+				baseline = snapshot(f);
+				eventStart = f.saf.events.length;
+				putCount = f.puts.length;
+			});
+			assert.equal((await f.write("C")).status, "failed");
+			assert.ok(baseline, "the provider changes P during the authorized removal check");
+			assert.deepEqual(snapshot(f), baseline);
+			assert.equal(
+				f.puts.length,
+				putCount,
+				"failure handling leaves the protecting checkpoint intact",
+			);
+			assert.deepEqual(
+				f.saf.events
+					.slice(eventStart)
+					.filter((event) => ["create", "write", "delete"].includes(event.op)),
+				[],
+			);
+		} finally {
+			f.destroy();
+		}
+	});
 	for (const partial of [false, true]) {
 		test(`R1-AL0${partial ? 2 : 1}-wrong-creator-${partial ? "partial" : "complete"}-T: ZERO document/J mutation`, async () => {
 			const f = fixture(true);
