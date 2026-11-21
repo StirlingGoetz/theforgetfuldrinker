@@ -59,3 +59,62 @@ export async function withBackupFileLock<T>(job: () => Promise<T>): Promise<T> {
 	fileTail = result.catch(() => undefined);
 	return await result;
 }
+
+export const REPLACEMENT_AUTHORITY_PREFIX = "backup_replacement_authority:";
+export const BACKUP_LAST_CONFIRMED = "backup_last_confirmed";
+export type AuthorityOrigin =
+	| { kind: "created"; eventId: string; creatorOperationId: string; role: ReplacementRole }
+	| { kind: "v1-current"; operationId: string; role: ReplacementRole }
+	| { kind: "legacy-final" }
+	| { kind: "read-only-orphan" };
+export type AuthorityReceipt = {
+	id: string;
+	document: DocumentIdentity & { kind: "file" };
+	content: ContentIdentity;
+	origin: AuthorityOrigin;
+};
+export type AuthorityOperation = {
+	id: string;
+	candidate: ContentIdentity;
+	source: { receiptId: string; access: "owned" | "legacy-final" | "read-only-orphan" } | null;
+	carried: Record<ReplacementRole, string | null>;
+};
+export type AuthorityEventKind =
+	| "initialize"
+	| "compatibility-admission"
+	| "handoff"
+	| "create"
+	| "checkpoint"
+	| "remove"
+	| "remove-clear"
+	| "repair"
+	| "complete";
+export type ReplacementAuthority = {
+	version: 1;
+	folder: BackupFolderReference;
+	fingerprint: string;
+	revision: number;
+	operation: AuthorityOperation;
+	receipts: AuthorityReceipt[];
+	transition: {
+		eventId: string;
+		kind: AuthorityEventKind;
+		fromRevision: number;
+		fromOperationId: string | null;
+		toOperationId: string;
+		acceptedJ: string | null;
+		nextJ: string;
+		targetReceiptId: string | null;
+		survivorReceiptId: string | null;
+	};
+};
+export type ConfirmedBackup = {
+	version: 1;
+	origin: "native" | "legacy-compatible";
+	folder: BackupFolderReference;
+	fingerprint: string;
+	operationId: string | null;
+	timestamp: string;
+	candidate: ContentIdentity | null;
+	final: ReplacementReceipt | null;
+};

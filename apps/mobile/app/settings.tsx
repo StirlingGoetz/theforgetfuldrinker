@@ -33,6 +33,7 @@ import type {
 	ChangeFolderFlow,
 } from "../src/services/backup/change-folder-flow.ts";
 import { createChangeFolderFlow } from "../src/services/backup/change-folder-flow.ts";
+import { readConfirmedBackup } from "../src/services/backup/confirmed-backup.ts";
 import {
 	createAppCacheTemp,
 	createManualExporter,
@@ -65,7 +66,6 @@ import {
 	type SetupAttempt,
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
-import { decideBackupSetupState } from "../src/services/backup/setup-state.ts";
 import {
 	getSnapshotWriterRuntime,
 	observeSnapshotWriterSettlement,
@@ -284,6 +284,8 @@ export default function SettingsScreen() {
 	// consumption (the settle drains) consults it and skips the deferred start
 	// when the page is gone — a ghost OS picker over a dead page never opens.
 	const pageAliveRef = useRef(true);
+	const lockGenerationRef = useRef(0);
+	const requestReconciliationRef = useRef<() => void>(() => undefined);
 	// The gate's backup date is held so the success overlay composes "Backup
 	// from {date}" from the SAME accepted file (the proof count is the
 	// post-restore DB read; the date is the accepted snapshot's exportedAt).
@@ -293,6 +295,7 @@ export default function SettingsScreen() {
 	const acquireWriteLock = (): object => {
 		const token: object = {};
 		writeLockOwnersRef.current.add(token);
+		lockGenerationRef.current += 1;
 		return token;
 	};
 
@@ -312,52 +315,78 @@ export default function SettingsScreen() {
 	};
 
 	useEffect(() => {
-		// The persisted folder reference + committed timestamp are the ONLY State B
-		// source (C02 exact-shape honesty): every fresh mount re-reads persisted
-		// truth, never module memory; absent/stray/malformed keeps honest State A.
-		// A writer settlement silently re-reads that same truth so a replacement
-		// mount converges after another mount's setup/change, without provider work.
 		let cancelled = false;
 		let readVersion = 0;
-		const runtime = getStoreRuntime();
-		if (runtime === null) return undefined;
-		const reconcilePersistedState = async (): Promise<void> => {
+		let observation = 1;
+		let consumed = 0;
+		let opportunity = 1;
+		let attempted = 0;
+		let inFlight = false;
+		const request = (): void => {
+			if (
+				cancelled ||
+				!pageAliveRef.current ||
+				inFlight ||
+				writeLockOwnersRef.current.size > 0 ||
+				consumed >= observation ||
+				attempted === opportunity
+			)
+				return;
+			const runtime = getStoreRuntime();
+			if (!runtime) return;
 			const version = ++readVersion;
-			const epochAtRead = epochRef.current;
-			try {
-				const storedReference = await runtime.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE);
-				const storedTimestamp = await runtime.meta.get(BACKUP_META_KEY_LAST_TIMESTAMP);
-				if (
-					cancelled ||
-					version !== readVersion ||
-					epochRef.current !== epochAtRead ||
-					!pageAliveRef.current
-				)
-					return;
-				const derived = decideBackupSetupState(storedReference, storedTimestamp);
-				if (derived.arm === "state-b") {
-					setState({
-						arm: "state-b",
-						timestamp: derived.timestamp,
-						displayName: derived.reference.displayName,
-						failed: false,
-					});
-				}
-			} catch {
-				// A meta read failure degrades to honest State A — never fabricated truth.
-			}
+			const seen = observation;
+			const attempt = opportunity;
+			attempted = attempt;
+			const epoch = epochRef.current;
+			const locks = lockGenerationRef.current;
+			inFlight = true;
+			const valid = () =>
+				!cancelled &&
+				pageAliveRef.current &&
+				version === readVersion &&
+				epoch === epochRef.current &&
+				locks === lockGenerationRef.current &&
+				!(writeLockOwnersRef.current.size > 0) &&
+				runtime === getStoreRuntime() &&
+				seen === observation;
+			void readConfirmedBackup(runtime.meta)
+				.then((derived) => {
+					if (!valid()) return;
+					consumed = Math.max(consumed, seen);
+					if (derived.arm === "state-b")
+						setState((previous) => ({
+							arm: "state-b",
+							timestamp: derived.timestamp,
+							displayName: derived.reference.displayName,
+							failed: previous.failed === true,
+						}));
+				})
+				.catch(() => {
+					// Keep the last confirmed display on an unreadable/invalid observation.
+				})
+				.finally(() => {
+					inFlight = false;
+					// An invalidated attempt cannot consume a later event or final release.
+
+					// At most one follow-up for a genuinely newer settlement. Never poll.
+					if (opportunity > attempt) request();
+				});
+		};
+		requestReconciliationRef.current = () => {
+			opportunity += 1;
+			request();
 		};
 		const unsubscribe = observeSnapshotWriterSettlement?.(() => {
-			// This mount's own setup/change already commits through applyDecision /
-			// applyChangeCommit. Its lock is held until after writer settlement, so
-			// skip that echo; another live mount has no such owner and reconciles.
-			if (writeLockOwnersRef.current.size > 0) return;
-			void reconcilePersistedState();
+			observation += 1;
+			opportunity += 1;
+			request();
 		});
-		void reconcilePersistedState();
+		request();
 		return () => {
 			cancelled = true;
 			readVersion += 1;
+			requestReconciliationRef.current = () => undefined;
 			unsubscribe?.();
 		};
 	}, []);
@@ -558,6 +587,7 @@ export default function SettingsScreen() {
 			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
 			// entry-point queue-behind semantics, R13).
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -661,6 +691,7 @@ export default function SettingsScreen() {
 			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
 			// entry-point queue-behind semantics, R13).
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -982,6 +1013,7 @@ export default function SettingsScreen() {
 			// restore re-enters here, the restore-queued-behind-restore wire).
 			releaseWriteLock(token);
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -1061,6 +1093,7 @@ export default function SettingsScreen() {
 			// confirm re-enters here too).
 			releaseWriteLock(token);
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 

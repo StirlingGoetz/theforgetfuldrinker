@@ -9,8 +9,10 @@ import {
 	type SnapshotWriteResult,
 } from "./atomicity.ts";
 import { putBackupBookkeeping } from "./bookkeeping.ts";
+import { acknowledgePrivate, freezeConfirmedBaseline } from "./confirmed-backup.ts";
 import { SnapshotReplacement } from "./replacement.ts";
 import { resolveReplacementContext } from "./replacement-context.ts";
+import { BACKUP_LAST_CONFIRMED, type ConfirmedBackup } from "./replacement-types.ts";
 import { runDocumentRoundTripProof } from "./round-trip.ts";
 
 /** Called only inside the process-wide file slot. SQL jobs never hold this slot's provider work. */
@@ -31,6 +33,10 @@ export async function runRecoverableSnapshotWrite(
 	try {
 		// The acknowledged FIFO journal read is also the acquisition barrier before
 		// existing direct record-flag reads; it never holds SQL open during provider I/O.
+		// Classify the current authority before allowing a baseline mutation. Recovery
+		// itself never confirms a result; the baseline is only for this NEW request.
+		await replacement.inspect();
+		await freezeConfirmedBaseline(context.meta, context.crypto);
 		await replacement.recover();
 		if (ports.proveFolder) {
 			step = "proof";
@@ -65,6 +71,19 @@ export async function runRecoverableSnapshotWrite(
 			boundary("after-bookkeeping-flag");
 		}
 		await put(BACKUP_META_KEY_LAST_TIMESTAMP, timestamp);
+		const established = replacement.journal;
+		if (!established?.roles.F) throw new Error("backup confirmation lacks established final");
+		const confirmed: ConfirmedBackup = {
+			version: 1,
+			origin: "native",
+			folder: { ...documents.reference },
+			fingerprint: established.fingerprint,
+			operationId: established.operationId,
+			timestamp,
+			candidate: established.candidate,
+			final: established.roles.F,
+		};
+		await acknowledgePrivate(context.meta, BACKUP_LAST_CONFIRMED, JSON.stringify(confirmed));
 		try {
 			await replacement.finish();
 		} catch {

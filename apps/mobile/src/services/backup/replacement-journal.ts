@@ -114,26 +114,8 @@ export function parseReplacementJournal(
 			throw new Error("backup replacement role lacks creator authority");
 		uris.add(r.uri);
 	}
-	if (v.phase !== "completed") {
-		const active = v as ReplacementJournal;
-		const { F: final, P: previous, T: temp } = active.roles;
-		if (
-			(temp &&
-				(temp.creatorOperationId !== active.operationId ||
-					!sameContent(temp, active.candidate) ||
-					["prepared", "protecting", "protected"].includes(active.phase))) ||
-			(previous &&
-				(previous.creatorOperationId === active.operationId ||
-					["protected", "staging", "staged", "promoting", "repairing"].includes(active.phase)) &&
-				(previous.creatorOperationId !== active.operationId ||
-					active.source === null ||
-					!sameContent(previous, active.source))) ||
-			(final?.creatorOperationId === active.operationId &&
-				!sameContent(final, active.candidate) &&
-				(active.source === null || !sameContent(final, active.source)))
-		)
-			throw new Error("backup replacement active lineage is invalid");
-	}
+	// Historical provenance is classified independently by K (or the narrow old-record
+	// admission predicate). The closed v1 parser never manufactures carry authority.
 	if (v.phase === "completed" && (!v.bookkeeping || v.roles.F === null || v.roles.T !== null)) {
 		throw new Error("backup replacement completed ledger is invalid");
 	}
