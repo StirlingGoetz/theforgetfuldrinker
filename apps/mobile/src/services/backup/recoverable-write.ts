@@ -9,7 +9,11 @@ import {
 	type SnapshotWriteResult,
 } from "./atomicity.ts";
 import { putBackupBookkeeping } from "./bookkeeping.ts";
-import { acknowledgePrivate, freezeConfirmedBaseline } from "./confirmed-backup.ts";
+import {
+	acknowledgePrivate,
+	freezeConfirmedBaseline,
+	parseConfirmedBackup,
+} from "./confirmed-backup.ts";
 import { SnapshotReplacement } from "./replacement.ts";
 import { resolveReplacementContext } from "./replacement-context.ts";
 import { BACKUP_LAST_CONFIRMED, type ConfirmedBackup } from "./replacement-types.ts";
@@ -56,6 +60,8 @@ export async function runRecoverableSnapshotWrite(
 			throw error;
 		}
 		const payload = ports.serialize(entries, timestamp, recordMeta);
+		if (JSON.parse(payload).exportedAt !== timestamp)
+			throw new Error("backup snapshot timestamp does not match execution");
 		step = "temp-write";
 		boundary("after-serialize");
 		await replacement.replace(payload, (at) => {
@@ -83,7 +89,9 @@ export async function runRecoverableSnapshotWrite(
 			candidate: established.candidate,
 			final: established.roles.F,
 		};
-		await acknowledgePrivate(context.meta, BACKUP_LAST_CONFIRMED, JSON.stringify(confirmed));
+		const confirmedRaw = JSON.stringify(confirmed);
+		parseConfirmedBackup(confirmedRaw);
+		await acknowledgePrivate(context.meta, BACKUP_LAST_CONFIRMED, confirmedRaw);
 		try {
 			await replacement.finish();
 		} catch {

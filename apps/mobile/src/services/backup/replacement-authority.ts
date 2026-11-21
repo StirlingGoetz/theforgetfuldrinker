@@ -348,7 +348,12 @@ export function parseReplacementAuthority(
 export function admitOldJournal(j: ReplacementJournal): void {
 	const { F, P, T } = j.roles;
 	if (j.phase === "completed") return;
-	if (j.bookkeeping || (j.phase === "established" && !F)) fail();
+	if (j.bookkeeping) {
+		if (j.phase !== "established") fail();
+		parseReplacementJournal(JSON.stringify({ ...j, phase: "completed" }), j.fingerprint, j.folder);
+		return;
+	}
+	if (j.phase === "established" && !F) fail();
 	if (
 		P &&
 		(j.phase === "prepared" ||
