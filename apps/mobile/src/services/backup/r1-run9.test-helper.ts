@@ -624,11 +624,12 @@ export async function run9DeletionCase(c: Run9Case) {
 	let recoveryOnly = false;
 	let survivor = RUN9_EXPECTED.N;
 	let primary: unknown;
+	let outcome: Awaited<ReturnType<Run9Fixture["write"]>> | null = null;
 	try {
 		const target = family.startsWith("F-") ? R1_F : family.startsWith("P-") ? R1_P : R1_T;
 		if (family === "P-obsolete") {
-			await f.write("A");
-			await f.write("B");
+			assert.equal((await f.write("A")).status, "committed");
+			assert.equal((await f.write("B")).status, "committed");
 		}
 		if (["F-repair-first", "F-repair-prior", "P-partial", "T-partial"].includes(family)) {
 			await interruptedFragment(f, target);
@@ -645,8 +646,9 @@ export async function run9DeletionCase(c: Run9Case) {
 				primary = error;
 			});
 		} else
-			await f.write(family === "P-obsolete" ? "C" : "B").catch((error) => {
+			outcome = await f.write(family === "P-obsolete" ? "C" : "B").catch((error) => {
 				primary = error;
+				return null;
 			});
 		assert.equal(
 			probe.reached,
@@ -654,6 +656,16 @@ export async function run9DeletionCase(c: Run9Case) {
 			`${c.id}: exact approved fault site must execute once; registration/count is not reachability`,
 		);
 		assert.equal(probe.fired, 1, `${c.id}: the named before/after-effect injection must fire`);
+		if (c.fault === "normal") {
+			if (recoveryOnly)
+				assert.equal(primary, undefined, "normal recovery control must actually recover");
+			else
+				assert.equal(
+					outcome?.status,
+					"committed",
+					"normal deletion control must complete the initial write",
+				);
+		}
 		assertRun9Survivor(f, survivor, `${c.id}/after-failure`);
 		const deletions = f.events
 			.slice(start)
@@ -708,7 +720,10 @@ export async function run9DeletionCase(c: Run9Case) {
 		assert.ok(f.values.get(RUN9_K));
 		assert.ok(f.values.get(RUN9_C));
 	} finally {
-		probe?.record({ primary: primary instanceof Error ? primary.message : null });
+		probe?.record({
+			primary: primary instanceof Error ? primary.message : null,
+			initialOutcome: outcome?.status ?? null,
+		});
 		await f.destroy();
 	}
 }
@@ -937,12 +952,18 @@ export async function run9PrimitiveCase(c: Run9Case) {
 		else await (await f.controller()).recover().catch(() => undefined);
 		assert.equal(reached, 1, `${c.id}: exact primitive reached once`);
 		assert.equal(fired, 1, `${c.id}: fault injected once`);
-		if ((witness as Run9Event | null)?.channel === "provider" && /mismatch/.test(c.fault))
+		if ((witness as Run9Event | null)?.channel === "provider" && /mismatch/.test(c.fault)) {
 			assert.equal(
 				projectedReturns,
 				1,
 				"actual corrupted provider result must reach production, not be discarded by a void observer",
 			);
+			assert.deepEqual(
+				f.freeze(),
+				atFault,
+				"explicit returned identity/content mismatch latches zero dependent mutations in this entry",
+			);
+		}
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "after primitive recovery failure");
 		assertRun9MutationAuthority(f.events.slice(primitiveStart));
 		// Revision4 corrections: pre-effect create-F is absent, has no returned receipt/origin/handle.
@@ -1659,6 +1680,12 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 			);
 		}
 		assertRun9MutationAuthority(f.events.slice(start));
+		if (fault === "normal" || fault === "effect-throw-exact-readback")
+			assert.equal(
+				result?.status,
+				"committed",
+				"normal/exact-acknowledged transfer must complete the real initial write",
+			);
 		if (
 			fault.includes("mismatched") ||
 			fault.includes("unavailable") ||
@@ -1902,12 +1929,18 @@ export async function run9CompletionCase(step: string, fault: string) {
 		assert.equal(fired, 1, `${id}: exact completion primitive must fire`);
 		assert.ok(f.values.get(RUN9_C));
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "post-C metadata failure retains exact N");
-		if (!fault.startsWith("cut"))
-			assert.equal(
-				result?.status,
-				"committed",
+		if (!fault.startsWith("cut")) {
+			assert.ok(
+				result?.status === "committed",
 				"post-C completion uncertainty is committed with pending cleanup",
 			);
+			if (!["normal", "effect-throw-exact-readback"].includes(fault))
+				assert.equal(
+					result.cleanupPending,
+					true,
+					"uncertain post-C completion explicitly retains pending cleanup",
+				);
+		}
 		const confirmed = f.values.get(RUN9_C);
 		const raw = RUN9_RAW.map((key) => f.values.get(key));
 		f.reopen();

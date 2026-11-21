@@ -230,7 +230,60 @@ describe("R1 run9 N15 real SQLite baseline/handoff/compaction FIFO", () => {
 								confirmations.map((c) => c.origin),
 								["legacy-compatible", "native"],
 							);
-						else assert.notEqual(JSON.parse(priorK!).operation.id, authority.at(-1).operation.id);
+						else {
+							const finalK = authority.at(-1);
+							const prior = JSON.parse(priorK!);
+							assert.notEqual(prior.operation.id, finalK.operation.id);
+							type ReceiptRow = {
+								id: string;
+								document: { name: string; uri: string; kind: string };
+								content: { byteLength: number; sha256: string };
+								origin: Record<string, unknown>;
+							};
+							const rows = (
+								Array.isArray(finalK.receipts) ? finalK.receipts : Object.values(finalK.receipts)
+							) as ReceiptRow[];
+							const priorRows = (
+								Array.isArray(prior.receipts) ? prior.receipts : Object.values(prior.receipts)
+							) as ReceiptRow[];
+							const rawJ = trace
+								.filter((op) => op.op === "set" && op.key.startsWith("backup_replacement_journal:"))
+								.at(-1)?.value;
+							assert.ok(
+								rawJ,
+								"retention is checked against the actual last acknowledged J, not a fixture J",
+							);
+							const j = JSON.parse(rawJ) as import("./replacement-types.ts").ReplacementJournal;
+							assert.ok(j.roles.F && j.roles.P && j.source);
+							assert.notEqual(j.roles.F.uri, j.roles.P.uri);
+							assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
+							for (const receipt of [j.roles.F, j.roles.P, j.source]) {
+								assert.ok(
+									rows.some(
+										(r) =>
+											r.document.name === receipt.name &&
+											r.document.uri === receipt.uri &&
+											r.document.kind === receipt.kind &&
+											r.content.sha256 === receipt.sha256 &&
+											r.content.byteLength === receipt.byteLength,
+									),
+									"compaction retains every current F/P and referenced historical source",
+								);
+							}
+							const retainedSource = rows.find(
+								(r) => r.document.uri === j.source!.uri && r.content.sha256 === j.source!.sha256,
+							)!;
+							const originalSource = priorRows.find((r) => r.id === retainedSource.id);
+							assert.ok(originalSource, "a new J cannot mint the carried source origin");
+							assert.deepEqual(
+								retainedSource,
+								originalSource,
+								"source receiptId/document/content/origin remain immutable",
+							);
+							assert.equal(finalK.transition.acceptedJ, rawJ);
+							assert.equal(finalK.transition.nextJ, rawJ);
+							assert.equal(finalK.transition.fromRevision, finalK.revision);
+						}
 						if (stage === "compaction") {
 							const finalK = authority.at(-1);
 							const receipts = Array.isArray(finalK.receipts)
