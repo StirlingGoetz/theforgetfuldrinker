@@ -24,6 +24,7 @@ Own the Android-only, read-only selected-tree enumeration seam for backup author
 
 ## Verification
 
+- From the worktree root, run `scripts/dev/test-backup-enumeration-native.sh --test` for the production-core JVM suite.
 
 ## Child DOX Index
 
