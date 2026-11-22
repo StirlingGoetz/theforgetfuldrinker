@@ -17,7 +17,7 @@
 // `File` objects, a mutable document set, and a `createFile` that behaves like
 // `DocumentFile.createFile`.
 import assert from "node:assert/strict";
-import { describe, jest, test } from "@jest/globals";
+import { afterEach, describe, jest, test } from "@jest/globals";
 
 interface FakeDocument {
 	name: string;
@@ -40,7 +40,12 @@ function makeSafDouble(initial: FakeDocument[] = []) {
 	class FakeFile {
 		name: string;
 		constructor(name: string) {
-			this.name = name;
+			this.name = name.startsWith(`${ENCODED_TREE}/document/`)
+				? decodeURIComponent(name.slice(`${ENCODED_TREE}/document/`.length))
+				: name;
+		}
+		get uri(): string {
+			return `${ENCODED_TREE}/document/${encodeURIComponent(this.name)}`;
 		}
 		get exists(): boolean {
 			return docs.has(this.name);
@@ -51,6 +56,9 @@ function makeSafDouble(initial: FakeDocument[] = []) {
 				throw new Error("A folder with the same name already exists in the file location");
 			}
 			return doc.content;
+		}
+		async bytes(): Promise<Uint8Array> {
+			return new TextEncoder().encode(await this.text());
 		}
 		write(content: string): void {
 			docs.set(this.name, { name: this.name, content });
@@ -74,6 +82,8 @@ function makeSafDouble(initial: FakeDocument[] = []) {
 		list: () => [...docs.keys()].map((name) => new FakeFile(name)),
 		createFile: (name: string, mimeType: string | null) => {
 			created.push({ name, mimeType });
+			// Native createFile creates the empty document before returning its handle.
+			docs.set(name, { name, content: "" });
 			return new FakeFile(name);
 		},
 	};
@@ -84,6 +94,26 @@ function loadPort(directory: unknown, FileCtor: unknown) {
 	let port: ReturnType<typeof import("./platform.ts").createFolderFilePort> | undefined;
 	jest.resetModules();
 	jest.isolateModules(() => {
+		// Host transport only: one actual backing fixture listing, no native/provider credit.
+		jest.doMock("expo", () => ({
+			requireNativeModule: (name: string) => {
+				assert.equal(name, "Project015BackupTree");
+				return {
+					listChildrenStrict: async (grant: string) => ({
+						grant,
+						children: (directory as { list(): Array<{ name: string; uri: string }> })
+							.list()
+							.map((file) => ({
+								documentId: decodeURIComponent(file.uri.split("/document/")[1]!),
+								name: file.name,
+								uri: file.uri,
+								mimeType: "application/json",
+								kind: "file",
+							})),
+					}),
+				};
+			},
+		}));
 		jest.doMock("expo-file-system", () => ({
 			Directory: jest.fn(() => directory),
 			File: FileCtor,
@@ -103,6 +133,12 @@ function loadPort(directory: unknown, FileCtor: unknown) {
 }
 
 describe("7.1 device-defect — the Android SAF file port", () => {
+	afterEach(() => {
+		for (const name of ["expo", "expo-file-system", "expo-file-system/legacy", "react-native"])
+			jest.dontMock(name);
+		jest.resetModules();
+		jest.restoreAllMocks();
+	});
 	test("7.1-DEV-A1 [P0] each artifact is created with a MIME type that MATCHES its extension, so SAF never extends the display name", async () => {
 		const saf = makeSafDouble();
 		const port = loadPort(saf.directory, saf.FileCtor);

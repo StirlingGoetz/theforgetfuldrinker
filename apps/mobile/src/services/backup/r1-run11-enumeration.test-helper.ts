@@ -33,7 +33,7 @@ export function enumerationFixture() {
 			return {
 				grant,
 				children: handles.map((handle) => ({
-					documentId: handle.uri,
+					documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
 					name: saf.documents.get(handle.uri)!.name,
 					mimeType: saf.documents.get(handle.uri)!.mime,
 					kind: handle instanceof saf.NativeDirectory ? "directory" : "file",

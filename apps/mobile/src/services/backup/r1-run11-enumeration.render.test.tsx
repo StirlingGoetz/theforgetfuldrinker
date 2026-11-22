@@ -100,6 +100,160 @@ describe("R1 run11 strict native bridge and actual platform port", () => {
 			f.destroy();
 		}
 	});
+	test("EG-TS07 native inventory preserves opaque identities, exact names, directories and duplicate rows", async () => {
+		const f = enumerationFixture();
+		try {
+			const child = {
+				documentId: "opaque:id/%2F",
+				name: " untrimmed.json ",
+				mimeType: "application/json",
+				kind: "file",
+				uri: `${R1_REFERENCE.uri}/document/${encodeURIComponent("opaque:id/%2F")}`,
+			};
+			const directory = {
+				...child,
+				documentId: "directory-id",
+				name: "a folder",
+				kind: "directory",
+				mimeType: "vnd.android.document/directory",
+				uri: `${R1_REFERENCE.uri}/document/directory-id`,
+			};
+			f.result({ grant: R1_REFERENCE.uri, children: [child, child, directory] });
+			assert.deepEqual(await listAndroidChildrenStrict(R1_REFERENCE.uri), {
+				grant: R1_REFERENCE.uri,
+				children: [child, child, directory],
+			});
+			assert.equal(f.nativeCalls.length, 1);
+		} finally {
+			f.destroy();
+		}
+	});
+	for (const patch of [
+		{ documentId: "" },
+		{ documentId: null },
+		{ name: " " },
+		{ name: 5 },
+		{ mimeType: null },
+		{ mimeType: "" },
+		{ kind: "directory" },
+		{ mimeType: "vnd.android.document/directory", kind: "file" },
+		{ uri: "file:///not-a-provider-document" },
+		{ uri: "content://other/tree/backup-fixture/document/id" },
+		{ uri: "content://r1.synthetic.documents/tree/other/document/id" },
+		{ uri: `${R1_REFERENCE.uri}/document/different-id` },
+		{ uri: `${R1_REFERENCE.uri}/document/%ZZ` },
+		{ extra: true },
+	]) {
+		test(`EG-TS08 malformed metadata or incoherent URI refuses the entire result: ${JSON.stringify(patch)}`, async () => {
+			const f = enumerationFixture();
+			try {
+				const good = {
+					documentId: "id",
+					name: R1_F,
+					mimeType: "application/json",
+					kind: "file",
+					uri: `${R1_REFERENCE.uri}/document/id`,
+				};
+				f.result({ grant: R1_REFERENCE.uri, children: [good, { ...good, ...patch }] });
+				await assert.rejects(f.port.snapshotDocuments!.list());
+				assert.equal(f.nativeCalls.length, 1);
+				assert.equal(f.saf.events.length, 0);
+			} finally {
+				f.destroy();
+			}
+		});
+	}
+	for (const operation of [
+		"list",
+		"read",
+		"write",
+		"remove",
+		"generic-read",
+		"generic-write",
+		"delete",
+		"exists",
+		"rename",
+	]) {
+		test(`EG-TS09 fresh query uncertainty prevents dependent ${operation} effects`, async () => {
+			const f = enumerationFixture();
+			try {
+				const document = f.saf.seed({ name: R1_F, bytes: r1Bytes("A") });
+				const before = f.saf.snapshot();
+				f.fail(new Error("uncertain-inventory"));
+				const handle = { name: document.name, uri: document.uri, kind: "file" as const };
+				const operations: Record<string, () => Promise<unknown>> = {
+					list: () => f.port.snapshotDocuments!.list(),
+					read: () => f.port.snapshotDocuments!.read(handle),
+					write: () => f.port.snapshotDocuments!.write(handle, "changed"),
+					remove: () => f.port.snapshotDocuments!.remove(handle),
+					"generic-read": () => f.port.read(R1_F),
+					"generic-write": () => f.port.write(R1_F, "changed"),
+					delete: () => f.port.delete(R1_F),
+					exists: () => f.port.exists(R1_F),
+					rename: () => f.port.rename(R1_F, "other.json"),
+				};
+				await assert.rejects(operations[operation]!, /uncertain-inventory/);
+				assert.deepEqual(f.saf.snapshot(), before);
+				assert.equal(f.saf.events.length, 0);
+				assert.equal(f.nativeCalls.length, 1);
+			} finally {
+				f.destroy();
+			}
+		});
+	}
+	test("EG-TS10 a fresh failure between text and bytes rejects readback without a second native effect", async () => {
+		const f = enumerationFixture();
+		try {
+			f.saf.seed({ name: R1_F, bytes: r1Bytes("A") });
+			const text = f.saf.NativeFile.prototype.text;
+			f.saf.NativeFile.prototype.text = async function () {
+				const value = await text.call(this);
+				f.fail(new Error("second-query-uncertain"));
+				return value;
+			};
+			await assert.rejects(f.port.read(R1_F), /second-query-uncertain/);
+			assert.equal(f.nativeCalls.length, 2);
+			assert.equal(f.saf.events.filter((event) => event.op === "bytes").length, 0);
+		} finally {
+			f.destroy();
+		}
+	});
+	for (const ambiguity of ["duplicate-name", "alias", "directory"]) {
+		test(`EG-TS11 generic lookup refuses ${ambiguity} while the inventory preserves it`, async () => {
+			const f = enumerationFixture();
+			try {
+				const child = {
+					documentId: "id",
+					name: R1_F,
+					mimeType: "application/json",
+					kind: "file",
+					uri: `${R1_REFERENCE.uri}/document/id`,
+				};
+				const children =
+					ambiguity === "directory"
+						? [{ ...child, kind: "directory", mimeType: "vnd.android.document/directory" }]
+						: [child, { ...child, name: ambiguity === "alias" ? "other.json" : R1_F }];
+				f.result({ grant: R1_REFERENCE.uri, children });
+				assert.equal((await f.port.snapshotDocuments!.list()).length, children.length);
+				await assert.rejects(f.port.delete(R1_F), /identity changed/);
+				assert.equal(f.saf.events.length, 0);
+			} finally {
+				f.destroy();
+			}
+		});
+	}
+	test("EG-TS12 active port retains its original copied grant when the caller changes its reference", async () => {
+		const f = enumerationFixture();
+		try {
+			const reference = { ...R1_REFERENCE };
+			const port = f.production.platform.createFolderFilePort(reference);
+			reference.uri = "content://other/tree/other";
+			await port.snapshotDocuments!.list();
+			assert.deepEqual(f.nativeCalls, [R1_REFERENCE.uri]);
+		} finally {
+			f.destroy();
+		}
+	});
 });
 
 describe("R1 run11 A01 audit controls (host audit evidence only)", () => {

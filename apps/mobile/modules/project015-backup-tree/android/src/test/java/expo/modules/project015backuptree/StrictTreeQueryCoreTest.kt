@@ -256,4 +256,91 @@ class StrictTreeQueryCoreTest {
       assertEquals(2, f.producer.count { it == "query:enter" })
     } finally { f.cleanup() }
   }
+
+  @Test fun EG_J11_each_metadata_primitive_failure_closes_without_partial_rows() {
+    for (slot in 0..2) for (method in listOf("type", "string")) {
+      val f = Fixture()
+      try {
+        f.rows = listOf(row); f.fault = "$method:$slot"
+        assertSame(f.failure, rejected { f.enumerate() })
+        assertEquals(1, f.closes)
+        assertTrue(f.observed.none { it.op == "cursor-row" && it.phase == "return" })
+        assertEquals(1, f.observed.count { it.op == "cursor-close" && it.phase == "return" })
+      } finally { f.cleanup() }
+    }
+  }
+
+  @Test fun EG_J12_before_and_after_loading_or_provider_signals_never_clear_uncertainty() {
+    for (point in 1..2) for (key in keys) for (bad in listOf(null, true, 1, "", "warning")) {
+      val f = Fixture()
+      try {
+        f.rows = listOf(row)
+        f.extrasByPoint[point] = mapOf(key to bad)
+        rejected { f.enumerate() }
+        assertEquals(1, f.closes)
+        assertEquals(if (point == 1) 0 else 1, f.producer.count { it == "move:1:return:false" })
+      } finally { f.cleanup() }
+    }
+    val good = Fixture()
+    try {
+      good.extras["loading"] = false
+      assertEquals(emptyList<StrictChild>(), good.enumerate())
+      assertEquals(2, good.extrasPoint)
+      assertTrue(good.producer.indexOf("move:0:return:false") < good.producer.indexOf("extras:2:enter"))
+      assertEquals(1, good.closes)
+    } finally { good.cleanup() }
+  }
+
+  @Test fun EG_J13_extras_getter_failure_retains_unknown_bundle_and_primary_with_close_failure() {
+    for (point in 1..2) {
+      val f = Fixture()
+      try {
+        f.fault = "extras:$point"; f.closeFailure = IllegalStateException("close-secondary")
+        assertSame(f.failure, rejected { f.enumerate() })
+        assertEquals(listOf(f.closeFailure), f.failure.suppressed.toList())
+        val failed = f.observed.last { it.op == "cursor-extras" && it.phase == "throw" }
+        assertNull(failed.datum["bundleAvailable"])
+        assertEquals(mapOf("present" to null, "rawType" to "unavailable", "value" to null), failed.datum["loading"])
+        val close = f.observed.last { it.op == "cursor-close" }
+        assertEquals("throw", close.phase); assertEquals("threw", close.datum["outcome"])
+        assertEquals(1, f.closes)
+      } finally { f.cleanup() }
+    }
+  }
+
+  @Test fun EG_J14_observer_close_failure_cannot_skip_close_or_forge_a_raw_close_failure() {
+    for (phase in listOf("enter", "return")) {
+      val f = Fixture()
+      try {
+        assertSame(f.failure, rejected { f.enumerate(observer = {
+          f.observed.add(it)
+          if (it.op == "cursor-close" && it.phase == phase) throw f.failure
+        }) })
+        assertEquals(1, f.closes)
+        assertTrue(f.observed.none { it.op == "cursor-close" && it.phase == "throw" })
+        assertEquals("returned", f.observed.last().datum["outcome"])
+      } finally { f.cleanup() }
+    }
+  }
+
+  @Test fun EG_J15_observations_are_paired_detached_and_use_closed_field_shapes() {
+    val f = Fixture()
+    try {
+      f.rows = listOf(row)
+      f.enumerate()
+      for ((_, events) in f.observed.groupBy { it.callId }) {
+        assertEquals(listOf("enter", "return"), events.map { it.phase })
+        assertEquals(1, events.map { it.parentCallId }.distinct().size)
+      }
+      val aggregate = f.observed.first { it.op == "cursor-extras" }
+      assertNull(aggregate.datum["bundleAvailable"])
+      assertEquals(mapOf("present" to null, "rawType" to "unavailable", "value" to null), aggregate.datum["loading"])
+      for (event in f.observed.filter { it.op == "cursor-field" }) {
+        assertEquals(setOf("kind", "column", "columnIndex", "method", "returned"), event.datum.keys)
+      }
+      val names = f.observed.first { it.op == "cursor-columns" }.datum["names"] as List<*>
+      assertTrue(rejected { (names as MutableList<Any?>)[0] = "corrupt" } is UnsupportedOperationException)
+      assertEquals("document_id", names[0])
+    } finally { f.cleanup() }
+  }
 }
