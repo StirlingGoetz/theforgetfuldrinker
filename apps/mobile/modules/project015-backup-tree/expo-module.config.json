@@ -1,7 +1,7 @@
 {
-  "platforms": ["android"],
-  "android": {
-    "name": "project015-backup-tree",
-    "modules": ["expo.modules.project015backuptree.Project015BackupTreeModule"]
-  }
+	"platforms": ["android"],
+	"android": {
+		"name": "project015-backup-tree",
+		"modules": ["expo.modules.project015backuptree.Project015BackupTreeModule"]
+	}
 }

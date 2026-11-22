@@ -13,6 +13,7 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
 task_pid=""
+operation=0
 scratch="$(mktemp -d)" || exit 98
 cleanup() {
   local result=$?
@@ -35,11 +36,17 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 gradle_run() {
-  setsid "$ANDROID/gradlew" -p "$ANDROID" --no-daemon --console=plain "$@" &
+  operation=$((operation + 1))
+  setsid "$ANDROID/gradlew" -p "$ANDROID" --no-daemon --console=plain "$@" > "$scratch/gradle-$operation.log" 2>&1 &
   task_pid=$!
   local result=0
   wait "$task_pid" || result=$?
   task_pid=""
+  cat "$scratch/gradle-$operation.log"
+  if [ -n "${R1_NATIVE_EVIDENCE_DIR:-}" ]; then
+    mkdir -p "$R1_NATIVE_EVIDENCE_DIR"
+    cp "$scratch/gradle-$operation.log" "$R1_NATIVE_EVIDENCE_DIR/${MODE#--}-$operation.log"
+  fi
   return "$result"
 }
 native_run() {
@@ -48,19 +55,80 @@ native_run() {
   [ -d "$ANDROID_HOME/platforms" ] || { echo 'PRECONDITION-MISSING: Android SDK absent'; return 95; }
   case "$MODE" in
     --discover)
-      (cd "$REPO_ROOT/apps/mobile" && node "$(node -p "require.resolve('expo-modules-autolinking/bin/expo-modules-autolinking.js', {paths:[require.resolve('expo/package.json')]})")" resolve --platform android --json) || return
+      (cd "$REPO_ROOT/apps/mobile" && node "$(node -p "require.resolve('expo-modules-autolinking/bin/expo-modules-autolinking.js', {paths:[require.resolve('expo/package.json')]})")" resolve --platform android --json) > "$scratch/autolink.json" || return
+      python3 - "$scratch/autolink.json" "${R1_NATIVE_EVIDENCE_DIR:-}" <<'PY'
+from pathlib import Path
+import sys,json
+p=Path(sys.argv[1]);d=json.loads(p.read_text())
+selected=[x for x in d['modules'] if x['packageName']=='project015-backup-tree']
+assert len(selected)==1, 'missing/duplicate local module registration'
+print('Selected native module:',json.dumps(selected))
+if sys.argv[2]:
+    out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True);(out/'autolink.json').write_bytes(p.read_bytes())
+PY
+      [ "$?" -eq 0 ] || return 95
       gradle_run projects :project015-backup-tree:tasks --all
       ;;
     --graphs)
-      # Record selected graphs without treating resolution as dependency/security approval.
-      local config
-      for config in debugCompileClasspath debugRuntimeClasspath debugUnitTestCompileClasspath debugUnitTestRuntimeClasspath; do
-        gradle_run :project015-backup-tree:dependencies --configuration "$config" || return
-      done
-      for config in debugCompileClasspath debugRuntimeClasspath releaseCompileClasspath releaseRuntimeClasspath; do
-        gradle_run :app:dependencies --configuration "$config" || return
-      done
-      gradle_run buildEnvironment :app:buildEnvironment :project015-backup-tree:buildEnvironment
+      # Exact selected transitive artifacts/checksums; this is evidence, never security approval.
+      cat > "$scratch/graphs.gradle" <<'GROOVY'
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+gradle.projectsEvaluated {
+  if (rootProject.findProject(':app') == null || rootProject.findProject(':project015-backup-tree') == null) return
+  [rootProject, rootProject.project(':app'), rootProject.project(':project015-backup-tree')].each { target ->
+  target.tasks.register('r1CaptureSelectedGraphs') {
+    doLast {
+      def result = []
+      def capture = { owner, configuration ->
+        def incoming = configuration.incoming
+        def artifacts = incoming.artifactView { view ->
+          view.componentFilter { id -> id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        }.artifacts.artifacts.collect { artifact ->
+          def digest = MessageDigest.getInstance('SHA-256')
+          artifact.file.withInputStream { stream ->
+            byte[] buffer = new byte[65536]; int count
+            while ((count = stream.read(buffer)) > 0) digest.update(buffer, 0, count)
+          }
+          [id: artifact.id.componentIdentifier.displayName, artifact: artifact.id.displayName,
+           extension: artifact.file.name.tokenize('.').last(), file: artifact.file.absolutePath,
+           sha256: digest.digest().encodeHex().toString()]
+        }
+        result << [owner: owner, configuration: configuration.name,
+          components: incoming.resolutionResult.allComponents.collect { component ->
+            [id: component.id.displayName, reasons: component.selectionReason.descriptions.collect { it.description }]
+          }, dependencies: incoming.resolutionResult.allDependencies.collect { edge ->
+            [from: edge.from.id.displayName, requested: edge.requested.displayName,
+             selected: edge instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult ? edge.selected.id.displayName : null,
+             constraint: edge.constraint]
+          }, artifacts: artifacts]
+      }
+      if (target.path != ':') {
+        def names = target.path == ':app' ? ['debugCompileClasspath','debugRuntimeClasspath','releaseCompileClasspath','releaseRuntimeClasspath'] :
+          ['debugCompileClasspath','debugRuntimeClasspath','debugUnitTestCompileClasspath','debugUnitTestRuntimeClasspath']
+        names.each { name -> capture(target.path, target.configurations.getByName(name)) }
+      }
+      capture(target.path + ':buildscript', target.buildscript.configurations.getByName('classpath'))
+      def suffix = target.path == ':' ? 'root' : target.name
+      new File(System.getenv('R1_GRAPH_OUTPUT') + '-' + suffix + '.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(result)) + '\n'
+      println('Selected dependency graphs: ' + result.size())
+    }
+  }
+  }
+}
+GROOVY
+      export R1_GRAPH_OUTPUT="$scratch/selected-graphs.json"
+      local graph_result=0
+      gradle_run --init-script "$scratch/graphs.gradle" :r1CaptureSelectedGraphs :app:r1CaptureSelectedGraphs :project015-backup-tree:r1CaptureSelectedGraphs || graph_result=$?
+      if [ -n "${R1_NATIVE_EVIDENCE_DIR:-}" ]; then
+        python3 - "$scratch" "$R1_NATIVE_EVIDENCE_DIR" <<'PY2'
+from pathlib import Path
+import sys
+for source in Path(sys.argv[1]).glob('selected-graphs.json-*.json'):
+    (Path(sys.argv[2])/source.name).write_bytes(source.read_bytes())
+PY2
+      fi
+      return "$graph_result"
       ;;
     --test)
       python3 - "$REPORT" "$scratch/start" <<'PY'

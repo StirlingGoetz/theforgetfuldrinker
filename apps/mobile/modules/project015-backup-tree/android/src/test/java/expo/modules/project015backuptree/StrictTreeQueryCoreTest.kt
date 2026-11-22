@@ -10,6 +10,7 @@ class StrictTreeQueryCoreTest {
   private val row = listOf("opaque:id/%2F", " untrimmed.json ", "application/json")
 
   private class Fixture : StrictCursor, StrictExtras {
+    val initialInterrupt = Thread.currentThread().isInterrupted
     val producer = mutableListOf<String>()
     val observed = mutableListOf<StrictObservation>()
     var rows: List<List<String?>> = emptyList()
@@ -62,7 +63,8 @@ class StrictTreeQueryCoreTest {
       // Test owns the fake resource even when the product has failed to close it.
       producer.clear(); observed.clear(); rows = emptyList(); extras.clear()
       Thread.interrupted()
-      assertFalse("CLEANUP: interrupt state leaked", Thread.currentThread().isInterrupted)
+      if (initialInterrupt) Thread.currentThread().interrupt()
+      assertEquals("CLEANUP: interrupt state leaked", initialInterrupt, Thread.currentThread().isInterrupted)
     }
   }
 

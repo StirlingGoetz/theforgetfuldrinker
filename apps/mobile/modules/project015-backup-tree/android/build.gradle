@@ -5,6 +5,10 @@ plugins {
 
 android {
   namespace 'expo.modules.project015backuptree'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
 }
 
 dependencies {
