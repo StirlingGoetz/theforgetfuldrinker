@@ -759,6 +759,14 @@ describe("R1 run9 Settings finalizer continuation", () => {
 			expect(reads.events).toHaveLength(0);
 			expect(exporting.cache.size).toBe(0);
 			view.trace.events.push({ event: "export-finally-with-two-owners", owners: owners.size });
+			const restoreFailure = [
+				strings.settingsRestoreFailureTitle,
+				strings.settingsRestoreFailureReason,
+				strings.errorRestoreInvalidSentence,
+			].join(". ");
+			const assertFailureWindow = (calls: readonly unknown[][], count: number) =>
+				expect(calls).toEqual(Array.from({ length: count }, () => [restoreFailure]));
+			assertFailureWindow(announce.mock.calls, 0);
 			const changeDone = terminal.at(-2)!;
 			const confirmDone = terminal.at(-1)!;
 			await act(async () => {
@@ -776,16 +784,46 @@ describe("R1 run9 Settings finalizer continuation", () => {
 				reads: reads.events.length,
 				setters: backupCalls(view.trace).length - setters,
 			};
+			await flushSpeech();
+			const beforeClear = announce.mock.calls.map((call: readonly unknown[]) => [...call]);
+			assertFailureWindow(beforeClear, firstRelease === "restore-confirm" ? 1 : 0);
 			// A failed-restore overlay replaces the export controls. The real
 			// export already settled while BOTH tokens were held above.
 			// The restore failure has its own utterance; a status read must not echo it.
 			announce.mockClear();
+			const statusGate = reads.hold();
 			await act(async () => {
 				change.release.resolve();
 				confirmRelease.resolve();
 				await Promise.allSettled([...terminal, ...auxiliary]);
 			});
+			await statusGate.entered.promise;
+			await flushSpeech();
+			const atRestoreTerminal = announce.mock.calls.map((call: readonly unknown[]) => [...call]);
+			const expectedWindow = firstRelease === "change" ? 1 : 0;
+			assertFailureWindow(atRestoreTerminal, expectedWindow);
+			// The actual status read is still held: its release must add no speech.
+			await act(async () => {
+				statusGate.release.resolve();
+			});
 			await turn();
+			await flushSpeech();
+			const afterStatus = announce.mock.calls.map((call: readonly unknown[]) => [...call]);
+			assertFailureWindow(afterStatus, expectedWindow);
+			expect(afterStatus).toEqual(atRestoreTerminal);
+			expect(() => assertFailureWindow([[restoreFailure], [restoreFailure]], 1)).toThrow();
+			expect(() =>
+				assertFailureWindow([[restoreFailure], [strings.settingsBackupStatusTitle]], 1),
+			).toThrow();
+			view.trace.events.push({
+				event: "restore-terminal-versus-status-speech",
+				firstRelease,
+				beforeClear,
+				atRestoreTerminal,
+				afterStatus,
+				duplicateFailureDetected: true,
+				statusSuccessEchoDetected: true,
+			});
 			view.trace.events.push({ event: "two-owner-finally", firstRelease, ...intermediate });
 			expect(intermediate).toEqual({ owners: 1, reads: 0, setters: 0 });
 			expect(owners.size).toBe(0);
@@ -806,7 +844,10 @@ describe("R1 run9 Settings finalizer continuation", () => {
 							call.value.timestamp === R1_TIMES.B,
 					),
 			).toBe(true);
-			expect(announce).not.toHaveBeenCalled();
+			assertFailureWindow(announce.mock.calls, expectedWindow);
+			expect(screen.getByText(strings.settingsRestoreFailureTitle)).toBeTruthy();
+			expect(screen.getByText(strings.settingsRestoreFailureReason)).toBeTruthy();
+			expect(screen.queryByText(strings.settingsRestoreSuccessTitle)).toBeNull();
 			expect(mockPicker).toHaveBeenCalledTimes(1);
 			expect(store.db.isTransaction).toBe(false);
 		});

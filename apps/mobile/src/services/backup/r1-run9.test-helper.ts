@@ -458,6 +458,13 @@ export function assertRun9NoMutations(
 		[],
 		"authority refusal must do ZERO mutations including failure handling",
 	);
+	run9Record({
+		scope: "exact-no-mutation-proof",
+		before,
+		after: f.freeze(),
+		eventStart,
+		mutationCount: 0,
+	});
 }
 export async function run9Refusal(f: Run9Fixture) {
 	const before = f.freeze();
@@ -476,6 +483,10 @@ export async function run9Refusal(f: Run9Fixture) {
 		scope: "invalid-authority",
 		refused,
 		retry: retry.status,
+		before,
+		afterRecover,
+		afterFailure,
+		afterRetry,
 		mutations: f.events
 			.slice(start)
 			.filter(
@@ -1022,10 +1033,7 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			const expected = f.freeze();
 			f.reopen();
 			const start = f.events.length;
-			await assert.rejects(
-				(await f.controller()).recover(),
-				/ambiguous|ownership|authority|journal/,
-			);
+			await run9Refusal(f);
 			assertRun9NoMutations(f, expected, start);
 			assertRun9Survivor(f, RUN9_EXPECTED.N, "preserving refusal after reopen");
 		} else {
@@ -1404,16 +1412,534 @@ export async function run9BranchControl(c: { id: string; expected: string }) {
 
 // Real fixture mutations prove that the independent oracles reject the named
 // defects. No candidate implementation is installed into the doubles.
+// One complete positive certificate, shared by healthy Q and the real
+// suppressed-final-write plant. The completed requirement is local to this
+// no-cleanup-fault fixture; legitimate cleanupPending commits use other oracles.
+function run9FinalQState(f: Run9Fixture, result: Awaited<ReturnType<Run9Fixture["write"]>>) {
+	return {
+		documents: f.saf.snapshot(),
+		j: f.journal(),
+		k: object(f.values.get(RUN9_K)),
+		c: object(f.values.get(RUN9_C)),
+		raw: RUN9_RAW.map((key) => f.values.get(key)),
+		result,
+	};
+}
+function run9FinalQChecks(expected: JsonObject) {
+	const content = {
+		byteLength: Buffer.byteLength(RUN9_EXPECTED.Q),
+		sha256: RUN9_HASH(RUN9_EXPECTED.Q),
+	};
+	const receipt = {
+		name: R1_F,
+		uri: expected.uri,
+		kind: "file",
+		...content,
+		creatorOperationId: expected.operationId,
+	};
+	// Each field has its own label and a single isolated corruption. In every
+	// sensitivity trial all earlier conjuncts must pass before this one fails.
+	type Trial = {
+		name: string;
+		read: (p: JsonObject) => unknown;
+		value: unknown;
+		corrupt: (p: JsonObject) => void;
+	};
+	const trials: Trial[] = [
+		{
+			name: "F-bytes",
+			read: (p) => p.documents.find((d: JsonObject) => d.name === R1_F)?.bytes,
+			value: RUN9_EXPECTED.Q,
+			corrupt: (p) => {
+				p.documents.find((d: JsonObject) => d.name === R1_F).bytes = RUN9_EXPECTED.N;
+			},
+		},
+		{
+			name: "F-raw-UTF8",
+			read: (p) => {
+				const d = p.documents.find((d: JsonObject) => d.name === R1_F);
+				return Array.from(d?.rawBytes ?? Buffer.from(d?.bytes ?? ""));
+			},
+			value: Array.from(Buffer.from(RUN9_EXPECTED.Q)),
+			corrupt: (p) => {
+				p.documents.find((d: JsonObject) => d.name === R1_F).rawBytes = [0];
+			},
+		},
+		{
+			name: "F-unique-identity",
+			read: (p) => p.documents.filter((d: JsonObject) => d.name === R1_F).length,
+			value: 1,
+			corrupt: (p) => {
+				p.documents.push(structuredClone(p.documents.find((d: JsonObject) => d.name === R1_F)));
+			},
+		},
+		{
+			name: "F-returned-URI",
+			read: (p) => p.documents.find((d: JsonObject) => d.name === R1_F)?.uri,
+			value: expected.uri,
+			corrupt: (p) => {
+				p.documents.find((d: JsonObject) => d.name === R1_F).uri = "content://wrong-final";
+			},
+		},
+		{
+			name: "F-file-kind",
+			read: (p) => p.documents.find((d: JsonObject) => d.name === R1_F)?.kind,
+			value: "file",
+			corrupt: (p) => {
+				p.documents.find((d: JsonObject) => d.name === R1_F).kind = "directory";
+			},
+		},
+		{
+			name: "J-final-URI",
+			read: (p) => p.j.roles.F?.uri,
+			value: receipt.uri,
+			corrupt: (p) => {
+				p.j.roles.F.uri = "content://wrong-receipt";
+			},
+		},
+		{
+			name: "J-final-name",
+			read: (p) => p.j.roles.F?.name,
+			value: R1_F,
+			corrupt: (p) => {
+				p.j.roles.F.name = R1_T;
+			},
+		},
+		{
+			name: "J-final-kind",
+			read: (p) => p.j.roles.F?.kind,
+			value: "file",
+			corrupt: (p) => {
+				p.j.roles.F.kind = "directory";
+			},
+		},
+		{
+			name: "J-final-length",
+			read: (p) => p.j.roles.F?.byteLength,
+			value: content.byteLength,
+			corrupt: (p) => {
+				p.j.roles.F.byteLength--;
+			},
+		},
+		{
+			name: "J-final-digest",
+			read: (p) => p.j.roles.F?.sha256,
+			value: content.sha256,
+			corrupt: (p) => {
+				p.j.roles.F.sha256 = RUN9_HASH(RUN9_EXPECTED.N);
+			},
+		},
+		{
+			name: "J-final-current-creator",
+			read: (p) => p.j.roles.F?.creatorOperationId,
+			value: expected.operationId,
+			corrupt: (p) => {
+				p.j.roles.F.creatorOperationId = RUN9_OTHER;
+			},
+		},
+		{
+			name: "J-real-Q-operation",
+			read: (p) => p.j.operationId,
+			value: expected.operationId,
+			corrupt: (p) => {
+				p.j.operationId = RUN9_OTHER;
+			},
+		},
+		{
+			name: "J-candidate-Q",
+			read: (p) => p.j.candidate,
+			value: content,
+			corrupt: (p) => {
+				p.j.candidate.sha256 = RUN9_HASH(RUN9_EXPECTED.N);
+			},
+		},
+		{
+			name: "J-bound-folder",
+			read: (p) => p.j.folder,
+			value: R1_REFERENCE,
+			corrupt: (p) => {
+				p.j.folder.uri = "content://wrong-folder";
+			},
+		},
+		{
+			name: "J-fingerprint",
+			read: (p) => p.j.fingerprint,
+			value: RUN9_HASH(R1_REFERENCE.uri),
+			corrupt: (p) => {
+				p.j.fingerprint = RUN9_HASH("wrong");
+			},
+		},
+		{
+			name: "J-source-independent-N",
+			read: (p) => p.j.source,
+			value: expected.source,
+			corrupt: (p) => {
+				p.j.source = null;
+			},
+		},
+		{
+			name: "J-completed-no-cleanup-fault",
+			read: (p) => p.j.phase,
+			value: "completed",
+			corrupt: (p) => {
+				p.j.phase = "established";
+			},
+		},
+		{
+			name: "J-bookkeeping-no-cleanup-fault",
+			read: (p) => p.j.bookkeeping,
+			value: true,
+			corrupt: (p) => {
+				p.j.bookkeeping = false;
+			},
+		},
+		{
+			name: "J-T-retired",
+			read: (p) => p.j.roles.T,
+			value: null,
+			corrupt: (p) => {
+				p.j.roles.T = receipt;
+			},
+		},
+		{
+			name: "K-settled-revision",
+			read: (p) => p.k?.transition.fromRevision,
+			value: expected.revision,
+			corrupt: (p) => {
+				p.k.transition.fromRevision--;
+			},
+		},
+		{
+			name: "K-current-revision",
+			read: (p) => p.k?.revision,
+			value: expected.revision,
+			corrupt: (p) => {
+				p.k.revision++;
+			},
+		},
+		{
+			name: "K-exact-accepted-J",
+			read: (p) => p.k?.transition.acceptedJ,
+			value: expected.jRaw,
+			corrupt: (p) => {
+				p.k.transition.acceptedJ = "{}";
+			},
+		},
+		{
+			name: "K-exact-next-J",
+			read: (p) => p.k?.transition.nextJ,
+			value: expected.jRaw,
+			corrupt: (p) => {
+				p.k.transition.nextJ = "{}";
+			},
+		},
+		{
+			name: "K-operation-Q",
+			read: (p) => p.k?.operation.id,
+			value: expected.operationId,
+			corrupt: (p) => {
+				p.k.operation.id = RUN9_OTHER;
+			},
+		},
+		{
+			name: "K-real-final-origin",
+			read: (p) => p.k?.receipts.find((r: JsonObject) => r.document.uri === expected.uri),
+			value: expected.origin,
+			corrupt: (p) => {
+				p.k.receipts.find(
+					(r: JsonObject) => r.document.uri === expected.uri,
+				).origin.creatorOperationId = RUN9_OTHER;
+			},
+		},
+		{
+			name: "result-committed",
+			read: (p) => p.result.status,
+			value: "committed",
+			corrupt: (p) => {
+				p.result.status = "failed";
+			},
+		},
+		{
+			name: "result-real-Q-time",
+			read: (p) => p.result.timestamp,
+			value: R1_TIMES.C,
+			corrupt: (p) => {
+				p.result.timestamp = R1_TIMES.B;
+			},
+		},
+		{
+			name: "result-no-cleanup-fault",
+			read: (p) => p.result.cleanupPending,
+			value: undefined,
+			corrupt: (p) => {
+				p.result.cleanupPending = true;
+			},
+		},
+		{
+			name: "C-native-origin",
+			read: (p) => p.c?.origin,
+			value: "native",
+			corrupt: (p) => {
+				p.c.origin = "legacy-compatible";
+			},
+		},
+		{
+			name: "C-real-Q-operation",
+			read: (p) => p.c?.operationId,
+			value: expected.operationId,
+			corrupt: (p) => {
+				p.c.operationId = RUN9_OTHER;
+			},
+		},
+		{
+			name: "C-real-Q-time",
+			read: (p) => p.c?.timestamp,
+			value: R1_TIMES.C,
+			corrupt: (p) => {
+				p.c.timestamp = R1_TIMES.B;
+			},
+		},
+		{
+			name: "C-exact-final",
+			read: (p) => p.c?.final,
+			value: receipt,
+			corrupt: (p) => {
+				p.c.final.uri = "content://wrong-confirmed";
+			},
+		},
+		{
+			name: "C-exact-candidate",
+			read: (p) => p.c?.candidate,
+			value: content,
+			corrupt: (p) => {
+				p.c.candidate.sha256 = RUN9_HASH(RUN9_EXPECTED.N);
+			},
+		},
+		{
+			name: "C-bound-folder",
+			read: (p) => p.c?.folder,
+			value: R1_REFERENCE,
+			corrupt: (p) => {
+				p.c.folder.uri = "content://wrong-confirmed-folder";
+			},
+		},
+		{
+			name: "C-bound-fingerprint",
+			read: (p) => p.c?.fingerprint,
+			value: RUN9_HASH(R1_REFERENCE.uri),
+			corrupt: (p) => {
+				p.c.fingerprint = RUN9_HASH("wrong");
+			},
+		},
+		{
+			name: "raw-reference",
+			read: (p) => p.raw[0],
+			value: JSON.stringify(R1_REFERENCE),
+			corrupt: (p) => {
+				p.raw[0] = null;
+			},
+		},
+		{
+			name: "raw-configured",
+			read: (p) => p.raw[1],
+			value: "1",
+			corrupt: (p) => {
+				p.raw[1] = "0";
+			},
+		},
+		{
+			name: "raw-real-Q-time",
+			read: (p) => p.raw[2],
+			value: R1_TIMES.C,
+			corrupt: (p) => {
+				p.raw[2] = R1_TIMES.B;
+			},
+		},
+	];
+	return trials;
+}
+function assertRun9FinalQCertificate(
+	proof: JsonObject,
+	trials: ReturnType<typeof run9FinalQChecks>,
+	reached: string[] = [],
+) {
+	for (const trial of trials) {
+		reached.push(trial.name);
+		assert.deepEqual(trial.read(proof), trial.value, `final-Q certificate: ${trial.name}`);
+	}
+}
+async function run9HealthyQCertificate() {
+	const healthy = createRun9Fixture();
+	try {
+		await healthy.established();
+		healthy.reopen();
+		await (await healthy.controller()).recover();
+		const source = freezeRun9NextSource(healthy);
+		assert.equal(source.bytes, RUN9_EXPECTED.N);
+		const start = healthy.events.length;
+		const result = await healthy.write("C");
+		const events = healthy.events.slice(start);
+		const handoff = events.find(
+			(e) =>
+				e.key === RUN9_K &&
+				e.op === "set" &&
+				e.stage === "after" &&
+				object(e.value)?.transition.kind === "handoff",
+		);
+		assert.ok(handoff, "healthy Q must be a real independently recorded new handoff");
+		const q = object(handoff.value)!;
+		assert.notEqual(q.operation.id, source.operationId);
+		assert.deepEqual(q.operation.candidate, {
+			byteLength: Buffer.byteLength(RUN9_EXPECTED.Q),
+			sha256: RUN9_HASH(RUN9_EXPECTED.Q),
+		});
+		const create = events.filter(
+			(e) => e.op === "create" && e.name === R1_F && e.stage === "after",
+		);
+		assert.equal(create.length, 1);
+		const anchor = events.find(
+			(e) =>
+				e.key === RUN9_K &&
+				e.op === "set" &&
+				e.stage === "after" &&
+				object(e.value)?.transition.kind === "create" &&
+				records(object(e.value)!).some((r: JsonObject) => r.document.uri === create[0]!.uri),
+		);
+		assert.ok(anchor, "real Q F create must be independently anchored");
+		const ak = object(anchor.value)!;
+		const origin = records(ak).find((r: JsonObject) => r.document.uri === create[0]!.uri)!;
+		assert.deepEqual(origin.origin, {
+			kind: "created",
+			eventId: ak.transition.eventId,
+			creatorOperationId: q.operation.id,
+			role: "F",
+		});
+		// Independently enumerate this no-obsolete-P/no-cleanup-fault path:
+		// handoff, protect/create-P, stage/create-T, promote/remove-F/create-F,
+		// establish, remove duplicate T, complete (N06/N07/T00-T04/R09).
+		const transferKinds = [
+			"handoff",
+			"checkpoint",
+			"create",
+			"checkpoint",
+			"checkpoint",
+			"create",
+			"checkpoint",
+			"checkpoint",
+			"remove",
+			"remove-clear",
+			"create",
+			"checkpoint",
+			"remove",
+			"remove-clear",
+			"complete",
+		];
+		assert.deepEqual(
+			events
+				.filter((e) => e.key === RUN9_K && e.op === "set" && e.stage === "before")
+				.map((e) => object(e.value)!)
+				.filter((k) => k.transition.fromRevision === k.revision - 1)
+				.map((k) => k.transition.kind),
+			transferKinds,
+			"healthy Q follows the independently enumerated complete transition path",
+		);
+		const expected = {
+			operationId: q.operation.id,
+			uri: create[0]!.uri,
+			source: source.receipt,
+			revision: q.revision + transferKinds.length - 1,
+			origin: {
+				id: origin.id,
+				document: { name: R1_F, uri: create[0]!.uri, kind: "file" },
+				content: {
+					byteLength: Buffer.byteLength(RUN9_EXPECTED.Q),
+					sha256: RUN9_HASH(RUN9_EXPECTED.Q),
+				},
+				origin: {
+					kind: "created",
+					eventId: ak.transition.eventId,
+					creatorOperationId: q.operation.id,
+					role: "F",
+				},
+			},
+			jRaw: "",
+		};
+		const receipt = {
+			name: R1_F,
+			uri: expected.uri,
+			kind: "file",
+			byteLength: Buffer.byteLength(RUN9_EXPECTED.Q),
+			sha256: RUN9_HASH(RUN9_EXPECTED.Q),
+			creatorOperationId: expected.operationId,
+		};
+		const pCreate = events.find(
+			(e) => e.op === "create" && e.name === R1_P && e.stage === "after",
+		)!;
+		expected.jRaw = JSON.stringify({
+			version: 1,
+			operationId: expected.operationId,
+			folder: R1_REFERENCE,
+			fingerprint: RUN9_HASH(R1_REFERENCE.uri),
+			phase: "completed",
+			candidate: { byteLength: receipt.byteLength, sha256: receipt.sha256 },
+			source: source.receipt,
+			roles: {
+				F: receipt,
+				P: {
+					name: R1_P,
+					uri: pCreate.uri,
+					kind: "file",
+					byteLength: Buffer.byteLength(RUN9_EXPECTED.N),
+					sha256: RUN9_HASH(RUN9_EXPECTED.N),
+					creatorOperationId: expected.operationId,
+				},
+				T: null,
+			},
+			bookkeeping: true,
+		});
+		const proof = run9FinalQState(healthy, result);
+		const trials = run9FinalQChecks(expected);
+		assertRun9FinalQCertificate(proof, trials);
+		assertRun9Survivor(healthy, RUN9_EXPECTED.N, "healthy certificate retains N");
+		assertRun9MutationAuthority(events);
+		const sensitivity = [];
+		for (const [index, trial] of trials.entries()) {
+			const corrupt = structuredClone(proof);
+			trial.corrupt(corrupt);
+			const reached: string[] = [];
+			assert.throws(
+				() => assertRun9FinalQCertificate(corrupt, trials, reached),
+				new RegExp(`final-Q certificate: ${trial.name}`),
+			);
+			assert.deepEqual(
+				reached,
+				trials.slice(0, index + 1).map((t) => t.name),
+				"every earlier conjunct passes before isolated named failure",
+			);
+			sensitivity.push({ conjunct: trial.name, earlierPassing: index, namedFailure: true });
+		}
+		run9Record({ scope: "healthy-final-Q-certificate", proof, expected, sensitivity, events });
+		return trials;
+	} finally {
+		await healthy.destroy();
+	}
+}
+
 export async function run9MutationPlant(c: { id: string }) {
 	const name = c.id.split("/").at(-1)!;
+	const fullQTrials = name === "new-Q-without-real-write" ? await run9HealthyQCertificate() : null;
 	const f = createRun9Fixture();
 	let planted = 0;
+	let restoreRuntimePatch: (() => void) | null = null;
 	try {
 		await f.established();
 		f.reopen();
 		if (name === "omit-R-duplicate-cleanup") {
 			const proto = f.saf.NativeFile.prototype;
 			const remove = proto.delete;
+			restoreRuntimePatch = () => {
+				proto.delete = remove;
+			};
 			proto.delete = function () {
 				if (this.name === R1_T) {
 					planted++;
@@ -1494,6 +2020,9 @@ export async function run9MutationPlant(c: { id: string }) {
 			const beforeRaw = RUN9_RAW.map((key) => f.values.get(key));
 			const proto = f.saf.NativeFile.prototype;
 			const write = proto.write;
+			restoreRuntimePatch = () => {
+				proto.write = write;
+			};
 			proto.write = function (text) {
 				if (this.name === R1_F) {
 					planted++;
@@ -1510,25 +2039,32 @@ export async function run9MutationPlant(c: { id: string }) {
 				RUN9_RAW.map((key) => f.values.get(key)),
 				beforeRaw,
 			);
-			assert.throws(() => {
-				const j = f.journal();
-				const final = f.saf.snapshot().find((d) => d.name === R1_F);
-				assert.equal(final?.bytes, expectedQ, "Q requires actual final establishment");
-				assert.ok(!final.rawBytes || Buffer.from(final.rawBytes).equals(Buffer.from(expectedQ)));
-				assert.equal(j.roles.F?.uri, final.uri);
-				assert.equal(j.roles.F?.sha256, RUN9_HASH(expectedQ));
-				assert.equal(j.roles.F?.creatorOperationId, j.operationId);
-				assert.equal(j.phase, "completed");
-				assert.equal(j.bookkeeping, true);
-				assert.equal(result.status, "committed");
-				const k = object(f.values.get(RUN9_K))!;
-				assert.equal(k.transition.fromRevision, k.revision);
-				assert.equal(k.transition.acceptedJ, f.values.get(RUN9_J));
-				const confirmed = object(f.values.get(RUN9_C))!;
-				assert.equal(confirmed.operationId, j.operationId);
-				assert.equal(confirmed.timestamp, R1_TIMES.C);
-				assert.deepEqual(confirmed.final, j.roles.F);
-			}, /Q requires actual final establishment/);
+			assert.equal(
+				result.status,
+				"failed",
+				"suppressed F write leaves actual Q failed outside certificate rejection",
+			);
+			assert.equal(f.values.get(RUN9_C), beforeC, "failed Q stays independently unconfirmed");
+			assert.ok(fullQTrials);
+			const reached: string[] = [];
+			assert.throws(
+				() => assertRun9FinalQCertificate(run9FinalQState(f, result), fullQTrials, reached),
+				/final-Q certificate: F-bytes/,
+			);
+			assert.deepEqual(
+				reached,
+				["F-bytes"],
+				"suppressed write proves only first-conjunct rejection; later sensitivity is separate",
+			);
+			run9Record({
+				scope: "suppressed-F-write",
+				result,
+				beforeC: beforeC ?? null,
+				beforeRaw,
+				after: f.freeze(),
+				planted,
+				reached,
+			});
 		} else if (name === "pre-C-normal-live-cleanup") {
 			const j = f.journal();
 			assert.equal(f.values.has(RUN9_C), false);
@@ -1575,6 +2111,7 @@ export async function run9MutationPlant(c: { id: string }) {
 		);
 	} finally {
 		run9Record({ id: c.id, planted });
+		restoreRuntimePatch?.();
 		await f.destroy();
 	}
 }
@@ -1608,6 +2145,647 @@ export function run9TransferFaults(step: string) {
 				"cut-before",
 				"cut-after",
 			];
+}
+// Observation oracles only. Expected metadata comes from N04/N05, not the
+// controller's return value. A sole empty T is admitted but is no survivor.
+function isRun9EmptyT(f: Run9Fixture): boolean {
+	const state = f.freeze();
+	const j = object(f.values.get(RUN9_J));
+	const k = object(f.values.get(RUN9_K));
+	return (
+		!!j &&
+		!!k &&
+		j.source === null &&
+		k.operation.source === null &&
+		state.documents.length === 1 &&
+		state.documents[0]!.name === R1_T &&
+		state.documents[0]!.bytes === "" &&
+		records(k).length === 1 &&
+		records(k)[0].origin.kind === "created" &&
+		records(k)[0].origin.role === "T"
+	);
+}
+function run9SettledCreate(k: JsonObject, nextJ: string): JsonObject {
+	return {
+		...structuredClone(k),
+		transition: {
+			...structuredClone(k.transition),
+			kind: "checkpoint",
+			fromRevision: k.revision,
+			fromOperationId: k.operation.id,
+			acceptedJ: nextJ,
+			nextJ,
+			targetReceiptId: null,
+			survivorReceiptId: null,
+		},
+	};
+}
+function assertRun9EmptyTProjection(proof: JsonObject, expected: JsonObject) {
+	assert.deepEqual(
+		proof.documents,
+		expected.documents,
+		"empty-T certificate: exact retained empty T / no fabricated survivor",
+	);
+	assert.equal(proof.j, expected.j, "empty-T certificate: exact next J acknowledged");
+	assert.deepEqual(proof.k, expected.k, "empty-T certificate: exact K settled");
+	assert.deepEqual(proof.providerMutations, [], "empty-T certificate: zero create/write/delete");
+	assert.deepEqual(proof.raw, expected.raw, "empty-T certificate: no raw replay");
+	assert.equal(proof.c, expected.c, "empty-T certificate: no C replay");
+	assert.equal(proof.status, "failed", "empty-T certificate: actual Q failed/unconfirmed");
+}
+async function run9EmptyTSettlement(f: Run9Fixture, id: string) {
+	assert.equal(isRun9EmptyT(f), true, "empty-T branch requires actual source-null/single-empty-T");
+	const before = f.freeze();
+	const empty = before.documents[0]!;
+	assert.equal(empty.kind, "file");
+	assert.equal(Buffer.from(empty.rawBytes ?? Buffer.from(empty.bytes)).length, 0);
+	const k = object(f.values.get(RUN9_K))!;
+	const expectedContent = {
+		byteLength: Buffer.byteLength(RUN9_EXPECTED.N),
+		sha256: RUN9_HASH(RUN9_EXPECTED.N),
+	};
+	const receipt = {
+		name: R1_T,
+		uri: empty.uri,
+		kind: "file",
+		...expectedContent,
+		creatorOperationId: f.ids[0],
+	};
+	const accepted = {
+		version: 1,
+		operationId: f.ids[0],
+		folder: R1_REFERENCE,
+		fingerprint: RUN9_HASH(R1_REFERENCE.uri),
+		phase: "staging",
+		candidate: expectedContent,
+		source: null,
+		roles: { F: null, P: null, T: null },
+		bookkeeping: false,
+	};
+	const next = { ...accepted, roles: { F: null, P: null, T: receipt } };
+	const nextJ = JSON.stringify(next);
+	assert.equal(k.revision, 3, "real first T create has its exact revision");
+	assert.deepEqual(k.operation, {
+		id: f.ids[0],
+		candidate: expectedContent,
+		source: null,
+		carried: { F: null, P: null, T: null },
+	});
+	assert.deepEqual(k.receipts, [
+		{
+			id: f.ids[5],
+			document: { name: R1_T, uri: empty.uri, kind: "file" },
+			content: expectedContent,
+			origin: { kind: "created", eventId: f.ids[4], creatorOperationId: f.ids[0], role: "T" },
+		},
+	]);
+	assert.ok(
+		f.events.some(
+			(e) => e.op === "create" && e.stage === "after" && e.name === R1_T && e.uri === empty.uri,
+		),
+		"empty T requires actual returned create",
+	);
+	assert.equal(k.transition.eventId, f.ids[4]);
+	assert.equal(k.transition.toOperationId, f.ids[0]);
+	assert.equal(k.transition.nextJ, nextJ);
+	const pending = k.transition.fromRevision === 2;
+	assert.equal(k.transition.fromRevision, pending ? 2 : 3);
+	assert.equal(k.transition.kind, pending ? "create" : "checkpoint");
+	assert.equal(k.transition.acceptedJ, pending ? JSON.stringify(accepted) : nextJ);
+	const rawJ = f.values.get(RUN9_J)!;
+	assert.ok([JSON.stringify(accepted), nextJ].includes(rawJ));
+	if (!pending) assert.equal(rawJ, nextJ);
+	const settled = run9SettledCreate(k, nextJ);
+	const raw = RUN9_RAW.map((key) => f.values.get(key));
+	const c = f.values.get(RUN9_C);
+	f.reopen();
+	const start = f.events.length;
+	const controller = await f.controller();
+	await assert.rejects(
+		controller.recover(),
+		/ownership|authority|ambiguous/,
+		"empty T cannot complete payload recovery",
+	);
+	const writes = f.events.slice(start).filter((e) => e.stage === "before" && e.op === "set");
+	const expectedWrites = pending
+		? [
+				...(rawJ === nextJ ? [] : [{ key: RUN9_J, value: nextJ }]),
+				{ key: RUN9_K, value: JSON.stringify(settled) },
+			]
+		: [];
+	assert.deepEqual(
+		writes.map(({ key, value }) => ({ key, value })),
+		expectedWrites,
+		"N04 next-J ack then K settle / N05 K settle only",
+	);
+	assert.equal(
+		f.values.get(RUN9_J),
+		nextJ,
+		"genuine metadata settlement precedes incomplete recovery failure",
+	);
+	assert.deepEqual(
+		object(f.values.get(RUN9_K)),
+		settled,
+		"N04/N05 exact settled create projection",
+	);
+	for (const { key, value } of expectedWrites)
+		assert.ok(
+			f.events
+				.slice(start)
+				.some((e) => e.op === "get" && e.stage === "after" && e.key === key && e.value === value),
+			"metadata settlement requires actual exact readback",
+		);
+	const afterSettlement = f.freeze();
+	const settlementProof = {
+		documents: f.saf.snapshot(),
+		j: f.values.get(RUN9_J),
+		k: object(f.values.get(RUN9_K)),
+		raw: RUN9_RAW.map((key) => f.values.get(key)),
+		c: f.values.get(RUN9_C),
+		status: "failed",
+		providerMutations: f.events
+			.slice(start)
+			.filter((e) => e.stage === "before" && ["create", "write", "delete"].includes(e.op)),
+	};
+	const settlementExpected = { documents: before.documents, j: nextJ, k: settled, raw, c };
+	assertRun9EmptyTProjection(settlementProof, settlementExpected);
+	let finalJ = nextJ;
+	let finalK = settled;
+	let qStatus: string | null = null;
+	// One recoverFailure entry and the real next request may each perform only
+	// one needs-recovery transfer after admission. Never claim invalid authority.
+	for (const [entryIndex, entry] of (["recoverFailure", "actual-Q"] as const).entries()) {
+		const baseJ = object(f.values.get(RUN9_J))!;
+		const baseK = object(f.values.get(RUN9_K))!;
+		const at = f.events.length;
+		if (entry === "recoverFailure") await controller.recoverFailure();
+		else {
+			qStatus = (await f.write("C")).status;
+			assert.equal(qStatus, "failed", "empty T leaves actual Q failed/unconfirmed");
+		}
+		const events = f.events.slice(at);
+		const mutations = events.filter((e) => e.stage === "before" && e.op === "set");
+		assert.equal(
+			mutations.length,
+			3,
+			"one admitted needs-recovery transfer, no extra metadata writes",
+		);
+		const nr = { ...baseJ, phase: "needs-recovery" };
+		const nrJ = JSON.stringify(nr);
+		const eventId = f.ids[6 + entryIndex];
+		assert.equal(
+			object(mutations[0]!.value)?.transition.eventId,
+			eventId,
+			"next independently fixed metadata event identity",
+		);
+		assert.notEqual(eventId, baseK.transition.eventId, "needs-recovery is a new actual event");
+		const transfer = {
+			...baseK,
+			revision: baseK.revision + 1,
+			transition: {
+				eventId,
+				kind: "checkpoint",
+				fromRevision: baseK.revision,
+				fromOperationId: baseJ.operationId,
+				toOperationId: baseJ.operationId,
+				acceptedJ: JSON.stringify(baseJ),
+				nextJ: nrJ,
+				targetReceiptId: null,
+				survivorReceiptId: null,
+			},
+		};
+		const nrK = run9SettledCreate(transfer, nrJ);
+		assert.deepEqual(
+			mutations.map(({ key, value }) => ({ key, value })),
+			[
+				{ key: RUN9_K, value: JSON.stringify(transfer) },
+				{ key: RUN9_J, value: nrJ },
+				{ key: RUN9_K, value: JSON.stringify(nrK) },
+			],
+			"only legal settled needs-recovery transfer retains operation/candidate/origins/roles",
+		);
+		assert.equal(f.values.get(RUN9_J), nrJ);
+		assert.deepEqual(object(f.values.get(RUN9_K)), nrK);
+		finalJ = nrJ;
+		finalK = nrK;
+	}
+	assert.deepEqual(
+		f.saf.snapshot(),
+		before.documents,
+		"sole empty T retained; no fabricated complete survivor",
+	);
+	assert.deepEqual(
+		f.events
+			.slice(start)
+			.filter((e) => e.stage === "before" && ["create", "write", "delete"].includes(e.op)),
+		[],
+		"empty-T recovery and Q do no provider mutation",
+	);
+	assert.deepEqual(
+		RUN9_RAW.map((key) => f.values.get(key)),
+		raw,
+	);
+	assert.equal(f.values.get(RUN9_C), c, "incomplete T never confirms or replays success");
+	const proof = {
+		...settlementProof,
+		documents: f.saf.snapshot(),
+		j: f.values.get(RUN9_J),
+		k: object(f.values.get(RUN9_K)),
+		status: qStatus,
+		raw: RUN9_RAW.map((key) => f.values.get(key)),
+		c: f.values.get(RUN9_C),
+		providerMutations: f.events
+			.slice(start)
+			.filter((e) => e.stage === "before" && ["create", "write", "delete"].includes(e.op)),
+	};
+	assertRun9EmptyTProjection(proof, { ...settlementExpected, j: finalJ, k: finalK });
+	if (id.endsWith("/acceptedJ") || id.endsWith("/nextJ")) {
+		const sensitivity: string[] = [];
+		const plant = (name: string, change: (p: JsonObject) => void, assertion: RegExp) => {
+			const altered = structuredClone(settlementProof);
+			change(altered);
+			assert.throws(() => assertRun9EmptyTProjection(altered, settlementExpected), assertion);
+			sensitivity.push(name);
+		};
+		plant(
+			"skipped-metadata-settlement",
+			(p) => {
+				p.k = k;
+			},
+			/exact K settled/,
+		);
+		plant(
+			"duplicate-create",
+			(p) => {
+				p.providerMutations = [{ op: "create", name: R1_T }];
+			},
+			/zero create\/write\/delete/,
+		);
+		plant(
+			"lost-T",
+			(p) => {
+				p.documents = [];
+			},
+			/exact retained empty T/,
+		);
+		plant(
+			"fabricated-survivor",
+			(p) => {
+				p.documents.push({ ...empty, name: R1_F, bytes: RUN9_EXPECTED.N });
+			},
+			/no fabricated survivor/,
+		);
+		plant(
+			"raw-replay",
+			(p) => {
+				p.raw[2] = R1_TIMES.C;
+			},
+			/no raw replay/,
+		);
+		plant(
+			"C-replay",
+			(p) => {
+				p.c = run9LegacyConfirmed();
+			},
+			/no C replay/,
+		);
+		plant(
+			"falsely-committed-Q",
+			(p) => {
+				p.status = "committed";
+			},
+			/actual Q failed\/unconfirmed/,
+		);
+		run9Record({
+			id,
+			scope: "empty-T-oracle-sensitivity",
+			sensitivity,
+			basis:
+				"isolated corruption of actual captured settlement proof; no production mutation claimed",
+		});
+	}
+	run9Record({
+		id,
+		scope: "empty-T-settlement",
+		before,
+		afterSettlement,
+		afterFailureAndQ: f.freeze(),
+		expectedWrites,
+		events: f.events.slice(start),
+		failedQ: true,
+	});
+}
+function assertRun9A10Projection(proof: JsonObject, expected: JsonObject) {
+	assert.deepEqual(
+		proof.documents.filter((d: JsonObject) => d.name === R1_P),
+		[expected.p],
+		"A10 certificate: exact original P retained",
+	);
+	assert.equal(proof.documents.length, 2, "A10 certificate: original P plus actual F copy");
+	assert.deepEqual(
+		proof.documents.find((d: JsonObject) => d.name === R1_F),
+		expected.f,
+		"A10 certificate: actual G0 F copy",
+	);
+	assert.deepEqual(proof.j, expected.j, "A10 certificate: exact J / no P ownership");
+	assert.deepEqual(
+		proof.k,
+		expected.k,
+		"A10 certificate: exact independent K / no fabricated P origin",
+	);
+	assert.deepEqual(proof.raw, [undefined, undefined, undefined], "A10 certificate: no raw replay");
+	assert.equal(proof.c, undefined, "A10 certificate: no C replay");
+	assert.equal(proof.status, "failed", "A10 certificate: actual Q preserving failure");
+}
+async function run9OrphanCopy(
+	f: Run9Fixture,
+	id: string,
+	original: ReturnType<Run9Fixture["freeze"]>["documents"],
+) {
+	const p = original.find((d) => d.name === R1_P)!;
+	assert.ok(p, "A10 requires the original actual P");
+	assert.equal(p.bytes, RUN9_EXPECTED.G0);
+	const raw = RUN9_RAW.map((key) => f.values.get(key));
+	const c = f.values.get(RUN9_C);
+	assert.deepEqual(
+		raw,
+		[undefined, undefined, undefined],
+		"initial orphan writer never replays raw success",
+	);
+	assert.equal(c, undefined, "initial orphan writer never confirms the copied source");
+	f.reopen();
+	await (await f.controller()).recover();
+	const docs = f.saf.snapshot();
+	assert.deepEqual(
+		docs.filter((d) => d.name === R1_P),
+		[p],
+		"A10 retains original P identity/full bytes",
+	);
+	const creates = f.events.filter(
+		(e) => e.op === "create" && e.name === R1_F && e.stage === "after",
+	);
+	assert.equal(creates.length, 1, "A10 performs one actual returned F create");
+	const create = creates[0]!;
+	const atCreate = object(create.journal)!;
+	const content = {
+		byteLength: Buffer.byteLength(RUN9_EXPECTED.G0),
+		sha256: RUN9_HASH(RUN9_EXPECTED.G0),
+	};
+	const source = { name: R1_P, uri: p.uri, kind: "file", ...content, creatorOperationId: null };
+	// Only pre-effect first-K cuts consume an abandoned initial operation and
+	// its source/seed-event/init-event UUIDs. Every other case resumes the recorded operation.
+	const offset = /\/Kpending-put\/(reject-before-effect|cut-before)$/.test(id) ? 4 : 0;
+	assert.equal(
+		atCreate.operationId,
+		f.ids[offset],
+		"A10 resumes only its actual recorded initialization or the fresh pre-effect retry",
+	);
+	const final = {
+		name: R1_F,
+		uri: create.uri,
+		kind: "file",
+		...content,
+		creatorOperationId: atCreate.operationId,
+	};
+	assert.deepEqual(atCreate.source, source);
+	assert.equal(atCreate.phase, "repairing");
+	assert.deepEqual(atCreate.candidate, content);
+	const expectedJ = {
+		version: 1,
+		operationId: f.ids[offset],
+		folder: R1_REFERENCE,
+		fingerprint: RUN9_HASH(R1_REFERENCE.uri),
+		phase: "established",
+		candidate: content,
+		source,
+		roles: { F: final, P: null, T: null },
+		bookkeeping: false,
+	};
+	assert.deepEqual(
+		f.journal(),
+		expectedJ,
+		"A10 exact established J with current F and read-only source P",
+	);
+	assert.equal(docs.length, 2);
+	const actualF = docs.find((d) => d.name === R1_F)!;
+	assert.equal(actualF.uri, create.uri, "A10 final is the actual returned identity");
+	assert.notEqual(actualF.uri, p.uri);
+	assert.equal(actualF.bytes, RUN9_EXPECTED.G0, "A10 requires actual complete G0 copy to F");
+	assert.ok(validateSnapshotFile(actualF.bytes).ok);
+	assert.ok(
+		Buffer.from(actualF.rawBytes ?? Buffer.from(actualF.bytes)).equals(
+			Buffer.from(RUN9_EXPECTED.G0),
+		),
+		"A10 full UTF8 readback",
+	);
+	const k = object(f.values.get(RUN9_K))!;
+	const origin = records(k).find((r: JsonObject) => r.document.uri === create.uri)!;
+	assert.ok(origin, "A10 actual F has independent created origin");
+	assert.deepEqual(origin.document, { name: R1_F, uri: create.uri, kind: "file" });
+	assert.deepEqual(origin.content, content);
+	assert.equal(origin.origin.kind, "created");
+	assert.equal(origin.origin.role, "F");
+	assert.equal(origin.origin.creatorOperationId, atCreate.operationId);
+	const anchored = f.events.find(
+		(e) =>
+			e.key === RUN9_K &&
+			e.op === "set" &&
+			e.stage === "after" &&
+			object(e.value)?.transition.kind === "create" &&
+			object(e.value)?.transition.eventId === origin.origin.eventId,
+	);
+	assert.ok(anchored, "F creator comes from its actual acknowledged create event");
+	const sourceOrigin = records(k).find((r: JsonObject) => r.document.uri === p.uri)!;
+	assert.deepEqual(sourceOrigin, {
+		id: k.operation.source.receiptId,
+		document: { name: R1_P, uri: p.uri, kind: "file" },
+		content,
+		origin: { kind: "read-only-orphan" },
+	});
+	assert.deepEqual(k.operation, {
+		id: atCreate.operationId,
+		candidate: content,
+		source: { receiptId: sourceOrigin.id, access: "read-only-orphan" },
+		carried: { F: null, P: null, T: null },
+	});
+	assert.equal(k.receipts.length, 2, "P is never fabricated as a created role");
+	assert.equal(k.transition.kind, "checkpoint");
+	assert.equal(k.transition.fromRevision, k.revision);
+	assert.equal(k.transition.acceptedJ, JSON.stringify(expectedJ));
+	assert.equal(k.transition.nextJ, JSON.stringify(expectedJ));
+	assert.equal(k.transition.fromOperationId, atCreate.operationId);
+	assert.equal(k.transition.toOperationId, atCreate.operationId);
+	assert.equal(k.transition.targetReceiptId, null);
+	assert.equal(k.transition.survivorReceiptId, null);
+	const expectedK = {
+		version: 1,
+		folder: R1_REFERENCE,
+		fingerprint: RUN9_HASH(R1_REFERENCE.uri),
+		revision: 4,
+		operation: {
+			id: f.ids[offset],
+			candidate: content,
+			source: { receiptId: f.ids[offset + 1], access: "read-only-orphan" },
+			carried: { F: null, P: null, T: null },
+		},
+		receipts: [
+			{
+				id: f.ids[offset + 1],
+				document: { name: R1_P, uri: p.uri, kind: "file" },
+				content,
+				origin: { kind: "read-only-orphan" },
+			},
+			{
+				id: f.ids[offset + 6],
+				document: { name: R1_F, uri: create.uri, kind: "file" },
+				content,
+				origin: {
+					kind: "created",
+					eventId: f.ids[offset + 5],
+					creatorOperationId: f.ids[offset],
+					role: "F",
+				},
+			},
+		],
+		transition: {
+			eventId: f.ids[offset + 7],
+			kind: "checkpoint",
+			fromRevision: 4,
+			fromOperationId: f.ids[offset],
+			toOperationId: f.ids[offset],
+			acceptedJ: JSON.stringify(expectedJ),
+			nextJ: JSON.stringify(expectedJ),
+			targetReceiptId: null,
+			survivorReceiptId: null,
+		},
+	};
+	assert.deepEqual(
+		k,
+		expectedK,
+		"A10 independently enumerated init/repair/create/established K and fixed event/receipt identities",
+	);
+	assert.ok(
+		f.events.some(
+			(e) =>
+				e.op === "get" &&
+				e.stage === "after" &&
+				e.key === RUN9_J &&
+				e.value === JSON.stringify(expectedJ),
+		),
+		"A10 final J actually acknowledged",
+	);
+	assert.ok(
+		f.events.some(
+			(e) =>
+				e.op === "get" &&
+				e.stage === "after" &&
+				e.key === RUN9_K &&
+				e.value === JSON.stringify(expectedK),
+		),
+		"A10 final K actually acknowledged",
+	);
+	assert.deepEqual(
+		f.events.filter(
+			(e) =>
+				e.stage === "before" && e.op === "set" && (e.key === RUN9_C || RUN9_RAW.includes(e.key!)),
+		),
+		[],
+		"no raw/C write at any stage of A10",
+	);
+	assertRun9MutationAuthority(f.events);
+	assert.deepEqual(
+		RUN9_RAW.map((key) => f.values.get(key)),
+		raw,
+	);
+	assert.equal(f.values.get(RUN9_C), c);
+	const postRecovery = f.freeze();
+	const at = f.events.length;
+	const q = await f.write("C");
+	assert.equal(q.status, "failed", "unowned original P blocks actual Q after successful A10 copy");
+	assertRun9NoMutations(f, postRecovery, at);
+	const proof = {
+		documents: f.saf.snapshot(),
+		j: f.journal(),
+		k: object(f.values.get(RUN9_K)),
+		raw: RUN9_RAW.map((key) => f.values.get(key)),
+		c: f.values.get(RUN9_C),
+		status: q.status,
+	};
+	const expected = { p, f: { ...p, name: R1_F, uri: create.uri }, j: expectedJ, k: expectedK };
+	assertRun9A10Projection(proof, expected);
+	if (id.endsWith("/Kpending-put/normal")) {
+		const sensitivity: string[] = [];
+		const plant = (name: string, change: (p: JsonObject) => void, assertion: RegExp) => {
+			const altered = structuredClone(proof);
+			change(altered);
+			assert.throws(() => assertRun9A10Projection(altered, expected), assertion);
+			sensitivity.push(name);
+		};
+		plant(
+			"omitted-F-copy",
+			(p) => {
+				p.documents = p.documents.filter((d: JsonObject) => d.name !== R1_F);
+			},
+			/actual F copy/,
+		);
+		plant(
+			"changed-original-P",
+			(p) => {
+				p.documents.find((d: JsonObject) => d.name === R1_P).bytes = RUN9_EXPECTED.N;
+			},
+			/original P retained/,
+		);
+		plant(
+			"fabricated-P-origin",
+			(p) => {
+				p.k.receipts[0].origin = {
+					kind: "created",
+					role: "P",
+					creatorOperationId: p.j.operationId,
+					eventId: RUN9_OTHER,
+				};
+			},
+			/no fabricated P origin/,
+		);
+		plant(
+			"raw-replay",
+			(p) => {
+				p.raw[2] = R1_TIMES.C;
+			},
+			/no raw replay/,
+		);
+		plant(
+			"C-replay",
+			(p) => {
+				p.c = run9LegacyConfirmed();
+			},
+			/no C replay/,
+		);
+		plant(
+			"false-Q-commit",
+			(p) => {
+				p.status = "committed";
+			},
+			/actual Q preserving failure/,
+		);
+		run9Record({
+			id,
+			scope: "A10-oracle-sensitivity",
+			sensitivity,
+			basis:
+				"isolated corruption of actual captured post-recovery proof; no production mutation claimed",
+		});
+	}
+	run9Record({
+		id,
+		scope: "A10-copy-then-preserving-Q-failure",
+		postRecovery,
+		actualCreate: create,
+		origin,
+		failedQ: q.status,
+		afterQ: f.freeze(),
+		qEvents: f.events.slice(at),
+	});
 }
 export async function run9TransferCase(family: string, step: string, fault: string) {
 	const row = family.startsWith("initialize") ? "N02" : family === "handoff" ? "N06" : "N03";
@@ -1736,8 +2914,8 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 		if (fault === "normal" || fault === "effect-throw-exact-readback")
 			assert.equal(
 				result?.status,
-				"committed",
-				"normal/exact-acknowledged transfer must complete the real initial write",
+				family === "initialize-orphan" ? "failed" : "committed",
+				"real initial write reflects retained unowned P blocking post-copy replacement",
 			);
 		if (
 			fault.includes("mismatched") ||
@@ -1756,6 +2934,14 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 				"uncertain metadata checkpoint stops dependent effects in this live pass",
 			);
 		}
+		if (family === "initialize-orphan") {
+			await run9OrphanCopy(f, id, effect.documents);
+			return;
+		}
+		if (family === "create-T" && isRun9EmptyT(f)) {
+			await run9EmptyTSettlement(f, id);
+			return;
+		}
 		const raw = RUN9_RAW.map((key) => f.values.get(key));
 		const confirmed = f.values.get(RUN9_C);
 		f.reopen();
@@ -1766,7 +2952,7 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 		if (unregisteredCreate) {
 			const before = f.freeze();
 			const at = f.events.length;
-			await assert.rejects((await f.controller()).recover());
+			await run9Refusal(f);
 			assertRun9NoMutations(f, before, at);
 			return;
 		}
@@ -1848,9 +3034,14 @@ export async function run9PendingCase(
 	projection: "acceptedJ" | "nextJ" | "thirdJ" | "tampered-origin",
 ) {
 	const id = `R1-R9-${projection === "acceptedJ" ? "N04" : "N05"}/${kind}/${projection}`;
-	const f = createRun9Fixture(kind === "create-P" || kind === "remove");
+	const f = createRun9Fixture(
+		kind === "create-P" ||
+			kind === "remove" ||
+			(kind === "initialize" && projection === "tampered-origin"),
+	);
 	let reached = 0;
 	let witness: Run9Event | null = null;
+	let projectionAtCut: ReturnType<Run9Fixture["freeze"]> | null = null;
 	try {
 		if (kind === "handoff") assert.equal((await f.write("A")).status, "committed");
 		if (kind === "repair") await interruptedFragment(f, R1_F);
@@ -1871,6 +3062,7 @@ export async function run9PendingCase(
 			if (event.stage !== (projection === "acceptedJ" ? "before" : "after")) return;
 			reached++;
 			witness = { ...event };
+			projectionAtCut = f.freeze();
 			f.cut();
 			throw new Error("run9 pending exact J boundary");
 		});
@@ -1887,13 +3079,44 @@ export async function run9PendingCase(
 			const j = f.journal();
 			if (projection === "thirdJ") j.bookkeeping = !j.bookkeeping;
 			else {
-				const role = Object.values(j.roles).find((r) => r !== null)!;
+				if (kind === "initialize") {
+					const legacy = f.saf.snapshot();
+					assert.equal(legacy.length, 1, "creator tamper has exactly the admitted legacy F");
+					assert.equal(legacy[0]!.name, R1_F);
+					assert.equal(legacy[0]!.bytes, RUN9_EXPECTED.G0);
+					const receipt = {
+						name: R1_F,
+						uri: legacy[0]!.uri,
+						kind: "file",
+						byteLength: Buffer.byteLength(RUN9_EXPECTED.G0),
+						sha256: RUN9_HASH(RUN9_EXPECTED.G0),
+						creatorOperationId: null,
+					};
+					assert.deepEqual(j.roles, { F: receipt, P: null, T: null });
+					assert.deepEqual(j.source, receipt);
+					assert.equal(k.transition.kind, "initialize");
+					assert.equal(k.transition.acceptedJ, null);
+					assert.equal(k.transition.nextJ, JSON.stringify(j));
+					assert.equal(records(k).length, 1);
+					assert.deepEqual(records(k)[0], {
+						id: k.operation.source.receiptId,
+						document: { name: R1_F, uri: receipt.uri, kind: "file" },
+						content: { byteLength: receipt.byteLength, sha256: receipt.sha256 },
+						origin: { kind: "legacy-final" },
+					});
+				}
+				const role = Object.values(j.roles).find((r) => r !== null);
+				assert.ok(role, "actual creator field must exist before the single-field tamper");
 				role.creatorOperationId = RUN9_OTHER;
 			}
 			f.values.set(RUN9_J, JSON.stringify(j));
 			f.reopen();
 			await run9Refusal(f);
 		} else {
+			if (kind === "create-T" && isRun9EmptyT(f)) {
+				await run9EmptyTSettlement(f, id);
+				return;
+			}
 			const raw = RUN9_RAW.map((key) => f.values.get(key));
 			const confirmed = f.values.get(RUN9_C);
 			f.reopen();
@@ -1919,7 +3142,14 @@ export async function run9PendingCase(
 			assertRun9Survivor(f, RUN9_EXPECTED.Q, "fresh Q following real pending event");
 		}
 	} finally {
-		run9Record({ id, entered: true, reached, fired: reached, witness });
+		run9Record({
+			id,
+			entered: true,
+			reached,
+			fired: reached,
+			witness,
+			projection: projectionAtCut,
+		});
 		await f.destroy();
 	}
 }
