@@ -31,6 +31,7 @@ import {
 	run10OrdinaryReadMarker,
 	run10TempWriteMarker,
 } from "../src/services/backup/r1-run9.test-helper.ts";
+import { r1FiniteProviderModule as mockR1FiniteProviderModule } from "../src/services/backup/r1-saf-native.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import * as restoreModule from "../src/services/backup/restore-flow.ts";
 import {
@@ -45,6 +46,9 @@ import { strings } from "../src/strings/en.ts";
 
 const mockSaf = makeR1MatrixSaf([]);
 const mockPicker = jest.fn<() => Promise<{ granted: boolean; directoryUri?: string }>>();
+jest.mock("expo", () => ({
+	requireNativeModule: (name: string) => mockR1FiniteProviderModule(mockSaf, name),
+}));
 jest.mock("expo-file-system", () => ({
 	Directory: mockSaf.NativeDirectory,
 	File: mockSaf.NativeFile,

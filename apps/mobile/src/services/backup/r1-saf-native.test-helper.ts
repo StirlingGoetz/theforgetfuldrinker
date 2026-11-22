@@ -299,6 +299,34 @@ export function makeR1Saf(
 	};
 }
 
+/** Host finite-provider transport; each caller supplies its own backing fixture. */
+export function r1FiniteProviderModule(saf: ReturnType<typeof makeR1Saf>, name: string) {
+	if (name !== "Project015BackupTree") throw new Error("unexpected native module");
+	return {
+		listChildrenStrict: async (grant: string) => ({
+			grant,
+			children: new saf.NativeDirectory(grant).list().map((handle) => {
+				const raw = saf.documents.get(handle.uri);
+				// Preserve the original malformed-metadata plant at this admitted
+				// host transport boundary; do not turn it into an incidental TypeError.
+				if (
+					typeof (handle as { name?: unknown }).name !== "string" ||
+					typeof handle.uri !== "string" ||
+					!raw
+				)
+					throw new Error("backup document metadata unavailable");
+				return {
+					documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
+					name: raw.name,
+					uri: handle.uri,
+					mimeType: raw.mime,
+					kind: raw.kind,
+				};
+			}),
+		}),
+	};
+}
+
 export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 	let modules!: {
 		platform: typeof import("./platform.ts");
@@ -330,30 +358,7 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 			jest.doMock("expo", () => ({
 				__r1FiniteProviderDefault: true,
 				requireNativeModule: (name: string) => {
-					if (name !== "Project015BackupTree") throw new Error("unexpected native module");
-					return {
-						listChildrenStrict: async (grant: string) => ({
-							grant,
-							children: new saf.NativeDirectory(grant).list().map((handle) => {
-								const raw = saf.documents.get(handle.uri);
-								// Preserve the original malformed-metadata plant at this admitted
-								// host transport boundary; do not turn it into an incidental TypeError.
-								if (
-									typeof (handle as { name?: unknown }).name !== "string" ||
-									typeof handle.uri !== "string" ||
-									!raw
-								)
-									throw new Error("backup document metadata unavailable");
-								return {
-									documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
-									name: raw.name,
-									uri: handle.uri,
-									mimeType: raw.mime,
-									kind: raw.kind,
-								};
-							}),
-						}),
-					};
+					return r1FiniteProviderModule(saf, name);
 				},
 			}));
 		jest.doMock("expo-file-system", () => ({

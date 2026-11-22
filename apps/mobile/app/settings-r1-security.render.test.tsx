@@ -14,6 +14,7 @@ import {
 	r1Deferred,
 } from "../src/services/backup/r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
+import { r1FiniteProviderModule as mockR1FiniteProviderModule } from "../src/services/backup/r1-saf-native.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "../src/services/backup/restore-decisions.ts";
 import {
@@ -28,6 +29,9 @@ let mockGrant: { granted: false } | { granted: true; directoryUri: string } = {
 	directoryUri: R1_REFERENCE.uri,
 };
 const mockPicker = jest.fn(async () => mockGrant);
+jest.mock("expo", () => ({
+	requireNativeModule: (name: string) => mockR1FiniteProviderModule(mockSaf, name),
+}));
 jest.mock("expo-file-system", () => ({
 	Directory: mockSaf.NativeDirectory,
 	File: mockSaf.NativeFile,
