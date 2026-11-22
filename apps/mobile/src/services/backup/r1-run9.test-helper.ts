@@ -3520,3 +3520,244 @@ export async function run9CompletionCase(step: string, fault: string) {
 		await f.destroy();
 	}
 }
+
+// G01 observations are additive to the complete 800 helper, including its R10 block.
+function run10TempMarkerProjection(f: Run9Fixture, before: ReturnType<Run9Fixture["freeze"]>) {
+	const meta = new Map(before.metadata);
+	const j = JSON.parse(meta.get(RUN9_J)!);
+	const k = JSON.parse(meta.get(RUN9_K)!);
+	const created = k.receipts.find((r: JsonObject) => r.document.uri === j.roles.T.uri);
+	assert.equal(j.phase, "staging");
+	assert.equal(j.bookkeeping, false);
+	assert.equal(k.transition.kind, "checkpoint");
+	assert.equal(k.transition.fromRevision, k.revision);
+	assert.equal(k.transition.acceptedJ, meta.get(RUN9_J));
+	assert.equal(k.transition.nextJ, meta.get(RUN9_J));
+	assert.deepEqual(created.origin, {
+		kind: "created",
+		eventId: k.transition.eventId,
+		creatorOperationId: j.operationId,
+		role: "T",
+	});
+	// Actual T creation consumes eventId then receiptId; the next UUID is fixed
+	// independently from those recorded producer inputs, before failure recovery.
+	const eventId = f.ids[f.ids.indexOf(created.id) + 1];
+	assert.ok(eventId);
+	const nextJ = JSON.stringify({ ...j, phase: "needs-recovery" });
+	const pending = {
+		...k,
+		revision: k.revision + 1,
+		transition: {
+			eventId,
+			kind: "checkpoint",
+			fromRevision: k.revision,
+			fromOperationId: j.operationId,
+			toOperationId: j.operationId,
+			acceptedJ: meta.get(RUN9_J),
+			nextJ,
+			targetReceiptId: null,
+			survivorReceiptId: null,
+		},
+	};
+	const settled = {
+		...pending,
+		transition: { ...pending.transition, fromRevision: pending.revision, acceptedJ: nextJ },
+	};
+	return [
+		{ key: RUN9_K, value: JSON.stringify(pending) },
+		{ key: RUN9_J, value: nextJ },
+		{ key: RUN9_K, value: JSON.stringify(settled) },
+	];
+}
+
+export async function run10TempWriteMarker(mode: string) {
+	const f = createRun9Fixture(mode.startsWith("legacy-"));
+	const get = f.meta.get;
+	const directory = f.saf.NativeDirectory.prototype;
+	const list = directory.list;
+	let before: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let producer: ReturnType<Run9Fixture["freeze"]> | null = null;
+	let expected: Array<{ key: string; value: string }> = [];
+	let start = 0;
+	let reached = 0;
+	let listingFailures = 0;
+	let attempts = 0;
+	let uncertain = 0;
+	let unavailableKey: string | null = null;
+	const uncertainty = /^(before|readback)-[123]$|^effect-throw-exact$/.test(mode);
+	const positive = /^(legacy|native|first)-(complete|partial)$/.test(mode);
+	const step = mode === "effect-throw-exact" ? 3 : Number(mode.at(-1));
+	try {
+		if (!mode.startsWith("legacy-") && !mode.startsWith("first-"))
+			assert.equal((await f.write("A")).status, "committed");
+		f.saf.arm({
+			op: "write",
+			name: R1_T,
+			variant: mode.endsWith("partial") ? "partial-then-throw" : "close-then-throw",
+		});
+		f.saf.onWriteFailure(() => {
+			reached++;
+			producer = f.freeze();
+			expected = run10TempMarkerProjection(f, producer);
+			const j = f.journal();
+			const k = JSON.parse(f.values.get(RUN9_K)!);
+			if (mode === "wrong-creator") j.roles.T!.creatorOperationId = RUN9_OTHER;
+			else if (mode === "foreign-uri") j.roles.T!.uri += "-foreign";
+			else if (mode === "wrong-phase") j.phase = "prepared";
+			else if (mode === "wrong-content") j.roles.T!.sha256 = "0".repeat(64);
+			else if (mode === "wrong-source") j.source!.sha256 = "0".repeat(64);
+			else if (mode === "third-J") j.phase = "needs-recovery";
+			if (/^(wrong-|foreign-uri|third-J)/.test(mode)) f.values.set(RUN9_J, JSON.stringify(j));
+			if (mode === "changed-origin") {
+				k.receipts.find((r: JsonObject) => r.document.uri === j.roles.T!.uri).origin.eventId =
+					RUN9_OTHER;
+				f.values.set(RUN9_K, JSON.stringify(k));
+			} else if (mode === "pending-K") {
+				const pending = [...f.events]
+					.reverse()
+					.find(
+						(e) =>
+							e.op === "set" &&
+							e.key === RUN9_K &&
+							JSON.parse(e.value!).transition.kind === "create",
+					);
+				assert.ok(pending?.value);
+				f.values.set(RUN9_K, pending.value);
+			} else if (mode === "lost-K") f.values.delete(RUN9_K);
+			else if (mode === "malformed-K") f.values.set(RUN9_K, "{");
+			else if (mode === "malformed-C") f.values.set(RUN9_C, "{");
+			else if (mode === "contradictory-C") {
+				const c = JSON.parse(f.values.get(RUN9_C)!);
+				c.operationId = j.operationId;
+				c.final.creatorOperationId = j.operationId;
+				f.values.set(RUN9_C, JSON.stringify(c));
+			} else if (mode === "unreadable-C") {
+				f.meta.get = async (key) => {
+					if (key === RUN9_C) throw new Error("G01 C unavailable beside LIST failure");
+					return await get(key);
+				};
+			}
+			before = f.freeze();
+			start = f.events.length;
+			directory.list = function () {
+				listingFailures++;
+				if (mode === "invalid-list") return [{ name: null, uri: "invalid-metadata" }] as never;
+				throw new Error("G01 ordinary provider LIST unavailable after acknowledged T WRITE");
+			};
+			if (mode === "explicit-write-identity") throw new Error("backup document identity changed");
+			if (mode === "explicit-write-UTF8") throw new Error("backup document UTF-8 readback differs");
+		});
+		f.observe((e) => {
+			if (!before || e.channel !== "meta") return;
+			if (e.op === "set" && e.stage === "before") {
+				assert.deepEqual({ key: e.key, value: e.value }, expected[attempts]);
+				attempts++;
+				if (uncertainty && attempts === step && mode.startsWith("before-")) {
+					uncertain++;
+					throw new Error("G01 marker rejected before effect");
+				}
+			}
+			if (e.op === "set" && e.stage === "after") {
+				if (mode === "effect-throw-exact") {
+					uncertain++;
+					throw new Error("G01 marker effect acknowledged by exact readback");
+				}
+				if (uncertainty && attempts === step && mode.startsWith("readback-"))
+					unavailableKey = e.key!;
+			}
+			if (e.op === "get" && e.stage === "before" && e.key === unavailableKey) {
+				unavailableKey = null;
+				uncertain++;
+				throw new Error("G01 marker readback unavailable");
+			}
+		});
+		const result = await f.write("B");
+		assert.equal(result.status, "failed");
+		assert.equal(reached, 1, "the actual native T WRITE exception must fire exactly once");
+		assert.ok(before && producer);
+		const saved = before as ReturnType<Run9Fixture["freeze"]> | null;
+		assert.ok(saved);
+		const after = f.freeze();
+		const applied =
+			positive || mode === "effect-throw-exact"
+				? 3
+				: uncertainty
+					? step - Number(mode.startsWith("before-"))
+					: 0;
+		const metadata = new Map(saved.metadata);
+		for (const effect of expected.slice(0, applied)) metadata.set(effect.key, effect.value);
+		assert.deepEqual(after, { ...saved, metadata: [...metadata] });
+		assert.equal(attempts, positive ? 3 : uncertainty ? step : 0);
+		assert.equal(uncertain, uncertainty ? (mode === "effect-throw-exact" ? 3 : 1) : 0);
+		const providerMutations = f.events
+			.slice(start)
+			.filter((e) => ["create", "write", "delete"].includes(e.op));
+		assert.deepEqual(
+			providerMutations,
+			[],
+			"diagnostic transfer never retries or mutates provider files",
+		);
+		run9Record({
+			scope: "G01-causal-state-proof",
+			mode,
+			producer,
+			before,
+			after,
+			result,
+			reached,
+			listingFailures,
+			markerAttempts: attempts,
+			expected,
+			uncertain,
+			providerMutations,
+			trace: f.events.slice(start),
+			whyRefused: positive ? null : mode,
+		});
+		const refusesBeforeList =
+			mode.startsWith("explicit-write-") ||
+			[
+				"wrong-creator",
+				"foreign-uri",
+				"wrong-phase",
+				"wrong-content",
+				"wrong-source",
+				"third-J",
+				"malformed-K",
+			].includes(mode);
+		assert.equal(
+			listingFailures,
+			refusesBeforeList ? 0 : 1,
+			"closed private contradictions refuse before LIST; admitted metadata reaches the unavailable LIST once",
+		);
+		directory.list = list;
+		f.meta.get = get;
+		f.saf.onWriteFailure(null);
+		f.observe(null);
+		if (positive || uncertainty) {
+			f.reopen();
+			const retry = await f.write("C");
+			if (mode === "first-partial") {
+				assert.equal(
+					retry.status,
+					"failed",
+					"sole incomplete T supplies no payload or safe survivor",
+				);
+				assert.deepEqual(f.freeze().documents, after.documents);
+				assert.equal(f.values.get(RUN9_C), new Map(after.metadata).get(RUN9_C));
+			} else {
+				assert.equal(retry.status, "committed");
+				assertRun9Survivor(f, RUN9_EXPECTED.Q, "restored provider permits a real fresh Q writer");
+				assert.equal(f.journal().phase, "completed");
+				assert.equal(f.values.get("backup_last_timestamp"), R1_TIMES.C);
+				assert.equal(JSON.parse(f.values.get(RUN9_C)!).operationId, f.journal().operationId);
+			}
+			run9Record({ scope: "G01-real-healthy-retry", mode, retry, after: f.freeze() });
+		}
+	} finally {
+		directory.list = list;
+		f.meta.get = get;
+		f.saf.onWriteFailure(null);
+		f.observe(null);
+		await f.destroy();
+	}
+}

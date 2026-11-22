@@ -39,6 +39,8 @@ export class SnapshotReplacement {
 	private authorityRefused = false;
 	private inventoryClassified = false;
 	private metadataOnlyReadFailure = false;
+	private listingUnavailable = false;
+	private failedTempWrite: { journal: string; authority: string } | null = null;
 	private recovered = false;
 	private authority: ReplacementAuthorityStore | null = null;
 	private identities = new Map<string, ContentIdentity>();
@@ -60,7 +62,22 @@ export class SnapshotReplacement {
 	}
 	async inventory(): Promise<Map<string, DocumentIdentity>> {
 		const found = new Map<string, DocumentIdentity>();
-		for (const document of await this.documents.list()) {
+		this.listingUnavailable = false;
+		let listed: readonly DocumentIdentity[];
+		try {
+			listed = await this.documents.list();
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				["backup document metadata unavailable", "backup document identity changed"].includes(
+					error.message,
+				)
+			)
+				this.authorityRefused = true;
+			this.listingUnavailable = true;
+			throw error;
+		}
+		for (const document of listed) {
 			if (
 				Object.values(REPLACEMENT_NAMES).some(
 					(name) => document.name.startsWith(name) && document.name !== name,
@@ -212,7 +229,8 @@ export class SnapshotReplacement {
 		}
 		if (readFailure) {
 			// This permits only the failure marker, never content-dependent provider work.
-			this.metadataOnlyReadFailure = confirmedCompletion;
+			this.metadataOnlyReadFailure =
+				confirmedCompletion || readFailure.acknowledgedTempWrite === true;
 			throw readFailure.error;
 		}
 		this.inventoryClassified = true;
@@ -243,8 +261,31 @@ export class SnapshotReplacement {
 	/** Read and classify every source/role before the first metadata or provider mutation. */
 	private async classifyInventory(
 		deferCompletedReadFailure = false,
-	): Promise<{ error: unknown } | null> {
-		const inventory = await this.inventory();
+	): Promise<{ error: unknown; acknowledgedTempWrite?: boolean } | null> {
+		let inventory: Map<string, DocumentIdentity>;
+		try {
+			inventory = await this.inventory();
+		} catch (error) {
+			const failed = this.failedTempWrite;
+			const k = this.authority?.value;
+			if (
+				!deferCompletedReadFailure ||
+				!this.listingUnavailable ||
+				this.authorityRefused ||
+				this.uncertainCheckpoint ||
+				!failed ||
+				!k ||
+				this.authority?.accepted !== failed.journal ||
+				JSON.stringify(this.journal) !== failed.journal ||
+				JSON.stringify(k) !== failed.authority
+			)
+				throw error;
+			// Only this live producer's acknowledged, fully classified pre-write
+			// state can retain diagnostic permission. Fresh K/J parsing above and
+			// the C check below still precede the phase-only transfer. No inventory
+			// or content permission is inferred from the unavailable listing.
+			return { error, acknowledgedTempWrite: true };
+		}
 		const pending = this.authority?.value;
 		const j =
 			pending?.transition.kind === "create" && pending.transition.fromRevision !== pending.revision
@@ -447,6 +488,7 @@ export class SnapshotReplacement {
 		text: string,
 		phase: ReplacementPhase,
 	): Promise<ReplacementReceipt> {
+		this.failedTempWrite = null;
 		if (!this.journal) throw refuse();
 		if (await this.document(role)) this.refuseAuthority();
 		const created = await this.documents.create(REPLACEMENT_NAMES[role]);
@@ -476,7 +518,32 @@ export class SnapshotReplacement {
 		this.journal.roles[role] = receipt;
 		await this.transfer(phase, "create", { base, eventId });
 		if ((await this.documents.read(await this.resolve(receipt))) !== "") this.refuseAuthority();
-		await this.documents.write(await this.resolve(receipt), text);
+		// A T write may make the provider unavailable. Retain only the exact
+		// live create acknowledgement, after all roles/source have been checked.
+		if (role === "T") await this.classifyInventory();
+		const target = await this.resolve(receipt);
+		const admitted =
+			role === "T" &&
+			phase === "staging" &&
+			!this.journal.bookkeeping &&
+			!this.uncertainCheckpoint &&
+			!this.authorityRefused &&
+			findAuthority(authority.value!, receipt).origin.kind === "created"
+				? { journal: authority.accepted!, authority: JSON.stringify(authority.value) }
+				: null;
+		try {
+			await this.documents.write(target, text);
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				["backup document identity changed", "backup document UTF-8 readback differs"].includes(
+					error.message,
+				)
+			)
+				this.authorityRefused = true;
+			this.failedTempWrite = admitted;
+			throw error;
+		}
 		if ((await this.verify(receipt, role)) !== text) this.refuseAuthority();
 		return receipt;
 	}

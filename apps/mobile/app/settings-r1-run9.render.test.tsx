@@ -29,6 +29,7 @@ import {
 	run10MarkerUncertainty,
 	run10OrdinaryReadBoundary,
 	run10OrdinaryReadMarker,
+	run10TempWriteMarker,
 } from "../src/services/backup/r1-run9.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import * as restoreModule from "../src/services/backup/restore-flow.ts";
@@ -1381,6 +1382,44 @@ describe("R1 run10 ordinary-read metadata marker", () => {
 	]) {
 		test(`R1-R10-UNCERTAINTY/${mode}`, async () => {
 			await run10MarkerUncertainty(mode);
+		});
+	}
+});
+
+describe("R1 run10 G01 acknowledged-T WRITE/LIST marker", () => {
+	for (const mode of [
+		"legacy-complete",
+		"legacy-partial",
+		"native-complete",
+		"native-partial",
+		"first-complete",
+		"first-partial",
+		"wrong-creator",
+		"foreign-uri",
+		"wrong-phase",
+		"wrong-content",
+		"wrong-source",
+		"third-J",
+		"changed-origin",
+		"pending-K",
+		"lost-K",
+		"malformed-K",
+		"malformed-C",
+		"contradictory-C",
+		"unreadable-C",
+		"invalid-list",
+		"explicit-write-identity",
+		"explicit-write-UTF8",
+		"before-1",
+		"before-2",
+		"before-3",
+		"readback-1",
+		"readback-2",
+		"readback-3",
+		"effect-throw-exact",
+	]) {
+		test(`R1-R10-G01/${mode}`, async () => {
+			await run10TempWriteMarker(mode);
 		});
 	}
 });
