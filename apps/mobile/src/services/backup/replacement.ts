@@ -984,6 +984,18 @@ export class SnapshotReplacement {
 				!this.authorityRefused
 			) {
 				try {
+					const k = this.authority?.value;
+					// An already acknowledged diagnostic is not a new transition. Repeated
+					// failed entries must not consume authority revisions without progress.
+					if (
+						this.journal.phase === "needs-recovery" &&
+						k?.transition.kind === "checkpoint" &&
+						k.transition.fromRevision === k.revision &&
+						k.transition.acceptedJ === k.transition.nextJ &&
+						this.authority?.accepted === k.transition.nextJ &&
+						k.transition.nextJ === JSON.stringify(this.journal)
+					)
+						return;
 					const checkpoint = () => this.checkpoint("needs-recovery");
 					if (error instanceof StrictInventoryError && independentMarker)
 						await independentMarker(checkpoint);
