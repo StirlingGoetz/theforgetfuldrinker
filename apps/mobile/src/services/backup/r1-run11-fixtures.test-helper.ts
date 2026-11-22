@@ -65,7 +65,7 @@ export function createRun11Fixture() {
 					children: new f.saf.NativeDirectory(grant).list().map((h) => {
 						const raw = f.saf.documents.get(h.uri)!;
 						return {
-							documentId: h.uri,
+							documentId: decodeURIComponent(h.uri.split("/document/")[1]!),
 							name: raw.name,
 							uri: h.uri,
 							mimeType: raw.mime,

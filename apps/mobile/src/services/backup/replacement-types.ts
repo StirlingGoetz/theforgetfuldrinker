@@ -41,7 +41,8 @@ export const REPLACEMENT_PHASES = [
 ] as const;
 export type ReplacementPhase = (typeof REPLACEMENT_PHASES)[number];
 export type ReplacementJournal = {
-	version: 1;
+	version: 1 | 2;
+	spaceId?: string;
 	operationId: string;
 	folder: BackupFolderReference;
 	fingerprint: string;
@@ -90,7 +91,8 @@ export type AuthorityEventKind =
 	| "repair"
 	| "complete";
 export type ReplacementAuthority = {
-	version: 1;
+	version: 1 | 2;
+	spaceId?: string;
 	folder: BackupFolderReference;
 	fingerprint: string;
 	revision: number;
@@ -109,7 +111,8 @@ export type ReplacementAuthority = {
 	};
 };
 export type ConfirmedBackup = {
-	version: 1;
+	version: 1 | 2;
+	spaceId?: string;
 	origin: "native" | "legacy-compatible";
 	folder: BackupFolderReference;
 	fingerprint: string;
@@ -118,3 +121,14 @@ export type ConfirmedBackup = {
 	candidate: ContentIdentity | null;
 	final: ReplacementReceipt | null;
 };
+
+export const REPLACEMENT_SPACE_PREFIX = "backup_replacement_space:";
+export const SPACE_JOURNAL_PREFIX = "backup_replacement_space_journal:";
+export const SPACE_AUTHORITY_PREFIX = "backup_replacement_space_authority:";
+export function replacementNames(spaceId: string | null = null): Record<ReplacementRole, string> {
+	if (spaceId === null) return REPLACEMENT_NAMES;
+	if (!/^[1-9][0-9]*$/.test(spaceId)) throw new Error("backup space identity invalid");
+	const base = `forgetfuldrinker-backup.space.${spaceId}`;
+	return { F: `${base}.json`, P: `${base}.previous.json`, T: `${base}.tmp.json` };
+}
+export type SelectedFolderContinuation = { kind: "selected-folder"; reference: BackupFolderReference };

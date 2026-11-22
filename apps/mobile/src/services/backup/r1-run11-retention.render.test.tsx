@@ -305,3 +305,11 @@ describe("R1 run11 independent A/B retention via actual interrupted writer", () 
 		);
 	});
 });
+
+test("R1-R11 developer: baseline initial write reports a committed result", async () => {
+	const t = createRun11Fixture();
+	try {
+		const result = await t.f.write("A");
+		assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.A });
+	} finally { await t.destroy(); }
+});

@@ -2,6 +2,7 @@ import { isWellFormedFolderReference } from "./ports.ts";
 import {
 	type ContentIdentity,
 	REPLACEMENT_NAMES,
+	replacementNames,
 	REPLACEMENT_PHASES,
 	type ReplacementJournal,
 	type ReplacementReceipt,
@@ -55,12 +56,12 @@ export function sameContent(a: ContentIdentity, b: ContentIdentity): boolean {
 	return a.byteLength === b.byteLength && a.sha256 === b.sha256;
 }
 
-function receipt(v: unknown, name?: string): v is ReplacementReceipt {
+function receipt(v: unknown, name?: string, names: readonly string[] = Object.values(REPLACEMENT_NAMES)): v is ReplacementReceipt {
 	return (
 		object(v) &&
 		keys(v, ["name", "uri", "kind", "byteLength", "sha256", "creatorOperationId"]) &&
 		(name === undefined
-			? Object.values(REPLACEMENT_NAMES).includes(v.name as never)
+			? names.includes(v.name as never)
 			: v.name === name) &&
 		typeof v.uri === "string" &&
 		v.uri.trim().length > 0 &&
@@ -73,11 +74,14 @@ export function parseReplacementJournal(
 	raw: string,
 	fingerprint: string,
 	folder: unknown,
+	spaceId: string | null = null,
 ): ReplacementJournal {
-	const v: unknown = JSON.parse(raw);
+	const names = replacementNames(spaceId);
+	const v: unknown = spaceId === null ? JSON.parse(raw) : parseUnambiguousPrivate(raw);
 	if (
 		!object(v) ||
 		!keys(v, [
+			...(spaceId === null ? [] : ["spaceId"]),
 			"version",
 			"operationId",
 			"folder",
@@ -88,7 +92,8 @@ export function parseReplacementJournal(
 			"roles",
 			"bookkeeping",
 		]) ||
-		v.version !== 1 ||
+		v.version !== (spaceId === null ? 1 : 2) ||
+		(spaceId !== null && v.spaceId !== spaceId) ||
 		!validOperation(v.operationId) ||
 		v.fingerprint !== fingerprint ||
 		!isWellFormedFolderReference(v.folder) ||
@@ -98,7 +103,7 @@ export function parseReplacementJournal(
 		!object(v.candidate) ||
 		!keys(v.candidate, ["byteLength", "sha256"]) ||
 		!content(v.candidate) ||
-		(v.source !== null && !receipt(v.source)) ||
+		(v.source !== null && !receipt(v.source, undefined, Object.values(names))) ||
 		!object(v.roles) ||
 		!keys(v.roles, ["F", "P", "T"])
 	) {
@@ -108,7 +113,7 @@ export function parseReplacementJournal(
 	for (const role of ["F", "P", "T"] as const) {
 		const r = v.roles[role];
 		if (r === null) continue;
-		if (!receipt(r, REPLACEMENT_NAMES[role]) || uris.has(r.uri))
+		if (!receipt(r, names[role], Object.values(names)) || uris.has(r.uri))
 			throw new Error("backup replacement role is invalid");
 		if (role !== "F" && r.creatorOperationId === null)
 			throw new Error("backup replacement role lacks creator authority");
@@ -202,4 +207,23 @@ export function isCompleteSnapshot(text: string): boolean {
 	} catch {
 		return false;
 	}
+}
+
+/** Closed extension JSON reader; legacy readers retain their original behavior. */
+export function parseUnambiguousPrivate(raw: string): unknown {
+	const value: unknown = JSON.parse(raw);
+	const stack: Array<Set<string> | null> = [];
+	const tokens = raw.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? [];
+	for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i]!;
+		if (token === "{") stack.push(new Set());
+		else if (token === "[") stack.push(null);
+		else if (token === "}" || token === "]") stack.pop();
+		else if (token.startsWith('"') && tokens[i + 1] === ":") {
+			const keys = stack.at(-1), key = JSON.parse(token) as string;
+			if (!keys || keys.has(key)) throw new Error("backup private JSON keys invalid");
+			keys.add(key);
+		}
+	}
+	return value;
 }

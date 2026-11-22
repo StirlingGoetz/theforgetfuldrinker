@@ -1,3 +1,4 @@
+import { ConflictRetention } from "./retention.ts";
 import { acknowledgePrivate, readConfirmedRecord } from "./confirmed-backup.ts";
 import {
 	admitOldJournal,
@@ -43,6 +44,7 @@ export class SnapshotReplacement {
 	private failedTempWrite: { journal: string; authority: string } | null = null;
 	private recovered = false;
 	private authority: ReplacementAuthorityStore | null = null;
+	private retention: ConflictRetention | null = null;
 	private identities = new Map<string, ContentIdentity>();
 	readonly documents: SnapshotDocuments;
 	readonly context: ReplacementContext;
@@ -233,6 +235,11 @@ export class SnapshotReplacement {
 				confirmedCompletion || readFailure.acknowledgedTempWrite === true;
 			throw readFailure.error;
 		}
+		this.retention = new ConflictRetention(this.documents, this.context, this.fingerprint);
+		try {
+			await this.retention.load();
+			await this.retention.archives();
+		} catch (error) { this.authorityRefused = true; throw error; }
 		this.inventoryClassified = true;
 		if (readOnly) return;
 		if (
@@ -256,7 +263,17 @@ export class SnapshotReplacement {
 			const base = await this.authority.seed(this.journal, true);
 			await this.transfer(this.journal.phase, "compatibility-admission", { base });
 		}
+		if (this.journal && this.authority.value) {
+			this.uncertainCheckpoint = true;
+			await this.retention.collect(this.journal, this.authority.value, this.authority.accepted!, confirmedCompletion);
+			this.uncertainCheckpoint = false;
+		}
 		if (this.authority.value?.transition.kind === "remove") await this.resumeRemoval();
+		else if (this.retention.value?.release && this.authority.value) {
+			this.uncertainCheckpoint = true;
+			await this.retention.finishRemoval(this.authority.value, this.authority.accepted!);
+			this.uncertainCheckpoint = false;
+		}
 	}
 	/** Read and classify every source/role before the first metadata or provider mutation. */
 	private async classifyInventory(
@@ -588,10 +605,13 @@ export class SnapshotReplacement {
 		if (!authority?.value) throw refuse();
 		const target = findAuthority(authority.value, receipt).id;
 		const survivorId = findAuthority(authority.value, survivor).id;
-		await this.transfer(this.journal.phase, "remove", {
-			target,
-			survivor: survivorId,
-		});
+		const eventId = await authority.uuid();
+		const options = { target, survivor: survivorId, eventId };
+		const planned = await authority.plan(this.journal, "remove", options);
+		this.uncertainCheckpoint = true;
+		await this.retention?.beforeRemoval(planned, actual, sameContent(receipt, survivor));
+		this.uncertainCheckpoint = false;
+		await this.transfer(this.journal.phase, "remove", options);
 		await this.documents.remove(await this.resolve(receipt));
 		await this.confirmRemoval(role, receipt, actual);
 		await this.clearRemoval(role, this.journal.phase);
@@ -604,6 +624,9 @@ export class SnapshotReplacement {
 		const survivor = t.survivorReceiptId!;
 		this.journal.roles[role] = null;
 		await this.transfer(phase, "remove-clear", { target, survivor });
+		this.uncertainCheckpoint = true;
+		await this.retention?.finishRemoval(this.authority!.value!, this.authority!.accepted!);
+		this.uncertainCheckpoint = false;
 	}
 	private async resumeRemoval(): Promise<void> {
 		const k = this.authority?.value;
@@ -633,6 +656,9 @@ export class SnapshotReplacement {
 			await this.verify(safe);
 			if ((await this.documents.read(await this.resolve(receipt))) !== actual)
 				this.refuseAuthority();
+			this.uncertainCheckpoint = true;
+			await this.retention?.beforeRemoval(k, actual, sameContent(receipt, safe));
+			this.uncertainCheckpoint = false;
 			await this.documents.remove(await this.resolve(receipt));
 			await this.confirmRemoval(role, receipt, actual);
 		}

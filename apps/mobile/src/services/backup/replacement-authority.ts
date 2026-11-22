@@ -1,6 +1,6 @@
 import { acknowledgePrivate } from "./confirmed-backup.ts";
 import { isWellFormedFolderReference } from "./ports.ts";
-import { parseReplacementJournal, sameContent, validOperation } from "./replacement-journal.ts";
+import { parseReplacementJournal, parseUnambiguousPrivate, sameContent, validOperation } from "./replacement-journal.ts";
 import {
 	type AuthorityEventKind,
 	type AuthorityOrigin,
@@ -8,6 +8,8 @@ import {
 	type ContentIdentity,
 	REPLACEMENT_AUTHORITY_PREFIX,
 	REPLACEMENT_NAMES,
+	replacementNames,
+	SPACE_AUTHORITY_PREFIX,
 	type ReplacementAuthority,
 	type ReplacementContext,
 	type ReplacementJournal,
@@ -56,7 +58,8 @@ export function findAuthority(
 
 /** This validates all roles, including absent physical roles; existence is a separate proof. */
 export function validateProjection(k: ReplacementAuthority, raw: string): ReplacementJournal {
-	const j = parseReplacementJournal(raw, k.fingerprint, k.folder);
+	const names = replacementNames(k.spaceId ?? null);
+	const j = parseReplacementJournal(raw, k.fingerprint, k.folder, k.spaceId ?? null);
 	const current = j.operationId === k.operation.id;
 	if (j.phase === "established" && !j.roles.F) fail();
 	if (j.bookkeeping)
@@ -160,10 +163,13 @@ export function parseReplacementAuthority(
 	raw: string,
 	fingerprint: string,
 	folder: unknown,
+	spaceId: string | null = null,
 ): ReplacementAuthority {
-	const v: unknown = JSON.parse(raw);
+	const names = replacementNames(spaceId);
+	const v: unknown = spaceId === null ? JSON.parse(raw) : parseUnambiguousPrivate(raw);
 	if (
 		!exact(v, [
+			...(spaceId === null ? [] : ["spaceId"]),
 			"version",
 			"folder",
 			"fingerprint",
@@ -172,7 +178,8 @@ export function parseReplacementAuthority(
 			"receipts",
 			"transition",
 		]) ||
-		v.version !== 1 ||
+		v.version !== (spaceId === null ? 1 : 2) ||
+		(spaceId !== null && v.spaceId !== spaceId) ||
 		v.fingerprint !== fingerprint ||
 		!isWellFormedFolderReference(v.folder) ||
 		!exact(v.folder, ["platform", "uri", "displayName"]) ||
@@ -208,7 +215,7 @@ export function parseReplacementAuthority(
 			ids.has(r.id) ||
 			!exact(r.document, ["name", "uri", "kind"]) ||
 			r.document.kind !== "file" ||
-			!Object.values(REPLACEMENT_NAMES).includes(r.document.name as never) ||
+			!Object.values(names).includes(r.document.name as never) ||
 			typeof r.document.uri !== "string" ||
 			!r.document.uri.trim() ||
 			!content(r.content) ||
@@ -216,8 +223,8 @@ export function parseReplacementAuthority(
 		)
 			fail();
 		if (
-			(r.origin.kind === "legacy-final" && r.document.name !== REPLACEMENT_NAMES.F) ||
-			(r.origin.kind === "read-only-orphan" && r.document.name === REPLACEMENT_NAMES.F)
+			(r.origin.kind === "legacy-final" && r.document.name !== names.F) ||
+			(r.origin.kind === "read-only-orphan" && r.document.name === names.F)
 		)
 			fail();
 		ids.add(r.id);
@@ -471,22 +478,25 @@ export class ReplacementAuthorityStore {
 	readonly context: ReplacementContext;
 	readonly fingerprint: string;
 	readonly folder: ReplacementJournal["folder"];
+	readonly spaceId: string | null;
 	constructor(
 		context: ReplacementContext,
 		fingerprint: string,
 		folder: ReplacementJournal["folder"],
+		spaceId: string | null = null,
 	) {
 		this.context = context;
 		this.fingerprint = fingerprint;
 		this.folder = folder;
+		this.spaceId = spaceId;
 	}
 	get key(): string {
-		return REPLACEMENT_AUTHORITY_PREFIX + this.fingerprint;
+		return (this.spaceId === null ? REPLACEMENT_AUTHORITY_PREFIX : SPACE_AUTHORITY_PREFIX) + this.fingerprint;
 	}
 	async load(rawJ: string | null): Promise<void> {
 		const raw = await this.context.meta.get(this.key);
 		this.value =
-			raw === null ? null : parseReplacementAuthority(raw, this.fingerprint, this.folder);
+			raw === null ? null : parseReplacementAuthority(raw, this.fingerprint, this.folder, this.spaceId);
 		if (
 			this.value &&
 			![this.value.transition.acceptedJ, this.value.transition.nextJ].includes(rawJ)
@@ -511,7 +521,7 @@ export class ReplacementAuthorityStore {
 		const receipts: AuthorityReceipt[] = [];
 		for (const receipt of [...Object.values(j.roles), j.source]) {
 			if (!receipt || receipts.some((r) => matchesAuthority(r, receipt))) continue;
-			const role = roles.find((role) => REPLACEMENT_NAMES[role] === receipt.name)!;
+			const role = roles.find((role) => replacementNames(this.spaceId)[role] === receipt.name)!;
 			const origin: AuthorityOrigin =
 				receipt.creatorOperationId === null
 					? { kind: role === "F" ? "legacy-final" : "read-only-orphan" }
@@ -522,7 +532,8 @@ export class ReplacementAuthorityStore {
 			r ? receipts.find((e) => matchesAuthority(e, r))!.id : null;
 		const source = j.source ? receipts.find((e) => matchesAuthority(e, j.source!))! : null;
 		return {
-			version: 1,
+			version: this.spaceId === null ? 1 : 2,
+			...(this.spaceId === null ? {} : { spaceId: this.spaceId }),
 			folder: this.folder,
 			fingerprint: this.fingerprint,
 			revision: 0,
@@ -560,11 +571,11 @@ export class ReplacementAuthorityStore {
 	}
 	async persist(k: ReplacementAuthority): Promise<void> {
 		const raw = JSON.stringify(k);
-		parseReplacementAuthority(raw, this.fingerprint, this.folder);
+		parseReplacementAuthority(raw, this.fingerprint, this.folder, this.spaceId);
 		await acknowledgePrivate(this.context.meta, this.key, raw);
 		this.value = k;
 	}
-	async begin(
+	async plan(
 		j: ReplacementJournal,
 		kind: AuthorityEventKind,
 		options: {
@@ -573,7 +584,7 @@ export class ReplacementAuthorityStore {
 			target?: string;
 			survivor?: string;
 		} = {},
-	): Promise<void> {
+	): Promise<ReplacementAuthority> {
 		const base = options.base ?? this.value;
 		if (!base || (this.value && this.value.transition.fromRevision !== this.value.revision)) fail();
 		if (this.value?.transition.kind === "remove" && kind !== "remove-clear") fail();
@@ -596,7 +607,11 @@ export class ReplacementAuthorityStore {
 				survivorReceiptId: options.survivor ?? null,
 			},
 		};
-		await this.persist(k);
+		parseReplacementAuthority(JSON.stringify(k), this.fingerprint, this.folder, this.spaceId);
+		return k;
+	}
+	async begin(j: ReplacementJournal, kind: AuthorityEventKind, options: Parameters<ReplacementAuthorityStore["plan"]>[2] = {}): Promise<void> {
+		await this.persist(await this.plan(j, kind, options));
 	}
 	async settle(): Promise<void> {
 		const k = this.value;
