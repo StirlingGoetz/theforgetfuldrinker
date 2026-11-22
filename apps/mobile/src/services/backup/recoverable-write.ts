@@ -1,3 +1,4 @@
+import { StrictInventoryError } from "./android-strict-tree.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -26,9 +27,45 @@ export async function runRecoverableSnapshotWrite(
 	request: SnapshotWriteRequest,
 	faults?: SnapshotWriteFaults,
 ): Promise<SnapshotWriteResult> {
-	const documents = ports.filePort.snapshotDocuments;
-	if (!documents) throw new Error("backup replacement requires document identities");
-	const context = await resolveReplacementContext(ports);
+	const sourceDocuments = ports.filePort.snapshotDocuments;
+	if (!sourceDocuments) throw new Error("backup replacement requires document identities");
+	const sourceContext = await resolveReplacementContext(ports);
+	// Scope uncertainty to this actual entry, including strict lookups inside read/write/remove.
+	// Internal failure handlers may catch an exception, but cannot cross this effect barrier.
+	let strictFailure: StrictInventoryError | null = null;
+	const check = () => {
+		if (strictFailure !== null) throw strictFailure;
+	};
+	const call = async <T>(action: () => Promise<T>): Promise<T> => {
+		check();
+		try {
+			return await action();
+		} catch (error) {
+			if (error instanceof StrictInventoryError) strictFailure ??= error;
+			throw strictFailure ?? error;
+		}
+	};
+	const documents: typeof sourceDocuments = {
+		reference: sourceDocuments.reference,
+		list: () => call(() => sourceDocuments.list()),
+		create: (name) => call(() => sourceDocuments.create(name)),
+		read: (document) => call(() => sourceDocuments.read(document)),
+		write: (document, text) => call(() => sourceDocuments.write(document, text)),
+		remove: (document) => call(() => sourceDocuments.remove(document)),
+	};
+	const context = {
+		...sourceContext,
+		meta: {
+			get: (key: string) => {
+				check();
+				return sourceContext.meta.get(key);
+			},
+			set: (key: string, value: string) => {
+				check();
+				return sourceContext.meta.set(key, value);
+			},
+		},
+	};
 	let replacement: SnapshotReplacement | null = null;
 	const space = new ReplacementSpace(
 		documents,
@@ -129,11 +166,16 @@ export async function runRecoverableSnapshotWrite(
 		return { status: "committed", timestamp };
 	} catch (error) {
 		if (clockFailed || faults?.fatal) throw error;
-		if (repairAllowed) await replacement?.recoverFailure();
+		if (repairAllowed && strictFailure === null) await replacement?.recoverFailure();
 		return {
 			status: "failed",
 			failedStep: step,
-			cause: error instanceof Error ? error.message : String(error),
+			cause:
+				strictFailure !== null
+					? (strictFailure as Error).message
+					: error instanceof Error
+						? error.message
+						: String(error),
 		};
 	}
 }

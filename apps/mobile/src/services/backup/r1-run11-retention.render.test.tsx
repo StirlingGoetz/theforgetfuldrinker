@@ -3,10 +3,12 @@ import { describe, jest, test } from "@jest/globals";
 import type { EditStoredRow } from "../../data/edit-form-decisions.ts";
 import { createEditUpdateRuntime } from "../../data/entry-update.ts";
 import { R1_F, R1_REFERENCE, R1_TIMES, r1Deferred, r1Entries } from "./r1-atdd-fixtures.ts";
+import { RUN9_C, RUN9_J, RUN9_K, RUN9_OTHER } from "./r1-run9.test-helper.ts";
 import {
 	createRun11Fixture,
 	R11_EXPECTED,
 	R11_L,
+	R11_S,
 	R11_TIME_R,
 	r11EntriesR,
 } from "./r1-run11-fixtures.test-helper.ts";
@@ -315,3 +317,198 @@ test("R1-R11 developer: baseline initial write reports a committed result", asyn
 		await t.destroy();
 	}
 });
+
+for (const field of ["pair", "copy", "release"] as const)
+	for (const bad of [false, 0, ""]) {
+		test(`R1-R12-C01 literal-null ${field}/${JSON.stringify(bad)} writer and recovery preserve exact state`, async () => {
+			const t = createRun11Fixture();
+			try {
+				assert.equal((await t.f.write("A")).status, "committed");
+				const l = {
+					version: 2,
+					folder: R1_REFERENCE,
+					fingerprint: hash(R1_REFERENCE.uri),
+					revision: 1,
+					pair: null,
+					copy: null,
+					release: null,
+					[field]: bad,
+				};
+				t.plantPrivate(R11_L, JSON.stringify(l));
+				const before = t.f.freeze();
+				const start = t.f.events.length;
+				const result = await t.f.production.writer
+					.getSnapshotWriterRuntime()
+					.enqueue(t.f.ports("C"), { folderReference: null });
+				assert.equal(
+					result.status,
+					"failed",
+					"C01: malformed active L must refuse, including immediate failure handling",
+				);
+				assert.deepEqual(t.f.freeze(), before, "C01: provider/J/K/L/S/C/raw success bytes changed");
+				const controller = await t.f.controller();
+				await assert.rejects(controller.recover());
+				await controller.recoverFailure();
+				assert.deepEqual(
+					t.f.freeze(),
+					before,
+					"C01: recovery/failure repair must retain malformed bytes",
+				);
+				assert.equal(
+					t.f.events
+						.slice(start)
+						.some((e) => e.op === "set" || ["create", "write", "delete"].includes(e.op)),
+					false,
+				);
+				assert.throws(
+					() => t.audit(),
+					/SEMANTIC|RECORD|assert|object|keys/i,
+					"C01: independent audit must reject malformed literal-null record",
+				);
+			} finally {
+				await t.destroy();
+			}
+		});
+	}
+
+test("R1-R12-C02 one-shot strict inventory cannot inline-repair interrupted baseline A/B", async () => {
+	const t = createRun11Fixture();
+	try {
+		const expected = await t.interruptB();
+		t.protectPair(expected);
+		t.reopen();
+		const before = t.f.freeze();
+		t.armStrictFault(() => true);
+		const runtime = t.f.production.writer.getSnapshotWriterRuntime();
+		const result = await runtime.enqueue(t.f.ports("C"), { folderReference: null });
+		assert.equal(t.strictFault()!.hits, 1);
+		assert.deepEqual(result, {
+			status: "failed",
+			failedStep: "read",
+			cause: "one-shot-strict-query-uncertain",
+		});
+		assert.deepEqual(
+			t.f.freeze(),
+			before,
+			"C02: first strict rejection must stop same-entry mutation even when later queries are healthy",
+		);
+		t.assertBoth(expected, "strict failed entry");
+		assert.equal(
+			(await runtime.enqueue(t.f.ports("C"), { folderReference: null })).status,
+			"committed",
+			"C02: separately enqueued entry may retry",
+		);
+		t.assertBoth(expected, "fresh retry");
+		t.assertEveryPrefix();
+		assert.ok(t.audit().audited > 0);
+	} finally {
+		await t.destroy();
+	}
+});
+
+async function r12ActiveSpace(t: ReturnType<typeof createRun11Fixture>) {
+	assert.equal((await t.f.write("A")).status, "committed");
+	await t.f.established("B");
+	const old = t.f.journal();
+	old.roles.P!.creatorOperationId = RUN9_OTHER;
+	t.f.values.delete(RUN9_K);
+	t.f.values.delete(RUN9_C);
+	t.plantPrivate(RUN9_J, JSON.stringify(old));
+	t.reopen();
+	const result = await t.f.production.writer
+		.getSnapshotWriterRuntime()
+		.enqueue(
+			{
+				...t.f.ports("C"),
+				proveFolder: true,
+				selectedFolderContinuation: { kind: "selected-folder", reference: R1_REFERENCE },
+			},
+			{ folderReference: R1_REFERENCE },
+		);
+	assert.equal(
+		result.status,
+		"committed",
+		"C02/C03: actual selected-grant writer must create active space",
+	);
+	assert.ok(JSON.parse(t.f.values.get(R11_S)!).active);
+}
+
+for (const active of [false, true])
+	for (const site of [
+		"initial-inventory",
+		"after-create",
+		"between-text-bytes",
+		"before-remove",
+	] as const) {
+		test(`R1-R12-C02 one-shot secondary/${active ? "active" : "baseline"}/${site}`, async () => {
+			const t = createRun11Fixture();
+			let restore = () => {};
+			try {
+				if (active) await r12ActiveSpace(t);
+				const expected = await t.interruptB();
+				t.protectPair(expected);
+				t.reopen();
+				const ports = t.f.ports("C");
+				const docs = ports.filePort.snapshotDocuments!;
+				const uncertain = new Error(`strict-secondary-${site}`);
+				const arm = () => {
+					if (!t.strictFault()) t.armStrictFault(() => true, uncertain);
+				};
+				if (site === "initial-inventory") arm();
+				else if (site === "between-text-bytes") {
+					const proto = t.f.saf.NativeFile.prototype;
+					const original = proto.text;
+					proto.text = async function () {
+						const text = await original.call(this);
+						arm();
+						return text;
+					};
+					restore = () => {
+						proto.text = original;
+					};
+				} else {
+					const method = site === "after-create" ? "create" : "remove";
+					const original = docs[method].bind(docs) as (...args: any[]) => Promise<any>;
+					(docs as any)[method] = async (...args: any[]) => {
+						if (site === "before-remove") arm();
+						const result = await original(...args);
+						if (site === "after-create") arm();
+						return result;
+					};
+				}
+				const runtime = t.f.production.writer.getSnapshotWriterRuntime();
+				const result = await runtime.enqueue(ports, { folderReference: null });
+				assert.equal(
+					t.strictFault()?.hits,
+					1,
+					"C02: actual secondary native fault must be reached once",
+				);
+				assert.equal(result.status, "failed");
+				assert.equal(
+					result.status === "failed" && result.cause,
+					uncertain.message,
+					"C02: original strict query error must survive swallowed proof/failure paths",
+				);
+				assert.deepEqual(
+					t.f.freeze(),
+					t.strictFault()!.after,
+					"C02: no provider/private/raw success mutation after FIRST strict rejection",
+				);
+				t.assertBoth(expected, `${active}/${site}/failed`);
+				restore();
+				restore = () => {};
+				const retry = await runtime.enqueue(t.f.ports("C"), { folderReference: null });
+				assert.equal(
+					retry.status,
+					"committed",
+					"C02: only separately enqueued fresh entry may progress",
+				);
+				t.assertBoth(expected, `${active}/${site}/retry`);
+				t.assertEveryPrefix();
+				assert.ok(t.audit().audited > 0);
+			} finally {
+				restore();
+				await t.destroy();
+			}
+		});
+	}

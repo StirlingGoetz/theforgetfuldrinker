@@ -331,3 +331,1043 @@ export function auditExtras(producer: readonly Producer[], captured: readonly Ob
 	);
 	return result;
 }
+
+// Independent protocol oracle. Deliberately imports no product J/K/L/S parser or validator.
+function sem(condition: unknown, reason: string): asserts condition {
+	assert.ok(condition, `SEMANTIC: ${reason}`);
+}
+const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const uuid = (v: unknown) =>
+	typeof v === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+const decimal = (v: unknown) => typeof v === "string" && /^[1-9][0-9]*$/.test(v);
+const nonblank = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+const roleNames = (s: string | null): Record<string, string> =>
+	s === null
+		? {
+				F: "forgetfuldrinker-backup.json",
+				P: "forgetfuldrinker-backup.previous.json",
+				T: "forgetfuldrinker-backup.tmp.json",
+			}
+		: {
+				F: `forgetfuldrinker-backup.space.${s}.json`,
+				P: `forgetfuldrinker-backup.space.${s}.previous.json`,
+				T: `forgetfuldrinker-backup.space.${s}.tmp.json`,
+			};
+const roles = ["F", "P", "T"];
+const phases = [
+	"prepared",
+	"protecting",
+	"protected",
+	"staging",
+	"staged",
+	"promoting",
+	"repairing",
+	"established",
+	"needs-recovery",
+	"completed",
+];
+function closedSem(v: any, keys: string[]) {
+	sem(v !== null && typeof v === "object" && !Array.isArray(v), "closed record object");
+	sem(eq(Object.keys(v).sort(), [...keys].sort()), "closed record fields");
+}
+function contentSem(v: Obj) {
+	closedSem(v, ["byteLength", "sha256"]);
+	sem(
+		Number.isSafeInteger(v.byteLength) &&
+			v.byteLength >= 0 &&
+			typeof v.sha256 === "string" &&
+			/^[a-f0-9]{64}$/.test(v.sha256),
+		"content identity",
+	);
+}
+const sameSem = (a: Obj, b: Obj) => a.byteLength === b.byteLength && a.sha256 === b.sha256;
+function documentSem(v: Obj) {
+	closedSem(v, ["name", "uri", "kind"]);
+	sem(nonblank(v.name) && nonblank(v.uri) && v.kind === "file", "document identity");
+}
+function envelopeSem(v: Obj, s: string | null) {
+	sem(v.version === (s === null ? 1 : 2), "record version");
+	if (s !== null) sem(decimal(s) && v.spaceId === s, "record space");
+	sem(
+		eq(v.folder, R1_REFERENCE) && v.fingerprint === hash(R1_REFERENCE.uri),
+		"exact folder/fingerprint",
+	);
+}
+export function independentJournal(raw: string, s: string | null): Obj {
+	const j = parseUnambiguousJSON(raw);
+	closedSem(j, [
+		...(s === null ? [] : ["spaceId"]),
+		"version",
+		"operationId",
+		"folder",
+		"fingerprint",
+		"phase",
+		"candidate",
+		"source",
+		"roles",
+		"bookkeeping",
+	]);
+	envelopeSem(j, s);
+	sem(
+		uuid(j.operationId) && phases.includes(j.phase) && typeof j.bookkeeping === "boolean",
+		"J operation/phase",
+	);
+	contentSem(j.candidate);
+	closedSem(j.roles, roles);
+	const names = roleNames(s);
+	const receipt = (r: Obj, role?: string) => {
+		closedSem(r, ["name", "uri", "kind", "byteLength", "sha256", "creatorOperationId"]);
+		sem(
+			(role ? r.name === names[role] : Object.values(names).includes(r.name)) &&
+				nonblank(r.uri) &&
+				r.kind === "file",
+			"J receipt target",
+		);
+		contentSem({ byteLength: r.byteLength, sha256: r.sha256 });
+		sem(r.creatorOperationId === null || uuid(r.creatorOperationId), "J creator");
+	};
+	if (j.source !== null) receipt(j.source);
+	const uris = new Set();
+	for (const role of roles)
+		if (j.roles[role] !== null) {
+			const r = j.roles[role];
+			receipt(r, role);
+			sem(
+				!uris.has(r.uri) && (role === "F" || r.creatorOperationId !== null),
+				"live role alias/creator",
+			);
+			uris.add(r.uri);
+		}
+	if (j.phase === "established") sem(j.roles.F !== null, "established F");
+	if (j.phase === "completed" || j.bookkeeping) {
+		sem(j.roles.F !== null && j.roles.T === null, "completed live roles");
+		sem(
+			j.roles.F.creatorOperationId === j.operationId && sameSem(j.roles.F, j.candidate),
+			"completed F lineage",
+		);
+		sem(
+			j.source === null
+				? j.roles.P === null
+				: j.roles.P !== null &&
+						j.roles.P.creatorOperationId === j.operationId &&
+						sameSem(j.roles.P, j.source),
+			"completed P lineage",
+		);
+	}
+	if (j.phase === "completed") sem(j.bookkeeping, "completed bookkeeping");
+	return j;
+}
+function authorityReceiptSem(r: Obj, s: string | null) {
+	closedSem(r, ["id", "document", "content", "origin"]);
+	sem(uuid(r.id), "K receipt id");
+	documentSem(r.document);
+	contentSem(r.content);
+	const names = roleNames(s);
+	sem(Object.values(names).includes(r.document.name), "K receipt space target");
+	const o = r.origin;
+	if (o?.kind === "created") {
+		closedSem(o, ["kind", "eventId", "creatorOperationId", "role"]);
+		sem(
+			uuid(o.eventId) &&
+				uuid(o.creatorOperationId) &&
+				roles.includes(o.role) &&
+				r.document.name === names[o.role],
+			"created receipt origin",
+		);
+	} else if (o?.kind === "v1-current") {
+		closedSem(o, ["kind", "operationId", "role"]);
+		sem(
+			uuid(o.operationId) && roles.includes(o.role) && r.document.name === names[o.role],
+			"compatibility receipt origin",
+		);
+	} else {
+		closedSem(o, ["kind"]);
+		sem(
+			o.kind === "legacy-final"
+				? r.document.name === names.F
+				: o.kind === "read-only-orphan" && r.document.name !== names.F,
+			"legacy/orphan origin",
+		);
+	}
+}
+const originCreatorSem = (r: Obj) =>
+	r.origin.kind === "created"
+		? r.origin.creatorOperationId
+		: r.origin.kind === "v1-current"
+			? r.origin.operationId
+			: null;
+function matchSem(k: Obj, r: Obj): Obj {
+	const found = k.receipts.filter(
+		(a: Obj) =>
+			a.document.name === r.name &&
+			a.document.uri === r.uri &&
+			sameSem(a.content, r) &&
+			originCreatorSem(a) === r.creatorOperationId,
+	);
+	sem(found.length === 1, "exact unique J/K receipt, content and creator");
+	return found[0];
+}
+function projectionSem(k: Obj, raw: string, s: string | null): Obj {
+	const j = independentJournal(raw, s),
+		current = j.operationId === k.operation.id;
+	if (current) sem(sameSem(j.candidate, k.operation.candidate), "projection candidate");
+	const source = j.source === null ? null : matchSem(k, j.source);
+	if (current) {
+		sem(
+			(source?.id ?? null) === (k.operation.source?.receiptId ?? null),
+			"projection source receipt",
+		);
+		if (source)
+			sem(
+				k.operation.source.access ===
+					(["legacy-final", "read-only-orphan"].includes(source.origin.kind)
+						? source.origin.kind
+						: "owned"),
+				"source access",
+			);
+	}
+	for (const role of roles) {
+		const r = j.roles[role];
+		if (r === null) continue;
+		const a = matchSem(k, r);
+		if (["created", "v1-current"].includes(a.origin.kind))
+			sem(a.origin.role === role, "projection origin role");
+		if (r.creatorOperationId === j.operationId)
+			sem(
+				role === "F"
+					? ["promoting", "repairing", "established", "needs-recovery", "completed"].includes(
+							j.phase,
+						)
+					: role !== "P" || j.phase !== "prepared",
+				"active creation phase",
+			);
+		if (role === "T")
+			sem(
+				r.creatorOperationId === j.operationId &&
+					sameSem(r, j.candidate) &&
+					!["prepared", "protecting", "protected", "completed"].includes(j.phase),
+				"active T lineage",
+			);
+		if (role === "P") {
+			sem(j.source !== null, "P source");
+			sem(
+				r.creatorOperationId === j.operationId
+					? sameSem(r, j.source)
+					: !current || k.operation.carried.P === a.id,
+				"P carry lineage",
+			);
+		}
+		if (role === "F") {
+			if (r.creatorOperationId === j.operationId)
+				sem(
+					sameSem(r, j.candidate) || (j.source !== null && sameSem(r, j.source)),
+					"active F content",
+				);
+			else
+				sem(
+					j.source !== null &&
+						eq(r, j.source) &&
+						(!current || k.operation.carried.F === a.id) &&
+						j.phase !== "completed",
+					"F carry lineage",
+				);
+		}
+	}
+	return j;
+}
+export function independentAuthority(raw: string, s: string | null): Obj {
+	const k = parseUnambiguousJSON(raw);
+	closedSem(k, [
+		...(s === null ? [] : ["spaceId"]),
+		"version",
+		"folder",
+		"fingerprint",
+		"revision",
+		"operation",
+		"receipts",
+		"transition",
+	]);
+	envelopeSem(k, s);
+	sem(Number.isSafeInteger(k.revision) && k.revision > 0, "K revision");
+	closedSem(k.operation, ["id", "candidate", "source", "carried"]);
+	sem(uuid(k.operation.id), "K operation");
+	contentSem(k.operation.candidate);
+	closedSem(k.operation.carried, roles);
+	sem(k.operation.carried.T === null, "no carried T");
+	sem(Array.isArray(k.receipts) && k.receipts.length <= 6, "bounded K receipts");
+	const ids = new Set();
+	for (const r of k.receipts) {
+		authorityReceiptSem(r, s);
+		sem(!ids.has(r.id), "duplicate K receipt");
+		ids.add(r.id);
+	}
+	for (const role of roles)
+		sem(
+			k.operation.carried[role] === null || ids.has(k.operation.carried[role]),
+			"carry receipt exists",
+		);
+	if (k.operation.source !== null) {
+		closedSem(k.operation.source, ["receiptId", "access"]);
+		sem(
+			ids.has(k.operation.source.receiptId) &&
+				["owned", "legacy-final", "read-only-orphan"].includes(k.operation.source.access),
+			"K source",
+		);
+	}
+	const t = k.transition;
+	closedSem(t, [
+		"eventId",
+		"kind",
+		"fromRevision",
+		"fromOperationId",
+		"toOperationId",
+		"acceptedJ",
+		"nextJ",
+		"targetReceiptId",
+		"survivorReceiptId",
+	]);
+	sem(
+		uuid(t.eventId) &&
+			[
+				"initialize",
+				"compatibility-admission",
+				"handoff",
+				"create",
+				"checkpoint",
+				"remove",
+				"remove-clear",
+				"repair",
+				"complete",
+			].includes(t.kind),
+		"transition event/kind",
+	);
+	sem(
+		Number.isSafeInteger(t.fromRevision) &&
+			[k.revision, k.revision - 1].includes(t.fromRevision) &&
+			t.toOperationId === k.operation.id &&
+			(t.fromOperationId === null || uuid(t.fromOperationId)),
+		"transition revision/operation",
+	);
+	sem(
+		typeof t.nextJ === "string" && (t.acceptedJ === null || typeof t.acceptedJ === "string"),
+		"raw projections",
+	);
+	const next = projectionSem(k, t.nextJ, s),
+		accepted = t.acceptedJ === null ? null : projectionSem(k, t.acceptedJ, s),
+		settled = t.fromRevision === k.revision;
+	sem(next.operationId === k.operation.id, "next operation");
+	if (settled)
+		sem(
+			["checkpoint", "remove"].includes(t.kind) &&
+				t.acceptedJ === t.nextJ &&
+				t.fromOperationId === k.operation.id,
+			"settled transition",
+		);
+	else {
+		if (k.revision === 1)
+			sem(["initialize", "compatibility-admission"].includes(t.kind), "initial transition");
+		if (t.kind === "handoff")
+			sem(
+				accepted !== null &&
+					accepted.operationId === t.fromOperationId &&
+					accepted.operationId !== next.operationId &&
+					next.phase === "prepared" &&
+					!next.bookkeeping &&
+					next.roles.T === null &&
+					eq(accepted.roles.F, next.source) &&
+					eq(next.roles.F, next.source) &&
+					eq(accepted.roles.P, next.roles.P),
+				"handoff projections",
+			);
+		else
+			sem(
+				accepted === null
+					? t.fromOperationId === null && ["initialize", "compatibility-admission"].includes(t.kind)
+					: accepted.operationId === next.operationId && t.fromOperationId === next.operationId,
+				"same operation projections",
+			);
+	}
+	if (["remove", "remove-clear"].includes(t.kind)) {
+		const target = k.receipts.find((r: Obj) => r.id === t.targetReceiptId),
+			survivor = k.receipts.find((r: Obj) => r.id === t.survivorReceiptId);
+		sem(
+			target &&
+				survivor &&
+				target.id !== survivor.id &&
+				target.document.uri !== survivor.document.uri &&
+				accepted !== null,
+			"independent removal receipts",
+		);
+		const targetRole = roles.find(
+			(role) => accepted.roles[role] !== null && matchSem(k, accepted.roles[role]).id === target.id,
+		);
+		sem(
+			targetRole &&
+				Object.values(accepted.roles).some(
+					(r: any) => r !== null && matchSem(k, r).id === survivor.id,
+				),
+			"removal target/survivor live projection",
+		);
+		const allowed: Record<string, string[]> = {
+			F: ["promoting"],
+			P: ["protecting", "prepared", "needs-recovery", "established"],
+			T: ["staging", "staged", "established", "repairing", "needs-recovery"],
+		};
+		sem(allowed[targetRole!]?.includes(accepted.phase), "removal phase");
+		sem(
+			next.phase === accepted.phase &&
+				eq(next.source, accepted.source) &&
+				sameSem(next.candidate, accepted.candidate) &&
+				next.bookkeeping === accepted.bookkeeping,
+			"removal projection invariants",
+		);
+		sem(
+			t.kind === "remove"
+				? eq(next.roles, accepted.roles)
+				: next.roles[targetRole!] === null &&
+						roles.every(
+							(role) => role === targetRole || eq(next.roles[role], accepted.roles[role]),
+						),
+			"remove/clear roles",
+		);
+	} else
+		sem(t.targetReceiptId === null && t.survivorReceiptId === null, "non-removal receipt fields");
+	if (!settled && accepted !== null && t.kind !== "handoff") {
+		sem(
+			eq(next.source, accepted.source) && sameSem(next.candidate, accepted.candidate),
+			"transition source/candidate",
+		);
+		if (t.kind !== "complete")
+			sem(next.bookkeeping === accepted.bookkeeping, "transition bookkeeping");
+	}
+	if (!settled && ["checkpoint", "repair", "complete"].includes(t.kind)) {
+		sem(accepted !== null && eq(accepted.roles, next.roles), "checkpoint roles");
+		if (t.kind === "complete")
+			sem(
+				accepted.phase === "established" && next.phase === "completed" && next.bookkeeping,
+				"completion edge",
+			);
+		else {
+			const edges: Record<string, string[]> = {
+				prepared: [
+					"prepared",
+					"protecting",
+					"staging",
+					"established",
+					"repairing",
+					"needs-recovery",
+				],
+				protecting: ["protecting", "protected", "established", "repairing", "needs-recovery"],
+				protected: ["protected", "staging", "established", "repairing", "needs-recovery"],
+				staging: ["staging", "staged", "established", "repairing", "needs-recovery"],
+				staged: ["staged", "promoting", "established", "repairing", "needs-recovery"],
+				promoting: ["promoting", "established", "repairing", "needs-recovery"],
+				repairing: ["repairing", "promoting", "established", "needs-recovery"],
+				established: ["established", "needs-recovery"],
+				completed: ["completed", "needs-recovery"],
+				"needs-recovery": ["needs-recovery", "repairing", "established"],
+			};
+			sem(
+				edges[accepted.phase]?.includes(next.phase) &&
+					(t.kind === "repair" ? next.phase === "repairing" : next.phase !== "repairing") &&
+					(next.phase !== "completed" || accepted.phase === "completed"),
+				"checkpoint/repair edge",
+			);
+		}
+	}
+	if (!settled && t.kind === "initialize")
+		sem(
+			accepted === null &&
+				next.phase === "prepared" &&
+				!next.bookkeeping &&
+				next.roles.P === null &&
+				next.roles.T === null &&
+				k.receipts.every((r: Obj) => ["legacy-final", "read-only-orphan"].includes(r.origin.kind)),
+			"initial empty authority",
+		);
+	if (!settled && t.kind === "compatibility-admission")
+		sem(
+			t.acceptedJ === t.nextJ && k.receipts.every((r: Obj) => r.origin.kind !== "created"),
+			"compatibility authority",
+		);
+	if (!settled && t.kind === "create") {
+		sem(accepted !== null, "create accepted projection");
+		const added = roles.filter((role) => !eq(accepted.roles[role], next.roles[role]));
+		sem(added.length === 1, "one created role");
+		const role = added[0]!,
+			r = next.roles[role];
+		sem(
+			accepted.roles[role] === null && r !== null && next.phase === accepted.phase,
+			"created role projection",
+		);
+		const a = matchSem(k, r);
+		sem(
+			a.origin.kind === "created" &&
+				a.origin.eventId === t.eventId &&
+				a.origin.creatorOperationId === next.operationId &&
+				a.origin.role === role,
+			"created event/creator",
+		);
+		sem(
+			(role === "F"
+				? ["promoting", "repairing"]
+				: role === "P"
+					? ["protecting"]
+					: ["staging"]
+			).includes(next.phase),
+			"create phase",
+		);
+		sem(
+			sameSem(
+				r,
+				role === "P"
+					? next.source
+					: role === "F" && next.phase === "repairing"
+						? (next.source ?? next.candidate)
+						: next.candidate,
+			),
+			"create content",
+		);
+	}
+	return k;
+}
+
+function privateEnvelopeSem(v: Obj) {
+	sem(
+		v.version === 2 &&
+			eq(v.folder, R1_REFERENCE) &&
+			v.fingerprint === hash(R1_REFERENCE.uri) &&
+			Number.isSafeInteger(v.revision) &&
+			v.revision > 0,
+		"private envelope",
+	);
+}
+export function independentRetention(raw: string): Obj {
+	const l = parseUnambiguousJSON(raw);
+	closedSem(l, ["version", "folder", "fingerprint", "revision", "pair", "copy", "release"]);
+	privateEnvelopeSem(l);
+	if (l.pair === null) {
+		sem(l.copy === null && l.release === null, "idle L exact null sentinels");
+		return l;
+	}
+	const p = l.pair;
+	closedSem(p, ["id", "operationId", "spaceId", "baseJ", "baseK", "members", "phase"]);
+	sem(
+		uuid(p.id) &&
+			uuid(p.operationId) &&
+			(p.spaceId === null || decimal(p.spaceId)) &&
+			["collecting", "retained", "retired"].includes(p.phase),
+		"pair identity/phase",
+	);
+	const k = independentAuthority(p.baseK, p.spaceId),
+		j = projectionSem(k, p.baseJ, p.spaceId);
+	sem(
+		[k.transition.acceptedJ, k.transition.nextJ].includes(p.baseJ) &&
+			j.operationId === p.operationId &&
+			k.operation.id === p.operationId &&
+			!j.bookkeeping,
+		"pair base authority",
+	);
+	sem(Array.isArray(p.members) && p.members.length === 2, "pair exact members");
+	const ids = new Set(k.receipts.map((r: Obj) => r.id)),
+		uris = new Set(k.receipts.map((r: Obj) => r.document.uri));
+	const archive = (a: Obj, m: Obj, c?: Obj) => {
+		closedSem(a, ["id", "eventId", "creatorOperationId", "document", "content"]);
+		documentSem(a.document);
+		contentSem(a.content);
+		sem(
+			uuid(a.id) &&
+				uuid(a.eventId) &&
+				uuid(a.creatorOperationId) &&
+				!ids.has(a.id) &&
+				!uris.has(a.document.uri) &&
+				/^forgetfuldrinker-backup\.kept\.[1-9][0-9]*\.json$/.test(a.document.name) &&
+				sameSem(a.content, m.content),
+			"archive identity/content",
+		);
+		if (c)
+			sem(
+				a.creatorOperationId === c.id && a.document.name === c.requestedName,
+				"copy creator/event target",
+			);
+		ids.add(a.id);
+		uris.add(a.document.uri);
+	};
+	for (const m of p.members) {
+		closedSem(m, ["receipt", "content", "archive"]);
+		contentSem(m.content);
+		sem(
+			k.receipts.some((r: Obj) => eq(r, m.receipt)) && sameSem(m.content, m.receipt.content),
+			"pair provenance",
+		);
+		if (m.archive !== null) archive(m.archive, m);
+	}
+	const [a, b] = p.members;
+	sem(
+		!sameSem(a.content, b.content) && a.receipt.document.uri !== b.receipt.document.uri,
+		"distinct A/B",
+	);
+	sem(
+		j.source !== null &&
+			sameSem(a.content, j.source) &&
+			[j.source, j.roles.F, j.roles.P].some(
+				(r) => r !== null && matchSem(k, r).id === a.receipt.id,
+			) &&
+			a.receipt.origin.kind !== "read-only-orphan",
+		"prior A provenance",
+	);
+	sem(
+		[j.roles.F, j.roles.T].some(
+			(r) =>
+				r !== null &&
+				r.creatorOperationId === j.operationId &&
+				sameSem(r, j.candidate) &&
+				matchSem(k, r).id === b.receipt.id,
+		),
+		"candidate B provenance",
+	);
+	if (l.copy !== null) {
+		const c = l.copy;
+		closedSem(c, ["id", "member", "requestedName", "phase", "archive"]);
+		sem(
+			p.phase === "collecting" &&
+				uuid(c.id) &&
+				["A", "B"].includes(c.member) &&
+				/^forgetfuldrinker-backup\.kept\.[1-9][0-9]*\.json$/.test(c.requestedName) &&
+				["intent", "created", "copied"].includes(c.phase),
+			"copy plan",
+		);
+		const m = p.members[c.member === "A" ? 0 : 1];
+		sem(m.archive === null && (c.member === "A" || a.archive !== null), "copy order");
+		if (c.phase === "intent") sem(c.archive === null, "copy intent no receipt");
+		else archive(c.archive, m, c);
+	}
+	if (p.phase !== "collecting")
+		sem(
+			p.members.every((m: Obj) => m.archive !== null) && l.copy === null,
+			"retained pair complete",
+		);
+	if (l.release !== null) {
+		const r = l.release;
+		closedSem(r, [
+			"eventId",
+			"operationId",
+			"targetReceiptId",
+			"survivorReceiptId",
+			"acceptedJ",
+			"retainedJ",
+			"pendingK",
+			"armedK",
+			"phase",
+		]);
+		sem(
+			p.phase === "retained" &&
+				r.phase === "releasing" &&
+				[r.eventId, r.operationId, r.targetReceiptId, r.survivorReceiptId].every(uuid),
+			"release identity/phase",
+		);
+		const space = parseUnambiguousJSON(r.pendingK).spaceId ?? null,
+			pending = independentAuthority(r.pendingK, space),
+			armed = independentAuthority(r.armedK, space),
+			t = pending.transition;
+		sem(
+			t.kind === "remove" &&
+				t.eventId === r.eventId &&
+				pending.operation.id === r.operationId &&
+				t.targetReceiptId === r.targetReceiptId &&
+				t.survivorReceiptId === r.survivorReceiptId &&
+				t.acceptedJ === r.acceptedJ &&
+				t.nextJ === r.retainedJ &&
+				t.fromRevision === pending.revision - 1,
+			"release exact projections",
+		);
+		sem(
+			eq(armed, {
+				...pending,
+				transition: {
+					...t,
+					kind: "remove",
+					fromRevision: pending.revision,
+					fromOperationId: pending.operation.id,
+					acceptedJ: t.nextJ,
+				},
+			}),
+			"release armed projection",
+		);
+	}
+	return l;
+}
+function probeSem(p: Obj, s: string) {
+	closedSem(p, [
+		"id",
+		"operationId",
+		"spaceId",
+		"baseJ",
+		"baseK",
+		"requestedName",
+		"phase",
+		"receipt",
+	]);
+	sem(
+		uuid(p.id) &&
+			uuid(p.operationId) &&
+			p.spaceId === s &&
+			p.requestedName === `forgetfuldrinker-backup.space.${s}.proof.txt` &&
+			["intent", "created", "verified", "removing", "removed"].includes(p.phase),
+		"probe identity/phase",
+	);
+	const k = independentAuthority(p.baseK, s),
+		j = projectionSem(k, p.baseJ, s);
+	sem(
+		j.operationId === p.operationId &&
+			j.phase === "prepared" &&
+			j.source === null &&
+			roles.every((r) => j.roles[r] === null) &&
+			!j.bookkeeping &&
+			k.transition.fromRevision === k.revision &&
+			k.transition.nextJ === p.baseJ &&
+			k.transition.acceptedJ === p.baseJ,
+		"probe base projections",
+	);
+	if (p.phase === "intent") sem(p.receipt === null, "probe intent exact null");
+	else {
+		documentSem(p.receipt);
+		sem(p.receipt.name === p.requestedName, "probe receipt name");
+	}
+}
+export function independentSpace(raw: string): Obj {
+	const s = parseUnambiguousJSON(raw);
+	closedSem(s, ["version", "folder", "fingerprint", "revision", "active", "pending", "probe"]);
+	privateEnvelopeSem(s);
+	sem(s.active === null || decimal(s.active), "active space sentinel");
+	if (s.pending === null) {
+		sem(s.active !== null, "active space required");
+		if (s.probe !== null) probeSem(s.probe, s.active);
+		return s;
+	}
+	sem(s.probe === null, "pending excludes probe");
+	const p = s.pending;
+	closedSem(p, ["id", "reason", "selection", "old", "next", "baseline", "oldProbe"]);
+	sem(
+		uuid(p.id) &&
+			["older-compatible-ambiguity", "valid-lost-create", "valid-interrupted-probe"].includes(
+				p.reason,
+			),
+		"pending reason/id",
+	);
+	closedSem(p.selection, ["kind", "reference"]);
+	sem(
+		p.selection.kind === "selected-folder" && eq(p.selection.reference, R1_REFERENCE),
+		"pending exact selected grant",
+	);
+	closedSem(p.old, ["spaceId", "j", "k"]);
+	closedSem(p.next, ["spaceId", "j", "pendingK", "settledK"]);
+	sem(
+		p.old.spaceId === s.active && decimal(p.next.spaceId) && p.next.spaceId !== s.active,
+		"pending namespace separation",
+	);
+	if (s.active === null) {
+		sem(
+			p.reason === "older-compatible-ambiguity" &&
+				p.old.j === null &&
+				p.old.k === null &&
+				p.oldProbe === null,
+			"baseline pending sentinels",
+		);
+		closedSem(p.baseline, ["j", "k"]);
+		sem(p.baseline.k === null, "baseline K absent");
+		independentJournal(p.baseline.j, null);
+	} else {
+		sem(
+			p.baseline === null && p.reason !== "older-compatible-ambiguity",
+			"active migration baseline",
+		);
+		const k = independentAuthority(p.old.k, s.active);
+		sem([k.transition.acceptedJ, k.transition.nextJ].includes(p.old.j), "old active projection");
+		if (p.oldProbe !== null) {
+			probeSem(p.oldProbe, s.active);
+			sem(p.oldProbe.baseJ === p.old.j && p.oldProbe.baseK === p.old.k, "old probe exact base");
+		}
+		if (p.reason === "valid-interrupted-probe")
+			sem(
+				p.oldProbe !== null && ["created", "verified"].includes(p.oldProbe.phase),
+				"interrupted probe phase",
+			);
+		if (p.reason === "valid-lost-create") {
+			if (p.oldProbe !== null) sem(p.oldProbe.phase === "intent", "lost probe intent");
+			else {
+				const j = projectionSem(k, p.old.j, s.active),
+					role = ({ protecting: "P", staging: "T", promoting: "F", repairing: "F" } as Obj)[
+						j.phase
+					];
+				sem(
+					role &&
+						!j.bookkeeping &&
+						j.roles[role] === null &&
+						k.transition.kind === "checkpoint" &&
+						k.transition.fromRevision === k.revision,
+					"lost create null-only probe predicate",
+				);
+			}
+		}
+	}
+	const n = p.next,
+		k = independentAuthority(n.pendingK, n.spaceId),
+		settled = independentAuthority(n.settledK, n.spaceId),
+		j = independentJournal(n.j, n.spaceId);
+	sem(
+		k.revision === 1 &&
+			k.transition.kind === "initialize" &&
+			k.transition.fromRevision === 0 &&
+			k.transition.acceptedJ === null &&
+			k.transition.nextJ === n.j &&
+			j.phase === "prepared" &&
+			j.source === null &&
+			roles.every((r) => j.roles[r] === null) &&
+			!j.bookkeeping,
+		"new namespace initial projections",
+	);
+	sem(
+		eq(settled, {
+			...k,
+			transition: {
+				...k.transition,
+				kind: "checkpoint",
+				fromRevision: 1,
+				fromOperationId: j.operationId,
+				acceptedJ: n.j,
+			},
+		}),
+		"new settled projection",
+	);
+	return s;
+}
+
+/** Event permission proof, separate from schema/capture truth. It audits the original raw v2 records. */
+export function createIndependentSpaceAudit() {
+	const acknowledgments = new Map<string, string>();
+	const creations = new Map<string, Obj>();
+	const writes = new Map<string, Obj>();
+	const reads = new Map<string, { text?: string; bytes?: Obj }>();
+	const scope = (e: Obj, key: string) => `${e.bootId}/${key}`;
+	const inventory = (e: Obj, d: Obj, complete?: Obj) => {
+		const matches = e.snapshot.inventory.filter(
+			(i: Obj) => i.document.uri === d.uri || i.document.name === d.name,
+		);
+		sem(
+			matches.length === 1 && eq(matches[0].document, { name: d.name, uri: d.uri, kind: "file" }),
+			"fresh exact target/survivor inventory",
+		);
+		const bytes = matches[0].bytes,
+			actual = Buffer.from(bytes.base64, "base64");
+		sem(
+			actual.length === bytes.byteLength && hash(actual) === bytes.sha256,
+			"independent inventory bytes",
+		);
+		if (complete)
+			sem(
+				sameSem(bytes, complete) && Buffer.from(actual.toString("utf8"), "utf8").equals(actual),
+				"survivor complete raw UTF8/content",
+			);
+		return bytes;
+	};
+	const acknowledged = (e: Obj, key: string, raw: string) =>
+		sem(acknowledgments.get(scope(e, key)) === raw, `missing actual exact ACK history for ${key}`);
+	const readProof = (e: Obj, d: Obj, content: Obj) => {
+		inventory(e, d, content);
+		const r = reads.get(scope(e, d.uri));
+		sem(
+			r &&
+				typeof r.text === "string" &&
+				r.bytes &&
+				hash(r.text) === content.sha256 &&
+				Buffer.byteLength(r.text, "utf8") === content.byteLength &&
+				Buffer.from(r.bytes.base64, "base64").equals(Buffer.from(r.text, "utf8")),
+			"survivor independent text/raw read history",
+		);
+	};
+	return (e: Obj) => {
+		const mutates = ["createFile", "write", "delete"].includes(e.op);
+		const rows = new Map<string, string>(e.snapshot.rows.map((r: Obj) => [r.key, r.raw]));
+		const fingerprint = hash(R1_REFERENCE.uri),
+			sk = `backup_replacement_space:${fingerprint}`;
+		if (["space-replacement", "space-proof"].includes(e.eventClass) && e.channel !== "meta") {
+			const rawS = rows.get(sk);
+			sem(typeof rawS === "string", "space provider event lacks S");
+			const s = independentSpace(rawS);
+			sem(
+				s.pending === null &&
+					s.active !== null &&
+					e.name.startsWith(`forgetfuldrinker-backup.space.${s.active}.`),
+				"retired/other namespace provider access",
+			);
+			const jk = `backup_replacement_space_journal:${fingerprint}`,
+				kk = `backup_replacement_space_authority:${fingerprint}`;
+			const rawJ = rows.get(jk),
+				rawK = rows.get(kk);
+			sem(typeof rawJ === "string" && typeof rawK === "string", "space raw J/K required");
+			const k = independentAuthority(rawK, s.active),
+				j = projectionSem(k, rawJ, s.active);
+			sem(
+				j.operationId === k.operation.id &&
+					[k.transition.acceptedJ, k.transition.nextJ].includes(rawJ),
+				"current exact J projection",
+			);
+			if (mutates && e.phase === "enter") {
+				acknowledged(e, jk, rawJ);
+				acknowledged(e, kk, rawK);
+				sem(k.transition.fromRevision === k.revision, "pending authority cannot mutate");
+				if (e.eventClass === "space-proof") {
+					acknowledged(e, sk, rawS);
+					const p = s.probe;
+					sem(p !== null, "probe mutation plan");
+					sem(
+						p.baseJ === rawJ && p.baseK === rawK && p.requestedName === e.name,
+						"probe exact baseline",
+					);
+					sem(
+						p.phase ===
+							({ createFile: "intent", write: "created", delete: "removing" } as Obj)[e.op],
+						"probe mutation phase",
+					);
+					if (e.op === "createFile")
+						sem(
+							!e.snapshot.inventory.some((i: Obj) => i.document.name === e.name),
+							"probe create target occupied",
+						);
+					else {
+						sem(p.receipt.uri === e.uri && p.receipt.name === e.name, "probe actual target");
+						inventory(e, p.receipt);
+						const created = creations.get(e.uri);
+						sem(created && created.name === e.name, "probe actual creation history");
+						if (e.op === "write")
+							sem(
+								e.input.value === "forgetfuldrinker-backup round-trip proof probe",
+								"probe write payload",
+							);
+						else {
+							const w = writes.get(e.uri);
+							sem(
+								w && w.text === "forgetfuldrinker-backup round-trip proof probe",
+								"probe fulfilled write history",
+							);
+							readProof(e, p.receipt, {
+								sha256: hash(w.text),
+								byteLength: Buffer.byteLength(w.text),
+							});
+						}
+					}
+				} else {
+					const names = roleNames(s.active),
+						role = roles.find((r) => names[r] === e.name);
+					sem(role, "working mutation physical role");
+					const allowed: Record<string, string[]> = {
+						F: ["promoting", "repairing"],
+						P: ["protecting"],
+						T: ["staging"],
+					};
+					if (e.op === "createFile") {
+						sem(
+							allowed[role!].includes(j.phase) && j.roles[role!] === null && !j.bookkeeping,
+							"create original role/phase",
+						);
+						sem(
+							!e.snapshot.inventory.some((i: Obj) => i.document.name === e.name),
+							"create target already occupied",
+						);
+					} else {
+						const receipt = j.roles[role!];
+						sem(
+							receipt !== null && receipt.uri === e.uri && receipt.name === e.name,
+							"actual write/remove target equals live receipt",
+						);
+						const a = matchSem(k, receipt);
+						inventory(e, a.document);
+						if (e.op === "write") {
+							sem(allowed[role!].includes(j.phase) && !j.bookkeeping, "write original phase");
+							sem(
+								a.origin.kind === "created" &&
+									a.origin.role === role &&
+									a.origin.creatorOperationId === j.operationId &&
+									receipt.creatorOperationId === j.operationId,
+								"write origin/creator permission",
+							);
+							const created = creations.get(e.uri);
+							sem(
+								created && created.name === e.name && created.operationId === j.operationId,
+								"write actual create receipt history",
+							);
+							sem(
+								hash(e.input.value) === receipt.sha256 &&
+									Buffer.byteLength(e.input.value, "utf8") === receipt.byteLength,
+								"write exact intended content",
+							);
+							sem(!writes.has(e.uri), "working receipt cannot be rewritten after fulfilled write");
+						} else {
+							const t = k.transition;
+							sem(t.kind === "remove" && t.targetReceiptId === a.id, "delete armed actual target");
+							const survivor = k.receipts.find((r: Obj) => r.id === t.survivorReceiptId);
+							sem(
+								survivor && survivor.id !== a.id && survivor.document.uri !== e.uri,
+								"delete independent survivor receipt",
+							);
+							sem(
+								Object.values(j.roles).some(
+									(r: any) => r !== null && matchSem(k, r).id === survivor.id,
+								),
+								"delete survivor in live projection",
+							);
+							sem(a.origin.kind !== "read-only-orphan", "read-only orphan has no remove authority");
+							readProof(e, survivor.document, survivor.content);
+							const rawL = rows.get(`backup_retention_handoff:${fingerprint}`);
+							if (rawL) {
+								const l = independentRetention(rawL);
+								if (
+									l.pair !== null &&
+									l.pair.phase !== "retired" &&
+									l.pair.members.some((m: Obj) => sameSem(m.content, a.content)) &&
+									!sameSem(a.content, survivor.content)
+								) {
+									sem(
+										l.pair.phase === "retained" &&
+											l.release !== null &&
+											l.release.eventId === t.eventId &&
+											l.release.targetReceiptId === a.id &&
+											l.release.survivorReceiptId === survivor.id,
+										"retained pair exact release permission",
+									);
+									acknowledged(e, `backup_retention_handoff:${fingerprint}`, rawL);
+									for (const m of l.pair.members) readProof(e, m.archive.document, m.content);
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if (e.phase === "return") {
+			if (e.channel === "meta" && e.op === "get" && typeof e.output?.value === "string")
+				acknowledgments.set(scope(e, e.key), e.output.value);
+			if (e.channel === "sdk" && ["text", "bytes"].includes(e.op)) {
+				const prior = reads.get(scope(e, e.uri)) ?? {};
+				reads.set(scope(e, e.uri), {
+					...prior,
+					[e.op === "text" ? "text" : "bytes"]: e.output.value,
+				});
+			}
+			if (e.op === "createFile" && e.output?.value?.uri) {
+				const d = e.output.value;
+				sem(
+					d.name === e.name && d.kind === "file" && !creations.has(d.uri),
+					"actual new returned create identity",
+				);
+				const rawJ = rows.get(`backup_replacement_space_journal:${fingerprint}`);
+				creations.set(d.uri, {
+					...d,
+					operationId: rawJ ? parseUnambiguousJSON(rawJ).operationId : null,
+				});
+			}
+			if (e.op === "write") writes.set(e.uri, { text: e.input.value, boot: e.bootId, seq: e.seq });
+		}
+	};
+}

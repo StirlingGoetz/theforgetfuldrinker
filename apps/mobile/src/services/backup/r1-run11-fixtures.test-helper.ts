@@ -21,9 +21,14 @@ import {
 import {
 	auditObservation,
 	byteReceipt,
+	createIndependentSpaceAudit,
 	createObservationCapture,
 	freeze,
 	hash,
+	independentAuthority,
+	independentJournal,
+	independentRetention,
+	independentSpace,
 	parseUnambiguousJSON,
 	persistObservation,
 } from "./r1-run11-observation.test-helper.ts";
@@ -56,23 +61,35 @@ export const R11_S = `backup_replacement_space:${prefix}`;
 /** Adds actual-call observation without changing any original test source, callback or fault counter. */
 export function createRun11Fixture() {
 	const f = createRun9Fixture(false);
+	let strictFault: { select: () => boolean; hits: number; error: Error; after: unknown } | null =
+		null;
 	jest.doMock("expo", () => ({
 		requireNativeModule: (name: string) => {
 			assert.equal(name, "Project015BackupTree");
 			return {
-				listChildrenStrict: async (grant: string) => ({
-					grant,
-					children: new f.saf.NativeDirectory(grant).list().map((h) => {
-						const raw = f.saf.documents.get(h.uri)!;
-						return {
-							documentId: decodeURIComponent(h.uri.split("/document/")[1]!),
-							name: raw.name,
-							uri: h.uri,
-							mimeType: raw.mime,
-							kind: raw.kind,
-						};
-					}),
-				}),
+				listChildrenStrict: async (grant: string) => {
+					if (strictFault && strictFault.hits === 0 && strictFault.select()) {
+						strictFault.hits++;
+						strictFault.after = structuredClone({
+							documents: f.saf.snapshot(),
+							metadata: [...f.values],
+						});
+						throw strictFault.error;
+					}
+					return {
+						grant,
+						children: new f.saf.NativeDirectory(grant).list().map((h) => {
+							const raw = f.saf.documents.get(h.uri)!;
+							return {
+								documentId: decodeURIComponent(h.uri.split("/document/")[1]!),
+								name: raw.name,
+								uri: h.uri,
+								mimeType: raw.mime,
+								kind: raw.kind,
+							};
+						}),
+					};
+				},
 			};
 		},
 	}));
@@ -344,6 +361,16 @@ export function createRun11Fixture() {
 		f,
 		capture,
 		links,
+		plantPrivate(key: string, raw: string) {
+			// Explicit fixture input plant, never a claimed product effect.
+			metaSet(key, raw);
+		},
+		armStrictFault(select: () => boolean, error = new Error("one-shot-strict-query-uncertain")) {
+			strictFault = { select, error, hits: 0, after: null };
+		},
+		strictFault() {
+			return strictFault;
+		},
 		armMetaFault(
 			select: (key: string, value: string | null, op: string) => boolean,
 			phase: "before" | "after",
@@ -368,10 +395,15 @@ export function createRun11Fixture() {
 		},
 		async interruptB() {
 			assert.equal((await f.write("A")).status, "committed", "real A must commit before B fault");
-			const a = f.saf.snapshot().find((d) => d.name === R1_F)!;
+			const activeSpace = f.values.has(R11_S) ? JSON.parse(f.values.get(R11_S)!).active : null;
+			const finalName =
+				activeSpace === null ? R1_F : `forgetfuldrinker-backup.space.${activeSpace}.json`;
+			const tempName =
+				activeSpace === null ? R1_T : `forgetfuldrinker-backup.space.${activeSpace}.tmp.json`;
+			const a = f.saf.snapshot().find((d) => d.name === finalName)!;
 			assert.equal(a.bytes, R11_EXPECTED.A);
 			const expected = freeze({ A: R11_EXPECTED.A, B: R11_EXPECTED.B, aUri: a.uri });
-			f.saf.arm({ op: "write", name: R1_T, variant: "close-then-throw" });
+			f.saf.arm({ op: "write", name: tempName, variant: "close-then-throw" });
 			f.saf.onWriteFailure(() => f.saf.setUnavailable(true));
 			attempt++;
 			const result = await f.production.writer
@@ -422,54 +454,10 @@ export function createRun11Fixture() {
 			}
 			const auditors: Record<string, (e: Record<string, any>) => void> = {};
 			const actualReads = new Map<string, string>();
-			const closed = (record: Record<string, any>, keys: string[]) =>
-				assert.deepEqual(
-					Object.keys(record).sort(),
-					[...keys].sort(),
-					"RECORD: unknown/missing fields",
-				);
-			const envelope = (record: Record<string, any>) => {
-				assert.equal(record.version, 2);
-				assert.deepEqual(record.folder, R1_REFERENCE);
-				assert.equal(record.fingerprint, prefix);
-				assert.ok(Number.isSafeInteger(record.revision) && record.revision > 0);
-			};
-			const validateL = (raw: string) => {
-				const l = parseUnambiguousJSON(raw);
-				closed(l, ["version", "folder", "fingerprint", "revision", "pair", "copy", "release"]);
-				envelope(l);
-				if (l.pair) {
-					closed(l.pair, ["id", "operationId", "spaceId", "baseJ", "baseK", "members", "phase"]);
-					assert.ok(["collecting", "retained", "retired"].includes(l.pair.phase));
-					assert.equal(l.pair.members.length, 2);
-					assert.notEqual(l.pair.members[0].content.sha256, l.pair.members[1].content.sha256);
-					for (const m of l.pair.members) {
-						closed(m, ["receipt", "content", "archive"]);
-						assert.deepEqual(m.content, m.receipt.content);
-					}
-					if (l.pair.phase !== "collecting") {
-						assert.ok(l.pair.members.every((m: any) => m.archive));
-						assert.equal(l.copy, null);
-					}
-				}
-				if (l.copy) {
-					closed(l.copy, ["id", "member", "requestedName", "phase", "archive"]);
-					assert.equal(l.pair.phase, "collecting");
-					assert.ok(["A", "B"].includes(l.copy.member));
-					assert.ok(canonicalKept.test(l.copy.requestedName));
-					assert.ok(["intent", "created", "copied"].includes(l.copy.phase));
-					assert.equal(l.copy.archive === null, l.copy.phase === "intent");
-				}
-				return l;
-			};
+			const validateL = independentRetention;
 			const validateS = (raw: string, event: Record<string, any>) => {
-				const s = parseUnambiguousJSON(raw);
-				closed(s, ["version", "folder", "fingerprint", "revision", "active", "pending", "probe"]);
-				envelope(s);
-				assert.ok(s.active === null || /^[1-9][0-9]*$/.test(s.active));
-				if (s.pending) {
-					assert.equal(s.probe, null);
-					assert.equal(s.pending.old.spaceId, s.active);
+				const s = independentSpace(raw);
+				if (s.pending !== null) {
 					const rows = new Map(event.snapshot.rows.map((r: any) => [r.key, r.raw]));
 					const j = rows.get(`backup_replacement_space_journal:${prefix}`) ?? null;
 					const k = rows.get(`backup_replacement_space_authority:${prefix}`) ?? null;
@@ -480,12 +468,14 @@ export function createRun11Fixture() {
 							[s.pending.next.j, s.pending.next.pendingK],
 							[s.pending.next.j, s.pending.next.settledK],
 						].some(([a, b]) => j === a && k === b),
-						"SPACE: third or reversed migration prefix",
+						"SEMANTIC: third or reversed migration prefix",
 					);
 				}
 				return s;
 			};
+			const semantic = createIndependentSpaceAudit();
 			const common = (event: Record<string, any>) => {
+				semantic(event);
 				assert.equal(
 					event.eventClass,
 					eventClass(event.name, event.key),
@@ -580,7 +570,9 @@ export function createRun11Fixture() {
 							);
 							const value = op === "set" ? event.input.value : event.output?.value;
 							if (typeof value === "string") {
-								const record = parseUnambiguousJSON(value);
+								const record = event.key.startsWith("backup_replacement_space_journal:")
+									? independentJournal(value, s.pending?.next.spaceId ?? s.active)
+									: independentAuthority(value, s.pending?.next.spaceId ?? s.active);
 								assert.equal(record.version, 2);
 								assert.equal(record.spaceId, s.pending?.next.spaceId ?? s.active);
 							}

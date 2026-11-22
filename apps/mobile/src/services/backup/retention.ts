@@ -140,7 +140,7 @@ export function parseRetention(raw: string, fingerprint: string, folder: unknown
 		privateFailure();
 	const l = v as RetentionRecord;
 	const p = l.pair;
-	if (!p) {
+	if (p === null) {
 		if (l.copy !== null || l.release !== null) privateFailure();
 		return l;
 	}

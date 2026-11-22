@@ -180,19 +180,19 @@ export function parseReplacementSpace(
 			privateFailure();
 		const oldK = parseReplacementAuthority(p.old.k, fingerprint, folder, s.active);
 		if (![oldK.transition.acceptedJ, oldK.transition.nextJ].includes(p.old.j)) privateFailure();
-		if (p.oldProbe) {
+		if (p.oldProbe !== null) {
 			validateProbe(p.oldProbe, s.active, fingerprint, folder);
 			if (p.oldProbe.baseJ !== p.old.j || p.oldProbe.baseK !== p.old.k) privateFailure();
 		}
 		if (p.reason === "older-compatible-ambiguity") privateFailure();
 		if (
 			p.reason === "valid-interrupted-probe" &&
-			(!p.oldProbe || !["created", "verified"].includes(p.oldProbe.phase))
+			(p.oldProbe === null || !["created", "verified"].includes(p.oldProbe.phase))
 		)
 			privateFailure();
 		if (p.reason === "valid-lost-create") {
-			if (p.oldProbe && p.oldProbe.phase !== "intent") privateFailure();
-			if (!p.oldProbe) {
+			if (p.oldProbe !== null && p.oldProbe.phase !== "intent") privateFailure();
+			if (p.oldProbe === null) {
 				const oldJ = validateProjection(oldK, p.old.j);
 				const role =
 					oldJ.phase === "protecting"

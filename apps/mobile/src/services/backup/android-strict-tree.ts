@@ -19,8 +19,24 @@ function nonblank(value: unknown): value is string {
 	return typeof value === "string" && value.trim().length > 0;
 }
 
+/** Distinguishes strict inventory uncertainty from ordinary, independently repairable provider errors. */
+export class StrictInventoryError extends Error {
+	constructor(cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause });
+		this.name = "StrictInventoryError";
+	}
+}
+
 /** Validate transport data without normalizing the original grant or opaque IDs. */
 export async function listAndroidChildrenStrict(grant: string): Promise<StrictInventory> {
+	try {
+		return await queryAndroidChildrenStrict(grant);
+	} catch (error) {
+		throw error instanceof StrictInventoryError ? error : new StrictInventoryError(error);
+	}
+}
+
+async function queryAndroidChildrenStrict(grant: string): Promise<StrictInventory> {
 	const tree = /^content:\/\/([^/?#]+)\/tree\/([^/?#]+)(?:\/document\/[^/?#]+)?$/.exec(grant);
 	if (!tree || !nonblank(decodeURIComponent(tree[2]!))) {
 		throw new Error("backup tree grant unavailable");
