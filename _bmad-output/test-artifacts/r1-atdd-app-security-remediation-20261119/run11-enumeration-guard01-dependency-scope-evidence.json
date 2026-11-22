@@ -1,0 +1,254 @@
+{
+  "status": "SOURCE-DERIVED PROPOSED GRAPH FRONTIER, NOT a resolved new module graph or security acceptance",
+  "sourceHead": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+  "explicitProposedAddition": {
+    "project": ":project015-backup-tree",
+    "configuration": "testImplementation",
+    "coordinate": "junit:junit:4.13.2",
+    "scope": "test-only",
+    "selectedVersion": null,
+    "artifactSha256": null,
+    "basis": "Installed Expo file-system/core exact declaration; no cached JUnit artifact found, no resolution/download run."
+  },
+  "junitDeclaredTransitive": [
+    {
+      "from": "junit:junit:4.13.2",
+      "to": "org.hamcrest:hamcrest-core:1.3",
+      "consumerScope": "JUnit declared compile dependency -> module test classpath",
+      "selectedVersion": null,
+      "artifactSha256": null,
+      "basis": "Upstream tagged r4.13.2 pom89–113; Maven artifact POM retrieval403; upstream source is not a resolved artifact binding."
+    }
+  ],
+  "notAssumedTransitive": [
+    "JUnit upstream hamcrest-library is its own test-scope dependency, not declared consumer transitively.",
+    "Expo-core own testImplementation MockK/Robolectric/Truth/etc and plugin own testImplementation dependencies do not automatically propagate as consumer test fixtures. They are NOT newly declared for this module."
+  ],
+  "installedPluginInjectedModuleEdges": [
+    {
+      "configuration": "implementation",
+      "to": "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${kotlinVersion}",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "to": "org.jetbrains:annotations:23.0.0",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "compileOnly",
+      "to": "project(:expo-modules-core)",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "testImplementation",
+      "to": "project(:expo-modules-core)",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "androidTestImplementation",
+      "to": "project(:expo-modules-core)",
+      "selectedVersion": null
+    }
+  ],
+  "coreMainDeclaredFrontier": [
+    {
+      "configuration": "implementation",
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+      "declaredVersion": "${kotlinVersion}",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "org.jetbrains.kotlin:kotlin-reflect",
+      "declaredVersion": "${kotlinVersion}",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "androidx.annotation:annotation",
+      "declaredVersion": "1.9.1",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "api",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+      "declaredVersion": "1.10.2",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "api",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+      "declaredVersion": "1.10.2",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "api",
+      "coordinate": "androidx.core:core-ktx",
+      "declaredVersion": "1.17.0",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "androidx.compose.foundation:foundation-android",
+      "declaredVersion": "1.7.6",
+      "condition": "shouldIncludeCompose",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "androidx.tracing:tracing-ktx",
+      "declaredVersion": "1.2.0",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "com.facebook.react:react-android",
+      "declaredVersion": null,
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "compileOnly",
+      "coordinate": "com.facebook.fbjni:fbjni",
+      "declaredVersion": "0.5.1",
+      "condition": "always",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "workletsProject",
+      "declaredVersion": null,
+      "condition": "workletsProject != null",
+      "selectedVersion": null
+    },
+    {
+      "configuration": "implementation",
+      "coordinate": "io.github.lukmccall.pika:pika-api",
+      "declaredVersion": "0.3.2",
+      "condition": "always",
+      "selectedVersion": null
+    }
+  ],
+  "installedBuildPluginDeclaredFrontier": [
+    {
+      "scope": "plugin Kotlin JVM",
+      "coordinate": "org.jetbrains.kotlin.jvm",
+      "declaredVersion": "2.1.20"
+    },
+    {
+      "scope": "plugin implementation",
+      "coordinate": "gradleApi()",
+      "declaredVersion": null
+    },
+    {
+      "scope": "plugin compileOnly",
+      "coordinate": "com.android.tools.build:gradle",
+      "declaredVersion": "8.5.0"
+    },
+    {
+      "scope": "plugin implementation",
+      "coordinate": "com.facebook.react:react-native-gradle-plugin",
+      "declaredVersion": null
+    },
+    {
+      "scope": "plugin implementation",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "declaredVersion": "1.6.3"
+    },
+    {
+      "scope": "plugin implementation",
+      "coordinate": "io.github.lukmccall.pika:pika-gradle",
+      "declaredVersion": "0.3.2"
+    },
+    {
+      "scope": "conditional plugin implementation",
+      "coordinate": "expo.modules:expo-autolinking-plugin-shared",
+      "declaredVersion": null
+    }
+  ],
+  "sourceBindings": "installed-source-bindings.json exact installed files/ranges and hashes; primary-section-bindings.json exact upstream JUnit section",
+  "taskWiring": {
+    "installedSource": "com.android.library + expo-module-gradle-plugin support Android variant unit tests; plugin injects core testImplementation; cached AGP8.12 AndroidUnitTest CreationAction.getName bytecode uses computeTaskName(\"test\").",
+    "cachedAgp": {
+      "path": "/home/node/.gradle/caches/modules-2/files-2.1/com.android.tools.build/gradle/8.12.0/735c3adb072a74e5822924151f2c5bfbb090b18c/gradle-8.12.0.jar",
+      "sha256": "ac19aabdfb6736ed49697e107ba0d824c6f5078e203f2bce911e8a6bba6d91cb",
+      "selectedMethod": "AGP-unit-test-task.selected.javap.txt",
+      "notProof": "Not proof of selected candidate AGP or existence of proposed module/task."
+    },
+    "plannedTask": ":project015-backup-tree:testDebugUnitTest",
+    "actualTaskDiscovered": false,
+    "actualModuleResolved": false,
+    "compileExecuted": false,
+    "testExecuted": false,
+    "moduleRegistrationExecuted": false
+  },
+  "runtimeDeltaRule": "New app-owned Android module/registration is an explicit native code delta. No new app package/lock/app.json or independently declared runtime library. Installed plugin still adds inherited coordinates; no claim of empty effective native runtime graph. Compare actual generated app/module debug+release compile/runtime graphs against pre-addition baseline; tests/build graphs and their full transitive closure must be reviewed too. No broad upgrade, force/constraint/resolutionStrategy, new repository, silent packaging delta or relaxed security disposition.",
+  "futureExactReceiptsRequired": [
+    {
+      "id": "DG1",
+      "required": "Fresh independent admission binds adapter-scope + this declared graph frontier + installed source hashes + existing security baseline. Source-derived admission is conditional on later exact resolution; not a resolved graph approval."
+    },
+    {
+      "id": "DG2",
+      "required": "After adoption, actual autolinker Android resolution lists exactly project015-backup-tree android project/class and generated registration; freeze source/module config and installed package/plugin hashes."
+    },
+    {
+      "id": "DG3",
+      "required": "Actual Gradle projects/task discovery at exact candidate: :project015-backup-tree:testDebugUnitTest + selected plugin/JDK/SDK/Gradle versions; do not present cached source inference as discovery."
+    },
+    {
+      "id": "DG4",
+      "required": "Hash actual baseline+candidate dependency graphs/full transitive selected versions and artifact checksums for new module debugCompileClasspath/debugRuntimeClasspath/debugUnitTestCompileClasspath/debugUnitTestRuntimeClasspath AND app debug/release compile/runtime + buildscript/plugin classpaths. Include variant/conditional branches and constraints/conflict selection; no source-only guessed closure. Keep unused AndroidTest injection explicitly source-declared, not an instrumented lane claim."
+    },
+    {
+      "id": "DG5",
+      "required": "Independent scope/dependency/security judgment of exact resolved delta; preserve advisory matches and exact lock/patch/VEX source bindings. Source plan is not waiver for unexpected selection. Any new direct/runtime coordinate, override, lock/app config delta or unexplained transitive change stops dependent build/test certification and returns exact scope gap for parent disposition."
+    },
+    {
+      "id": "DG6",
+      "required": "Actual canonical prebuild/compile/APK hash, capped JUnit XML positive non-skipped counts and exact case identities, bridge Jest/Turbo totals, all-event audit/negative controls and later actual owned-AVD provider/grant/A/B/Q/R receipts. All UNEXECUTED now."
+    }
+  ],
+  "preservedSecurityInputs": [
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "package.json",
+      "sha256": "5a37075527cf9c78114c0b43c4454599d7f8564a81082bbc70e0caf71fe6eece"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "pnpm-lock.yaml",
+      "sha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "security/AGENTS.md",
+      "sha256": "f1a6d1831c9fd1627ed0eca86b0c7a2073c9bad870daa70869a85876fe672e35"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "security/project015.openvex.json",
+      "sha256": "de17186a7ae75450dd97e83741206cdf58a13885a23e90e3c1c555cb55204565"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "patches/decode-uri-component-0.5.0.patch",
+      "sha256": "39f557ceb617b1046917a1daa0901f3ddff56ac700abf88a8824a4c14686756d"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "patches/image-size-1.2.1.patch",
+      "sha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71"
+    }
+  ],
+  "newSecurityDispositions": 0,
+  "noExecutions": true
+}

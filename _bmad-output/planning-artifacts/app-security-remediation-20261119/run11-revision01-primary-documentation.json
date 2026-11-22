@@ -1,0 +1,63 @@
+{
+  "authorization": "root steering: read-only primary documentation for exact native API guarantee",
+  "retrievalDate": "2026-11-22",
+  "sources": [
+    {
+      "url": "https://developer.android.com/reference/androidx/documentfile/provider/DocumentFile#createFile(java.lang.String,%20java.lang.String)",
+      "section": "createFile; API reference 4014\u20134035 at retrieval",
+      "claim": "new child result or null; displayName extension may vary",
+      "limit": "no requested-name exclusive reservation guarantee; no actual provider/binary receipt"
+    },
+    {
+      "url": "https://developer.android.com/reference/android/provider/DocumentsProvider#createDocument(java.lang.String,%20java.lang.String,%20java.lang.String)",
+      "section": "createDocument; API reference2160\u20132183 at retrieval",
+      "claim": "Requires a NEW generated document ID that must remain stable once returned; provider may alter requested displayName on conflict."
+    },
+    {
+      "url": "https://developer.android.com/reference/android/provider/DocumentsProvider#queryChildDocuments(java.lang.String,%20java.lang.String[],%20java.lang.String)",
+      "section": "queryChildDocuments; API reference2879\u20132890 at retrieval",
+      "claim": "cloud query may return local subset with loading extras; enumeration completion cannot be inferred from bare array"
+    },
+    {
+      "url": "https://developer.android.com/reference/android/provider/DocumentsContract.html#createDocument(android.content.ContentResolver,android.net.Uri,java.lang.String,java.lang.String)",
+      "section": "createDocument return contract",
+      "claim": "returns newly created URI or null"
+    }
+  ],
+  "inference": "Conforming SAF create-new plus stable-ID contract supports fresh handle ownership without an unobservable no-external-actor prerequisite. Requested name may differ: preserve/refuse before write. Complete/error-observable local listing and actual installed/provider qualification remain separate.",
+  "operatorLead": "Evidence lead only, verified against primary section2173; not product authority or mechanism selection",
+  "retrievedExcerpts": [
+    {
+      "url": "https://developer.android.com/reference/android/provider/DocumentsProvider.html#createDocument(java.lang.String,java.lang.String,java.lang.String)",
+      "section": "createDocument, parsed line2173",
+      "retrieval": "web tool open/find on2026-11-22; parsed primary API section",
+      "exactUtf8Excerpt": "You must allocate a new Document.COLUMN_DOCUMENT_ID to represent the document, which must not change once returned.",
+      "sha256": "f54ae9c9cb092a9e854c7b540d4d130045dc41d869bc3322a429d87f39d901dd",
+      "bytes": 115,
+      "digestBasis": "ONLY exact bounded excerpt UTF8; not full page/HTML/whole section digest",
+      "rawHtmlDigest": null
+    },
+    {
+      "url": "https://developer.android.com/reference/androidx/documentfile/provider/DocumentFile#createFile(java.lang.String,%20java.lang.String)",
+      "section": "createFile returns, parsed line4028",
+      "retrieval": "web tool open/find on2026-11-22; parsed primary API section",
+      "exactUtf8Excerpt": "file representing newly created document, or null if failed",
+      "sha256": "6271c333f617a8d9181630ac40664d989153ff37ced6ac62277c0c358b23b6da",
+      "bytes": 59,
+      "digestBasis": "ONLY exact bounded excerpt UTF8; not full page/HTML/whole section digest",
+      "rawHtmlDigest": null
+    },
+    {
+      "url": "https://developer.android.com/reference/android/provider/DocumentsContract.html#createDocument(android.content.ContentResolver,android.net.Uri,java.lang.String,java.lang.String)",
+      "section": "createDocument returns, parsed line2518",
+      "retrieval": "web tool open/find on2026-11-22; parsed primary API section",
+      "exactUtf8Excerpt": "newly created document, or null if failed",
+      "sha256": "a8f42df7c6cd19c93f0381ebb78972dcc369ae25dd2eb0f615bb115b6d686e51",
+      "bytes": 41,
+      "digestBasis": "ONLY exact bounded excerpt UTF8; not full page/HTML/whole section digest",
+      "rawHtmlDigest": null
+    }
+  ],
+  "sourceNotNativeEvidence": true,
+  "retrievalLimits": "No page-byte hash available from browser tool; selected parsed excerpts are explicit. Operator relay is an evidence lead, not product authority, native identity or executed qualification."
+}

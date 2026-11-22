@@ -1,0 +1,51 @@
+{
+  "source": {
+    "head": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+    "branch": "codex/app-security-remediation-20261119",
+    "clean": true
+  },
+  "frozenInputs": [
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01-bundle.json",
+      "sha256": "95e74a4522f2d5326b87d753c27789388f0fb17fea6c18d52c27c20097571e31",
+      "bytes": 9419
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/validator-index.json",
+      "sha256": "d7ed5fc1a5a59c7dc98a461949bda7dbf6a92641ffcf7aa65a406e58c4d89cba",
+      "bytes": 17173
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01-bundle.json",
+      "sha256": "2f1127a71b21074a2616b26a9656621961dc6c785de4e44e307b326a9f99684d",
+      "bytes": 3312
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+      "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+      "bytes": 25232
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/same-folder-user-decision.json",
+      "sha256": "5bbbcecbaec1354dc1d954cca1d8140c23c058a5e11e0757f25b12f5b854d063",
+      "bytes": 600
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/retention-authority-supplement.json",
+      "sha256": "37304f918decc9ca4dd13b2dbe69bf2fcd7b0e75f00f74da5afec6212b0abc91",
+      "bytes": 1140
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/outer-review-instrumentation-clarification.json",
+      "sha256": "cf82b5e3c1a2870af6b9ce26e94c066db0417240ab658967b71edb968b7b7d54",
+      "bytes": 1741
+    },
+    {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/retention-lens-and-telemetry-clarification.json",
+      "sha256": "461b3deecc4dd5ec7ca4479b441ae7a117770c9047b646968e863628eb1be839",
+      "bytes": 1617
+    }
+  ],
+  "staleSupplementHashCertified": false,
+  "oldPacketsImmutable": true
+}
