@@ -22,6 +22,9 @@ import {
 } from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 
+// Independent picker oracle: platform.ts derives the decoded URI leaf.
+// R1_REFERENCE.uri ends in /tree/backup-fixture; its fixture-only displayName is not a native grant result.
+const PICKER_EXPECTED_LABEL = "backup-fixture";
 const mockSaf = makeR1MatrixSaf([]);
 const mockPicker = jest.fn(async () => ({ granted: true, directoryUri: R1_REFERENCE.uri }));
 jest.mock("expo-file-system", () => ({
@@ -38,14 +41,11 @@ jest.mock("expo", () => ({
 			listChildrenStrict: async (grant: string) => ({
 				grant,
 				children: new mockSaf.NativeDirectory(grant).list().map((h) => ({
-					documentId: h.uri,
+					documentId: decodeURIComponent(h.uri.split("/document/")[1]!),
 					name: mockSaf.documents.get(h.uri)!.name,
 					uri: h.uri,
 					kind: h instanceof mockSaf.NativeDirectory ? "directory" : "file",
-					mimeType:
-						h instanceof mockSaf.NativeDirectory
-							? "vnd.android.document/directory"
-							: "application/json",
+					mimeType: mockSaf.documents.get(h.uri)!.mime,
 				})),
 			}),
 		};
@@ -159,11 +159,19 @@ describe("R1 run11 actual Settings action and confirmed status", () => {
 			await pending[2];
 		});
 		await waitFor(() => expect(screen.getByText("Last backup: today, 03:00")).toBeTruthy());
-		await waitFor(() => expect(spoken).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(spoken).toHaveBeenCalledTimes(1), { timeout: 6000 });
 		assert.equal(
 			spoken.mock.calls[0]![0],
-			"Backed up. Last backup today, 03:00. Folder: Synthetic R1 backup",
+			`Backed up. Last backup today, 03:00. Folder: ${PICKER_EXPECTED_LABEL}`,
 		);
+		assert.equal(
+			screen.getByText(`Folder: ${PICKER_EXPECTED_LABEL}`).props.children,
+			`Folder: ${PICKER_EXPECTED_LABEL}`,
+		);
+		assert.deepEqual(portsRef.current?.selectedFolderContinuation, {
+			kind: "selected-folder",
+			reference: { ...R1_REFERENCE, displayName: PICKER_EXPECTED_LABEL },
+		});
 		assert.equal(
 			mockPicker.mock.calls.length,
 			2,

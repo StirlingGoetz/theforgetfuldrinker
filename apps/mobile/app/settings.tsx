@@ -512,6 +512,44 @@ export default function SettingsScreen() {
 			}
 			const reference = outcome.reference;
 			const filePort = createFolderFilePort(reference);
+			if (filePort.snapshotDocuments) {
+				const runtime = getStoreRuntime();
+				if (runtime === null) {
+					applyDecision(
+						epoch,
+						decideSetupOutcome({ picker: outcome, proof: null, snapshot: null, bookkeeping: null }),
+						reference,
+					);
+					return;
+				}
+				const result = await getSnapshotWriterRuntime().enqueue(
+					{
+						readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+						serialize: serializeSnapshot,
+						filePort,
+						meta: runtime.meta,
+						clock: () => new Date().toISOString(),
+						readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+						proveFolder: true,
+						...(reference.platform === "android-saf"
+							? {
+									selectedFolderContinuation: Object.freeze({
+										kind: "selected-folder" as const,
+										reference: Object.freeze({ ...reference }),
+									}),
+								}
+							: {}),
+					},
+					{ folderReference: reference },
+				);
+				const proof: RoundTripProofResult =
+					result.status === "committed"
+						? { status: "proven" }
+						: { status: "failed", failedStep: "write", cause: "write-failed" };
+				applyDecision(epoch, decideSetupOutcome(toAttempt(outcome, proof, result)), reference);
+				return;
+			}
+
 			// Remediation wave 1 (sp-7-1-foreign-file-overwrite): the pre-existence
 			// ownership guard — a folder already holding a file with one of the
 			// app's fixed target names is refused honestly (the frozen reason,

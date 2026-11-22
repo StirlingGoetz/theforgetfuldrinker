@@ -1,13 +1,21 @@
 import { parseBackupTimestampIso } from "../../data/backup-relative-date.ts";
 import { isWellFormedFolderReference, type MetaBookkeepingPort } from "./ports.ts";
-import { parseReplacementJournal, sameContent, validOperation } from "./replacement-journal.ts";
+import {
+	parseReplacementJournal,
+	parseUnambiguousPrivate,
+	sameContent,
+	validOperation,
+} from "./replacement-journal.ts";
 import {
 	BACKUP_LAST_CONFIRMED,
 	type ConfirmedBackup,
 	REPLACEMENT_AUTHORITY_PREFIX,
 	REPLACEMENT_JOURNAL_PREFIX,
-	REPLACEMENT_NAMES,
+	REPLACEMENT_SPACE_PREFIX,
 	type ReplacementCrypto,
+	replacementNames,
+	SPACE_AUTHORITY_PREFIX,
+	SPACE_JOURNAL_PREFIX,
 } from "./replacement-types.ts";
 import { type BackupSetupState, decideBackupSetupState } from "./setup-state.ts";
 
@@ -25,9 +33,16 @@ const content = (v: unknown): v is { byteLength: number; sha256: string } =>
 	/^[a-f0-9]{64}$/.test(v.sha256);
 
 export function parseConfirmedBackup(raw: string): ConfirmedBackup {
-	const v: unknown = JSON.parse(raw);
+	const decoded: unknown = JSON.parse(raw);
+	const extended =
+		typeof decoded === "object" &&
+		decoded !== null &&
+		"version" in decoded &&
+		decoded.version === 2;
+	const v: unknown = extended ? parseUnambiguousPrivate(raw) : decoded;
 	if (
 		!exact(v, [
+			...(extended ? ["spaceId"] : []),
 			"version",
 			"origin",
 			"folder",
@@ -37,7 +52,11 @@ export function parseConfirmedBackup(raw: string): ConfirmedBackup {
 			"candidate",
 			"final",
 		]) ||
-		v.version !== 1 ||
+		v.version !== (extended ? 2 : 1) ||
+		(extended &&
+			(typeof v.spaceId !== "string" ||
+				!/^[1-9][0-9]*$/.test(v.spaceId) ||
+				v.origin !== "native")) ||
 		!isWellFormedFolderReference(v.folder) ||
 		!exact(v.folder, ["platform", "uri", "displayName"]) ||
 		typeof v.fingerprint !== "string" ||
@@ -54,7 +73,7 @@ export function parseConfirmedBackup(raw: string): ConfirmedBackup {
 			!validOperation(v.operationId) ||
 			!content(v.candidate) ||
 			!exact(f, ["name", "uri", "kind", "byteLength", "sha256", "creatorOperationId"]) ||
-			f.name !== REPLACEMENT_NAMES.F ||
+			f.name !== replacementNames(extended ? (v.spaceId as string) : null).F ||
 			f.kind !== "file" ||
 			typeof f.uri !== "string" ||
 			!f.uri.trim() ||
@@ -111,13 +130,21 @@ export async function readConfirmedBackup(
 	const time = await meta.get("backup_last_timestamp");
 	const derived = decideBackupSetupState(ref, time);
 	let admissible = false;
+	let extensionKeys: string[] = [];
 	if (derived.arm === "state-b") {
 		const digest = crypto
 			? await crypto.sha256(derived.reference.uri)
 			: folderFingerprint(derived.reference.uri);
 		const j = await meta.get(REPLACEMENT_JOURNAL_PREFIX + digest);
 		const k = await meta.get(REPLACEMENT_AUTHORITY_PREFIX + digest);
-		if (k === null) {
+		extensionKeys = [
+			REPLACEMENT_SPACE_PREFIX,
+			SPACE_JOURNAL_PREFIX,
+			SPACE_AUTHORITY_PREFIX,
+			"backup_retention_handoff:",
+		].map((prefix) => prefix + digest);
+		const markers = await Promise.all(extensionKeys.map((key) => meta.get(key)));
+		if (k === null && markers.every((value) => value === null)) {
 			if (j === null) admissible = true;
 			else {
 				try {
@@ -140,9 +167,15 @@ export async function readConfirmedBackup(
 	}
 	const refAfter = await meta.get("backup_folder_reference");
 	const timeAfter = await meta.get("backup_last_timestamp");
+	const markersAfter = await Promise.all(extensionKeys.map((key) => meta.get(key)));
 	const latest = await readConfirmedRecord(meta, crypto);
 	if (latest) return { arm: "state-b", reference: latest.folder, timestamp: latest.timestamp };
-	return admissible && refAfter === ref && timeAfter === time ? derived : { arm: "state-a" };
+	return admissible &&
+		markersAfter.every((value) => value === null) &&
+		refAfter === ref &&
+		timeAfter === time
+		? derived
+		: { arm: "state-a" };
 }
 
 /** Called only by a real new native writer, before changing any raw success fields. */

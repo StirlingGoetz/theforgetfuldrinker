@@ -19,6 +19,12 @@ import type {
 	ReplacementJournal,
 	SnapshotDocuments,
 } from "./replacement-types.ts";
+import {
+	REPLACEMENT_AUTHORITY_PREFIX,
+	REPLACEMENT_JOURNAL_PREFIX,
+	SPACE_AUTHORITY_PREFIX,
+	SPACE_JOURNAL_PREFIX,
+} from "./replacement-types.ts";
 
 export const RETENTION_PREFIX = "backup_retention_handoff:";
 export function privateFailure(): never {
@@ -67,10 +73,11 @@ export function parseClosedPrivate(raw: string): unknown {
 export function allocatePrivateName(
 	items: readonly DocumentIdentity[],
 	name: (n: string) => readonly string[],
+	reserved: ReadonlySet<string> = new Set(),
 ): string {
 	const names = new Set(items.map((d) => d.name));
-	for (let n = 1; n <= items.length + 1; n++)
-		if (name(String(n)).every((s) => !names.has(s))) return String(n);
+	for (let n = 1; n <= items.length + reserved.size + 1; n++)
+		if (!reserved.has(String(n)) && name(String(n)).every((s) => !names.has(s))) return String(n);
 	return privateFailure();
 }
 export const keptName = (n: string) => `forgetfuldrinker-backup.kept.${n}.json`;
@@ -149,7 +156,7 @@ export function parseRetention(raw: string, fingerprint: string, folder: unknown
 		p.members.length !== 2
 	)
 		privateFailure();
-	const k = parseReplacementAuthority(p.baseK, fingerprint, folder);
+	const k = parseReplacementAuthority(p.baseK, fingerprint, folder, p.spaceId);
 	const j = validateProjection(k, p.baseJ);
 	if (
 		![k.transition.acceptedJ, k.transition.nextJ].includes(p.baseJ) ||
@@ -255,8 +262,18 @@ export function parseRetention(raw: string, fingerprint: string, folder: unknown
 			![r.eventId, r.operationId, r.targetReceiptId, r.survivorReceiptId].every(validOperation)
 		)
 			privateFailure();
-		const pending = parseReplacementAuthority(r.pendingK, fingerprint, folder);
-		const armed = parseReplacementAuthority(r.armedK, fingerprint, folder);
+		const pending = parseReplacementAuthority(
+			r.pendingK,
+			fingerprint,
+			folder,
+			(parseClosedPrivate(r.pendingK) as ReplacementAuthority).spaceId ?? null,
+		);
+		const armed = parseReplacementAuthority(
+			r.armedK,
+			fingerprint,
+			folder,
+			(parseClosedPrivate(r.armedK) as ReplacementAuthority).spaceId ?? null,
+		);
 		if (
 			pending.transition.kind !== "remove" ||
 			pending.transition.eventId !== r.eventId ||
@@ -289,11 +306,14 @@ export function armedRemoval(k: ReplacementAuthority): ReplacementAuthority {
 export class ConflictRetention {
 	value: RetentionRecord | null = null;
 	private raw: string | null = null;
-	constructor(
-		readonly documents: SnapshotDocuments,
-		readonly context: ReplacementContext,
-		readonly fingerprint: string,
-	) {}
+	readonly documents: SnapshotDocuments;
+	readonly context: ReplacementContext;
+	readonly fingerprint: string;
+	constructor(documents: SnapshotDocuments, context: ReplacementContext, fingerprint: string) {
+		this.documents = documents;
+		this.context = context;
+		this.fingerprint = fingerprint;
+	}
 	get key() {
 		return RETENTION_PREFIX + this.fingerprint;
 	}
@@ -348,14 +368,43 @@ export class ConflictRetention {
 	private async working(k: ReplacementAuthority, rawJ: string) {
 		await this.unchanged();
 		const p = this.value?.pair;
-		if (!p || p.baseK !== JSON.stringify(k) || p.baseJ !== rawJ) privateFailure();
+		if (
+			!p ||
+			!equalPrivate(
+				parseReplacementAuthority(p.baseK, this.fingerprint, this.documents.reference, p.spaceId),
+				k,
+			) ||
+			![k.transition.acceptedJ, k.transition.nextJ].includes(rawJ)
+		)
+			privateFailure();
+		const jKey =
+			(p.spaceId === null ? REPLACEMENT_JOURNAL_PREFIX : SPACE_JOURNAL_PREFIX) + this.fingerprint;
+		const kKey =
+			(p.spaceId === null ? REPLACEMENT_AUTHORITY_PREFIX : SPACE_AUTHORITY_PREFIX) +
+			this.fingerprint;
+		if (
+			(await this.context.meta.get(jKey)) !== rawJ ||
+			(await this.context.meta.get(kKey)) !== p.baseK
+		)
+			privateFailure();
 		const texts: string[] = [];
 		for (const m of p.members) texts.push(await this.verify(m.receipt.document, m.content));
 		await this.archives();
+		if (
+			(await this.context.meta.get(jKey)) !== rawJ ||
+			(await this.context.meta.get(kKey)) !== p.baseK
+		)
+			privateFailure();
 		return texts;
 	}
 	/** Called only on recovery entry, after original inventory and authority admission. */
-	async collect(j: ReplacementJournal, k: ReplacementAuthority, rawJ: string, confirmed: boolean) {
+	async collect(
+		j: ReplacementJournal,
+		k: ReplacementAuthority,
+		rawJ: string,
+		confirmed: boolean,
+		baseK = JSON.stringify(k),
+	) {
 		await this.archives();
 		if (this.value?.release) return;
 		if (this.value?.pair?.phase === "collecting") {
@@ -363,6 +412,16 @@ export class ConflictRetention {
 			return;
 		}
 		if (j.bookkeeping || confirmed || !j.source) return;
+		if (
+			![j.roles.F, j.roles.T].some(
+				(r) =>
+					r &&
+					r.creatorOperationId === j.operationId &&
+					sameContent(r, j.candidate) &&
+					!sameContent(r, j.source!),
+			)
+		)
+			return;
 		const inventory = await this.documents.list();
 		const complete = async (r: NonNullable<ReplacementJournal["source"]>) => {
 			const d = inventory.find((d) => d.name === r.name && d.uri === r.uri);
@@ -414,8 +473,11 @@ export class ConflictRetention {
 				id: await this.uuid(),
 				operationId: j.operationId,
 				spaceId: j.spaceId ?? null,
-				baseJ: rawJ,
-				baseK: JSON.stringify(k),
+				baseJ:
+					k.transition.kind === "create" && k.transition.fromRevision !== k.revision
+						? k.transition.nextJ
+						: rawJ,
+				baseK,
 				members: [prior, candidate].map((receipt) => ({
 					receipt,
 					content: { ...receipt.content },
@@ -468,6 +530,7 @@ export class ConflictRetention {
 				await this.put({ ...this.value!, copy: { ...c, phase: "created", archive } });
 				const texts = await this.working(k, rawJ);
 				if ((await this.documents.read(await this.resolve(created))) !== "") privateFailure();
+				this.capacity();
 				await this.documents.write(await this.resolve(created), texts[index]!);
 				if ((await this.verify(created, m.content)) !== texts[index]) privateFailure();
 				await this.working(k, rawJ);
@@ -488,14 +551,18 @@ export class ConflictRetention {
 		await this.working(k, rawJ);
 		await this.put({ ...this.value!, pair: { ...this.value!.pair!, phase: "retained" } });
 	}
-	async beforeRemoval(pending: ReplacementAuthority, actual: string, duplicate: boolean) {
+	async beforeRemoval(current: ReplacementAuthority, actual: string, duplicate: boolean) {
+		const pending =
+			current.transition.kind === "remove" && current.transition.fromRevision === current.revision
+				? { ...current, transition: { ...current.transition, fromRevision: current.revision - 1 } }
+				: current;
 		await this.archives();
 		const l = this.value;
 		if (!l?.pair) return;
 		if (l.pair.phase === "collecting") privateFailure();
 		const target = pending.receipts.find((r) => r.id === pending.transition.targetReceiptId)!;
 		if (l.release) {
-			this.checkRelease(pending);
+			this.checkRelease(current);
 			return;
 		}
 		if (
@@ -524,7 +591,12 @@ export class ConflictRetention {
 		const r = this.value?.release;
 		if (!r) return;
 		if ([r.pendingK, r.armedK].includes(JSON.stringify(k))) return;
-		const armed = parseReplacementAuthority(r.armedK, this.fingerprint, this.documents.reference);
+		const armed = parseReplacementAuthority(
+			r.armedK,
+			this.fingerprint,
+			this.documents.reference,
+			(parseClosedPrivate(r.armedK) as ReplacementAuthority).spaceId ?? null,
+		);
 		const t = k.transition;
 		if (
 			k.revision !== armed.revision + 1 ||
@@ -541,7 +613,12 @@ export class ConflictRetention {
 			r = l?.release;
 		if (!l || !r) return;
 		await this.archives();
-		const armed = parseReplacementAuthority(r.armedK, this.fingerprint, this.documents.reference);
+		const armed = parseReplacementAuthority(
+			r.armedK,
+			this.fingerprint,
+			this.documents.reference,
+			(parseClosedPrivate(r.armedK) as ReplacementAuthority).spaceId ?? null,
+		);
 		const target = armed.receipts.find((t) => t.id === r.targetReceiptId)!;
 		const survivor = armed.receipts.find((t) => t.id === r.survivorReceiptId)!;
 		const j = validateProjection(k, rawJ);

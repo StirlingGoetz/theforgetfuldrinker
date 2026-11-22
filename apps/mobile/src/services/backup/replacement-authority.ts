@@ -68,7 +68,12 @@ export function validateProjection(k: ReplacementAuthority, raw: string): Replac
 	const current = j.operationId === k.operation.id;
 	if (j.phase === "established" && !j.roles.F) fail();
 	if (j.bookkeeping)
-		parseReplacementJournal(JSON.stringify({ ...j, phase: "completed" }), k.fingerprint, k.folder);
+		parseReplacementJournal(
+			JSON.stringify({ ...j, phase: "completed" }),
+			k.fingerprint,
+			k.folder,
+			k.spaceId ?? null,
+		);
 	if (current && !sameContent(j.candidate, k.operation.candidate)) fail();
 	const s = j.source === null ? null : findAuthority(k, j.source);
 	if (current && (k.operation.source?.receiptId ?? null) !== (s?.id ?? null)) fail();
@@ -479,6 +484,7 @@ export function admitOldJournal(j: ReplacementJournal): void {
 
 export class ReplacementAuthorityStore {
 	value: ReplacementAuthority | null = null;
+	raw: string | null = null;
 	accepted: string | null = null;
 	readonly context: ReplacementContext;
 	readonly fingerprint: string;
@@ -503,6 +509,7 @@ export class ReplacementAuthorityStore {
 	}
 	async load(rawJ: string | null): Promise<void> {
 		const raw = await this.context.meta.get(this.key);
+		this.raw = raw;
 		this.value =
 			raw === null
 				? null
@@ -584,6 +591,7 @@ export class ReplacementAuthorityStore {
 		parseReplacementAuthority(raw, this.fingerprint, this.folder, this.spaceId);
 		await acknowledgePrivate(this.context.meta, this.key, raw);
 		this.value = k;
+		this.raw = raw;
 	}
 	async plan(
 		j: ReplacementJournal,

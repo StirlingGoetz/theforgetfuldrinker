@@ -185,6 +185,14 @@ export function createChangeFolderFlow(deps: ChangeFolderFlowDeps): ChangeFolder
 						clock: deps.clock,
 						...(deps.writeQueue ? { writeQueue: deps.writeQueue } : {}),
 						proveFolder: true,
+						...(reference.platform === "android-saf"
+							? {
+									selectedFolderContinuation: Object.freeze({
+										kind: "selected-folder" as const,
+										reference: Object.freeze({ ...reference }),
+									}),
+								}
+							: {}),
 					},
 					{ folderReference: reference },
 				);

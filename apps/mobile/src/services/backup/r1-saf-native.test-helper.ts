@@ -311,28 +311,43 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 		replacement: typeof import("./replacement.ts");
 		context: typeof import("./replacement-context.ts");
 	};
+	let explicitStrictMock = false;
+	try {
+		const existing = jest.requireMock("expo") as {
+			__r1FiniteProviderDefault?: boolean;
+			requireNativeModule?: unknown;
+		};
+		explicitStrictMock =
+			typeof existing.requireNativeModule === "function" &&
+			!jest.isMockFunction(existing.requireNativeModule) &&
+			existing.__r1FiniteProviderDefault !== true;
+	} catch {
+		/* Install only the finite host transport when no explicit test transport exists. */
+	}
 	jest.resetModules();
 	jest.isolateModules(() => {
-		jest.doMock("expo", () => ({
-			requireNativeModule: (name: string) => {
-				if (name !== "Project015BackupTree") throw new Error("unexpected native module");
-				return {
-					listChildrenStrict: async (grant: string) => ({
-						grant,
-						children: new saf.NativeDirectory(grant).list().map((handle) => {
-							const raw = saf.documents.get(handle.uri)!;
-							return {
-								documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
-								name: raw.name,
-								uri: handle.uri,
-								mimeType: raw.mime,
-								kind: raw.kind,
-							};
+		if (!explicitStrictMock)
+			jest.doMock("expo", () => ({
+				__r1FiniteProviderDefault: true,
+				requireNativeModule: (name: string) => {
+					if (name !== "Project015BackupTree") throw new Error("unexpected native module");
+					return {
+						listChildrenStrict: async (grant: string) => ({
+							grant,
+							children: new saf.NativeDirectory(grant).list().map((handle) => {
+								const raw = saf.documents.get(handle.uri)!;
+								return {
+									documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
+									name: raw.name,
+									uri: handle.uri,
+									mimeType: raw.mime,
+									kind: raw.kind,
+								};
+							}),
 						}),
-					}),
-				};
-			},
-		}));
+					};
+				},
+			}));
 		jest.doMock("expo-file-system", () => ({
 			Directory: saf.NativeDirectory,
 			File: saf.NativeFile,

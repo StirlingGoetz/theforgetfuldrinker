@@ -17,14 +17,15 @@ import {
 	type ContentIdentity,
 	type DocumentIdentity,
 	REPLACEMENT_JOURNAL_PREFIX,
-	REPLACEMENT_NAMES,
 	type ReplacementAuthority,
 	type ReplacementContext,
 	type ReplacementJournal,
 	type ReplacementPhase,
 	type ReplacementReceipt,
 	type ReplacementRole,
+	replacementNames,
 	type SnapshotDocuments,
+	SPACE_JOURNAL_PREFIX,
 } from "./replacement-types.ts";
 import { ConflictRetention } from "./retention.ts";
 
@@ -48,11 +49,20 @@ export class SnapshotReplacement {
 	private identities = new Map<string, ContentIdentity>();
 	readonly documents: SnapshotDocuments;
 	readonly context: ReplacementContext;
-	constructor(documents: SnapshotDocuments, context: ReplacementContext) {
+	readonly spaceId: string | null;
+	constructor(
+		documents: SnapshotDocuments,
+		context: ReplacementContext,
+		spaceId: string | null = null,
+	) {
 		this.documents = documents;
 		this.context = context;
+		this.spaceId = spaceId;
 	}
 
+	private get names() {
+		return replacementNames(this.spaceId);
+	}
 	async identity(text: string): Promise<ContentIdentity> {
 		const cached = this.identities.get(text);
 		if (cached) return cached;
@@ -81,13 +91,13 @@ export class SnapshotReplacement {
 		}
 		for (const document of listed) {
 			if (
-				Object.values(REPLACEMENT_NAMES).some(
+				Object.values(this.names).some(
 					(name) => document.name.startsWith(name) && document.name !== name,
 				)
 			)
 				this.refuseAuthority();
 			if (
-				![...Object.values(REPLACEMENT_NAMES), "forgetfuldrinker-backup-proof.txt"].includes(
+				![...Object.values(this.names), "forgetfuldrinker-backup-proof.txt"].includes(
 					document.name as never,
 				)
 			)
@@ -100,7 +110,7 @@ export class SnapshotReplacement {
 		return found;
 	}
 	async document(role: ReplacementRole): Promise<DocumentIdentity | null> {
-		return (await this.inventory()).get(REPLACEMENT_NAMES[role]) ?? null;
+		return (await this.inventory()).get(this.names[role]) ?? null;
 	}
 	private refuseAuthority(): never {
 		this.authorityRefused = true;
@@ -172,18 +182,21 @@ export class SnapshotReplacement {
 		this.inventoryClassified = false;
 		this.metadataOnlyReadFailure = false;
 		this.fingerprint = (await this.identity(this.documents.reference.uri)).sha256;
-		this.key = REPLACEMENT_JOURNAL_PREFIX + this.fingerprint;
+		this.key =
+			(this.spaceId === null ? REPLACEMENT_JOURNAL_PREFIX : SPACE_JOURNAL_PREFIX) +
+			this.fingerprint;
 		const raw = await this.context.meta.get(this.key);
 		this.authority = new ReplacementAuthorityStore(
 			this.context,
 			this.fingerprint,
 			this.documents.reference,
+			this.spaceId,
 		);
 		try {
 			this.journal =
 				raw === null
 					? null
-					: parseReplacementJournal(raw, this.fingerprint, this.documents.reference);
+					: parseReplacementJournal(raw, this.fingerprint, this.documents.reference, this.spaceId);
 			await this.authority.load(raw);
 			if (
 				!this.journal &&
@@ -245,6 +258,30 @@ export class SnapshotReplacement {
 		}
 		this.inventoryClassified = true;
 		if (readOnly) return;
+		if (this.authority.value && this.journal) {
+			if (this.retention.value?.release) {
+				if (this.authority.value.transition.kind === "checkpoint") {
+					this.uncertainCheckpoint = true;
+					await this.retention.finishRemoval(this.authority.value, raw!);
+					this.uncertainCheckpoint = false;
+				} else this.retention.checkRelease(this.authority.value);
+			}
+			const k = this.authority.value;
+			const effective =
+				k.transition.kind === "create" && k.transition.fromRevision !== k.revision
+					? parseReplacementJournal(
+							k.transition.nextJ,
+							this.fingerprint,
+							this.documents.reference,
+							this.spaceId,
+						)
+					: this.journal;
+			this.uncertainCheckpoint = true;
+			await this.retention.collect(effective, k, raw!, confirmedCompletion, this.authority.raw!);
+			this.uncertainCheckpoint = false;
+			if (k.transition.kind === "remove") await this.gateRecordedRemoval();
+		}
+
 		if (
 			this.authority.value &&
 			this.authority.value.transition.fromRevision !== this.authority.value.revision
@@ -259,23 +296,24 @@ export class SnapshotReplacement {
 				k.transition.nextJ,
 				this.fingerprint,
 				this.documents.reference,
+				this.spaceId,
 			);
 			this.uncertainCheckpoint = false;
 		}
 		if (this.journal && !this.authority.value) {
 			const base = await this.authority.seed(this.journal, true);
 			await this.transfer(this.journal.phase, "compatibility-admission", { base });
-		}
-		if (this.journal && this.authority.value) {
 			this.uncertainCheckpoint = true;
 			await this.retention.collect(
 				this.journal,
-				this.authority.value,
+				this.authority.value!,
 				this.authority.accepted!,
 				confirmedCompletion,
+				this.authority.raw!,
 			);
 			this.uncertainCheckpoint = false;
 		}
+
 		if (this.authority.value?.transition.kind === "remove") await this.resumeRemoval();
 		else if (this.retention.value?.release && this.authority.value) {
 			this.uncertainCheckpoint = true;
@@ -318,12 +356,12 @@ export class SnapshotReplacement {
 						pending.transition.nextJ,
 						this.fingerprint,
 						this.documents.reference,
+						this.spaceId,
 					)
 				: this.journal;
 		if (!j) {
-			const f = inventory.get(REPLACEMENT_NAMES.F);
-			if (f && (inventory.has(REPLACEMENT_NAMES.P) || inventory.has(REPLACEMENT_NAMES.T)))
-				this.refuseAuthority();
+			const f = inventory.get(this.names.F);
+			if (f && (inventory.has(this.names.P) || inventory.has(this.names.T))) this.refuseAuthority();
 			let identity: ContentIdentity | null = null;
 			for (const document of inventory.values()) {
 				const receipt = await this.observeUnowned(document);
@@ -351,7 +389,7 @@ export class SnapshotReplacement {
 			const receipts: ReplacementReceipt[] = [];
 			for (const role of roles) {
 				const r = j.roles[role];
-				const d = inventory.get(REPLACEMENT_NAMES[role]);
+				const d = inventory.get(this.names[role]);
 				if (r ? !d || d.uri !== r.uri : d) this.refuseAuthority();
 				if (r) receipts.push(r);
 			}
@@ -387,7 +425,7 @@ export class SnapshotReplacement {
 		const target = k?.receipts.find((r) => r.id === t?.targetReceiptId);
 		for (const role of roles) {
 			const r = j.roles[role];
-			const d = inventory.get(REPLACEMENT_NAMES[role]);
+			const d = inventory.get(this.names[role]);
 			if (d && (!r || d.uri !== r.uri)) {
 				const source = j.source;
 				// Read-only orphan sources never become owned live roles.
@@ -434,7 +472,9 @@ export class SnapshotReplacement {
 		if (
 			!j.source &&
 			roles.every((role) => !j.roles[role]) &&
-			(await this.documents.list()).length !== 0
+			(await this.documents.list()).some(
+				(d) => this.spaceId === null || Object.values(this.names).includes(d.name),
+			)
 		)
 			this.refuseAuthority();
 		if (k) {
@@ -459,7 +499,8 @@ export class SnapshotReplacement {
 			throw new Error("backup replacement operation identity unavailable");
 		const prior = this.journal;
 		this.journal = {
-			version: 1,
+			version: this.spaceId === null ? 1 : 2,
+			...(this.spaceId === null ? {} : { spaceId: this.spaceId }),
 			operationId,
 			folder: { ...this.documents.reference },
 			fingerprint: this.fingerprint,
@@ -467,7 +508,7 @@ export class SnapshotReplacement {
 			candidate: { byteLength: candidate.byteLength, sha256: candidate.sha256 },
 			source,
 			roles: {
-				F: source?.name === REPLACEMENT_NAMES.F ? source : null,
+				F: source?.name === this.names.F ? source : null,
 				P: prior?.roles.P ?? null,
 				T: null,
 			},
@@ -516,11 +557,11 @@ export class SnapshotReplacement {
 		this.failedTempWrite = null;
 		if (!this.journal) throw refuse();
 		if (await this.document(role)) this.refuseAuthority();
-		const created = await this.documents.create(REPLACEMENT_NAMES[role]);
+		const created = await this.documents.create(this.names[role]);
 		const resolved = await this.document(role);
 		if (
 			created.kind !== "file" ||
-			created.name !== REPLACEMENT_NAMES[role] ||
+			created.name !== this.names[role] ||
 			!created.uri ||
 			resolved?.uri !== created.uri
 		)
@@ -636,6 +677,24 @@ export class SnapshotReplacement {
 		await this.retention?.finishRemoval(this.authority!.value!, this.authority!.accepted!);
 		this.uncertainCheckpoint = false;
 	}
+	private async gateRecordedRemoval(): Promise<void> {
+		const k = this.authority?.value;
+		if (!k || k.transition.kind !== "remove") this.refuseAuthority();
+		const target = k.receipts.find((r) => r.id === k.transition.targetReceiptId)!;
+		const survivor = k.receipts.find((r) => r.id === k.transition.survivorReceiptId)!;
+		const role = roles.find(
+			(role) => this.journal?.roles[role] && matchesAuthority(target, this.journal.roles[role]!),
+		);
+		const safe = Object.values(this.journal!.roles).find((r) => r && matchesAuthority(survivor, r));
+		if (!role || !safe) this.refuseAuthority();
+		const present = await this.document(role);
+		if (!present) return; // Original armed-absence compatibility supplies no retroactive copy claim.
+		await this.verify(safe);
+		const actual = await this.documents.read(await this.resolve(this.journal!.roles[role]!));
+		this.uncertainCheckpoint = true;
+		await this.retention?.beforeRemoval(k, actual, sameContent(target.content, survivor.content));
+		this.uncertainCheckpoint = false;
+	}
 	private async resumeRemoval(): Promise<void> {
 		const k = this.authority?.value;
 		const j = this.journal;
@@ -677,7 +736,7 @@ export class SnapshotReplacement {
 		if (!journal) return;
 		const inventory = await this.inventory();
 		for (const role of roles) {
-			const document = inventory.get(REPLACEMENT_NAMES[role]);
+			const document = inventory.get(this.names[role]);
 			const receipt = journal.roles[role];
 			if (document && document.uri !== receipt?.uri) {
 				// A no-ledger orphan may be a read-only source, never an owned P/T.
@@ -700,7 +759,12 @@ export class SnapshotReplacement {
 		) {
 			try {
 				// Exact-name filtering cannot prove absence of an unrecorded provider effect.
-				if ((await this.documents.list()).length !== 0) throw refuse();
+				if (
+					(await this.documents.list()).some(
+						(d) => this.spaceId === null || Object.values(this.names).includes(d.name),
+					)
+				)
+					throw refuse();
 			} catch (error) {
 				this.authorityRefused = true;
 				throw error;
@@ -708,7 +772,7 @@ export class SnapshotReplacement {
 			return;
 		}
 		let finalText: string | null = null;
-		if (inventory.has(REPLACEMENT_NAMES.F)) {
+		if (inventory.has(this.names.F)) {
 			const receipt = journal.roles.F;
 			if (!receipt) this.refuseAuthority();
 			const text = await this.documents.read(await this.resolve(receipt));
@@ -767,13 +831,13 @@ export class SnapshotReplacement {
 			return;
 		}
 		const source = journal.roles.P ?? (journal.source === null ? journal.roles.T : journal.source);
-		if (!source || source.name === REPLACEMENT_NAMES.F) {
+		if (!source || source.name === this.names.F) {
 			this.authorityRefused = true;
 			throw refuse();
 		}
 		const bytes = await this.verify(source);
 		await this.checkpoint("repairing");
-		if (inventory.has(REPLACEMENT_NAMES.F)) {
+		if (inventory.has(this.names.F)) {
 			await this.checkpoint("promoting");
 			await this.remove("F", source, "repairing", true);
 		} else if (journal.roles.F) this.refuseAuthority();
@@ -801,15 +865,15 @@ export class SnapshotReplacement {
 		await this.initialize();
 		if (this.journal) return await this.reconcile();
 		const inventory = await this.inventory();
-		const final = inventory.get(REPLACEMENT_NAMES.F);
+		const final = inventory.get(this.names.F);
 		if (final) {
 			await this.observeUnowned(final);
-			if (inventory.has(REPLACEMENT_NAMES.P) || inventory.has(REPLACEMENT_NAMES.T)) throw refuse();
+			if (inventory.has(this.names.P) || inventory.has(this.names.T)) throw refuse();
 			return;
 		}
 		const candidates: Array<{ receipt: ReplacementReceipt; text: string }> = [];
 		for (const role of ["P", "T"] as const) {
-			const document = inventory.get(REPLACEMENT_NAMES[role]);
+			const document = inventory.get(this.names[role]);
 			if (document) {
 				const receipt = await this.observeUnowned(document);
 				candidates.push({ receipt, text: await this.verify(receipt) });
@@ -832,7 +896,7 @@ export class SnapshotReplacement {
 			throw new Error("backup replacement requires a complete v1 snapshot");
 		if (!this.recovered) await this.recover();
 		const inventory = await this.inventory();
-		const final = inventory.get(REPLACEMENT_NAMES.F);
+		const final = inventory.get(this.names.F);
 		const recordedFinal = this.journal?.roles.F ?? null;
 		// Database/proof work may have yielded since recovery. Re-prove the
 		// recorded F, without starting a second pre-write repair pass.
@@ -840,7 +904,7 @@ export class SnapshotReplacement {
 		else if (this.journal && final) this.refuseAuthority();
 		const source = recordedFinal ?? (final ? await this.observeUnowned(final) : null);
 		for (const role of ["P", "T"] as const) {
-			const present = inventory.get(REPLACEMENT_NAMES[role]);
+			const present = inventory.get(this.names[role]);
 			const receipt = this.journal?.roles[role];
 			if (present && (!receipt || receipt.uri !== present.uri || !receipt.creatorOperationId))
 				this.refuseAuthority();

@@ -103,3 +103,165 @@ describe("R1 run11 exact original A06 inputs and existing folder-selection actio
 		});
 	}
 });
+
+test("R1-R11 developer: selected namespace establishes Q with a complete writer result", async () => {
+	const f = createRun9Fixture(true);
+	try {
+		await f.established();
+		f.values.delete(RUN9_K);
+		f.values.delete(RUN9_C);
+		const old = f.journal();
+		old.roles.P!.creatorOperationId = RUN9_OTHER;
+		f.values.set(RUN9_J, JSON.stringify(old));
+		f.reopen();
+		const ports = f.ports("C");
+		let observed: unknown;
+		const runtime = f.production.writer.getSnapshotWriterRuntime();
+		const flow = f.production.change.createChangeFolderFlow({
+			...ports,
+			writer: {
+				enqueueCount: () => runtime.enqueueCount(),
+				enqueue: async (p, r) => {
+					const result = await runtime.enqueue(p, r);
+					observed = result;
+					return result;
+				},
+			},
+			picker: {
+				pickFolder: async () => ({ granted: true, reference: structuredClone(R1_REFERENCE) }),
+			},
+			buildFilePort: (reference) => f.production.platform.createFolderFilePort(reference),
+		});
+		await flow.beginChange();
+		assert.deepEqual(observed, { status: "committed", timestamp: "2026-11-19T03:00:00.000Z" });
+	} finally {
+		await f.destroy();
+	}
+});
+
+async function oldAmbiguityFixture() {
+	const f = createRun9Fixture(true);
+	await f.established();
+	f.values.delete(RUN9_K);
+	f.values.delete(RUN9_C);
+	const old = f.journal();
+	old.roles.P!.creatorOperationId = RUN9_OTHER;
+	f.values.set(RUN9_J, JSON.stringify(old));
+	f.reopen();
+	return f;
+}
+async function chooseSameFolder(f: ReturnType<typeof createRun9Fixture>) {
+	const ports = f.ports("C");
+	return f.production.change
+		.createChangeFolderFlow({
+			...ports,
+			writer: f.production.writer.getSnapshotWriterRuntime(),
+			picker: {
+				pickFolder: async () => ({ granted: true, reference: structuredClone(R1_REFERENCE) }),
+			},
+			buildFilePort: (reference) => f.production.platform.createFolderFilePort(reference),
+		})
+		.beginChange();
+}
+
+for (const prefix of ["plan", "pending-K", "next-J", "settled-K"] as const) {
+	test(`R1-R11 developer: cold namespace ${prefix} completes metadata only before a fresh write`, async () => {
+		const f = await oldAmbiguityFixture();
+		try {
+			const originals = f.saf.snapshot();
+			const j0 = f.values.get(RUN9_J),
+				k0 = f.values.get(RUN9_K);
+			let hits = 0;
+			f.observe((e) => {
+				if (e.channel !== "meta" || e.op !== "set" || e.stage !== "after" || hits) return;
+				const value = e.value ? JSON.parse(e.value) : null;
+				const match =
+					prefix === "plan"
+						? e.key === R11_S && value.pending !== null
+						: prefix === "next-J"
+							? e.key?.startsWith("backup_replacement_space_journal:")
+							: e.key?.startsWith("backup_replacement_space_authority:") &&
+								value.transition.kind === (prefix === "pending-K" ? "initialize" : "checkpoint");
+				if (match) {
+					hits++;
+					f.cut();
+					throw new Error(`intentional namespace cut ${prefix}`);
+				}
+			});
+			assert.equal((await chooseSameFolder(f)).arm, "failed-held");
+			assert.equal(hits, 1);
+			f.reopen();
+			const eventStart = f.events.length;
+			assert.equal(
+				(await f.write("C")).status,
+				"failed",
+				"cold migration does not fabricate the interrupted write",
+			);
+			assert.equal(JSON.parse(f.values.get(R11_S)!).pending, null);
+			assert.equal(
+				f.events
+					.slice(eventStart)
+					.some((e) => e.channel === "provider" && ["create", "write", "delete"].includes(e.op)),
+				false,
+			);
+			assert.deepEqual(f.saf.snapshot(), originals);
+			assert.equal(f.values.get(RUN9_J), j0);
+			assert.equal(f.values.get(RUN9_K), k0);
+			assert.equal((await f.write("C")).status, "committed");
+			for (const d of originals) assert.deepEqual(f.saf.documents.get(d.uri), d);
+		} finally {
+			await f.destroy();
+		}
+	});
+}
+
+for (const phase of ["intent", "created", "verified"] as const) {
+	test(`R1-R11 developer: interrupted ${phase} probe requires a fresh exact selection and remains read-only`, async () => {
+		const f = await oldAmbiguityFixture();
+		try {
+			let hits = 0;
+			f.observe((e) => {
+				if (
+					!hits &&
+					e.channel === "meta" &&
+					e.key === R11_S &&
+					e.op === "set" &&
+					e.stage === "after" &&
+					e.value &&
+					JSON.parse(e.value).probe?.phase === phase
+				) {
+					hits++;
+					f.cut();
+					throw new Error(`intentional probe cut ${phase}`);
+				}
+			});
+			assert.equal((await chooseSameFolder(f)).arm, "failed-held");
+			assert.equal(hits, 1);
+			f.reopen();
+			const preserved = f.freeze();
+			assert.equal((await f.write("C")).status, "failed");
+			assert.deepEqual(f.freeze(), preserved);
+			assert.equal((await chooseSameFolder(f)).arm, "committed");
+			const s = JSON.parse(f.values.get(R11_S)!);
+			assert.notEqual(s.active, "1");
+			for (const d of preserved.documents) assert.deepEqual(f.saf.documents.get(d.uri), d);
+		} finally {
+			await f.destroy();
+		}
+	});
+}
+
+test("R1-R11 developer: duplicate extension keys refuse without repairing private metadata", async () => {
+	const f = await oldAmbiguityFixture();
+	try {
+		assert.equal((await chooseSameFolder(f)).arm, "committed");
+		const raw = f.values.get(R11_S)!;
+		f.values.set(R11_S, raw.replace('"version":2', '"version":2,"version":2'));
+		const before = f.freeze();
+		f.reopen();
+		assert.equal((await f.write("C")).status, "failed");
+		assert.deepEqual(f.freeze(), before);
+	} finally {
+		await f.destroy();
+	}
+});

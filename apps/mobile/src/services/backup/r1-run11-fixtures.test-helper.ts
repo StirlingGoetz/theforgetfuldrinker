@@ -552,6 +552,23 @@ export function createRun11Fixture() {
 						common(event);
 						const rows = new Map(event.snapshot.rows.map((r: any) => [r.key, r.raw]));
 						const raw = rows.get(R11_S);
+						if (raw === undefined || raw === null) {
+							// VD00 must inspect BOTH extension rows before baseline dispatch.
+							// Audit this exact read-only absence class; it grants no space authority.
+							assert.equal(c, "space-replacement");
+							assert.equal(event.channel, "meta");
+							assert.equal(op, "get");
+							assert.ok(["enter", "return", "throw"].includes(event.phase));
+							const keys = [
+								`backup_replacement_space_journal:${prefix}`,
+								`backup_replacement_space_authority:${prefix}`,
+							];
+							assert.ok(keys.includes(event.key));
+							assert.ok(keys.every((key) => !rows.has(key) || rows.get(key) === null));
+							if (event.phase === "return")
+								assert.deepEqual(event.output, { kind: "raw", value: null });
+							return;
+						}
 						assert.ok(typeof raw === "string", "SPACE: no S authority");
 						const s = validateS(raw, event);
 						if (event.channel === "meta") {
