@@ -38,6 +38,7 @@ export class SnapshotReplacement {
 	private uncertainCheckpoint = false;
 	private authorityRefused = false;
 	private inventoryClassified = false;
+	private metadataOnlyReadFailure = false;
 	private recovered = false;
 	private authority: ReplacementAuthorityStore | null = null;
 	private identities = new Map<string, ContentIdentity>();
@@ -150,6 +151,7 @@ export class SnapshotReplacement {
 	}
 	private async initialize(readOnly = false): Promise<void> {
 		this.inventoryClassified = false;
+		this.metadataOnlyReadFailure = false;
 		this.fingerprint = (await this.identity(this.documents.reference.uri)).sha256;
 		this.key = REPLACEMENT_JOURNAL_PREFIX + this.fingerprint;
 		const raw = await this.context.meta.get(this.key);
@@ -181,7 +183,8 @@ export class SnapshotReplacement {
 		}
 		// Provider exceptions retain their bounded recovery controls. Only explicit
 		// identity/content/provenance contradictions latch an authority refusal.
-		await this.classifyInventory();
+		const readFailure = await this.classifyInventory(true);
+		let confirmedCompletion = false;
 		try {
 			const c = await readConfirmedRecord(this.context.meta, this.context.crypto);
 			if (
@@ -195,9 +198,22 @@ export class SnapshotReplacement {
 					!sameContent(c.candidate, this.journal.candidate))
 			)
 				this.refuseAuthority();
+			confirmedCompletion =
+				c?.origin === "native" &&
+				c.operationId === this.journal?.operationId &&
+				c.fingerprint === this.journal.fingerprint &&
+				JSON.stringify(c.folder) === JSON.stringify(this.journal.folder) &&
+				JSON.stringify(c.final) === JSON.stringify(this.journal.roles.F) &&
+				c.candidate !== null &&
+				sameContent(c.candidate, this.journal.candidate);
 		} catch (error) {
 			this.authorityRefused = true;
 			throw error;
+		}
+		if (readFailure) {
+			// This permits only the failure marker, never content-dependent provider work.
+			this.metadataOnlyReadFailure = confirmedCompletion;
+			throw readFailure.error;
 		}
 		this.inventoryClassified = true;
 		if (readOnly) return;
@@ -225,7 +241,9 @@ export class SnapshotReplacement {
 		if (this.authority.value?.transition.kind === "remove") await this.resumeRemoval();
 	}
 	/** Read and classify every source/role before the first metadata or provider mutation. */
-	private async classifyInventory(): Promise<void> {
+	private async classifyInventory(
+		deferCompletedReadFailure = false,
+	): Promise<{ error: unknown } | null> {
 		const inventory = await this.inventory();
 		const pending = this.authority?.value;
 		const j =
@@ -246,10 +264,59 @@ export class SnapshotReplacement {
 				if (identity && !sameContent(identity, receipt)) this.refuseAuthority();
 				identity = receipt;
 			}
-			return;
+			return null;
 		}
 		const k = this.authority?.value;
 		const t = k?.transition;
+		if (
+			deferCompletedReadFailure &&
+			j.phase === "completed" &&
+			k &&
+			t?.kind === "checkpoint" &&
+			t.fromRevision === k.revision &&
+			t.acceptedJ === t.nextJ &&
+			this.authority?.accepted === t.nextJ &&
+			roles.every(
+				(role) => !j.roles[role] || findAuthority(k, j.roles[role]!).origin.kind === "created",
+			)
+		) {
+			// Closed K/J already admit every origin, including the removed historical source.
+			// Check ALL live identities before tolerating an ordinary content-read exception.
+			const receipts: ReplacementReceipt[] = [];
+			for (const role of roles) {
+				const r = j.roles[role];
+				const d = inventory.get(REPLACEMENT_NAMES[role]);
+				if (r ? !d || d.uri !== r.uri : d) this.refuseAuthority();
+				if (r) receipts.push(r);
+			}
+			if (j.source && !receipts.some((r) => r.uri === j.source?.uri)) {
+				const d = inventory.get(j.source.name);
+				if (d?.uri === j.source.uri) receipts.push(j.source);
+			}
+			let failure: { error: unknown } | null = null;
+			for (const receipt of receipts) {
+				let text: string;
+				try {
+					text = await this.documents.read(inventory.get(receipt.name)!);
+				} catch (error) {
+					if (
+						error instanceof Error &&
+						["backup document identity changed", "backup document UTF-8 readback differs"].includes(
+							error.message,
+						)
+					) {
+						this.authorityRefused = true;
+						throw error;
+					}
+					failure ??= { error };
+					continue;
+				}
+				// A readable later contradiction wins over an earlier ordinary read failure.
+				if (!isCompleteSnapshot(text) || !sameContent(receipt, await this.identity(text)))
+					this.refuseAuthority();
+			}
+			return failure;
+		}
 		const cleared = t?.kind === "remove-clear";
 		const target = k?.receipts.find((r) => r.id === t?.targetReceiptId);
 		for (const role of roles) {
@@ -315,6 +382,7 @@ export class SnapshotReplacement {
 				await this.verify(r);
 			}
 		}
+		return null;
 	}
 	private async newJournal(
 		candidate: ContentIdentity,
@@ -739,7 +807,7 @@ export class SnapshotReplacement {
 		} catch {
 			if (
 				this.journal &&
-				this.inventoryClassified &&
+				(this.inventoryClassified || this.metadataOnlyReadFailure) &&
 				!this.uncertainCheckpoint &&
 				!this.authorityRefused
 			) {

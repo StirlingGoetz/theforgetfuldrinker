@@ -2979,6 +2979,278 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 	}
 }
 
+// Separate run10 controls; the original Node interruption oracle stays byte-unchanged.
+async function run10CompletedLineage(f: Run9Fixture) {
+	assert.equal((await f.write("A")).status, "committed");
+	assert.equal((await f.write("B")).status, "committed");
+	const before = f.freeze();
+	assert.equal(before.documents.find((d) => d.name === R1_F)?.bytes, RUN9_EXPECTED.N);
+	assert.equal(before.documents.find((d) => d.name === R1_P)?.bytes, RUN9_EXPECTED.G0);
+	assert.equal(f.journal().phase, "completed");
+	return before;
+}
+
+function run10MarkerProjection(f: Run9Fixture, before: ReturnType<Run9Fixture["freeze"]>) {
+	const meta = new Map(before.metadata);
+	const oldJ = meta.get(RUN9_J)!;
+	const j = JSON.parse(oldJ);
+	const k = JSON.parse(meta.get(RUN9_K)!);
+	assert.equal(k.transition.kind, "checkpoint");
+	assert.equal(k.transition.fromRevision, k.revision);
+	assert.equal(k.transition.acceptedJ, oldJ);
+	assert.equal(k.transition.nextJ, oldJ);
+	const nextJ = JSON.stringify({ ...j, phase: "needs-recovery" });
+	// The fixed producer's last completed event consumed the preceding UUID.
+	const eventId = f.ids[f.ids.indexOf(k.transition.eventId) + 1];
+	assert.ok(eventId);
+	const pending = {
+		...k,
+		revision: k.revision + 1,
+		transition: {
+			eventId,
+			kind: "checkpoint",
+			fromRevision: k.revision,
+			fromOperationId: j.operationId,
+			toOperationId: j.operationId,
+			acceptedJ: oldJ,
+			nextJ,
+			targetReceiptId: null,
+			survivorReceiptId: null,
+		},
+	};
+	const settled = {
+		...pending,
+		transition: { ...pending.transition, fromRevision: pending.revision, acceptedJ: nextJ },
+	};
+	return { nextJ, pending, settled };
+}
+
+export async function run10OrdinaryReadMarker(failureRole = "both") {
+	const f = createRun9Fixture();
+	const prototype = f.saf.NativeFile.prototype;
+	const read = prototype.text;
+	const reached: Array<{ name: string; uri: string; error: string }> = [];
+	try {
+		const before = await run10CompletedLineage(f);
+		const expected = run10MarkerProjection(f, before);
+		const start = f.events.length;
+		prototype.text = async function () {
+			if (failureRole !== "both" && failureRole !== this.name) return await read.call(this);
+			const error = "run10 persistent ordinary provider read failure";
+			reached.push({ name: this.name, uri: this.uri, error });
+			throw new Error(error);
+		};
+		assert.equal((await f.write("C")).status, "failed");
+		const after = f.freeze();
+		const metadata = new Map(before.metadata);
+		metadata.set(RUN9_J, expected.nextJ);
+		metadata.set(RUN9_K, JSON.stringify(expected.settled));
+		assert.deepEqual(after, { ...before, metadata: [...metadata] });
+		assert.deepEqual(
+			reached.map((r) => r.name),
+			failureRole === "both" ? [R1_F, R1_P, R1_F, R1_P] : [failureRole, failureRole],
+		);
+		assert.deepEqual(
+			f.events
+				.slice(start)
+				.filter((e) => e.stage === "before" && e.op === "set")
+				.map((e) => ({ key: e.key, value: e.value })),
+			[
+				{ key: RUN9_K, value: JSON.stringify(expected.pending) },
+				{ key: RUN9_J, value: expected.nextJ },
+				{ key: RUN9_K, value: JSON.stringify(expected.settled) },
+			],
+		);
+		assert.deepEqual(
+			f.events.slice(start).filter((e) => ["create", "write", "delete"].includes(e.op)),
+			[],
+		);
+		run9Record({ scope: "run10-ordinary-read-marker", before, after, reached, expected });
+		prototype.text = read;
+		const retryStart = f.events.length;
+		const retry = await f.write("C");
+		assert.equal(retry.status, "committed");
+		assert.equal(f.journal().phase, "completed");
+		assertRun9Survivor(f, RUN9_EXPECTED.Q, "actual healthy retry establishes complete Q");
+		assert.equal(f.values.get("backup_last_timestamp"), R1_TIMES.C);
+		assert.equal(JSON.parse(f.values.get(RUN9_C)!).operationId, f.journal().operationId);
+		assert.ok(f.events.slice(retryStart).some((e) => e.op === "read"));
+		run9Record({ scope: "run10-ordinary-healthy-retry", retry, after: f.freeze() });
+	} finally {
+		prototype.text = read;
+		await f.destroy();
+	}
+}
+
+export async function run10OrdinaryReadBoundary(name: string) {
+	const f = createRun9Fixture();
+	const prototype = f.saf.NativeFile.prototype;
+	const read = prototype.text;
+	const get = f.meta.get;
+	let reached = 0;
+	try {
+		await run10CompletedLineage(f);
+		const j = f.journal();
+		const final = f.saf.documents.get(j.roles.F!.uri)!;
+		const previous = f.saf.documents.get(j.roles.P!.uri)!;
+		let failRole = "both";
+		if (name === "F-error-wrong-P" || name === "F-error-short-P") {
+			previous.bytes = name.endsWith("short-P") ? "" : RUN9_EXPECTED.Q;
+			failRole = R1_F;
+		} else if (name === "P-error-wrong-F" || name === "P-error-short-F") {
+			final.bytes = name.endsWith("short-F") ? "" : RUN9_EXPECTED.Q;
+			failRole = R1_P;
+		} else if (name === "changed-P-uri") {
+			f.saf.documents.delete(previous.uri);
+			previous.uri += "-changed";
+			f.saf.documents.set(previous.uri, previous);
+		} else if (name === "foreign-complete-T" || name === "wrong-suffix") {
+			const uri = `${R1_REFERENCE.uri}/document/run10-foreign`;
+			f.saf.documents.set(uri, {
+				uri,
+				name: name === "wrong-suffix" ? `${R1_T}.json` : R1_T,
+				bytes: RUN9_EXPECTED.Q,
+				mime: "application/json",
+				kind: "file",
+			});
+		} else if (name === "wrong-F-creator" || name === "wrong-P-creator") {
+			j.roles[name === "wrong-F-creator" ? "F" : "P"]!.creatorOperationId = RUN9_OTHER;
+			f.values.set(RUN9_J, JSON.stringify(j));
+		} else if (name === "wrong-phase" || name === "third-J") {
+			j.phase = name === "wrong-phase" ? "prepared" : "needs-recovery";
+			f.values.set(RUN9_J, JSON.stringify(j));
+		} else if (name === "lost-K") f.values.delete(RUN9_K);
+		else if (name === "listing-unavailable") f.saf.setUnavailable(true);
+		else if (name === "malformed-C") f.values.set(RUN9_C, "{");
+		else if (name === "absent-C") f.values.delete(RUN9_C);
+		else if (name === "contradictory-C" || name === "historical-C") {
+			const c = JSON.parse(f.values.get(RUN9_C)!);
+			if (name === "contradictory-C") c.final.uri += "-changed";
+			else {
+				c.operationId = RUN9_OTHER;
+				c.final.creatorOperationId = RUN9_OTHER;
+			}
+			f.values.set(RUN9_C, JSON.stringify(c));
+		} else if (name === "unreadable-C") {
+			f.meta.get = async (key) => {
+				if (key === RUN9_C) throw new Error("run10 unreadable C");
+				return await get(key);
+			};
+		} else if (name === "native-UTF8-contradiction") {
+			final.rawBytes = [0];
+			failRole = "none";
+		} else if (name !== "explicit-identity-contradiction") {
+			assert.fail(`unknown run10 boundary ${name}`);
+		}
+		prototype.text = async function () {
+			if (name === "explicit-identity-contradiction") {
+				reached++;
+				throw new Error("backup document identity changed");
+			}
+			if (failRole === "both" || failRole === this.name) {
+				reached++;
+				throw new Error("run10 ordinary read beside independent contradiction");
+			}
+			return await read.call(this);
+		};
+		await run9Refusal(f);
+		if (name.startsWith("P-error-")) {
+			assert.equal(
+				reached,
+				0,
+				"the earlier readable F contradiction refuses before the armed P error",
+			);
+		} else if (/error-(wrong|short)|C$|identity-contradiction/.test(name)) assert.ok(reached > 0);
+		run9Record({ scope: "run10-read-boundary", name, reached, readErrorReached: reached > 0 });
+	} finally {
+		prototype.text = read;
+		f.meta.get = get;
+		await f.destroy();
+	}
+}
+
+export async function run10MarkerUncertainty(mode: string) {
+	const f = createRun9Fixture();
+	const prototype = f.saf.NativeFile.prototype;
+	const read = prototype.text;
+	try {
+		const before = await run10CompletedLineage(f);
+		const expected = run10MarkerProjection(f, before);
+		const writes = [
+			{ key: RUN9_K, value: JSON.stringify(expected.pending) },
+			{ key: RUN9_J, value: expected.nextJ },
+			{ key: RUN9_K, value: JSON.stringify(expected.settled) },
+		];
+		const exactAfterThrow = mode === "effect-throw-exact";
+		const step = exactAfterThrow ? 3 : Number(mode.at(-1));
+		let attempts = 0;
+		let fired = 0;
+		let unavailable: string | null = null;
+		prototype.text = async () => {
+			throw new Error("run10 ordinary read before marker uncertainty");
+		};
+		f.observe((event) => {
+			if (event.channel !== "meta") return;
+			if (event.op === "set" && event.stage === "before") {
+				assert.deepEqual({ key: event.key, value: event.value }, writes[attempts]);
+				attempts++;
+				if (attempts === step && mode.startsWith("before-")) {
+					fired++;
+					throw new Error("run10 marker rejected before effect");
+				}
+			}
+			if (event.op === "set" && event.stage === "after") {
+				if (exactAfterThrow) {
+					fired++;
+					throw new Error("run10 marker effect then throw, exact durable readback");
+				}
+				if (attempts === step && mode.startsWith("readback-")) unavailable = event.key!;
+			}
+			if (event.op === "get" && event.stage === "before" && event.key === unavailable) {
+				unavailable = null;
+				fired++;
+				throw new Error("run10 marker readback unavailable");
+			}
+		});
+		const controller = await f.controller();
+		await assert.rejects(controller.recover(), /run10 ordinary read/);
+		await controller.recoverFailure();
+		assert.equal(attempts, step);
+		assert.equal(fired, exactAfterThrow ? 3 : 1);
+		const applied = mode.startsWith("before-") ? step - 1 : step;
+		const metadata = new Map(before.metadata);
+		for (const effect of writes.slice(0, applied)) metadata.set(effect.key, effect.value);
+		const after = f.freeze();
+		assert.deepEqual(after, { ...before, metadata: [...metadata] });
+		if (!exactAfterThrow) {
+			const stopped = f.events.length;
+			await controller.recoverFailure();
+			assert.equal(
+				f.events.length,
+				stopped,
+				"uncertain live checkpoint stops even another failure entry",
+			);
+		}
+		run9Record({
+			scope: "run10-marker-uncertainty",
+			mode,
+			before,
+			after,
+			expected,
+			attempts,
+			fired,
+		});
+		prototype.text = read;
+		f.observe(null);
+		assert.equal((await f.write("C")).status, "committed");
+		assertRun9Survivor(f, RUN9_EXPECTED.Q, "fresh healthy entry reconciles exact durable state");
+	} finally {
+		prototype.text = read;
+		f.observe(null);
+		await f.destroy();
+	}
+}
+
 export function run9NativeConfirmed(j: ReplacementJournal, timestamp = R1_TIMES.B) {
 	return {
 		version: 1,

@@ -17,6 +17,7 @@ import {
 import * as exportModule from "../src/services/backup/manual-export.ts";
 import {
 	R1_F,
+	R1_P,
 	R1_PROOF,
 	R1_REFERENCE,
 	R1_TIMES,
@@ -24,6 +25,11 @@ import {
 	r1Deferred,
 } from "../src/services/backup/r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
+import {
+	run10MarkerUncertainty,
+	run10OrdinaryReadBoundary,
+	run10OrdinaryReadMarker,
+} from "../src/services/backup/r1-run9.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import * as restoreModule from "../src/services/backup/restore-flow.ts";
 import {
@@ -1327,6 +1333,54 @@ describe("R1 run9 page confirmed-status boundary", () => {
 			expect(keys.length).toBe(completed);
 			expect(mockSaf.events).toHaveLength(0);
 			expect(announce).not.toHaveBeenCalled();
+		});
+	}
+});
+
+// Supplemental engine observations; no original control or Settings oracle is changed.
+describe("R1 run10 ordinary-read metadata marker", () => {
+	for (const role of ["both", R1_F, R1_P]) {
+		test(`R1-R10-ORDINARY/${role}/persistent-marker-and-real-healthy-retry`, async () => {
+			await run10OrdinaryReadMarker(role);
+		});
+	}
+	for (const name of [
+		"F-error-wrong-P",
+		"P-error-wrong-F",
+		"F-error-short-P",
+		"P-error-short-F",
+		"changed-P-uri",
+		"foreign-complete-T",
+		"wrong-suffix",
+		"wrong-F-creator",
+		"wrong-P-creator",
+		"wrong-phase",
+		"third-J",
+		"lost-K",
+		"listing-unavailable",
+		"malformed-C",
+		"absent-C",
+		"contradictory-C",
+		"historical-C",
+		"unreadable-C",
+		"native-UTF8-contradiction",
+		"explicit-identity-contradiction",
+	]) {
+		test(`R1-R10-BOUNDARY/${name}`, async () => {
+			await run10OrdinaryReadBoundary(name);
+		});
+	}
+	for (const mode of [
+		"before-1",
+		"before-2",
+		"before-3",
+		"readback-1",
+		"readback-2",
+		"readback-3",
+		"effect-throw-exact",
+	]) {
+		test(`R1-R10-UNCERTAINTY/${mode}`, async () => {
+			await run10MarkerUncertainty(mode);
 		});
 	}
 });
