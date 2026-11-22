@@ -625,7 +625,8 @@ describe("R1 run9 settlement under replacement-mount picker", () => {
 				expect(screen.queryByText("Folder: Run9SettledFolder")).toBeTruthy();
 				expect(announce).not.toHaveBeenCalled();
 				expect(getSnapshotWriterRuntime().enqueueCount()).toBe(
-					(operation === "setup" ? 1 : 2) + (outcome === "early-proof-fail" ? 1 : 0),
+					(operation === "setup" ? 1 : 2) +
+						(outcome === "early-proof-fail" && operation === "change" ? 1 : 0),
 				);
 			});
 		}
@@ -733,6 +734,7 @@ describe("R1 run9 Settings finalizer continuation", () => {
 				return await run(sql, params);
 			});
 			await seedPair("ConfirmedB", R1_TIMES.B);
+			iso = R1_TIMES.B;
 			await settledEvent(); // Dirty while the actual change picker owns one token.
 			await act(async () => {
 				press(strings.settingsRestoreGateConfirmLabel);
@@ -1227,9 +1229,18 @@ describe("R1 run9 page confirmed-status boundary", () => {
 				await store.meta.set(journal!, JSON.stringify(value));
 			}
 			// Simulate an old store: J exists, K/C did not exist in that version.
-			for (const operation of store.rawOperations)
-				if (operation.key.startsWith("backup_replacement_authority:"))
-					await store.meta.delete(operation.key);
+			const authorityKeys = [
+				...new Set(
+					store.rawOperations
+						.map((operation) => operation.key)
+						.filter((key) => key.startsWith("backup_replacement_authority:")),
+				),
+			];
+			expect(authorityKeys.length).toBeGreaterThan(0);
+			for (const key of authorityKeys) await store.meta.delete(key);
+			for (const key of authorityKeys) expect(await store.meta.get(key)).toBeNull();
+			expect(await store.meta.get(C_KEY)).toBeNull();
+			expect(await store.meta.get(journal!)).toBe(JSON.stringify(value));
 			const before = mockSaf.events.length;
 			const next = page();
 			await turn();

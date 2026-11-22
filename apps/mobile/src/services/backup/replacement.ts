@@ -37,6 +37,7 @@ export class SnapshotReplacement {
 	private fingerprint = "";
 	private uncertainCheckpoint = false;
 	private authorityRefused = false;
+	private inventoryClassified = false;
 	private recovered = false;
 	private authority: ReplacementAuthorityStore | null = null;
 	private identities = new Map<string, ContentIdentity>();
@@ -59,6 +60,12 @@ export class SnapshotReplacement {
 	async inventory(): Promise<Map<string, DocumentIdentity>> {
 		const found = new Map<string, DocumentIdentity>();
 		for (const document of await this.documents.list()) {
+			if (
+				Object.values(REPLACEMENT_NAMES).some(
+					(name) => document.name.startsWith(name) && document.name !== name,
+				)
+			)
+				this.refuseAuthority();
 			if (
 				![...Object.values(REPLACEMENT_NAMES), "forgetfuldrinker-backup-proof.txt"].includes(
 					document.name as never,
@@ -142,6 +149,7 @@ export class SnapshotReplacement {
 		);
 	}
 	private async initialize(readOnly = false): Promise<void> {
+		this.inventoryClassified = false;
 		this.fingerprint = (await this.identity(this.documents.reference.uri)).sha256;
 		this.key = REPLACEMENT_JOURNAL_PREFIX + this.fingerprint;
 		const raw = await this.context.meta.get(this.key);
@@ -191,6 +199,7 @@ export class SnapshotReplacement {
 			this.authorityRefused = true;
 			throw error;
 		}
+		this.inventoryClassified = true;
 		if (readOnly) return;
 		if (
 			this.authority.value &&
@@ -604,8 +613,10 @@ export class SnapshotReplacement {
 		// Preserve the T receipt until repaired F is acknowledged and T removal
 		// is itself reconciled. A new prepared handoff must not orphan owned T.
 		if (journal.roles.T && journal.roles.F) {
-			await this.remove("T", journal.roles.F, "repairing", true);
-			await this.checkpoint("established");
+			// Reclassify every retained role after repair; remove independently proves
+			// complete F, exact T and distinct identities before arming deletion.
+			await this.classifyInventory();
+			await this.remove("T", journal.roles.F, "established", true);
 		}
 	}
 	/** New-writer preflight is read-only, including compatibility classification. */
@@ -726,7 +737,12 @@ export class SnapshotReplacement {
 		try {
 			await this.recover();
 		} catch {
-			if (this.journal && !this.uncertainCheckpoint && !this.authorityRefused) {
+			if (
+				this.journal &&
+				this.inventoryClassified &&
+				!this.uncertainCheckpoint &&
+				!this.authorityRefused
+			) {
 				try {
 					await this.checkpoint("needs-recovery");
 				} catch {

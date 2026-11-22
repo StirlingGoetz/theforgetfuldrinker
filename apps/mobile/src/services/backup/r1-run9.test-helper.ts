@@ -991,7 +991,34 @@ export async function run9PrimitiveCase(c: Run9Case) {
 		const unreturnedCreate =
 			c.site === "repair/create-F" &&
 			["cut-after-before-K", "effect-then-throw-before-return"].includes(c.fault);
-		if (unreturnedCreate) {
+		const returnedBeforeOrigin =
+			(c.site === "repair/F-returned-handle-list" &&
+				[
+					"reject-before-effect",
+					"mismatched-readback",
+					"unavailable-readback",
+					"cut-before",
+					"cut-after",
+				].includes(c.fault)) ||
+			(c.site === "repair/F-create-registration/Kpending-put" &&
+				["reject-before-effect", "cut-before"].includes(c.fault));
+		if (returnedBeforeOrigin) {
+			const frozen = f.freeze();
+			const final = frozen.documents.filter((d) => d.name === R1_F);
+			assert.equal(final.length, 1, "pre-K returned F has exactly one empty identity");
+			assert.equal(final[0]!.bytes, "", "pre-K returned F is not a verified generation");
+			assert.equal(object(f.values.get(RUN9_J))?.roles.F, null);
+			assert.equal(f.values.get(RUN9_K), atFault!.metadata.find(([k]) => k === RUN9_K)?.[1]);
+			assert.equal(
+				records(object(f.values.get(RUN9_K))!).some(
+					(r: JsonObject) => r.document.uri === final[0]!.uri || r.document.name === R1_F,
+				),
+				false,
+				"no durable origin authorizes this returned F",
+			);
+			assert.ok(frozen.documents.some((d) => d.name === R1_T && d.bytes === RUN9_EXPECTED.N));
+		}
+		if (unreturnedCreate || returnedBeforeOrigin) {
 			const expected = f.freeze();
 			f.reopen();
 			const start = f.events.length;
@@ -1000,6 +1027,7 @@ export async function run9PrimitiveCase(c: Run9Case) {
 				/ambiguous|ownership|authority|journal/,
 			);
 			assertRun9NoMutations(f, expected, start);
+			assertRun9Survivor(f, RUN9_EXPECTED.N, "preserving refusal after reopen");
 		} else {
 			const expectedC = c.site.startsWith("actual-Q/") ? f.values.get(RUN9_C) : confirmed;
 			const expectedRaw = c.site.startsWith("actual-Q/")
@@ -1461,6 +1489,9 @@ export async function run9MutationPlant(c: { id: string }) {
 			);
 		} else if (name === "new-Q-without-real-write") {
 			await (await f.controller()).recover();
+			const expectedQ = RUN9_EXPECTED.Q;
+			const beforeC = f.values.get(RUN9_C);
+			const beforeRaw = RUN9_RAW.map((key) => f.values.get(key));
 			const proto = f.saf.NativeFile.prototype;
 			const write = proto.write;
 			proto.write = function (text) {
@@ -1470,12 +1501,34 @@ export async function run9MutationPlant(c: { id: string }) {
 				}
 				return write.call(this, text);
 			};
-			await f.write("C");
+			const result = await f.write("C");
 			assert.ok(planted > 0, "plant must suppress an actual Q final write");
-			assert.throws(
-				() => assertRun9Survivor(f, RUN9_EXPECTED.Q, "Q requires actual new bytes"),
-				/exact generation must survive/,
+			assertRun9Survivor(f, expectedQ, "failed final establishment retains staged Q");
+			assertRun9Survivor(f, RUN9_EXPECTED.N, "suppressed Q preserves old N");
+			assert.equal(f.values.get(RUN9_C), beforeC);
+			assert.deepEqual(
+				RUN9_RAW.map((key) => f.values.get(key)),
+				beforeRaw,
 			);
+			assert.throws(() => {
+				const j = f.journal();
+				const final = f.saf.snapshot().find((d) => d.name === R1_F);
+				assert.equal(final?.bytes, expectedQ, "Q requires actual final establishment");
+				assert.ok(!final.rawBytes || Buffer.from(final.rawBytes).equals(Buffer.from(expectedQ)));
+				assert.equal(j.roles.F?.uri, final.uri);
+				assert.equal(j.roles.F?.sha256, RUN9_HASH(expectedQ));
+				assert.equal(j.roles.F?.creatorOperationId, j.operationId);
+				assert.equal(j.phase, "completed");
+				assert.equal(j.bookkeeping, true);
+				assert.equal(result.status, "committed");
+				const k = object(f.values.get(RUN9_K))!;
+				assert.equal(k.transition.fromRevision, k.revision);
+				assert.equal(k.transition.acceptedJ, f.values.get(RUN9_J));
+				const confirmed = object(f.values.get(RUN9_C))!;
+				assert.equal(confirmed.operationId, j.operationId);
+				assert.equal(confirmed.timestamp, R1_TIMES.C);
+				assert.deepEqual(confirmed.final, j.roles.F);
+			}, /Q requires actual final establishment/);
 		} else if (name === "pre-C-normal-live-cleanup") {
 			const j = f.journal();
 			assert.equal(f.values.has(RUN9_C), false);
