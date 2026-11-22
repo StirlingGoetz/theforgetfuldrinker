@@ -267,34 +267,61 @@ test("R1-R11 developer: duplicate extension keys refuse without repairing privat
 });
 
 for (const bad of [false, 0, ""]) {
- test(`R1-R12-C01 active pending.oldProbe literal-null/${JSON.stringify(bad)}`, async () => {
-  const f = await oldAmbiguityFixture();
-  try {
-   assert.equal((await chooseSameFolder(f)).arm, "committed");
-   const active = JSON.parse(f.values.get(R11_S)!).active;
-   f.saf.arm({ op: "create", name: `forgetfuldrinker-backup.space.${active}.tmp.json`, variant: "cut-after" });
-   assert.equal((await f.write("B")).status, "failed");
-   assert.equal(f.saf.faultHits(), 1);
-   f.reopen();
-   let hit = 0;
-   f.observe(e => {
-    if (!hit && e.channel === "meta" && e.op === "set" && e.stage === "after" && e.key === R11_S && e.value && JSON.parse(e.value).pending !== null) { hit++; f.cut(); throw new Error("actual active migration plan cut"); }
-   });
-   assert.equal((await chooseSameFolder(f)).arm, "failed-held");
-   assert.equal(hit, 1);
-   f.reopen();
-   const s = JSON.parse(f.values.get(R11_S)!);
-   assert.equal(s.pending.reason, "valid-lost-create");
-   assert.equal(s.pending.oldProbe, null);
-   // Assert valid null control before changing only the sentinel.
-   const { independentSpace } = require("./r1-run11-observation.test-helper.ts") as typeof import("./r1-run11-observation.test-helper.ts");
-   independentSpace(JSON.stringify(s));
-   s.pending.oldProbe = bad;
-   f.values.set(R11_S, JSON.stringify(s));
-   const before = f.freeze();
-   assert.equal((await f.write("C")).status, "failed");
-   assert.deepEqual(f.freeze(), before, "C01: malformed active pending plan remains exact through writer catch");
-   assert.throws(() => independentSpace(JSON.stringify(s)), /SEMANTIC/, "C01: independent S/probe oracle rejects falsy non-null sentinel");
-  } finally { await f.destroy(); }
- });
+	test(`R1-R12-C01 active pending.oldProbe literal-null/${JSON.stringify(bad)}`, async () => {
+		const f = await oldAmbiguityFixture();
+		try {
+			assert.equal((await chooseSameFolder(f)).arm, "committed");
+			const active = JSON.parse(f.values.get(R11_S)!).active;
+			f.saf.arm({
+				op: "create",
+				name: `forgetfuldrinker-backup.space.${active}.tmp.json`,
+				variant: "cut-after",
+			});
+			assert.equal((await f.write("B")).status, "failed");
+			assert.equal(f.saf.faultHits(), 1);
+			f.reopen();
+			let hit = 0;
+			f.observe((e) => {
+				if (
+					!hit &&
+					e.channel === "meta" &&
+					e.op === "set" &&
+					e.stage === "after" &&
+					e.key === R11_S &&
+					e.value &&
+					JSON.parse(e.value).pending !== null
+				) {
+					hit++;
+					f.cut();
+					throw new Error("actual active migration plan cut");
+				}
+			});
+			assert.equal((await chooseSameFolder(f)).arm, "failed-held");
+			assert.equal(hit, 1);
+			f.reopen();
+			const s = JSON.parse(f.values.get(R11_S)!);
+			assert.equal(s.pending.reason, "valid-lost-create");
+			assert.equal(s.pending.oldProbe, null);
+			// Assert valid null control before changing only the sentinel.
+			const { independentSpace } =
+				require("./r1-run11-observation.test-helper.ts") as typeof import("./r1-run11-observation.test-helper.ts");
+			independentSpace(JSON.stringify(s));
+			s.pending.oldProbe = bad;
+			f.values.set(R11_S, JSON.stringify(s));
+			const before = f.freeze();
+			assert.equal((await f.write("C")).status, "failed");
+			assert.deepEqual(
+				f.freeze(),
+				before,
+				"C01: malformed active pending plan remains exact through writer catch",
+			);
+			assert.throws(
+				() => independentSpace(JSON.stringify(s)),
+				/SEMANTIC/,
+				"C01: independent S/probe oracle rejects falsy non-null sentinel",
+			);
+		} finally {
+			await f.destroy();
+		}
+	});
 }

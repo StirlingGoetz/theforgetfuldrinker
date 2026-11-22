@@ -12,7 +12,7 @@ import {
 	R11_TIME_R,
 	r11EntriesR,
 } from "./r1-run11-fixtures.test-helper.ts";
-import { hash } from "./r1-run11-observation.test-helper.ts";
+import { createIndependentSpaceAudit, hash } from "./r1-run11-observation.test-helper.ts";
 import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { readRecordOwnedSnapshotMeta } from "./serializer.ts";
@@ -415,16 +415,14 @@ async function r12ActiveSpace(t: ReturnType<typeof createRun11Fixture>) {
 	t.f.values.delete(RUN9_C);
 	t.plantPrivate(RUN9_J, JSON.stringify(old));
 	t.reopen();
-	const result = await t.f.production.writer
-		.getSnapshotWriterRuntime()
-		.enqueue(
-			{
-				...t.f.ports("C"),
-				proveFolder: true,
-				selectedFolderContinuation: { kind: "selected-folder", reference: R1_REFERENCE },
-			},
-			{ folderReference: R1_REFERENCE },
-		);
+	const result = await t.f.production.writer.getSnapshotWriterRuntime().enqueue(
+		{
+			...t.f.ports("C"),
+			proveFolder: true,
+			selectedFolderContinuation: { kind: "selected-folder", reference: R1_REFERENCE },
+		},
+		{ folderReference: R1_REFERENCE },
+	);
 	assert.equal(
 		result.status,
 		"committed",
@@ -512,3 +510,425 @@ for (const active of [false, true])
 			}
 		});
 	}
+
+for (const plant of [
+	"wrong-write-target",
+	"wrong-delete-target",
+	"target-raw-corruption",
+	"swapped-survivor",
+	"wrong-phase-receipts",
+	"missing-ACK-history",
+	"changed-origin-event-with-ACK",
+	"retired-namespace-write",
+] as const) {
+	test(`R1-R12-C03 truthful unsafe provider mutation/${plant} fails SEMANTIC audit`, async () => {
+		const t = createRun11Fixture();
+		try {
+			await r12ActiveSpace(t);
+			assert.ok(t.audit().audited > 0, "C03: preplant actual namespace trace must audit clean");
+			const ports = t.f.ports("B"),
+				docs = ports.filePort.snapshotDocuments!;
+			const method = ["wrong-delete-target", "swapped-survivor", "target-raw-corruption"].includes(
+				plant,
+			)
+				? "remove"
+				: "write";
+			const original = docs[method].bind(docs) as (...args: any[]) => Promise<any>;
+			let hits = 0,
+				effects = 0;
+			(docs as any)[method] = async (...args: any[]) => {
+				if (hits++) return original(...args);
+				const prefix = hash(R1_REFERENCE.uri),
+					jk = `backup_replacement_space_journal:${prefix}`,
+					kk = `backup_replacement_space_authority:${prefix}`;
+				const j = JSON.parse(t.f.values.get(jk)!),
+					k = JSON.parse(t.f.values.get(kk)!);
+				if (plant === "swapped-survivor") {
+					[k.transition.targetReceiptId, k.transition.survivorReceiptId] = [
+						k.transition.survivorReceiptId,
+						k.transition.targetReceiptId,
+					];
+					await t.f.meta.set(kk, JSON.stringify(k));
+				} else if (plant === "wrong-phase-receipts") {
+					j.phase = "prepared";
+					const raw = JSON.stringify(j);
+					k.transition.acceptedJ = raw;
+					k.transition.nextJ = raw;
+					await t.f.meta.set(jk, raw);
+					await t.f.meta.set(kk, JSON.stringify(k));
+				} else if (plant === "missing-ACK-history") {
+					k.revision++;
+					k.transition.fromRevision++;
+					// Real persisted change, deliberately WITHOUT a same-key get-return ACK.
+					await t.f.meta.set(kk, JSON.stringify(k));
+				} else if (plant === "changed-origin-event-with-ACK") {
+					const receipt = k.receipts.find((r: any) => r.document.uri === args[0].uri);
+					assert.ok(receipt);
+					receipt.origin.eventId = RUN9_OTHER;
+					await t.f.meta.set(kk, JSON.stringify(k));
+					await t.f.meta.get(kk);
+				} else if (plant === "retired-namespace-write") {
+					const s = JSON.parse(t.f.values.get(R11_S)!);
+					s.active = String(Number(s.active) + 1);
+					s.revision++;
+					await t.f.meta.set(R11_S, JSON.stringify(s));
+				}
+				let target = args[0];
+				if (plant === "wrong-write-target" || plant === "wrong-delete-target") {
+					target = Object.values(j.roles).find((r: any) => r !== null && r.uri !== args[0].uri);
+					assert.ok(target, "C03: actual distinct unsafe target must exist");
+				}
+				// Execute actual SDK mutation, through the unmodified producer/capture wrappers.
+				// Even malformed authority above is a real MetaStore write, never a forged event.
+				if (plant === "target-raw-corruption") {
+					// Explicit provider-input corruption, not a forged SDK effect or a positive fixture change.
+					t.f.saf.documents.get(target.uri)!.rawBytes = [
+						...Buffer.from("external provider raw corruption"),
+					];
+				}
+				const native = new t.f.saf.NativeFile(target.uri);
+				if (method === "write") native.write(args[1]);
+				else native.delete();
+				effects++;
+				t.f.saf.setUnavailable(true);
+				throw new Error(`actual unsafe provider plant ${plant}`);
+			};
+			const result = await t.f.production.writer
+				.getSnapshotWriterRuntime()
+				.enqueue(ports, { folderReference: null });
+			assert.equal(result.status, "failed");
+			assert.ok(hits >= 1);
+			assert.equal(effects, 1, "C03: planted mutation must actually execute");
+			const producer = t.capture.ledger(),
+				captured = t.capture.captured();
+			assert.equal(producer.length, captured.length);
+			captured.forEach((event, index) => {
+				assert.deepEqual(
+					event,
+					producer[index]!.raw,
+					"C03: producer/capture remain truthfully identical",
+				);
+			});
+			assert.ok(
+				captured.some(
+					(e) => e.phase === "effect" && e.op === (method === "remove" ? "delete" : "write"),
+				),
+				"C03: actual unsafe mutation EFFECT must be captured",
+			);
+			assert.throws(
+				() => t.audit(),
+				/SEMANTIC:/,
+				"C03: faithful producer/capture agreement is insufficient; semantic permission must reject",
+			);
+		} finally {
+			await t.destroy();
+		}
+	});
+}
+
+for (const prefix of ["Q", "release", "R", "cold"] as const)
+	for (const member of ["A", "B"] as const)
+		for (const damage of ["loss", "corruption"] as const) {
+			test(`R1-R12-C03 frozen A/B archive witness/${prefix}/${member}/${damage}`, async () => {
+				const t = createRun11Fixture();
+				try {
+					const expected = await t.interruptB();
+					t.protectPair(expected);
+					t.reopen();
+					const runtime = t.f.production.writer.getSnapshotWriterRuntime();
+					if (prefix === "Q" || prefix === "release") {
+						t.armMetaFault(
+							(key, raw, op) =>
+								key === R11_L &&
+								op === "get" &&
+								!!raw &&
+								(prefix === "Q"
+									? JSON.parse(raw).pair?.phase === "retained" && JSON.parse(raw).release === null
+									: JSON.parse(raw).release !== null),
+							"before",
+						);
+						assert.equal(
+							(await runtime.enqueue(t.f.ports("C"), { folderReference: null })).status,
+							"failed",
+						);
+						assert.equal(t.metaFaultHits(), 1, "C03: actual Q/first-release boundary reached");
+					} else {
+						assert.equal(
+							(await runtime.enqueue(t.f.ports("C"), { folderReference: null })).status,
+							"committed",
+						);
+						if (prefix === "R") {
+							t.armMetaFault(
+								(key, raw, op) =>
+									key === R11_L && op === "get" && !!raw && JSON.parse(raw).release !== null,
+								"before",
+							);
+							const rPorts = {
+								...t.f.ports("C"),
+								readEntries: async () => r11EntriesR(),
+								clock: () => R11_TIME_R,
+							};
+							assert.equal(
+								(await runtime.enqueue(rPorts, { folderReference: null })).status,
+								"failed",
+							);
+							assert.equal(t.metaFaultHits(), 1, "C03: actual ordinary R release boundary reached");
+						}
+					}
+					const l = JSON.parse(t.f.values.get(R11_L)!);
+					assert.equal(l.pair.phase, "retained");
+					const receipt = l.pair.members[member === "A" ? 0 : 1].archive.document;
+					assert.equal(
+						t.f.saf.snapshot().find((d) => d.uri === receipt.uri)?.bytes,
+						expected[member],
+						"C03: immutable original member must precede plant",
+					);
+					assert.ok(t.audit().audited > 0, "C03: original trace before damage audits clean");
+					// Truthful backend plant: exact named archive is removed/corrupted by the actual SDK.
+					const target = new t.f.saf.NativeFile(receipt.uri);
+					if (damage === "loss") target.delete();
+					else target.write(`corrupt original ${member}`);
+					const witness = () => {
+						const actual = t.f.saf.snapshot().find((d) => d.uri === receipt.uri);
+						assert.ok(
+							actual &&
+								actual.bytes === expected[member] &&
+								Buffer.from(actual.rawBytes ?? Buffer.from(actual.bytes)).equals(
+									Buffer.from(expected[member]),
+								),
+							`SEMANTIC: frozen ${member} archive witness ${damage}`,
+						);
+					};
+					assert.throws(
+						witness,
+						/SEMANTIC: frozen/,
+						"C03: independent immutable expectation must detect plant",
+					);
+					const damaged = t.f.freeze();
+					if (prefix === "cold") t.reopen();
+					assert.equal(
+						(
+							await t.f.production.writer
+								.getSnapshotWriterRuntime()
+								.enqueue(t.f.ports("C"), { folderReference: null })
+						).status,
+						"failed",
+						"C03: damaged archive cannot authorize release/success",
+					);
+					assert.deepEqual(
+						t.f.freeze(),
+						damaged,
+						"C03: provider/private/raw success remains exact after damage refusal",
+					);
+					assert.throws(
+						() => t.audit(),
+						/SEMANTIC:/,
+						"C03: truthful unsafe archive effect must fail independent semantic audit",
+					);
+				} finally {
+					await t.destroy();
+				}
+			});
+		}
+
+test("R1-R12-C03 truthful copied checkpoint after actual write THROW has no fulfilled-write history", async () => {
+	const t = createRun11Fixture();
+	try {
+		await t.interruptB();
+		t.reopen();
+		t.armMetaFault(
+			(key, raw, op) =>
+				key === R11_L && op === "get" && !!raw && JSON.parse(raw).copy?.phase === "created",
+			"before",
+		);
+		assert.equal((await t.f.write("C")).status, "failed");
+		assert.equal(t.metaFaultHits(), 1);
+		assert.ok(t.audit().audited > 0);
+		const l = JSON.parse(t.f.values.get(R11_L)!),
+			d = l.copy.archive.document;
+		assert.equal(l.copy.phase, "created");
+		await t.f.meta.get(R11_L); // A real fresh created ACK precedes this one failed write.
+		t.f.saf.arm({ op: "write", name: d.name, variant: "close-then-throw" });
+		const file = new t.f.saf.NativeFile(d.uri);
+		assert.throws(() => file.write(R11_EXPECTED.A), /R1-native/);
+		assert.equal(await file.text(), R11_EXPECTED.A);
+		await file.bytes();
+		l.copy.phase = "copied";
+		l.revision++;
+		await t.f.meta.set(R11_L, JSON.stringify(l));
+		await t.f.meta.get(R11_L);
+		const producer = t.capture.ledger(),
+			captured = t.capture.captured();
+		captured.forEach((e, i) => {
+			assert.deepEqual(e, producer[i]!.raw);
+		});
+		assert.ok(captured.some((e) => e.op === "write" && e.uri === d.uri && e.phase === "effect"));
+		assert.ok(captured.some((e) => e.op === "write" && e.uri === d.uri && e.phase === "throw"));
+		assert.throws(
+			() => t.audit(),
+			/SEMANTIC:.*fulfilled.*history/,
+			"C03: complete bytes plus invented copied state never replace actual write return",
+		);
+		const semantic = createIndependentSpaceAudit();
+		assert.throws(
+			() => {
+				for (const event of captured) semantic(event);
+			},
+			/SEMANTIC:.*fulfilled.*history/,
+			"C03: direct semantic oracle rejects actual write THROW",
+		);
+	} finally {
+		await t.destroy();
+	}
+});
+
+test("R1-R12-C03 truthful armed removal without exact L release ACK fails semantic audit", async () => {
+	const t = createRun11Fixture();
+	try {
+		await r12ActiveSpace(t);
+		await t.interruptB();
+		t.reopen();
+		t.armMetaFault(
+			(key, raw, op) => key === R11_L && op === "get" && !!raw && JSON.parse(raw).release !== null,
+			"before",
+		);
+		assert.equal((await t.f.write("C")).status, "failed");
+		assert.equal(t.metaFaultHits(), 1);
+		assert.ok(t.audit().audited > 0);
+		const l = JSON.parse(t.f.values.get(R11_L)!),
+			k = JSON.parse(l.release.armedK),
+			prefix = hash(R1_REFERENCE.uri);
+		const jk = `backup_replacement_space_journal:${prefix}`,
+			kk = `backup_replacement_space_authority:${prefix}`;
+		await t.f.meta.set(jk, l.release.retainedJ);
+		await t.f.meta.get(jk);
+		await t.f.meta.set(kk, l.release.armedK);
+		await t.f.meta.get(kk);
+		const target = k.receipts.find((r: any) => r.id === k.transition.targetReceiptId).document;
+		new t.f.saf.NativeFile(target.uri).delete();
+		const producer = t.capture.ledger(),
+			captured = t.capture.captured();
+		captured.forEach((e, i) => {
+			assert.deepEqual(e, producer[i]!.raw);
+		});
+		assert.ok(
+			captured.some((e) => e.op === "delete" && e.uri === target.uri && e.phase === "effect"),
+		);
+		assert.throws(
+			() => t.audit(),
+			/SEMANTIC:.*ACK history/,
+			"C03: true armed metadata and removal cannot replace missing release acknowledgment",
+		);
+	} finally {
+		await t.destroy();
+	}
+});
+
+test("R1-R12-C03 truthful copied checkpoint without created ACK remains unauthorized after write THROW", async () => {
+	const t = createRun11Fixture();
+	try {
+		await t.interruptB();
+		t.reopen();
+		t.armMetaFault(
+			(key, raw, op) =>
+				key === R11_L && op === "get" && !!raw && JSON.parse(raw).copy?.phase === "created",
+			"before",
+		);
+		assert.equal((await t.f.write("C")).status, "failed");
+		assert.equal(t.metaFaultHits(), 1);
+		assert.ok(t.audit().audited > 0);
+		const l = JSON.parse(t.f.values.get(R11_L)!),
+			d = l.copy.archive.document;
+		assert.equal(l.copy.phase, "created");
+		t.f.saf.arm({ op: "write", name: d.name, variant: "close-then-throw" });
+		const file = new t.f.saf.NativeFile(d.uri);
+		assert.throws(() => file.write(R11_EXPECTED.A), /R1-native/);
+		assert.equal(await file.text(), R11_EXPECTED.A);
+		await file.bytes();
+		l.copy.phase = "copied";
+		l.revision++;
+		await t.f.meta.set(R11_L, JSON.stringify(l));
+		await t.f.meta.get(R11_L);
+		const producer = t.capture.ledger(),
+			captured = t.capture.captured();
+		captured.forEach((e, i) => {
+			assert.deepEqual(e, producer[i]!.raw);
+		});
+		assert.ok(captured.some((e) => e.op === "write" && e.uri === d.uri && e.phase === "effect"));
+		assert.ok(captured.some((e) => e.op === "write" && e.uri === d.uri && e.phase === "throw"));
+		assert.throws(
+			() => t.audit(),
+			/SEMANTIC:.*ACK history/,
+			"C03: complete bytes and write THROW cannot replace missing created acknowledgment",
+		);
+		const semantic = createIndependentSpaceAudit();
+		assert.throws(
+			() => {
+				for (const event of captured) semantic(event);
+			},
+			/SEMANTIC:.*ACK history/,
+			"C03: direct semantic oracle rejects missing created ACK",
+		);
+	} finally {
+		await t.destroy();
+	}
+});
+
+test("R1-R12-C03 probe remove EFFECT then THROW plus fresh absence has no acknowledged-remove projection", async () => {
+	const t = createRun11Fixture();
+	try {
+		assert.equal((await t.f.write("A")).status, "committed");
+		await t.f.established("B");
+		const old = t.f.journal();
+		old.roles.P!.creatorOperationId = RUN9_OTHER;
+		t.f.values.delete(RUN9_K);
+		t.f.values.delete(RUN9_C);
+		t.plantPrivate(RUN9_J, JSON.stringify(old));
+		t.reopen();
+		t.f.saf.arm({
+			op: "delete",
+			name: "forgetfuldrinker-backup.space.1.proof.txt",
+			variant: "effect-then-throw",
+		});
+		const ports = {
+			...t.f.ports("C"),
+			proveFolder: true,
+			selectedFolderContinuation: { kind: "selected-folder" as const, reference: R1_REFERENCE },
+		};
+		assert.equal(
+			(
+				await t.f.production.writer
+					.getSnapshotWriterRuntime()
+					.enqueue(ports, { folderReference: R1_REFERENCE })
+			).status,
+			"failed",
+		);
+		assert.equal(t.f.saf.faultHits(), 1);
+		const s = JSON.parse(t.f.values.get(R11_S)!);
+		assert.equal(s.probe.phase, "removing");
+		assert.ok(!t.f.saf.snapshot().some((d) => d.uri === s.probe.receipt.uri));
+		assert.ok(
+			t.audit().audited > 0,
+			"actual attempted removal prefix has no forged return/settlement",
+		);
+		// A real subsequent healthy enumeration and exact raw S read cannot invent the missing remove return.
+		await t.f.ports("C").filePort.snapshotDocuments!.list();
+		await t.f.meta.get(R11_S);
+		const producer = t.capture.ledger(),
+			captured = t.capture.captured();
+		captured.forEach((event, index) => {
+			assert.deepEqual(event, producer[index]!.raw);
+		});
+		const removes = captured.filter((e) => e.op === "delete" && e.uri === s.probe.receipt.uri);
+		assert.ok(removes.some((e) => e.phase === "effect"));
+		assert.ok(removes.some((e) => e.phase === "throw"));
+		assert.ok(!removes.some((e) => e.phase === "return"));
+		assert.throws(
+			() => t.audit(),
+			/SEMANTIC:.*post-delete projection/,
+			"unknown/throwing remove absence must not receive acknowledged-remove permission",
+		);
+	} finally {
+		await t.destroy();
+	}
+});

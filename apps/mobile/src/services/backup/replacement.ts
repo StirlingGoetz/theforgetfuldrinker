@@ -1,3 +1,4 @@
+import { StrictInventoryError } from "./android-strict-tree.ts";
 import { acknowledgePrivate, readConfirmedRecord } from "./confirmed-backup.ts";
 import {
 	admitOldJournal,
@@ -965,11 +966,17 @@ export class SnapshotReplacement {
 		await this.checkpoint("completed");
 	}
 	/** One immediate pass only; a checkpoint uncertainty never authorizes more file work. */
-	async recoverFailure(): Promise<void> {
+	async recoverFailure(
+		independentMarker?: (checkpoint: () => Promise<void>) => Promise<void>,
+	): Promise<void> {
 		if (this.uncertainCheckpoint || this.authorityRefused) return;
 		try {
 			await this.recover();
-		} catch {
+		} catch (error) {
+			// A strict query failure grants no new repair permission. The original live
+			// failed-T diagnostic is independently justified by exact acknowledged J/K/C,
+			// not by missing rows; keep only that metadata-only exception.
+			if (error instanceof StrictInventoryError && !this.metadataOnlyReadFailure) return;
 			if (
 				this.journal &&
 				(this.inventoryClassified || this.metadataOnlyReadFailure) &&
@@ -977,7 +984,10 @@ export class SnapshotReplacement {
 				!this.authorityRefused
 			) {
 				try {
-					await this.checkpoint("needs-recovery");
+					const checkpoint = () => this.checkpoint("needs-recovery");
+					if (error instanceof StrictInventoryError && independentMarker)
+						await independentMarker(checkpoint);
+					else await checkpoint();
 				} catch {
 					/* Retain the prior durable ledger. */
 				}

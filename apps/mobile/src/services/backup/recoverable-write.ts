@@ -33,6 +33,7 @@ export async function runRecoverableSnapshotWrite(
 	// Scope uncertainty to this actual entry, including strict lookups inside read/write/remove.
 	// Internal failure handlers may catch an exception, but cannot cross this effect barrier.
 	let strictFailure: StrictInventoryError | null = null;
+	let independentDiagnostic = false;
 	const check = () => {
 		if (strictFailure !== null) throw strictFailure;
 	};
@@ -56,12 +57,9 @@ export async function runRecoverableSnapshotWrite(
 	const context = {
 		...sourceContext,
 		meta: {
-			get: (key: string) => {
-				check();
-				return sourceContext.meta.get(key);
-			},
+			get: (key: string) => sourceContext.meta.get(key),
 			set: (key: string, value: string) => {
-				check();
+				if (!independentDiagnostic) check();
 				return sourceContext.meta.set(key, value);
 			},
 		},
@@ -166,16 +164,22 @@ export async function runRecoverableSnapshotWrite(
 		return { status: "committed", timestamp };
 	} catch (error) {
 		if (clockFailed || faults?.fatal) throw error;
-		if (repairAllowed && strictFailure === null) await replacement?.recoverFailure();
+		const primary = strictFailure ?? error;
+		if (repairAllowed && strictFailure === null)
+			await replacement?.recoverFailure(async (checkpoint) => {
+				// Only SnapshotReplacement's independently revalidated, acknowledged-T diagnostic
+				// path can enter here. No provider calls can cross the strict-error barrier.
+				independentDiagnostic = true;
+				try {
+					await checkpoint();
+				} finally {
+					independentDiagnostic = false;
+				}
+			});
 		return {
 			status: "failed",
 			failedStep: step,
-			cause:
-				strictFailure !== null
-					? (strictFailure as Error).message
-					: error instanceof Error
-						? error.message
-						: String(error),
+			cause: primary instanceof Error ? primary.message : String(primary),
 		};
 	}
 }

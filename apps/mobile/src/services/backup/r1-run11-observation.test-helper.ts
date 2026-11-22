@@ -159,7 +159,8 @@ export function persistObservation(name: string, value: unknown) {
 	if (!directory) return;
 	const target = resolve(directory);
 	assert.ok(
-		target.startsWith("/tmp/015-r1-run11-atdd01/"),
+		target.startsWith("/tmp/015-r1-run11-atdd01/") ||
+			target.startsWith("/tmp/015-r1-run12-impl03/"),
 		"EVIDENCE: output outside assigned private directory",
 	);
 	mkdirSync(target, { recursive: true });
@@ -829,6 +830,46 @@ export function independentAuthority(raw: string, s: string | null): Obj {
 			"create content",
 		);
 	}
+
+	if (
+		!settled &&
+		t.kind === "compatibility-admission" &&
+		next.phase !== "completed" &&
+		!next.bookkeeping
+	) {
+		const { F, P, T } = next.roles;
+		if (P !== null)
+			sem(
+				next.phase !== "prepared" &&
+					P.creatorOperationId === next.operationId &&
+					next.source !== null &&
+					sameSem(P, next.source),
+				"old-current P provenance",
+			);
+		if (T !== null)
+			sem(
+				T.creatorOperationId === next.operationId &&
+					sameSem(T, next.candidate) &&
+					!["prepared", "protecting", "protected"].includes(next.phase),
+				"old-current T provenance",
+			);
+		if (F !== null && F.creatorOperationId !== next.operationId)
+			sem(
+				next.source !== null &&
+					eq(F, next.source) &&
+					["prepared", "protecting", "protected", "staging", "staged"].includes(next.phase),
+				"old-current carried F provenance",
+			);
+		if (
+			next.source !== null &&
+			next.source.name !== roleNames(s).F &&
+			next.source.creatorOperationId !== null
+		)
+			sem(
+				Object.values(next.roles).some((r) => eq(r, next.source)),
+				"old-current source is live",
+			);
+	}
 	return k;
 }
 
@@ -1144,10 +1185,77 @@ export function independentSpace(raw: string): Obj {
 }
 
 /** Event permission proof, separate from schema/capture truth. It audits the original raw v2 records. */
+function snapshotSem(text: string) {
+	const v = JSON.parse(text);
+	closedSem(v, ["format", "version", "exportedAt", "entryCount", "entries", "meta"]);
+	sem(
+		Object.keys(v).join(",") === "format,version,exportedAt,entryCount,entries,meta",
+		"original snapshot envelope order",
+	);
+	sem(
+		v.format === "forgetfuldrinker-backup" &&
+			v.version === 1 &&
+			typeof v.exportedAt === "string" &&
+			Number.isFinite(Date.parse(v.exportedAt)) &&
+			Array.isArray(v.entries) &&
+			v.entryCount === v.entries.length,
+		"complete supported snapshot envelope",
+	);
+	sem(
+		v.meta !== null &&
+			typeof v.meta === "object" &&
+			!Array.isArray(v.meta) &&
+			Object.entries(v.meta).every(
+				([key, value]) =>
+					key === "milestone_backup_suggestion_dismissed" && typeof value === "string",
+			),
+		"snapshot record metadata",
+	);
+	const ids = new Set();
+	for (const e of v.entries) {
+		const nullable = ["distillery", "expression", "name_override", "origin", "notes", "price_paid"],
+			sliders = ["slider_sweet_dry", "slider_light_full", "slider_smooth_punchy"];
+		closedSem(e, [
+			"id",
+			"type",
+			...nullable,
+			"flavor_tags",
+			...sliders,
+			"verdict",
+			"logged_at",
+			"activity_at",
+		]);
+		sem(
+			typeof e.id === "string" &&
+				e.id.length > 0 &&
+				!ids.has(e.id) &&
+				nonblank(e.type) &&
+				nullable.every((k) => e[k] === null || typeof e[k] === "string") &&
+				Array.isArray(e.flavor_tags) &&
+				e.flavor_tags.every((tag: unknown) => typeof tag === "string") &&
+				sliders.every(
+					(k) =>
+						e[k] === null ||
+						(typeof e[k] === "number" && Number.isFinite(e[k]) && e[k] >= 0 && e[k] <= 1),
+				) &&
+				["Disliked", "Fine", "Liked", "Loved"].includes(e.verdict) &&
+				[e.logged_at, e.activity_at].every(
+					(d) => typeof d === "string" && Number.isFinite(Date.parse(d)),
+				),
+			"complete snapshot entry",
+		);
+		ids.add(e.id);
+	}
+}
+
 export function createIndependentSpaceAudit() {
 	const acknowledgments = new Map<string, string>();
 	const creations = new Map<string, Obj>();
+	const createdReceipts = new Map<string, Obj>();
 	const writes = new Map<string, Obj>();
+	const removals = new Map<string, Obj>();
+	const probeRemovals = new Map<string, Obj>();
+	const inventories = new Map<string, Obj>();
 	const reads = new Map<string, { text?: string; bytes?: Obj }>();
 	const scope = (e: Obj, key: string) => `${e.bootId}/${key}`;
 	const inventory = (e: Obj, d: Obj, complete?: Obj) => {
@@ -1185,12 +1293,132 @@ export function createIndependentSpaceAudit() {
 				Buffer.from(r.bytes.base64, "base64").equals(Buffer.from(r.text, "utf8")),
 			"survivor independent text/raw read history",
 		);
+		if (!d.name.endsWith("proof.txt")) snapshotSem(r!.text!);
 	};
 	return (e: Obj) => {
 		const mutates = ["createFile", "write", "delete"].includes(e.op);
 		const rows = new Map<string, string>(e.snapshot.rows.map((r: Obj) => [r.key, r.raw]));
 		const fingerprint = hash(R1_REFERENCE.uri),
 			sk = `backup_replacement_space:${fingerprint}`;
+
+		if (e.eventClass === "retention") {
+			const lk = `backup_retention_handoff:${fingerprint}`;
+			const raw =
+				e.channel === "meta" ? (e.op === "set" ? e.input?.value : e.output?.value) : rows.get(lk);
+			if (typeof raw === "string") {
+				const l = independentRetention(raw);
+				if (e.channel !== "meta" && mutates && e.phase === "enter") {
+					sem(e.op !== "delete", "immutable archive deletion");
+					acknowledged(e, lk, raw);
+					sem(
+						l.pair !== null &&
+							l.pair.phase === "collecting" &&
+							l.copy !== null &&
+							l.copy.requestedName === e.name &&
+							l.copy.phase === (e.op === "createFile" ? "intent" : "created"),
+						"immutable archive/actual copy phase",
+					);
+					const m = l.pair.members[l.copy.member === "A" ? 0 : 1];
+					for (const member of l.pair.members)
+						readProof(e, member.receipt.document, member.content);
+					if (e.op === "write") {
+						sem(
+							l.copy.archive.document.uri === e.uri &&
+								hash(e.input.value) === m.content.sha256 &&
+								Buffer.byteLength(e.input.value) === m.content.byteLength,
+							"archive exact target/input",
+						);
+						sem(
+							creations.has(e.uri) && !writes.has(e.uri),
+							"archive create/fulfilled write history",
+						);
+					}
+				}
+				if (
+					e.channel === "meta" &&
+					l.pair !== null &&
+					((e.op === "set" && e.phase === "enter") || (e.op === "get" && e.phase === "return"))
+				) {
+					const archives = l.pair.members
+						.filter((m: Obj) => m.archive !== null)
+						.map((m: Obj) => ({ archive: m.archive, content: m.content }));
+					if (l.copy !== null && l.copy.phase === "copied")
+						archives.push({
+							archive: l.copy.archive,
+							content: l.pair.members[l.copy.member === "A" ? 0 : 1].content,
+						});
+					for (const m of archives) {
+						sem(
+							creations.has(m.archive.document.uri) && writes.has(m.archive.document.uri),
+							"copied/folded/retained requires actual fulfilled create/write history",
+						);
+						if (e.op === "set") readProof(e, m.archive.document, m.content);
+						else inventory(e, m.archive.document, m.content); // Cold load precedes fresh SDK reproof.
+					}
+				}
+			}
+		}
+
+		if (e.eventClass === "dispatch-meta" && e.channel === "meta") {
+			const raw = e.op === "set" ? e.input?.value : e.output?.value;
+			if (
+				typeof raw === "string" &&
+				((e.op === "set" && e.phase === "enter") || (e.op === "get" && e.phase === "return"))
+			) {
+				const s = independentSpace(raw),
+					p = s.probe;
+				if (p !== null && p.phase !== "intent") {
+					const created = creations.get(p.receipt.uri);
+					sem(
+						created && created.name === p.requestedName && created.operationId === p.operationId,
+						"probe checkpoint actual creator history",
+					);
+					if (["verified", "removing", "removed"].includes(p.phase)) {
+						const write = writes.get(p.receipt.uri);
+						sem(
+							write && write.text === "forgetfuldrinker-backup round-trip proof probe",
+							"probe checkpoint fulfilled-write history",
+						);
+						const absent = !e.snapshot.inventory.some(
+							(i: Obj) => i.document.uri === p.receipt.uri || i.document.name === p.requestedName,
+						);
+						const removal = removals.get(p.receipt.uri),
+							listing = inventories.get(e.bootId);
+						const actualRemoved =
+							removal &&
+							removal.probeId === p.id &&
+							eq({ ...removal.probe, phase: p.phase }, p) &&
+							eq(removal.receipt, p.receipt) &&
+							removal.ackRawS &&
+							removal.effectSeq !== null &&
+							listing &&
+							listing.seq > removal.returnSeq &&
+							!listing.documents.some(
+								(d: Obj) => d.uri === p.receipt.uri || d.name === p.requestedName,
+							) &&
+							absent;
+						if (p.phase === "removed")
+							sem(
+								actualRemoved,
+								"probe removed checkpoint exact acknowledged remove event and fresh absence",
+							);
+						else if (p.phase === "removing" && absent)
+							sem(
+								actualRemoved && removal.ackRawS === raw,
+								"probe removing post-delete projection requires SAME receipt/remove/ACK and fresh inventory",
+							);
+						else {
+							const content = {
+								byteLength: Buffer.byteLength(write.text),
+								sha256: hash(write.text),
+							};
+							if (e.op === "set") readProof(e, p.receipt, content);
+							else inventory(e, p.receipt, content);
+						}
+					}
+				}
+			}
+		}
 		if (["space-replacement", "space-proof"].includes(e.eventClass) && e.channel !== "meta") {
 			const rawS = rows.get(sk);
 			sem(typeof rawS === "string", "space provider event lacks S");
@@ -1255,6 +1483,16 @@ export function createIndependentSpaceAudit() {
 								sha256: hash(w.text),
 								byteLength: Buffer.byteLength(w.text),
 							});
+							probeRemovals.set(e.callId, {
+								probeId: p.id,
+								probe: structuredClone(p),
+								receipt: { ...p.receipt },
+								ackRawS: rawS,
+								callId: e.callId,
+								bootId: e.bootId,
+								enterSeq: e.seq,
+								effectSeq: null,
+							});
 						}
 					}
 				} else {
@@ -1268,7 +1506,7 @@ export function createIndependentSpaceAudit() {
 					};
 					if (e.op === "createFile") {
 						sem(
-							allowed[role!].includes(j.phase) && j.roles[role!] === null && !j.bookkeeping,
+							allowed[role!]?.includes(j.phase) && j.roles[role!] === null && !j.bookkeeping,
 							"create original role/phase",
 						);
 						sem(
@@ -1282,9 +1520,11 @@ export function createIndependentSpaceAudit() {
 							"actual write/remove target equals live receipt",
 						);
 						const a = matchSem(k, receipt);
+						if (a.origin.kind === "created")
+							sem(eq(createdReceipts.get(a.id), a), "actual creation event/receipt origin history");
 						inventory(e, a.document);
 						if (e.op === "write") {
-							sem(allowed[role!].includes(j.phase) && !j.bookkeeping, "write original phase");
+							sem(allowed[role!]?.includes(j.phase) && !j.bookkeeping, "write original phase");
 							sem(
 								a.origin.kind === "created" &&
 									a.origin.role === role &&
@@ -1302,8 +1542,43 @@ export function createIndependentSpaceAudit() {
 									Buffer.byteLength(e.input.value, "utf8") === receipt.byteLength,
 								"write exact intended content",
 							);
+							snapshotSem(e.input.value);
 							sem(!writes.has(e.uri), "working receipt cannot be rewritten after fulfilled write");
 						} else {
+							const rawTarget = inventory(e, a.document),
+								observed = reads.get(scope(e, a.document.uri));
+							sem(
+								observed &&
+									typeof observed.text === "string" &&
+									observed.bytes &&
+									hash(observed.text) === rawTarget.sha256 &&
+									Buffer.byteLength(observed.text, "utf8") === rawTarget.byteLength &&
+									Buffer.from(observed.bytes.base64, "base64").equals(
+										Buffer.from(observed.text, "utf8"),
+									),
+								"delete target fresh independent text/raw UTF8 proof",
+							);
+							if (sameSem(rawTarget, a.content)) snapshotSem(observed.text);
+							else {
+								let complete = true;
+								try {
+									snapshotSem(observed.text);
+								} catch {
+									complete = false;
+								}
+								const fragmentPhases: Record<string, string[]> = {
+									F: ["promoting", "repairing", "needs-recovery"],
+									P: ["protecting", "needs-recovery"],
+									T: ["staging", "needs-recovery"],
+								};
+								sem(
+									!complete &&
+										a.origin.kind === "created" &&
+										a.origin.creatorOperationId === j.operationId &&
+										fragmentPhases[role!]?.includes(j.phase),
+									"delete target content must match receipt or exact current-operation fragment class",
+								);
+							}
 							const t = k.transition;
 							sem(t.kind === "remove" && t.targetReceiptId === a.id, "delete armed actual target");
 							const survivor = k.receipts.find((r: Obj) => r.id === t.survivorReceiptId);
@@ -1345,6 +1620,60 @@ export function createIndependentSpaceAudit() {
 				}
 			}
 		}
+
+		if (
+			e.phase === "return" &&
+			e.channel === "meta" &&
+			e.op === "get" &&
+			e.key === `backup_replacement_space_authority:${fingerprint}` &&
+			typeof e.output?.value === "string"
+		) {
+			const raw = e.output.value,
+				value = parseUnambiguousJSON(raw);
+			const k = independentAuthority(raw, value.spaceId),
+				t = k.transition;
+			if (t.kind === "create" && t.fromRevision === k.revision - 1) {
+				const receipts = k.receipts.filter(
+					(r: Obj) => r.origin.kind === "created" && r.origin.eventId === t.eventId,
+				);
+				sem(receipts.length === 1, "one acknowledged actual creator receipt");
+				const receipt = receipts[0],
+					actual = creations.get(receipt.document.uri);
+				sem(
+					actual &&
+						actual.name === receipt.document.name &&
+						actual.operationId === receipt.origin.creatorOperationId,
+					"create event precedes exact receipt ACK",
+				);
+				if (createdReceipts.has(receipt.id))
+					sem(eq(createdReceipts.get(receipt.id), receipt), "immutable creator receipt history");
+				createdReceipts.set(receipt.id, receipt);
+			}
+		}
+		if (
+			e.phase === "return" &&
+			e.channel === "sdk" &&
+			e.op === "list" &&
+			e.output?.kind === "inventory" &&
+			eq(
+				e.output.value,
+				e.snapshot.inventory.map((i: Obj) => i.document),
+			)
+		)
+			inventories.set(e.bootId, { documents: e.output.value, seq: e.seq });
+		if (
+			e.channel === "sdk" &&
+			e.op === "delete" &&
+			e.phase === "effect" &&
+			probeRemovals.has(e.callId)
+		) {
+			const removal = probeRemovals.get(e.callId)!;
+			sem(
+				removal.receipt.uri === e.uri && removal.receipt.name === e.name,
+				"probe remove effect actual call receipt",
+			);
+			removal.effectSeq = e.seq;
+		}
 		if (e.phase === "return") {
 			if (e.channel === "meta" && e.op === "get" && typeof e.output?.value === "string")
 				acknowledgments.set(scope(e, e.key), e.output.value);
@@ -1368,6 +1697,16 @@ export function createIndependentSpaceAudit() {
 				});
 			}
 			if (e.op === "write") writes.set(e.uri, { text: e.input.value, boot: e.bootId, seq: e.seq });
+			if (e.channel === "sdk" && e.op === "delete" && probeRemovals.has(e.callId)) {
+				const removal = probeRemovals.get(e.callId)!;
+				sem(
+					removal.receipt.uri === e.uri &&
+						removal.receipt.name === e.name &&
+						removal.effectSeq !== null,
+					"probe remove RETURN binds actual effect and receipt",
+				);
+				removals.set(e.uri, { ...removal, returnSeq: e.seq });
+			}
 		}
 	};
 }
