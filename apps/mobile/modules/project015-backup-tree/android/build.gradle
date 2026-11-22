@@ -1,0 +1,12 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+android {
+  namespace 'expo.modules.project015backuptree'
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
