@@ -131,4 +131,7 @@ export function replacementNames(spaceId: string | null = null): Record<Replacem
 	const base = `forgetfuldrinker-backup.space.${spaceId}`;
 	return { F: `${base}.json`, P: `${base}.previous.json`, T: `${base}.tmp.json` };
 }
-export type SelectedFolderContinuation = { kind: "selected-folder"; reference: BackupFolderReference };
+export type SelectedFolderContinuation = {
+	kind: "selected-folder";
+	reference: BackupFolderReference;
+};

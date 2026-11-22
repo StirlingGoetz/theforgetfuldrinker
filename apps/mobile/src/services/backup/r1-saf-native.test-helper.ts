@@ -316,10 +316,21 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 		jest.doMock("expo", () => ({
 			requireNativeModule: (name: string) => {
 				if (name !== "Project015BackupTree") throw new Error("unexpected native module");
-				return { listChildrenStrict: async (grant: string) => ({ grant, children: new saf.NativeDirectory(grant).list().map(handle => {
-					const raw = saf.documents.get(handle.uri)!;
-					return { documentId: decodeURIComponent(handle.uri.split("/document/")[1]!), name: raw.name, uri: handle.uri, mimeType: raw.mime, kind: raw.kind };
-				}) }) };
+				return {
+					listChildrenStrict: async (grant: string) => ({
+						grant,
+						children: new saf.NativeDirectory(grant).list().map((handle) => {
+							const raw = saf.documents.get(handle.uri)!;
+							return {
+								documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
+								name: raw.name,
+								uri: handle.uri,
+								mimeType: raw.mime,
+								kind: raw.kind,
+							};
+						}),
+					}),
+				};
 			},
 		}));
 		jest.doMock("expo-file-system", () => ({

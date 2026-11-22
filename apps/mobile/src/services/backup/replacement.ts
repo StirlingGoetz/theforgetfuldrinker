@@ -1,4 +1,3 @@
-import { ConflictRetention } from "./retention.ts";
 import { acknowledgePrivate, readConfirmedRecord } from "./confirmed-backup.ts";
 import {
 	admitOldJournal,
@@ -27,6 +26,7 @@ import {
 	type ReplacementRole,
 	type SnapshotDocuments,
 } from "./replacement-types.ts";
+import { ConflictRetention } from "./retention.ts";
 
 const roles = ["F", "P", "T"] as const;
 const refuse = () => new Error("backup replacement ownership or recovery is ambiguous");
@@ -239,7 +239,10 @@ export class SnapshotReplacement {
 		try {
 			await this.retention.load();
 			await this.retention.archives();
-		} catch (error) { this.authorityRefused = true; throw error; }
+		} catch (error) {
+			this.authorityRefused = true;
+			throw error;
+		}
 		this.inventoryClassified = true;
 		if (readOnly) return;
 		if (
@@ -265,7 +268,12 @@ export class SnapshotReplacement {
 		}
 		if (this.journal && this.authority.value) {
 			this.uncertainCheckpoint = true;
-			await this.retention.collect(this.journal, this.authority.value, this.authority.accepted!, confirmedCompletion);
+			await this.retention.collect(
+				this.journal,
+				this.authority.value,
+				this.authority.accepted!,
+				confirmedCompletion,
+			);
 			this.uncertainCheckpoint = false;
 		}
 		if (this.authority.value?.transition.kind === "remove") await this.resumeRemoval();

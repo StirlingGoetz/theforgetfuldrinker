@@ -311,5 +311,7 @@ test("R1-R11 developer: baseline initial write reports a committed result", asyn
 	try {
 		const result = await t.f.write("A");
 		assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.A });
-	} finally { await t.destroy(); }
+	} finally {
+		await t.destroy();
+	}
 });

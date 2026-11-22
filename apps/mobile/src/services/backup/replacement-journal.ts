@@ -2,10 +2,10 @@ import { isWellFormedFolderReference } from "./ports.ts";
 import {
 	type ContentIdentity,
 	REPLACEMENT_NAMES,
-	replacementNames,
 	REPLACEMENT_PHASES,
 	type ReplacementJournal,
 	type ReplacementReceipt,
+	replacementNames,
 } from "./replacement-types.ts";
 import { RECORD_OWNED_SNAPSHOT_META_KEYS, SNAPSHOT_FORMAT_ID } from "./serializer.ts";
 
@@ -56,13 +56,15 @@ export function sameContent(a: ContentIdentity, b: ContentIdentity): boolean {
 	return a.byteLength === b.byteLength && a.sha256 === b.sha256;
 }
 
-function receipt(v: unknown, name?: string, names: readonly string[] = Object.values(REPLACEMENT_NAMES)): v is ReplacementReceipt {
+function receipt(
+	v: unknown,
+	name?: string,
+	names: readonly string[] = Object.values(REPLACEMENT_NAMES),
+): v is ReplacementReceipt {
 	return (
 		object(v) &&
 		keys(v, ["name", "uri", "kind", "byteLength", "sha256", "creatorOperationId"]) &&
-		(name === undefined
-			? names.includes(v.name as never)
-			: v.name === name) &&
+		(name === undefined ? names.includes(v.name as never) : v.name === name) &&
 		typeof v.uri === "string" &&
 		v.uri.trim().length > 0 &&
 		v.kind === "file" &&
@@ -213,14 +215,17 @@ export function isCompleteSnapshot(text: string): boolean {
 export function parseUnambiguousPrivate(raw: string): unknown {
 	const value: unknown = JSON.parse(raw);
 	const stack: Array<Set<string> | null> = [];
-	const tokens = raw.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? [];
+	const tokens =
+		raw.match(/"(?:[^"\\]|\\.)*"|[{}[\]:,]|true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ??
+		[];
 	for (let i = 0; i < tokens.length; i++) {
 		const token = tokens[i]!;
 		if (token === "{") stack.push(new Set());
 		else if (token === "[") stack.push(null);
 		else if (token === "}" || token === "]") stack.pop();
 		else if (token.startsWith('"') && tokens[i + 1] === ":") {
-			const keys = stack.at(-1), key = JSON.parse(token) as string;
+			const keys = stack.at(-1),
+				key = JSON.parse(token) as string;
 			if (!keys || keys.has(key)) throw new Error("backup private JSON keys invalid");
 			keys.add(key);
 		}

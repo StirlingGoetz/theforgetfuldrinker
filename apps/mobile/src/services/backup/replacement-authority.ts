@@ -1,6 +1,11 @@
 import { acknowledgePrivate } from "./confirmed-backup.ts";
 import { isWellFormedFolderReference } from "./ports.ts";
-import { parseReplacementJournal, parseUnambiguousPrivate, sameContent, validOperation } from "./replacement-journal.ts";
+import {
+	parseReplacementJournal,
+	parseUnambiguousPrivate,
+	sameContent,
+	validOperation,
+} from "./replacement-journal.ts";
 import {
 	type AuthorityEventKind,
 	type AuthorityOrigin,
@@ -8,13 +13,13 @@ import {
 	type ContentIdentity,
 	REPLACEMENT_AUTHORITY_PREFIX,
 	REPLACEMENT_NAMES,
-	replacementNames,
-	SPACE_AUTHORITY_PREFIX,
 	type ReplacementAuthority,
 	type ReplacementContext,
 	type ReplacementJournal,
 	type ReplacementReceipt,
 	type ReplacementRole,
+	replacementNames,
+	SPACE_AUTHORITY_PREFIX,
 } from "./replacement-types.ts";
 
 const roles = ["F", "P", "T"] as const;
@@ -491,12 +496,17 @@ export class ReplacementAuthorityStore {
 		this.spaceId = spaceId;
 	}
 	get key(): string {
-		return (this.spaceId === null ? REPLACEMENT_AUTHORITY_PREFIX : SPACE_AUTHORITY_PREFIX) + this.fingerprint;
+		return (
+			(this.spaceId === null ? REPLACEMENT_AUTHORITY_PREFIX : SPACE_AUTHORITY_PREFIX) +
+			this.fingerprint
+		);
 	}
 	async load(rawJ: string | null): Promise<void> {
 		const raw = await this.context.meta.get(this.key);
 		this.value =
-			raw === null ? null : parseReplacementAuthority(raw, this.fingerprint, this.folder, this.spaceId);
+			raw === null
+				? null
+				: parseReplacementAuthority(raw, this.fingerprint, this.folder, this.spaceId);
 		if (
 			this.value &&
 			![this.value.transition.acceptedJ, this.value.transition.nextJ].includes(rawJ)
@@ -610,7 +620,11 @@ export class ReplacementAuthorityStore {
 		parseReplacementAuthority(JSON.stringify(k), this.fingerprint, this.folder, this.spaceId);
 		return k;
 	}
-	async begin(j: ReplacementJournal, kind: AuthorityEventKind, options: Parameters<ReplacementAuthorityStore["plan"]>[2] = {}): Promise<void> {
+	async begin(
+		j: ReplacementJournal,
+		kind: AuthorityEventKind,
+		options: Parameters<ReplacementAuthorityStore["plan"]>[2] = {},
+	): Promise<void> {
 		await this.persist(await this.plan(j, kind, options));
 	}
 	async settle(): Promise<void> {
