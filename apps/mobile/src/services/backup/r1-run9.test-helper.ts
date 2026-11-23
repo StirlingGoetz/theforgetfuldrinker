@@ -16,7 +16,11 @@ import {
 	r1Entries,
 } from "./r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
-import { loadR1Production, type R1NativeEvent } from "./r1-saf-native.test-helper.ts";
+import {
+	loadR1Production,
+	type R1NativeEvent,
+	type R1StrictTransportFactory,
+} from "./r1-saf-native.test-helper.ts";
 import type { ReplacementJournal } from "./replacement-types.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 
@@ -172,7 +176,10 @@ export function run9Record(record: Record<string, unknown>) {
 		);
 }
 
-export function createRun9Fixture(prior = false) {
+export function createRun9Fixture(
+	prior = false,
+	strictTransportFactory?: R1StrictTransportFactory,
+) {
 	const saf = makeR1MatrixSaf(prior ? [{ name: R1_F, bytes: RUN9_EXPECTED.G0 }] : []);
 	const values = new Map<string, string>();
 	const events: Run9Event[] = [];
@@ -184,7 +191,7 @@ export function createRun9Fixture(prior = false) {
 		),
 	);
 	let idIndex = 0;
-	let production = loadR1Production(saf);
+	let production = loadR1Production(saf, strictTransportFactory);
 	let observe: ((event: Run9Event) => string | null | undefined) | null = null;
 	let offline = false;
 	const emit = (event: Omit<Run9Event, "journal" | "authority" | "confirmed">) => {
@@ -287,7 +294,7 @@ export function createRun9Fixture(prior = false) {
 			saf.onWriteFailure(null);
 			saf.onPrimitiveFailure(null);
 			production.writer.setSnapshotWriterRuntime(null);
-			production = loadR1Production(saf);
+			production = loadR1Production(saf, strictTransportFactory);
 			attach();
 		},
 		async destroy() {

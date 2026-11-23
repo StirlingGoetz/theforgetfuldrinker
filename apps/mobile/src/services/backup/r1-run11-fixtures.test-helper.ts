@@ -63,10 +63,9 @@ export const R11_S = `backup_replacement_space:${prefix}`;
 
 /** Adds actual-call observation without changing any original test source, callback or fault counter. */
 export function createRun11Fixture() {
-	const f = createRun9Fixture(false);
 	let strictFault: { select: () => boolean; hits: number; error: Error; after: unknown } | null =
 		null;
-	jest.doMock("expo", () => ({
+	const f: ReturnType<typeof createRun9Fixture> = createRun9Fixture(false, (saf) => ({
 		requireNativeModule: (name: string) => {
 			assert.equal(name, "Project015BackupTree");
 			return {
@@ -74,15 +73,15 @@ export function createRun11Fixture() {
 					if (strictFault && strictFault.hits === 0 && strictFault.select()) {
 						strictFault.hits++;
 						strictFault.after = structuredClone({
-							documents: f.saf.snapshot(),
+							documents: saf.snapshot(),
 							metadata: [...f.values],
 						});
 						throw strictFault.error;
 					}
 					return {
 						grant,
-						children: new f.saf.NativeDirectory(grant).list().map((h) => {
-							const raw = f.saf.documents.get(h.uri)!;
+						children: new saf.NativeDirectory(grant).list().map((h) => {
+							const raw = saf.documents.get(h.uri)!;
 							return {
 								documentId: decodeURIComponent(h.uri.split("/document/")[1]!),
 								name: raw.name,

@@ -39,6 +39,7 @@ import {
 	type R1Document,
 	type R1FaultVariant,
 	type R1NativeEvent,
+	type R1StrictTransportFactory,
 	r1FiniteProviderModule,
 } from "./r1-saf-native.test-helper.ts";
 import { assertR1CutTimestamp } from "./r1-timestamp-oracle.test-helper.ts";
@@ -212,7 +213,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	let staleTemp: { uri: string; operationId: string; phase: ReplacementJournal["phase"] } | null =
 		null;
 	const foreign: R1Document[] = [];
-	let production = loadR1Production(saf);
+	let strictTransportFactory: R1StrictTransportFactory | undefined;
+	let production = loadR1Production(saf, strictTransportFactory);
 	let generation: Generation = "B";
 	let expectedPrior: string | null = first ? null : r1Bytes("A");
 	let injectionCount = 0;
@@ -497,7 +499,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		saf.setUnavailable(false);
 		saf.onPrimitiveFailure(null);
 		saf.reopen();
-		production = loadR1Production(saf);
+		production = loadR1Production(saf, strictTransportFactory);
 	};
 	// Exact identities are fixture inputs. Observations can prove transitions only;
 	// they never invent a replacement generation when an expected one disappears.
@@ -1209,7 +1211,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				saf.setUnavailable(true);
 			if (["alias", "duplicate", "wrong-identity", "partial-list"].includes(mode)) {
 				const transport = r1FiniteProviderModule(saf, "Project015BackupTree");
-				jest.doMock("expo", () => ({
+				strictTransportFactory = () => ({
 					requireNativeModule: () => ({
 						listChildrenStrict: async (grant: string) => {
 							const actual = await transport.listChildrenStrict(grant);
@@ -1224,14 +1226,10 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 							return returned;
 						},
 					}),
-				}));
+				});
 				jest.resetModules();
 				fresh();
-				restoreObservation = () =>
-					jest.doMock("expo", () => ({
-						__r1FiniteProviderDefault: true,
-						requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
-					}));
+				restoreObservation = () => (strictTransportFactory = undefined);
 			}
 			if (mode === "changed-known-copy") {
 				const original = saf.NativeFile.prototype.text;
@@ -1367,12 +1365,12 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				responses.push({ grant, actual, returned: structuredClone(result) });
 				return result;
 			};
-			jest.doMock("expo", () => ({
+			strictTransportFactory = () => ({
 				requireNativeModule: (name: string) => {
 					assert.equal(name, "Project015BackupTree");
 					return { listChildrenStrict: native };
 				},
-			}));
+			});
 			const read = saf.NativeFile.prototype.text;
 			const changedReads: unknown[] = [];
 			const textSpy =
@@ -1427,10 +1425,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				});
 			} finally {
 				textSpy?.mockRestore();
-				jest.doMock("expo", () => ({
-					__r1FiniteProviderDefault: true,
-					requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
-				}));
+				strictTransportFactory = undefined;
 			}
 		},
 		async reopenAndRetry(

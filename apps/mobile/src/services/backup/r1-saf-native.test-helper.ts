@@ -327,7 +327,14 @@ export function r1FiniteProviderModule(saf: ReturnType<typeof makeR1Saf>, name: 
 	};
 }
 
-export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
+export type R1StrictTransportFactory = (saf: ReturnType<typeof makeR1Saf>) => {
+	requireNativeModule(name: string): unknown;
+};
+
+export function loadR1Production(
+	saf: ReturnType<typeof makeR1Saf>,
+	strictTransportFactory?: R1StrictTransportFactory,
+) {
 	let modules!: {
 		platform: typeof import("./platform.ts");
 		atomicity: typeof import("./atomicity.ts");
@@ -339,28 +346,16 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 		replacement: typeof import("./replacement.ts");
 		context: typeof import("./replacement-context.ts");
 	};
-	let explicitStrictMock = false;
-	try {
-		const existing = jest.requireMock("expo") as {
-			__r1FiniteProviderDefault?: boolean;
-			requireNativeModule?: unknown;
-		};
-		explicitStrictMock =
-			typeof existing.requireNativeModule === "function" &&
-			!jest.isMockFunction(existing.requireNativeModule) &&
-			existing.__r1FiniteProviderDefault !== true;
-	} catch {
-		/* Install only the finite host transport when no explicit test transport exists. */
-	}
 	jest.resetModules();
 	jest.isolateModules(() => {
-		if (!explicitStrictMock)
-			jest.doMock("expo", () => ({
-				__r1FiniteProviderDefault: true,
-				requireNativeModule: (name: string) => {
-					return r1FiniteProviderModule(saf, name);
-				},
-			}));
+		jest.doMock("expo", () =>
+			strictTransportFactory
+				? strictTransportFactory(saf)
+				: {
+						__r1FiniteProviderDefault: true,
+						requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
+					},
+		);
 		jest.doMock("expo-file-system", () => ({
 			Directory: saf.NativeDirectory,
 			File: saf.NativeFile,

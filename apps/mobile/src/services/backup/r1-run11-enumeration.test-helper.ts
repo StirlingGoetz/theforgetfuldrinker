@@ -44,13 +44,13 @@ export function enumerationFixture() {
 			insideTransport = false;
 		}
 	});
-	jest.doMock("expo", () => ({
+	const strictTransportFactory = () => ({
 		requireNativeModule: (name: string) => {
 			assert.equal(name, "Project015BackupTree");
 			return { listChildrenStrict: native };
 		},
-	}));
-	const production = loadR1Production(saf);
+	});
+	const production = loadR1Production(saf, strictTransportFactory);
 	const bridge =
 		require("../../../modules/project015-backup-tree/index.ts") as typeof import("../../../modules/project015-backup-tree/index.ts");
 	const port = production.platform.createFolderFilePort(R1_REFERENCE);
