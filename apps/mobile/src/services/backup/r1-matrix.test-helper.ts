@@ -11,6 +11,12 @@ import {
 	saveAcceptedEvidence,
 } from "./r1-accepted-amendment.test-helper.ts";
 import {
+	assertBound16Cut,
+	captureBound16Sdk,
+	takeBound16Custody,
+} from "./r1-accepted16.test-helper.ts";
+import { ACCEPTED16 } from "./r1-accepted16-bindings.test-helper.ts";
+import {
 	R1_F,
 	R1_P,
 	R1_PROOF,
@@ -157,6 +163,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const meta = new Map<string, string>();
 	const trace: Trace[] = [];
 	const case22 = row.id === CASE22_ID;
+	const accepted16 = ACCEPTED16.find((binding) => binding.id === row.id);
 	let custody: ReturnType<typeof takeCase22Custody> | null = null;
 	const case22Proof: unknown[] = [];
 	let pendingCase22Calls = 0;
@@ -178,8 +185,9 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		documents: saf.snapshot(),
 		metadata: [...meta],
 	}));
+	const sdk16 = accepted16 ? captureBound16Sdk(saf, () => observation.events.length) : null;
 	async function observedCall<T>(api: string, invoke: () => Promise<T>): Promise<T> {
-		if (!case22) return invoke();
+		if (!case22 && !accepted16) return invoke();
 		pendingCase22Calls++;
 		case22Proof.push({ api, phase: "CALL", ordinal: observation.events.length });
 		try {
@@ -453,7 +461,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	};
 	const ports = () => ({
 		filePort: production.platform.createFolderFilePort(R1_REFERENCE),
-		meta: acceptedId || case22 ? observation.wrap(bookkeeping) : bookkeeping,
+		meta: acceptedId || case22 || accepted16 ? observation.wrap(bookkeeping) : bookkeeping,
 		readEntries: async () => r1Entries(generation),
 		readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
 		serialize: production.serializer.serializeSnapshot,
@@ -462,7 +470,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const write = () => {
 		const actualPorts = ports();
 		const request = { folderReference: R1_REFERENCE };
-		if (case22)
+		if (case22 || accepted16)
 			case22Proof.push({
 				api: "enqueue-input",
 				request,
@@ -949,7 +957,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			saf.events.length = 0;
 			saf.createdBytes.length = 0;
 			saf.observe((event, documents) => {
-				if (acceptedId || case22) observation.provider(event);
+				if (acceptedId || case22 || accepted16) observation.provider(event);
 				trace.push({ event, documents, journal: journalRows().map(([, value]) => value) });
 				if (matchesNative(event)) {
 					siteObserved = true;
@@ -1146,6 +1154,184 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				);
 			if (thrown && !/cut-/.test(row.variant)) throw thrown;
 		},
+		async reconcileAccepted16(
+			mode:
+				| "custody"
+				| "retained-occupant"
+				| "unknown-inventory"
+				| "custody-unknown-inventory"
+				| "alias"
+				| "duplicate"
+				| "wrong-identity"
+				| "partial-list"
+				| "changed-known-copy",
+		) {
+			assert.ok(accepted16, "only exact independently accepted16 bindings dispatch");
+			assert.equal(saf.faultHits(), 1);
+			const cut = { documents: saf.snapshot(), metadata: [...meta] };
+			assertBound16Cut(accepted16, cut.documents, meta);
+			assert.equal(currentJournal()?.phase, accepted16.phase);
+			assert.equal(
+				remappedFirstP ? "prior-A (B15 P preservation primitive; frozen ID retained)" : row.fixture,
+				accepted16.effectiveFixture,
+			);
+			active = false;
+			fresh();
+			assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, cut);
+			const hasCustody = !["retained-occupant", "unknown-inventory"].includes(mode);
+			const sdkStart = sdk16!.calls.length;
+			if (hasCustody) {
+				const j = currentJournal()!;
+				assert.ok(!Object.values(j.roles).some((r) => r?.uri === accepted16.unknown.uri));
+				const k = JSON.parse(meta.get(journalKey.replace("journal:", "authority:"))!);
+				assert.ok(
+					!k.receipts.some(
+						(r: { document: { uri: string } }) => r.document.uri === accepted16.unknown.uri,
+					),
+				);
+				custody = takeBound16Custody(accepted16, saf.documents, meta);
+				await assert.rejects(async () => new saf.NativeFile(accepted16.unknown.uri).text());
+			}
+			const inventory = ports().filePort.snapshotDocuments!;
+			const listed = await observedCall("accepted16.fresh-list", () => inventory.list());
+			assert.deepEqual(listed.map((d) => d.uri).sort(), [...saf.documents.keys()].sort());
+			for (const d of saf.snapshot()) {
+				assert.equal(await inventory.read(d), d.bytes);
+				assert.deepEqual([...(await new saf.NativeFile(d.uri).bytes())], [...Buffer.from(d.bytes)]);
+			}
+			assert.deepEqual([...meta], cut.metadata);
+			const before = { documents: saf.snapshot(), metadata: [...meta] };
+			const eventStart = observation.events.length;
+			let restoreObservation = () => {};
+			const responses: unknown[] = [];
+			if (mode === "unknown-inventory" || mode === "custody-unknown-inventory")
+				saf.setUnavailable(true);
+			if (["alias", "duplicate", "wrong-identity", "partial-list"].includes(mode)) {
+				const transport = r1FiniteProviderModule(saf, "Project015BackupTree");
+				jest.doMock("expo", () => ({
+					requireNativeModule: () => ({
+						listChildrenStrict: async (grant: string) => {
+							const actual = await transport.listChildrenStrict(grant);
+							const returned = structuredClone(actual);
+							const first = returned.children[0]!;
+							assert.ok(first);
+							if (mode === "alias") returned.children.push({ ...first, name: "alias-observation" });
+							if (mode === "duplicate") returned.children.push({ ...first });
+							if (mode === "wrong-identity") first.uri += "-wrong-identity";
+							if (mode === "partial-list") returned.children = returned.children.slice(1);
+							responses.push({ actual, returned: structuredClone(returned) });
+							return returned;
+						},
+					}),
+				}));
+				jest.resetModules();
+				fresh();
+				restoreObservation = () =>
+					jest.doMock("expo", () => ({
+						__r1FiniteProviderDefault: true,
+						requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
+					}));
+			}
+			if (mode === "changed-known-copy") {
+				const original = saf.NativeFile.prototype.text;
+				const target = before.documents[0]!;
+				saf.NativeFile.prototype.text = async function () {
+					const actual = await original.call(this);
+					const returned = this.uri === target.uri ? `${actual}!` : actual;
+					responses.push({ uri: this.uri, actual, returned });
+					return returned;
+				};
+				restoreObservation = () => {
+					saf.NativeFile.prototype.text = original;
+				};
+			}
+			try {
+				if (mode === "changed-known-copy")
+					await assert.rejects(ports().filePort.snapshotDocuments!.read(before.documents[0]!));
+				if (mode !== "custody") {
+					await assert.rejects(recoverOnly());
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+					if (accepted16.later) assert.equal((await write()).status, "failed");
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+					assert.equal(
+						observation.events
+							.slice(eventStart)
+							.some((e) => e.op === "set" || ["create", "write", "delete"].includes(e.op)),
+						false,
+					);
+					if (
+						["alias", "duplicate", "wrong-identity", "partial-list", "changed-known-copy"].includes(
+							mode,
+						)
+					)
+						assert.ok(responses.length > 0);
+					for (const bytes of new Set(
+						cut.documents.filter((d) => validateSnapshotFile(d.bytes).ok).map((d) => d.bytes),
+					))
+						assert.ok(saf.snapshot().some((d) => d.bytes === bytes));
+				} else {
+					await recoverOnly();
+					const recovered = saf.snapshot();
+					const expected = r1Bytes(accepted16.selected);
+					const final = (await ports().filePort.snapshotDocuments!.list()).find(
+						(d) => d.name === R1_F,
+					);
+					assert.ok(final);
+					assert.equal(await ports().filePort.snapshotDocuments!.read(final), expected);
+					assert.deepEqual(
+						[...(await new saf.NativeFile(final.uri).bytes())],
+						[...Buffer.from(expected)],
+					);
+					assertRecoveryGeneration(row.id, recovered, expectation([expected], expected));
+					const statusRows = (rows: [string, string][]) =>
+						rows.filter(([key]) =>
+							[
+								"backup_folder_reference",
+								"backup_auto_configured",
+								"backup_last_timestamp",
+								"backup_last_confirmed",
+							].includes(key),
+						);
+					assert.deepEqual(statusRows([...meta]), statusRows(cut.metadata));
+					if (accepted16.later) {
+						const result = await write();
+						assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.B });
+						proveCase22Successor(observation.events, eventStart, meta, saf.snapshot());
+					}
+					const settled = { documents: saf.snapshot(), metadata: [...meta] };
+					fresh();
+					const reopened = ports().filePort.snapshotDocuments!;
+					assert.deepEqual(
+						(await reopened.list()).map((d) => d.uri).sort(),
+						settled.documents.map((d) => d.uri).sort(),
+					);
+					for (const d of settled.documents) {
+						assert.equal(await reopened.read(d), d.bytes);
+						assert.deepEqual(
+							[...(await new saf.NativeFile(d.uri).bytes())],
+							[...Buffer.from(d.bytes)],
+						);
+					}
+					for (const [key, raw] of settled.metadata) assert.equal(await ports().meta.get(key), raw);
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, settled);
+				}
+				custody?.prove();
+				case22Proof.push({
+					boundary: "accepted16-exact-trial",
+					binding: accepted16,
+					mode,
+					cut,
+					before,
+					eventStart,
+					sdkStart,
+					responses,
+					after: { documents: saf.snapshot(), metadata: [...meta] },
+				});
+			} finally {
+				saf.setUnavailable(false);
+				restoreObservation();
+			}
+		},
 		async probeCase22Observation(
 			permutation: "alias" | "duplicate" | "wrong-identity" | "partial-list" | "changed-known-copy",
 			withCustody: boolean,
@@ -1208,15 +1394,10 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 							name: known.name,
 							kind: known.kind,
 						}),
-						undefined,
 						"changed text with unchanged independent raw bytes must refuse",
 					);
 				}
-				await assert.rejects(
-					recoverOnly(),
-					undefined,
-					"invalid observation must refuse actual recovery",
-				);
+				await assert.rejects(recoverOnly(), "invalid observation must refuse actual recovery");
 				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
 				const result = await write();
 				assert.equal(result.status, "failed");
@@ -1263,6 +1444,10 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				) => void;
 			} = {},
 		) {
+			if (accepted16) {
+				await this.reconcileAccepted16("retained-occupant");
+				return;
+			}
 			active = false;
 			let case22AuditStart = 0;
 			if (options.case22Mode) assert.equal(row.id, CASE22_ID, "case-specific acceptance only");
@@ -1912,8 +2097,9 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		destroy() {
 			try {
-				if (acceptedId || case22)
+				if (acceptedId || case22 || accepted16)
 					saveAcceptedEvidence(row.id, {
+						sdk16: sdk16?.calls,
 						case22Proof,
 						row,
 						events: observation.events,
@@ -1928,8 +2114,9 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			} finally {
 				const ownedCustody = custody;
 				try {
-					if (case22)
+					if (case22 || accepted16)
 						assert.equal(pendingCase22Calls, 0, "CLEANUP_CASE22_ACTUAL_CALL_STILL_PENDING");
+					sdk16?.restore();
 					ownedCustody?.restore();
 				} finally {
 					production.writer.setSnapshotWriterRuntime(null);
@@ -1941,11 +2128,12 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				trace.length = 0;
 				fixtureTrace.length = 0;
 				staleTemp = null;
-				if (case22)
+				if (case22 || accepted16)
 					saveAcceptedEvidence(`${row.id}/cleanup`, {
 						custodyRestored: ownedCustody !== null,
 						custodyDestroyed: true,
 						pendingActualCalls: pendingCase22Calls,
+						pendingSdkCalls: sdk16?.pending() ?? 0,
 						remainingDocuments: saf.documents.size,
 						remainingMetadata: meta.size,
 						remainingTrace: trace.length,
