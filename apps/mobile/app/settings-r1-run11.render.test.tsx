@@ -378,6 +378,7 @@ test("R1-R12-NON52-SETUP-PROOF-CHRONOLOGY / two actual mounts and final-token re
 	const announce = jest
 		.spyOn(AccessibilityInfo, "announceForAccessibility")
 		.mockImplementation(() => undefined);
+	announce.mockClear();
 	const draft = createDraftRuntime({
 		database: store.database,
 		writeQueue: store.writeQueue,
@@ -587,6 +588,7 @@ test("R1-R12-NON52-SETUP-PROOF-CHRONOLOGY / two actual mounts and final-token re
 				);
 		} finally {
 			mockSaf.observe(null);
+			announce.mockClear();
 			if (priorPicker) mockPicker.mockImplementation(priorPicker);
 		}
 	}
