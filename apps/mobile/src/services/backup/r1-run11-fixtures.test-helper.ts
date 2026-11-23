@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { jest, expect as jestExpect } from "@jest/globals";
 import {
@@ -11,6 +11,8 @@ import {
 	r1Bytes,
 	r1Entries,
 } from "./r1-atdd-fixtures.ts";
+import { createR1MatrixScenario, type R1MatrixCase } from "./r1-matrix.test-helper.ts";
+import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
 import {
 	assertRun9MutationAuthority,
 	createRun9Fixture,
@@ -32,6 +34,7 @@ import {
 	parseUnambiguousJSON,
 	persistObservation,
 } from "./r1-run11-observation.test-helper.ts";
+import { loadR1Production, type R1NativeEvent } from "./r1-saf-native.test-helper.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { serializeSnapshot } from "./serializer.ts";
 
@@ -660,4 +663,733 @@ export function createRun11Fixture() {
 			}
 		},
 	};
+}
+
+/** Exact original producers, faults and controls; diagnostic witnesses never amend original outcomes. */
+export async function run12MatrixCausalWitness(index: number, rowId: string, mechanism: string) {
+	const bi = `BI-${rowId.split("/")[0]!.slice(3)}`;
+	const rows = readFileSync(
+		resolve(
+			process.cwd(),
+			"../../_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/inventory",
+			`${bi}.jsonl`,
+		),
+		"utf8",
+	)
+		.trim()
+		.split("\n")
+		.map((raw) => JSON.parse(raw) as R1MatrixCase);
+	const row = rows.find((candidate) => candidate.id === rowId);
+	assert.ok(row, `exact frozen original producer: ${rowId}`);
+	let scenario!: ReturnType<typeof createR1MatrixScenario>;
+	const metaCalls: Array<Record<string, any>> = [];
+	let metaCall = 0;
+	// Forward the real context and FIFO port exactly once. Only observations are
+	// added; actual same-key returns/throws and raw backing state are retained.
+	jest.doMock("./replacement-context.ts", () => {
+		const actual = jest.requireActual<typeof import("./replacement-context.ts")>(
+			"./replacement-context.ts",
+		);
+		return {
+			...actual,
+			resolveReplacementContext: async (
+				...args: Parameters<typeof actual.resolveReplacementContext>
+			) => {
+				const context = await actual.resolveReplacementContext(...args);
+				const record = (fields: Record<string, unknown>) => {
+					const state = scenario.inspect();
+					metaCalls.push(
+						structuredClone({
+							ordinal: metaCalls.length,
+							traceIndex: state.trace.length,
+							...fields,
+							rows: [...state.metadata],
+							documents: state.documents,
+						}),
+					);
+				};
+				return {
+					...context,
+					meta: {
+						get: async (key: string) => {
+							const callId = ++metaCall;
+							record({ callId, op: "get", stage: "enter", key });
+							try {
+								const value = await context.meta.get(key);
+								record({ callId, op: "get", stage: "return", key, value });
+								return value;
+							} catch (error) {
+								record({ callId, op: "get", stage: "throw", key, error: String(error) });
+								throw error;
+							}
+						},
+						set: async (key: string, value: string) => {
+							const callId = ++metaCall;
+							record({ callId, op: "set", stage: "enter", key, value });
+							try {
+								await context.meta.set(key, value);
+								record({ callId, op: "set", stage: "return", key });
+							} catch (error) {
+								record({ callId, op: "set", stage: "throw", key, error: String(error) });
+								throw error;
+							}
+						},
+					},
+				};
+			},
+		};
+	});
+	try {
+		scenario = createR1MatrixScenario(row);
+	} catch (error) {
+		jest.dontMock("./replacement-context.ts");
+		throw error;
+	}
+	const capture = () => {
+		const current = scenario.inspect();
+		return structuredClone({ ...current, metadata: [...current.metadata] });
+	};
+	const snapshots: Array<{ stage: string; state: ReturnType<typeof capture> }> = [];
+	let originalFailure: string | null = null;
+	try {
+		await scenario.arrange();
+		let result: unknown, thrown: unknown;
+		try {
+			result = await scenario.exercise();
+		} catch (error) {
+			thrown = error;
+		}
+		await scenario.assertOutcome(result, thrown);
+		const atCut = capture();
+		snapshots.push({
+			stage: "original-live-operation-terminal-before-fresh-recovery",
+			state: atCut,
+		});
+		assert.equal(atCut.injectionCount, 1, "one original fault, unmodified counter");
+		const currentK = atCut.metadata.find(([key]) =>
+			key.startsWith("backup_replacement_authority:"),
+		)?.[1];
+		assert.ok(currentK, "current exact K evidence is mandatory");
+		const k = independentAuthority(currentK, null);
+		if (mechanism === "ack-after-throw") {
+			const uri = atCut.witnesses[0]!.uri!;
+			const fault = atCut.faultState!;
+			assert.equal(fault.documents.find((doc) => doc.uri === uri)?.bytes, "");
+			assert.equal(JSON.parse(fault.journal[0]!).roles.F.uri, uri);
+			assert.equal(atCut.documents.find((doc) => doc.uri === uri)?.bytes, R11_EXPECTED.B);
+			const attempted = metaCalls.find(
+				(event) =>
+					event.op === "set" &&
+					event.stage === "enter" &&
+					event.key.startsWith("backup_replacement_journal:") &&
+					JSON.parse(event.value).roles.F?.uri === uri,
+			);
+			assert.ok(attempted, "actual J receipt write attempted at the original fault");
+			const failed = metaCalls.find(
+				(event) =>
+					event.ordinal > attempted.ordinal &&
+					event.key === attempted.key &&
+					event.op === "set" &&
+					event.stage === "throw",
+			);
+			assert.ok(failed, "original after-effect throw is preserved");
+			const ack = metaCalls.find(
+				(event) =>
+					event.ordinal > failed.ordinal &&
+					event.key === attempted.key &&
+					event.op === "get" &&
+					event.stage === "return",
+			);
+			assert.ok(ack);
+			const ackEnter = metaCalls.find(
+				(event) => event.callId === ack.callId && event.stage === "enter",
+			);
+			assert.ok(
+				ackEnter &&
+					ackEnter.op === "get" &&
+					ackEnter.key === attempted.key &&
+					ackEnter.ordinal > failed.ordinal,
+				"actual same call pairs GET attempt with its matching RETURN",
+			);
+			assert.equal(
+				ack.value,
+				attempted.value,
+				"actual exact same-key return acknowledges the throwing write",
+			);
+			const writeIndex = atCut.trace.findIndex(
+				(point) =>
+					point.event.op === "write" && point.event.stage === "before" && point.event.uri === uri,
+			);
+			assert.ok(ack.traceIndex <= writeIndex, "real readback precedes the dependent write");
+			originalFailure =
+				"mapping original uncertain checkpoint does not write F: empty expectation differs from actual acknowledged F=B";
+		} else {
+			try {
+				await scenario.reopenAndRetry();
+			} catch (error) {
+				assert.ok(
+					error instanceof assert.AssertionError,
+					"diagnosis must expose an original assertion, not transport/runtime failure",
+				);
+				originalFailure = error.message;
+			}
+			if (mechanism === "diagnostic-K-J" && row.variant !== "cut-before")
+				assert.equal(
+					originalFailure,
+					null,
+					"real redundant-write repair passes the original oracle",
+				);
+			else
+				assert.ok(
+					originalFailure,
+					"unchanged original oracle remains RED pending exact independent disposition",
+				);
+		}
+		const after = capture();
+		snapshots.push({ stage: "after-exact-original-recovery-and-retry-prefix", state: after });
+		if (mechanism === "create-record-before-J") {
+			const uriAtCut = atCut.witnesses[0]!.uri!;
+			const attemptedReceipt = metaCalls.find(
+				(event) =>
+					event.op === "set" &&
+					event.stage === "enter" &&
+					event.key.startsWith("backup_replacement_journal:") &&
+					JSON.parse(event.value).roles.F?.uri === uriAtCut,
+			);
+			assert.ok(attemptedReceipt, "capture the actual original J receipt-set entry");
+			assert.equal(
+				new Map<string, string>(attemptedReceipt.rows).get(
+					`backup_replacement_authority:${prefix}`,
+				),
+				currentK,
+				"K at the exact ORIGINAL cut equals the pending authority actually inspected before recovery",
+			);
+			assert.equal(k.transition.kind, "create");
+			assert.ok(
+				k.transition.fromRevision < k.revision,
+				"K create event is pending at the actual original cut",
+			);
+			const uri = atCut.witnesses[0]!.uri!;
+			const next = independentJournal(k.transition.nextJ, null);
+			const prior = independentJournal(k.transition.acceptedJ, null);
+			assert.equal(prior.roles.F, null);
+			assert.equal(next.roles.F.uri, uri);
+			const record = k.receipts.find((receipt: any) => receipt.document.uri === uri);
+			assert.ok(record);
+			assert.equal(record.origin.kind, "created");
+			assert.equal(record.origin.role, "F");
+			assert.equal(record.origin.creatorOperationId, next.operationId);
+			assert.equal(record.origin.eventId, k.transition.eventId);
+			assert.ok(
+				atCut.trace.some(
+					(point) =>
+						point.event.op === "create" && point.event.stage === "after" && point.event.uri === uri,
+				),
+				"exact original returned create exists, not content-derived ownership",
+			);
+			const release = after.trace.find(
+				(point, ordinal) =>
+					ordinal >= atCut.trace.length &&
+					point.event.op === "delete" &&
+					point.event.stage === "before" &&
+					point.event.uri === uri,
+			);
+			assert.ok(release, "fresh recovery actually releases the K-recorded fragment");
+			assert.ok(
+				release.journal.some((raw) => JSON.parse(raw).roles.F?.uri === uri),
+				"J receipt is acknowledged before actual release",
+			);
+			const survivor = row.fixture === "prior-A" ? R11_EXPECTED.A : R11_EXPECTED.B;
+			assert.ok(
+				release.documents.some(
+					(doc) =>
+						doc.uri !== uri &&
+						doc.bytes === survivor &&
+						(!doc.rawBytes || Buffer.from(doc.rawBytes).equals(Buffer.from(survivor))),
+				),
+				"independently fixed exact survivor exists at the actual delete cut",
+			);
+			assert.ok(
+				!after.documents.some((doc) => doc.uri === uri),
+				"released target was the independently owned fragment",
+			);
+		} else if (mechanism === "wrong-suffix") {
+			const unknown = atCut.documents.filter((doc) =>
+				[R1_F, R1_P, R1_T].some((name) => doc.name.startsWith(name) && doc.name !== name),
+			);
+			assert.equal(unknown.length, 1, "original wrong-suffix plant is present");
+			for (const doc of unknown) {
+				assert.deepEqual(
+					after.documents.find((entry) => entry.uri === doc.uri),
+					doc,
+					"unowned returned-wrong-name occupant is never changed",
+				);
+				assert.ok(
+					!after.trace
+						.slice(atCut.trace.length)
+						.some((point) => ["write", "delete", "create"].includes(point.event.op)),
+					"fresh refused entry has zero provider effects",
+				);
+			}
+			assert.deepEqual(after.documents, atCut.documents);
+			assert.deepEqual(
+				after.metadata,
+				atCut.metadata,
+				"wrong-suffix refusal preserves every private/raw row",
+			);
+			assert.match(originalFailure!, /fresh recovery must select|explicit later retry result/);
+		} else if (mechanism === "diagnostic-K-J") {
+			assert.deepEqual(
+				after.documents,
+				atCut.documents,
+				"failed sole-T recovery cannot mutate provider state",
+			);
+			const rows = new Map(after.metadata),
+				before = new Map(atCut.metadata);
+			for (const key of [
+				"backup_last_timestamp",
+				"backup_auto_configured",
+				"backup_folder_reference",
+				RUN9_C,
+			])
+				assert.equal(rows.get(key), before.get(key));
+			const nextJ = independentJournal(rows.get(`backup_replacement_journal:${prefix}`)!, null);
+			const nextK = independentAuthority(rows.get(`backup_replacement_authority:${prefix}`)!, null);
+			assert.equal(nextJ.phase, "needs-recovery");
+			assert.equal(nextK.transition.nextJ, rows.get(`backup_replacement_journal:${prefix}`));
+			assert.equal(nextK.transition.acceptedJ, nextK.transition.nextJ);
+			assert.equal(nextK.transition.fromRevision, nextK.revision);
+			assert.equal(nextJ.operationId, k.operation.id);
+			assert.deepEqual(nextJ.roles, independentJournal(k.transition.nextJ, null).roles);
+			if (row.variant === "cut-before")
+				assert.match(originalFailure!, /refusal preserves exact state/);
+			else {
+				assert.equal(originalFailure, null);
+				assert.deepEqual(
+					after.metadata,
+					atCut.metadata,
+					"already acknowledged diagnostic never churns K/J",
+				);
+			}
+		}
+		return { index, rowId, mechanism, originalFailure, evidence: snapshots };
+	} finally {
+		try {
+			const directory = process.env.R1_RUN12_EVIDENCE_DIR;
+			if (directory)
+				writeFileSync(
+					resolve(directory, `matrix-cause-${index}.json`),
+					JSON.stringify(
+						{ index, rowId, mechanism, originalFailure, snapshots, metaCalls },
+						null,
+						2,
+					),
+				);
+		} finally {
+			try {
+				scenario.destroy();
+			} finally {
+				jest.dontMock("./replacement-context.ts");
+			}
+		}
+	}
+}
+
+// Mirrors the original review fixture's ports, cut timing and backing state.
+// Extra records are passive observations at the existing meta/SDK seam.
+function createRun12OriginalFixture(prior = false, proveFolder = true) {
+	const saf = makeR1MatrixSaf(prior ? [{ name: R1_F, bytes: r1Bytes("A") }] : []);
+	const metadata = new Map<string, string>();
+	let production = loadR1Production(saf);
+	let offline = false;
+	let cutAfter: "prepared" | "staging" | null = null;
+	const trace: Array<Record<string, any>> = [];
+	let onNative: ((event: R1NativeEvent) => void) | null = null;
+	const snapshot = () => structuredClone({ documents: saf.snapshot(), metadata: [...metadata] });
+	const record = (fields: Record<string, unknown>) =>
+		trace.push({ ordinal: trace.length, ...fields, state: snapshot() });
+	saf.observe((event) => {
+		record({ channel: "provider", ...event });
+		try {
+			onNative?.(event);
+		} finally {
+			if (onNative) record({ channel: "host-observer-exit", ...event });
+		}
+	});
+	const meta = {
+		async get(key: string) {
+			record({ channel: "meta", op: "get", stage: "enter", key });
+			try {
+				if (offline) throw new Error("discarded process metadata read");
+				const raw = metadata.get(key) ?? null;
+				if (
+					key === `backup_replacement_journal:${prefix}` &&
+					raw &&
+					cutAfter === JSON.parse(raw).phase
+				) {
+					cutAfter = null;
+					offline = true;
+					saf.setUnavailable(true);
+				}
+				record({ channel: "meta", op: "get", stage: "return", key, value: raw });
+				return raw;
+			} catch (error) {
+				record({ channel: "meta", op: "get", stage: "throw", key, error: String(error) });
+				throw error;
+			}
+		},
+		async set(key: string, value: string) {
+			record({ channel: "meta", op: "set", stage: "enter", key, value });
+			try {
+				if (offline) throw new Error("discarded process metadata write");
+				metadata.set(key, value);
+				record({ channel: "meta", op: "set", stage: "effect", key, value });
+				record({ channel: "meta", op: "set", stage: "return", key });
+			} catch (error) {
+				record({ channel: "meta", op: "set", stage: "throw", key, error: String(error) });
+				throw error;
+			}
+		},
+	};
+	const ports = (generation: keyof typeof R1_TIMES = "B") => ({
+		filePort: production.platform.createFolderFilePort(R1_REFERENCE),
+		meta,
+		readEntries: async () => r1Entries(generation),
+		readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
+		serialize: production.serializer.serializeSnapshot,
+		clock: () => R1_TIMES[generation],
+		proveFolder,
+	});
+	return {
+		saf,
+		metadata,
+		meta,
+		trace,
+		record,
+		snapshot,
+		write: (generation: keyof typeof R1_TIMES = "B") =>
+			production.atomicity.runSnapshotWrite(ports(generation), { folderReference: R1_REFERENCE }),
+		controller: async () =>
+			new production.replacement.SnapshotReplacement(
+				ports().filePort.snapshotDocuments!,
+				await production.context.resolveReplacementContext(ports()),
+			),
+		cutAfter: (phase: "prepared" | "staging") => {
+			cutAfter = phase;
+		},
+		onNative: (next: typeof onNative) => {
+			onNative = next;
+		},
+		reopen: () => {
+			offline = false;
+			saf.setUnavailable(false);
+			saf.onWriteFailure(null);
+			saf.reopen();
+			production.writer.setSnapshotWriterRuntime(null);
+			production = loadR1Production(saf);
+		},
+		destroy: () => {
+			onNative = null;
+			production.writer.setSnapshotWriterRuntime(null);
+			saf.destroy();
+			metadata.clear();
+			trace.length = 0;
+			jest.restoreAllMocks();
+			run9ResetMocks();
+			assert.equal(saf.snapshot().length, 0, "CLEANUP: original diagnostic provider destroyed");
+		},
+	};
+}
+
+export async function run12LegacyCausalWitness(
+	index: number,
+	mechanism: string,
+	phase: string,
+	fault: string,
+) {
+	const prior = phase === "prior-A";
+	const f = createRun12OriginalFixture(prior, mechanism !== "repair-promoting");
+	const jKey = `backup_replacement_journal:${prefix}`,
+		kKey = `backup_replacement_authority:${prefix}`;
+	const checkpoints: Array<{ stage: string; state: ReturnType<typeof f.snapshot> }> = [];
+	let hits = 0;
+	try {
+		if (mechanism === "repair-promoting") {
+			f.saf.arm({ op: "write", name: R1_F, variant: "partial-then-throw" });
+			f.saf.onWriteFailure(() => f.saf.setUnavailable(true));
+			assert.equal((await f.write()).status, "failed");
+			f.reopen();
+			checkpoints.push({
+				stage: "original-F-partial-failure-before-cold-repair",
+				state: f.snapshot(),
+			});
+			const recoveryStart = f.trace.length;
+			const set = f.meta.set.bind(f.meta);
+			jest.spyOn(f.meta, "set").mockImplementation(async (key, value) => {
+				await set(key, value);
+				if (key === jKey && JSON.parse(value).phase === "promoting") {
+					hits++;
+					f.record({
+						channel: "original-injected-fault",
+						op: "set",
+						stage: "throw",
+						key,
+						value,
+						error: "R1 repair promoting put rejected after effect",
+					});
+					throw new Error("R1 repair promoting put rejected after effect");
+				}
+			});
+			await (await f.controller()).recover();
+			for (const event of f.trace.slice(recoveryStart))
+				for (const bytes of prior ? [R11_EXPECTED.A, R11_EXPECTED.B] : [R11_EXPECTED.B])
+					assert.ok(
+						event.state.documents.some(
+							(doc: { bytes: string; rawBytes?: number[] }) =>
+								doc.bytes === bytes &&
+								(!doc.rawBytes || Buffer.from(doc.rawBytes).equals(Buffer.from(bytes))),
+						),
+						"every actual repair prefix preserves independently fixed complete generation(s)",
+					);
+			assert.equal(
+				hits,
+				3,
+				"exact original every-promoting fault fires separately at checkpoint/remove/remove-clear",
+			);
+			const throws = f.trace.filter((event) => event.channel === "original-injected-fault");
+			for (const event of throws) {
+				const ack = f.trace.find(
+					(next) =>
+						next.ordinal > event.ordinal &&
+						next.channel === "meta" &&
+						next.op === "get" &&
+						next.stage === "return" &&
+						next.key === jKey,
+				);
+				assert.ok(ack, "actual same-key GET returned after this particular original throw");
+				assert.equal(ack.value, event.value);
+				const k = independentAuthority(
+					new Map<string, string>(event.state.metadata).get(kKey)!,
+					null,
+				);
+				assert.ok(["checkpoint", "remove", "remove-clear"].includes(k.transition.kind));
+			}
+			assert.deepEqual(
+				throws.map(
+					(event) =>
+						independentAuthority(new Map<string, string>(event.state.metadata).get(kKey)!, null)
+							.transition.kind,
+				),
+				["checkpoint", "remove", "remove-clear"],
+			);
+			assert.ok(
+				f.saf
+					.snapshot()
+					.some(
+						(doc) => doc.name === R1_F && doc.bytes === (prior ? R11_EXPECTED.A : R11_EXPECTED.B),
+					),
+			);
+			for (const key of [
+				RUN9_C,
+				"backup_last_timestamp",
+				"backup_folder_reference",
+				"backup_auto_configured",
+			])
+				assert.equal(f.metadata.has(key), false, "repair never fabricates success bookkeeping");
+		} else if (mechanism === "empty-pending") {
+			if (fault === "cut") f.cutAfter(phase as "prepared" | "staging");
+			else {
+				const get = f.meta.get.bind(f.meta),
+					set = f.meta.set.bind(f.meta);
+				const matches = (key: string, raw: string | null) =>
+					key === jKey && raw && JSON.parse(raw).phase === phase && hits === 0;
+				if (fault === "put-after")
+					jest.spyOn(f.meta, "set").mockImplementation(async (key, raw) => {
+						await set(key, raw);
+						if (matches(key, raw)) {
+							hits++;
+							f.record({
+								channel: "original-injected-fault",
+								op: "set",
+								stage: "throw",
+								key,
+								value: raw,
+								error: "checkpoint put after effect",
+							});
+							throw new Error("checkpoint put after effect");
+						}
+					});
+				else
+					jest.spyOn(f.meta, "get").mockImplementation(async (key) => {
+						const raw = await get(key);
+						if (!matches(key, raw)) return raw;
+						hits++;
+						f.record({
+							channel: "original-injected-fault",
+							op: "get",
+							stage: fault === "read-throw" ? "throw" : "return-mismatch",
+							key,
+							value: fault === "read-throw" ? null : `${raw} `,
+						});
+						if (fault === "read-throw") throw new Error("checkpoint read unavailable");
+						return `${raw} `;
+					});
+			}
+			const result = await f.write();
+			if (fault !== "cut") assert.equal(hits, 1, "original fault remains exactly once");
+			const original = f.snapshot();
+			checkpoints.push({ stage: "original-live-terminal", state: original });
+			if (fault === "put-after") {
+				assert.equal(
+					result.status,
+					"committed",
+					"exact actual readback permits the original throwing put",
+				);
+				const thrown = f.trace.find((event) => event.channel === "original-injected-fault")!;
+				const ack = f.trace.find(
+					(event) =>
+						event.ordinal > thrown.ordinal &&
+						event.channel === "meta" &&
+						event.op === "get" &&
+						event.stage === "return" &&
+						event.key === jKey,
+				);
+				assert.ok(ack);
+				assert.equal(ack.value, thrown.value);
+				assert.ok(
+					f.saf.snapshot().some((doc) => doc.name === R1_F && doc.bytes === R11_EXPECTED.B),
+				);
+			} else {
+				assert.equal(original.documents.length, 0);
+				for (const key of [
+					RUN9_C,
+					"backup_last_timestamp",
+					"backup_folder_reference",
+					"backup_auto_configured",
+				])
+					assert.equal(f.metadata.has(key), false);
+				const oldJ = f.metadata.get(jKey)!,
+					oldK = f.metadata.get(kKey)!;
+				const k = independentAuthority(oldK, null),
+					j = independentJournal(oldJ, null);
+				assert.equal(j.phase, phase);
+				assert.equal(j.source, null);
+				assert.deepEqual(j.roles, { F: null, P: null, T: null });
+				assert.ok(
+					k.transition.fromRevision < k.revision,
+					"actual pending event, not group/fingerprint inference",
+				);
+				assert.equal(k.transition.nextJ, oldJ);
+				f.reopen();
+				const recoveryStart = f.trace.length;
+				await (await f.controller()).recover();
+				const recoveryTrace = f.trace.slice(recoveryStart);
+				assert.deepEqual(
+					recoveryTrace.filter(
+						(event) =>
+							event.channel === "provider" && ["create", "write", "delete"].includes(event.op),
+					),
+					[],
+					"empty classification settles metadata without any provider mutation",
+				);
+				assert.deepEqual(
+					recoveryTrace
+						.filter(
+							(event) => event.channel === "meta" && event.op === "set" && event.stage === "effect",
+						)
+						.map((event) => event.key),
+					[kKey],
+					"exactly one actual K settlement, no replayed J or other row",
+				);
+				const settled = f.snapshot();
+				checkpoints.push({
+					stage: "fresh-recovery-settles-one-real-pending-event",
+					state: settled,
+				});
+				assert.deepEqual(settled.documents, original.documents);
+				assert.equal(f.metadata.get(jKey), oldJ);
+				const next = independentAuthority(f.metadata.get(kKey)!, null);
+				assert.equal(next.revision, k.revision);
+				assert.equal(next.transition.fromRevision, next.revision);
+				assert.equal(next.transition.kind, "checkpoint");
+				assert.equal(next.transition.acceptedJ, oldJ);
+				assert.equal(next.transition.nextJ, oldJ);
+				assert.deepEqual(
+					[...f.metadata].filter(([key]) => key !== kKey),
+					original.metadata.filter(([key]) => key !== kKey),
+					"ONLY actual K settlement changes",
+				);
+				await (await f.controller()).recover();
+				assert.deepEqual(f.snapshot(), settled, "second empty classification has no writes");
+				assert.equal((await f.write()).status, "committed");
+				const fresh = independentJournal(f.metadata.get(jKey)!, null);
+				assert.notEqual(fresh.operationId, j.operationId);
+				assert.ok(
+					f.saf.snapshot().some((doc) => doc.name === R1_F && doc.bytes === R11_EXPECTED.B),
+				);
+			}
+		} else if (mechanism === "same-delete") {
+			assert.equal((await f.write("A")).status, "committed");
+			assert.equal((await f.write("B")).status, "committed");
+			const before = f.snapshot(),
+				j = independentJournal(f.metadata.get(jKey)!, null);
+			const previous = f.saf.documents.get(j.roles.P.uri)!;
+			f.onNative((event) => {
+				if (event.op === "delete" && event.stage === "after" && event.uri === previous.uri) {
+					hits++;
+					f.saf.documents.set(previous.uri, previous);
+				}
+			});
+			assert.equal((await f.write("C")).status, "failed");
+			const stopped = f.snapshot();
+			checkpoints.push({
+				stage: "original-same-identity-no-op-stops-at-armed-remove",
+				state: stopped,
+			});
+			const k = independentAuthority(f.metadata.get(kKey)!, null),
+				currentJ = independentJournal(f.metadata.get(jKey)!, null);
+			assert.equal(currentJ.phase, "protecting");
+			assert.equal(k.transition.kind, "remove");
+			assert.equal(k.transition.fromRevision, k.revision);
+			const target = k.receipts.find((receipt: any) => receipt.id === k.transition.targetReceiptId);
+			assert.equal(target.document.uri, previous.uri);
+			assert.equal(target.document.name, R1_P);
+			assert.deepEqual(f.saf.documents.get(previous.uri), previous);
+			assert.ok(f.saf.snapshot().some((doc) => doc.name === R1_F && doc.bytes === R11_EXPECTED.B));
+			for (const key of [
+				RUN9_C,
+				"backup_last_timestamp",
+				"backup_folder_reference",
+				"backup_auto_configured",
+			])
+				assert.equal(f.metadata.get(key), new Map(before.metadata).get(key));
+			assert.ok(hits > 0);
+			f.onNative(null);
+			f.reopen();
+			await (await f.controller()).recover();
+			assert.equal(independentJournal(f.metadata.get(jKey)!, null).phase, "established");
+			assert.equal(
+				(await f.write("C")).status,
+				"committed",
+				"fresh healthy provider completes the actual retained intent then real new request",
+			);
+			assert.ok(f.saf.snapshot().some((doc) => doc.name === R1_F && doc.bytes === R11_EXPECTED.Q));
+		} else assert.fail(`unknown precise causal mechanism ${mechanism}`);
+		checkpoints.push({ stage: "strict-positive-successor-terminal", state: f.snapshot() });
+	} finally {
+		try {
+			const directory = process.env.R1_RUN12_EVIDENCE_DIR;
+			if (directory)
+				writeFileSync(
+					resolve(directory, `legacy-cause-${index}.json`),
+					JSON.stringify(
+						{ index, mechanism, phase, fault, hits, checkpoints, trace: f.trace },
+						null,
+						2,
+					),
+				);
+		} finally {
+			f.destroy();
+		}
+	}
 }

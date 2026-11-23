@@ -11,6 +11,8 @@ import {
 	R11_S,
 	R11_TIME_R,
 	r11EntriesR,
+	run12LegacyCausalWitness,
+	run12MatrixCausalWitness,
 } from "./r1-run11-fixtures.test-helper.ts";
 import { createIndependentSpaceAudit, hash } from "./r1-run11-observation.test-helper.ts";
 import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
@@ -931,4 +933,127 @@ test("R1-R12-C03 probe remove EFFECT then THROW plus fresh absence has no acknow
 	} finally {
 		await t.destroy();
 	}
+});
+
+// Causal witnesses are supplemental; the original52 acceptance remains independently RED.
+describe("R1 run12 exact original matrix cuts", () => {
+	const cases: Array<[number, string, string]> = [
+		[5, "R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary", "create-record-before-J"],
+		[6, "R1-B10/create-to-receipt-cut/effect-then-throw/prior-A/ordinary", "ack-after-throw"],
+		[7, "R1-B10/create-to-receipt-cut/cut-before/prior-A/ordinary", "create-record-before-J"],
+		[
+			8,
+			"R1-B10/create-to-receipt-cut/reject-before/first-setup/ordinary",
+			"create-record-before-J",
+		],
+		[9, "R1-B10/create-to-receipt-cut/effect-then-throw/first-setup/ordinary", "ack-after-throw"],
+		[10, "R1-B10/create-to-receipt-cut/cut-before/first-setup/ordinary", "create-record-before-J"],
+		[
+			22,
+			"R1-B04/create-P/wrong-suffix/applicable-fixture/recovery-fails-then-next-event",
+			"wrong-suffix",
+		],
+		[
+			23,
+			"R1-B07/create-T/wrong-suffix/applicable-fixture/recovery-fails-then-next-event",
+			"wrong-suffix",
+		],
+		[
+			24,
+			"R1-B08/write-T/reject-before/first-setup/recovery-fails-then-next-event",
+			"diagnostic-K-J",
+		],
+		[25, "R1-B08/write-T/cut-before/first-setup/recovery-fails-then-next-event", "diagnostic-K-J"],
+		[
+			26,
+			"R1-B08/write-T/partial-then-throw/first-setup/recovery-fails-then-next-event",
+			"diagnostic-K-J",
+		],
+		[27, "R1-B10/create-F/wrong-suffix/prior-A/ordinary", "wrong-suffix"],
+		[28, "R1-B10/create-F/wrong-suffix/prior-A/recovery-fails-then-next-event", "wrong-suffix"],
+		[29, "R1-B10/create-F/wrong-suffix/first-setup/ordinary", "wrong-suffix"],
+		[30, "R1-B10/create-F/wrong-suffix/first-setup/recovery-fails-then-next-event", "wrong-suffix"],
+		[31, "R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary", "create-record-before-J"],
+		[
+			32,
+			"R1-B10/create-to-receipt-cut/reject-before/prior-A/recovery-fails-then-next-event",
+			"create-record-before-J",
+		],
+		[33, "R1-B10/create-to-receipt-cut/cut-before/prior-A/ordinary", "create-record-before-J"],
+		[
+			34,
+			"R1-B10/create-to-receipt-cut/cut-before/prior-A/recovery-fails-then-next-event",
+			"create-record-before-J",
+		],
+		[
+			35,
+			"R1-B10/create-to-receipt-cut/reject-before/first-setup/ordinary",
+			"create-record-before-J",
+		],
+		[
+			36,
+			"R1-B10/create-to-receipt-cut/reject-before/first-setup/recovery-fails-then-next-event",
+			"create-record-before-J",
+		],
+		[37, "R1-B10/create-to-receipt-cut/cut-before/first-setup/ordinary", "create-record-before-J"],
+		[
+			38,
+			"R1-B10/create-to-receipt-cut/cut-before/first-setup/recovery-fails-then-next-event",
+			"create-record-before-J",
+		],
+		[39, "R1-B15/create-P/wrong-suffix/prior-A/recovery-fails-then-next-event", "wrong-suffix"],
+		[40, "R1-B15/create-P/wrong-suffix/first-setup/recovery-fails-then-next-event", "wrong-suffix"],
+		[41, "R1-B15/create-T/wrong-suffix/prior-A/recovery-fails-then-next-event", "wrong-suffix"],
+		[
+			42,
+			"R1-B15/write-T/reject-before/first-setup/recovery-fails-then-next-event",
+			"diagnostic-K-J",
+		],
+		[43, "R1-B15/write-T/cut-before/first-setup/recovery-fails-then-next-event", "diagnostic-K-J"],
+		[
+			44,
+			"R1-B15/write-T/partial-then-throw/first-setup/recovery-fails-then-next-event",
+			"diagnostic-K-J",
+		],
+		[45, "R1-B15/create-F/wrong-suffix/prior-A/ordinary", "wrong-suffix"],
+		[46, "R1-B15/create-F/wrong-suffix/prior-A/recovery-fails-then-next-event", "wrong-suffix"],
+		[47, "R1-B15/create-F/wrong-suffix/first-setup/ordinary", "wrong-suffix"],
+		[48, "R1-B15/create-F/wrong-suffix/first-setup/recovery-fails-then-next-event", "wrong-suffix"],
+		[49, "R1-B17/repair-create-F/wrong-suffix/prior-A/ordinary", "wrong-suffix"],
+		[
+			50,
+			"R1-B17/repair-create-F/wrong-suffix/prior-A/recovery-fails-then-next-event",
+			"wrong-suffix",
+		],
+		[51, "R1-B17/repair-create-F/wrong-suffix/first-setup/ordinary", "wrong-suffix"],
+		[
+			52,
+			"R1-B17/repair-create-F/wrong-suffix/first-setup/recovery-fails-then-next-event",
+			"wrong-suffix",
+		],
+	];
+	for (const [index, rowId, mechanism] of cases)
+		test(`R1-R12-MATRIX-CAUSE/${index}/${rowId}`, async () => {
+			await run12MatrixCausalWitness(index, rowId, mechanism);
+		});
+});
+
+describe("R1 run12 exact original repair and review cuts", () => {
+	const cases: Array<[number, string, string, string]> = [
+		[11, "repair-promoting", "first-setup", "effect-then-throw"],
+		[12, "repair-promoting", "prior-A", "effect-then-throw"],
+		[13, "same-delete", "protecting", "same"],
+		[14, "empty-pending", "prepared", "cut"],
+		[15, "empty-pending", "staging", "cut"],
+		[16, "empty-pending", "prepared", "put-after"],
+		[17, "empty-pending", "prepared", "read-throw"],
+		[18, "empty-pending", "prepared", "read-mismatch"],
+		[19, "empty-pending", "staging", "put-after"],
+		[20, "empty-pending", "staging", "read-throw"],
+		[21, "empty-pending", "staging", "read-mismatch"],
+	];
+	for (const [index, mechanism, phase, fault] of cases)
+		test(`R1-R12-LEGACY-CAUSE/${index}/${mechanism}/${phase}/${fault}`, async () => {
+			await run12LegacyCausalWitness(index, mechanism, phase, fault);
+		});
 });
