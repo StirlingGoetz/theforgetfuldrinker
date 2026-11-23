@@ -26,9 +26,13 @@ export function assertBound16Cut(
 			sha256,
 		})),
 	);
+	const identifiers = new Map<string, number>();
 	const rows = JSON.stringify(
 		[...metadata].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-	).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<fresh-uuid>");
+	).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (value) => {
+		if (!identifiers.has(value)) identifiers.set(value, identifiers.size);
+		return `<fresh-uuid:${identifiers.get(value)}>`;
+	});
 	assert.equal(
 		digest16(rows),
 		binding.rawMetadataNormalizedSha256,
