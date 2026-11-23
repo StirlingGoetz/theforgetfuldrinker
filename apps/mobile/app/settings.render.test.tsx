@@ -101,12 +101,16 @@ jest.mock("../src/services/backup/platform.ts", () => ({
 	createFolderFilePort: jest.fn((): import("../src/services/backup/ports.ts").FileSystemPort => {
 		const files = new Map<string, string>();
 		return {
-			write: async (name: string, content: string) => { files.set(name, content); },
+			write: async (name: string, content: string) => {
+				files.set(name, content);
+			},
 			read: async (name: string) => {
 				if (!files.has(name)) throw new Error(`Synthetic file missing: ${name}`);
 				return files.get(name)!;
 			},
-			delete: async (name: string) => { files.delete(name); },
+			delete: async (name: string) => {
+				files.delete(name);
+			},
 			exists: async (name: string) => files.has(name),
 			rename: async (from: string, to: string) => {
 				if (!files.has(from)) throw new Error(`Synthetic file missing: ${from}`);
