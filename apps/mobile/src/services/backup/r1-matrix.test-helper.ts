@@ -15,6 +15,7 @@ import {
 	captureBound16Sdk,
 	takeBound16Custody,
 } from "./r1-accepted16.test-helper.ts";
+import { auditBound16, proveBound16Commit } from "./r1-accepted16-audit.test-helper.ts";
 import { ACCEPTED16 } from "./r1-accepted16-bindings.test-helper.ts";
 import {
 	R1_F,
@@ -1296,8 +1297,10 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					if (accepted16.later) {
 						const result = await write();
 						assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.B });
-						proveCase22Successor(observation.events, eventStart, meta, saf.snapshot());
+						proveBound16Commit(observation.events, meta, saf.snapshot(), accepted16.selected);
 					}
+					const audit = auditBound16(observation.events, eventStart, sdk16!.calls);
+					case22Proof.push({ boundary: "accepted16-all-event-audit", audit });
 					const settled = { documents: saf.snapshot(), metadata: [...meta] };
 					fresh();
 					const reopened = ports().filePort.snapshotDocuments!;
