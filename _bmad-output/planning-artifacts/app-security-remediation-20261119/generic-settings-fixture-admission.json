@@ -1,0 +1,73 @@
+{
+  "kind": "Parent exact generic Settings fixture admission and DOX adoption binding",
+  "request": "app-security-remediation-20261119",
+  "story": "8.101",
+  "pr": 752,
+  "issuer": "01a20638-4bd7-7be1-b49a-f94396594ba4",
+  "state": "Parent scope admitted; actual composed targets require fresh independent exact-hash approval before sole-writer adoption or fixture application",
+  "sourceHead": "a4a06ad11094316357ec70b5178da7105e26e209",
+  "sourceTree": "4d18f4fa2edd6ded9b97ba16ba8a1f99551b9790",
+  "scopeProposal": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run14/generic-exact-scope-proposal.json",
+    "sha256": "335a319e76eebc8de333c817ecabe863bc1d8e2a90566eaa67cfa4487a7cada7"
+  },
+  "independentScopeJudgment": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/generic-independent/judgment.json",
+    "sha256": "fba51a777c91e6fc32c9ad0b56b31c1500e14ac9c040135acfe69c15fc899e9d",
+    "decision": "ACCEPT exact335a/5944 supplemental scope only"
+  },
+  "target": "_bmad-output/planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-admission.json",
+  "root": {
+    "path": "AGENTS.md",
+    "originalPrefixBytes": 191987,
+    "originalPrefixSha256": "a374dc0ddc76a8c0d62e6d26eefaec5dd0105f005b201724a4984c3007792da1",
+    "appendBytes": 2166,
+    "appendSha256": "ffdc2715d28e896c457986006cc365cfba64d57d3bdbe531504389f1a6ec442f",
+    "composedBytes": 194153,
+    "composedSha256": "1bdf9e0d0a0483c697b2c4d896c73bce412aff8817e789362eb11ec201a74478"
+  },
+  "fixture": {
+    "sha256": "59441677db77290abd071a6c4a4006bd9936217af068e7b7d214215f30fbe091",
+    "logicalPath": "PROPOSED-fixture-only.patch",
+    "oldSpan": "95-104 (factory/comment at94-104)",
+    "newSpan": "95-120",
+    "afterFileSha256": "95041748ed4bd7108de5bca5be10e32d41918762a62b9fb441e41a81b5145b28"
+  },
+  "fixturePath": "apps/mobile/app/settings.render.test.tsx",
+  "fixtureBeforeSha256": "7982c970cbf7d39e1b77dff29888491676903083b85a36c7b6429ec9c5326eb2",
+  "mandatoryFutureCandidateProof": [
+    "After exact scope admission, sole candidate writer applies exactly patch59441677db77290abd071a6c4a4006bd9936217af068e7b7d214215f30fbe091; bind actual committed candidate/tree, exact patch/file hashes and affected owning DOX. Rebase/reconcile current WIP explicitly; do not claim current live HEAD equals analytical2ede or private execution23ab.",
+    "Use authorized truncated wrapper for full affected original generic settings.render.test.tsx arms (including all StateA/loading/picker/failure/cancel and any shared-file consumers), with all original names/assertions/counters/callbacks intact; positive authoritative Jest/Turbo totals, completed exit and cleanup evidence. Existing original fault conditions may not be moved or weakened.",
+    "Explicitly prove C01-3 actual valid generic port with snapshotDocuments absent, ownership then proof before exactly one page enqueue, original mocked committed timestamp/folder/truncation and exactly one original utterance. Retain original later no-argument enqueue inspection and distinguish its count.",
+    "Explicitly prove C01-5 reaches the originally armed proof write-failure after ownership and makes zero writer calls; TypeError/catch-only visible failure is insufficient. C01-6 cancellation must invoke zero factory/guard/proof/writer/decision and preserve original silence/state assertions.",
+    "Verify default mock isolation: fresh Map per factory, clearAllMocks retains safe implementation, no shared mutable Map/test-order leakage; original seam arming/reset/unmount remain exact. Source diff must contain no production fallback, snapshotDocuments native fake, assertion/oracle change or broader mock authority.",
+    "Run existing appropriate capped source/type verification for exact typed proposed bytes, including inline FileSystemPort import return type and hoisted mock; private Babel-transpiled untyped overlay is not type-check evidence. Required ownership/proof reachability receipts and exact source hashes must be attributable to actual future candidate, without relabeling private positives."
+  ],
+  "mandatoryFutureCandidateProofBinding": {
+    "basisJudgmentSha256": "d21d02845efffd3f2b98ec9f036e1ae7a0bd5611555e23fd19b21c4ddab5bbb4",
+    "arraySha256": "7d44eb758832196c6dc0189590cf0350ff3df005ec4f6a249f23f46557795ab0",
+    "serialization": "UTF-8 JSON array, ensure_ascii=false, separators comma/colon, no newline",
+    "exactlyRetained": true
+  },
+  "historicalAuthorities": "All original run9/run11 bytes remain unchanged and retain their original independently approved scope; this admission supplies no retrospective coverage or credit",
+  "dox": "Owning root append only, original prefix byte-exact; no child or index change",
+  "application": "Exactly one registered writer after independently bound approval; no production/oracle change; reconcile any source evolution explicitly; execute the six exact obligations through project capped wrappers at actual clean committed candidate",
+  "credit": {
+    "canonicalReview": false,
+    "wave": false,
+    "ruling": false,
+    "original52": false,
+    "native": false,
+    "fullAcceptance": false,
+    "release": false,
+    "candidateReadiness": false,
+    "findingsClosed": 0,
+    "preservedCompletedRemediationWaves": 2,
+    "preservedRulings": 0,
+    "preservedSemanticCauses": 12
+  },
+  "independentScopeTerminal": {
+    "path": ".git/implementation-loop-015/app-security-remediation-20261119/run14/generic-independent-terminal.json",
+    "sha256": "c97a2c227c6dbfeb684a8365b5e272955152587d82059d8e0c822997ed28705a"
+  }
+}
