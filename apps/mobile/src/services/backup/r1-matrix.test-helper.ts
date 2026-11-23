@@ -3,6 +3,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+	acceptedObservation,
+	actualAck,
+	assertArmedRemoval,
+	assertRetainedPair,
+	saveAcceptedEvidence,
+} from "./r1-accepted-amendment.test-helper.ts";
+import {
 	R1_F,
 	R1_P,
 	R1_PROOF,
@@ -141,6 +148,25 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const saf = makeR1MatrixSaf(first ? [] : [{ name: R1_F, bytes: r1Bytes("A") }]);
 	const meta = new Map<string, string>();
 	const trace: Trace[] = [];
+	const acceptedId = new Set([
+		"R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/reject-before/prior-A/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/cut-before/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/cut-before/prior-A/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/reject-before/first-setup/ordinary",
+		"R1-B10/create-to-receipt-cut/reject-before/first-setup/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/cut-before/first-setup/ordinary",
+		"R1-B10/create-to-receipt-cut/cut-before/first-setup/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/effect-then-throw/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/effect-then-throw/first-setup/ordinary",
+		"R1-B08/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+		"R1-B15/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+	]).has(row.id);
+	const observation = acceptedObservation(() => ({
+		documents: saf.snapshot(),
+		metadata: [...meta],
+	}));
+
 	const fixtureTrace: Trace[] = [];
 	let staleTemp: { uri: string; operationId: string; phase: ReplacementJournal["phase"] } | null =
 		null;
@@ -395,7 +421,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	};
 	const ports = () => ({
 		filePort: production.platform.createFolderFilePort(R1_REFERENCE),
-		meta: bookkeeping,
+		meta: acceptedId ? observation.wrap(bookkeeping) : bookkeeping,
 		readEntries: async () => r1Entries(generation),
 		readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
 		serialize: production.serializer.serializeSnapshot,
@@ -881,6 +907,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			saf.events.length = 0;
 			saf.createdBytes.length = 0;
 			saf.observe((event, documents) => {
+				if (acceptedId) observation.provider(event);
 				trace.push({ event, documents, journal: journalRows().map(([, value]) => value) });
 				if (matchesNative(event)) {
 					siteObserved = true;
@@ -1177,7 +1204,62 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			if (site === "create-to-receipt-cut" && faultState) {
 				const uri = witnesses[0]?.uri;
 				const persisted = JSON.parse(faultState.journal[0] ?? "null")?.roles?.F?.uri === uri;
-				if (!persisted) {
+				if (!persisted && acceptedId) {
+					// Accepted original5/7/8/10/31–38: ownership came from the
+					// acknowledged returned-create event in K at the ORIGINAL J cut.
+					assert.equal(injectionCount, 1);
+					assert.equal(faultState.documents.find((d) => d.uri === uri)?.bytes, "");
+					const jAttempt = observation.events.find(
+						(e) =>
+							e.op === "set" &&
+							e.stage === "enter" &&
+							e.key === journalKey &&
+							JSON.parse(e.value!).roles.F?.uri === uri,
+					)!;
+					assert.ok(jAttempt);
+					const kKey = journalKey.replace("journal:", "authority:");
+					const cutKRaw = new Map(jAttempt.metadata).get(kKey)!;
+					const cutK = JSON.parse(cutKRaw);
+					assert.equal(cutK.transition.kind, "create");
+					assert.ok(cutK.transition.fromRevision < cutK.revision);
+					assert.equal(JSON.parse(cutK.transition.acceptedJ).roles.F, null);
+					const nextJ = JSON.parse(cutK.transition.nextJ);
+					assert.equal(nextJ.roles.F.uri, uri);
+					const receipt = cutK.receipts.find(
+						(r: { document: { uri: string } }) => r.document.uri === uri,
+					);
+					assert.ok(receipt);
+					assert.deepEqual(receipt.origin, {
+						kind: "created",
+						role: "F",
+						creatorOperationId: nextJ.operationId,
+						eventId: cutK.transition.eventId,
+					});
+					actualAck(observation.events, kKey, cutKRaw, jAttempt.ordinal);
+					assert.ok(
+						observation.events.some(
+							(e) =>
+								e.ordinal < jAttempt.ordinal &&
+								e.op === "create" &&
+								e.stage === "after" &&
+								e.uri === uri,
+						),
+					);
+					const removal = observation.events.find(
+						(e) => e.op === "delete" && e.stage === "before" && e.uri === uri,
+					)!;
+					assert.ok(removal);
+					const permission = assertArmedRemoval(observation.events, removal);
+					assert.deepEqual(permission.target, receipt);
+					assert.equal(removal.documents.find((d) => d.uri === uri)?.bytes, "");
+					assert.equal(permission.document.bytes, r1Bytes(first ? "B" : "A"));
+					if (!first) assertRetainedPair(observation.events, removal, [r1Bytes("A"), r1Bytes("B")]);
+					assert.equal(
+						saf.snapshot().find((d) => d.uri === uri),
+						undefined,
+					);
+					// Original generation/selection and all later retries remain below.
+				} else if (!persisted) {
 					assert.deepEqual(
 						saf.snapshot().find((doc) => doc.uri === uri),
 						faultState.documents.find((doc) => doc.uri === uri),
@@ -1365,7 +1447,83 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					});
 					options.onBoundary?.("retry", { expectation: boundaryExpectation, provePlant });
 					assertRecoveryGeneration(row.id, saf.snapshot(), boundaryExpectation);
-					if (!eligible)
+					if (
+						!eligible &&
+						acceptedId &&
+						site === "write-T" &&
+						row.variant === "cut-before" &&
+						emptyOwnedFirstTemp
+					) {
+						const kKey = journalKey.replace("journal:", "authority:");
+						const oldK = JSON.parse(new Map(refusedState.meta).get(kKey)!);
+						const currentKRaw = meta.get(kKey)!;
+						const currentK = JSON.parse(currentKRaw);
+						assert.equal(oldK.revision, 3);
+						assert.equal(currentK.revision, 4);
+						assert.deepEqual(currentK.receipts, oldK.receipts);
+						assert.deepEqual(currentK.operation, oldK.operation);
+						assert.equal(currentK.transition.kind, "checkpoint");
+						assert.equal(currentK.transition.fromRevision, currentK.revision);
+						assert.equal(currentK.transition.acceptedJ, meta.get(journalKey));
+						assert.equal(currentK.transition.nextJ, meta.get(journalKey));
+						const pending = observation.events
+							.slice()
+							.reverse()
+							.find(
+								(e) =>
+									e.op === "set" &&
+									e.stage === "enter" &&
+									e.key === kKey &&
+									JSON.parse(e.value!).revision === 4 &&
+									JSON.parse(e.value!).transition.fromRevision === 3,
+							)!;
+						assert.ok(pending);
+						const pendingK = JSON.parse(pending.value!);
+						assert.equal(pendingK.transition.acceptedJ, new Map(refusedState.meta).get(journalKey));
+						assert.equal(pendingK.transition.nextJ, meta.get(journalKey));
+						assert.match(
+							pendingK.transition.eventId,
+							/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+						);
+						assert.notEqual(pendingK.transition.eventId, oldK.transition.eventId);
+						assert.deepEqual(pendingK, {
+							...oldK,
+							revision: 4,
+							transition: {
+								...oldK.transition,
+								eventId: pendingK.transition.eventId,
+								fromRevision: 3,
+								acceptedJ: new Map(refusedState.meta).get(journalKey),
+								nextJ: meta.get(journalKey),
+							},
+						});
+						assert.deepEqual(currentK, {
+							...pendingK,
+							transition: {
+								...pendingK.transition,
+								fromRevision: 4,
+								acceptedJ: meta.get(journalKey),
+							},
+						});
+						const a = actualAck(observation.events, kKey, pending.value!);
+						const b = actualAck(observation.events, journalKey, meta.get(journalKey)!);
+						const c = actualAck(observation.events, kKey, currentKRaw);
+						assert.ok(a.returned.ordinal < b.put.ordinal && b.returned.ordinal < c.put.ordinal);
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							{
+								documents: refusedState.documents,
+								meta: expectedMetadata.map(([key, raw]) => [key, key === kKey ? currentKRaw : raw]),
+							},
+						);
+						const settled = { documents: saf.snapshot(), meta: [...meta] };
+						assert.equal((await write()).status, "failed");
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							settled,
+							"second failed entry never churns acknowledged diagnostic",
+						);
+					} else if (!eligible)
 						assert.deepEqual(
 							{ documents: saf.snapshot(), meta: [...meta] },
 							{ documents: refusedState.documents, meta: expectedMetadata },
@@ -1410,6 +1568,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		inspect() {
 			return {
+				acceptedEvents: observation.events,
 				handoffProofs,
 				boundaries,
 				checkpoints,
@@ -1428,12 +1587,27 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			};
 		},
 		destroy() {
-			production.writer.setSnapshotWriterRuntime(null);
-			saf.destroy();
-			meta.clear();
-			trace.length = 0;
-			fixtureTrace.length = 0;
-			staleTemp = null;
+			try {
+				if (acceptedId)
+					saveAcceptedEvidence(row.id, {
+						row,
+						events: observation.events,
+						trace,
+						checkpoints,
+						witnesses,
+						faultState,
+						injectionCount: native ? saf.faultHits() : injectionCount,
+						documents: saf.snapshot(),
+						metadata: [...meta],
+					});
+			} finally {
+				production.writer.setSnapshotWriterRuntime(null);
+				saf.destroy();
+				meta.clear();
+				trace.length = 0;
+				fixtureTrace.length = 0;
+				staleTemp = null;
+			}
 		},
 	};
 }

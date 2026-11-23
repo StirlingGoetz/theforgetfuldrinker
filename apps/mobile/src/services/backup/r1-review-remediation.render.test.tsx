@@ -4,6 +4,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, jest, test } from "@jest/globals";
 import {
+	acceptedObservation,
+	actualAck,
+	assertArmedRemoval,
+	assertEmptySettlement,
+	saveAcceptedEvidence,
+} from "./r1-accepted-amendment.test-helper.ts";
+import {
 	R1_F,
 	R1_P,
 	R1_PROOF,
@@ -31,10 +38,15 @@ afterEach(() => {
 	jest.dontMock("react-native");
 });
 
-function fixture(prior = false) {
+function fixture(prior = false, captureAccepted = false) {
 	const saf = makeR1MatrixSaf(prior ? [{ name: R1_F, bytes: r1Bytes("A") }] : []);
 	const metadata = new Map<string, string>();
 	const puts: string[] = [];
+	const observation = acceptedObservation(() => ({
+		documents: saf.snapshot(),
+		metadata: [...metadata],
+	}));
+	if (captureAccepted) saf.observe((event) => observation.provider(event));
 	let production = loadR1Production(saf);
 	let offline = false;
 	let cutAfter: "prepared" | "staging" | null = null;
@@ -57,7 +69,7 @@ function fixture(prior = false) {
 	};
 	const ports = (generation: keyof typeof R1_TIMES = "B") => ({
 		filePort: production.platform.createFolderFilePort(R1_REFERENCE),
-		meta,
+		meta: captureAccepted ? observation.wrap(meta) : meta,
 		readEntries: async () => r1Entries(generation),
 		readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
 		serialize: production.serializer.serializeSnapshot,
@@ -81,6 +93,7 @@ function fixture(prior = false) {
 	};
 	return {
 		saf,
+		observation,
 		meta,
 		metadata,
 		puts,
@@ -118,10 +131,20 @@ function fixture(prior = false) {
 			assert.equal(this.journal().phase, "needs-recovery");
 		},
 		destroy() {
-			production.writer.setSnapshotWriterRuntime(null);
-			saf.destroy();
-			metadata.clear();
-			puts.length = 0;
+			try {
+				if (captureAccepted)
+					saveAcceptedEvidence("review-original", {
+						events: observation.events,
+						documents: saf.snapshot(),
+						metadata: [...metadata],
+						puts,
+					});
+			} finally {
+				production.writer.setSnapshotWriterRuntime(null);
+				saf.destroy();
+				metadata.clear();
+				puts.length = 0;
+			}
 		},
 	};
 }
@@ -249,15 +272,17 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 	});
 	for (const reappeared of ["same", "different"] as const) {
 		test(`R1-AUTH/previous-delete-${reappeared}: recovery requires unchanged identity`, async () => {
-			const f = fixture();
+			const f = fixture(false, reappeared === "same");
 			try {
 				assert.equal((await f.write("A")).status, "committed");
 				assert.equal((await f.write("B")).status, "committed");
+				const historical = snapshot(f);
 				const previous = f.saf.documents.get(f.journal().roles.P!.uri)!;
 				const occupant =
 					reappeared === "same" ? previous : { ...previous, uri: `${previous.uri}-new` };
 				let putCount: number | undefined;
 				f.saf.observe((event) => {
+					if (reappeared === "same") f.observation.provider(event);
 					if (event.op === "delete" && event.stage === "after" && event.uri === previous.uri) {
 						f.saf.documents.set(occupant.uri, occupant);
 						putCount = f.puts.length;
@@ -271,8 +296,56 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 					assert.equal(f.journal().phase, "protecting");
 					assert.equal(f.puts.length, putCount);
 				} else {
+					assert.equal(f.journal().phase, "protecting");
+					assert.deepEqual(f.saf.documents.get(previous.uri), previous);
+					const kKey = journalKey.replace("journal:", "authority:");
+					const k = JSON.parse(f.metadata.get(kKey)!);
+					assert.equal(k.transition.kind, "remove");
+					assert.equal(k.transition.fromRevision, k.revision);
+					assert.equal(k.transition.acceptedJ, f.metadata.get(journalKey));
+					assert.equal(k.transition.nextJ, f.metadata.get(journalKey));
+					assert.equal(
+						k.receipts.find((r: { id: string }) => r.id === k.transition.targetReceiptId).document
+							.uri,
+						previous.uri,
+					);
+					for (const key of [...settingsKeys, "backup_last_confirmed"])
+						assert.equal(f.metadata.get(key), new Map(historical.metadata).get(key));
+					const healthyStart = f.observation.events.length;
+					// Disable only the original reinsertion; preserve all actual observation.
+					f.saf.observe((event) => f.observation.provider(event));
+					f.reopen();
+					await (await f.controller()).recover();
+					const healthy = f.observation.events.slice(healthyStart);
+					const removal = healthy.find(
+						(e) => e.op === "delete" && e.stage === "before" && e.uri === previous.uri,
+					)!;
+					assert.ok(removal);
+					assertArmedRemoval(f.observation.events, removal);
+					const removed = healthy.find(
+						(e) => e.op === "delete" && e.stage === "after" && e.uri === previous.uri,
+					)!;
+					assert.ok(removed);
+					const absent = healthy.find(
+						(e) =>
+							e.ordinal > removed.ordinal &&
+							e.op === "list" &&
+							e.stage === "after" &&
+							!e.documents.some((d) => d.uri === previous.uri),
+					);
+					assert.ok(absent);
+					const clear = healthy.find(
+						(e) =>
+							e.op === "set" &&
+							e.stage === "enter" &&
+							e.key === kKey &&
+							JSON.parse(e.value!).transition.kind === "remove-clear",
+					)!;
+					assert.ok(clear && absent.ordinal < clear.ordinal);
+					actualAck(f.observation.events, kKey, clear.value!);
 					assert.equal(f.journal().phase, "established");
-					assert.ok(f.puts.length > putCount, "same-identity provider no-op permits recovery");
+					assert.equal((await f.write("C")).status, "committed");
+					assert.equal(f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("C"));
 				}
 			} finally {
 				f.destroy();
@@ -462,7 +535,7 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 	}
 	for (const failure of ["reject-before", "prepared", "staging"] as const) {
 		test(`R1-EL0${failure === "reject-before" ? 1 : failure === "prepared" ? 2 : 3}-${failure}-retry: no metadata/time fabrication, fresh setup commits`, async () => {
-			const f = fixture();
+			const f = fixture(false, failure !== "reject-before");
 			try {
 				if (failure === "reject-before") f.saf.arm({ op: "create", name: R1_T, variant: failure });
 				else f.cutAfter(failure);
@@ -472,10 +545,27 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 				f.reopen();
 				const before = snapshot(f);
 				const priorOperation = f.journal().operationId;
+				const recoveryStart = f.observation.events.length;
 				await (await f.controller()).recover();
-				assert.deepEqual(snapshot(f), before, "empty classification never rewrites J or metadata");
+				if (failure === "reject-before") {
+					assert.deepEqual(
+						snapshot(f),
+						before,
+						"empty classification never rewrites J or metadata",
+					);
+				} else {
+					assertEmptySettlement(
+						before,
+						snapshot(f),
+						f.observation.events.slice(recoveryStart),
+						journalKey,
+					);
+				}
+				const settled = snapshot(f);
+				const settledPuts = f.puts.length;
 				await (await f.controller()).recover();
-				assert.deepEqual(snapshot(f), before);
+				assert.deepEqual(snapshot(f), failure === "reject-before" ? before : settled);
+				assert.equal(f.puts.length, settledPuts);
 				assert.equal((await f.write()).status, "committed", "healthy same-folder setup must retry");
 				assert.notEqual(f.journal().operationId, priorOperation);
 				const final = f.saf.snapshot().find((doc) => doc.name === R1_F);
@@ -541,7 +631,7 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 	for (const phase of ["prepared", "staging"] as const) {
 		for (const failure of ["put-after", "read-throw", "read-mismatch"] as const) {
 			test(`R1-EL05-empty-checkpoint-uncertainty/${phase}/${failure}: current attempt stops; fresh proven empty retry`, async () => {
-				const f = fixture();
+				const f = fixture(false, true);
 				let fired = false;
 				try {
 					const get = f.meta.get.bind(f.meta);
@@ -564,15 +654,75 @@ describe("R1 consolidated review / active creator and empty initialization", () 
 							if (failure === "read-throw") throw new Error("checkpoint read unavailable");
 							return `${raw} `;
 						});
-					assert.equal((await f.write()).status, "failed");
+					const result = await f.write();
 					assert.equal(fired, true);
-					assert.deepEqual(f.saf.snapshot(), []);
-					assert.deepEqual(settings(f), [undefined, undefined, undefined]);
-					f.reopen();
-					const before = snapshot(f);
-					await (await f.controller()).recover();
-					assert.deepEqual(snapshot(f), before);
-					assert.equal((await f.write()).status, "committed");
+					const attempt = f.observation.events.find(
+						(e) =>
+							e.op === "set" &&
+							e.stage === "enter" &&
+							e.key === journalKey &&
+							JSON.parse(e.value!).phase === phase,
+					)!;
+					assert.ok(attempt);
+					if (failure === "put-after") {
+						assert.equal(result.status, "committed");
+						const thrown = f.observation.events.find(
+							(e) => e.callId === attempt.callId && e.stage === "throw",
+						)!;
+						assert.ok(thrown);
+						const ack = actualAck(f.observation.events, journalKey, attempt.value!);
+						assert.ok(thrown.ordinal < ack.entered.ordinal);
+						const dependent = f.observation.events.find(
+							(e) =>
+								e.ordinal > thrown.ordinal &&
+								((e.channel === "meta" && e.op === "set" && e.stage === "enter") ||
+									(e.channel === "provider" &&
+										["create", "write", "delete"].includes(e.op) &&
+										e.stage === "before")),
+						)!;
+						assert.ok(dependent && ack.returned.ordinal < dependent.ordinal);
+						assert.equal(f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("B"));
+						assert.deepEqual(settings(f), [JSON.stringify(R1_REFERENCE), "1", R1_TIMES.B]);
+						assert.equal(f.journal().phase, "completed");
+						const k = JSON.parse(f.metadata.get(journalKey.replace("journal:", "authority:"))!);
+						assert.equal(k.transition.acceptedJ, f.metadata.get(journalKey));
+						assert.equal(k.transition.nextJ, f.metadata.get(journalKey));
+						assert.equal(k.transition.fromRevision, k.revision);
+						assert.ok(f.metadata.get("backup_last_confirmed"));
+					} else {
+						assert.equal(result.status, "failed");
+						const returned = f.observation.events.find(
+							(e) =>
+								e.op === "get" &&
+								e.key === journalKey &&
+								e.ordinal > attempt.ordinal &&
+								e.stage === (failure === "read-throw" ? "throw" : "return"),
+						)!;
+						assert.ok(returned);
+						if (failure === "read-mismatch") assert.equal(returned.value, `${attempt.value} `);
+						else assert.match(returned.error!, /checkpoint read unavailable/);
+						assert.deepEqual(f.saf.snapshot(), []);
+						assert.deepEqual(settings(f), [undefined, undefined, undefined]);
+						f.reopen();
+						const before = snapshot(f);
+						const recoveryStart = f.observation.events.length;
+						await (await f.controller()).recover();
+						assertEmptySettlement(
+							before,
+							snapshot(f),
+							f.observation.events.slice(recoveryStart),
+							journalKey,
+						);
+						const settled = snapshot(f),
+							puts = f.puts.length;
+						await (await f.controller()).recover();
+						assert.deepEqual(snapshot(f), settled);
+						assert.equal(f.puts.length, puts);
+						const operation = f.journal().operationId;
+						assert.equal((await f.write()).status, "committed");
+						assert.notEqual(f.journal().operationId, operation);
+						assert.equal(f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("B"));
+					}
 				} finally {
 					f.destroy();
 				}

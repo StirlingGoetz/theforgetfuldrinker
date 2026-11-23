@@ -6,6 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { AccessibilityInfo, Platform } from "react-native";
 import { createDraftRuntime, type StoreRuntime } from "../src/data/connection.ts";
 import { setStoreRuntime } from "../src/data/runtime-access.ts";
+import * as bookkeepingModule from "../src/services/backup/bookkeeping.ts";
+import * as confirmedModule from "../src/services/backup/confirmed-backup.ts";
+import type { MetaBookkeepingPort } from "../src/services/backup/ports.ts";
+import { saveAcceptedEvidence } from "../src/services/backup/r1-accepted-amendment.test-helper.ts";
 import {
 	R1_F,
 	R1_PROOF,
@@ -410,6 +414,65 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 					}
 					return await get(k);
 				});
+				const acceptedFailure = key !== "backup_auto_configured" && acknowledgement !== "exact";
+				let writerSettled = false;
+				const writer = getSnapshotWriterRuntime();
+				if (acceptedFailure) {
+					const enqueue = jest.mocked(writer.enqueue).getMockImplementation()!;
+					jest.spyOn(writer, "enqueue").mockImplementation((ports, request) => {
+						const result = enqueue(ports, request);
+						void result.then(() => {
+							writerSettled = true;
+						});
+						return result;
+					});
+				}
+				const trace: Array<Record<string, unknown>> = [];
+				const capture = (caller: string, datum: Record<string, unknown>) => {
+					trace.push({ seq: trace.length + 1, caller, writerSettled, ...datum });
+				};
+				const observing = (meta: MetaBookkeepingPort, caller: string): MetaBookkeepingPort => ({
+					get: async (k) => {
+						capture(caller, { op: "get", stage: "enter", key: k, stack: new Error().stack });
+						try {
+							const value = await meta.get(k);
+							capture(caller, { op: "get", stage: "return", key: k, value });
+							return value;
+						} catch (error) {
+							capture(caller, { op: "get", stage: "throw", key: k, error: String(error) });
+							throw error;
+						}
+					},
+					set: async (k, value) => {
+						capture(caller, { op: "set", stage: "enter", key: k, value });
+						try {
+							await meta.set(k, value);
+							capture(caller, { op: "set", stage: "return", key: k });
+						} catch (error) {
+							capture(caller, { op: "set", stage: "throw", key: k, error: String(error) });
+							throw error;
+						}
+					},
+				});
+				if (acceptedFailure) {
+					const actualPut = bookkeepingModule.putBackupBookkeeping;
+					jest
+						.spyOn(bookkeepingModule, "putBackupBookkeeping")
+						.mockImplementation((meta, k, value) =>
+							actualPut(observing(meta, `writer-ack:${k}`), k, value),
+						);
+					const actualConfirmed = confirmedModule.readConfirmedBackup;
+					let readId = 0;
+					jest.spyOn(confirmedModule, "readConfirmedBackup").mockImplementation((meta, crypto) => {
+						const caller = `confirmed-reader:${++readId}`;
+						capture(caller, {
+							op: "readConfirmedBackup",
+							stage: "enter",
+							stack: new Error().stack,
+						});
+						return actualConfirmed(observing(meta, caller), crypto);
+					});
+				}
 				page();
 				await act(async () => {
 					fireEvent.press(
@@ -431,7 +494,62 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 				);
 				const put = calls.indexOf(`set:${key}`);
 				expect(calls[put + 1]).toBe(`get:${key}`);
-				expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(1);
+				if (acceptedFailure) {
+					const observed = trace.filter(
+						(e) =>
+							e.op === "get" &&
+							e.stage === "enter" &&
+							e.key === key &&
+							(e.seq as number) >
+								(trace.find((e) => e.op === "set" && e.stage === "enter" && e.key === key)!
+									.seq as number),
+					);
+					expect(observed).toHaveLength(3);
+					expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(
+						observed.length,
+					);
+					expect(observed.map((e) => e.caller)).toEqual([
+						`writer-ack:${key}`,
+						"confirmed-reader:2",
+						"confirmed-reader:2",
+					]);
+					expect(observed.map((e) => e.writerSettled)).toEqual([false, true, true]);
+					expect(String(observed[0]!.stack)).toMatch(/bookkeeping\.ts/);
+					const writerReads = trace.filter(
+						(e) => e.caller === `writer-ack:${key}` && e.op === "get",
+					);
+					expect(writerReads.map((e) => e.stage)).toEqual([
+						"enter",
+						acknowledgement === "mismatch" ? "return" : "throw",
+					]);
+					if (acknowledgement === "mismatch") expect(writerReads[1]!.value).toBeNull();
+					else expect(String(writerReads[1]!.error)).toMatch(/secondary read failure/);
+					for (const event of observed.slice(1)) {
+						expect(String(event.stack)).toMatch(/confirmed-backup\.ts/);
+						const returned = trace.find(
+							(e) =>
+								e.caller === event.caller &&
+								e.key === key &&
+								e.stage === "return" &&
+								(e.seq as number) > (event.seq as number),
+						);
+						expect(returned).toBeDefined();
+						expect(returned!.value).toBe(await get(key));
+					}
+					const reader = trace.filter((e) => e.caller === "confirmed-reader:2" && e.op === "get");
+					expect(reader.filter((e) => e.stage === "enter").at(-1)!.key).toBe(
+						"backup_last_confirmed",
+					);
+					expect(reader.at(-1)).toMatchObject({
+						key: "backup_last_confirmed",
+						stage: "return",
+						value: null,
+					});
+					expect(await get("backup_last_confirmed")).toBeNull();
+					saveAcceptedEvidence("settings-original", { key, acknowledgement, calls, trace, result });
+				} else {
+					expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(1);
+				}
 				if (committed) {
 					// The actual SAF picker derives its display name from the returned grant URI.
 					expect(await get("backup_folder_reference")).toBe(
