@@ -30,6 +30,7 @@ let mockGrant: { granted: false } | { granted: true; directoryUri: string } = {
 };
 const mockPicker = jest.fn(async () => mockGrant);
 jest.mock("expo", () => ({
+	__r1FiniteProviderDefault: true,
 	requireNativeModule: (name: string) => mockR1FiniteProviderModule(mockSaf, name),
 }));
 jest.mock("expo-file-system", () => ({
@@ -47,6 +48,14 @@ const pageOperations: Promise<void>[] = [];
 const pageTokens = new Map<object, ReturnType<typeof r1Deferred<void>>>();
 let trackedPageSets = new WeakSet<Set<object>>();
 beforeEach(() => {
+	// Each test owns its Settings transport. Isolated service fixtures may bind
+	// their own finite provider; restore this page fixture at its next boundary.
+	const transport = jest.requireMock("expo") as {
+		requireNativeModule(name: string): ReturnType<typeof mockR1FiniteProviderModule>;
+	};
+	jest
+		.spyOn(transport, "requireNativeModule")
+		.mockImplementation((name) => mockR1FiniteProviderModule(mockSaf, name));
 	trackedPageSets = new WeakSet();
 	mockSaf.reopen();
 	mockSaf.documents.clear();

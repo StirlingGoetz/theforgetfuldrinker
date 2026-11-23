@@ -47,6 +47,7 @@ import { strings } from "../src/strings/en.ts";
 const mockSaf = makeR1MatrixSaf([]);
 const mockPicker = jest.fn<() => Promise<{ granted: boolean; directoryUri?: string }>>();
 jest.mock("expo", () => ({
+	__r1FiniteProviderDefault: true,
 	requireNativeModule: (name: string) => mockR1FiniteProviderModule(mockSaf, name),
 }));
 jest.mock("expo-file-system", () => ({
@@ -323,6 +324,14 @@ function exportGate() {
 }
 
 beforeEach(() => {
+	// Each test owns its Settings transport. Isolated service fixtures may bind
+	// their own finite provider; restore this page fixture at its next boundary.
+	const transport = jest.requireMock("expo") as {
+		requireNativeModule(name: string): ReturnType<typeof mockR1FiniteProviderModule>;
+	};
+	jest
+		.spyOn(transport, "requireNativeModule")
+		.mockImplementation((name) => mockR1FiniteProviderModule(mockSaf, name));
 	jest.spyOn(speechModule, "createAnnouncementSerializer").mockImplementation((options) =>
 		actualSpeech({
 			...options,
