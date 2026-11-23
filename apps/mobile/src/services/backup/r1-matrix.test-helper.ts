@@ -1199,6 +1199,19 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					: null;
 			try {
 				fresh();
+				if (textSpy) {
+					const known = before.documents.find((d) => d.name === R1_F);
+					assert.ok(known);
+					await assert.rejects(
+						ports().filePort.snapshotDocuments!.read({
+							uri: known.uri,
+							name: known.name,
+							kind: known.kind,
+						}),
+						undefined,
+						"changed text with unchanged independent raw bytes must refuse",
+					);
+				}
 				await assert.rejects(
 					recoverOnly(),
 					undefined,
