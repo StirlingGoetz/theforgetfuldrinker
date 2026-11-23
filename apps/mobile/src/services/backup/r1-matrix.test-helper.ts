@@ -22,6 +22,7 @@ import {
 import {
 	CASE22_ACCEPTANCE,
 	CASE22_ID,
+	proveCase22Successor,
 	takeCase22Custody,
 } from "./r1-case22-custody.test-helper.ts";
 import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
@@ -156,6 +157,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const case22 = row.id === CASE22_ID;
 	let custody: ReturnType<typeof takeCase22Custody> | null = null;
 	const case22Proof: unknown[] = [];
+	let pendingCase22Calls = 0;
 	const acceptedId = new Set([
 		"R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary",
 		"R1-B10/create-to-receipt-cut/reject-before/prior-A/recovery-fails-then-next-event",
@@ -176,6 +178,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	}));
 	async function observedCall<T>(api: string, invoke: () => Promise<T>): Promise<T> {
 		if (!case22) return invoke();
+		pendingCase22Calls++;
 		case22Proof.push({ api, phase: "CALL", ordinal: observation.events.length });
 		try {
 			const value = await invoke();
@@ -189,6 +192,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				ordinal: observation.events.length,
 			});
 			throw error;
+		} finally {
+			pendingCase22Calls--;
 		}
 	}
 
@@ -1141,7 +1146,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		async reopenAndRetry(
 			options: {
-				case22Mode?: "custody" | "unknown-inventory";
+				case22Mode?: "custody" | "unknown-inventory" | "custody-unknown-inventory";
 				failRecovery?: boolean;
 				displaceBeforeRetry?: "missing" | "unrecognized" | "unrelated-final";
 				onBoundary?: (
@@ -1154,6 +1159,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			} = {},
 		) {
 			active = false;
+			let case22AuditStart = 0;
 			if (options.case22Mode) assert.equal(row.id, CASE22_ID, "case-specific acceptance only");
 			const case22Cut = case22 ? { documents: saf.snapshot(), metadata: [...meta] } : null;
 			if (case22) {
@@ -1187,10 +1193,14 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			fresh();
 			if (case22) {
 				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, case22Cut);
-				if (options.case22Mode === "custody") {
+				if (
+					options.case22Mode === "custody" ||
+					options.case22Mode === "custody-unknown-inventory"
+				) {
 					const misplaced = saf.snapshot().filter((d) => d.name === `${R1_P}.json`);
 					assert.equal(misplaced.length, 1);
 					const unknown = misplaced[0]!;
+					assert.equal((await new saf.NativeFile(unknown.uri).bytes()).length, 0);
 					const j = currentJournal()!;
 					assert.ok(!Object.values(j.roles).some((r) => r?.uri === unknown.uri));
 					const authority = JSON.parse(meta.get(journalKey.replace("journal:", "authority:"))!);
@@ -1205,6 +1215,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 						/missing-real-document-uri/,
 					);
 					const documents = ports().filePort.snapshotDocuments!;
+					if (options.case22Mode === "custody-unknown-inventory") saf.setUnavailable(true);
 					const listed = await observedCall("snapshotDocuments.list", () => documents.list());
 					assert.equal(documents.reference.uri, R1_REFERENCE.uri);
 					assert.deepEqual(listed.map((d) => d.uri).sort(), [...saf.documents.keys()].sort());
@@ -1216,6 +1227,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					for (const copy of custody.knownCopies) {
 						const actual = listed.find((d) => d.uri === copy.uri)!;
 						assert.ok(actual);
+						assert.deepEqual(actual, { uri: copy.uri, name: copy.name, kind: copy.kind });
 						assert.equal(await documents.read(actual), copy.bytes);
 						assert.deepEqual(
 							[...(await new saf.NativeFile(actual.uri).bytes())],
@@ -1238,6 +1250,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					assert.fail("unknown inventory must not become an empty successful list");
 				}
 			}
+			case22AuditStart = observation.events.length;
 			const before = meta.get("backup_last_timestamp");
 			const configuration = [
 				meta.get("backup_folder_reference"),
@@ -1266,6 +1279,17 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 						case22Cut,
 						"unchanged original case22 recovery refuses without mutation",
 					);
+				const rawStatus = (rows: [string, string][]) =>
+					rows.filter(
+						([key]) =>
+							!key.startsWith("backup_replacement_journal:") &&
+							!key.startsWith("backup_replacement_authority:"),
+					);
+				assert.deepEqual(
+					rawStatus([...meta]),
+					rawStatus(case22Cut!.metadata),
+					"recovery alone cannot create/change C, raw success, L/S or other metadata",
+				);
 				case22Proof.push({
 					boundary: "recovery",
 					recovered,
@@ -1530,6 +1554,48 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 							documents: saf.snapshot(),
 							metadata: [...meta],
 						});
+						const audit = proveCase22Successor(
+							observation.events,
+							case22AuditStart,
+							meta,
+							saf.snapshot(),
+						);
+						const settled = { documents: saf.snapshot(), metadata: [...meta] };
+						fresh();
+						const documents = ports().filePort.snapshotDocuments!;
+						const reopened = await observedCall("fresh-reopen.snapshotDocuments.list", () =>
+							documents.list(),
+						);
+						assert.deepEqual(
+							reopened.map((d) => d.uri).sort(),
+							settled.documents.map((d) => d.uri).sort(),
+						);
+						for (const [name, bytes] of [
+							[R1_F, r1Bytes("B")],
+							[R1_P, r1Bytes("A")],
+						] as const) {
+							const document = reopened.find((d) => d.name === name);
+							assert.ok(document);
+							assert.equal(await documents.read(document), bytes);
+							assert.deepEqual(
+								[...(await new saf.NativeFile(document.uri).bytes())],
+								[...Buffer.from(bytes, "utf8")],
+							);
+						}
+						for (const [key, raw] of settled.metadata)
+							assert.equal(await ports().meta.get(key), raw);
+						assert.deepEqual(
+							{ documents: saf.snapshot(), metadata: [...meta] },
+							settled,
+							"fresh reopen preserves exact durable bytes and authority",
+						);
+						custody.prove();
+						case22Proof.push({
+							boundary: "fresh-reopen-and-all-event-audit",
+							audit,
+							documents: saf.snapshot(),
+							metadata: [...meta],
+						});
 					}
 					assert.equal(
 						result.status,
@@ -1755,17 +1821,30 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 						metadata: [...meta],
 					});
 			} finally {
+				const ownedCustody = custody;
 				try {
-					custody?.restore();
+					if (case22)
+						assert.equal(pendingCase22Calls, 0, "CLEANUP_CASE22_ACTUAL_CALL_STILL_PENDING");
+					ownedCustody?.restore();
 				} finally {
-					custody = null;
 					production.writer.setSnapshotWriterRuntime(null);
 					saf.destroy();
+					ownedCustody?.destroyAfterFixture();
+					custody = null;
 					meta.clear();
 				}
 				trace.length = 0;
 				fixtureTrace.length = 0;
 				staleTemp = null;
+				if (case22)
+					saveAcceptedEvidence(`${row.id}/cleanup`, {
+						custodyRestored: ownedCustody !== null,
+						custodyDestroyed: true,
+						pendingActualCalls: pendingCase22Calls,
+						remainingDocuments: saf.documents.size,
+						remainingMetadata: meta.size,
+						remainingTrace: trace.length,
+					});
 			}
 		},
 	};
