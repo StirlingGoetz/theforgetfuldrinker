@@ -6,6 +6,7 @@ import {
 	assertArmedRemoval,
 	saveAcceptedEvidence,
 } from "./r1-accepted-amendment.test-helper.ts";
+import { captureBound16Sdk } from "./r1-accepted16.test-helper.ts";
 import {
 	R1_F,
 	R1_P,
@@ -16,6 +17,7 @@ import {
 	r1Entries,
 } from "./r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
+import { provePriorARetention } from "./r1-prior-a-retention.test-helper.ts";
 import { loadR1Production } from "./r1-saf-native.test-helper.ts";
 
 afterEach(() => {
@@ -38,13 +40,17 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 				let product = loadR1Production(saf);
 				const rows = new Map<string, string>();
 				const accepted = fault === "effect-then-throw";
+				const reconciled = prior && fault === "reject-before";
+				const instrumented = accepted || reconciled;
 				const observation = acceptedObservation(() => ({
 					documents: saf.snapshot(),
 					metadata: [...rows],
 				}));
-				if (accepted) saf.observe((event) => observation.provider(event));
+				const sdk = reconciled ? captureBound16Sdk(saf, () => observation.events.length) : null;
+				if (instrumented) saf.observe((event) => observation.provider(event));
 				let armed = false;
 				let hit = 0;
+				let rejection = -1;
 				const meta = {
 					get: async (key: string) => {
 						const value = rows.get(key) ?? null;
@@ -68,6 +74,7 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 							JSON.parse(value).phase === "promoting";
 						if (target && fault === "reject-before") {
 							hit++;
+							if (reconciled && rejection === -1) rejection = observation.events.length;
 							throw new Error("R1 repair promoting put rejected");
 						}
 						rows.set(key, value);
@@ -83,7 +90,7 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 					readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
 					serialize: product.serializer.serializeSnapshot,
 					clock: () => R1_TIMES.B,
-					meta: accepted ? observation.wrap(meta) : meta,
+					meta: instrumented ? observation.wrap(meta) : meta,
 				});
 				try {
 					saf.arm({ op: "write", name: R1_F, variant: "partial-then-throw" });
@@ -98,9 +105,10 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 					saf.reopen();
 					product = loadR1Production(saf);
 					const before = saf.snapshot();
+					const beforeRows = new Map(rows);
 					const mutations: string[] = [];
 					saf.observe((event) => {
-						if (accepted) observation.provider(event);
+						if (instrumented) observation.provider(event);
 						if (["delete", "create", "write"].includes(event.op)) mutations.push(event.op);
 					});
 					const recoveryStart = observation.events.length;
@@ -171,12 +179,26 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 					} else {
 						await assert.rejects(replacement.recover());
 						assert.equal(hit, 1, "exact repair checkpoint/readback boundary reached once");
-						assert.deepEqual(
-							mutations,
-							[],
-							"uncertain promoting checkpoint prevents final delete and subsequent mutation",
-						);
-						assert.deepEqual(saf.snapshot(), before);
+						if (reconciled) {
+							provePriorARetention({
+								events: observation.events,
+								start: recoveryStart,
+								rejection,
+								sdk: sdk!.calls,
+								before,
+								beforeRows,
+								after: saf.snapshot(),
+								rows,
+								mutations,
+							});
+						} else {
+							assert.deepEqual(
+								mutations,
+								[],
+								"uncertain promoting checkpoint prevents final delete and subsequent mutation",
+							);
+							assert.deepEqual(saf.snapshot(), before);
+						}
 					}
 					armed = false;
 					saf.reopen();
@@ -199,17 +221,26 @@ describe("R1 repair retains cleanup authority before the next handoff", () => {
 					assert.equal(rows.get("backup_auto_configured"), undefined);
 				} finally {
 					try {
-						if (accepted)
+						if (instrumented)
 							saveAcceptedEvidence("repair-promoting-original", {
+								sdk: sdk?.calls,
+								rejection,
 								events: observation.events,
 								hit,
 								documents: saf.snapshot(),
 								metadata: [...rows],
 							});
 					} finally {
+						sdk?.restore();
 						product.writer.setSnapshotWriterRuntime(null);
 						saf.destroy();
 						rows.clear();
+						if (reconciled)
+							saveAcceptedEvidence("repair-promoting-original/cleanup", {
+								pendingSdkCalls: sdk?.pending(),
+								remainingDocuments: saf.documents.size,
+								remainingMetadata: rows.size,
+							});
 					}
 				}
 			});
