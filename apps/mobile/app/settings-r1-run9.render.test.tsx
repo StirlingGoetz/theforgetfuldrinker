@@ -26,6 +26,11 @@ import {
 } from "../src/services/backup/r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
 import {
+	assertR1Non52NativeSetupProof,
+	createR1Non52NativeSetupProof,
+	type R1Non52Recorder,
+} from "../src/services/backup/r1-non52-native-setup-proof.test-helper.ts";
+import {
 	run10MarkerUncertainty,
 	run10OrdinaryReadBoundary,
 	run10OrdinaryReadMarker,
@@ -75,6 +80,8 @@ type PageTrace = {
 };
 const pageTraces: PageTrace[] = [];
 let renderingTrace: PageTrace | null = null;
+let non52Recorder: R1Non52Recorder | null = null;
+let non52Cleanup: R1Non52Recorder | null = null;
 let runtime: StoreRuntime;
 const otherStores: ReturnType<typeof createR1Sqlite>[] = [];
 const C_KEY = "backup_last_confirmed";
@@ -363,10 +370,12 @@ beforeEach(() => {
 					value: typeof update === "function" ? ("functional-updater" as unknown) : update,
 				};
 				trace.setters.push(invocation);
+				non52Recorder?.setter(trace, invocation);
 				if (typeof update === "function")
 					setter((previous: unknown) => {
 						const resolved = update(previous);
 						invocation.value = resolved;
+						non52Recorder?.resolvedSetter(trace, resolved);
 						return resolved;
 					});
 				else setter(update);
@@ -429,52 +438,63 @@ afterEach(async () => {
 		});
 		expect(owners.size).toBe(0);
 		expect(speechTimers.size).toBe(0);
+		non52Cleanup?.cleaned();
 	} finally {
-		const directory = process.env.R1_RUN9_EVIDENCE_DIR;
-		if (directory)
-			appendFileSync(
-				resolve(directory, "settings-reach.jsonl"),
-				`${JSON.stringify({
-					id: expect.getState().currentTestName,
-					pages: pageTraces.map((trace) => ({
-						setters: trace.setters,
-						events: trace.events,
-						remainingOwners: trace.locks?.size ?? 0,
-					})),
-					flowEvents: [...flowEvents],
-					announcements: announce.mock.calls.map((call: readonly unknown[]) => call[0]),
-					cleanupSpeechTimers: speechTimers.size,
-					storeMeta: store.rawOperations.map((operation) => ({ ...operation })),
-					statusReadProbes: readProbes,
-					provider: mockSaf.events.map((event) => ({ ...event })),
-					cleanupOwners: owners.size,
-				})}\n`,
-			);
-		mockSaf.destroy();
-		for (const timer of timers) clearTimeout(timer);
-		timers.clear();
-		setStoreRuntime(null);
-		setSnapshotWriterRuntime(null);
 		try {
-			await store.destroy();
-			for (const other of otherStores.splice(0)) await other.destroy();
+			non52Recorder?.restore();
 		} finally {
-			owners.clear();
-			terminal.length = 0;
-			pending.length = 0;
-			speechTimers.clear();
-			jest.restoreAllMocks();
+			non52Recorder = null;
+
+			const directory = process.env.R1_RUN9_EVIDENCE_DIR;
+			if (directory)
+				appendFileSync(
+					resolve(directory, "settings-reach.jsonl"),
+					`${JSON.stringify({
+						id: expect.getState().currentTestName,
+						pages: pageTraces.map((trace) => ({
+							setters: trace.setters,
+							events: trace.events,
+							remainingOwners: trace.locks?.size ?? 0,
+						})),
+						flowEvents: [...flowEvents],
+						announcements: announce.mock.calls.map((call: readonly unknown[]) => call[0]),
+						cleanupSpeechTimers: speechTimers.size,
+						storeMeta: store.rawOperations.map((operation) => ({ ...operation })),
+						statusReadProbes: readProbes,
+						provider: mockSaf.events.map((event) => ({ ...event })),
+						cleanupOwners: owners.size,
+					})}\n`,
+				);
+			mockSaf.destroy();
+			for (const timer of timers) clearTimeout(timer);
+			timers.clear();
+			setStoreRuntime(null);
+			setSnapshotWriterRuntime(null);
+			try {
+				await store.destroy();
+				non52Cleanup?.resourcesClosed(speechTimers.size, timers.size);
+				non52Cleanup = null;
+				for (const other of otherStores.splice(0)) await other.destroy();
+			} finally {
+				owners.clear();
+				terminal.length = 0;
+				pending.length = 0;
+				speechTimers.clear();
+				jest.restoreAllMocks();
+			}
 		}
 	}
 });
 function page() {
 	const trace: PageTrace = { locks: null, setters: [], events: [] };
+	non52Recorder?.mount(trace);
 	pageTraces.push(trace);
 	renderingTrace = trace;
 	const React = require("react") as typeof import("react");
 	const useRef = React.useRef;
 	const spy = jest.spyOn(React, "useRef").mockImplementation(((initial: unknown) => {
 		const ref = useRef(initial);
+		non52Recorder?.ref(trace, initial, ref);
 		if (initial instanceof Set && ref.current instanceof Set && !tracked.has(ref.current)) {
 			const tokens = ref.current as Set<object>;
 			trace.locks = tokens;
@@ -486,6 +506,7 @@ function page() {
 				const done = r1Deferred<void>();
 				owners.add(token);
 				trace.events.push({ event: "acquire", size: tokens.size + 1 });
+				non52Recorder?.token("acquire", trace, token);
 				receipts.set(token, done);
 				terminal.push(done.promise);
 				return add(token);
@@ -494,6 +515,7 @@ function page() {
 				const result = remove(token);
 				owners.delete(token);
 				trace.events.push({ event: "release", size: tokens.size });
+				non52Recorder?.token("release", trace, token);
 				receipts.get(token)?.resolve();
 				receipts.delete(token);
 				return result;
@@ -583,6 +605,22 @@ describe("R1 run9 settlement under replacement-mount picker", () => {
 	for (const operation of ["setup", "change"] as const)
 		for (const outcome of ["cancel", "reject", "early-proof-fail"] as const) {
 			test(`R1-R9-U02-U03/${operation}/${outcome}/actual-final-token-release`, async () => {
+				const non52Evidence =
+					operation === "setup" && outcome === "early-proof-fail"
+						? createR1Non52NativeSetupProof({
+								store,
+								saf: mockSaf,
+								picker: mockPicker,
+								owners,
+								core: getSnapshotWriterRuntime(),
+								platform: Platform.OS,
+								fullName: expect.getState().currentTestName!,
+								announcements: () => announce.mock.calls,
+								directory: process.env.R1_NON52_EVIDENCE_DIR,
+							})
+						: null;
+				non52Recorder = non52Evidence;
+				non52Cleanup = non52Evidence;
 				const first = operation === "change" ? await configured() : page();
 				await act(async () => {});
 				const entered = r1Deferred<void>();
@@ -603,6 +641,7 @@ describe("R1 run9 settlement under replacement-mount picker", () => {
 				});
 				const firstTerminal = terminal.at(-1)!;
 				await first.unmountAsync();
+				non52Evidence?.unmounted(first.trace);
 				page();
 				await act(async () => {});
 				const pickerGate = r1Deferred<void>();
@@ -625,15 +664,18 @@ describe("R1 run9 settlement under replacement-mount picker", () => {
 					);
 				});
 				expect(owners.size).toBe(2);
+				non52Evidence?.mark("release-first-proof");
 				await act(async () => {
 					releaseProof.resolve();
 					await Promise.allSettled([...pending]);
 					await firstTerminal;
 				});
 				expect(owners.size).toBe(1);
+				non52Evidence?.checkpoint("first-settled");
 				expect(mockPicker).toHaveBeenCalledTimes(operation === "setup" ? 2 : 3);
 				if (outcome === "early-proof-fail")
 					mockSaf.arm({ op: "create", name: R1_PROOF, variant: "reject-before" });
+				non52Evidence?.mark("fault-armed");
 				await act(async () => {
 					pickerGate.resolve();
 					await Promise.allSettled([...terminal]);
@@ -644,10 +686,22 @@ describe("R1 run9 settlement under replacement-mount picker", () => {
 				expect(await store.meta.get("backup_folder_reference")).toContain("Run9SettledFolder");
 				expect(screen.queryByText("Folder: Run9SettledFolder")).toBeTruthy();
 				expect(announce).not.toHaveBeenCalled();
-				expect(getSnapshotWriterRuntime().enqueueCount()).toBe(
-					(operation === "setup" ? 1 : 2) +
-						(outcome === "early-proof-fail" && operation === "change" ? 1 : 0),
-				);
+				if (non52Evidence) {
+					expectPair("Run9SettledFolder");
+					expect(screen.queryByText("Folder: Run9RefusedFolder")).toBeNull();
+					expect(screen.getByText(strings.settingsBackupFailureReason)).toBeTruthy();
+					non52Evidence.visiblePair("Run9SettledFolder", "Last backup: today, 01:00");
+				}
+				if (operation === "setup" && outcome === "early-proof-fail") {
+					// This suite's existing beforeEach binds the actual Android SAF path.
+					assertR1Non52NativeSetupProof(non52Evidence);
+					expect(getSnapshotWriterRuntime().enqueueCount()).toBe(2);
+				} else {
+					expect(getSnapshotWriterRuntime().enqueueCount()).toBe(
+						(operation === "setup" ? 1 : 2) +
+							(outcome === "early-proof-fail" && operation === "change" ? 1 : 0),
+					);
+				}
 			});
 		}
 });
