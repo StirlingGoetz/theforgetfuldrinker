@@ -132,6 +132,22 @@ async function cut() {
 }
 
 describe("R1 independently accepted case22 reconciliation (host only; no other16 credit)", () => {
+	for (const permutation of [
+		"alias",
+		"duplicate",
+		"wrong-identity",
+		"partial-list",
+		"changed-known-copy",
+	] as const)
+		for (const withCustody of [false, true])
+			test(`22-N03 ${permutation} ${withCustody ? "after same-object custody" : "retained occupant"} refuses without mutation`, async () => {
+				const { scenario } = await cut();
+				try {
+					await scenario.probeCase22Observation(permutation, withCustody);
+				} finally {
+					scenario.destroy();
+				}
+			});
 	for (const name of ["no-action", "observe-only retained occupant"]) {
 		test(`${name} preserves original no-mutation refusal`, async () => {
 			const { scenario, before, eventCount } = await cut();

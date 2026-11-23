@@ -2,6 +2,7 @@
 // through the current production adapter, ownership guard, queue and pipeline.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { jest } from "@jest/globals";
 import {
 	acceptedObservation,
 	actualAck,
@@ -31,6 +32,7 @@ import {
 	type R1Document,
 	type R1FaultVariant,
 	type R1NativeEvent,
+	r1FiniteProviderModule,
 } from "./r1-saf-native.test-helper.ts";
 import { assertR1CutTimestamp } from "./r1-timestamp-oracle.test-helper.ts";
 import { parseReplacementJournal } from "./replacement-journal.ts";
@@ -1143,6 +1145,96 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					`${row.id}: required normal transition must actually execute`,
 				);
 			if (thrown && !/cut-/.test(row.variant)) throw thrown;
+		},
+		async probeCase22Observation(
+			permutation: "alias" | "duplicate" | "wrong-identity" | "partial-list" | "changed-known-copy",
+			withCustody: boolean,
+		) {
+			assert.equal(row.id, CASE22_ID);
+			assert.equal(saf.faultHits(), 1);
+			active = false;
+			fresh();
+			const original = { documents: saf.snapshot(), metadata: [...meta] };
+			if (withCustody) {
+				const misplaced = original.documents.filter((d) => d.name === `${R1_P}.json`);
+				assert.equal(misplaced.length, 1);
+				custody = takeCase22Custody(saf.documents, meta, misplaced[0]!.uri);
+				await assert.rejects(async () => new saf.NativeFile(misplaced[0]!.uri).text());
+			}
+			const before = { documents: saf.snapshot(), metadata: [...meta] };
+			const start = observation.events.length;
+			const responses: unknown[] = [];
+			const transport = r1FiniteProviderModule(saf, "Project015BackupTree");
+			const native = async (grant: string) => {
+				const actual = await transport.listChildrenStrict(grant);
+				const result = structuredClone(actual);
+				const known = result.children.find((d) => d.name === R1_F)!;
+				assert.ok(known);
+				if (permutation === "alias") result.children.push({ ...known, name: R1_T });
+				if (permutation === "duplicate") result.children.push({ ...known });
+				if (permutation === "wrong-identity") known.uri += "-wrong-identity";
+				if (permutation === "partial-list")
+					result.children = result.children.filter((d) => d.name !== R1_F);
+				responses.push({ grant, actual, returned: structuredClone(result) });
+				return result;
+			};
+			jest.doMock("expo", () => ({
+				requireNativeModule: (name: string) => {
+					assert.equal(name, "Project015BackupTree");
+					return { listChildrenStrict: native };
+				},
+			}));
+			const read = saf.NativeFile.prototype.text;
+			const changedReads: unknown[] = [];
+			const textSpy =
+				permutation === "changed-known-copy"
+					? jest.spyOn(saf.NativeFile.prototype, "text").mockImplementation(async function (
+							this: InstanceType<typeof saf.NativeFile>,
+						) {
+							const actual = await read.call(this);
+							const returned = this.name === R1_F ? `${actual}!` : actual;
+							changedReads.push({ uri: this.uri, actual, returned });
+							return returned;
+						})
+					: null;
+			try {
+				fresh();
+				await assert.rejects(
+					recoverOnly(),
+					undefined,
+					"invalid observation must refuse actual recovery",
+				);
+				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+				const result = await write();
+				assert.equal(result.status, "failed");
+				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+				assert.ok(responses.length > 0, "permutation must reach actual native transport");
+				if (textSpy) assert.ok(changedReads.length > 0, "changed-copy observation must execute");
+				assert.equal(
+					observation.events
+						.slice(start)
+						.some((e) => e.op === "set" || ["create", "write", "delete"].includes(e.op)),
+					false,
+				);
+				custody?.prove();
+				case22Proof.push({
+					boundary: "N03-actual-observation-refusal",
+					permutation,
+					withCustody,
+					original,
+					before,
+					after: { documents: saf.snapshot(), metadata: [...meta] },
+					responses,
+					changedReads,
+					result,
+				});
+			} finally {
+				textSpy?.mockRestore();
+				jest.doMock("expo", () => ({
+					__r1FiniteProviderDefault: true,
+					requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
+				}));
+			}
 		},
 		async reopenAndRetry(
 			options: {
