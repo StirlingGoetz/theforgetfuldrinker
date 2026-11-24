@@ -71,12 +71,15 @@ import Settings from "./settings.tsx";
 
 jest.mock("../src/services/backup/platform.ts", () => ({
 	createFolderPickerPort: jest.fn(),
-	// 7.1 DEV scaffold correction (recorded): the page binds the picked reference
-	// through the production binding's file-port factory, so the platform mock
-	// factory must expose the same specifier's full consumed surface. The bare
-	// jest.fn() returns undefined in arms that never arm it — harmless, because
-	// the mocked proof/queue doubles ignore their port arguments.
-	createFolderFilePort: jest.fn(),
+	// The flow inspects snapshotDocuments before the mocked legacy guard/proof
+	// and writer. Return a defined legacy port, preserving this suite's seam.
+	createFolderFilePort: jest.fn(() => ({
+		write: async () => undefined,
+		read: async () => "",
+		delete: async () => undefined,
+		exists: async () => false,
+		rename: async () => undefined,
+	})),
 }));
 
 // Remediation wave 1 (recorded seam migration): the page consumes THE

@@ -36,6 +36,11 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 	test("7.5-UNIT-002 C45-1 [P0] idle runtime — the sentinel settles as the ONLY writer work and the replace cannot start before the drain settles (the bound sentinel-settle seam, T-Q1 consumed) — RED: the planned flow module is absent", async () => {
 		const flow = await plannedFlowModule();
 		const h = buildFlowHarness();
+		const getMeta = h.meta.get;
+		h.meta.get = async (key) => {
+			h.events.push(`meta:get:${key}`);
+			return await getMeta(key);
+		};
 		h.scriptValidate(validSnapshot());
 		h.scriptReadCount(4);
 		h.scriptReadCount(2);
@@ -55,12 +60,35 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			assert.equal(outcome.outcome, "succeeded", "the idle-drain restore commits");
 			// The drain preceded the replace: the sentinel was the ONLY writer
 			// run (one snapshot read + one write), and the replace job is the
-			// SECOND FIFO job (the first is the sentinel's FIFO-riding DB read).
+			// FOURTH FIFO job: R1 isolates the sentinel read, timestamp put and
+			// same-key acknowledgement readback as three preceding jobs.
 			const fifoJobs = h.events.filter((event) => event === "fifo:job").length;
 			assert.equal(
 				fifoJobs,
-				2,
-				"exactly TWO FIFO jobs (the sentinel's queued DB read + the replace) when unconfigured",
+				4,
+				"exactly FOUR FIFO jobs (sentinel read + timestamp put + same-key readback + replace) when unconfigured",
+			);
+			assert.deepEqual(
+				h.events.filter((event) =>
+					[
+						"fifo:job",
+						"snapshot-read",
+						`meta:set:${KEY_LAST_TIMESTAMP}`,
+						`meta:get:${KEY_LAST_TIMESTAMP}`,
+						"sql:BEGIN",
+					].includes(event),
+				),
+				[
+					"fifo:job",
+					"snapshot-read",
+					"fifo:job",
+					`meta:set:${KEY_LAST_TIMESTAMP}`,
+					"fifo:job",
+					`meta:get:${KEY_LAST_TIMESTAMP}`,
+					"fifo:job",
+					"sql:BEGIN",
+				],
+				"the acknowledged sentinel timestamp precedes the restore transaction on the same FIFO",
 			);
 			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
 			assert.equal(snapshotReads, 1, "the sentinel was the ONLY writer run");

@@ -1,0 +1,115 @@
+{
+  "status": "PROPOSAL; no application/adoption",
+  "sourceHead": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+  "soleNewUserProductAuthority": "5bbbcecbaec1354dc1d954cca1d8140c23c058a5e11e0757f25b12f5b854d063",
+  "constraintClarification": "cf82b5e3c1a2870af6b9ce26e94c066db0417240ab658967b71edb968b7b7d54",
+  "amendments": [],
+  "originalOutcomeWaivers": [],
+  "originalFPTAssertions": "EXACT for every original event; original outcomes/faults/counters/control/real Q tails unchanged",
+  "additiveInstrumentation": {
+    "path": "instrumentation.md",
+    "schema": "observation-schema.json",
+    "kind": "equally strict exact new-event audit only, not acceptance-outcome amendment",
+    "approval": null,
+    "sha256": "8bbb4b8d619a6bba49df63ceda01c60cf3b7aebf5829cf0d5558dbbb6467eede",
+    "schemaSha256": "31d1c34d6fe241569ade4aa7ab3253ded677cb117db59c8ade1aba0e412f2268"
+  },
+  "permittedFutureDeletionOnlyAmendment": "If later proposed, exact old assertion+source/span hash -> precise authorized superseding deletion-only clause -> independently accepted positive successor must be frozen and approved BEFORE application. No such amendment accepted/proposed here.",
+  "auditedOriginalAssertions": [
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "fileSha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "startLine": 324,
+      "endLine": 342,
+      "spanSha256": "39694a058b53839201e5915e76c68dabe78cd7eaf5427a27b2e52a3dd80db949",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/0"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "fileSha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "startLine": 397,
+      "endLine": 421,
+      "spanSha256": "2c2cd81e2e03cde71db0bd7609bf3a5d6e206d6a671ca8e23843282a97eb083d",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/1"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "fileSha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "startLine": 3390,
+      "endLine": 3414,
+      "spanSha256": "9b145d1d2973f935f01ee9cb39e692f0ffd0c4ee01f65b89a4b8f8784c0c4836",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/2"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-stale-temp.render.test.tsx",
+      "fileSha256": "83de078c66dde41f0025091bb0a48f1c034d9f3ec6cc97765a7a9a838da33b11",
+      "startLine": 40,
+      "endLine": 80,
+      "spanSha256": "63814bec6f61a270f55a74f247564f3969fac3e62c0f7b32a903f5880d165cc5",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/3"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-matrix.test-helper.ts",
+      "fileSha256": "7cbad5c2da608c43f277d5a9d189297ab14a1ebc37a5efffa567c4980fedc040",
+      "startLine": 1293,
+      "endLine": 1304,
+      "spanSha256": "95ccb4c4a730baa42f8c2f22d6ad4a46064aafa2e5e003616f68ded380d0b66d",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/4"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-review-remediation.render.test.tsx",
+      "fileSha256": "76b0776b22ef971aad5accc1b45ffbe34dc1cfaa4bd571ea05c8d89e68dd9588",
+      "startLine": 411,
+      "endLine": 425,
+      "spanSha256": "27b2657daa5f16cf78809444655066c8ac78bc4dff2a1c0bfc7d0ed104fec704",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/5"
+      }
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "file": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "fileSha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "startLine": 3743,
+      "endLine": 3754,
+      "spanSha256": "ea0976323fb09ee1a205e0cc893ba7cedf7662defd14c02ed84a5f2a2674203d",
+      "fullOriginalPointer": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/assertion-amendment-manifest.json",
+        "sha256": "a21ed7a59aa5d41aa7447cb9a3da5aafd500e3d35d40d1ff51784359d3aeeef6",
+        "jsonPointer": "/auditedAssertions/6"
+      }
+    }
+  ],
+  "execution": "UNEXECUTED",
+  "independentApproval": null,
+  "applicationPermitted": false,
+  "enumerationMockOnlyScope": "enumeration-test-plan.json#/typescriptRenderTests/exactMockOnlyEdits; observational mocked registration/transport only, original audited spans and outcomes unchanged"
+}

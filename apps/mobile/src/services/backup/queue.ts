@@ -1,31 +1,9 @@
-// Story 7.1 (DEV Task 2) — the serialized snapshot-writer queue. Replaces the
-// ATDD RED scaffold stub (scaffold-correction convention: replaced, never
-// extended).
-//
-// Contract (the story's COMMITTED state-transition table T-Q1…T-Q7 — the shared
-// Epic 7 concurrency spine, proven ONCE here over port doubles; 7.2/7.5 consume
-// it and never re-derive it): the queue serializes FILESYSTEM snapshot writes —
-// ONE writer at a time, at most ONE queued follow-up, the queued job re-reads
-// the DB when it RUNS (coalescing to latest — never a payload captured at
-// enqueue). The queue is NOT the store's FIFO `writeQueue`, and meta bookkeeping
-// NEVER rides the FIFO (direct `StoreRuntime.meta` upserts inside the pipeline).
-// A pipeline THROW (the fatal process-death shape) rejects the run's callers
-// with the ORIGINAL error and still advances the queue so a queued follow-up is
-// never stranded.
-//
-// Remediation wave 1 (queue-singleton-concurrency / f1-parallel-snapshot-
-// writers / setup-retry-second-writer-path — one root cause, three findings):
-// the single-writer state machine is now `createSnapshotWriterCore`, whose
-// enqueue binds PORTS PER RUN (the state machine itself is instance-scoped,
-// but the ONE process-level instance lives in `writer-runtime.ts` — the
-// StoreRuntime/DraftRuntime runtime-accessor precedent — so T-Q1's "only one
-// run may exist" holds across the whole process, not merely within one
-// factory instance). `createSnapshotWriterQueue(ports)` is retained verbatim
-// as the single-ports wrapper over the SAME machine (the committed T-Q1…T-Q7
-// proofs ride it unchanged); a coalesced follow-up keeps the slot's own ports
-// (the "latest" property lives in the run-time read seam the ports carry, not
-// in the ports identity — every consumer resolves the same store/runtime
-// singletons).
+// The process snapshot scheduler: one running job and at most one coalesced
+// snapshot follow-up, ports bound per enqueue and entries read at execution.
+// The production singleton lives in writer-runtime.ts. Provider operations also
+// share the acquisition-proof file slot, so remounts cannot race native I/O.
+// This scheduler is separate from the store FIFO used for journal/bookkeeping SQL.
+// Original-error rejection fans out to every waiting caller and advances the queue.
 
 import {
 	runSnapshotWrite,
@@ -33,6 +11,7 @@ import {
 	type SnapshotWriteRequest,
 	type SnapshotWriteResult,
 } from "./atomicity.ts";
+import { isWellFormedFolderReference } from "./ports.ts";
 
 export type SnapshotQueuePorts = SnapshotWritePorts;
 
@@ -57,6 +36,12 @@ export interface SnapshotWriterCore {
 	 * untouched and every committed proof stays byte-green.
 	 */
 	enqueueCount(): number;
+	/**
+	 * Observe each actual run's settlement exactly once, without enqueueing work.
+	 * The optional shape preserves existing injected writer doubles; production
+	 * always supplies it. Unsubscription is idempotent and suppresses later calls.
+	 */
+	observeSettlement?(observer: () => void): () => void;
 }
 
 type PendingRun = {
@@ -66,12 +51,35 @@ type PendingRun = {
 	rejecters: Array<(error: unknown) => void>;
 };
 
+function sameSetupReference(left: unknown, right: unknown): boolean {
+	if (left === right) return true;
+	return (
+		isWellFormedFolderReference(left) &&
+		isWellFormedFolderReference(right) &&
+		left.platform === right.platform &&
+		left.uri === right.uri &&
+		left.displayName === right.displayName
+	);
+}
+
 export function createSnapshotWriterCore(): SnapshotWriterCore {
 	let running = false;
 	let queued: PendingRun | null = null;
 	// The ADDITIVE observational counter (see SnapshotWriterCore.enqueueCount):
 	// every accepted enqueue call bumps it — coalesced callers included.
 	let enqueueCalls = 0;
+	const settlementObservers = new Set<() => void>();
+	const notifySettlement = () => {
+		// Observers are display reconcilers, never schedulers. Isolate a faulty
+		// observer so it cannot change caller outcomes or T-Q queue advancement.
+		for (const observer of [...settlementObservers]) {
+			try {
+				observer();
+			} catch {
+				// Observation has no writer-side error surface.
+			}
+		}
+	};
 
 	function startRun(slot: PendingRun): void {
 		running = true;
@@ -83,9 +91,11 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 		run
 			.then(
 				(result) => {
+					notifySettlement();
 					for (const resolve of slot.resolvers) resolve(result);
 				},
 				(error) => {
+					notifySettlement();
 					for (const reject of slot.rejecters) reject(error);
 				},
 			)
@@ -99,6 +109,15 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 
 	return {
 		enqueueCount: () => enqueueCalls,
+		observeSettlement(observer) {
+			settlementObservers.add(observer);
+			let subscribed = true;
+			return () => {
+				if (!subscribed) return;
+				subscribed = false;
+				settlementObservers.delete(observer);
+			};
+		},
 		enqueue(
 			ports: SnapshotQueuePorts,
 			request: SnapshotWriteRequest,
@@ -117,7 +136,26 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 				}
 				// T-Q6: a request arriving while one is already queued COALESCES into
 				// it (dropped — the queued job reads latest at its own run time).
-				queued.resolvers.push(resolve);
+				const setupRequested =
+					request.folderReference !== null && request.folderReference !== undefined;
+				const scheduledSetupMatches = sameSetupReference(
+					request.folderReference,
+					queued.request.folderReference,
+				);
+				queued.resolvers.push((result) => {
+					// Sharing a completed run cannot prove setup bookkeeping for an
+					// unexecuted different-grant request. Preserve the scheduler and
+					// existing manual retry outcome without inventing another slot.
+					resolve(
+						result.status === "committed" && setupRequested && !scheduledSetupMatches
+							? {
+									status: "failed",
+									failedStep: "bookkeeping",
+									cause: "backup setup coalesced into a different folder operation",
+								}
+							: result,
+					);
+				});
 				queued.rejecters.push(reject);
 			});
 		},

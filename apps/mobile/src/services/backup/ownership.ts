@@ -1,33 +1,14 @@
-// Story 7.1 remediation wave 1 (sp-7-1-foreign-file-overwrite) — the
-// pre-existence ownership guard for the setup path's three fixed file names.
-//
-// Invariant: writing user data into a user-chosen folder must never silently
-// destroy pre-existing content. The platform binding implements the SANCTIONED
-// replace semantics (a stale same-name app artifact must never block the next
-// proof; SAF rename cannot replace an existing document) with an unconditional
-// pre-delete — which is honest only for files the app OWNS. This guard runs
-// BEFORE any proof/snapshot write and refuses the folder honestly when a
-// target name is occupied by something the app cannot prove it owns:
-//
-// - `forgetfuldrinker-backup-proof.txt` and `forgetfuldrinker-backup.tmp.json`
-//   carry no ownership marker BY DESIGN — any pre-existing file with one of
-//   these names is FOREIGN (name-class rule). Residual recorded honestly: a
-//   temp orphaned by a fatal process death also matches the name class, so the
-//   next setup fails with the frozen reason until the file is removed by the
-//   user (conservative — we never delete content we cannot prove is ours).
-// - `forgetfuldrinker-backup.json` is app-owned when its content parses as the
-//   locked snapshot envelope (`format: "forgetfuldrinker-backup"` — the
-//   serializer's format discriminator; version validation stays 7.5's restore
-//   concern). A parseable envelope is a sanctioned replace target; anything
-//   else — unparseable bytes, a wrong format id, an unreadable file — is
-//   FOREIGN (an unreadable file cannot prove ownership either).
-//
-// A foreign finding fails the setup with the ONE frozen reason (no deletion,
-// no overwrite, the button stays live); the classification itself is pure and
-// lives with the envelope owner (`isAppOwnedSnapshotText` in serializer.ts).
+// Read-only acquisition classification. Native folder classification waits behind
+// active proof/replacement work; exact ledger recovery runs before any subsequent
+// probe or snapshot mutation. A reserved duplicate/directory/proof occupant refuses.
+// The replacement controller, not this preliminary guard, decides whether a
+// partial F/P/T has durable exact-URI ownership and a separate complete survivor.
+// Retained generic atomic-port guards keep their final-format discriminator and
+// conservative probe/temp refusal for existing consumers and compatibility tests.
 
 import { SNAPSHOT_FINAL_FILE_NAME, SNAPSHOT_TEMP_FILE_NAME } from "./atomicity.ts";
 import type { FileSystemPort } from "./ports.ts";
+import { withBackupFileLock } from "./replacement-types.ts";
 import { ROUND_TRIP_PROBE_FILE_NAME } from "./round-trip.ts";
 import { isAppOwnedSnapshotText } from "./serializer.ts";
 
@@ -51,6 +32,30 @@ export type SnapshotOwnershipGuardResult =
 export async function verifySnapshotTargetOwnership(
 	filePort: FileSystemPort,
 ): Promise<SnapshotOwnershipGuardResult> {
+	if (filePort.snapshotDocuments) {
+		// Classification is read-only. Exact ledger-based recovery runs in the writer
+		// before any proof/replacement, including registered partial F/T fragments.
+		return await withBackupFileLock(async () => {
+			try {
+				const names = [...SNAPSHOT_TARGET_FILE_NAMES, "forgetfuldrinker-backup.previous.json"];
+				const seen = new Set<string>();
+				for (const item of await filePort.snapshotDocuments!.list()) {
+					if (!names.includes(item.name)) continue;
+					if (
+						item.kind !== "file" ||
+						seen.has(item.name) ||
+						item.name === ROUND_TRIP_PROBE_FILE_NAME
+					) {
+						return { status: "foreign", name: item.name };
+					}
+					seen.add(item.name);
+				}
+				return { status: "clear" };
+			} catch {
+				return { status: "foreign", name: SNAPSHOT_FINAL_FILE_NAME };
+			}
+		});
+	}
 	for (const name of SNAPSHOT_TARGET_FILE_NAMES) {
 		let exists = false;
 		try {
@@ -77,4 +82,122 @@ export async function verifySnapshotTargetOwnership(
 		}
 	}
 	return { status: "clear" };
+}
+
+/** Explicit selection can leave only these missing-history copies untouched in a new namespace.
+ * This predicate is read-only and never manufactures original deletion authority. */
+export async function classifySelectedOldAmbiguity(
+	documents: import("./replacement-types.ts").SnapshotDocuments,
+	context: import("./replacement-types.ts").ReplacementContext,
+	fingerprint: string,
+): Promise<boolean> {
+	const { parseReplacementJournal, sameContent, isCompleteSnapshot, utf8Length } = await import(
+		"./replacement-journal.ts"
+	);
+	const { admitOldJournal } = await import("./replacement-authority.ts");
+	const { readConfirmedRecord } = await import("./confirmed-backup.ts");
+	const { REPLACEMENT_JOURNAL_PREFIX, REPLACEMENT_AUTHORITY_PREFIX, REPLACEMENT_NAMES } =
+		await import("./replacement-types.ts");
+	const raw = await context.meta.get(REPLACEMENT_JOURNAL_PREFIX + fingerprint);
+	const k = await context.meta.get(REPLACEMENT_AUTHORITY_PREFIX + fingerprint);
+	if (raw === null || k !== null) return false;
+	const j = parseReplacementJournal(raw, fingerprint, documents.reference);
+	try {
+		admitOldJournal(j);
+		return false;
+	} catch {
+		/* Only the closed deficits below are selectable. */
+	}
+	const { F, P, T } = j.roles;
+	const source = j.source;
+	if (j.bookkeeping || j.phase === "completed" || !source || (j.phase === "established" && !F))
+		return false;
+	let deficit = false;
+	if (P) {
+		if (j.phase === "prepared" || !sameContent(P, source)) return false;
+		if (P.creatorOperationId !== j.operationId) deficit = true;
+	}
+	if (
+		T &&
+		(T.creatorOperationId !== j.operationId ||
+			!sameContent(T, j.candidate) ||
+			["prepared", "protecting", "protected"].includes(j.phase))
+	)
+		return false;
+	if (F) {
+		if (F.creatorOperationId === j.operationId) {
+			if (
+				!["promoting", "repairing", "established", "needs-recovery"].includes(j.phase) ||
+				(!sameContent(F, j.candidate) && !sameContent(F, source))
+			)
+				return false;
+		} else {
+			if (JSON.stringify(F) !== JSON.stringify(source)) return false;
+			if (["established", "needs-recovery"].includes(j.phase)) deficit = true;
+			else if (!["prepared", "protecting", "protected", "staging", "staged"].includes(j.phase))
+				return false;
+		}
+	}
+	if (
+		!deficit ||
+		(source.name !== REPLACEMENT_NAMES.F &&
+			source.creatorOperationId !== null &&
+			!Object.values(j.roles).some((r) => JSON.stringify(r) === JSON.stringify(source)))
+	)
+		return false;
+	const c = await readConfirmedRecord(context.meta, context.crypto);
+	if (
+		c?.operationId === j.operationId &&
+		(c.fingerprint !== fingerprint ||
+			JSON.stringify(c.final) !== JSON.stringify(F) ||
+			!c.candidate ||
+			!sameContent(c.candidate, j.candidate))
+	)
+		return false;
+	const inventory = await documents.list();
+	const names = Object.values(REPLACEMENT_NAMES);
+	const expected = Object.values(j.roles).filter(
+		(r): r is NonNullable<typeof source> => r !== null,
+	);
+	if (!expected.some((r) => r.uri === source.uri)) {
+		if (inventory.some((d) => d.name === source.name && d.uri === source.uri))
+			expected.push(source);
+		else if (
+			source.name !== REPLACEMENT_NAMES.F ||
+			!P ||
+			!sameContent(P, source) ||
+			!["promoting", "repairing", "established", "needs-recovery"].includes(j.phase)
+		)
+			return false;
+	}
+	const seen = new Set<string>();
+	for (const d of inventory) {
+		if (
+			d.name === "forgetfuldrinker-backup-proof.txt" ||
+			names.some((name) => d.name.startsWith(name) && d.name !== name)
+		)
+			return false;
+		if (!names.includes(d.name as never)) continue;
+		if (d.kind !== "file" || seen.has(d.name)) return false;
+		seen.add(d.name);
+		const receipt = expected.find((r) => r.name === d.name && r.uri === d.uri);
+		if (!receipt || inventory.filter((item) => item.uri === d.uri).length !== 1) return false;
+		const text = await documents.read(d);
+		if (
+			!isCompleteSnapshot(text) ||
+			utf8Length(text) !== receipt.byteLength ||
+			(await context.crypto.sha256(text)) !== receipt.sha256
+		)
+			return false;
+	}
+	if (
+		!expected.every((r) =>
+			inventory.some((d) => d.name === r.name && d.uri === r.uri && d.kind === "file"),
+		)
+	)
+		return false;
+	return (
+		(await context.meta.get(REPLACEMENT_JOURNAL_PREFIX + fingerprint)) === raw &&
+		(await context.meta.get(REPLACEMENT_AUTHORITY_PREFIX + fingerprint)) === null
+	);
 }

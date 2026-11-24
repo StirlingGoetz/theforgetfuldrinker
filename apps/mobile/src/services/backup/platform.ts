@@ -1,40 +1,14 @@
-// Story 7.1 (DEV Task 5) — the ONE production binding file importing
-// expo-file-system@57.0.2 (7.1-STAT-001 ST1-1 single-binding census). Replaces
-// the ATDD RED scaffold stub (scaffold-correction convention: replaced, never
-// extended).
-//
-// Verified export surface (Context-Resolution Hierarchy priority 1 — the
-// INSTALLED package's declaration files, node_modules/.pnpm/expo-file-system@
-// 57.0.2*/…): Android persisted read/write permission rides the LEGACY SAF API
-// `StorageAccessFramework.requestDirectoryPermissionsAsync(initialFileUrl?) →
-// { granted: false } | { granted: true; directoryUri }` (build/legacy/
-// FileSystem.d.ts L319); the modern `File`/`Directory` API is used over
-// `content://` URIs — remediation wave 1 re-citation (the api-claim gloss):
-// scheme preservation (`file://` OR `content://`) is documented for
-// `FileInfo.uri` — "the same as the `fileUri` input parameter and preserves its
-// scheme" (build/File.types.d.ts L94) — while the CONSTRUCTOR docs name only
-// `file:///` strings (build/Directory.d.ts L9/L27; build/internal/
-// NativeFileSystem.types.d.ts L12/L18), so constructor-level `content://`
-// behavior stays device-pending (the round-trip proof over the real port is
-// the runtime honesty mechanism; the persisted Android permission is exercised
-// on-device, pending/no-claim). The API provides `Directory.createFile(name,
-// mimeType)`, `File.write(content)` / `text()` / `delete()` / `rename(newName)`
-// / `exists` (build/internal/NativeFileSystem.types.d.ts). The iOS candidate is
-// the modern `Directory.pickDirectoryAsync()`; its own declaration records that
-// an iOS picked directory grants read/write access for the CURRENT APP SESSION
-// ONLY (build/internal/NativeFileSystem.types.d.ts L98) and this SDK version
-// ships NO security-scoped-bookmark API — so the iOS reference stores the picked
-// directory URI and OS-level relaunch persistence stays an explicit
-// pending/no-claim obligation (engine-proven: the persisted-reference contract
-// and the port seams; device-pending: SAF/bookmark lifetime, E7-R11).
-//
-// Recorded platform nuance (honest engine-vs-device split): POSIX rename
-// replaces an existing target atomically, but SAF document rename cannot
-// replace an existing document — the binding's rename deletes an existing
-// final snapshot BEFORE renaming the temp into place. A process death in that
-// window leaves the snapshot ABSENT (never partial), which is exactly the
-// honesty contract the engine's interruption tests pin over the port
-// abstraction; the on-device SAF semantics stay pending/no-claim.
+// The single static expo-file-system@57.0.2 binding. Android persists the legacy
+// SAF directory grant; strict native enumeration/createFile and File text/bytes/write/
+// delete resolve actual provider documents. Never synthesize a SAF child path.
+// snapshotDocuments supplies exact name/URI handles to the recoverable protocol;
+// generic write/rename remain the retained legacy port API, not native replacement.
+// Readback checks decoded text against actual UTF-8 bytes, with a fresh exact URI
+// lookup before each native operation. Return from write includes stream close,
+// not fsync, cloud replication or power-loss durability. The installed SDK has no
+// SAF atomic replace. iOS grants remain session-scoped without a bookmark API;
+// its relaunch permission behavior and the changed protocol's native evidence
+// remain pending. Installed declarations, not newer online SDK examples, control.
 
 import { Directory, File } from "expo-file-system";
 import { StorageAccessFramework } from "expo-file-system/legacy";
@@ -48,6 +22,10 @@ import type {
 } from "./ports.ts";
 
 const SNAPSHOT_MIME_TYPE = "application/json";
+
+import { listAndroidChildrenStrict } from "./android-strict-tree.ts";
+import { isExactUtf8 } from "./replacement-journal.ts";
+import type { DocumentIdentity } from "./replacement-types.ts";
 
 /**
  * SAF does NOT take the display name literally: `DocumentFile.createFile(mime,
@@ -160,38 +138,88 @@ export function createFolderPickerPort(): FolderPickerPort {
  * failures; `rename` carries the recorded SAF replace nuance above.
  */
 export function createFolderFilePort(reference: BackupFolderReference): FileSystemPort {
+	// Copy the granted reference: caller mutation cannot redirect an active pass.
+	reference = Object.freeze({ ...reference });
 	const folder = () => new Directory(reference.uri);
 
-	/**
-	 * Resolve a child of the granted folder by DISPLAY NAME.
-	 *
-	 * A SAF child cannot be addressed by composing a path: `new File(directory,
-	 * name)` builds a synthetic `content://…/tree/<tree>/<name>` URI, and the
-	 * documents provider rejects it (`FileSystemFile.text` → "A folder with the
-	 * same name already exists in the file location"). The only portable way to
-	 * reach a child is to LIST the granted directory and match its real document
-	 * entry — that is what every operation below does (device-proven on the
-	 * Project-015 AVD; the previous composed-path form made the 7.1 round-trip
-	 * proof fail at its READ step on every real folder).
-	 *
-	 * A missing child resolves to null; callers own the absent semantics (write
-	 * creates, delete is a no-op, read throws the real not-found).
-	 */
-	const childFor = (name: string): File | null => {
-		for (const entry of folder().list()) {
-			if (entry instanceof File && entry.name === name) {
-				return entry;
-			}
+	async function listDocuments(): Promise<DocumentIdentity[]> {
+		if (reference.platform === "android-saf") {
+			const inventory = await listAndroidChildrenStrict(reference.uri);
+			return inventory.children.map(({ name, uri, kind }) => ({ name, uri, kind }));
 		}
-		return null;
+		return folder()
+			.list()
+			.map((entry) => {
+				if (typeof entry.name !== "string" || typeof entry.uri !== "string") {
+					throw new Error("backup document metadata unavailable");
+				}
+				return {
+					name: entry.name,
+					uri: entry.uri,
+					kind: entry instanceof File ? "file" : "directory",
+				};
+			});
+	}
+
+	/** Android handles come only from a complete, fresh native inventory. */
+	const childFor = async (name: string): Promise<File | null> => {
+		if (reference.platform !== "android-saf") {
+			return (
+				(folder()
+					.list()
+					.find((entry) => entry instanceof File && entry.name === name) as File | undefined) ??
+				null
+			);
+		}
+		const inventory = await listDocuments();
+		const matches = inventory.filter((entry) => entry.name === name);
+		if (matches.length === 0) return null;
+		const child = matches[0]!;
+		if (
+			matches.length !== 1 ||
+			child.kind !== "file" ||
+			inventory.filter((entry) => entry.uri === child.uri).length !== 1
+		)
+			throw new Error("backup document identity changed");
+		return new File(child.uri);
 	};
 
+	async function readExact(name: string, uri?: string): Promise<string> {
+		const file = uri === undefined ? await childFor(name) : await exactDocument(name, uri);
+		if (file === null) throw new Error(`backup folder has no document named ${name}`);
+		const text = await file.text();
+		if (reference.platform === "android-saf" || uri !== undefined) {
+			const bytes = await (await exactDocument(name, uri ?? file.uri)).bytes();
+			if (!isExactUtf8(text, bytes)) throw new Error("backup document UTF-8 readback differs");
+		}
+		return text;
+	}
+
 	return {
+		snapshotDocuments: {
+			reference,
+			async list() {
+				return await listDocuments();
+			},
+			async create(name) {
+				const file = folder().createFile(name, mimeTypeForName(name));
+				return { name: file.name, uri: file.uri, kind: "file" };
+			},
+			async read(document) {
+				return await readExact(document.name, document.uri);
+			},
+			async write(document, text) {
+				(await exactDocument(document.name, document.uri)).write(text);
+			},
+			async remove(document) {
+				(await exactDocument(document.name, document.uri)).delete();
+			},
+		},
 		async write(name: string, content: string): Promise<void> {
 			// A crashed earlier run must never block the next proof: replace any
 			// stale same-name document first (resolved through the listing, so the
 			// deletion targets a REAL provider document).
-			const existing = childFor(name);
+			const existing = await childFor(name);
 			if (existing !== null) {
 				existing.delete();
 			}
@@ -199,23 +227,22 @@ export function createFolderFilePort(reference: BackupFolderReference): FileSyst
 			// mismatched one makes SAF store the document under an EXTENDED name
 			// that the subsequent name-addressed read/delete can never resolve.
 			const file = folder().createFile(name, mimeTypeForName(name));
-			file.write(content);
+			if (reference.platform === "android-saf") {
+				if (file.name !== name) throw new Error("backup created document name differs");
+				(await exactDocument(name, file.uri)).write(content);
+			} else file.write(content);
 		},
 		async read(name: string): Promise<string> {
-			const file = childFor(name);
-			if (file === null) {
-				throw new Error(`backup folder has no document named ${name}`);
-			}
-			return await file.text();
+			return await readExact(name);
 		},
 		async delete(name: string): Promise<void> {
-			const file = childFor(name);
+			const file = await childFor(name);
 			if (file !== null) {
 				file.delete();
 			}
 		},
 		async exists(name: string): Promise<boolean> {
-			return childFor(name) !== null;
+			return (await childFor(name)) !== null;
 		},
 		async rename(fromName: string, toName: string): Promise<void> {
 			// SAF has NO rename. `File.rename` delegates to the Java file path
@@ -233,21 +260,52 @@ export function createFolderFilePort(reference: BackupFolderReference): FileSyst
 			// the destination write is the one window SAF cannot close — the file
 			// format's own discriminator (`isAppOwnedSnapshotText`) and the restore
 			// validator reject a partial snapshot rather than consuming it.
-			const source = childFor(fromName);
+			const source = await childFor(fromName);
 			if (source === null) {
 				throw new Error(`backup folder has no document named ${fromName}`);
 			}
-			const payload = await source.text();
-			const target = childFor(toName);
+			const payload =
+				reference.platform === "android-saf"
+					? await readExact(fromName, source.uri)
+					: await source.text();
+			const target = await childFor(toName);
 			if (target !== null) {
 				// SAF cannot overwrite in place: remove the previous snapshot first.
 				target.delete();
 			}
 			const created = folder().createFile(toName, mimeTypeForName(toName));
-			created.write(payload);
+			if (reference.platform === "android-saf") {
+				if (created.name !== toName) throw new Error("backup created document name differs");
+				(await exactDocument(toName, created.uri)).write(payload);
+			} else created.write(payload);
 			// Delete the source through a FRESH lookup: the pre-create handle may be
 			// stale once the directory listing changed.
-			childFor(fromName)?.delete();
+			(await childFor(fromName))?.delete();
 		},
 	};
+
+	async function exactDocument(name: string, uri: string): Promise<File> {
+		if (reference.platform !== "android-saf") {
+			const matches = folder()
+				.list()
+				.filter((entry) => entry.name === name);
+			const file = matches[0];
+			if (matches.length !== 1 || !(file instanceof File) || file.uri !== uri) {
+				throw new Error("backup document identity changed");
+			}
+			return file;
+		}
+		const inventory = await listDocuments();
+		const matches = inventory.filter((entry) => entry.name === name);
+		const file = matches[0];
+		if (
+			matches.length !== 1 ||
+			file?.kind !== "file" ||
+			file.uri !== uri ||
+			inventory.filter((entry) => entry.uri === uri).length !== 1
+		) {
+			throw new Error("backup document identity changed");
+		}
+		return new File(file.uri);
+	}
 }

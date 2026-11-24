@@ -194,14 +194,15 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 	// Ports bound PER ENQUEUE (the T-Q discipline): a fresh ports object per
 	// sentinel/final-write enqueue — never shared identities. The queued run's
 	// DB read rides THE store FIFO (the 7.2 wave-1 rule — it can never execute
-	// inside an open save transaction); the bookkeeping meta port stays the
-	// direct dispatch (the 7.1 setup-path class — the C45-1 census pins exactly
-	// TWO FIFO jobs: the sentinel's queued DB read + the replace).
+	// inside an open save transaction). R1 also binds the raw meta/FIFO seam for
+	// isolated checkpoint/bookkeeping jobs. Record-flag reads/replacement and
+	// the current restore transaction/drain/proof semantics remain unchanged.
 	const buildWriterPorts = (): SnapshotWritePorts => ({
 		readEntries: async () => await writeQueue.enqueue(() => readEntries()),
 		serialize: serializeSnapshot,
 		filePort: createFilePort(),
 		meta,
+		writeQueue,
 		clock,
 		readRecordMeta: () => readRecordOwnedSnapshotMeta(meta),
 	});

@@ -1,0 +1,61 @@
+{
+  "phase": "atdd",
+  "status": "in-progress",
+  "sourceHead": "291e05d8d5d908fc0c350c542e8a2e17afe7101b",
+  "briefSha256": "2c2d922a4bbd5363d4314a3565bda52c274e791bf57b29a2b3cdf7b42852c77f",
+  "inventoryKind": "planned concrete obligations only; no row is execution evidence",
+  "obligations": {
+    "B01": 46,
+    "B02": 69,
+    "B03": 115,
+    "B04": 46,
+    "B05": 80,
+    "B06": 32,
+    "B07": 76,
+    "B08": 160,
+    "B09": 104,
+    "B10": 110,
+    "B11": 67,
+    "B12": 57,
+    "B13": 64,
+    "B14": 47,
+    "B15": 238,
+    "B16": 58,
+    "B17": 234,
+    "B18": 10,
+    "B19": 43,
+    "B20-R1": 10,
+    "B21": 32
+  },
+  "totalPlannedConcreteIds": 1698,
+  "executables": [
+    "apps/mobile/src/services/backup/r1-compat.atdd.test.ts",
+    "apps/mobile/src/services/backup/r1-consumers-saf.render.test.tsx",
+    "apps/mobile/src/services/backup/r1-consumers.atdd.test.ts",
+    "apps/mobile/src/services/backup/r1-fifo.atdd.test.ts",
+    "apps/mobile/src/services/backup/r1-protocol-matrix.render.test.tsx",
+    "apps/mobile/src/services/backup/r1-saf-preservation.render.test.tsx",
+    "apps/mobile/app/settings-r1-security.render.test.tsx"
+  ],
+  "scaffoldFixtures": [
+    "apps/mobile/src/services/backup/r1-atdd-fixtures.ts",
+    "apps/mobile/src/services/backup/r1-matrix-native.test-helper.ts",
+    "apps/mobile/src/services/backup/r1-matrix.test-helper.ts",
+    "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts",
+    "apps/mobile/src/services/backup/r1-sqlite.test-helper.ts"
+  ],
+  "coverageStatus": "Expanded executable scaffold; execution and per-site reachability pending. Planned rows are not proof of fired faults.",
+  "additionalRequired": [
+    "R1-COMPAT-01..05",
+    "R1-FIFO-01..05",
+    "R1-CONSUMERS-01..07"
+  ],
+  "nativeD1D4": "pending runner/selector; no mutation or native claim",
+  "R3": "prospective and excluded",
+  "dox": "Root unchanged: tests add coverage only; existing bound behavior text not edited.",
+  "freezeJustification": "Add exact per-ID protocol attempt cases, real migrated SQLite FIFO/compatibility/current-consumer tests and Settings composition. Original preservation suite, native double and producer fixture remain byte-identical to original RED commit. Added observation/multi-folder behavior is isolated in new matrix-native helper. No original oracle changed.",
+  "originalRedScaffoldCommit": "8c83f2ff5d970deac54236be794ce5d5f56d31a1",
+  "fullGreenInventoryRequired": true,
+  "freeze2Justification": "See ATDD.md Expanded freeze 2 justification; original three RED files unchanged; new committed hashes and meaningful actual-adapter RED rerun required.",
+  "executionNote": "First expanded run attempted all 1698 protocol leaves; actual reached faults are separate from attempted case counts. No site reachability is inferred from the inventory."
+}

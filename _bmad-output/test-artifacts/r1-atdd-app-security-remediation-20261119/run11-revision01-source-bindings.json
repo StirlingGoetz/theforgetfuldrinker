@@ -1,0 +1,141 @@
+{
+  "sourceHead": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+  "bindings": [
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "AGENTS.md",
+      "sha256": "31523f4c05b8535310c6165980356b02151fb20bd56183d06ad4dbaef024b1f3"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-settings-decision.md",
+      "sha256": "2a3501a3cbb594351b5dfbc25386240cd9732ec43c36a34f30f318f041ef1487"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-state-transitions.md",
+      "sha256": "f4b62254e602567527227a8bcf01fa57da3e9f10aa2a4a2a4d70c10bfdfa9fd9"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-scope-supplement.md",
+      "sha256": "9a7a795bb176a7e6ce93a3d84a185ae18de14e40c0a06a4b0ac2be4347e42218"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run9-authority-test-map.json",
+      "sha256": "26d324fc4f9ac22b9e07b1adce773b1c3e5114db280dac6f1f5e3c9554d88efd"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement-types.ts",
+      "sha256": "c4ec4c109f5ee8bf9613998c36a9f0e1a9ebd705f3f02f4fbe30a922f839b14e"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement-authority.ts",
+      "sha256": "c76353f30fd375ff841f05622c068e7a98afb86eef75019270b948fe112a5821"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement-journal.ts",
+      "sha256": "93c1fcf5290d9086628dd8576e77782a6a72495efb423ddbef25a81b7d83ff03"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement.ts",
+      "sha256": "2c1e032244c7fd65e998c3bbabb2ea8217f804ec6bd9704414d4d137db1177e5"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/recoverable-write.ts",
+      "sha256": "87247b8d4d578f92593cfa1c8e8d648b23432e4767548b817cc21a83cc9582cd"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/confirmed-backup.ts",
+      "sha256": "b4cf50fee160ae1a3ab112f3c576576f28733aedc829883a72ca0e3feb97ff18"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/round-trip.ts",
+      "sha256": "80aef55af2da748b9daa57254444346bd83069c7b98d22599926308807c697e3"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/queue.ts",
+      "sha256": "7eec8d7ae1ad19af00b628cd3683f610a6a97f5e125770433c1c8a03f7f52ebe"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/change-folder-flow.ts",
+      "sha256": "4050df9b57bf3a354c89866fe260ebd7a8a624a0f5217581139d9b1a73d7ba2f"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/app/settings.tsx",
+      "sha256": "ca567dfac6057a785af7cc70a1dae4eb824d7c608ace0469b955e947095aac04"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "sha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-stale-temp.render.test.tsx",
+      "sha256": "83de078c66dde41f0025091bb0a48f1c034d9f3ec6cc97765a7a9a838da33b11"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-review-remediation.render.test.tsx",
+      "sha256": "76b0776b22ef971aad5accc1b45ffbe34dc1cfaa4bd571ea05c8d89e68dd9588"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-matrix.test-helper.ts",
+      "sha256": "7cbad5c2da608c43f277d5a9d189297ab14a1ebc37a5efffa567c4980fedc040"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/serializer.ts",
+      "sha256": "ce918159ac4ce3eac59002fa7cbc64af2f4fa91e1919d0531ded7fe977b0fe2c"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/restore-decisions.ts",
+      "sha256": "e872ff8c405945896fd29c58cc997166350d682bc03e9dc4cfc10ca2f370263d"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/atomicity.ts",
+      "sha256": "520cd0b6dc9a191ba44869cef749edd1dc7016f9c455467704b8d4c6bffce175"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/setup-decisions.ts",
+      "sha256": "71a593260433e8faa591257644dee7eb00f314999e281de1166b4603273383c9"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts",
+      "sha256": "55326d360e0f7d0e039246de2711c65a0d8698334979c56e1f098925b05e04bc"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-matrix-native.test-helper.ts",
+      "sha256": "6b3e4a911ab5d3da40fb7cfd38e23225e5b77d01091a01f2d82d3100eba26188"
+    }
+  ],
+  "taskContract": {
+    "commit": "4e5bc14bd54da2650074c42b30ad1464b9f12b02",
+    "path": "_bmad-output/planning-artifacts/implementation-loop-task.md",
+    "sha256": "52ec9af3682920a6a2883fbb9aeb90b078456bd0487a246756a2d19dcc51174c"
+  },
+  "applicableDox": "Current primary root plus committed source73 root; no child at these proposed mobile/planning paths; no edits anywhere in repo",
+  "currentPrimaryRoot": {
+    "path": "/workspace/AGENTS.md",
+    "sha256": "1419603ad500431a3f7e1776ccc734e4d44c05cd54d92013d8f74d74519101cb",
+    "role": "Current read-only applicable root; distinct from frozen source73 root; not adopted/mutated"
+  }
+}

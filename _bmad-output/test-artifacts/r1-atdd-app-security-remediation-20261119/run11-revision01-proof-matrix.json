@@ -1,0 +1,1010 @@
+{
+  "status": "REVISED PROPOSAL / UNEXECUTED; all original obligations OPEN",
+  "sourceHead": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+  "originalFrozenFullMatrix": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/proof-matrix.json",
+    "sha256": "64b5a18db4110833a8a0ddf0f4086283a5ac984f801efa555a09f46f04273588"
+  },
+  "sixOriginalFindings": [
+    {
+      "ordinal": 1,
+      "names": [
+        "test-quality/failed-change-settlement-mixes-folder-time"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/0"
+      },
+      "proof": "settings-and-witnesses.md W5",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS01"
+    },
+    {
+      "ordinal": 2,
+      "names": [
+        "test-quality/remount-settlement-lost-during-picker"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/1"
+      },
+      "proof": "settings-and-witnesses.md W5",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS01"
+    },
+    {
+      "ordinal": 3,
+      "names": [
+        "accessibility/remount-picker-drops-writer-settlement"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/2"
+      },
+      "proof": "settings-and-witnesses.md W5",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS01"
+    },
+    {
+      "ordinal": 4,
+      "names": [
+        "code-acceptance/active-final-previous-creator-authority-gap"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/3"
+      },
+      "proof": "private-protocol.md V0–V4,L0–L9,S2–S9; instrumentation.md IA/IS",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS02"
+    },
+    {
+      "ordinal": 5,
+      "names": [
+        "migration-data/active-final-creator-bypasses-lineage-refusal"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/4"
+      },
+      "proof": "private-protocol.md V0–V4,L0–L9,S2–S9; instrumentation.md IA/IS",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS02"
+    },
+    {
+      "ordinal": 6,
+      "names": [
+        "security-privacy/sp-r1-02-active-final-previous-lineage"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/sixOriginalFindings/5"
+      },
+      "proof": "private-protocol.md V0–V4,L0–L9,S2–S9; instrumentation.md IA/IS",
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "closureCredit": null,
+      "rowSet": "RS02"
+    }
+  ],
+  "original22ProgressObligations": [
+    {
+      "ordinal": 1,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/normal/applicable-fixture/ordinary",
+      "family": "B07",
+      "faultOrProjection": [
+        "normal",
+        "applicable-fixture",
+        "ordinary"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/0"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 2,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/reject-before/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "reject-before",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/1"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 3,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/effect-then-throw/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "effect-then-throw",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/2"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 4,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/cut-before/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "cut-before",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/3"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 5,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/cut-after/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "cut-after",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/4"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 6,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/short/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "short",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/5"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 7,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/same-length-wrong-bytes/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "same-length-wrong-bytes",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/6"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 8,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/invalid-envelope/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "invalid-envelope",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/7"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 9,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/invalid-utf8/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "invalid-utf8",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/8"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 10,
+      "suite": "src/services/backup/r1-stale-temp.render.test.tsx",
+      "fullName": "B07 stale-T proof/R1-B07/stale-T-reprove/trailing-garbage/applicable-fixture/recovery-fails-then-next-event",
+      "family": "B07",
+      "faultOrProjection": [
+        "trailing-garbage",
+        "applicable-fixture",
+        "recovery-fails-then-next-event"
+      ],
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/9"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 11,
+      "suite": "src/services/backup/r1-private-authority.render.test.tsx",
+      "fullName": "R1 run9 N04/N05 actual pending event projections R1-R9-N04/remove/acceptedJ",
+      "family": "N04/N05",
+      "faultOrProjection": "acceptedJ",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/10"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS04"
+    },
+    {
+      "ordinal": 12,
+      "suite": "src/services/backup/r1-private-authority.render.test.tsx",
+      "fullName": "R1 run9 N04/N05 actual pending event projections R1-R9-N05/remove/nextJ",
+      "family": "N04/N05",
+      "faultOrProjection": "nextJ",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/11"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS04"
+    },
+    {
+      "ordinal": 13,
+      "suite": "src/services/backup/r1-review-remediation.render.test.tsx",
+      "fullName": "R1 consolidated review / active creator and empty initialization R1-AL05-same-operation-cleanup: complete independent A survives valid T cleanup",
+      "family": "AL05",
+      "faultOrProjection": " active creator and empty initialization R1-AL05-same-operation-cleanup: complete independent A survives valid T cleanup",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/12"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS03"
+    },
+    {
+      "ordinal": 14,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/legacy-complete",
+      "family": "G01",
+      "faultOrProjection": "legacy-complete",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/13"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 15,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/native-complete",
+      "family": "G01",
+      "faultOrProjection": "native-complete",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/14"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 16,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/before-1",
+      "family": "G01",
+      "faultOrProjection": "before-1",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/15"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 17,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/before-2",
+      "family": "G01",
+      "faultOrProjection": "before-2",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/16"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 18,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/before-3",
+      "family": "G01",
+      "faultOrProjection": "before-3",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/17"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 19,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/readback-1",
+      "family": "G01",
+      "faultOrProjection": "readback-1",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/18"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 20,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/readback-2",
+      "family": "G01",
+      "faultOrProjection": "readback-2",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/19"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 21,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/readback-3",
+      "family": "G01",
+      "faultOrProjection": "readback-3",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/20"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    },
+    {
+      "ordinal": 22,
+      "suite": "app/settings-r1-run9.render.test.tsx",
+      "fullName": "R1 run10 G01 acknowledged-T WRITE/LIST marker R1-R10-G01/effect-throw-exact",
+      "family": "G01",
+      "faultOrProjection": "effect-throw-exact",
+      "originalFullSource": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/original22ProgressObligations/21"
+      },
+      "originalAssertionOutcomeChanges": [],
+      "status": "OPEN",
+      "execution": "UNEXECUTED",
+      "approval": null,
+      "rowSet": "RS05"
+    }
+  ],
+  "newWitnesses": [
+    {
+      "id": "R1-R11-NEW-AB-SELECTED-Q",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/0"
+      },
+      "revisedPlan": "settings-and-witnesses.md W1",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS06"
+    },
+    {
+      "id": "R1-R11-AUTO-AB-HEALTHY-Q",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/1"
+      },
+      "revisedPlan": "settings-and-witnesses.md W2",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS07"
+    },
+    {
+      "id": "R1-R11-AB-Q-ORDINARY-R",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/2"
+      },
+      "revisedPlan": "settings-and-witnesses.md W1,W4",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS08"
+    },
+    {
+      "id": "R1-R11-OLD-AB-SAME-EXACT-GRANT-Q-R",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/3"
+      },
+      "revisedPlan": "settings-and-witnesses.md W3",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS09"
+    },
+    {
+      "id": "R1-R11-S-PREFIX-STATUS",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/4"
+      },
+      "revisedPlan": "settings-and-witnesses.md W5",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS10"
+    },
+    {
+      "id": "R1-R11-RETENTION-ALLOCATION-FAILURES",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/5"
+      },
+      "revisedPlan": "settings-and-witnesses.md W4",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS11"
+    },
+    {
+      "id": "R1-R11-READABLE-V1",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/6"
+      },
+      "revisedPlan": "settings-and-witnesses.md W6",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS12"
+    },
+    {
+      "id": "R1-R11-UNSUPPORTED-UNKNOWN-CONTROLS",
+      "originalPlanPointer": {
+        "sourceRef": "INITIAL_FULL_MATRIX",
+        "jsonPointer": "/newWitnesses/7"
+      },
+      "revisedPlan": "settings-and-witnesses.md W3,W4",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS13"
+    },
+    {
+      "id": "R1-R11-R01-CONFLICT-ONLY-RETENTION",
+      "revisedPlan": "W4; uninterrupted multi-generation zero archives; existing retained pair no archive create/write on Q/R/further ordinary roll; new separate conflict explicit retirement",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS14"
+    },
+    {
+      "id": "R1-R11-R01-OLD-ABSENT-COMPAT",
+      "revisedPlan": "D0; exact original armed absent/clear-prefix/fragment/duplicate success and pending-absence refusal",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS15"
+    },
+    {
+      "id": "R1-R11-R01-PROBE-ALL-PREFIX",
+      "revisedPlan": "P0–P4; actual INTENT before create; lost return and all metadata/native cuts; same-G reselection",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS16"
+    },
+    {
+      "id": "R1-R11-R01-SPACE-ALL-PREFIX",
+      "revisedPlan": "S3–S9; first/repeated switch, third/mixed rejection and exact old-file preservation",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS17"
+    },
+    {
+      "id": "R1-R11-R01-ALL-EVENT-BIJECTION",
+      "revisedPlan": "I0–IS4; every original and new boundary captured/audited, negative event drops/forged close/UTF8/source swap",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS18"
+    },
+    {
+      "id": "R1-R11-R01-LOSS-A-OR-B",
+      "revisedPlan": "W4; independent pre-cut A/B oracle; delete/corrupt each before Q/before R/each R release/cold reopen fails exact positive witness",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS19"
+    },
+    {
+      "id": "R1-R11-R01-NATIVE-PROVIDER-QUALIFICATION",
+      "revisedPlan": "provider-qualification-plan.json; only later genuine owned-AVD native evidence after admission, no blanket-refusal credit",
+      "execution": "UNEXECUTED",
+      "independentApproval": null,
+      "nativeEvidence": null,
+      "rowSet": "RS20"
+    }
+  ],
+  "independentGenerationOracles": {
+    "A": {
+      "fixtureGeneration": "A",
+      "timestamp": "2026-11-19T01:00:00.000Z",
+      "byteLength": 2115,
+      "sha256": "eb7470e7a5db3652f888489716fc3f23fdee2c0f6ec4abac341f8fb17e0e5757",
+      "basis": "independently reconstructed data from source73 r1Entries/r1Bytes/serializer; R is additive planned D fixture, not a changed original fixture",
+      "execution": false
+    },
+    "B": {
+      "fixtureGeneration": "B",
+      "timestamp": "2026-11-19T02:00:00.000Z",
+      "byteLength": 2115,
+      "sha256": "73c190f113c20324287b566d5fb1246351b684ba8a6fa9e8bc7a3920add0f76f",
+      "basis": "independently reconstructed data from source73 r1Entries/r1Bytes/serializer; R is additive planned D fixture, not a changed original fixture",
+      "execution": false
+    },
+    "Q": {
+      "fixtureGeneration": "C",
+      "timestamp": "2026-11-19T03:00:00.000Z",
+      "byteLength": 2115,
+      "sha256": "018bce32066f5cdd774346a3e20599798c5e70687d12d6621a7e9f337c89a117",
+      "basis": "independently reconstructed data from source73 r1Entries/r1Bytes/serializer; R is additive planned D fixture, not a changed original fixture",
+      "execution": false
+    },
+    "R": {
+      "fixtureGeneration": "D",
+      "timestamp": "2026-11-19T04:00:00.000Z",
+      "byteLength": 2115,
+      "sha256": "695a9efbd3df864a369722ec99ce0a4b656a13c8248bfc2ec363a74eb1021b7d",
+      "basis": "independently reconstructed data from source73 r1Entries/r1Bytes/serializer; R is additive planned D fixture, not a changed original fixture",
+      "execution": false
+    }
+  },
+  "exactSettingsOracles": {
+    "clockFrozenNow": "2026-11-19T04:30:00.000Z",
+    "folder": {
+      "platform": "android-saf",
+      "uri": "content://r1.synthetic.documents/tree/backup-fixture",
+      "displayName": "Synthetic R1 backup"
+    },
+    "Q": {
+      "timestamp": "2026-11-19T03:00:00.000Z",
+      "title": "✓ Backed up",
+      "visibleLastBackup": "Last backup: today, 03:00",
+      "visibleFolder": "Folder: Synthetic R1 backup",
+      "ownSuccessUtterance": "Backed up. Last backup today, 03:00. Folder: Synthetic R1 backup",
+      "ownSuccessCalls": 1,
+      "observerRecoverySwitchAutoCalls": 0
+    },
+    "R": {
+      "timestamp": "2026-11-19T04:00:00.000Z",
+      "visibleLastBackup": "Last backup: today, 04:00",
+      "observerRecoverySwitchAutoCalls": 0
+    },
+    "priorA": {
+      "timestamp": "2026-11-19T01:00:00.000Z",
+      "visibleLastBackup": "Last backup: today, 01:00"
+    },
+    "absence": "State A / independent held confirmed pair, never inferred raw tuple",
+    "qualification": "Planned exact invocation/display oracle only; no native AT/spoken-output qualification."
+  },
+  "oracleProvenance": "Exact planned values copied from immutable INITIAL source pointer; not executed, recalculated or adopted here. W1 requires independent expected bytes before real fault, not survivor-derived.",
+  "originalEvidence": {
+    "caseDecisions": "run10/actual-guard-independent-review-completed/case22decisions.json",
+    "sha256": "3fc57fd69c52c6b85ca95ec20fc26d31beca3fc64cec86f289e121decc849208",
+    "run9MapSha256": "26d324fc4f9ac22b9e07b1adce773b1c3e5114db280dac6f1f5e3c9554d88efd"
+  },
+  "executionCredit": null,
+  "approvalCredit": null,
+  "nativeCredit": null,
+  "completedRemediationWaves": 2,
+  "rulings": 0,
+  "revisedTable": {
+    "path": "state-transitions.json",
+    "sha256": "7affb91e24db5bcd01886391f74f840edf3b712d1921730937fd95f26a86ef0b"
+  },
+  "sourceRefs": {
+    "INITIAL_FULL_MATRIX": {
+      "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture01/proof-matrix.json",
+      "sha256": "64b5a18db4110833a8a0ddf0f4086283a5ac984f801efa555a09f46f04273588"
+    }
+  },
+  "rowSets": {
+    "RS01": [
+      "VD00",
+      "VD01",
+      "CU00",
+      "CU01",
+      "CU02",
+      "CU03",
+      "CU04",
+      "CU05",
+      "CU06"
+    ],
+    "RS02": [
+      "VD01",
+      "VD02",
+      "CP01",
+      "CP10",
+      "DR00",
+      "DR01",
+      "DR05",
+      "AC04",
+      "AC05",
+      "SP06",
+      "SP08"
+    ],
+    "RS03": [
+      "VD00",
+      "VD01",
+      "CP01",
+      "CP02",
+      "CP03",
+      "LP00",
+      "LP01",
+      "LP02",
+      "LP03",
+      "LP04",
+      "LP05",
+      "LP06",
+      "LP07",
+      "DR00",
+      "DR01",
+      "DR02",
+      "DR03",
+      "DR08",
+      "DR09"
+    ],
+    "RS04": [
+      "VD00",
+      "VD01",
+      "CP01",
+      "CP02",
+      "CP03",
+      "LP00",
+      "LP01",
+      "LP02",
+      "LP03",
+      "LP04",
+      "LP05",
+      "LP06",
+      "LP07",
+      "DR00",
+      "DR01",
+      "DR02",
+      "DR03",
+      "DR08",
+      "DR09",
+      "DR04",
+      "DR05",
+      "DR06",
+      "DR07",
+      "DR10"
+    ],
+    "RS05": [
+      "VD00",
+      "VD01",
+      "CP01",
+      "CP02",
+      "CP03",
+      "LP00",
+      "LP01",
+      "LP02",
+      "LP03",
+      "LP04",
+      "LP05",
+      "LP06",
+      "LP07",
+      "DR00",
+      "DR01",
+      "DR02",
+      "DR03",
+      "DR08",
+      "DR09",
+      "CU00",
+      "CU01",
+      "CU02",
+      "CU03",
+      "CU04",
+      "CU05",
+      "CU06",
+      "AC01"
+    ],
+    "RS06": [
+      "CP01",
+      "CP02",
+      "LP00",
+      "LP07",
+      "DR00",
+      "DR08",
+      "AC02",
+      "CU01",
+      "CU02",
+      "CU03"
+    ],
+    "RS07": [
+      "CP01",
+      "LP07",
+      "DR00",
+      "AC01",
+      "CU01",
+      "CU02",
+      "CU04"
+    ],
+    "RS08": [
+      "CP11",
+      "CP12",
+      "LP11",
+      "DR00",
+      "DR08",
+      "CU04"
+    ],
+    "RS09": [
+      "AC04",
+      "SP00",
+      "SP01",
+      "SP02",
+      "SP03",
+      "SP04",
+      "SP05",
+      "SP12",
+      "CU02"
+    ],
+    "RS10": [
+      "CU00",
+      "CU01",
+      "CU02",
+      "CU03",
+      "CU04",
+      "CU05",
+      "CU06"
+    ],
+    "RS11": [
+      "CP09",
+      "CP10",
+      "LP01",
+      "LP08",
+      "LP09",
+      "SP11",
+      "SP13"
+    ],
+    "RS12": [
+      "CU07"
+    ],
+    "RS13": [
+      "VD01",
+      "AC05",
+      "SP06",
+      "SP08",
+      "PE01"
+    ],
+    "RS14": [
+      "CP00",
+      "CP08",
+      "CP11",
+      "LP11"
+    ],
+    "RS15": [
+      "DR04",
+      "DR05",
+      "DR06",
+      "DR07",
+      "DR09",
+      "DR10",
+      "DR11"
+    ],
+    "RS16": [
+      "PP00",
+      "PP01",
+      "PP02",
+      "PP03",
+      "PP04",
+      "PP05",
+      "PP06",
+      "PP07",
+      "PP08",
+      "PP09"
+    ],
+    "RS17": [
+      "SP00",
+      "SP01",
+      "SP02",
+      "SP03",
+      "SP04",
+      "SP05",
+      "SP06",
+      "SP07",
+      "SP08",
+      "SP09",
+      "SP10",
+      "SP13"
+    ],
+    "RS18": [
+      "VD00",
+      "VD02",
+      "LP00",
+      "LP07",
+      "DR00",
+      "SP05",
+      "PP00",
+      "CU00"
+    ],
+    "RS19": [
+      "CP10",
+      "CP12",
+      "LP11",
+      "DR00",
+      "SP12"
+    ],
+    "RS20": [
+      "PE00",
+      "PE01",
+      "SP12",
+      "CP12"
+    ]
+  },
+  "originalCaseContract": {
+    "all22": "Exact original producer/fault/projection/counter/control/reopen/expected outcome and requiredSuccessor remain bound by each ORIGINAL full-source pointer, including all historical evidence hashes. No marker-only progress, fixture surgery, generic event filter or original acceptance amendment.",
+    "B07": "Keep original stale-URI reproof/delete and original retry success; add both-member retention only when independently observed complete distinct pair exists.",
+    "N04/N05": "Keep original acceptedJ/nextJ/remove and actual later original Q/F/J/C/time/generation outcomes; no instrumentation stopping rationale.",
+    "AL05": "Keep exact valid T cleanup/independent A and actual later successful write, fragments/duplicates original.",
+    "G01": "Keep ALL nine exact original producer/fault/readback/WRITE-LIST controls and real retry tails, exact status/utterance; marker counts never Q success.",
+    "rowSets": "Each rowSet expands exactly to listed new table IDs. Every historical full-source ref resolves through sourceRefs path+sha and exact JSON pointer. All remain OPEN/UNEXECUTED."
+  },
+  "enumerationBoundary": {
+    "addendum": "enumeration-addendum.md",
+    "testMap": "enumeration-test-plan.json",
+    "dependencyReview": "dependency-scope-evidence.json",
+    "rows": [
+      "EG00",
+      "EG01",
+      "EG02",
+      "EG03",
+      "EG04",
+      "EG05",
+      "EG06"
+    ],
+    "status": "UNEXECUTED; no original case/fault/counter/control/outcome changed",
+    "allEventAudit": "instrumentation.md IE1–IE7 + observation-schema.json; original F/P/T audits remain exact",
+    "requiredFutureReceipts": "dependency-scope-evidence.json DG1–DG6 + provider-qualification-plan.json laterTask",
+    "independentAdmission": null,
+    "a01ExactBindings": {
+      "instrumentation.md": {
+        "path": "instrumentation.md",
+        "sha256": "8bbb4b8d619a6bba49df63ceda01c60cf3b7aebf5829cf0d5558dbbb6467eede"
+      },
+      "observation-schema.json": {
+        "path": "observation-schema.json",
+        "sha256": "31d1c34d6fe241569ade4aa7ab3253ded677cb117db59c8ade1aba0e412f2268"
+      },
+      "enumeration-test-plan.json": {
+        "path": "enumeration-test-plan.json",
+        "sha256": "911a7b1fa6547a8c453efca6e1563257912e549b267e17fdf419e1ff3fd6c2a5"
+      },
+      "assertion-amendment-manifest.json": {
+        "path": "assertion-amendment-manifest.json",
+        "sha256": "1131a1fe3c26032d351dc738828e0da2d69ae938b7368162891fde431829ea2b"
+      }
+    },
+    "a01Availability": "UNEXECUTED A01 controls in enumeration-test-plan.json EG-J05/allEventControls; three identical aggregate constraints; no unavailable required field grants absence/success authority; original6+22 and all outcomes unchanged."
+  }
+}

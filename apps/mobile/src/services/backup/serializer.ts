@@ -80,7 +80,10 @@ function validateInputs(
 		throw new TypeError("Snapshot record meta must be an object");
 	}
 	for (const key of Object.keys(recordMeta)) {
-		if (DEVICE_LOCAL_SNAPSHOT_EXCLUDED_META_KEYS.includes(key)) {
+		if (
+			DEVICE_LOCAL_SNAPSHOT_EXCLUDED_META_KEYS.includes(key) ||
+			key.startsWith("backup_replacement_journal:")
+		) {
 			throw new TypeError(`Snapshot meta must never travel device-local key "${key}"`);
 		}
 	}

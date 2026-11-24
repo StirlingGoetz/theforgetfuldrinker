@@ -1,0 +1,578 @@
+{
+  "installedNotRuntime": true,
+  "bindings": [
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/package.json",
+      "sha256": "78d1035ed981016ba8d08553e8a71d9f42b10ab6bb0accef92aba85e6595a50a",
+      "bytes": 2028,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 25,
+          "sha256": "500fb6b9807865266cb420bc3048f673d2df4bd5414eeb55a6835f581d29618f"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/modules/Module.kt",
+      "sha256": "613b7a9f64e37fa3c25d55b849e8cb77b76e10f3ac4f56b0ea0125c43626a244",
+      "bytes": 2606,
+      "ranges": [
+        {
+          "startLine": 14,
+          "endLine": 34,
+          "sha256": "c33cf06db377a91fc7de601b40c86e7ff6e74f966266e769c14559dbadb52d87"
+        },
+        {
+          "startLine": 64,
+          "endLine": 70,
+          "sha256": "654282db060431431bcff4cb653f9b245ce2414c1059cee0b2312a453a25c944"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/build/requireNativeModule.d.ts",
+      "sha256": "4a1245febc9b5eb4233526e92b3c0c5f5571c99e3bf6f03056ded8f9189a229d",
+      "bytes": 1073,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "sha256": "50fb3d1729d49e6ef696ed6312487089d7550c50392ba5150c11b3cfe84f6c52"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/functions/AsyncFunctionComponent.kt",
+      "sha256": "9ea73227b5c317b6f3b4ced9ad0b39df82e6dd7bbd635700e0d10558e1192b8f",
+      "bytes": 3036,
+      "ranges": [
+        {
+          "startLine": 41,
+          "endLine": 65,
+          "sha256": "e61d717b665d12e98d682bbd3b306ff8be1d5db26bdf9610bb24e5c81f657a50"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/expo-module-gradle-plugin/src/main/kotlin/expo/modules/plugin/ExpoModulesGradlePlugin.kt",
+      "sha256": "6cd4ff6aef43299d94823717140c0bfe66a5cde95f9695f94ccd60f30ffe3fdb",
+      "bytes": 2039,
+      "ranges": [
+        {
+          "startLine": 14,
+          "endLine": 33,
+          "sha256": "c36c7d440e4b1a56b07edc3893e880e743a7f102052038eb674b4509fb3fa9d0"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/expo-module-gradle-plugin/src/main/kotlin/expo/modules/plugin/ProjectConfiguration.kt",
+      "sha256": "ec8e6a05af1a6395a70db35f1d96529653181a2c00824608c1eb5221f46fd4d8",
+      "bytes": 4582,
+      "ranges": [
+        {
+          "startLine": 22,
+          "endLine": 32,
+          "sha256": "47ee25bc4b4a8c150d8de4b32180014c1bd60596530a6400e3c75192db770bb5"
+        },
+        {
+          "startLine": 49,
+          "endLine": 79,
+          "sha256": "380b765c9eef4b1660b5059e55b1a822ef6e8d4a5b058abdd7b7a6bc967c6a02"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo@57.0.12_c1a8a52b0ac01fc665afed5e20f91ae9/node_modules/expo/src/Expo.ts",
+      "sha256": "4faecd5d05473e5b198f09fb6707f1d3b7f632aa781d130505cee099e9c477a5",
+      "bytes": 1318,
+      "ranges": [
+        {
+          "startLine": 8,
+          "endLine": 24,
+          "sha256": "448cfca0d41331d491ec6ac3f00fd4ac2787ff6edf211b0ebab2bdeeb5aadafd"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/package.json",
+      "sha256": "79116e0d2344857e28dd11c64fbd6116d11eece0cfb7f35ba87cd9f1b62eeb94",
+      "bytes": 1559,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 25,
+          "sha256": "529e40c9e61432ca9a518f94653e3d3a10a6c229999d300f4df9873174855f3e"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/commands/autolinkingOptions.ts",
+      "sha256": "6d38a7bb5214d658eaece033b583d695a2b316fab37cfba9314a122472b78978",
+      "bytes": 10901,
+      "ranges": [
+        {
+          "startLine": 269,
+          "endLine": 285,
+          "sha256": "78bcc2d898ac68a4b15ba7c4bace47b688b244523640088678a13b4c07a7043f"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/autolinking/findModules.ts",
+      "sha256": "ee2448f0e496896a72504ac450d2e5ba7e635838c66faa123b2f95d32bdbb208",
+      "bytes": 2810,
+      "ranges": [
+        {
+          "startLine": 30,
+          "endLine": 45,
+          "sha256": "8f981f538646a268b4aa6af01e58fb3fd34277049dd5352c19684540497d911b"
+        },
+        {
+          "startLine": 54,
+          "endLine": 77,
+          "sha256": "8a2f0b245d412830eccafe9814c6add50c987009159f743e8a275b19234f701c"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/ExpoModuleConfig.ts",
+      "sha256": "ecbccc6a73758ffe8c176924de6466c4d741cc205cdf5cc87e539cce500d6793",
+      "bytes": 6932,
+      "ranges": [
+        {
+          "startLine": 53,
+          "endLine": 73,
+          "sha256": "9568cd0ed317598d7144421782b8f4f09786cfebe98e993dca2a6e09c3f56e91"
+        },
+        {
+          "startLine": 129,
+          "endLine": 147,
+          "sha256": "5cab683aaf1b59b5c759b6e9f91f81f530c9ac719102dede241a3fa262396e76"
+        },
+        {
+          "startLine": 208,
+          "endLine": 227,
+          "sha256": "63e66c470eeab631fccc069a926c56054cea8db38b0089371e2fc1c5e71537e0"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/dependencies/scanning.ts",
+      "sha256": "2d35d3f0c66b7cde6bd3ef8fa6b066caba5595627b6aec2fe3ad5a8c1ab8f21d",
+      "bytes": 4988,
+      "ranges": [
+        {
+          "startLine": 12,
+          "endLine": 45,
+          "sha256": "6e04ffc49ea0ff526090ec1ac47f80371f79c141f9b5dc1a71b6840fe6e7d1fd"
+        },
+        {
+          "startLine": 67,
+          "endLine": 100,
+          "sha256": "a6829f4f2d4c41eb4688325656c74ce45aa9329bd4507ab8b3d403aa0b2107bf"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/build.gradle",
+      "sha256": "95f2bc1effa157e6e10b399a36b8676c5e6198ad86f9071716dd7204c6e90b42",
+      "bytes": 928,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 36,
+          "sha256": "95f2bc1effa157e6e10b399a36b8676c5e6198ad86f9071716dd7204c6e90b42"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/FileSystemModule.kt",
+      "sha256": "0b5da5e5ccddfbcd60bc1ff6b12e6cfcb3b002ca0d97bf68eafff50186dfdbcd",
+      "bytes": 12196,
+      "ranges": [
+        {
+          "startLine": 20,
+          "endLine": 34,
+          "sha256": "e68203c0cf2bb1ce54287dc8355a434159b33f77b3ecaf6b750aae9affec47cb"
+        },
+        {
+          "startLine": 159,
+          "endLine": 181,
+          "sha256": "3dba83662397671001ebc48bf2b7c5ddd06d246b8a269a05077812b82bc9381b"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "AGENTS.md",
+      "sha256": "31523f4c05b8535310c6165980356b02151fb20bd56183d06ad4dbaef024b1f3",
+      "bytes": 182746,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 162,
+          "sha256": "b5ab1c85b1dc7b2415d5d618ba46fbf20a390936df43d23b8040f82c39db9e5f"
+        },
+        {
+          "startLine": 256,
+          "endLine": 273,
+          "sha256": "5ba95dbf262e1e6d51fd0dce8bcdefe74a7be2a83f284ba298e99057f0de33a1"
+        },
+        {
+          "startLine": 297,
+          "endLine": 297,
+          "sha256": "7d9b721d7f2da261aa58131974cc33f268dcd7afda1426ca2bcf669b2d8317fd"
+        },
+        {
+          "startLine": 313,
+          "endLine": 335,
+          "sha256": "77400bea72a56923f9a83b19328b3c47e6860fd348a74491206ff1121e06a515"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/package.json",
+      "sha256": "f57917cda8bac2c6a7f46a0355d349f46d7bb33de6e0794d197b797f3fb4d756",
+      "bytes": 1388,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 48,
+          "sha256": "f57917cda8bac2c6a7f46a0355d349f46d7bb33de6e0794d197b797f3fb4d756"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/app.json",
+      "sha256": "f7270d4427bea7d4c059f6d2cbb2197f9980f05f0d2bd752185e4cf626fa3ae2",
+      "bytes": 923,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 36,
+          "sha256": "f7270d4427bea7d4c059f6d2cbb2197f9980f05f0d2bd752185e4cf626fa3ae2"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/jest.config.js",
+      "sha256": "24416ac3059bac95c976082a360f263737cb7235efa9100b787c15a905504c98",
+      "bytes": 2146,
+      "ranges": [
+        {
+          "startLine": 17,
+          "endLine": 36,
+          "sha256": "2ac0ac599e79ea1efedc9579b217ea574d49506422897e90efa10f488f89ac27"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/platform.ts",
+      "sha256": "ec3abb576a9b352e2788f0a4a6f28439473b8e71c7deabf75c542a47bc236d56",
+      "bytes": 11738,
+      "ranges": [
+        {
+          "startLine": 141,
+          "endLine": 200,
+          "sha256": "07e43b16a1bd1557fac8a0d61197dc831f19627a73c00ed85eb6f2117290bd65"
+        },
+        {
+          "startLine": 265,
+          "endLine": 275,
+          "sha256": "9936bb75e8b0e86806be3d02abbfe32333d23a97a14dcb5eeb68e92972581631"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/ports.ts",
+      "sha256": "3930c07f0cae7cf72d131ec459f68956c25d9a25120ce77e7e6062e2242604fb",
+      "bytes": 4938,
+      "ranges": [
+        {
+          "startLine": 38,
+          "endLine": 49,
+          "sha256": "1fbdc6533b87372cbce4ceb9db7d13cd69ae089cf2ca4dd3853b53dde8111c1c"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/dev/test-unit.sh",
+      "sha256": "ebaf406980714afb865753cf44bafe4b48bc34d815dcd36def663f8701c74ca8",
+      "bytes": 1158,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 29,
+          "sha256": "ebaf406980714afb865753cf44bafe4b48bc34d815dcd36def663f8701c74ca8"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/dev/test-integration.sh",
+      "sha256": "128f74d9147bb2a647ad8760d38c4424becd05c40275f9689f3a06f17b7924c6",
+      "bytes": 767,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "sha256": "128f74d9147bb2a647ad8760d38c4424becd05c40275f9689f3a06f17b7924c6"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/dev/test-e2e.sh",
+      "sha256": "60c76ec753eaf45e1f8d722334d2e64c241c3e5e8eb9b9452227be44d0a941bd",
+      "bytes": 2944,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 62,
+          "sha256": "60c76ec753eaf45e1f8d722334d2e64c241c3e5e8eb9b9452227be44d0a941bd"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/dev/lib-filter.sh",
+      "sha256": "d51887a04afc693d93afbc52ce59da9b07b1b06286de84c4ff00c1d0a3740567",
+      "bytes": 4146,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 80,
+          "sha256": "08b331b1ee546f7010a880a7edf8c75cf4f8464582b3dc33548f9c037bcc4582"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/objects/ObjectDefinitionBuilder.kt",
+      "sha256": "033f517e807a04f6ab82196683f59fafa6c7cb0555930a853c7de5dc69044501",
+      "bytes": 21656,
+      "ranges": [
+        {
+          "startLine": 230,
+          "endLine": 253,
+          "sha256": "0cd25c9424dccf9084009805763c7fa14427adef796df6633ceb2a85310be328"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/build/internal/NativeFileSystem.types.d.ts",
+      "sha256": "34fb5d2ca94d3fd4cc87a20b08d2d811b02a42b2e0ffc46c6fdfb95071399016",
+      "bytes": 12698,
+      "ranges": [
+        {
+          "startLine": 107,
+          "endLine": 115,
+          "sha256": "d6325e5f0efca8be199840e584d2b489a2686f203eb4ae553ffc0c431735fcee"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/build/File.d.ts",
+      "sha256": "d793c78b3fb8a5c51b833ff8f151585c6e662df2cca99928e801ece528e38d7a",
+      "bytes": 9043,
+      "ranges": [
+        {
+          "startLine": 8,
+          "endLine": 18,
+          "sha256": "c584ab04145b2d2a10d88b93ef8eedcd7afe36391ff544c92b1762e313e10f43"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/dependencies/scanning.ts",
+      "sha256": "2d35d3f0c66b7cde6bd3ef8fa6b066caba5595627b6aec2fe3ad5a8c1ab8f21d",
+      "bytes": 4988,
+      "ranges": [
+        {
+          "startLine": 77,
+          "endLine": 110,
+          "sha256": "bcceadbbb8e1631b5bfb306e847e81067c1c1318673df12e3471454fac688064"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts",
+      "sha256": "55326d360e0f7d0e039246de2711c65a0d8698334979c56e1f098925b05e04bc",
+      "bytes": 10001,
+      "ranges": [
+        {
+          "startLine": 229,
+          "endLine": 338,
+          "sha256": "96382ea47e13b6f1fb138af7863b518d9e77d7ac6b35b72119019a9414fd7885"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-matrix-native.test-helper.ts",
+      "sha256": "6b3e4a911ab5d3da40fb7cfd38e23225e5b77d01091a01f2d82d3100eba26188",
+      "bytes": 3769,
+      "ranges": [
+        {
+          "startLine": 67,
+          "endLine": 90,
+          "sha256": "ec6459b501fb4be5ace90b9751354ea5578d68ed6576b8655126db0be79c0bdc"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/gates/AGENTS.md",
+      "sha256": "98dc5664116881796a9647cfc7afd3a7782209fd648cd6b81f60132c71f4d78d",
+      "bytes": 3084,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 40,
+          "sha256": "98dc5664116881796a9647cfc7afd3a7782209fd648cd6b81f60132c71f4d78d"
+        }
+      ]
+    },
+    {
+      "kind": "committed-source",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "scripts/gates/lib/check-device-test-cleanup.mjs",
+      "sha256": "8183c8a1cc8877b6a770ea3057c9defbcff7ee524573ab3712ba302235f23382",
+      "bytes": 17784,
+      "ranges": [
+        {
+          "startLine": 54,
+          "endLine": 73,
+          "sha256": "f3e4f7a34420b6ac9f2cfd9e9876e80a191f129c65ec3f4957013ca495122abe"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/build.gradle",
+      "sha256": "a3aab361f00d1a6867c5a2b85c447f3b9e0eded6267807c4c0ac3b75e1b49678",
+      "bytes": 10121,
+      "ranges": [
+        {
+          "startLine": 208,
+          "endLine": 246,
+          "sha256": "123f68bf889800ce753603553a7c8066d242ea25041f027446fd23a4ef38594d"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/Promise.kt",
+      "sha256": "3aef62892c7699450c6baec5df5c4d583e432c68ebc79d9837ac491573f14ef6",
+      "bytes": 2631,
+      "ranges": [
+        {
+          "startLine": 9,
+          "endLine": 32,
+          "sha256": "a4b9de8bf0c3236432e43e9034c7d71ce8a836a13bc3c4459247445e8446e404"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/functions/UntypedAsyncFunctionComponent.kt",
+      "sha256": "9dde61fe61ba28a77962c17f972bf26fd194d307496c3c823b69f45d7c076523",
+      "bytes": 3565,
+      "ranges": [
+        {
+          "startLine": 8,
+          "endLine": 38,
+          "sha256": "d13bed59bb3601264af10291065571ed7be08310454509fe23d5193fccaa9870"
+        },
+        {
+          "startLine": 76,
+          "endLine": 84,
+          "sha256": "40d487ade1dede1daf5cc555ac57aedbe48cf3294040ddc72f013b17e878e9f3"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo@57.0.12_c1a8a52b0ac01fc665afed5e20f91ae9/node_modules/expo/build/Expo.d.ts",
+      "sha256": "e8d6cc23c4e0e0d33e77a16bb8026af618a3497238f3a725ec46f90afbb932e5",
+      "bytes": 1258,
+      "ranges": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "sha256": "e8d6cc23c4e0e0d33e77a16bb8026af618a3497238f3a725ec46f90afbb932e5"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-autolinking@57.0.9_supports-color@8.1.1_typescript@7.0.2/node_modules/expo-modules-autolinking/src/platforms/android/android.ts",
+      "sha256": "baf3a702c985c7120d1a01fe9902eee9451ac58a75d2a7ed7078a6a96ddd1617",
+      "bytes": 6804,
+      "ranges": [
+        {
+          "startLine": 22,
+          "endLine": 55,
+          "sha256": "b6539d3094e6d0df2dd9811085a85c91d151d1f3aa770ce2337742a91966827c"
+        },
+        {
+          "startLine": 109,
+          "endLine": 128,
+          "sha256": "e009d7363d43820661ea89a82da0ce54f004366a3e4e81599ee68fd43c97e04c"
+        }
+      ]
+    },
+    {
+      "kind": "installed-source",
+      "path": "/workspace/.worktrees/app-security-remediation-20261119/node_modules/.pnpm/expo-modules-core@57.0.10_react-native-worklets@0.11.3_@babel+core@7.29.7_supports-colo_9b7d24dc2b908644708ad5935642ef98/node_modules/expo-modules-core/expo-module-gradle-plugin/build.gradle.kts",
+      "sha256": "ba6abd3ffd9c725ad3bc0d4629cdbd11c1ccdc9b1a58fc9243d0ddde3baa6c4c",
+      "bytes": 2017,
+      "ranges": [
+        {
+          "startLine": 5,
+          "endLine": 43,
+          "sha256": "c39fa65d33f15c8524401aa88a7f3e3691af5f950d81a6f352e8e983b3bb0061"
+        }
+      ]
+    }
+  ]
+}
