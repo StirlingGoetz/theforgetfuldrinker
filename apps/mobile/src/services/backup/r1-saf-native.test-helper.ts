@@ -54,8 +54,14 @@ export function makeR1Saf(
 	let hits = 0;
 	let fired = 0;
 	const createdBytes: string[] = [];
-	const seed = (input: Pick<R1Document, "name" | "bytes"> & Partial<R1Document>) => {
-		const uri = input.uri ?? `${R1_REFERENCE.uri}/document/fixture-${++sequence}`;
+	const seed = (
+		input: Pick<R1Document, "name" | "bytes"> & Partial<R1Document> & { parentUri?: string },
+	) => {
+		// A creation belongs to the exact directory that performed it. The default
+		// parent keeps every historical root-grant URI byte-identical; a second
+		// selected folder therefore mints children under its own real tree.
+		const parent = input.parentUri ?? R1_REFERENCE.uri;
+		const uri = input.uri ?? `${parent}/document/fixture-${++sequence}`;
 		const doc: R1Document = {
 			uri,
 			name: input.name,
@@ -249,9 +255,9 @@ export function makeR1Saf(
 				actualName += ".json";
 				fired++;
 			}
-			const doc = seed({ name: actualName, bytes: "", mime });
+			const doc = seed({ name: actualName, bytes: "", mime, parentUri: this.uri });
 			if (matched && fault?.variant === "duplicate-name") {
-				seed({ name: actualName, bytes: "", mime });
+				seed({ name: actualName, bytes: "", mime, parentUri: this.uri });
 				fired++;
 			}
 			event("create", name, doc.uri, "after");

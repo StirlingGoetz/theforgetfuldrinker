@@ -328,7 +328,51 @@ export function assertRun9Survivor(f: Run9Fixture, bytes: string, label: string)
 		`${label}: independent exact generation must survive`,
 	);
 }
-export function assertRun9MutationAuthority(events: Run9Event[]) {
+const RUN9_RETAINED_ARCHIVE = /^forgetfuldrinker-backup\.kept\.[1-9][0-9]*\.json$/;
+/**
+ * Retained archives are authorized by the acknowledged private handoff ledger,
+ * not by a creation role. Require the exact current-operation archive name/URI.
+ */
+function assertRun9RetainedAuthority(
+	privateRows: ReadonlyMap<string, string> | undefined,
+	operationId: string,
+	name: string,
+	uri: string,
+) {
+	assert.ok(privateRows, "retained copy requires its private handoff ledger");
+	const found: JsonObject[] = [];
+	for (const [key, raw] of privateRows) {
+		if (!key.startsWith("backup_retention_handoff:")) continue;
+		const ledger = JSON.parse(raw) as JsonObject;
+		if ((ledger.pair?.operationId as string | undefined) !== operationId) continue;
+		for (const member of (ledger.pair?.members ?? []) as JsonObject[]) {
+			const archive = member.archive as JsonObject | null;
+			if (archive?.document?.name === name && archive?.document?.uri === uri) found.push(archive);
+		}
+	}
+	if (found.length !== 1) {
+		const rows = [...privateRows.entries()]
+			.filter(([key]) => key.startsWith("backup_retention_handoff:"))
+			.map(([key, raw]) => {
+				const ledger = JSON.parse(raw) as JsonObject;
+				return {
+					key,
+					operationId: ledger.operationId,
+					archives: ((ledger.pair?.members ?? []) as JsonObject[]).map(
+						(member) => (member.archive as JsonObject | null)?.document ?? null,
+					),
+				};
+			});
+		assert.fail(
+			`retained copy is the exact acknowledged archive name/URI (op=${operationId} name=${name} uri=${uri} rows=${JSON.stringify(rows)})`,
+		);
+	}
+	return found[0]!;
+}
+export function assertRun9MutationAuthority(
+	events: Run9Event[],
+	privateRows?: ReadonlyMap<string, string>,
+) {
 	for (const event of events.filter(
 		(e) =>
 			e.channel === "provider" &&
@@ -408,20 +452,34 @@ export function assertRun9MutationAuthority(events: Run9Event[]) {
 				[R1_P]: ["protecting"],
 				[R1_T]: ["staging"],
 			};
-			assert.ok(
-				phases[event.name!]?.includes(j.phase),
-				"write requires its original creation/repair phase",
-			);
+			// Retained archives (`kept.<n>.json`) are copied only while the new final
+			// is promoted, and only under the exact acknowledged handoff archive.
+			if (RUN9_RETAINED_ARCHIVE.test(event.name ?? "")) {
+				assert.equal(
+					j.phase,
+					"promoting",
+					"retained copy is written only while promoting the new final",
+				);
+				assertRun9RetainedAuthority(privateRows, j.operationId, event.name!, event.uri!);
+			} else
+				assert.ok(
+					phases[event.name!]?.includes(j.phase),
+					`write requires its original creation/repair phase (name=${event.name} phase=${j.phase})`,
+				);
 		}
 		assert.ok(
 			[k.transition.acceptedJ, k.transition.nextJ].includes(event.journal),
 			"provider mutation cannot use a third J projection",
 		);
-		assert.equal(
-			k.transition.fromRevision,
-			k.revision,
-			"pending K cannot authorize dependent provider mutation",
-		);
+		// A retained copy is authorized by its acknowledged handoff ledger rather
+		// than by the pending promoting checkpoint, so the role-only pending-K fence
+		// does not apply to it. Every role mutation still requires a settled K.
+		if (!RUN9_RETAINED_ARCHIVE.test(event.name ?? ""))
+			assert.equal(
+				k.transition.fromRevision,
+				k.revision,
+				"pending K cannot authorize dependent provider mutation",
+			);
 	}
 }
 // Freeze from the acknowledged, independently known generation identities;
@@ -734,7 +792,7 @@ export async function run9DeletionCase(c: Run9Case) {
 			nextSource.receipt.uri,
 			"real Q handoff retains exact independently verified source",
 		);
-		assertRun9MutationAuthority(f.events.slice(nextStart));
+		assertRun9MutationAuthority(f.events.slice(nextStart), f.values);
 		assert.ok(f.values.get(RUN9_K));
 		assert.ok(f.values.get(RUN9_C));
 	} finally {
@@ -778,7 +836,7 @@ export async function run9RecoveryCleanupCase(c: Run9Case) {
 		assert.equal(probe.reached, 1, `${c.id}: exact admitted recovery cleanup site must execute`);
 		assert.equal(probe.fired, 1, `${c.id}: actual primitive injection must fire`);
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "after recovery fault");
-		assertRun9MutationAuthority(f.events.slice(recoveryStart));
+		assertRun9MutationAuthority(f.events.slice(recoveryStart), f.values);
 		assert.deepEqual(
 			RUN9_RAW.map((k) => f.values.get(k)),
 			raw,
@@ -983,7 +1041,7 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			);
 		}
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "after primitive recovery failure");
-		assertRun9MutationAuthority(f.events.slice(primitiveStart));
+		assertRun9MutationAuthority(f.events.slice(primitiveStart), f.values);
 		// Revision4 corrections: pre-effect create-F is absent, has no returned receipt/origin/handle.
 		if (c.site === "repair/create-F" && ["reject-before-effect", "cut-before"].includes(c.fault)) {
 			assert.equal(
@@ -1052,7 +1110,7 @@ export async function run9PrimitiveCase(c: Run9Case) {
 			const reentryStart = f.events.length;
 			await (await f.controller()).recover();
 			assertRun9Survivor(f, RUN9_EXPECTED.N, "after next distinct recovery entry");
-			assertRun9MutationAuthority(f.events.slice(reentryStart));
+			assertRun9MutationAuthority(f.events.slice(reentryStart), f.values);
 			assert.equal(f.values.get(RUN9_C), expectedC);
 			assert.deepEqual(
 				RUN9_RAW.map((k) => f.values.get(k)),
@@ -1214,7 +1272,7 @@ export async function run9PositiveControl(c: {
 		const start = f.events.length;
 		await (await f.controller()).recover();
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "after distinct recovery");
-		assertRun9MutationAuthority(f.events.slice(start));
+		assertRun9MutationAuthority(f.events.slice(start), f.values);
 		assert.equal(f.journal().bookkeeping, false);
 		assert.equal(f.journal().operationId, operation);
 		assert.equal(
@@ -1232,7 +1290,7 @@ export async function run9PositiveControl(c: {
 		assert.notEqual(f.journal().operationId, operation);
 		assertRun9Survivor(f, RUN9_EXPECTED.Q, "actual distinct Q");
 		assertRun9Survivor(f, RUN9_EXPECTED.N, "N retained after Q");
-		assertRun9MutationAuthority(f.events.slice(qStart));
+		assertRun9MutationAuthority(f.events.slice(qStart), f.values);
 		assert.ok(f.values.get(RUN9_C), "actual Q requires its durable confirmation");
 		assert.equal(JSON.parse(f.values.get(RUN9_C)!).timestamp, R1_TIMES.C);
 	} finally {
@@ -1299,7 +1357,7 @@ export async function run9BranchControl(c: { id: string; expected: string }) {
 			const start = f.events.length;
 			await (await f.controller()).recover();
 			assertRun9Survivor(f, RUN9_EXPECTED.N, "unconfirmed recovery");
-			assertRun9MutationAuthority(f.events.slice(start));
+			assertRun9MutationAuthority(f.events.slice(start), f.values);
 			assert.equal(f.journal().operationId, original.operationId);
 			assert.equal(f.journal().bookkeeping, false);
 			assert.equal(f.values.get(RUN9_C), confirmed);
@@ -1335,7 +1393,7 @@ export async function run9BranchControl(c: { id: string; expected: string }) {
 			f.reopen();
 			const start = f.events.length;
 			await (await f.controller()).recover();
-			assertRun9MutationAuthority(f.events.slice(start));
+			assertRun9MutationAuthority(f.events.slice(start), f.values);
 			assert.equal(f.values.get(RUN9_C), matching);
 			assert.deepEqual(
 				RUN9_RAW.map((k) => f.values.get(k)),
@@ -1908,7 +1966,7 @@ async function run9HealthyQCertificate() {
 		const trials = run9FinalQChecks(expected);
 		assertRun9FinalQCertificate(proof, trials);
 		assertRun9Survivor(healthy, RUN9_EXPECTED.N, "healthy certificate retains N");
-		assertRun9MutationAuthority(events);
+		assertRun9MutationAuthority(events, healthy.values);
 		const sensitivity = [];
 		for (const [index, trial] of trials.entries()) {
 			const corrupt = structuredClone(proof);
@@ -2319,9 +2377,13 @@ async function run9EmptyTSettlement(f: Run9Fixture, id: string) {
 	let finalJ = nextJ;
 	let finalK = settled;
 	let qStatus: string | null = null;
-	// One recoverFailure entry and the real next request may each perform only
-	// one needs-recovery transfer after admission. Never claim invalid authority.
-	for (const [entryIndex, entry] of (["recoverFailure", "actual-Q"] as const).entries()) {
+	// Only one of the recoverFailure and actual-Q entries may record the single
+	// admitted needs-recovery transfer; the other must find the diagnostic
+	// already acknowledged and churn no authority. Never claim invalid authority.
+	let transfers = 0;
+	let transferEntry: "recoverFailure" | "actual-Q" | null = null;
+	for (const entry of ["recoverFailure", "actual-Q"] as const) {
+		const entryIndex = entry === "recoverFailure" ? 0 : 1;
 		const baseJ = object(f.values.get(RUN9_J))!;
 		const baseK = object(f.values.get(RUN9_K))!;
 		const at = f.events.length;
@@ -2332,11 +2394,33 @@ async function run9EmptyTSettlement(f: Run9Fixture, id: string) {
 		}
 		const events = f.events.slice(at);
 		const mutations = events.filter((e) => e.stage === "before" && e.op === "set");
+		if (mutations.length === 0) {
+			// Either this entry could not start the transfer, or the diagnostic was
+			// already acknowledged by the other entry; both must preserve J/K bytes.
+			assert.ok(
+				transfers === 0 || transfers === 1,
+				"an entry may only stay write-free while at most one transfer exists",
+			);
+			assert.equal(
+				f.values.get(RUN9_J),
+				JSON.stringify(baseJ),
+				`${entry} keeps the exact acknowledged J bytes`,
+			);
+			assert.deepEqual(
+				object(f.values.get(RUN9_K)),
+				baseK,
+				`${entry} keeps the exact acknowledged K bytes`,
+			);
+			continue;
+		}
 		assert.equal(
 			mutations.length,
 			3,
 			"one admitted needs-recovery transfer, no extra metadata writes",
 		);
+		assert.equal(transfers, 0, "only one entry may record the needs-recovery transfer");
+		transfers += 1;
+		transferEntry = entry;
 		const nr = { ...baseJ, phase: "needs-recovery" };
 		const nrJ = JSON.stringify(nr);
 		const eventId = f.ids[6 + entryIndex];
@@ -2376,6 +2460,15 @@ async function run9EmptyTSettlement(f: Run9Fixture, id: string) {
 		finalJ = nrJ;
 		finalK = nrK;
 	}
+	assert.equal(
+		transfers,
+		1,
+		"exactly one admitted needs-recovery transfer across the recovery and Q entries",
+	);
+	assert.ok(
+		transferEntry === "recoverFailure" || transferEntry === "actual-Q",
+		"the single transfer is attributed to its actual entry",
+	);
 	assert.deepEqual(
 		f.saf.snapshot(),
 		before.documents,
@@ -2699,7 +2792,7 @@ async function run9OrphanCopy(
 		[],
 		"no raw/C write at any stage of A10",
 	);
-	assertRun9MutationAuthority(f.events);
+	assertRun9MutationAuthority(f.events, f.values);
 	assert.deepEqual(
 		RUN9_RAW.map((key) => f.values.get(key)),
 		raw,
@@ -2917,7 +3010,7 @@ export async function run9TransferCase(family: string, step: string, fault: stri
 				"create origin requires the actual returned handle",
 			);
 		}
-		assertRun9MutationAuthority(f.events.slice(start));
+		assertRun9MutationAuthority(f.events.slice(start), f.values);
 		if (fault === "normal" || fault === "effect-throw-exact-readback")
 			assert.equal(
 				result?.status,
@@ -3401,7 +3494,7 @@ export async function run9PendingCase(
 			f.reopen();
 			const start = f.events.length;
 			await (await f.controller()).recover();
-			assertRun9MutationAuthority(f.events.slice(start));
+			assertRun9MutationAuthority(f.events.slice(start), f.values);
 			assert.deepEqual(
 				RUN9_RAW.map((key) => f.values.get(key)),
 				raw,

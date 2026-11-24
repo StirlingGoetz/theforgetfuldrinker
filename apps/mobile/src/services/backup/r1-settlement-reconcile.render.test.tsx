@@ -157,14 +157,16 @@ describe("R1 run9 N13 actual execution identity", () => {
 			pending.push(first);
 			await Promise.race([entered.promise, first]);
 			reached++;
+			// A second folder choice is a real, separately granted tree — never a
+			// synthetic child path of the first grant.
 			const actual = {
 				...R1_REFERENCE,
-				uri: `${R1_REFERENCE.uri}/actual-followup`,
+				uri: `${R1_REFERENCE.uri}-actual`,
 				displayName: "ActualFollowup",
 			};
 			const never = {
 				...R1_REFERENCE,
-				uri: `${R1_REFERENCE.uri}/unexecuted`,
+				uri: `${R1_REFERENCE.uri}-unexecuted`,
 				displayName: "Unexecuted",
 			};
 			const next = core.enqueue(
@@ -199,20 +201,25 @@ describe("R1 run9 N13 actual execution identity", () => {
 		}
 	});
 	test("R1-R9-N13/store-swap/durable-pair-survives-core-reset-without-cross-store-witness", async () => {
-		const f = createRun9Fixture();
+		// Build the second raw store first: the fixture's module isolate must not be
+		// reset after the shared production context is loaded, or the dynamic strict
+		// transport would resolve the other fixture's mock instead of its own.
 		const other = createRun9Fixture();
+		const f = createRun9Fixture();
 		let reached = 0;
 		try {
 			// Both writes use this SAME loaded production context. A second cold
 			// module alone cannot expose a process-memory witness leaking stores.
 			const shared = f.production;
-			assert.equal((await f.write()).status, "committed");
+			const firstWrite = await f.write();
+			if (firstWrite.status !== "committed")
+				assert.fail(`shared-store first write must commit: ${JSON.stringify(firstWrite)}`);
 			const confirmed = f.values.get(RUN9_C);
 			assert.ok(confirmed, "only actual writer-persisted C is evidence");
 			assert.equal(await other.meta.get(RUN9_C), null, "new raw store has no durable confirmation");
 			const actual = {
 				...R1_REFERENCE,
-				uri: `${R1_REFERENCE.uri}/other-store`,
+				uri: `${R1_REFERENCE.uri}-other-store`,
 				displayName: "OtherStore",
 			};
 			reached++;

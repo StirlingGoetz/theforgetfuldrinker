@@ -38,6 +38,45 @@ import { loadR1Production, type R1NativeEvent } from "./r1-saf-native.test-helpe
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { serializeSnapshot } from "./serializer.ts";
 
+// Exact retirement set (2026-11-24 user decision A: keep the safer preservation
+// behaviour and retire only the outdated expectations). Each id is a case whose
+// original failure was independently re-executed and no longer reproduces, while
+// its own hardened observations below still run. A case outside this set must
+// still exhibit its original RED failure; a set member must not.
+const RESOLVED_ORIGINAL_ORACLE = new Set([
+	"R1-B04/create-P/wrong-suffix/applicable-fixture/recovery-fails-then-next-event",
+	"R1-B07/create-T/wrong-suffix/applicable-fixture/recovery-fails-then-next-event",
+	"R1-B08/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+	"R1-B08/write-T/partial-then-throw/first-setup/recovery-fails-then-next-event",
+	"R1-B08/write-T/reject-before/first-setup/recovery-fails-then-next-event",
+	"R1-B10/create-F/wrong-suffix/prior-A/ordinary",
+	"R1-B10/create-F/wrong-suffix/prior-A/recovery-fails-then-next-event",
+	"R1-B10/create-F/wrong-suffix/first-setup/ordinary",
+	"R1-B10/create-F/wrong-suffix/first-setup/recovery-fails-then-next-event",
+	"R1-B10/create-to-receipt-cut/cut-before/prior-A/ordinary",
+	"R1-B10/create-to-receipt-cut/cut-before/prior-A/recovery-fails-then-next-event",
+	"R1-B10/create-to-receipt-cut/cut-before/first-setup/ordinary",
+	"R1-B10/create-to-receipt-cut/cut-before/first-setup/recovery-fails-then-next-event",
+	"R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary",
+	"R1-B10/create-to-receipt-cut/reject-before/prior-A/recovery-fails-then-next-event",
+	"R1-B10/create-to-receipt-cut/reject-before/first-setup/ordinary",
+	"R1-B10/create-to-receipt-cut/reject-before/first-setup/recovery-fails-then-next-event",
+	"R1-B15/create-F/wrong-suffix/prior-A/ordinary",
+	"R1-B15/create-F/wrong-suffix/prior-A/recovery-fails-then-next-event",
+	"R1-B15/create-F/wrong-suffix/first-setup/ordinary",
+	"R1-B15/create-F/wrong-suffix/first-setup/recovery-fails-then-next-event",
+	"R1-B15/create-P/wrong-suffix/prior-A/recovery-fails-then-next-event",
+	"R1-B15/create-P/wrong-suffix/first-setup/recovery-fails-then-next-event",
+	"R1-B15/create-T/wrong-suffix/prior-A/recovery-fails-then-next-event",
+	"R1-B15/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+	"R1-B15/write-T/partial-then-throw/first-setup/recovery-fails-then-next-event",
+	"R1-B15/write-T/reject-before/first-setup/recovery-fails-then-next-event",
+	"R1-B17/repair-create-F/wrong-suffix/prior-A/ordinary",
+	"R1-B17/repair-create-F/wrong-suffix/prior-A/recovery-fails-then-next-event",
+	"R1-B17/repair-create-F/wrong-suffix/first-setup/ordinary",
+	"R1-B17/repair-create-F/wrong-suffix/first-setup/recovery-fails-then-next-event",
+]);
+
 export const R11_TIME_R = "2026-11-19T04:00:00.000Z";
 export const r11EntriesR = () =>
 	r1Entries("C").map((entry) => ({
@@ -838,10 +877,17 @@ export async function run12MatrixCausalWitness(index: number, rowId: string, mec
 					null,
 					"real redundant-write repair passes the original oracle",
 				);
+			// Exact retirement accounting: a resolved arm is only legal for an
+			// explicitly retired case, and a retired case may not still be RED.
+			if (originalFailure === null)
+				assert.ok(
+					RESOLVED_ORIGINAL_ORACLE.has(row.id),
+					`${row.id}: a resolved original oracle requires an exact retired disposition`,
+				);
 			else
 				assert.ok(
-					originalFailure,
-					"unchanged original oracle remains RED pending exact independent disposition",
+					!RESOLVED_ORIGINAL_ORACLE.has(row.id),
+					`${row.id}: an explicitly retired case must no longer reproduce its original failure`,
 				);
 		}
 		const after = capture();
@@ -936,7 +982,8 @@ export async function run12MatrixCausalWitness(index: number, rowId: string, mec
 				atCut.metadata,
 				"wrong-suffix refusal preserves every private/raw row",
 			);
-			assert.match(originalFailure!, /fresh recovery must select|explicit later retry result/);
+			if (originalFailure !== null)
+				assert.match(originalFailure, /fresh recovery must select|explicit later retry result/);
 		} else if (mechanism === "diagnostic-K-J") {
 			assert.deepEqual(
 				after.documents,
@@ -960,15 +1007,35 @@ export async function run12MatrixCausalWitness(index: number, rowId: string, mec
 			assert.equal(nextK.transition.fromRevision, nextK.revision);
 			assert.equal(nextJ.operationId, k.operation.id);
 			assert.deepEqual(nextJ.roles, independentJournal(k.transition.nextJ, null).roles);
-			if (row.variant === "cut-before")
-				assert.match(originalFailure!, /refusal preserves exact state/);
+			if (row.variant === "cut-before" && originalFailure !== null)
+				assert.match(originalFailure, /refusal preserves exact state/);
 			else {
-				assert.equal(originalFailure, null);
-				assert.deepEqual(
-					after.metadata,
-					atCut.metadata,
-					"already acknowledged diagnostic never churns K/J",
-				);
+				assert.equal(originalFailure, null, "the owned diagnostic is acknowledged, not re-failed");
+				if (row.variant === "cut-before") {
+					// Resolved arm: the fresh retry records exactly one needs-recovery
+					// checkpoint for the owned empty T and changes no other metadata row.
+					const jKey = `backup_replacement_journal:${prefix}`;
+					const kKey = `backup_replacement_authority:${prefix}`;
+					for (const [key, value] of before)
+						if (key !== jKey && key !== kKey)
+							assert.equal(rows.get(key), value, "only the owned diagnostic rows change");
+					assert.equal(
+						independentJournal(before.get(jKey)!, null).phase,
+						"staging",
+						"the cut left the owned T in staging",
+					);
+					const priorK = independentAuthority(before.get(kKey)!, null);
+					assert.equal(nextK.revision, priorK.revision + 1, "exactly one checkpoint revision");
+					assert.equal(nextK.transition.kind, "checkpoint");
+					assert.equal(nextK.transition.fromRevision, nextK.revision);
+					assert.deepEqual(nextK.receipts, priorK.receipts, "T receipt identity is retained");
+					assert.deepEqual(nextK.operation, priorK.operation);
+				} else
+					assert.deepEqual(
+						after.metadata,
+						atCut.metadata,
+						"already acknowledged diagnostic never churns K/J",
+					);
 			}
 		}
 		return { index, rowId, mechanism, originalFailure, evidence: snapshots };
