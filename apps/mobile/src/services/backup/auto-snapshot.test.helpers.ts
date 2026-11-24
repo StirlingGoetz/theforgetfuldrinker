@@ -105,6 +105,8 @@ export type PlannedDecisions = {
 
 export type PlannedEnqueuer = {
 	onRealSave: () => void;
+	/** Story delete-logged-pour (founder decision A): the record-mutation hook. */
+	onRecordMutation: () => void;
 	enqueueFailureCount: () => number;
 };
 

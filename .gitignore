@@ -81,7 +81,8 @@ secrets/
 
 # --- Vendored/toolchain installs (installer-managed, reproducible — contains upstream
 # doc fixtures that trip secret/PII scanners; reinstalled by the devcontainer, Story 1.3) ---
-.agents/
+# Ignore the generated directory AND worktree symlinks to it.
+/.agents
 # BMAD pre-(re)install safety backups taken by install-bmad.sh (Story 1.3 AC2)
 _bmad-backup/
 # BMAD installer per-file preservation copies (generated; source files remain tracked).

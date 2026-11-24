@@ -33,6 +33,7 @@ import type {
 	ChangeFolderFlow,
 } from "../src/services/backup/change-folder-flow.ts";
 import { createChangeFolderFlow } from "../src/services/backup/change-folder-flow.ts";
+import { readConfirmedBackup } from "../src/services/backup/confirmed-backup.ts";
 import {
 	createAppCacheTemp,
 	createManualExporter,
@@ -65,8 +66,10 @@ import {
 	type SetupAttempt,
 	type SetupDecision,
 } from "../src/services/backup/setup-decisions.ts";
-import { decideBackupSetupState } from "../src/services/backup/setup-state.ts";
-import { getSnapshotWriterRuntime } from "../src/services/backup/writer-runtime.ts";
+import {
+	getSnapshotWriterRuntime,
+	observeSnapshotWriterSettlement,
+} from "../src/services/backup/writer-runtime.ts";
 import { strings } from "../src/strings/en.ts";
 
 // Story 7.1 (FR-41; spec 5.1) — the settings drill-in's section 2: one-time
@@ -281,6 +284,8 @@ export default function SettingsScreen() {
 	// consumption (the settle drains) consults it and skips the deferred start
 	// when the page is gone — a ghost OS picker over a dead page never opens.
 	const pageAliveRef = useRef(true);
+	const lockGenerationRef = useRef(0);
+	const requestReconciliationRef = useRef<() => void>(() => undefined);
 	// The gate's backup date is held so the success overlay composes "Backup
 	// from {date}" from the SAME accepted file (the proof count is the
 	// post-restore DB read; the date is the accepted snapshot's exportedAt).
@@ -290,6 +295,7 @@ export default function SettingsScreen() {
 	const acquireWriteLock = (): object => {
 		const token: object = {};
 		writeLockOwnersRef.current.add(token);
+		lockGenerationRef.current += 1;
 		return token;
 	};
 
@@ -309,35 +315,79 @@ export default function SettingsScreen() {
 	};
 
 	useEffect(() => {
-		// The persisted folder reference + committed timestamp are the ONLY State B
-		// source (C02 exact-shape honesty): every fresh mount re-reads persisted
-		// truth, never module memory; absent/stray/malformed keeps honest State A.
-		// State A is the safe default arm — the read can only ever UPGRADE to a
-		// validated State B, never fabricate one.
-		const epochAtMount = epochRef.current;
 		let cancelled = false;
-		const runtime = getStoreRuntime();
-		if (runtime === null) return undefined;
-		void (async () => {
-			try {
-				const storedReference = await runtime.meta.get(BACKUP_META_KEY_FOLDER_REFERENCE);
-				const storedTimestamp = await runtime.meta.get(BACKUP_META_KEY_LAST_TIMESTAMP);
-				if (cancelled || epochRef.current !== epochAtMount) return;
-				const derived = decideBackupSetupState(storedReference, storedTimestamp);
-				if (derived.arm === "state-b") {
-					setState({
-						arm: "state-b",
-						timestamp: derived.timestamp,
-						displayName: derived.reference.displayName,
-						failed: false,
-					});
-				}
-			} catch {
-				// A meta read failure degrades to honest State A — never fabricated truth.
-			}
-		})();
+		let readVersion = 0;
+		let observation = 1;
+		let consumed = 0;
+		let opportunity = 1;
+		let attempted = 0;
+		let inFlight = false;
+		const request = (): void => {
+			if (
+				cancelled ||
+				!pageAliveRef.current ||
+				inFlight ||
+				writeLockOwnersRef.current.size > 0 ||
+				consumed >= observation ||
+				attempted === opportunity
+			)
+				return;
+			const runtime = getStoreRuntime();
+			if (!runtime) return;
+			const version = ++readVersion;
+			const seen = observation;
+			const attempt = opportunity;
+			attempted = attempt;
+			const epoch = epochRef.current;
+			const locks = lockGenerationRef.current;
+			inFlight = true;
+			const valid = () =>
+				!cancelled &&
+				pageAliveRef.current &&
+				version === readVersion &&
+				epoch === epochRef.current &&
+				locks === lockGenerationRef.current &&
+				!(writeLockOwnersRef.current.size > 0) &&
+				runtime === getStoreRuntime() &&
+				seen === observation;
+			void readConfirmedBackup(runtime.meta)
+				.then((derived) => {
+					if (!valid()) return;
+					consumed = Math.max(consumed, seen);
+					if (derived.arm === "state-b")
+						setState((previous) => ({
+							arm: "state-b",
+							timestamp: derived.timestamp,
+							displayName: derived.reference.displayName,
+							failed: previous.failed === true,
+						}));
+				})
+				.catch(() => {
+					// Keep the last confirmed display on an unreadable/invalid observation.
+				})
+				.finally(() => {
+					inFlight = false;
+					// An invalidated attempt cannot consume a later event or final release.
+
+					// At most one follow-up for a genuinely newer settlement. Never poll.
+					if (opportunity > attempt) request();
+				});
+		};
+		requestReconciliationRef.current = () => {
+			opportunity += 1;
+			request();
+		};
+		const unsubscribe = observeSnapshotWriterSettlement?.(() => {
+			observation += 1;
+			opportunity += 1;
+			request();
+		});
+		request();
 		return () => {
 			cancelled = true;
+			readVersion += 1;
+			requestReconciliationRef.current = () => undefined;
+			unsubscribe?.();
 		};
 	}, []);
 
@@ -462,6 +512,44 @@ export default function SettingsScreen() {
 			}
 			const reference = outcome.reference;
 			const filePort = createFolderFilePort(reference);
+			if (filePort.snapshotDocuments) {
+				const runtime = getStoreRuntime();
+				if (runtime === null) {
+					applyDecision(
+						epoch,
+						decideSetupOutcome({ picker: outcome, proof: null, snapshot: null, bookkeeping: null }),
+						reference,
+					);
+					return;
+				}
+				const result = await getSnapshotWriterRuntime().enqueue(
+					{
+						readEntries: createBackupSnapshotReader(createStoreQuery()).readEntries,
+						serialize: serializeSnapshot,
+						filePort,
+						meta: runtime.meta,
+						clock: () => new Date().toISOString(),
+						readRecordMeta: () => readRecordOwnedSnapshotMeta(runtime.meta),
+						proveFolder: true,
+						...(reference.platform === "android-saf"
+							? {
+									selectedFolderContinuation: Object.freeze({
+										kind: "selected-folder" as const,
+										reference: Object.freeze({ ...reference }),
+									}),
+								}
+							: {}),
+					},
+					{ folderReference: reference },
+				);
+				const proof: RoundTripProofResult =
+					result.status === "committed"
+						? { status: "proven" }
+						: { status: "failed", failedStep: "write", cause: "write-failed" };
+				applyDecision(epoch, decideSetupOutcome(toAttempt(outcome, proof, result)), reference);
+				return;
+			}
+
 			// Remediation wave 1 (sp-7-1-foreign-file-overwrite): the pre-existence
 			// ownership guard — a folder already holding a file with one of the
 			// app's fixed target names is refused honestly (the frozen reason,
@@ -537,6 +625,7 @@ export default function SettingsScreen() {
 			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
 			// entry-point queue-behind semantics, R13).
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -640,6 +729,7 @@ export default function SettingsScreen() {
 			// Story 7.5: a queued entry-point tap starts NOW (the founder-ruled
 			// entry-point queue-behind semantics, R13).
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -816,6 +906,7 @@ export default function SettingsScreen() {
 				// dismissal, rejection, composition failure) — a re-tap during the
 				// transient starts a fresh export (X7; manual retries unbounded).
 				exportInFlightRef.current = false;
+				requestReconciliationRef.current();
 			});
 	};
 
@@ -961,6 +1052,7 @@ export default function SettingsScreen() {
 			// restore re-enters here, the restore-queued-behind-restore wire).
 			releaseWriteLock(token);
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 
@@ -1040,6 +1132,7 @@ export default function SettingsScreen() {
 			// confirm re-enters here too).
 			releaseWriteLock(token);
 			drainQueuedEntryPoints();
+			requestReconciliationRef.current();
 		}
 	};
 

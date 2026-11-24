@@ -2,6 +2,21 @@
 // through the current production adapter, ownership guard, queue and pipeline.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { jest } from "@jest/globals";
+import {
+	acceptedObservation,
+	actualAck,
+	assertArmedRemoval,
+	assertRetainedPair,
+	saveAcceptedEvidence,
+} from "./r1-accepted-amendment.test-helper.ts";
+import {
+	assertBound16Cut,
+	captureBound16Sdk,
+	takeBound16Custody,
+} from "./r1-accepted16.test-helper.ts";
+import { auditBound16, proveBound16Commit } from "./r1-accepted16-audit.test-helper.ts";
+import { ACCEPTED16 } from "./r1-accepted16-bindings.test-helper.ts";
 import {
 	R1_F,
 	R1_P,
@@ -12,12 +27,20 @@ import {
 	r1Bytes,
 	r1Entries,
 } from "./r1-atdd-fixtures.ts";
+import {
+	CASE22_ACCEPTANCE,
+	CASE22_ID,
+	proveCase22Successor,
+	takeCase22Custody,
+} from "./r1-case22-custody.test-helper.ts";
 import { makeR1MatrixSaf } from "./r1-matrix-native.test-helper.ts";
 import {
 	loadR1Production,
 	type R1Document,
 	type R1FaultVariant,
 	type R1NativeEvent,
+	type R1StrictTransportFactory,
+	r1FiniteProviderModule,
 } from "./r1-saf-native.test-helper.ts";
 import { assertR1CutTimestamp } from "./r1-timestamp-oracle.test-helper.ts";
 import { parseReplacementJournal } from "./replacement-journal.ts";
@@ -141,11 +164,57 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	const saf = makeR1MatrixSaf(first ? [] : [{ name: R1_F, bytes: r1Bytes("A") }]);
 	const meta = new Map<string, string>();
 	const trace: Trace[] = [];
+	const case22 = row.id === CASE22_ID;
+	const accepted16 = ACCEPTED16.find((binding) => binding.id === row.id);
+	let custody: ReturnType<typeof takeCase22Custody> | null = null;
+	const case22Proof: unknown[] = [];
+	let pendingCase22Calls = 0;
+	const acceptedId = new Set([
+		"R1-B10/create-to-receipt-cut/reject-before/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/reject-before/prior-A/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/cut-before/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/cut-before/prior-A/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/reject-before/first-setup/ordinary",
+		"R1-B10/create-to-receipt-cut/reject-before/first-setup/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/cut-before/first-setup/ordinary",
+		"R1-B10/create-to-receipt-cut/cut-before/first-setup/recovery-fails-then-next-event",
+		"R1-B10/create-to-receipt-cut/effect-then-throw/prior-A/ordinary",
+		"R1-B10/create-to-receipt-cut/effect-then-throw/first-setup/ordinary",
+		"R1-B08/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+		"R1-B15/write-T/cut-before/first-setup/recovery-fails-then-next-event",
+	]).has(row.id);
+	const observation = acceptedObservation(() => ({
+		documents: saf.snapshot(),
+		metadata: [...meta],
+	}));
+	const sdk16 = accepted16 ? captureBound16Sdk(saf, () => observation.events.length) : null;
+	async function observedCall<T>(api: string, invoke: () => Promise<T>): Promise<T> {
+		if (!case22 && !accepted16) return invoke();
+		pendingCase22Calls++;
+		case22Proof.push({ api, phase: "CALL", ordinal: observation.events.length });
+		try {
+			const value = await invoke();
+			case22Proof.push({ api, phase: "RETURN", value, ordinal: observation.events.length });
+			return value;
+		} catch (error) {
+			case22Proof.push({
+				api,
+				phase: "THROW",
+				error: String(error),
+				ordinal: observation.events.length,
+			});
+			throw error;
+		} finally {
+			pendingCase22Calls--;
+		}
+	}
+
 	const fixtureTrace: Trace[] = [];
 	let staleTemp: { uri: string; operationId: string; phase: ReplacementJournal["phase"] } | null =
 		null;
 	const foreign: R1Document[] = [];
-	let production = loadR1Production(saf);
+	let strictTransportFactory: R1StrictTransportFactory | undefined;
+	let production = loadR1Production(saf, strictTransportFactory);
 	let generation: Generation = "B";
 	let expectedPrior: string | null = first ? null : r1Bytes("A");
 	let injectionCount = 0;
@@ -395,23 +464,33 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 	};
 	const ports = () => ({
 		filePort: production.platform.createFolderFilePort(R1_REFERENCE),
-		meta: bookkeeping,
+		meta: acceptedId || case22 || accepted16 ? observation.wrap(bookkeeping) : bookkeeping,
 		readEntries: async () => r1Entries(generation),
 		readRecordMeta: async () => ({ milestone_backup_suggestion_dismissed: "1" }),
 		serialize: production.serializer.serializeSnapshot,
 		clock: () => R1_TIMES[generation],
 	});
-	const write = () =>
-		production.writer
-			.getSnapshotWriterRuntime()
-			.enqueue(ports(), { folderReference: R1_REFERENCE });
+	const write = () => {
+		const actualPorts = ports();
+		const request = { folderReference: R1_REFERENCE };
+		if (case22 || accepted16)
+			case22Proof.push({
+				api: "enqueue-input",
+				request,
+				generation,
+				reference: actualPorts.filePort.snapshotDocuments?.reference,
+			});
+		return observedCall("writer.enqueue", () =>
+			production.writer.getSnapshotWriterRuntime().enqueue(actualPorts, request),
+		);
+	};
 	const recoverOnly = async () => {
 		const context = await production.context.resolveReplacementContext(ports());
 		const replacement = new production.replacement.SnapshotReplacement(
 			ports().filePort.snapshotDocuments!,
 			context,
 		);
-		await replacement.recover();
+		await observedCall("replacement.recover", () => replacement.recover());
 	};
 	const fresh = () => {
 		pendingJournalPut = null;
@@ -420,7 +499,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		saf.setUnavailable(false);
 		saf.onPrimitiveFailure(null);
 		saf.reopen();
-		production = loadR1Production(saf);
+		production = loadR1Production(saf, strictTransportFactory);
 	};
 	// Exact identities are fixture inputs. Observations can prove transitions only;
 	// they never invent a replacement generation when an expected one disappears.
@@ -881,6 +960,7 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			saf.events.length = 0;
 			saf.createdBytes.length = 0;
 			saf.observe((event, documents) => {
+				if (acceptedId || case22 || accepted16) observation.provider(event);
 				trace.push({ event, documents, journal: journalRows().map(([, value]) => value) });
 				if (matchesNative(event)) {
 					siteObserved = true;
@@ -1077,8 +1157,280 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				);
 			if (thrown && !/cut-/.test(row.variant)) throw thrown;
 		},
+		async reconcileAccepted16(
+			mode:
+				| "custody"
+				| "retained-occupant"
+				| "unknown-inventory"
+				| "custody-unknown-inventory"
+				| "alias"
+				| "duplicate"
+				| "wrong-identity"
+				| "partial-list"
+				| "changed-known-copy",
+		) {
+			assert.ok(accepted16, "only exact independently accepted16 bindings dispatch");
+			assert.equal(saf.faultHits(), 1);
+			const cut = { documents: saf.snapshot(), metadata: [...meta] };
+			assertBound16Cut(accepted16, cut.documents, meta);
+			assert.equal(currentJournal()?.phase, accepted16.phase);
+			assert.equal(
+				remappedFirstP ? "prior-A (B15 P preservation primitive; frozen ID retained)" : row.fixture,
+				accepted16.effectiveFixture,
+			);
+			active = false;
+			fresh();
+			assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, cut);
+			const hasCustody = !["retained-occupant", "unknown-inventory"].includes(mode);
+			const sdkStart = sdk16!.calls.length;
+			if (hasCustody) {
+				const j = currentJournal()!;
+				assert.ok(!Object.values(j.roles).some((r) => r?.uri === accepted16.unknown.uri));
+				const k = JSON.parse(meta.get(journalKey.replace("journal:", "authority:"))!);
+				assert.ok(
+					!k.receipts.some(
+						(r: { document: { uri: string } }) => r.document.uri === accepted16.unknown.uri,
+					),
+				);
+				custody = takeBound16Custody(accepted16, saf.documents, meta);
+				await assert.rejects(async () => new saf.NativeFile(accepted16.unknown.uri).text());
+			}
+			const inventory = ports().filePort.snapshotDocuments!;
+			const listed = await observedCall("accepted16.fresh-list", () => inventory.list());
+			assert.deepEqual(listed.map((d) => d.uri).sort(), [...saf.documents.keys()].sort());
+			for (const d of saf.snapshot()) {
+				assert.equal(await inventory.read(d), d.bytes);
+				assert.deepEqual([...(await new saf.NativeFile(d.uri).bytes())], [...Buffer.from(d.bytes)]);
+			}
+			assert.deepEqual([...meta], cut.metadata);
+			const before = { documents: saf.snapshot(), metadata: [...meta] };
+			const eventStart = observation.events.length;
+			let restoreObservation = () => {};
+			const responses: unknown[] = [];
+			if (mode === "unknown-inventory" || mode === "custody-unknown-inventory")
+				saf.setUnavailable(true);
+			if (["alias", "duplicate", "wrong-identity", "partial-list"].includes(mode)) {
+				const transport = r1FiniteProviderModule(saf, "Project015BackupTree");
+				strictTransportFactory = () => ({
+					requireNativeModule: () => ({
+						listChildrenStrict: async (grant: string) => {
+							const actual = await transport.listChildrenStrict(grant);
+							const returned = structuredClone(actual);
+							const first = returned.children[0]!;
+							assert.ok(first);
+							if (mode === "alias") returned.children.push({ ...first, name: "alias-observation" });
+							if (mode === "duplicate") returned.children.push({ ...first });
+							if (mode === "wrong-identity") first.uri += "-wrong-identity";
+							if (mode === "partial-list") returned.children = returned.children.slice(1);
+							responses.push({ actual, returned: structuredClone(returned) });
+							return returned;
+						},
+					}),
+				});
+				jest.resetModules();
+				fresh();
+				restoreObservation = () => (strictTransportFactory = undefined);
+			}
+			if (mode === "changed-known-copy") {
+				const original = saf.NativeFile.prototype.text;
+				const target = before.documents[0]!;
+				saf.NativeFile.prototype.text = async function () {
+					const actual = await original.call(this);
+					const returned = this.uri === target.uri ? `${actual}!` : actual;
+					responses.push({ uri: this.uri, actual, returned });
+					return returned;
+				};
+				restoreObservation = () => {
+					saf.NativeFile.prototype.text = original;
+				};
+			}
+			try {
+				if (mode === "changed-known-copy")
+					await assert.rejects(ports().filePort.snapshotDocuments!.read(before.documents[0]!));
+				if (mode !== "custody") {
+					await assert.rejects(recoverOnly());
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+					if (accepted16.later) assert.equal((await write()).status, "failed");
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+					assert.equal(
+						observation.events
+							.slice(eventStart)
+							.some((e) => e.op === "set" || ["create", "write", "delete"].includes(e.op)),
+						false,
+					);
+					if (
+						["alias", "duplicate", "wrong-identity", "partial-list", "changed-known-copy"].includes(
+							mode,
+						)
+					)
+						assert.ok(responses.length > 0);
+					for (const bytes of new Set(
+						cut.documents.filter((d) => validateSnapshotFile(d.bytes).ok).map((d) => d.bytes),
+					))
+						assert.ok(saf.snapshot().some((d) => d.bytes === bytes));
+				} else {
+					await recoverOnly();
+					const recovered = saf.snapshot();
+					const expected = r1Bytes(accepted16.selected);
+					const final = (await ports().filePort.snapshotDocuments!.list()).find(
+						(d) => d.name === R1_F,
+					);
+					assert.ok(final);
+					assert.equal(await ports().filePort.snapshotDocuments!.read(final), expected);
+					assert.deepEqual(
+						[...(await new saf.NativeFile(final.uri).bytes())],
+						[...Buffer.from(expected)],
+					);
+					assertRecoveryGeneration(row.id, recovered, expectation([expected], expected));
+					const statusRows = (rows: [string, string][]) =>
+						rows.filter(([key]) =>
+							[
+								"backup_folder_reference",
+								"backup_auto_configured",
+								"backup_last_timestamp",
+								"backup_last_confirmed",
+							].includes(key),
+						);
+					assert.deepEqual(statusRows([...meta]), statusRows(cut.metadata));
+					if (accepted16.later) {
+						const result = await write();
+						assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.B });
+						proveBound16Commit(observation.events, meta, saf.snapshot(), accepted16.selected);
+					}
+					const audit = auditBound16(observation.events, eventStart, sdk16!.calls);
+					case22Proof.push({ boundary: "accepted16-all-event-audit", audit });
+					const settled = { documents: saf.snapshot(), metadata: [...meta] };
+					fresh();
+					const reopened = ports().filePort.snapshotDocuments!;
+					assert.deepEqual(
+						(await reopened.list()).map((d) => d.uri).sort(),
+						settled.documents.map((d) => d.uri).sort(),
+					);
+					for (const d of settled.documents) {
+						assert.equal(await reopened.read(d), d.bytes);
+						assert.deepEqual(
+							[...(await new saf.NativeFile(d.uri).bytes())],
+							[...Buffer.from(d.bytes)],
+						);
+					}
+					for (const [key, raw] of settled.metadata) assert.equal(await ports().meta.get(key), raw);
+					assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, settled);
+				}
+				custody?.prove();
+				case22Proof.push({
+					boundary: "accepted16-exact-trial",
+					binding: accepted16,
+					mode,
+					cut,
+					before,
+					eventStart,
+					sdkStart,
+					responses,
+					after: { documents: saf.snapshot(), metadata: [...meta] },
+				});
+			} finally {
+				saf.setUnavailable(false);
+				restoreObservation();
+			}
+		},
+		async probeCase22Observation(
+			permutation: "alias" | "duplicate" | "wrong-identity" | "partial-list" | "changed-known-copy",
+			withCustody: boolean,
+		) {
+			assert.equal(row.id, CASE22_ID);
+			assert.equal(saf.faultHits(), 1);
+			active = false;
+			fresh();
+			const original = { documents: saf.snapshot(), metadata: [...meta] };
+			if (withCustody) {
+				const misplaced = original.documents.filter((d) => d.name === `${R1_P}.json`);
+				assert.equal(misplaced.length, 1);
+				custody = takeCase22Custody(saf.documents, meta, misplaced[0]!.uri);
+				await assert.rejects(async () => new saf.NativeFile(misplaced[0]!.uri).text());
+			}
+			const before = { documents: saf.snapshot(), metadata: [...meta] };
+			const start = observation.events.length;
+			const responses: unknown[] = [];
+			const transport = r1FiniteProviderModule(saf, "Project015BackupTree");
+			const native = async (grant: string) => {
+				const actual = await transport.listChildrenStrict(grant);
+				const result = structuredClone(actual);
+				const known = result.children.find((d) => d.name === R1_F)!;
+				assert.ok(known);
+				if (permutation === "alias") result.children.push({ ...known, name: R1_T });
+				if (permutation === "duplicate") result.children.push({ ...known });
+				if (permutation === "wrong-identity") known.uri += "-wrong-identity";
+				if (permutation === "partial-list")
+					result.children = result.children.filter((d) => d.name !== R1_F);
+				responses.push({ grant, actual, returned: structuredClone(result) });
+				return result;
+			};
+			strictTransportFactory = () => ({
+				requireNativeModule: (name: string) => {
+					assert.equal(name, "Project015BackupTree");
+					return { listChildrenStrict: native };
+				},
+			});
+			const read = saf.NativeFile.prototype.text;
+			const changedReads: unknown[] = [];
+			const textSpy =
+				permutation === "changed-known-copy"
+					? jest.spyOn(saf.NativeFile.prototype, "text").mockImplementation(async function (
+							this: InstanceType<typeof saf.NativeFile>,
+						) {
+							const actual = await read.call(this);
+							const returned = this.name === R1_F ? `${actual}!` : actual;
+							changedReads.push({ uri: this.uri, actual, returned });
+							return returned;
+						})
+					: null;
+			try {
+				fresh();
+				if (textSpy) {
+					const known = before.documents.find((d) => d.name === R1_F);
+					assert.ok(known);
+					await assert.rejects(
+						ports().filePort.snapshotDocuments!.read({
+							uri: known.uri,
+							name: known.name,
+							kind: known.kind,
+						}),
+						"changed text with unchanged independent raw bytes must refuse",
+					);
+				}
+				await assert.rejects(recoverOnly(), "invalid observation must refuse actual recovery");
+				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+				const result = await write();
+				assert.equal(result.status, "failed");
+				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, before);
+				assert.ok(responses.length > 0, "permutation must reach actual native transport");
+				if (textSpy) assert.ok(changedReads.length > 0, "changed-copy observation must execute");
+				assert.equal(
+					observation.events
+						.slice(start)
+						.some((e) => e.op === "set" || ["create", "write", "delete"].includes(e.op)),
+					false,
+				);
+				custody?.prove();
+				case22Proof.push({
+					boundary: "N03-actual-observation-refusal",
+					permutation,
+					withCustody,
+					original,
+					before,
+					after: { documents: saf.snapshot(), metadata: [...meta] },
+					responses,
+					changedReads,
+					result,
+				});
+			} finally {
+				textSpy?.mockRestore();
+				strictTransportFactory = undefined;
+			}
+		},
 		async reopenAndRetry(
 			options: {
+				case22Mode?: "custody" | "unknown-inventory" | "custody-unknown-inventory";
 				failRecovery?: boolean;
 				displaceBeforeRetry?: "missing" | "unrecognized" | "unrelated-final";
 				onBoundary?: (
@@ -1090,7 +1442,28 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				) => void;
 			} = {},
 		) {
+			if (accepted16) {
+				await this.reconcileAccepted16("retained-occupant");
+				return;
+			}
 			active = false;
+			let case22AuditStart = 0;
+			if (options.case22Mode) assert.equal(row.id, CASE22_ID, "case-specific acceptance only");
+			const case22Cut = case22 ? { documents: saf.snapshot(), metadata: [...meta] } : null;
+			if (case22) {
+				assert.equal(saf.faultHits(), 1, "original case22 wrong-suffix cut executes once");
+				assert.equal(currentJournal()?.phase, "protecting");
+				assert.equal(currentJournal()?.roles.P, null);
+				assert.equal(currentJournal()?.roles.T, null);
+				assert.equal(currentJournal()?.bookkeeping, false);
+				assert.equal(saf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("A"));
+				case22Proof.push({
+					boundary: "original-cut",
+					state: case22Cut,
+					faultCount: saf.faultHits(),
+					acceptance: CASE22_ACCEPTANCE,
+				});
+			}
 			const retained = new Set<string>();
 			if (expectedPrior !== null) retained.add(expectedPrior);
 			if (
@@ -1106,6 +1479,66 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			// Persisted cut evidence is retained by inspect(); the new runtime can use metadata again.
 			const cutCount = saf.durableCuts.length;
 			fresh();
+			if (case22) {
+				assert.deepEqual({ documents: saf.snapshot(), metadata: [...meta] }, case22Cut);
+				if (
+					options.case22Mode === "custody" ||
+					options.case22Mode === "custody-unknown-inventory"
+				) {
+					const misplaced = saf.snapshot().filter((d) => d.name === `${R1_P}.json`);
+					assert.equal(misplaced.length, 1);
+					const unknown = misplaced[0]!;
+					assert.equal((await new saf.NativeFile(unknown.uri).bytes()).length, 0);
+					const j = currentJournal()!;
+					assert.ok(!Object.values(j.roles).some((r) => r?.uri === unknown.uri));
+					const authority = JSON.parse(meta.get(journalKey.replace("journal:", "authority:"))!);
+					assert.ok(
+						!authority.receipts.some(
+							(r: { document: { uri: string } }) => r.document.uri === unknown.uri,
+						),
+					);
+					custody = takeCase22Custody(saf.documents, meta, unknown.uri);
+					await assert.rejects(
+						async () => new saf.NativeFile(unknown.uri).text(),
+						/missing-real-document-uri/,
+					);
+					const documents = ports().filePort.snapshotDocuments!;
+					if (options.case22Mode === "custody-unknown-inventory") saf.setUnavailable(true);
+					const listed = await observedCall("snapshotDocuments.list", () => documents.list());
+					assert.equal(documents.reference.uri, R1_REFERENCE.uri);
+					assert.deepEqual(listed.map((d) => d.uri).sort(), [...saf.documents.keys()].sort());
+					assert.equal(
+						listed.some((d) => d.uri === unknown.uri),
+						false,
+					);
+					assert.equal(listed.length, 1, "nonempty root retains exact F=A");
+					for (const copy of custody.knownCopies) {
+						const actual = listed.find((d) => d.uri === copy.uri)!;
+						assert.ok(actual);
+						assert.deepEqual(actual, { uri: copy.uri, name: copy.name, kind: copy.kind });
+						assert.equal(await documents.read(actual), copy.bytes);
+						assert.deepEqual(
+							[...(await new saf.NativeFile(actual.uri).bytes())],
+							[...Buffer.from(copy.bytes, "utf8")],
+						);
+					}
+					assert.deepEqual([...meta], case22Cut!.metadata);
+					case22Proof.push({
+						boundary: "custody-and-fresh-complete-inventory",
+						held: custody.original,
+						documents: saf.snapshot(),
+						listed,
+						metadata: [...meta],
+					});
+				} else if (options.case22Mode === "unknown-inventory") {
+					saf.setUnavailable(true);
+					await observedCall("snapshotDocuments.list", () =>
+						ports().filePort.snapshotDocuments!.list(),
+					);
+					assert.fail("unknown inventory must not become an empty successful list");
+				}
+			}
+			case22AuditStart = observation.events.length;
 			const before = meta.get("backup_last_timestamp");
 			const configuration = [
 				meta.get("backup_folder_reference"),
@@ -1124,6 +1557,33 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 				/* Refusal/uncertainty is retained, never relabeled success. */
 			} finally {
 				if (options.failRecovery) saf.setUnavailable(false);
+			}
+			if (case22) {
+				if (custody)
+					assert.equal(recovered, true, "strict progress requires actual recovery RETURN");
+				else
+					assert.deepEqual(
+						{ documents: saf.snapshot(), metadata: [...meta] },
+						case22Cut,
+						"unchanged original case22 recovery refuses without mutation",
+					);
+				const rawStatus = (rows: [string, string][]) =>
+					rows.filter(
+						([key]) =>
+							!key.startsWith("backup_replacement_journal:") &&
+							!key.startsWith("backup_replacement_authority:"),
+					);
+				assert.deepEqual(
+					rawStatus([...meta]),
+					rawStatus(case22Cut!.metadata),
+					"recovery alone cannot create/change C, raw success, L/S or other metadata",
+				);
+				case22Proof.push({
+					boundary: "recovery",
+					recovered,
+					documents: saf.snapshot(),
+					metadata: [...meta],
+				});
 			}
 			if (options.failRecovery) {
 				assert.equal(recovered, false, "scheduled unavailable recovery must really fail");
@@ -1177,7 +1637,62 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			if (site === "create-to-receipt-cut" && faultState) {
 				const uri = witnesses[0]?.uri;
 				const persisted = JSON.parse(faultState.journal[0] ?? "null")?.roles?.F?.uri === uri;
-				if (!persisted) {
+				if (!persisted && acceptedId) {
+					// Accepted original5/7/8/10/31–38: ownership came from the
+					// acknowledged returned-create event in K at the ORIGINAL J cut.
+					assert.equal(injectionCount, 1);
+					assert.equal(faultState.documents.find((d) => d.uri === uri)?.bytes, "");
+					const jAttempt = observation.events.find(
+						(e) =>
+							e.op === "set" &&
+							e.stage === "enter" &&
+							e.key === journalKey &&
+							JSON.parse(e.value!).roles.F?.uri === uri,
+					)!;
+					assert.ok(jAttempt);
+					const kKey = journalKey.replace("journal:", "authority:");
+					const cutKRaw = new Map(jAttempt.metadata).get(kKey)!;
+					const cutK = JSON.parse(cutKRaw);
+					assert.equal(cutK.transition.kind, "create");
+					assert.ok(cutK.transition.fromRevision < cutK.revision);
+					assert.equal(JSON.parse(cutK.transition.acceptedJ).roles.F, null);
+					const nextJ = JSON.parse(cutK.transition.nextJ);
+					assert.equal(nextJ.roles.F.uri, uri);
+					const receipt = cutK.receipts.find(
+						(r: { document: { uri: string } }) => r.document.uri === uri,
+					);
+					assert.ok(receipt);
+					assert.deepEqual(receipt.origin, {
+						kind: "created",
+						role: "F",
+						creatorOperationId: nextJ.operationId,
+						eventId: cutK.transition.eventId,
+					});
+					actualAck(observation.events, kKey, cutKRaw, jAttempt.ordinal);
+					assert.ok(
+						observation.events.some(
+							(e) =>
+								e.ordinal < jAttempt.ordinal &&
+								e.op === "create" &&
+								e.stage === "after" &&
+								e.uri === uri,
+						),
+					);
+					const removal = observation.events.find(
+						(e) => e.op === "delete" && e.stage === "before" && e.uri === uri,
+					)!;
+					assert.ok(removal);
+					const permission = assertArmedRemoval(observation.events, removal);
+					assert.deepEqual(permission.target, receipt);
+					assert.equal(removal.documents.find((d) => d.uri === uri)?.bytes, "");
+					assert.equal(permission.document.bytes, r1Bytes(first ? "B" : "A"));
+					if (!first) assertRetainedPair(observation.events, removal, [r1Bytes("A"), r1Bytes("B")]);
+					assert.equal(
+						saf.snapshot().find((d) => d.uri === uri),
+						undefined,
+					);
+					// Original generation/selection and all later retries remain below.
+				} else if (!persisted) {
 					assert.deepEqual(
 						saf.snapshot().find((doc) => doc.uri === uri),
 						faultState.documents.find((doc) => doc.uri === uri),
@@ -1251,6 +1766,9 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					const eligible =
 						!invalidLedger &&
 						!ambiguous &&
+						// Exact accepted22 only: an unowned wrong-suffix occupant
+						// remains a refusal, independently of an otherwise complete F.
+						!(case22 && retryBefore.some((d) => d.name === `${R1_P}.json`)) &&
 						!!(finalBefore || empty || (sourceBefore && ledger?.phase !== "completed"));
 					// A later handoff may retire G only after intended N was independently
 					// established, before this retry. Otherwise carry the complete G obligation.
@@ -1297,6 +1815,76 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 
 					witnessStage = "retry";
 					const result = await write();
+					if (case22 && custody) {
+						assert.equal(eligible, true);
+						assert.equal(
+							result.status,
+							"committed",
+							"strict case22 successor must actually commit B",
+						);
+						assert.deepEqual(result, { status: "committed", timestamp: R1_TIMES.B });
+						custody.prove();
+						for (const key of [
+							"backup_folder_reference",
+							"backup_auto_configured",
+							"backup_last_timestamp",
+							"backup_last_confirmed",
+							journalKey,
+							journalKey.replace("journal:", "authority:"),
+						]) {
+							const raw = meta.get(key);
+							assert.ok(raw, `strict successor requires ${key}`);
+							actualAck(observation.events, key, raw);
+						}
+						case22Proof.push({
+							boundary: "committed-successor",
+							result,
+							documents: saf.snapshot(),
+							metadata: [...meta],
+						});
+						const audit = proveCase22Successor(
+							observation.events,
+							case22AuditStart,
+							meta,
+							saf.snapshot(),
+						);
+						const settled = { documents: saf.snapshot(), metadata: [...meta] };
+						fresh();
+						const documents = ports().filePort.snapshotDocuments!;
+						const reopened = await observedCall("fresh-reopen.snapshotDocuments.list", () =>
+							documents.list(),
+						);
+						assert.deepEqual(
+							reopened.map((d) => d.uri).sort(),
+							settled.documents.map((d) => d.uri).sort(),
+						);
+						for (const [name, bytes] of [
+							[R1_F, r1Bytes("B")],
+							[R1_P, r1Bytes("A")],
+						] as const) {
+							const document = reopened.find((d) => d.name === name);
+							assert.ok(document);
+							assert.equal(await documents.read(document), bytes);
+							assert.deepEqual(
+								[...(await new saf.NativeFile(document.uri).bytes())],
+								[...Buffer.from(bytes, "utf8")],
+							);
+						}
+						for (const [key, raw] of settled.metadata)
+							assert.equal(await ports().meta.get(key), raw);
+						assert.deepEqual(
+							{ documents: saf.snapshot(), metadata: [...meta] },
+							settled,
+							"fresh reopen preserves exact durable bytes and authority",
+						);
+						custody.prove();
+						case22Proof.push({
+							boundary: "fresh-reopen-and-all-event-audit",
+							audit,
+							documents: saf.snapshot(),
+							metadata: [...meta],
+						});
+					}
 					assert.equal(
 						result.status,
 						eligible ? "committed" : "failed",
@@ -1365,7 +1953,83 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 					});
 					options.onBoundary?.("retry", { expectation: boundaryExpectation, provePlant });
 					assertRecoveryGeneration(row.id, saf.snapshot(), boundaryExpectation);
-					if (!eligible)
+					if (
+						!eligible &&
+						acceptedId &&
+						site === "write-T" &&
+						row.variant === "cut-before" &&
+						emptyOwnedFirstTemp
+					) {
+						const kKey = journalKey.replace("journal:", "authority:");
+						const oldK = JSON.parse(new Map(refusedState.meta).get(kKey)!);
+						const currentKRaw = meta.get(kKey)!;
+						const currentK = JSON.parse(currentKRaw);
+						assert.equal(oldK.revision, 3);
+						assert.equal(currentK.revision, 4);
+						assert.deepEqual(currentK.receipts, oldK.receipts);
+						assert.deepEqual(currentK.operation, oldK.operation);
+						assert.equal(currentK.transition.kind, "checkpoint");
+						assert.equal(currentK.transition.fromRevision, currentK.revision);
+						assert.equal(currentK.transition.acceptedJ, meta.get(journalKey));
+						assert.equal(currentK.transition.nextJ, meta.get(journalKey));
+						const pending = observation.events
+							.slice()
+							.reverse()
+							.find(
+								(e) =>
+									e.op === "set" &&
+									e.stage === "enter" &&
+									e.key === kKey &&
+									JSON.parse(e.value!).revision === 4 &&
+									JSON.parse(e.value!).transition.fromRevision === 3,
+							)!;
+						assert.ok(pending);
+						const pendingK = JSON.parse(pending.value!);
+						assert.equal(pendingK.transition.acceptedJ, new Map(refusedState.meta).get(journalKey));
+						assert.equal(pendingK.transition.nextJ, meta.get(journalKey));
+						assert.match(
+							pendingK.transition.eventId,
+							/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+						);
+						assert.notEqual(pendingK.transition.eventId, oldK.transition.eventId);
+						assert.deepEqual(pendingK, {
+							...oldK,
+							revision: 4,
+							transition: {
+								...oldK.transition,
+								eventId: pendingK.transition.eventId,
+								fromRevision: 3,
+								acceptedJ: new Map(refusedState.meta).get(journalKey),
+								nextJ: meta.get(journalKey),
+							},
+						});
+						assert.deepEqual(currentK, {
+							...pendingK,
+							transition: {
+								...pendingK.transition,
+								fromRevision: 4,
+								acceptedJ: meta.get(journalKey),
+							},
+						});
+						const a = actualAck(observation.events, kKey, pending.value!);
+						const b = actualAck(observation.events, journalKey, meta.get(journalKey)!);
+						const c = actualAck(observation.events, kKey, currentKRaw);
+						assert.ok(a.returned.ordinal < b.put.ordinal && b.returned.ordinal < c.put.ordinal);
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							{
+								documents: refusedState.documents,
+								meta: expectedMetadata.map(([key, raw]) => [key, key === kKey ? currentKRaw : raw]),
+							},
+						);
+						const settled = { documents: saf.snapshot(), meta: [...meta] };
+						assert.equal((await write()).status, "failed");
+						assert.deepEqual(
+							{ documents: saf.snapshot(), meta: [...meta] },
+							settled,
+							"second failed entry never churns acknowledged diagnostic",
+						);
+					} else if (!eligible)
 						assert.deepEqual(
 							{ documents: saf.snapshot(), meta: [...meta] },
 							{ documents: refusedState.documents, meta: expectedMetadata },
@@ -1410,6 +2074,8 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 		},
 		inspect() {
 			return {
+				case22Proof,
+				acceptedEvents: observation.events,
 				handoffProofs,
 				boundaries,
 				checkpoints,
@@ -1428,12 +2094,49 @@ export function createR1MatrixScenario(row: R1MatrixCase) {
 			};
 		},
 		destroy() {
-			production.writer.setSnapshotWriterRuntime(null);
-			saf.destroy();
-			meta.clear();
-			trace.length = 0;
-			fixtureTrace.length = 0;
-			staleTemp = null;
+			try {
+				if (acceptedId || case22 || accepted16)
+					saveAcceptedEvidence(row.id, {
+						sdk16: sdk16?.calls,
+						case22Proof,
+						row,
+						events: observation.events,
+						trace,
+						checkpoints,
+						witnesses,
+						faultState,
+						injectionCount: native ? saf.faultHits() : injectionCount,
+						documents: saf.snapshot(),
+						metadata: [...meta],
+					});
+			} finally {
+				const ownedCustody = custody;
+				try {
+					if (case22 || accepted16)
+						assert.equal(pendingCase22Calls, 0, "CLEANUP_CASE22_ACTUAL_CALL_STILL_PENDING");
+					sdk16?.restore();
+					ownedCustody?.restore();
+				} finally {
+					production.writer.setSnapshotWriterRuntime(null);
+					saf.destroy();
+					ownedCustody?.destroyAfterFixture();
+					custody = null;
+					meta.clear();
+				}
+				trace.length = 0;
+				fixtureTrace.length = 0;
+				staleTemp = null;
+				if (case22 || accepted16)
+					saveAcceptedEvidence(`${row.id}/cleanup`, {
+						custodyRestored: ownedCustody !== null,
+						custodyDestroyed: true,
+						pendingActualCalls: pendingCase22Calls,
+						pendingSdkCalls: sdk16?.pending() ?? 0,
+						remainingDocuments: saf.documents.size,
+						remainingMetadata: meta.size,
+						remainingTrace: trace.length,
+					});
+			}
 		},
 	};
 }

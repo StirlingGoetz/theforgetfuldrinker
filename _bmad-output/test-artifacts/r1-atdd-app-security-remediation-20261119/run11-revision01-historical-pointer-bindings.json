@@ -1,0 +1,58 @@
+{
+  "scope": "hash existence only; no historical execution reconstruction",
+  "relocationMap": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/evidence-path-relocation.json",
+    "sha256": "81512b5e6422784886513ea41676ed0457f8c243432f206d137d5c4c3cdc0266"
+  },
+  "references": [
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/exact26/jest.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/exact26/jest.json",
+      "expectedOriginalSha256": "b0149ca24dbb05e6759e7336bbdd324f077ae1abe4ccd29e59cc0e89112a5f56",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/exact26/receipt.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/exact26/receipt.json",
+      "expectedOriginalSha256": "a7befef68b58314a62692ef9a792f7afec070a90c49e43aabe8473c980c8fe5e",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/impacted-existing/jest.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/impacted-existing/jest.json",
+      "expectedOriginalSha256": "bfe9fb7c15745b6b374a03774550e1ec52509f443626c4ce9ff43a43ca8cd52d",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/impacted-existing/receipt.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/impacted-existing/receipt.json",
+      "expectedOriginalSha256": "c391bb5824519ad897d6412a62befc1920fe244a57ad3d7c0b73883ceb202ed3",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/g01-controls/jest.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/g01-controls/jest.json",
+      "expectedOriginalSha256": "69956970bec6aab15e49af68e1faa73848d5c9ca34a97a835a8c901a774a7f44",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/g01-controls/receipt.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/g01-source-completed/g01-controls/receipt.json",
+      "expectedOriginalSha256": "2cc11a7059c5841003bc68094f3c960fc0813052aa066e4d2581d213f76d1833",
+      "verified": true,
+      "relocation": null
+    },
+    {
+      "originalPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/actual-guard-independent-review-completed/case22decisions.json",
+      "currentPath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run10/actual-guard-independent-review-completed/case22decisions.json",
+      "expectedOriginalSha256": "3fc57fd69c52c6b85ca95ec20fc26d31beca3fc64cec86f289e121decc849208",
+      "verified": true,
+      "relocation": null
+    }
+  ]
+}

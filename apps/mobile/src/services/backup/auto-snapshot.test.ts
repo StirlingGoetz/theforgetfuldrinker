@@ -198,16 +198,16 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 		}
 	});
 
-	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring — the adapter AND BOTH composition roots — plant-verified fail-closed, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
+	test("7.2-UNIT-002 G01-6 [P0] consumption shape: zero fresh-factory calls in the wiring — the adapter AND ALL THREE composition roots — plant-verified fail-closed, and THE singleton is consumed — a request coalesces into an already-running pipeline instead of starting a second one — RED: the glue modules are absent", async () => {
 		const { adapter } = await plannedModules();
 		const h = autoHarness();
 		try {
 			// Static half of the census (remediation wave 1, review finding
 			// g01-6-wiring-factory-scan-gap): the scan now covers the ADAPTER and
-			// BOTH composition roots (log/new.tsx + entry/[id]/edit.tsx — the
-			// wiring is all three), and the scan is plant-verified fail-closed
-			// below: a planted per-root factory call must fail the scan NAMING
-			// the scanned path.
+			// ALL THREE composition roots (log/new.tsx + entry/[id]/edit.tsx +
+			// entry/[id].tsx — the wiring is all four), and the scan is
+			// plant-verified fail-closed below: a planted per-root factory call
+			// must fail the scan NAMING the scanned path.
 			const assertNoFreshFactory = (repoPath: string, source: string): void => {
 				assert.doesNotMatch(
 					source,
@@ -228,11 +228,15 @@ describe("Story 7.2 eligibility gate + enqueue adapter (7.2-UNIT-002 G01)", () =
 				"apps/mobile/app/entry/[id]/edit.tsx",
 				readFileSync(join(import.meta.dirname, "../../../app/entry/[id]/edit.tsx"), "utf8"),
 			);
+			assertNoFreshFactory(
+				"apps/mobile/app/entry/[id].tsx",
+				readFileSync(join(import.meta.dirname, "../../../app/entry/[id].tsx"), "utf8"),
+			);
 			// Plant-verify (fail-closed): a byte-copy of the capture root with a
 			// planted per-root factory call must FAIL the same scan with the
 			// planted path named in the failure. The plant lives in a temp copy
 			// so the real roots stay untouched; the scan predicate is the SAME
-			// function the three real scans just rode, so a future scan
+			// function the four real scans just rode, so a future scan
 			// regression cannot pass silently.
 			const plantDir = mkdtempSync(join(tmpdir(), "fd-backup-72-plant-"));
 			try {
@@ -745,3 +749,103 @@ describe("Story 7.2 coalescing/serialization through the 7.2 enqueue path (7.2-U
 // S01-6 closes the gap the review named: the rename→bookkeeping and
 // bookkeeping-fail arms had NO named proving arm through the 7.2 path.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Story delete-logged-pour (2026-11-06 founder decision A) — the ADDITIVE
+// `onRecordMutation` entry point: a committed destructive entry DELETE
+// re-arms the SAME eligibility-gated timestamp-only enqueue so the deleted
+// pour leaves the next snapshot (restore never resurrects it). Never the
+// real-save event; the FR-43 silence family is unchanged.
+// ---------------------------------------------------------------------------
+describe("Story delete-logged-pour: the record-mutation enqueue entry point", () => {
+	beforeEach(() => {
+		setSnapshotWriterRuntime(null);
+	});
+
+	test("a committed record mutation re-arms the same timestamp-only enqueue — the deleted pour leaves the next snapshot and the engine's bookkeeping refreshes", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			const capture = h.captureRuntime(enqueuer.onRealSave);
+			await capture.saveEntry(h.captureInput());
+			await h.settle();
+			assert.equal(h.entries.length, 1, "precondition: one logged pour");
+			// The committed destructive delete: the row leaves table truth (the
+			// harness emulates the committed DELETE by removing the row — the
+			// delete seam's own FIFO proof lives in entry-delete.test.ts).
+			h.entries.length = 0;
+			enqueuer.onRecordMutation();
+			await h.settle();
+			assert.equal(h.reads(), 2, "exactly one enqueue per record mutation");
+			assert.equal(
+				await h.filePort.exists(SNAPSHOT_FINAL_FILE_NAME),
+				true,
+				"the mutation committed a fresh snapshot",
+			);
+			const payload = JSON.parse(await h.filePort.read(SNAPSHOT_FINAL_FILE_NAME)) as {
+				entryCount: number;
+			};
+			assert.equal(
+				payload.entryCount,
+				0,
+				"the deleted pour leaves the next snapshot — restore never resurrects it",
+			);
+			const timestampWrites = h.meta.sets().filter((set) => set.key === TIMESTAMP_KEY);
+			assert.equal(
+				timestampWrites.length,
+				2,
+				"the mutation re-arms ONLY the engine's committed-write bookkeeping (never a second timestamp writer)",
+			);
+			assert.equal(enqueuer.enqueueFailureCount(), 0);
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("an unconfigured backup stays the silent no-enqueue arm — honest State A semantics on the mutation path too", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps([]));
+			enqueuer.onRecordMutation();
+			await h.settle();
+			assert.equal(h.reads(), 0, "nothing enqueued without configuration");
+			assert.equal(h.writes(), 0, "no file operations at all");
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"no timestamp write without an eligible snapshot",
+			);
+			assert.equal(enqueuer.enqueueFailureCount(), 0, "a silent no-enqueue is not a failure");
+		} finally {
+			await h.cleanup();
+		}
+	});
+
+	test("a failing snapshot run is observed + counted silently on the BACKUP side — never surfaced to the delete path (FR-43)", async () => {
+		const { adapter } = await plannedModules();
+		const h = autoHarness();
+		try {
+			h.meta.seed(SENTINEL_KEY, "1");
+			h.meta.seed(REFERENCE_KEY, JSON.stringify(REFERENCE));
+			const failures: unknown[] = [];
+			const enqueuer = adapter.createAutoSnapshotEnqueuer(h.deps(failures));
+			h.failWrites(true);
+			enqueuer.onRecordMutation();
+			await h.untilEnqueueFailures(1);
+			await h.settle();
+			assert.equal(enqueuer.enqueueFailureCount(), 1, "observed + counted silently");
+			assert.equal(failures.length, 1);
+			assert.equal(
+				h.meta.sets().some((set) => set.key === TIMESTAMP_KEY),
+				false,
+				"a failed run never touches the timestamp",
+			);
+		} finally {
+			await h.cleanup();
+		}
+	});
+});
