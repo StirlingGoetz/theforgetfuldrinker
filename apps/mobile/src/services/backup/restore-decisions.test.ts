@@ -784,13 +784,39 @@ describe("restore decisions: the envelope Zod corpus (7.5-UNIT-003)", () => {
 				"an over-cap file text is the invalid decision before any parse",
 			);
 			assert.equal(parses.mock.callCount(), 0, "over-cap text never reaches JSON.parse");
-			// At the exact boundary, a valid JSON array still reaches parsing.
-			const atCapText = JSON.stringify(["x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH - 4)]);
-			assert.equal(atCapText.length, RESTORE_MAX_FILE_TEXT_LENGTH);
-			const atCap = await observedValidate(atCapText);
-			assert.equal(atCap.decision.ok, false, "an at-cap non-envelope stays the invalid arm");
-			assert.equal(parses.mock.callCount(), 1, "at-cap text reaches JSON.parse once");
-			assert.deepEqual(parses.mock.calls[0]?.arguments, [atCapText]);
+			// R2 dense-graph admission now rejects large non-envelopes before parse.
+			// Re-pin the old invalid-array fixture explicitly; preserve a separate
+			// producer-valid exact-byte boundary so preparse refusal cannot hide
+			// rejection of a legitimate backup or bypass the next validator stage.
+			const boundaryEntry = canonicalEntry({ notes: "" });
+			const emptyBoundaryText = canonicalCorpusText([boundaryEntry]);
+			boundaryEntry.notes = "x".repeat(
+				RESTORE_MAX_FILE_TEXT_LENGTH - Buffer.byteLength(emptyBoundaryText, "utf8"),
+			);
+			const validAtCapText = canonicalCorpusText([boundaryEntry]);
+			assert.equal(Buffer.byteLength(validAtCapText, "utf8"), RESTORE_MAX_FILE_TEXT_LENGTH);
+			parses.mock.resetCalls();
+			const validAtCap = await observedValidate(validAtCapText);
+			assert.equal(validAtCap.decision.ok, true, "a producer-valid at-cap backup is admitted");
+			assert.equal(parses.mock.callCount(), 1, "valid at-cap text reaches JSON.parse once");
+			assert.deepEqual(parses.mock.calls[0]?.arguments, [validAtCapText]);
+			if (!validAtCap.decision.ok) assert.fail("the exact-byte producer control must validate");
+			assert.deepEqual(validAtCap.decision.snapshot, {
+				exportedAt: EXPORTED_AT,
+				entryCount: 1,
+				entries: [boundaryEntry],
+				recordMeta: { [RECORD_OWNED_FLAG_KEY]: "1" },
+			});
+			const invalidAtCapText = JSON.stringify(["x".repeat(RESTORE_MAX_FILE_TEXT_LENGTH - 4)]);
+			assert.equal(Buffer.byteLength(invalidAtCapText, "utf8"), RESTORE_MAX_FILE_TEXT_LENGTH);
+			parses.mock.resetCalls();
+			const invalidAtCap = await observedValidate(invalidAtCapText);
+			assert.deepEqual(
+				invalidAtCap.decision,
+				{ ok: false, reasonKey: "settingsRestoreFailureReason" },
+				"an at-cap non-envelope stays the generic invalid arm",
+			);
+			assert.equal(parses.mock.callCount(), 0, "invalid at-cap text is refused before JSON.parse");
 		} finally {
 			parses.mock.restore();
 		}

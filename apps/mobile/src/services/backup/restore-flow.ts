@@ -55,9 +55,14 @@ import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } fr
 import type { SnapshotFifoQueue } from "./auto-snapshot.ts";
 import type { FileSystemPort } from "./ports.ts";
 import {
+	admitRestoreText,
+	createRestoreBudget,
+	RESTORE_BYTE_LIMIT,
+	RESTORE_CHUNK_BYTES,
+} from "./restore-admission.ts";
+import {
 	decideRestoreGate,
 	RESTORE_GENERIC_REASON_KEY,
-	RESTORE_MAX_FILE_TEXT_LENGTH,
 	type RestoreValidationDecision,
 	type ValidatedSnapshot,
 } from "./restore-decisions.ts";
@@ -170,9 +175,118 @@ async function pickBackupFileViaOS(): Promise<RestoreFilePick> {
 /** The picked file's text read — the deferred `expo-file-system` binding (the
  * 7.4 `createAppCacheTemp` precedent: the census-pinned static single-binding
  * stays platform.ts; this seam loads it only when a restore actually reads). */
-async function readPickedBackupText(uri: string): Promise<string> {
-	const { File } = await import("expo-file-system");
-	return await new File(uri).text();
+function usableSize(readSize: () => unknown): number | null {
+	try {
+		const size = readSize();
+		return typeof size === "number" && Number.isSafeInteger(size) && size > 0 ? size : null;
+	} catch {
+		return null;
+	}
+}
+
+async function readPickedBackupText(uri: string, checkBudget: () => void): Promise<string> {
+	const { File, FileMode } = await import("expo-file-system");
+	checkBudget();
+	const file = new File(uri);
+	let knownSize: number | null = null;
+	const observeSize = (readSize: () => unknown): void => {
+		const size = usableSize(readSize);
+		if (size === null) return;
+		if (size > RESTORE_BYTE_LIMIT || (knownSize !== null && knownSize !== size)) {
+			throw new Error("Restore source size refused");
+		}
+		knownSize = size;
+	};
+	observeSize(() => file.size);
+	checkBudget();
+	// Open is outside the owned-handle try: a throwing open returned no owner.
+	const handle = file.open(FileMode.ReadOnly);
+	const chunks: (Uint8Array<ArrayBuffer> | undefined)[] = [];
+	let readFailed = false;
+	let closeFailed = false;
+	try {
+		try {
+			observeSize(() => handle.size);
+			let total = 0;
+			let fill = 0;
+			let accumulator = new Uint8Array(RESTORE_CHUNK_BYTES);
+			for (;;) {
+				checkBudget();
+				const request = Math.min(RESTORE_CHUNK_BYTES - fill, RESTORE_BYTE_LIMIT + 1 - total);
+				const bytes = handle.readBytes(request);
+				if (!(bytes instanceof Uint8Array) || bytes.byteLength > request) {
+					throw new Error("Restore reader refused");
+				}
+				const length = bytes.byteLength;
+				total += length;
+				// The B+1 sentinel is counted but never copied/retained/decoded.
+				if (total > RESTORE_BYTE_LIMIT) throw new Error("Restore byte budget exceeded");
+				if (length === 0) {
+					observeSize(() => file.size);
+					observeSize(() => handle.size);
+					if (knownSize !== null && knownSize !== total) {
+						throw new Error("Restore source size refused");
+					}
+					if (fill > 0) chunks.push(accumulator.subarray(0, fill));
+					break;
+				}
+				if (length === 1) accumulator[fill] = bytes[0] as number;
+				else accumulator.set(bytes, fill);
+				fill += length;
+				if (fill === RESTORE_CHUNK_BYTES) {
+					chunks.push(accumulator);
+					accumulator = new Uint8Array(RESTORE_CHUNK_BYTES);
+					fill = 0;
+				}
+			}
+		} catch {
+			readFailed = true;
+		} finally {
+			try {
+				handle.close();
+			} catch {
+				// Release is unconfirmed; no retry and no decode after failed close.
+				closeFailed = true;
+			}
+		}
+		// Preserve the primary refusal and the cleanup fact independently, with
+		// neither provider exception nor private data retained for diagnostics.
+		if (readFailed || closeFailed) throw new Error("Restore source admission failed");
+		checkBudget();
+		// Expo supplies the runtime decoder. Preserve BOM rather than stripping it.
+		const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+		const fragments: string[] = [];
+		// Expo's decoder builds a cons string one character at a time. Retaining
+		// those ropes for the entire file retains O(B) engine nodes, rather than
+		// B code units. A bounded prefix-and-slice copy materializes each output
+		// on the selected V8 runtime without another encoding or normalization.
+		// Other engines' allocation behavior still requires native qualification.
+		const appendDecoded = (decoded: string): void => {
+			if (decoded.length > 0) fragments.push(` ${decoded}`.slice(1));
+		};
+		try {
+			for (let index = 0; index < chunks.length; index += 1) {
+				checkBudget();
+				const chunk = chunks[index];
+				if (chunk === undefined) throw new Error("Restore chunk unavailable");
+				appendDecoded(
+					decoder.decode(new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength), {
+						stream: true,
+					}),
+				);
+				chunks[index] = undefined;
+			}
+			appendDecoded(decoder.decode());
+			checkBudget();
+			const text = fragments.join("");
+			checkBudget();
+			return text;
+		} finally {
+			fragments.length = 0;
+		}
+	} finally {
+		chunks.length = 0;
+	}
 }
 
 export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
@@ -222,19 +336,20 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 		// A canceled (or failed) picker is the silent no-op BEFORE any file
 		// read or store consult (the R2 row; UX-DR8).
 		if (picked.canceled) return { outcome: "canceled" };
+		held = null;
 		try {
+			const checkBudget = createRestoreBudget();
 			const text = options.readFile
 				? await options.readFile(picked.uri)
-				: await readPickedBackupText(picked.uri);
-			// The read-seam size cap (sec-2): an over-cap file is the invalid
-			// decision BEFORE any parse — the validator enforces the same constant
-			// again before JSON.parse (defense in depth; fail-closed either way).
-			if (text.length > RESTORE_MAX_FILE_TEXT_LENGTH) {
-				held = null;
+				: await readPickedBackupText(picked.uri, checkBudget);
+			// Injected readers share UTF8/depth admission, even with custom validation.
+			if (options.readFile && !admitRestoreText(text, checkBudget)) {
 				return { outcome: "invalid", reasonKey: RESTORE_GENERIC_REASON_KEY };
 			}
+			checkBudget();
 			// Validate ENTIRELY before any write — the store is untouched here.
 			const decision = validate(text);
+			checkBudget();
 			if (!decision.ok) {
 				held = null;
 				return { outcome: "invalid", reasonKey: decision.reasonKey };
@@ -243,10 +358,10 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 			// count READ, taken AFTER the file validates (the caller-bound queued
 			// read — committed truth, never uncommitted rows).
 			const currentCount = await readCurrentCount();
-			held = decision.snapshot;
 			// The {m}/{n}/{date} composition rides the CONSUMED pure decision
 			// seam (decideRestoreGate) — never an inline re-composition.
 			const gate = decideRestoreGate(decision.snapshot, currentCount);
+			held = decision.snapshot;
 			return { outcome: "gate", ...gate };
 		} catch {
 			// Every read/validate failure lands the invalid decision family —
