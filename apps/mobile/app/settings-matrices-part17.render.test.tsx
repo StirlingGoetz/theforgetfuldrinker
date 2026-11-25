@@ -776,12 +776,16 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 	// disposition. The frozen bytes bind the confirmed sources (spec L256/L257;
 	// the founder-confirmed sketch caps label — the recorded copy-table gap). ──
 
-	test("7.6-COMP-001 W46-16 [P0] the privacy statement renders VERBATIM ('This app collects no data. Everything stays on your device and in your backup folder.' — spec L187 = L256 OBJ-5.1-10, text-md/weight 400, no em dash in these bytes) — RED: the section-4 statement is absent", async () => {
+	// INF01/R5 W46-16: re-anchor summary to the exact current-user JSON-files disclosure.
+	test("7.6-COMP-001 W46-16 [P0] exact R5 privacy summary renders VERBATIM with text-md/400 and period-separated sentences", async () => {
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
-		// The landed statement renders the frozen bytes verbatim.
+		// INF01/R5: the amended frozen statement replaces the universal location claim.
 		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
+		expect(ABOUT_PRIVACY_STATEMENT).toBe(
+			"No account, tracking or telemetry. Your local record is encrypted. Backups and exports you choose are plain JSON files; shares and feedback use your device's apps.",
+		);
 		// The typography pin: text-md/weight 400 (spec L185; the house 400-weight
 		// style may rely on the RN default weight — an omitted fontWeight IS 400).
 		const statement = screen.getByText(ABOUT_PRIVACY_STATEMENT);

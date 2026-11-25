@@ -772,12 +772,11 @@ export default function SettingsScreen() {
 	// announcement-format bytes, NEVER en.ts copy cells). ───
 
 	/**
-	 * The DEV-pinned mailto: recipient — RELEASE/STORE-CONFIG data (the
-	 * recorded obligation: NO source pins an address; NFR-13 binds the store
-	 * listing email + in-app `mailto:` only). Never an `en.ts` cell, never
-	 * invented user-facing copy; the store listing owns its verification.
+	 * R5 CONTACT-1: fixed recipient from the approved release authority.
+	 * Independent fixture pins these bytes and the policy's display value.
+	 * Store listing and owner-operated inbox verification remain pending.
 	 */
-	const FEEDBACK_MAILTO_RECIPIENT = "feedback@example.com";
+	const FEEDBACK_MAILTO_RECIPIENT = "stirling.dev@outlook.com";
 	/** The bounded composition: `mailto:` + the pinned recipient — the WHOLE handoff (no in-app form, no "?"-query extras). */
 	const FEEDBACK_MAILTO_URL = `mailto:${FEEDBACK_MAILTO_RECIPIENT}`;
 
@@ -1510,7 +1509,7 @@ export default function SettingsScreen() {
 				the RECORDED COPY-TABLE GAP: the label has NO copy-table row, its
 				TEXT rides the confirmed structure, never invented), the privacy
 				statement VERBATIM (OBJ-5.1-10 — text-md/400, the house bodyCopy
-				anatomy), and the "Send feedback →" mailto: text link (OBJ-5.1-11;
+				anatomy), then the offline policy link and "Send feedback →" mailto: text link (OBJ-5.1-11;
 				the 6.2 sparse-note control precedent: link-role merged element,
 				visible label = accessible name, text-sm/500 quiet-affordance
 				typography, platform minimum touch target, children
@@ -1528,6 +1527,18 @@ export default function SettingsScreen() {
 				<Text style={[styles.bodyCopy, styles.textPrimary]}>
 					{strings.settingsAboutPrivacyStatement}
 				</Text>
+				<Pressable
+					testID="settings-about-privacy-link"
+					accessible={true}
+					accessibilityRole="link"
+					accessibilityLabel={strings.settingsAboutPrivacyLink}
+					onPress={() => router.push("/privacy")}
+					style={styles.aboutFeedbackLink}
+				>
+					<Text accessible={false} style={[styles.aboutFeedbackText, styles.textPrimary]}>
+						{strings.settingsAboutPrivacyLink}
+					</Text>
+				</Pressable>
 				<Pressable
 					testID="settings-about-feedback-link"
 					accessible={true}

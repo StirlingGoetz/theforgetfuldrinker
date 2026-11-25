@@ -439,7 +439,7 @@ The system enforces three evidence tiers.
 The page renders exactly one of five states:
 
 - **Full** (10+ entries: headline claim + ranked claims list)
-- **Emerging** (3–9: claims framed as early signal — "Early signal from {n} pours:", "so far" inside the headline — plus Observations and the sharpening line)
+- **Emerging** (3–9: claims framed as early signal — "Early signal from {n} pours:", "so far" inside the headline — plus Observations and the sharpening line "Patterns reflect the pours already in your record.")
 - **Near-empty** (1–2: statement + counts + single "Log a pour" CTA)
 - **Zero entries** (near-empty minus counts — practically unreachable because launch routing sends first-ever opens to the log flow, but reachable via the Palate tab on an empty catalog)
 - **Derivation failure** (`ERR_PALATE_DERIVE_FAILED`: "Your pours are still here — the palate view couldn't be drawn." + "Go to Catalog").
@@ -447,6 +447,8 @@ The page renders exactly one of five states:
 **Consequences (testable):**
 - Emerging is not a shrunken Full view — framing copy changes, and patterns vs. tallies are visually separated.
 - Near-empty carries no headline claim and no claims list.
+
+INF02/R5 controlled wording supersedes FR-30's older illustrative sharpening sentence; its internal 3/10 thresholds, state boundaries, counts, CTA and engine remain unchanged. INF02 is LOW advisory with its original MEDIUM concern retained in the engineering proof.
 
 #### FR-32: Evidence honesty
 
@@ -617,13 +619,13 @@ The latter two outcomes use distinct title/body panels frozen by the controlled 
 
 #### FR-49: Exhaustive settings inventory
 
-The page contains exactly: Choose a backup folder (State A) / status row + Change folder (State B) · Export a copy now · Restore from backup · Send feedback → (a `mailto:` intent to the user's own mail app — no in-app form; nothing leaves the device except what the user sends) · About/privacy statement.
+The page contains exactly: Choose a backup folder (State A) / status row + Change folder (State B) · Export a copy now · Restore from backup · ABOUT with one accurate privacy summary · Privacy policy → (one explicit no-parameter `/privacy` push to bundled offline policy) · Send feedback → (one core Linking recipient-only `mailto:` handoff per tap to fixed CONTACT-1; no prefill/attachments/automatic send). Policy and feedback remain live in all states/overlays; Back returns to held Settings. The policy uses back-only chrome, one ordinary ScrollView, heading roles, token styles, OS scaling and selectable contact, with no store/network/browser/CTA.
 
 **Consequences (testable) — deliberately absent (constitution decisions made visible):**
 - No account section, no cloud-brand picker, no backup-frequency control (every save, always), no notifications section, no telemetry toggle, no backup-health score, no password-encrypted backup option, no push notifications for failure.
 - Status row reads as one SR announcement ("Backed up. Last backup today, 21:14. Folder: {name}"); ✓ never carries meaning alone.
 
-**Copy freeze (contractual, NFR-10):** the 5.1 copy table is frozen verbatim in the page spec — including "Back up automatically after every pour you log.", "This app collects no data. Everything stays on your device and in your backup folder.", and State D's "Your current record was not changed." Voice locks: no exclamation marks; no brand names (the OS picker shows the brand, the copy never does).
+**Copy freeze (contractual, NFR-10):** the 5.1 copy table is frozen verbatim in the page spec — including "Back up automatically after every pour you log.", "No account, tracking or telemetry. Your local record is encrypted. Backups and exports you choose are plain JSON files; shares and feedback use your device's apps.", and State D's "Your current record was not changed." Voice locks: no exclamation marks; no brand names (the OS picker shows the brand, the copy never does).
 
 ## 5. Cross-Cutting Non-Functional Requirements
 
@@ -679,9 +681,11 @@ Codes are internal-only — never rendered to users. Users get Quiet Errors: pla
 
 ### NFR-10: Settings copy freeze — literal truth
 
-Every claim on the Settings / Data page must remain **literally true** to ship — "We never see it", "collects no data", "anyone who can open that folder can read it", "Your current record was not changed." Any copy change on that page requires re-verifying literal truth against actual behavior; any behavior change that would falsify a frozen sentence is blocked until copy and behavior are reconciled. Truth conditions, stated explicitly so the freeze survives scrutiny: the app itself never transmits anything (the user's chosen Backup Folder may be cloud-synced by the OS or a provider — that is user-side behavior outside the app, and is exactly what "in a folder you choose" discloses); EAS Update delivers **code** over the air and collects nothing; store-provided crash reports are the only data leaving the device without a user-initiated send, and they are disclosed in the store privacy labels. The 2.2↔2.3 copy-parity rule (§4.4) and share-artifact byte-identity (FR-38) are frozen on the same terms.
+Every claim on Settings / Data must remain **literally true** to ship. INF01/R5 replaces the universal location assertion with the FR-49 exact summary and complete offline policy. Source/behavior/P01–P14 evidence is mapped in `docs/privacy-claims.md`: encrypted local entries/draft/settings and separate key custody; plaintext chosen backups/full JSON exports including private fields/timestamps; limited built-in text shares excluding notes/prices; finished preview edits handed verbatim to the OS, while sharing with editing still open sends the previous finished text (INF01/R5 source-required correction; finish editing before sharing); third-party custody; optional recipient-only feedback; attempted cache cleanup with interruption/unknown-path limits; replace-on-restore and independent-copy retention; app-local removal without remote/forensic erasure promises. No per-pour capability is claimed on the assigned stack. The policy's ordered heading/paragraph bytes, including approved contact, match `docs/privacy-policy.md` exactly. No publication date/URL is invented. Hosting, Console/store declarations, manual synthetic inbox arrival and signed/native/AT/ARM evidence remain pending; reconcile against the EXACT actual release candidate after PR751 is present, without making integration an R5 prerequisite.
 
-**Restore claim scope:** the unchanged sentence is frozen for invalid/proved precommit unchanged outcomes only. It is forbidden after uncertain COMMIT/rollback or acknowledged COMMIT with incomplete confirmation. The four-outcome FR-48 amendment and the four exact title/body cells in the 5.1 R3 amendment are the controlled NFR-10 reconciliation; gate, verified-success, Cancel and unrelated privacy/feedback claims remain unchanged.
+A copy or behavior change requires re-verifying this map and the controlled WDS5.1 table/pins. Source/host invocation checks do not establish external provider behavior, mail arrival or binary/store compliance. The 2.2↔2.3 copy-parity rule (§4.4) and share-artifact byte identity (FR-38) remain frozen.
+
+**Restore claim scope:** the unchanged sentence is frozen for invalid/proved precommit unchanged outcomes only. It is forbidden after uncertain COMMIT/rollback or acknowledged COMMIT with incomplete confirmation. The four-outcome FR-48 amendment and the four exact title/body cells in the 5.1 R3 amendment are the controlled NFR-10 reconciliation; gate, verified-success, Cancel remain unchanged; R5 separately amends only privacy disclosure/access and the fixed feedback recipient.
 
 ### NFR-11: Performance budgets (requirements, not hopes)
 

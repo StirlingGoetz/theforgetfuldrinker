@@ -340,8 +340,8 @@ describe("Story 5.2 five data-driven states (ATDD RED scaffold)", () => {
 	// the two counts templates since the 2026-10-31 founder decision).
 	const FULL_CONTEXT = "From your 10 pours:";
 	const EMERGING_CONTEXT = "Early signal from 5 pours:";
-	const SHARPENING_LINE =
-		"The picture sharpens as you log — around 10 pours it gets genuinely interesting.";
+	// INF02/R5: remove the count-linked reward; keep thresholds/states/other copy frozen.
+	const SHARPENING_LINE = "Patterns reflect the pours already in your record.";
 	const OBSERVATIONS_LABEL = "So far, in counts";
 	const NEAR_EMPTY_STATEMENT = "Your palate emerges from what you log.";
 	// 2026-10-31 founder decision: the counts line reports BOTH Liked and Loved
