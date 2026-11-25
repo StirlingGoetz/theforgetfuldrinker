@@ -2,7 +2,9 @@
 # P2 guardrail — Story 1.2: hygiene gates are non-vacuous, read-only/idempotent, and fast.
 #   (a) every gate FAILS on an empty target root (no silent green)
 #   (b) running all gates twice leaves the working tree/index untouched and verdicts stable
-#   (c) every gate completes within a sane budget (10s each on the real repo)
+#   (c) every gate completes within a sane budget (10s each on the real repo;
+#       the full-history secret sweep gets 60s because it scans every
+#       publishable local branch and measured ~19s/92s CPU at 55 branches)
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$REPO_ROOT/scripts/tests/lib/expect.sh"
@@ -21,6 +23,8 @@ trap 'rm -rf "$EMPTY"' EXIT
 
 for gate in "${GATES[@]}"; do
   name="$(basename "$gate")"
+  budget=10000
+  [ "$name" = "check-no-secrets.sh" ] && budget=60000
 
   # (a) non-vacuity: empty root must fail
   if bash "$gate" "$EMPTY" >/dev/null 2>&1; then
@@ -33,8 +37,8 @@ for gate in "${GATES[@]}"; do
     FAILURES+=("$name: failed on the real repo during hardness run")
   fi
   end="$(node -e 'console.log(Date.now())')"
-  if [ $(( end - start )) -gt 10000 ]; then
-    FAILURES+=("$name: exceeded 10s budget ($(( end - start ))ms)")
+  if [ $(( end - start )) -gt "$budget" ]; then
+    FAILURES+=("$name: exceeded ${budget}ms budget ($(( end - start ))ms)")
   fi
 
   # (d) relative target-root must behave identically (EC-6 regression)
