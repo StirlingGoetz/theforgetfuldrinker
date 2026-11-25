@@ -1,0 +1,126 @@
+{
+  "kind": "Exact proposed R1 test-fixture prerequisite and announcement history isolation scope; independent admission required",
+  "source": {
+    "commit": "0af02ca661c0f52378f7773b38fac80524539c41",
+    "tree": "ef28c243143fcd0dd0fc41bec2aaabe5d54ceac9",
+    "rootPrefixSha256": "c8a6bb759f765b86fbc2266b0512d7755bcbec536d9e605b902d4956ac6c123a",
+    "rootPrefixBytes": 195593
+  },
+  "authority": "Existing user-authorized R1 delivery; no new business decision or oracle waiver. Run11 same-folder receipt 5bbbcecbaec1354dc1d954cca1d8140c23c058a5e11e0757f25b12f5b854d063 remains exact.",
+  "causalPacket": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-settlement-diagnosis/six-case-causal-packet.json",
+    "sha256": "f734808ed3537e1b3a016d1acd0f84aaecd854676173c3996ad87ba932335234",
+    "bytes": 58918
+  },
+  "formattedProposalBundle": {
+    "path": ".git/implementation-loop-015/app-security-remediation-20261119/run14/settings-proposals-format-bundle.json",
+    "sha256": "0bb5393a2cbfecab8743e98c85230915213c3416656e8ef1e5191b0a37617897",
+    "bytes": 2868
+  },
+  "astEquivalence": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/ast-equivalence.json",
+    "sha256": "c7433bc7c633246e8992f15831132ba51e049d5eaff4e1e3f530b3786427bc52",
+    "bytes": 2068
+  },
+  "formatterQualification": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format-biome-2.5.15-check.json",
+    "sha256": "22c3b4b5360dfd75b4826f300178877ce19a15d46178a4699bdd03ec28d3c36e",
+    "bytes": 2558
+  },
+  "formatterVersionCorrection": {
+    "path": ".git/implementation-loop-015/app-security-remediation-20261119/run14/settings-proposals-biome-version-correction.json",
+    "sha256": "48b4e132147ca1a5e066a9ca10024ab01bcd70d2acad23970221746e9d69176e",
+    "bytes": 635
+  },
+  "originalFailures": [
+    {
+      "ordinal": 3,
+      "path": "apps/mobile/app/settings-r1-run11.render.test.tsx",
+      "fullName": "R1-R12-NON52-SETUP-PROOF-CHRONOLOGY / two actual mounts and final-token release",
+      "observedReachability": "At line515 zero expected/one received; actual lone string is Backed up. Last backup today, 03:00. Folder: backup-fixture. Before that both tracked owner releases and settled-folder persisted/display assertions passed. Later enqueue/fault/chronology assertions were not reached."
+    },
+    {
+      "ordinal": 4,
+      "path": "apps/mobile/app/settings-part2.render.test.tsx",
+      "fullName": "settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold) 7.1-COMP-001 C01-8 [P0] re-entry guard + epoch/`cancelled` suppression (SANCTIONED WAVE-1 RE-PIN, explicit reason: the old arm exercised a SECOND concurrent attempt — the finding class this wave removes; the re-entry guard now makes a mid-flight press a silent no-op, so the pin asserts the no-op and the single attempt's normal commit) — leaving the page does NOT cancel the engine run; a fresh mount reads persisted truth honestly",
+      "observedReachability": "Line544 expected non-null STATUS_TITLE, received null. Prior picker-once and busy-indicator assertions passed; remount/persisted-truth checks after544 were not reached."
+    },
+    {
+      "ordinal": 5,
+      "path": "apps/mobile/app/settings-part2.render.test.tsx",
+      "fullName": "settings: backup setup State A→B (7.1-COMP-001 ATDD RED scaffold) 7.1-COMP-001 C01-9 [P0] remediation wave 1: two rapid presses on the live busy button produce exactly ONE enqueue — the re-entry guard plus THE process-level writer runtime leave no second pipeline (T-Q1 made global)",
+      "observedReachability": "Line591 proof mock expected1/received0. The picker-once assertion immediately before it passed. Enqueue exactly1 at592 and State B at593 were not reached."
+    },
+    {
+      "ordinal": 6,
+      "path": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+      "fullName": "settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold) 7.6-COMP-001 W46-6 [P0] the setup-commit announcement composes the EXACT frozen format 'Backed up. Last backup {relative date}, {time}. Folder: {name}' — word-only title, colon-free relative segment, no ✓ glyph — RED: the current utterance carries '✓ Backed up' + the colon-prefixed relative line",
+      "observedReachability": "Line840 announcement expected1/received0. No later composed utterance assertions were reached."
+    }
+  ],
+  "exactProposals": [
+    {
+      "label": "part2",
+      "target": "apps/mobile/app/settings-part2.render.test.tsx",
+      "oldSha256": "a96f357c13787b79308744d32cb6c7fccffe2190aa575c457e924338dfa6fc37",
+      "proposed": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/part2.proposed.tsx",
+        "sha256": "5faf86a7407efe6f2e0891ce9bbc2c811837a566e7409135918237e17e80e9e1",
+        "bytes": 44855
+      },
+      "patch": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/part2.formatted.patch",
+        "sha256": "86115dd3d90897e39a2624f1c440b78efa5fd4919e98f221d1266db661dac3cc",
+        "bytes": 2257
+      }
+    },
+    {
+      "label": "part14",
+      "target": "apps/mobile/app/settings-matrices-part14.render.test.tsx",
+      "oldSha256": "2622036e25dc96ec8b1ca43c1182cce08cd471ee86bdf4e5d2f5e8b2df1ccf38",
+      "proposed": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/part14.proposed.tsx",
+        "sha256": "da26b3df35bd86a25a19707310e06c831847919f0233749d995ba2623331837a",
+        "bytes": 41011
+      },
+      "patch": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/part14.formatted.patch",
+        "sha256": "8c7f09eb5f3a5dc47cbba800ce9e0e5ac349a1cecf07db32b3eab5d6adfb5116",
+        "bytes": 2277
+      }
+    },
+    {
+      "label": "chronology",
+      "target": "apps/mobile/app/settings-r1-run11.render.test.tsx",
+      "oldSha256": "bfec959c125d2476a70b5020c49e639a5311c5c56c86fba326cdeaa6bb09767d",
+      "proposed": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/chronology.proposed.tsx",
+        "sha256": "8663e07cd4ac5b0d3bbc91a9e3098808e69d90acdfa752b09c4051d4c16415bd",
+        "bytes": 21978
+      },
+      "patch": {
+        "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/settings-proposals-format/chronology.formatted.patch",
+        "sha256": "938d871ea7d6a2049b46ddcadb8145784205e874d3a321877b897d4ce947926a",
+        "bytes": 547
+      }
+    }
+  ],
+  "limits": [
+    "Only the exact bound three patches and root/admission adoption; no production changes or assertion adaptation.",
+    "Fresh Maps per factory; optional native snapshotDocuments absent; preserve all original fault and positive obligations.",
+    "The chronology patch must preserve all original observation windows and awaited resource teardown; HOLD if either mockClear conceals current-case events.",
+    "Ordinals 1 and 2, the combined settlement-prerequisites proposal, store-order hypothesis, and remaining80 diagnostics are unadmitted."
+  ],
+  "requiredProofs": [
+    "Fresh independent exact-target judgment binds full root, this admission, all three old/new files and patches, causal packet, retained history and scope limits before application.",
+    "Execute all four exact original fullNames with original criteria; retain authoritative counts, source/input/tool bindings and historical failures. Any newly exposed failure remains separately RED.",
+    "Prove C01-8 reaches original proof/writer, re-entry and unmount/remount persisted-truth controls; C01-9 reaches actual one proof and exactly one enqueue after two rapid presses; do not infer from visible output alone.",
+    "Prove W46-6 reaches one actual setup-commit announcement and its unchanged exact frozen formatting criteria; preserve intended negative fault paths and zero-writer controls.",
+    "Prove fresh factory Map identity and isolation across instances, unchanged mock reset/cleanup behavior, absent snapshotDocuments, and complete typed FileSystemPort contract.",
+    "For chronology, source-specific event evidence distinguishes earlier successful Q from current arm; preserve both actual mounts, final-token release, silence and later positive/fault observations, without resetting inside original assertion windows.",
+    "Run complete three affected render files through capped wrappers on clean exact candidate; keep selected/unselected totals truthful. Preserve all cleanup on green, red and interruption.",
+    "Validate exact installed formatter and included TypeScript plus affected lint/build and explicit candidate preflight/dependency-bound reuse; no primary-only qualification attribution to changed target."
+  ],
+  "acceptance": "No finding, canonical review, full-suite, native/provider, release, wave or ruling credit from this admission alone.",
+  "dox": "Root owns these paths; no child scope or index changes. Preserve exact existing root prefix and add only this bounded exception."
+}

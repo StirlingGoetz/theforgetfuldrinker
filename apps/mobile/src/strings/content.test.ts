@@ -286,6 +286,73 @@ describe("CPIN-retired-flavors-note: 2026-11-01 founder-ruled amendment cell", (
 	});
 });
 
+// Story delete-logged-pour (2026-11-06 founder request; spec
+// spec-delete-logged-pour.md) — the seven additive cells: the detail action
+// bar's third action (Delete, LAST), the ONE OS-native confirm (Keep safe /
+// Delete destructive — never a reuse or reword of the 3.8 logDiscard* or 4.8
+// entryEditDiscard* cells), and the delete-failure Quiet Error pair (the
+// guarded rollback means the pour is still saved).
+describe("CPIN-delete-pour: the confirmed destructive delete copy cells", () => {
+	const DELETE_CELLS = {
+		entryDetailDeleteLabel: "Delete",
+		entryDetailDeleteIcon: "🗑",
+		entryDeleteConfirmTitle: "Delete this pour?",
+		entryDeleteKeepAction: "Keep it",
+		entryDeleteConfirmAction: "Delete",
+		errorEntryWriteDelete: "Couldn't delete. Your pour is still saved.",
+		errorEntryWriteDeleteAction: "Try again",
+	};
+
+	test("CPIN-delete-pour: every cell exists byte-exact at its key", () => {
+		let checked = 0;
+		for (const [key, value] of Object.entries(DELETE_CELLS)) {
+			assert.equal(
+				(strings as unknown as Record<string, string>)[key],
+				value,
+				`copy cell "${key}" must be byte-exact: ${JSON.stringify(value)}`,
+			);
+			checked += 1;
+		}
+		assert.equal(checked, 7, "counter: 7 delete cells pinned (non-vacuous)");
+		console.log(`[strings] delete-pour cells pinned byte-exact: ${checked}`);
+	});
+
+	test("CPIN-delete-pour: occurrence counts honor the sanctioned same-word/distinct-surface repeats (NFR-9)", () => {
+		const values = ALL_VALUES();
+		// Sanctioned byte-identical repeats under distinct keys (the
+		// sharePreviewEditLabel/"Edit" precedent: NFR-9 binds one code per
+		// surface, not byte coincidence):
+		//   "Delete"    ×2 — the action-bar label and the confirm's destructive
+		//                    verb (distinct surfaces, one word each).
+		//   "Try again" ×5 — the established recovery-verb family
+		//                    (logEntryWriteRetryAction, errorEntryWriteEditAction,
+		//                    errorStoreReadAction, errorTaxonomyLoadAction, + this one).
+		const expectedCounts: Record<string, number> = {
+			entryDetailDeleteLabel: 2,
+			entryDeleteConfirmAction: 2,
+			errorEntryWriteDeleteAction: 5,
+		};
+		for (const [key, value] of Object.entries(DELETE_CELLS)) {
+			const expected = expectedCounts[key] ?? 1;
+			assert.equal(
+				values.filter((v) => v === value).length,
+				expected,
+				`cell value occurrence count for ${JSON.stringify(value)} (key ${key})`,
+			);
+		}
+	});
+
+	test("CPIN-delete-pour: no digit tokens in the new cells (palate copy gate semantics)", () => {
+		for (const [key, value] of Object.entries(DELETE_CELLS)) {
+			assert.doesNotMatch(
+				value,
+				/(?<![\p{L}\p{N}])(3|10)(?![\p{L}\p{N}])/u,
+				`copy cell "${key}" must not carry a digit token: ${JSON.stringify(value)}`,
+			);
+		}
+	});
+});
+
 // R3-C01 / R3-AC5: additive approved cells only. Existing failure, gate,
 // verified-success and reassurance pins above/in structure.test.ts stay intact.
 await describe("R3-C01 approved restore uncertainty copy", () => {

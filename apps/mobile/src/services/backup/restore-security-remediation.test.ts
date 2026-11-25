@@ -20,9 +20,9 @@ await describe("R2 dense graph regression", { concurrency: false }, () => {
 					[
 						"--experimental-strip-types",
 						"--import",
-						fileURLToPath(new URL("./restore-transport.test.loader.mjs", import.meta.url)),
+						fileURLToPath(new URL("./restore-transport.test.loader.mjs", import.meta.url).href),
 						fileURLToPath(
-							new URL("./restore-security-remediation.test.worker.ts", import.meta.url),
+							new URL("./restore-security-remediation.test.worker.ts", import.meta.url).href,
 						),
 					],
 					process.cwd(),

@@ -82,7 +82,11 @@ function slots(a) {
 function verifyReview(root, a, packet) {
 	const slot = slots(a).find((r) => r.id === packet.id);
 	ensure(slot, "unregistered review");
-	validate(packet, boundReview(slot, a.head));
+	verifyPacket(root, a.head, slot, packet);
+	return slot;
+}
+function verifyPacket(root, head, slot, packet) {
+	validate(packet, boundReview(slot, head));
 	ensure(
 		packet.status === "findings" ? packet.findings.length > 0 : packet.findings.length === 0,
 		"status/findings mismatch",
@@ -104,11 +108,195 @@ function verifyReview(root, a, packet) {
 		for (const c of f.citations) {
 			safePath(c.path);
 			ensure(f.affectedPaths.includes(c.path), "citation outside affected paths");
-			const lines = git(root, "show", `${a.head}:${c.path}`).split("\n");
+			const lines = git(root, "show", `${head}:${c.path}`).split("\n");
 			ensure(c.line <= lines.length, "citation line absent");
 		}
 	}
-	return slot;
+}
+function openWave(a, id, reviewers) {
+	a.wave = {
+		id,
+		head: a.head,
+		reviewers: reviewers.map((reviewer) => ({ ...reviewer, packet: null })),
+		aggregated: false,
+	};
+	a.waveHistory.push({ id, head: a.head });
+}
+function reviewObligation(finding) {
+	return (
+		finding.origin === "undetermined" ||
+		(finding.origin === "story-introduced" && (finding.severity !== "LOW" || finding.blocking))
+	);
+}
+function addObligation(grouped, slot, finding) {
+	const prior = grouped.get(finding.invariant) || {
+		invariant: finding.invariant,
+		findings: [],
+		paths: [],
+	};
+	const reference = `${slot}/${finding.id}`;
+	if (!prior.findings.includes(reference)) prior.findings.push(reference);
+	prior.paths = [...new Set([...prior.paths, ...finding.affectedPaths])].sort();
+	grouped.set(finding.invariant, prior);
+}
+function orderedObligations(grouped) {
+	return [...grouped.values()].sort((left, right) => left.invariant.localeCompare(right.invariant));
+}
+function supersedeReview(root, s, a, input) {
+	ensure(a.phase === "review", "supersede requires review phase");
+	ensure(!a.reconcileRequired, "reconcile native ownership before superseding review");
+	ensure(
+		a.workers.every((worker) => worker.status !== "active"),
+		"record stopped task workers before superseding review",
+	);
+	const wave = a.wave;
+	ensure(wave && !wave.aggregated, "supersede requires an open unaggregated review wave");
+	ensure(!a.accepted, "accepted review cannot be superseded");
+	const archived = a.waveHistory.at(-1);
+	ensure(archived?.id === wave.id && archived.head === wave.head, "review wave history mismatch");
+	ensure(wave.head !== input.head, "replacement must advance beyond the obsolete review HEAD");
+	ensure(
+		isAncestor(root, wave.head, input.head),
+		"obsolete review HEAD must be an ancestor of replacement HEAD",
+	);
+	ensure(
+		isAncestor(root, a.head, input.head),
+		"recorded HEAD must be an ancestor of replacement HEAD",
+	);
+	commit(root, input.head);
+	ensure(git(a.worktree, "rev-parse", "HEAD") === input.head, "worktree HEAD drift");
+	ensure(
+		git(a.worktree, "status", "--porcelain", "--untracked-files=normal") === "",
+		"worktree must be clean and committed",
+	);
+	ensure(
+		git(a.worktree, "rev-parse", "--path-format=absolute", "--git-common-dir") ===
+			git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+		"foreign repository",
+	);
+	ensure(
+		!a.waveHistory.some((prior) => prior.id === input.wave) &&
+			!a.supersedeHistory?.some(
+				(prior) => prior.wave === input.wave || prior.replacement === input.wave,
+			),
+		"wave already used",
+	);
+	const reviewers = new Map(input.reviewers.map((reviewer) => [reviewer.id, reviewer]));
+	ensure(reviewers.size === input.reviewers.length, "duplicate reviewer slot");
+	ensure(
+		new Set(input.reviewers.map((reviewer) => reviewer.worker)).size === reviewers.size,
+		"duplicate reviewer worker",
+	);
+	ensure(
+		reviewers.size === wave.reviewers.length &&
+			wave.reviewers.every((slot) => reviewers.has(slot.id)),
+		"replacement reviewer roles must match obsolete wave",
+	);
+	const recordedWorkers = new Set([s.owner, a.worker]);
+	for (const prior of [wave, ...a.waveHistory]) {
+		for (const slot of prior.reviewers ?? []) {
+			recordedWorkers.add(slot.worker);
+			for (const previous of slot.history ?? []) recordedWorkers.add(previous.worker);
+		}
+	}
+	for (const retry of a.formatRetryHistory) {
+		recordedWorkers.add(retry.oldWorker);
+		recordedWorkers.add(retry.newWorker);
+	}
+	for (const worker of [...a.workers, ...a.context.telemetry]) recordedWorkers.add(worker.worker);
+	for (const replacement of s.replacements ?? []) {
+		recordedWorkers.add(replacement.oldOwner);
+		recordedWorkers.add(replacement.newOwner);
+		recordedWorkers.add(replacement.oldWorker);
+		recordedWorkers.add(replacement.newWorker);
+	}
+	ensure(
+		input.reviewers.every((reviewer) => !recordedWorkers.has(reviewer.worker)),
+		"supersede needs fresh reviewer workers",
+	);
+	const carried = [];
+	const blocked = [];
+	const packetless = wave.reviewers.filter((slot) => !slot.packet);
+	if (packetless.length) {
+		ensure(input.stopped, "current stopped proof required for packetless reviewer slots");
+		ensure(input.stopped.executor === s.executor, "supersede stopped proof executor mismatch");
+		const proved = new Set(input.stopped.sessions.map((session) => session.id));
+		ensure(
+			proved.size === input.stopped.sessions.length &&
+				proved.size === packetless.length &&
+				packetless.every((slot) => proved.has(slot.worker)),
+			"stopped proof must match the current packetless reviewer workers",
+		);
+		verifyArtifact(root, input.stopped.evidence);
+	} else {
+		ensure(!input.stopped, "stopped proof is only for packetless reviewer slots");
+	}
+	const grouped = new Map(a.obligations.map((entry) => [entry.invariant, entry]));
+	for (const slot of wave.reviewers) {
+		if (!slot.packet) continue;
+		verifyPacket(root, wave.head, slot, slot.packet);
+		if (slot.packet.status === "blocked")
+			blocked.push({ slot: slot.id, worker: slot.worker, reason: slot.packet.blockedReason });
+		for (const finding of slot.packet.findings) {
+			const obligation = reviewObligation(finding);
+			carried.push({
+				slot: slot.id,
+				findingId: finding.id,
+				invariant: finding.invariant,
+				severity: finding.severity,
+				origin: finding.origin,
+				blocking: finding.blocking,
+				obligation,
+			});
+			if (obligation) addObligation(grouped, slot.id, finding);
+		}
+	}
+	const commits = git(
+		root,
+		"rev-list",
+		"--reverse",
+		"--max-count=201",
+		`${wave.head}..${input.head}`,
+	).split("\n");
+	ensure(commits.length <= 200, "obsolete review commit gap exceeds 200 commits");
+	verifyArtifact(root, input.evidence);
+	const details = {
+		fromHead: wave.head,
+		atHead: input.head,
+		replacement: input.wave,
+		reason: input.reason,
+		evidence: input.evidence,
+	};
+	a.waveHistory[a.waveHistory.length - 1] = structuredClone({
+		...wave,
+		superseded: { ...details, revision: s.revision + 1 },
+	});
+	a.supersedeHistory ??= [];
+	a.supersedeHistory.push({
+		wave: wave.id,
+		...details,
+		commits,
+		legacyDrift: a.head !== wave.head,
+		carried,
+		blocked,
+		noPacket: packetless.map((slot) => slot.id),
+		stopped: input.stopped,
+		disposition: null,
+	});
+	a.obligations = orderedObligations(grouped);
+	a.head = input.head;
+	openWave(
+		a,
+		input.wave,
+		wave.reviewers.map((slot) => reviewers.get(slot.id)),
+	);
+	a.checkpoints.push({
+		head: a.head,
+		phase: a.phase,
+		note: input.reason,
+		remediationWaves: a.remediationWaves,
+		rulings: a.rulings,
+	});
 }
 function digestSummary(s) {
 	const latest = s.completed.at(-1);
@@ -544,10 +732,14 @@ export function run(root, command, request, input = {}) {
 						git(a.worktree, "status", "--porcelain", "--untracked-files=normal") === "",
 					"checkpoint requires clean actual HEAD",
 				);
-				if (a.reconcileRequired) {
+				if (a.reconcileRequired)
 					ensure(input.phase === a.phase, "resume must first reconcile the existing phase");
-					a.reconcileRequired = false;
-				}
+				if (a.wave && !a.wave.aggregated)
+					ensure(
+						input.head === a.head && input.phase === a.phase,
+						"open review wave must be aggregated or superseded before head or phase movement",
+					);
+				if (a.reconcileRequired) a.reconcileRequired = false;
 				if (a.phase === "readiness" && input.phase !== a.phase)
 					ensure(a.readiness?.scopeApproved, "readiness approval required");
 				if (input.phase === "atdd") {
@@ -637,13 +829,7 @@ export function run(root, command, request, input = {}) {
 					input.reviewers.every((r) => r.worker !== s.owner && r.worker !== a.worker),
 					"reviews need fresh leaves",
 				);
-				a.wave = {
-					id: input.wave,
-					head: a.head,
-					reviewers: input.reviewers.map((r) => ({ ...r, packet: null })),
-					aggregated: false,
-				};
-				a.waveHistory.push({ id: input.wave, head: a.head });
+				openWave(a, input.wave, input.reviewers);
 			} else if (command === "review-resume") {
 				source(s, root);
 				const slot = slots(a).find((r) => r.id === input.id);
@@ -666,6 +852,8 @@ export function run(root, command, request, input = {}) {
 				slot.history.push({ worker: slot.worker, packet: slot.packet, stopped: input.stopped });
 				slot.worker = input.newWorker;
 				slot.packet = null;
+			} else if (command === "review-supersede") {
+				supersedeReview(root, s, a, input);
 			} else if (command === "review-format-retry") {
 				source(s, root);
 				const slot = slots(a).find((r) => r.id === input.id);
@@ -700,26 +888,15 @@ export function run(root, command, request, input = {}) {
 				);
 				const grouped = new Map();
 				for (const r of slots(a))
-					for (const f of r.packet.findings) {
-						const blocking =
-							f.origin === "undetermined" ||
-							(f.origin === "story-introduced" && (f.severity !== "LOW" || f.blocking));
-						if (!blocking) continue;
-						const prior = grouped.get(f.invariant) || {
-							invariant: f.invariant,
-							findings: [],
-							paths: [],
-						};
-						prior.findings.push(`${r.id}/${f.id}`);
-						prior.paths = [...new Set([...prior.paths, ...f.affectedPaths])].sort();
-						grouped.set(f.invariant, prior);
-					}
-				a.obligations = [...grouped.values()].sort((x, y) =>
-					x.invariant.localeCompare(y.invariant),
-				);
+					for (const f of r.packet.findings)
+						if (reviewObligation(f)) addObligation(grouped, r.id, f);
+				a.obligations = orderedObligations(grouped);
 				a.aggregateHead = a.head;
 				a.wave.aggregated = true;
 				a.waveHistory[a.waveHistory.length - 1] = structuredClone(a.wave);
+				for (const entry of a.supersedeHistory ?? [])
+					if (entry.replacement === a.wave.id)
+						entry.disposition = { wave: a.wave.id, head: a.head };
 			} else if (command === "receipt") {
 				commit(root, input.head);
 				ensure(input.head === a.head, "receipt must bind current checkpoint HEAD");

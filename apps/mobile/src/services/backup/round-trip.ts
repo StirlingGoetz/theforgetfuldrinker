@@ -129,3 +129,66 @@ export async function runDocumentRoundTripProof(
 		}
 	}
 }
+
+/** Namespaced proofs persist intent and the actual returned identity before any write/delete. */
+export async function runSpaceRoundTripProof(
+	space: import("./replacement-space.ts").ReplacementSpace,
+): Promise<RoundTripProofResult> {
+	let step: RoundTripStep = "write";
+	try {
+		const documents = space.documents;
+		const before = await documents.list();
+		let probe = await space.startProbe();
+		await space.probeBaseline();
+		const created = await documents.create(probe.requestedName);
+		const resolve = async () => {
+			const matches = (await documents.list()).filter(
+				(d) => d.name === probe.requestedName || d.uri === created.uri,
+			);
+			if (
+				created.kind !== "file" ||
+				created.name !== probe.requestedName ||
+				!created.uri ||
+				before.some((d) => d.uri === created.uri) ||
+				matches.length !== 1 ||
+				matches[0]!.uri !== created.uri ||
+				matches[0]!.name !== created.name ||
+				matches[0]!.kind !== "file"
+			)
+				throw new Error("backup space proof identity changed");
+			return matches[0]!;
+		};
+		await resolve();
+		probe = { ...probe, phase: "created", receipt: created as NonNullable<typeof probe.receipt> };
+		await space.put({ ...space.value!, probe });
+		await space.probeBaseline();
+		if ((await documents.read(await resolve())) !== "")
+			throw new Error("backup space proof is not empty");
+		await documents.write(await resolve(), ROUND_TRIP_PROBE_BYTES);
+		step = "read";
+		if ((await documents.read(await resolve())) !== ROUND_TRIP_PROBE_BYTES)
+			throw new Error("backup space proof differs");
+		probe = { ...probe, phase: "verified" };
+		await space.put({ ...space.value!, probe });
+		step = "delete";
+		probe = { ...probe, phase: "removing" };
+		await space.put({ ...space.value!, probe });
+		await space.probeBaseline();
+		if ((await documents.read(await resolve())) !== ROUND_TRIP_PROBE_BYTES)
+			throw new Error("backup space proof changed before removal");
+		await documents.remove(await resolve());
+		if (
+			(await documents.list()).some((d) => d.name === probe.requestedName || d.uri === created.uri)
+		)
+			throw new Error("backup space proof removal unconfirmed");
+		await space.put({ ...space.value!, probe: { ...probe, phase: "removed" } });
+		await space.put({ ...space.value!, probe: null });
+		return { status: "proven" };
+	} catch {
+		return {
+			status: "failed",
+			failedStep: step,
+			cause: step === "read" ? "read-failed" : step === "delete" ? "delete-failed" : "write-failed",
+		};
+	}
+}

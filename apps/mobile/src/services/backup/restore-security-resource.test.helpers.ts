@@ -1,7 +1,7 @@
 // Invoked ONLY by tests entered through the existing truncated wrappers.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { release } from "node:os";
 import type { Accumulation, Preload } from "./restore-transport.test.helpers.ts";
 
@@ -26,7 +26,7 @@ export type ResourceRuntime = {
 	nodeOptions: string | null;
 };
 export type ResourceResult = {
-	runtime?: ResourceRuntime;
+	runtime?: ResourceRuntime | undefined;
 	caseId: string;
 	R0: number;
 	H0: number;
@@ -48,9 +48,9 @@ export type ResourceResult = {
 	maxRequest?: number;
 	eof?: boolean;
 	fixtureBytes?: number;
-	unicodeSplits?: number[];
+	unicodeSplits?: number[] | undefined;
 	fixtureSha256?: string;
-	accumulation?: Accumulation;
+	accumulation?: Accumulation | undefined;
 	preload?: Preload;
 	finalRequest?: number;
 	countReads?: number;
@@ -63,9 +63,124 @@ export type ResourceResult = {
 		counts: Record<string, number>;
 		V: number;
 		W: number;
+		totalV?: number | null;
+		totalW?: number | null;
+		terms?: string[];
+		stages?: Record<string, number>;
+		stageOrder?: string[];
+		failureCounts?: Record<string, number>;
+		firstFailure?: { kind: string; context: string; key: string; index: number } | null;
+		failures?: { kind: string; context: string; key: string; index: number }[];
+		prefixes?: { rows: number[]; tags: number[] };
+		exposedDirectPredicateSchemaIssues?: Record<string, unknown>;
 		residual: string[];
 	};
 };
+
+// S1 W terms (counted own operations). The measured child reports every term.
+export const S1_W_TERMS = [
+	"readDispatch",
+	"returnedBytes",
+	"copiedBytes",
+	"decoderInput",
+	"decoderOutput",
+	"joinedUnits",
+	"flattenCopyUnits",
+	"utf8Units",
+	"depthUnits",
+	"shapeInspectedUnits",
+	"scalarUnits",
+	"hashUnits",
+	"comparisonUnits",
+] as const;
+// Classes the census previously could not observe; a residual naming one of
+// these would mean the count is still a subset, never a quiet pass.
+const S1_UNCENSORED_MARKERS = [
+	"preparse",
+	"syntax-error",
+	"prefix",
+	"discarded",
+	"remaining root",
+	"map/set",
+	"not exhaustively intercepted",
+];
+// Installed allowlisted record-owned meta-key capacity (K in V<=64+32E+F+K).
+const S1_META_KEY_CAPACITY = 1;
+
+/**
+ * Require a complete source-bound own-operation census for one measured case.
+ * Runs only when the opt-in observer is active; the default lane still reports
+ * `internalSchedule: null` and is unchanged. E is the admitted-row census and F
+ * the visited flavor-slot census, so both schedule bounds stay conservative.
+ */
+export function requireCompleteCensus(result: ResourceResult, caseId: string): void {
+	const s = result.internalSchedule;
+	const detail = () =>
+		JSON.stringify({
+			caseId,
+			complete: s?.complete ?? null,
+			V: s?.V ?? null,
+			W: s?.W ?? null,
+			totalV: s?.totalV ?? null,
+			totalW: s?.totalW ?? null,
+			parseCalls: result.parseCalls,
+			rowAdmission: s?.counts?.rowAdmission ?? null,
+			tags: s?.counts?.tags ?? null,
+		});
+	const censusError = (code: string): Error => new Error(`R2-S1-CENSUS-${code}; ${detail()}`);
+	if (!s) throw censusError("MISSING");
+	if (s.complete !== true) throw censusError("INCOMPLETE");
+	if (s.totalV !== s.V || s.totalW !== s.W) throw censusError("TOTAL-MISMATCH");
+	if (![s.V, s.W, s.totalV, s.totalW].every((n) => typeof n === "number" && Number.isFinite(n)))
+		throw censusError("NON-FINITE-TOTAL");
+	if (s.W < 1) throw censusError("VACUOUS-W");
+	// A pre-validation refusal or an unparseable file legitimately yields zero visits.
+	if (result.ok === true && s.V < 1) throw censusError("VACUOUS-V");
+	for (const term of S1_W_TERMS) {
+		const value = s.counts[term] ?? 0;
+		if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+			throw censusError(`TERM-${term}`);
+	}
+	const sum = S1_W_TERMS.reduce((total, term) => total + (s.counts[term] ?? 0), 0) + s.V;
+	if (sum !== s.W) throw censusError("W-TERM-SUM");
+	// Stage and failure exposure.
+	if (!s.stages || typeof s.stages !== "object") throw censusError("STAGES-MISSING");
+	// Transport-level refusals never reach the validator, so the admission
+	// stages are required exactly when the decision itself ran.
+	if ((result.validateCalls ?? 0) > 0) {
+		if (!s.stages["admission:utf8"] || !s.stages["admission:depth"])
+			throw censusError("ADMISSION-STAGES");
+	}
+	if (result.parseCalls > 0 && !s.stages?.["decisions:parse"]) throw censusError("PARSE-STAGE");
+	if ((s.counts.rowAdmission ?? 0) > 0 && !s.stages?.["decisions:rows"])
+		throw censusError("ROW-STAGE");
+	if (!s.failureCounts || typeof s.failureCounts !== "object")
+		throw censusError("FAILURES-MISSING");
+	if (!s.prefixes || !Array.isArray(s.prefixes.rows) || !Array.isArray(s.prefixes.tags))
+		throw censusError("PREFIXES-MISSING");
+	if (s.prefixes.rows.length > 32 || s.prefixes.tags.length > 32)
+		throw censusError("PREFIXES-UNBOUNDED");
+	if (result.ok === false && (result.validateCalls ?? 0) > 0 && !s.firstFailure)
+		throw censusError("REFUSAL-WITHOUT-PREFIX");
+	// Issue census: this path holds no aggregate schema, so creation is zero and
+	// exactly one fixed reason may be retained on a refusal.
+	const issues = s.exposedDirectPredicateSchemaIssues;
+	if (!issues) throw censusError("ISSUES-MISSING");
+	if (issues.zodAggregateCalls !== 0 || issues.created !== 0) throw censusError("ISSUE-CREATION");
+	if (result.ok === false && (result.validateCalls ?? 0) > 0 && issues.retained !== 1)
+		throw censusError("ISSUE-RETAINED-ON-REFUSAL");
+	if (result.ok === true && issues.retained !== 0) throw censusError("ISSUE-RETAINED-ON-ACCEPT");
+	// Bounds: V<=64+32E+F+K and W<=16(B+E+F+1), with observed E/F (conservative).
+	const E = s.counts.rowAdmission ?? 0;
+	const F = s.counts.tags ?? 0;
+	const B = result.fixtureBytes ?? 0;
+	if (s.V > 64 + 32 * E + F + S1_META_KEY_CAPACITY) throw censusError("V-BOUND");
+	if (s.W > 16 * (B + E + F + 1)) throw censusError("W-BOUND");
+	const residual = s.residual.join("\n").toLowerCase();
+	for (const marker of S1_UNCENSORED_MARKERS) {
+		if (residual.includes(marker)) throw censusError("UNCENSORED-RESIDUAL");
+	}
+}
 
 export async function isolatedResourceCase(
 	caseId: string,
@@ -90,7 +205,11 @@ export async function isolatedResourceCase(
 	const observer = process.env.R2_RESOURCE_OBSERVER;
 	if (observer)
 		args = [...args.slice(0, -1), "--import", observer, args[args.length - 1] as string];
-	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
+	const env: NodeJS.ProcessEnv = {
+		...process.env,
+		...extraEnv,
+		R2_RESOURCE_CASE: caseId,
+	};
 	const memoryFlags = process.execArgv.filter(
 		(arg) =>
 			/memory|heap|max-old|max-semi/.test(arg) &&
@@ -211,7 +330,7 @@ export async function isolatedResourceCase(
 						kill("R2-RESOURCE-INVALID-RESULT");
 						return;
 					}
-					result = { ...message.result, runtime };
+					result = runtime === undefined ? { ...message.result } : { ...message.result, runtime };
 					if (timer) clearTimeout(timer);
 					// Cleanup/result must also be followed by a bounded process exit.
 					timer = setTimeout(() => kill("R2-RESOURCE-EXIT-WATCHDOG"), 5000);
@@ -228,7 +347,34 @@ export async function isolatedResourceCase(
 				} else resolve();
 			});
 		});
-		return result as ResourceResult;
+		const settled = result as ResourceResult;
+		// Receipt first: a census-gate failure must still carry its numbers.
+		if (process.env.R2_CENSUS_LOG) {
+			const schedule = settled.internalSchedule;
+			appendFileSync(
+				process.env.R2_CENSUS_LOG,
+				`${JSON.stringify({
+					caseId,
+					elapsed: settled.elapsed,
+					deltaPeakRSS: settled.deltaPeakRSS,
+					ok: settled.ok,
+					cleanup: settled.cleanup,
+					fixtureBytes: settled.fixtureBytes ?? null,
+					fixtureSha256: settled.fixtureSha256 ?? null,
+					V: schedule?.V ?? null,
+					W: schedule?.W ?? null,
+					complete: schedule?.complete ?? null,
+					counts: schedule?.counts ?? null,
+					stages: schedule?.stages ?? null,
+					firstFailure: schedule?.firstFailure ?? null,
+					issues: schedule?.exposedDirectPredicateSchemaIssues ?? null,
+				})}\n`,
+			);
+		}
+		// Opt-in only: a complete S1 own-operation census is required when the
+		// source-bound observer is active. The default lane is unchanged.
+		if (observer) requireCompleteCensus(settled, caseId);
+		return settled;
 	} finally {
 		clearTimeout(loadTimer);
 		if (timer) clearTimeout(timer);

@@ -1,0 +1,7 @@
+  public java.lang.String getName();
+    Code:
+       0: aload_0
+       1: ldc           #23                 // String test
+       3: invokevirtual #25                 // Method computeTaskName:(Ljava/lang/String;)Ljava/lang/String;
+       6: areturn
+

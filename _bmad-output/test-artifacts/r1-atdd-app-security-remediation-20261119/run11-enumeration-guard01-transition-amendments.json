@@ -1,0 +1,31 @@
+{
+  "base": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/state-transitions.json",
+    "sha256": "44235fd3902468f184aae9462bdba62364a662149316787d26d6b00a47046a18"
+  },
+  "changedOriginalRows": [
+    "PE00",
+    "PE01",
+    "LP02",
+    "SP00",
+    "PP00"
+  ],
+  "unchangedOriginalRows": 78,
+  "addedRows": [
+    "EG00",
+    "EG01",
+    "EG02",
+    "EG03",
+    "EG04",
+    "EG05",
+    "EG06"
+  ],
+  "newFullSha256": "7affb91e24db5bcd01886391f74f840edf3b712d1921730937fd95f26a86ef0b",
+  "dependentGuardClauses": [
+    "L3/LP02",
+    "S2/S4/S6/SP00",
+    "P1/P2/PP00",
+    "all Android lookup/absence via global EG guard"
+  ],
+  "originalFaultsOutcomesWaived": 0
+}

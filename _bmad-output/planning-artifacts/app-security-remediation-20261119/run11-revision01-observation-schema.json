@@ -1,0 +1,3862 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:project015:r1:run11:enumeration-guard01:observation",
+  "title": "Composite all-event observation; strict native query extension; unexecuted proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "callId": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "bootId": {
+      "type": "string"
+    },
+    "attemptId": {
+      "type": "string"
+    },
+    "ownerId": {
+      "type": "string"
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sourceSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "site": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sourceSha256",
+        "site"
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "uri",
+        "displayName"
+      ]
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "eventClass": {
+      "enum": [
+        "original-baseline",
+        "retention",
+        "space-replacement",
+        "space-proof",
+        "dispatch-meta",
+        "lifecycle",
+        "native-enumeration"
+      ]
+    },
+    "channel": {
+      "enum": [
+        "sdk",
+        "meta",
+        "lifecycle",
+        "native-enumeration"
+      ]
+    },
+    "op": {
+      "enum": [
+        "list",
+        "createFile",
+        "text",
+        "bytes",
+        "write",
+        "delete",
+        "get",
+        "set",
+        "picker-result",
+        "queue-start",
+        "dispose",
+        "cut",
+        "strict-list",
+        "tree-uri",
+        "query",
+        "cursor-columns",
+        "cursor-extras",
+        "cursor-move",
+        "cursor-row",
+        "cursor-close",
+        "cursor-field",
+        "cursor-extra-field"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "enter",
+        "effect",
+        "return",
+        "throw",
+        "cut"
+      ]
+    },
+    "key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "uri": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "spaceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "member": {
+      "enum": [
+        "A",
+        "B",
+        null
+      ]
+    },
+    "input": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "void"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "raw"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "text"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "bytes"
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "base64": {
+                      "type": "string"
+                    },
+                    "byteLength": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "origin": {
+                      "enum": [
+                        "actual-File.bytes-return",
+                        "actual-write-input-bytes",
+                        "independent-fixture-backing-store"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "base64",
+                    "byteLength",
+                    "sha256",
+                    "origin"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "identity"
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "file",
+                        "directory"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "uri",
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "inventory"
+                },
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "uri": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "file",
+                          "directory"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "uri",
+                      "kind"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "void"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "raw"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "text"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "bytes"
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "base64": {
+                      "type": "string"
+                    },
+                    "byteLength": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "origin": {
+                      "enum": [
+                        "actual-File.bytes-return",
+                        "actual-write-input-bytes",
+                        "independent-fixture-backing-store"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "base64",
+                    "byteLength",
+                    "sha256",
+                    "origin"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "identity"
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "file",
+                        "directory"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "uri",
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "inventory"
+                },
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "uri": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "file",
+                          "directory"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "uri",
+                      "kind"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "message"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "raw": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "raw"
+            ]
+          }
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "document": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "uri": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "file",
+                      "directory"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "uri",
+                  "kind"
+                ]
+              },
+              "bytes": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "base64": {
+                        "type": "string"
+                      },
+                      "byteLength": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "origin": {
+                        "enum": [
+                          "actual-File.bytes-return",
+                          "actual-write-input-bytes",
+                          "independent-fixture-backing-store"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "base64",
+                      "byteLength",
+                      "sha256",
+                      "origin"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "document",
+              "bytes"
+            ]
+          }
+        },
+        "basis": {
+          "enum": [
+            "independent-fixture-backing-state",
+            "native-call-evidence-only-unavailable-state"
+          ]
+        }
+      },
+      "required": [
+        "rows",
+        "inventory",
+        "basis"
+      ]
+    },
+    "legacy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ordinal": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "rawJson": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ordinal",
+            "sha256",
+            "rawJson"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previousEventSha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nativeEnumeration": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "parentCallId": {
+              "type": "string"
+            },
+            "cursorId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rowIndex": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "datum": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "strict-list"
+                    },
+                    "grant": {
+                      "type": "string"
+                    },
+                    "children": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "documentId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "mimeType": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "kind": {
+                                "enum": [
+                                  "file",
+                                  "directory"
+                                ]
+                              },
+                              "uri": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "documentId",
+                              "name",
+                              "mimeType",
+                              "kind",
+                              "uri"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "grant",
+                    "children"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "tree-uri"
+                    },
+                    "grant": {
+                      "type": "string"
+                    },
+                    "treeDocumentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "queryUri": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "grant",
+                    "treeDocumentId",
+                    "queryUri"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "query"
+                    },
+                    "grant": {
+                      "type": "string"
+                    },
+                    "queryUri": {
+                      "type": "string"
+                    },
+                    "projection": {
+                      "const": [
+                        "document_id",
+                        "_display_name",
+                        "mime_type"
+                      ]
+                    },
+                    "cursorReturned": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "grant",
+                    "queryUri",
+                    "projection",
+                    "cursorReturned"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-columns"
+                    },
+                    "names": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "indices": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "names",
+                    "indices"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-extras"
+                    },
+                    "point": {
+                      "enum": [
+                        "before",
+                        "after"
+                      ]
+                    },
+                    "bundleAvailable": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "loading": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                      "properties": {
+                        "present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "rawType": {
+                          "enum": [
+                            "unavailable",
+                            "absent",
+                            "null",
+                            "boolean",
+                            "string",
+                            "other"
+                          ]
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "boolean",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "present",
+                        "rawType",
+                        "value"
+                      ],
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "present": {
+                              "enum": [
+                                null,
+                                true
+                              ]
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": false
+                            },
+                            "rawType": {
+                              "const": "absent"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "null"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "boolean"
+                            },
+                            "value": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "other"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                      "properties": {
+                        "present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "rawType": {
+                          "enum": [
+                            "unavailable",
+                            "absent",
+                            "null",
+                            "boolean",
+                            "string",
+                            "other"
+                          ]
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "boolean",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "present",
+                        "rawType",
+                        "value"
+                      ],
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "present": {
+                              "enum": [
+                                null,
+                                true
+                              ]
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": false
+                            },
+                            "rawType": {
+                              "const": "absent"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "null"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "boolean"
+                            },
+                            "value": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "other"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "info": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                      "properties": {
+                        "present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "rawType": {
+                          "enum": [
+                            "unavailable",
+                            "absent",
+                            "null",
+                            "boolean",
+                            "string",
+                            "other"
+                          ]
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "boolean",
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "present",
+                        "rawType",
+                        "value"
+                      ],
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "present": {
+                              "enum": [
+                                null,
+                                true
+                              ]
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": false
+                            },
+                            "rawType": {
+                              "const": "absent"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "null"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "boolean"
+                            },
+                            "value": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "present": {
+                              "const": true
+                            },
+                            "rawType": {
+                              "const": "other"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "point",
+                    "bundleAvailable",
+                    "loading",
+                    "error",
+                    "info"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "bundleAvailable": {
+                            "enum": [
+                              null,
+                              false
+                            ]
+                          }
+                        },
+                        "required": [
+                          "bundleAvailable"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "loading": {
+                            "properties": {
+                              "present": {
+                                "const": null
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "error": {
+                            "properties": {
+                              "present": {
+                                "const": null
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          "info": {
+                            "properties": {
+                              "present": {
+                                "const": null
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-move"
+                    },
+                    "hasNext": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "hasNext"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-row"
+                    },
+                    "fieldTypes": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "integer"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "rawStrings": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "row": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "documentId": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mimeType": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "kind": {
+                              "enum": [
+                                "file",
+                                "directory"
+                              ]
+                            },
+                            "uri": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "documentId",
+                            "name",
+                            "mimeType",
+                            "kind",
+                            "uri"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "fieldTypes",
+                    "rawStrings",
+                    "row"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-close"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "attempt",
+                        "returned",
+                        "threw"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "outcome"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-field"
+                    },
+                    "column": {
+                      "enum": [
+                        "document_id",
+                        "_display_name",
+                        "mime_type"
+                      ]
+                    },
+                    "columnIndex": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "method": {
+                      "enum": [
+                        "getColumnIndexOrThrow",
+                        "getType",
+                        "getString"
+                      ]
+                    },
+                    "returned": {
+                      "type": [
+                        "string",
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "column",
+                    "columnIndex",
+                    "method",
+                    "returned"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "cursor-extra-field"
+                    },
+                    "key": {
+                      "enum": [
+                        "loading",
+                        "error",
+                        "info"
+                      ]
+                    },
+                    "method": {
+                      "enum": [
+                        "containsKey",
+                        "get"
+                      ]
+                    },
+                    "present": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "rawType": {
+                      "enum": [
+                        "unavailable",
+                        "absent",
+                        "null",
+                        "boolean",
+                        "string",
+                        "other"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "boolean",
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "method",
+                    "present",
+                    "rawType",
+                    "value"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "parentCallId",
+            "cursorId",
+            "rowIndex",
+            "datum"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "seq",
+    "callId",
+    "runId",
+    "bootId",
+    "attemptId",
+    "ownerId",
+    "origin",
+    "grant",
+    "fingerprint",
+    "eventClass",
+    "channel",
+    "op",
+    "phase",
+    "key",
+    "name",
+    "uri",
+    "spaceId",
+    "member",
+    "input",
+    "output",
+    "error",
+    "snapshot",
+    "legacy",
+    "previousEventSha256"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "throw"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "type": "null"
+          },
+          "error": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "return"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "error": {
+            "type": "null"
+          },
+          "output": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "enter",
+              "effect",
+              "cut"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "type": "null"
+          },
+          "error": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          }
+        },
+        "required": [
+          "eventClass"
+        ]
+      },
+      "then": {
+        "required": [
+          "nativeEnumeration"
+        ],
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "strict-list"
+                      },
+                      "grant": {
+                        "type": "string"
+                      },
+                      "children": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "documentId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "mimeType": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "file",
+                                    "directory"
+                                  ]
+                                },
+                                "uri": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "documentId",
+                                "name",
+                                "mimeType",
+                                "kind",
+                                "uri"
+                              ]
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "grant",
+                      "children"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "tree-uri"
+                      },
+                      "grant": {
+                        "type": "string"
+                      },
+                      "treeDocumentId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "queryUri": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "grant",
+                      "treeDocumentId",
+                      "queryUri"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "query"
+                      },
+                      "grant": {
+                        "type": "string"
+                      },
+                      "queryUri": {
+                        "type": "string"
+                      },
+                      "projection": {
+                        "const": [
+                          "document_id",
+                          "_display_name",
+                          "mime_type"
+                        ]
+                      },
+                      "cursorReturned": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "grant",
+                      "queryUri",
+                      "projection",
+                      "cursorReturned"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-columns"
+                      },
+                      "names": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "indices": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "names",
+                      "indices"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-extras"
+                      },
+                      "point": {
+                        "enum": [
+                          "before",
+                          "after"
+                        ]
+                      },
+                      "bundleAvailable": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "loading": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                        "properties": {
+                          "present": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "rawType": {
+                            "enum": [
+                              "unavailable",
+                              "absent",
+                              "null",
+                              "boolean",
+                              "string",
+                              "other"
+                            ]
+                          },
+                          "value": {
+                            "type": [
+                              "string",
+                              "boolean",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "present",
+                          "rawType",
+                          "value"
+                        ],
+                        "oneOf": [
+                          {
+                            "properties": {
+                              "present": {
+                                "enum": [
+                                  null,
+                                  true
+                                ]
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": false
+                              },
+                              "rawType": {
+                                "const": "absent"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "null"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "boolean"
+                              },
+                              "value": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "other"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "error": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                        "properties": {
+                          "present": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "rawType": {
+                            "enum": [
+                              "unavailable",
+                              "absent",
+                              "null",
+                              "boolean",
+                              "string",
+                              "other"
+                            ]
+                          },
+                          "value": {
+                            "type": [
+                              "string",
+                              "boolean",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "present",
+                          "rawType",
+                          "value"
+                        ],
+                        "oneOf": [
+                          {
+                            "properties": {
+                              "present": {
+                                "enum": [
+                                  null,
+                                  true
+                                ]
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": false
+                              },
+                              "rawType": {
+                                "const": "absent"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "null"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "boolean"
+                              },
+                              "value": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "other"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "info": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                        "properties": {
+                          "present": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "rawType": {
+                            "enum": [
+                              "unavailable",
+                              "absent",
+                              "null",
+                              "boolean",
+                              "string",
+                              "other"
+                            ]
+                          },
+                          "value": {
+                            "type": [
+                              "string",
+                              "boolean",
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "present",
+                          "rawType",
+                          "value"
+                        ],
+                        "oneOf": [
+                          {
+                            "properties": {
+                              "present": {
+                                "enum": [
+                                  null,
+                                  true
+                                ]
+                              },
+                              "rawType": {
+                                "const": "unavailable"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": false
+                              },
+                              "rawType": {
+                                "const": "absent"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "null"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "boolean"
+                              },
+                              "value": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "present": {
+                                "const": true
+                              },
+                              "rawType": {
+                                "const": "other"
+                              },
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "point",
+                      "bundleAvailable",
+                      "loading",
+                      "error",
+                      "info"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "bundleAvailable": {
+                              "enum": [
+                                null,
+                                false
+                              ]
+                            }
+                          },
+                          "required": [
+                            "bundleAvailable"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "loading": {
+                              "properties": {
+                                "present": {
+                                  "const": null
+                                },
+                                "rawType": {
+                                  "const": "unavailable"
+                                },
+                                "value": {
+                                  "const": null
+                                }
+                              }
+                            },
+                            "error": {
+                              "properties": {
+                                "present": {
+                                  "const": null
+                                },
+                                "rawType": {
+                                  "const": "unavailable"
+                                },
+                                "value": {
+                                  "const": null
+                                }
+                              }
+                            },
+                            "info": {
+                              "properties": {
+                                "present": {
+                                  "const": null
+                                },
+                                "rawType": {
+                                  "const": "unavailable"
+                                },
+                                "value": {
+                                  "const": null
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-move"
+                      },
+                      "hasNext": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "hasNext"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-row"
+                      },
+                      "fieldTypes": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "integer"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "rawStrings": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "row": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "documentId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "mimeType": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "kind": {
+                                "enum": [
+                                  "file",
+                                  "directory"
+                                ]
+                              },
+                              "uri": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "documentId",
+                              "name",
+                              "mimeType",
+                              "kind",
+                              "uri"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "fieldTypes",
+                      "rawStrings",
+                      "row"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-close"
+                      },
+                      "outcome": {
+                        "enum": [
+                          "attempt",
+                          "returned",
+                          "threw"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "outcome"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-field"
+                      },
+                      "column": {
+                        "enum": [
+                          "document_id",
+                          "_display_name",
+                          "mime_type"
+                        ]
+                      },
+                      "columnIndex": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "method": {
+                        "enum": [
+                          "getColumnIndexOrThrow",
+                          "getType",
+                          "getString"
+                        ]
+                      },
+                      "returned": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "column",
+                      "columnIndex",
+                      "method",
+                      "returned"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "cursor-extra-field"
+                      },
+                      "key": {
+                        "enum": [
+                          "loading",
+                          "error",
+                          "info"
+                        ]
+                      },
+                      "method": {
+                        "enum": [
+                          "containsKey",
+                          "get"
+                        ]
+                      },
+                      "present": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "rawType": {
+                        "enum": [
+                          "unavailable",
+                          "absent",
+                          "null",
+                          "boolean",
+                          "string",
+                          "other"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "boolean",
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key",
+                      "method",
+                      "present",
+                      "rawType",
+                      "value"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          },
+          "channel": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "enum": [
+              "strict-list",
+              "tree-uri",
+              "query",
+              "cursor-columns",
+              "cursor-extras",
+              "cursor-move",
+              "cursor-row",
+              "cursor-close",
+              "cursor-field",
+              "cursor-extra-field"
+            ]
+          },
+          "phase": {
+            "enum": [
+              "enter",
+              "return",
+              "throw",
+              "cut"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "null"
+          },
+          "channel": {
+            "enum": [
+              "sdk",
+              "meta",
+              "lifecycle"
+            ]
+          },
+          "op": {
+            "enum": [
+              "list",
+              "createFile",
+              "text",
+              "bytes",
+              "write",
+              "delete",
+              "get",
+              "set",
+              "picker-result",
+              "queue-start",
+              "dispose",
+              "cut"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "strict-list"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "strict-list"
+                  },
+                  "grant": {
+                    "type": "string"
+                  },
+                  "children": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "documentId": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mimeType": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "kind": {
+                              "enum": [
+                                "file",
+                                "directory"
+                              ]
+                            },
+                            "uri": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "documentId",
+                            "name",
+                            "mimeType",
+                            "kind",
+                            "uri"
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "grant",
+                  "children"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "tree-uri"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "tree-uri"
+                  },
+                  "grant": {
+                    "type": "string"
+                  },
+                  "treeDocumentId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "queryUri": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "grant",
+                  "treeDocumentId",
+                  "queryUri"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "query"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "query"
+                  },
+                  "grant": {
+                    "type": "string"
+                  },
+                  "queryUri": {
+                    "type": "string"
+                  },
+                  "projection": {
+                    "const": [
+                      "document_id",
+                      "_display_name",
+                      "mime_type"
+                    ]
+                  },
+                  "cursorReturned": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "grant",
+                  "queryUri",
+                  "projection",
+                  "cursorReturned"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-columns"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-columns"
+                  },
+                  "names": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "indices": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "names",
+                  "indices"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-extras"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-extras"
+                  },
+                  "point": {
+                    "enum": [
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "bundleAvailable": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "loading": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                    "properties": {
+                      "present": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "rawType": {
+                        "enum": [
+                          "unavailable",
+                          "absent",
+                          "null",
+                          "boolean",
+                          "string",
+                          "other"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "boolean",
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "present",
+                      "rawType",
+                      "value"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "present": {
+                            "enum": [
+                              null,
+                              true
+                            ]
+                          },
+                          "rawType": {
+                            "const": "unavailable"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": false
+                          },
+                          "rawType": {
+                            "const": "absent"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "boolean"
+                          },
+                          "value": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "other"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "error": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                    "properties": {
+                      "present": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "rawType": {
+                        "enum": [
+                          "unavailable",
+                          "absent",
+                          "null",
+                          "boolean",
+                          "string",
+                          "other"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "boolean",
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "present",
+                      "rawType",
+                      "value"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "present": {
+                            "enum": [
+                              null,
+                              true
+                            ]
+                          },
+                          "rawType": {
+                            "const": "unavailable"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": false
+                          },
+                          "rawType": {
+                            "const": "absent"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "boolean"
+                          },
+                          "value": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "other"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "info": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Captured knowledge only. unavailable distinguishes an unobserved raw value from observed absence/null/unsupported. present=true with unavailable preserves a successful containsKey before get fails or is cut. No unavailable slot grants absence or success authority.",
+                    "properties": {
+                      "present": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "rawType": {
+                        "enum": [
+                          "unavailable",
+                          "absent",
+                          "null",
+                          "boolean",
+                          "string",
+                          "other"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "boolean",
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "present",
+                      "rawType",
+                      "value"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "present": {
+                            "enum": [
+                              null,
+                              true
+                            ]
+                          },
+                          "rawType": {
+                            "const": "unavailable"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": false
+                          },
+                          "rawType": {
+                            "const": "absent"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "boolean"
+                          },
+                          "value": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "present": {
+                            "const": true
+                          },
+                          "rawType": {
+                            "const": "other"
+                          },
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "point",
+                  "bundleAvailable",
+                  "loading",
+                  "error",
+                  "info"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "bundleAvailable": {
+                          "enum": [
+                            null,
+                            false
+                          ]
+                        }
+                      },
+                      "required": [
+                        "bundleAvailable"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "loading": {
+                          "properties": {
+                            "present": {
+                              "const": null
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        "error": {
+                          "properties": {
+                            "present": {
+                              "const": null
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        "info": {
+                          "properties": {
+                            "present": {
+                              "const": null
+                            },
+                            "rawType": {
+                              "const": "unavailable"
+                            },
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-move"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-move"
+                  },
+                  "hasNext": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hasNext"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-row"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-row"
+                  },
+                  "fieldTypes": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "rawStrings": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "row": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "documentId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "mimeType": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "kind": {
+                            "enum": [
+                              "file",
+                              "directory"
+                            ]
+                          },
+                          "uri": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "documentId",
+                          "name",
+                          "mimeType",
+                          "kind",
+                          "uri"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fieldTypes",
+                  "rawStrings",
+                  "row"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-close"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-close"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "attempt",
+                      "returned",
+                      "threw"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "outcome"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-field"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-field"
+                  },
+                  "column": {
+                    "enum": [
+                      "document_id",
+                      "_display_name",
+                      "mime_type"
+                    ]
+                  },
+                  "columnIndex": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "method": {
+                    "enum": [
+                      "getColumnIndexOrThrow",
+                      "getType",
+                      "getString"
+                    ]
+                  },
+                  "returned": {
+                    "type": [
+                      "string",
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "column",
+                  "columnIndex",
+                  "method",
+                  "returned"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventClass": {
+            "const": "native-enumeration"
+          },
+          "op": {
+            "const": "cursor-extra-field"
+          }
+        },
+        "required": [
+          "eventClass",
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "nativeEnumeration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentCallId": {
+                "type": "string"
+              },
+              "cursorId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "datum": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cursor-extra-field"
+                  },
+                  "key": {
+                    "enum": [
+                      "loading",
+                      "error",
+                      "info"
+                    ]
+                  },
+                  "method": {
+                    "enum": [
+                      "containsKey",
+                      "get"
+                    ]
+                  },
+                  "present": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "rawType": {
+                    "enum": [
+                      "unavailable",
+                      "absent",
+                      "null",
+                      "boolean",
+                      "string",
+                      "other"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "boolean",
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key",
+                  "method",
+                  "present",
+                  "rawType",
+                  "value"
+                ]
+              }
+            },
+            "required": [
+              "parentCallId",
+              "cursorId",
+              "rowIndex",
+              "datum"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

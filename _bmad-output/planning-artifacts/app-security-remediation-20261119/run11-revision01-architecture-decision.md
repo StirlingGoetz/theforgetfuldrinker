@@ -1,0 +1,31 @@
+# R1 run11 architecture revision01 — proposal only
+
+Frozen source73: `73b612f22eb11e9752e1606a5cbee8333c52633e`; PR752/story8.101. Paradigm: ports and adapters, existing singleton writer plus shared file slot; event-authorized mutation with copy-before-release. No adoption, tests, product edits, commit or execution credit. All six findings and 22 original progress obligations remain OPEN; two completed remediation waves and zero rulings are unchanged.
+
+## Authority and scope
+
+AD-1 [PROPOSED] Binds preservation; prevents ordinary-rollover archive amplification. Revise the INITIAL AD-1/AD-2 retention choice to retain exactly the two complete generations involved in an admitted interrupted operation, once per conflict. Both A and B survive same-grant Q and ordinary R. Successful uninterrupted P rollovers allocate NO retained files. Already retained archives are read-only permanently; no eviction or garbage collection. See private-protocol.md L0–L9 and state-transitions.json CP00–CP12, LP00–LP11, DR00–DR08.
+
+AD-2 [PROPOSED] Binds native selected action; prevents authority laundering. The existing State-A Choose-a-backup-folder and State-B Change-folder actions may carry an immutable per-enqueue descriptor copied from the actual native grant. Only narrowly classified older missing-history ambiguity or a valid extension probe/create intent with lost return can select an independent namespace in that exact root grant. Generic/automatic recovery cannot. Invalid active J/K/C, unknown reserved occupants, duplicates, directories or changed known receipts refuse before effects. See S0–S9, AC00–AC08, SP00–SP13 and PP00–PP09.
+
+AD-3 [PROPOSED] Binds provider safety; prevents lossy inventory from authorizing absence. Normative/cache SAF NEW stable-ID creation is already qualified; requested-name exclusivity is never assumed. Select the bounded Android-only strict selected-tree local Expo module in enumeration-addendum.md EG-AD1–EG-AD8 and adapter-scope.json. It exposes complete/error-aware typed child inventory after close, with fresh exact grant/receipt/UTF8 checks and preserving uncertainty. No iOS redesign or universal no-external-actor prerequisite. Source/design admission and later exact native/runtime/provider/grant/A/B/Q/R execution are separate required gates; blanket refusal is not successful delivery. This bounded necessary native adapter/build/test scope is authorized to PROPOSE, independently admitted before adoption/ATDD.
+
+AD-4 [PROPOSED] Binds old absence compatibility; prevents stranding valid removals. Preserve original armed-remove absence and remove-clear metadata progression with original survivor/authority tests. Pending-remove absence refuses. An old completed effect does not need a new retention receipt; it receives no invented historical B preservation credit. Present complete A/B pair members require the new copy barrier; original fragments and identical duplicate cleanup retain original semantics. See DR00–DR08.
+
+AD-5 [PROPOSED] Binds strict dispatch; prevents extension downgrades. Original J1/K1/C1 remain strict; S dispatch precedes ordinary recovery. J2/K2 have only version2/spaceId and parameterized physical names, original event/phase/receipt rules otherwise. S records exact old/next projections and a durable probe INTENT before any probe create. L/S/C2 never travel in version1 exports. See private-protocol.md V0–V5.
+
+AD-6 [PROPOSED] Binds Settings truth; prevents mixed raw metadata. C1/C2 are historical confirmation pairs independent of active space and never deletion authority. At every L/S/raw/C cut display only independently confirmed prior pair until actual new C acknowledgment. Own current Q speaks once; automatic R, recovery, switch, retention and observer speak zero times. Preserve alive/epoch/read-version/ownership-lock/store-lifetime controls and honest failed panels. See settings-and-witnesses.md and CU00–CU07.
+
+AD-7 [PROPOSED] Binds evidence; prevents weaker acceptance under instrumentation changes. Every original assertion/outcome/fault/counter/control remains exact. Add separate closed observation/audit for every retention/space/probe event; no event filter or simulated successful close. No original outcome amendment is proposed. N04/N05 retain original removal and real Q/F/J/C/time outcomes. See instrumentation.md, observation-schema.json and assertion-amendment-manifest.json.
+
+## Deliberate trade-offs
+
+Retaining the admitted conflict pair before the first release makes later ordinary rollover independent of archiving Q/R. Retaining only new Q would lose A/B; unconditional per-remove retention amplifies every ordinary P rollover. A ring could overwrite protected archives. S adds bounded private rows and new physical names without adopting unknown old copies or changing the selected grant. Keeping missing-history originals in place is chosen over inferred ownership. These choices require exact fresh independent admission; the review lens did not select them.
+
+## Remaining material gates
+
+G-PROVIDER: exact cached AndroidX create delegation and NEW stable-ID normative contract are verified by provider-qualification01. Its single information-loss gap is addressed by the proposed strict enumeration seam; compilation/autolinking, actual selected local provider/runtime/grant provenance and genuine native execution remain UNEXECUTED obligations. G-ADMISSION: every final composite normative/root/child/scope/test-map/observer byte needs fresh independent admission before adoption/ATDD. No original finding/case/outcome is waived. Unknown reserved occupants outside the closed class still preserve/refuse.
+
+## DOX pass
+
+The source73 root owns existing mobile/planning/scripts scope. Propose one durable native child at apps/mobile/modules/project015-backup-tree/AGENTS.md and a supplemental direct Child DOX Index entry in the root append. Full proposed root preserves the182746-byte source73 prefix exactly; old run9 authorities/map remain immutable. Actual repository/root/child/product/test/archive/main files stay unchanged. adapter-scope.json and adoption-map.json bind exact future targets and bytes; independent approval must cover all of them before application. Existing scripts/gates child is unchanged because shared gate rules are unchanged. Child Verification remains empty because no new native check exists yet.

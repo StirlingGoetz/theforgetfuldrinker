@@ -36,6 +36,12 @@ export interface SnapshotWriterCore {
 	 * untouched and every committed proof stays byte-green.
 	 */
 	enqueueCount(): number;
+	/**
+	 * Observe each actual run's settlement exactly once, without enqueueing work.
+	 * The optional shape preserves existing injected writer doubles; production
+	 * always supplies it. Unsubscription is idempotent and suppresses later calls.
+	 */
+	observeSettlement?(observer: () => void): () => void;
 }
 
 type PendingRun = {
@@ -62,6 +68,18 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 	// The ADDITIVE observational counter (see SnapshotWriterCore.enqueueCount):
 	// every accepted enqueue call bumps it — coalesced callers included.
 	let enqueueCalls = 0;
+	const settlementObservers = new Set<() => void>();
+	const notifySettlement = () => {
+		// Observers are display reconcilers, never schedulers. Isolate a faulty
+		// observer so it cannot change caller outcomes or T-Q queue advancement.
+		for (const observer of [...settlementObservers]) {
+			try {
+				observer();
+			} catch {
+				// Observation has no writer-side error surface.
+			}
+		}
+	};
 
 	function startRun(slot: PendingRun): void {
 		running = true;
@@ -73,9 +91,11 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 		run
 			.then(
 				(result) => {
+					notifySettlement();
 					for (const resolve of slot.resolvers) resolve(result);
 				},
 				(error) => {
+					notifySettlement();
 					for (const reject of slot.rejecters) reject(error);
 				},
 			)
@@ -89,6 +109,15 @@ export function createSnapshotWriterCore(): SnapshotWriterCore {
 
 	return {
 		enqueueCount: () => enqueueCalls,
+		observeSettlement(observer) {
+			settlementObservers.add(observer);
+			let subscribed = true;
+			return () => {
+				if (!subscribed) return;
+				subscribed = false;
+				settlementObservers.delete(observer);
+			};
+		},
 		enqueue(
 			ports: SnapshotQueuePorts,
 			request: SnapshotWriteRequest,

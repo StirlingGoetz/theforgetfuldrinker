@@ -1,0 +1,76 @@
+{
+  "kind": "Parent narrow exact formatter-scope and DOX adoption binding",
+  "request": "app-security-remediation-20261119",
+  "story": "8.101",
+  "pr": 752,
+  "issuer": "01a20638-4bd7-7be1-b49a-f94396594ba4",
+  "state": "Parent exact formatter-only scope admitted; actual composed targets require fresh independent exact-hash approval and frozen754 host lane completion before sole-writer application",
+  "sourceHead": "754b71ca5651ddbf375182a4c8368d264687d63c",
+  "sourceTree": "80ff63b334a7675980d40552b2ba09b4c3aba185",
+  "target": "_bmad-output/planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-format-admission.json",
+  "root": {
+    "path": "AGENTS.md",
+    "originalPrefixBytes": 194153,
+    "originalPrefixSha256": "1bdf9e0d0a0483c697b2c4d896c73bce412aff8817e789362eb11ec201a74478",
+    "appendBytes": 1440,
+    "appendSha256": "2c3099118ec93ca6550ba3302590c90520414ff067f9850dd26a95ae9fb6c1c4",
+    "composedBytes": 195593,
+    "composedSha256": "c8a6bb759f765b86fbc2266b0512d7755bcbec536d9e605b902d4956ac6c123a"
+  },
+  "inputs": {
+    "proposal": {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/generic-format-proposal/proposal.json",
+      "sha256": "7f8348150fa4a19c10eb8dedbdb0c50a5da2080bc7112d7bda3897c9a8769344",
+      "bytes": 785
+    },
+    "patch": {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/generic-format-proposal/format-only.patch",
+      "sha256": "05211475d10e251d86601857bbd0f1b5ec2557de31c44ee97bd1cb6ecb115768",
+      "bytes": 910
+    },
+    "formattedFixture": {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/generic-format-proposal/settings.render.test.tsx.proposed",
+      "sha256": "2b5fa4b858e158a877449b1cd7baa0568233038b7d1826c1dcede1996b3da78a",
+      "bytes": 44533
+    },
+    "astTokenProof": {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/generic-format-proposal/ast-equivalence.json",
+      "sha256": "46a9c06a3df4189013ea0febb2a71c99052eb87522961fff2c0ae1b1c2167d2a",
+      "bytes": 890
+    }
+  },
+  "inputPointerStatus": "Exact durable input refs individually verified against compact immutable bundle and original proposal/AST hashes",
+  "fixturePath": "apps/mobile/app/settings.render.test.tsx",
+  "beforeFileSha256": "95041748ed4bd7108de5bca5be10e32d41918762a62b9fb441e41a81b5145b28",
+  "afterFileSha256": "2b5fa4b858e158a877449b1cd7baa0568233038b7d1826c1dcede1996b3da78a",
+  "scope": "Exactly the two existing async mock write/delete body multiline expansions; no other source, oracle, assertion, callback, fault, typing, comment or raw token change",
+  "astTokenProof": {
+    "sourceHead": "754b71ca5651ddbf375182a4c8368d264687d63c",
+    "parser": "@babel/parser 7.29.8",
+    "omittedPositionKeys": [
+      "start",
+      "end",
+      "loc",
+      "trailingComma",
+      "parenStart"
+    ],
+    "normalizedAstSha256": "2e8334a47255ce3147b11163e0381005435a30178d38243f4e1ec31b2ac8c350",
+    "rawTokenCount": 4411,
+    "normalizedAstEqual": true,
+    "exactRawTokenTextSequenceEqual": true
+  },
+  "priorAdmission": {
+    "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-admission.json",
+    "sha256": "beb9a539f340dd8e1104ff8c140d492249cea5e9231208f6abd99fe18d33dd48",
+    "mandatorySixProofArraySha256": "7d44eb758832196c6dc0189590cf0350ff3df005ec4f6a249f23f46557795ab0",
+    "obligations": "All six retained exactly; no retrospective scope or credit extension"
+  },
+  "application": "Only after current immutable754 host lanes finish and fresh exact composed-target approval; verify original prefix and fixture hashes, use one registered writer, leave clean bounded commit; preserve754 failure and unexecuted tails",
+  "revalidation": "Affected clean formatter/type/build and host gates; justify unaffected evidence reuse by actual dependency/source/input/tool binding; recompute target readiness fingerprint without relabeling primary/native qualification",
+  "dox": "Owning root append only, exact prior prefix preserved; new companion admission, no child/index change",
+  "credit": "No business/oracle change, finding closure, initial-automation reset, test pass, canonical review, native, full acceptance or release qualification is granted by this proposal",
+  "inputBundle": {
+    "path": ".git/implementation-loop-015/app-security-remediation-20261119/run14/generic-format-proposal-bundle.json",
+    "sha256": "1bfc213a0cdb37e4dd37e71a3a7c929b067af93ee93b5b1781843453f96c430c"
+  }
+}
