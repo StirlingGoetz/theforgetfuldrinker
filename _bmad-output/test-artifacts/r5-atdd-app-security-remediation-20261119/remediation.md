@@ -50,3 +50,16 @@ Source synced to `76ac85ebf60ce261d9d8b5bded6e7302a47141a5`, which brought PR751
 - **Test-only typing** (20 typecheck errors): `privacy-policy.test.ts` and `privacy-data.test.ts` now pass `fileURLToPath(new URL(...))` at every `node:fs` call site so paths are strings and `utf8` reads type as `string`; `privacy-android.render.test.tsx` annotates the `Platform.select` mock options with an explicit optional record that includes `default`, preserving the existing selection expression. No production type or runtime change.
 
 The public-policy copy amendment raised by the merged per-pour deletion remains an OPEN owner decision; it is not applied here. `ATDD.md` expectation rows are unchanged.
+
+## Owner-authorized disclosure amendment (2026-11-25)
+
+The founder authorized Option A on 2026-11-25: PR751 per-pour deletion is merged inside this candidate, so the R5 plan's owner-consolidation trigger (`_bmad-output/planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/copy-policy.md` L76) has fired and the policy copy must disclose the shipped in-app Delete path. This single commit applies exactly:
+
+- `apps/mobile/src/strings/en.ts`: `privacyRetentionBody`'s first sentence gains "delete that pour"; `privacyRemovalBody` gains one sentence after the first ("Delete on an entry's detail screen removes that pour from your local record."). Every other sentence is byte-verbatim.
+- `apps/mobile/src/strings/privacy-policy.test.helpers.ts`: the independent literal oracle carries the identical two amended cells.
+- `docs/privacy-policy.md`: the same two amended paragraphs, byte-identical to the fixture (the P12 byte-equality pin is unchanged).
+- `apps/mobile/src/strings/privacy-policy.test.ts`: R5-P08 renamed to `R5-P08/P09 no forensic guarantee, no recipient erase, no undo/trash promise`; both no-guarantee/recipient-erase assertions and the existing negative regex are retained (the truthful sentence does not match it); one positive assertion added for the disclosed in-app path; the comment and existence-guard message record this owner-authorized amendment.
+- `docs/privacy-claims.md`: intro, retention, app-local-removal and P14 rows plus the final paragraph updated truthfully; every other privacy claim sentence remains intact.
+- `AGENTS.md` (R5 bullet): the stale "no per-pour deletion" clause is replaced; the rest of the bullet, including "No integration prerequisite, deletion feature or R1–R4 repair is authorized by R5.", is unchanged.
+
+Every other privacy claim, the P12 byte-equality pin, the P14 227/`3da5f943…` unchanged-cell inventory (policy cells stay excluded) and every no-guarantee sentence remain intact. No assertion was deleted, skipped or weakened, and no exclusion set was widened. The earlier "OPEN owner decision" note above is superseded by this authorization.

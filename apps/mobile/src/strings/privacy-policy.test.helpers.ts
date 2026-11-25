@@ -42,11 +42,11 @@ export const POLICY = [
 	["privacyRetentionHeading", "Keeping and deleting your record"],
 	[
 		"privacyRetentionBody",
-		"Entries stay in your local record until you replace the record by restoring a backup or remove app-local data. A confirmed restore replaces all current entries and discards the unfinished draft. Restoring an older backup can bring back entries that are no longer in your current record. Backup files, exports and copies held by other people or providers remain separate; manage those copies yourself.",
+		"Entries stay in your local record until you delete that pour, replace the record by restoring a backup or remove app-local data. A confirmed restore replaces all current entries and discards the unfinished draft. Restoring an older backup can bring back entries that are no longer in your current record. Backup files, exports and copies held by other people or providers remain separate; manage those copies yourself.",
 	],
 	[
 		"privacyRemovalBody",
-		"Use Android's app-storage controls or uninstall the app to remove app-local data. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
+		"Use Android's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
 	],
 	["privacyFeedbackHeading", "Feedback and contact"],
 	[

@@ -52,7 +52,7 @@ describe("R5 bundled privacy and honest policy", () => {
 		);
 		assert.ok(!/<script|https?:|effective date|published on/i.test(body));
 	});
-	test("R5-P08/P09 no per-pour deletion, recipient erase or forensic guarantee", () => {
+	test("R5-P08/P09 no forensic guarantee, no recipient erase, no undo/trash promise", () => {
 		const body = POLICY.map(([key]) => actual[key] ?? "").join("\n");
 		assert.ok(body.includes("Local deletion is not a guarantee of forensic erasure."));
 		assert.ok(body.includes("The journal cannot control or delete those copies."));
@@ -61,16 +61,19 @@ describe("R5 bundled privacy and honest policy", () => {
 				body,
 			),
 		);
-		// R5-P08 re-pin: main's merge now ships per-pour deletion (apps/mobile/src/data/entry-delete.ts).
-		// The frozen policy copy still describes only restore/replace and app-local removal, so the
-		// absence-of-deletion negative above stays load-bearing. Reconciling policy text and its proofs
-		// remains the owner's recorded obligation (r5-privacy-plan/copy-policy.md L76).
+		// Owner-authorized disclosure amendment (2026-11-25, founder authorization):
+		// PR751 per-pour deletion is present in this candidate, so the policy discloses
+		// the shipped in-app Delete path. The no-guarantee/recipient-erase/no-undo-or-trash
+		// negatives above stay load-bearing; every other policy sentence is byte-verbatim.
+		assert.ok(
+			body.includes("Delete on an entry's detail screen removes that pour from your local record."),
+		);
 		assert.equal(
 			existsSync(
 				fileURLToPath(new URL("src/data/entry-delete.ts", new URL("../../", import.meta.url))),
 			),
 			true,
-			"per-pour deletion shipped via the main merge; policy copy still covers only restore/replace and app-local removal; policy/proof reconciliation is the owner's recorded obligation (copy-policy.md L76)",
+			"per-pour deletion ships in this candidate; the 2026-11-25 owner-authorized disclosure amendment records it in the policy and docs/privacy-claims.md",
 		);
 	});
 	test("R5-P10 SEC05 deferral uses numeric installed constants and identifies misleading string assertion", () => {
