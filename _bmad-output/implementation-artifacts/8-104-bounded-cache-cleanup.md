@@ -46,6 +46,8 @@ stories, dependencies, statuses or counters, and it makes no release claim.
   on success/read/close/size refusal, partial export creation cleanup, foreign-original
   protection, page exit while pending, share-settlement ordering, and cleanup-fault
   counter deltas.
+- Post-merge at `ad0cd0e6`: Node 1,085/170 and integration 92/0 both green after the
+  merged copy was retired.
 
 ## Independent review and ruling
 
