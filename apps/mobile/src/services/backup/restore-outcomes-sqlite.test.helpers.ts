@@ -38,7 +38,12 @@ export const R3_COPY = {
 		"We couldn't confirm whether your backup was applied. View your catalog to check your record.",
 } as const;
 
-export function r3Deferred<T = void>() {
+export type R3Deferred<T = void> = {
+	promise: Promise<T>;
+	resolve: (value: T | PromiseLike<T>) => void;
+};
+
+export function r3Deferred<T = void>(): R3Deferred<T> {
 	let resolve!: (value: T | PromiseLike<T>) => void;
 	const promise = new Promise<T>((settle) => {
 		resolve = settle;
@@ -215,8 +220,8 @@ export function createR3Fixture(settings: R3FixtureOptions = {}) {
 	let hold:
 		| {
 				point: string;
-				entered: ReturnType<typeof r3Deferred>;
-				released: ReturnType<typeof r3Deferred>;
+				entered: R3Deferred<void>;
+				released: R3Deferred<void>;
 		  }
 		| undefined;
 	const joined = <T>(promise: Promise<T>): Promise<T> => {
@@ -277,7 +282,7 @@ export function createR3Fixture(settings: R3FixtureOptions = {}) {
 			const gate = hold;
 			if (gate?.point === point) {
 				hold = undefined;
-				gate.entered.resolve();
+				gate.entered.resolve(undefined);
 				await gate.released.promise;
 			}
 			if (shouldFail(point, "before")) {
@@ -333,7 +338,7 @@ export function createR3Fixture(settings: R3FixtureOptions = {}) {
 		const gate = hold;
 		if (proofCount > 1 && gate?.point === "proof") {
 			hold = undefined;
-			gate.entered.resolve();
+			gate.entered.resolve(undefined);
 			await gate.released.promise;
 		}
 		const n = Number((db.prepare("SELECT COUNT(*) AS n FROM entries").get() as { n: number }).n);
@@ -547,14 +552,14 @@ export function createR3Fixture(settings: R3FixtureOptions = {}) {
 				writeQueue,
 				entries: settings.rows ?? R3_NEW_ROWS,
 				recordMeta,
-				isCancelled,
+				...(isCancelled ? { isCancelled } : {}),
 			};
 			return await runRestoreReplace(input);
 		},
 		hold(point: string) {
-			const gate = { point, entered: r3Deferred(), released: r3Deferred() };
+			const gate = { point, entered: r3Deferred<void>(), released: r3Deferred<void>() };
 			hold = gate;
-			const release = () => gate.released.resolve();
+			const release = () => gate.released.resolve(undefined);
 			releases.add(release);
 			return { entered: gate.entered.promise, release };
 		},

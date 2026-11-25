@@ -72,7 +72,11 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 			/^\s*export const RECORD_OWNED_SNAPSHOT_META_KEYS:\s*readonly string\[\]\s*=\s*\[\s*"milestone_backup_suggestion_dismissed",\s*\];\s*$/,
 			"the pure data authority contains only the pinned literal export, no imports or executable store/platform code",
 		);
-		assert.equal(META_RECORD_OWNED_KEYS, PURE_RECORD_OWNED_KEYS, "meta reexports the pure authority");
+		assert.equal(
+			META_RECORD_OWNED_KEYS,
+			PURE_RECORD_OWNED_KEYS,
+			"meta reexports the pure authority",
+		);
 		assert.equal(
 			RECORD_OWNED_SNAPSHOT_META_KEYS,
 			PURE_RECORD_OWNED_KEYS,
@@ -100,7 +104,9 @@ describe("Story 7.1 structural census (7.1-STAT-001)", () => {
 					`engine core file ${name} must not import "${specifier}" (purity — port interfaces only)`,
 				);
 				assert.equal(
-					specifier.includes("/data/") && !specifier.includes("backup-relative-date") && !pureKeyImport,
+					specifier.includes("/data/") &&
+						!specifier.includes("backup-relative-date") &&
+						!pureKeyImport,
 					false,
 					`engine core file ${name} must not import store/rendering data modules (${specifier})`,
 				);
@@ -570,7 +576,7 @@ describe("Story 7.5 structural census (7.5-STAT-001 scaffold extension)", () => 
 		);
 	});
 
-	test("7.5-STAT-001 ST45-4 [P0] consumed-never-forked census: the restore flow consumes THE process-level writer runtime (never a fresh factory/second writer path), the T-Q machine keeps its ports-per-enqueue signature, the record-owned meta replacement rides the ADDITIVE delete seam OUTSIDE any transaction, the frozen read seams + RQ-4.1 machinery stay untouched, META_SEED_ROWS stays [], the locked ERR vocabulary gains NO member, and there is NO schema/migration change — RED at scaffold: the planned flow module does not exist yet", async () => {
+	test("7.5-STAT-001 ST45-4 [P0] consumed-never-forked census: the restore flow consumes THE process-level writer runtime (never a fresh factory/second writer path), the T-Q machine keeps its ports-per-enqueue signature, the record-owned flags are replaced by parameterized statements INSIDE the guarded entries/draft FIFO transaction BEFORE COMMIT (the flow never calls meta.set/delete), the frozen read seams + RQ-4.1 machinery stay untouched, META_SEED_ROWS stays [], the locked ERR vocabulary gains NO member, and there is NO schema/migration change", async () => {
 		// Byte-green frozen-seam facts (the ST1-3/ST41-4 class, restore slice):
 		// the writer core keeps its ports-per-enqueue surface (T-Q consumed),
 		// the runtime holder keeps its get/set pair, the dedicated read seam

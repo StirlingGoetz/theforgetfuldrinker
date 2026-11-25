@@ -17,6 +17,7 @@ import {
 	R3_DATE,
 	R3_FLAG,
 	R3_NEW_ROWS,
+	type R3Deferred,
 	type R3Fixture,
 	type R3FixtureOptions,
 	r3Deferred,
@@ -61,7 +62,7 @@ let mockPickCount = 0;
 let mockFileReads = 0;
 let mockConfirmCount = 0;
 const mockRuns = new Set<Promise<unknown>>();
-const mockPageTokens = new Map<object, ReturnType<typeof r3Deferred>>();
+const mockPageTokens = new Map<object, R3Deferred<void>>();
 const mockTerminals: Promise<void>[] = [];
 let mockTrackedSets = new WeakSet<Set<object>>();
 let mockMount = 0;
@@ -190,7 +191,7 @@ beforeEach(() => {
 			};
 			owners.delete = (token) => {
 				const removed = remove(token);
-				mockPageTokens.get(token)?.resolve();
+				mockPageTokens.get(token)?.resolve(undefined);
 				mockPageTokens.delete(token);
 				return removed;
 			};

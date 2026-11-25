@@ -329,7 +329,7 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 		}
 	});
 
-	test("7.5-I01 I45-5 [P0] the FR-34 flag interplay over the REAL MetaStore: a present-flag snapshot UPSERTS it, an absent-flag snapshot DELETES it (the suggestion arm follows the restored truth), device-local keys stay byte-identical, and an injected meta-write failure leaves the success committed — RED: the planned flow module is absent", async () => {
+	test("7.5-I01 I45-5 [P0] the FR-34 flag interplay over the REAL MetaStore: a present-flag snapshot UPSERTS it, an absent-flag snapshot DELETES it (the suggestion arm follows the restored truth), device-local keys stay byte-identical, and an injected in-transaction flag-statement failure rolls the complete prior entries/draft/meta state back before COMMIT (precommit-unchanged)", async () => {
 		const flow = await plannedFlow();
 		const s = buildScenario();
 		try {
@@ -469,10 +469,10 @@ describe("Story 7.5 restore over real migrated SQLite (7.5-I01)", () => {
 				assert.equal(await s3.metaStore.get(BACKUP_META_KEY_LAST_TIMESTAMP), CLOCK);
 				assert.equal(await s3.metaStore.get(RECORD_OWNED_KEY), "0");
 				assert.ok(s3.draftRow() !== null, "the exact prior draft survives flag rollback");
-				assert.deepEqual(replaceSql.filter((sql) => /^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)), [
-					"BEGIN",
-					"ROLLBACK",
-				]);
+				assert.deepEqual(
+					replaceSql.filter((sql) => /^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql)),
+					["BEGIN", "ROLLBACK"],
+				);
 				assert.equal(s3.countRows(), PRE_RESTORE.length, "the original catalog remains intact");
 			} finally {
 				s3.cleanup();
