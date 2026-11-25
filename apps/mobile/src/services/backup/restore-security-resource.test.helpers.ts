@@ -26,7 +26,7 @@ export type ResourceRuntime = {
 	nodeOptions: string | null;
 };
 export type ResourceResult = {
-	runtime?: ResourceRuntime;
+	runtime?: ResourceRuntime | undefined;
 	caseId: string;
 	R0: number;
 	H0: number;
@@ -48,9 +48,9 @@ export type ResourceResult = {
 	maxRequest?: number;
 	eof?: boolean;
 	fixtureBytes?: number;
-	unicodeSplits?: number[];
+	unicodeSplits?: number[] | undefined;
 	fixtureSha256?: string;
-	accumulation?: Accumulation;
+	accumulation?: Accumulation | undefined;
 	preload?: Preload;
 	finalRequest?: number;
 	countReads?: number;
@@ -78,7 +78,7 @@ export type ResourceResult = {
 };
 
 // S1 W terms (counted own operations). The measured child reports every term.
-const S1_W_TERMS = [
+export const S1_W_TERMS = [
 	"readDispatch",
 	"returnedBytes",
 	"copiedBytes",
@@ -205,7 +205,11 @@ export async function isolatedResourceCase(
 	const observer = process.env.R2_RESOURCE_OBSERVER;
 	if (observer)
 		args = [...args.slice(0, -1), "--import", observer, args[args.length - 1] as string];
-	const env = { ...process.env, ...extraEnv, R2_RESOURCE_CASE: caseId };
+	const env: NodeJS.ProcessEnv = {
+		...process.env,
+		...extraEnv,
+		R2_RESOURCE_CASE: caseId,
+	};
 	const memoryFlags = process.execArgv.filter(
 		(arg) =>
 			/memory|heap|max-old|max-semi/.test(arg) &&
@@ -326,7 +330,7 @@ export async function isolatedResourceCase(
 						kill("R2-RESOURCE-INVALID-RESULT");
 						return;
 					}
-					result = { ...message.result, runtime };
+					result = runtime === undefined ? { ...message.result } : { ...message.result, runtime };
 					if (timer) clearTimeout(timer);
 					// Cleanup/result must also be followed by a bounded process exit.
 					timer = setTimeout(() => kill("R2-RESOURCE-EXIT-WATCHDOG"), 5000);
