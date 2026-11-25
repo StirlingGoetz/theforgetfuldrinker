@@ -1,0 +1,485 @@
+{
+  "installedPackage": {
+    "name": "expo-file-system",
+    "version": "57.0.2",
+    "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system",
+    "packageSha256": "4c1138a0e65655f23243413798a1693a60df0c17b3b76577273ef2ad10aba10d"
+  },
+  "bindings": [
+    {
+      "id": "API-DIR",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/build/Directory.d.ts",
+      "sha256": "49d11403dde40b005a14718f8c2242c46609a11054e5bf45a0174fa247b02586",
+      "ranges": [
+        [
+          24,
+          40
+        ]
+      ],
+      "claim": "list returns actual File/Directory objects; createFile(name,mimeType) returns File; no exclusive-create/rename transaction API is declared.",
+      "snippets": [
+        {
+          "startLine": 24,
+          "endLine": 40,
+          "sha256": "f46f94d1a765285558a37476c4fcd13e4098a7148d0d6f8b564dea3ef443df0b",
+          "text": "     * const directory = new Directory(Paths.cache, \"subdirName\");\n     * ```\n     */\n    constructor(...uris: (string | File | Directory)[]);\n    get parentDirectory(): Directory;\n    /**\n     * Lists the contents of a directory.\n     * Calling this method if the parent directory does not exist will throw an error.\n     * @returns An array of `Directory` and `File` instances.\n     */\n    list(): (Directory | File)[];\n    /**\n     * Directory name.\n     */\n    get name(): string;\n    createFile(name: string, mimeType: string | null): File;\n    createDirectory(name: string): Directory;"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 67
+    },
+    {
+      "id": "API-FILE",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/build/internal/NativeFileSystem.types.d.ts",
+      "sha256": "34fb5d2ca94d3fd4cc87a20b08d2d811b02a42b2e0ffc46c6fdfb95071399016",
+      "ranges": [
+        [
+          111,
+          155
+        ]
+      ],
+      "claim": "text()/bytes() are async, write() is void; mutable URI is not an ownership token.",
+      "snippets": [
+        {
+          "startLine": 111,
+          "endLine": 155,
+          "sha256": "95291e34cdd791bc9325bf247d5d243acb2df0513c82d43fd326246d2c3157de",
+          "text": "    constructor(...uris: (string | PublicFile | PublicDirectory)[]);\n    /**\n     * Represents the file URI. The field is read-only, but it may change as a result of calling some methods such as `move`.\n     */\n    get uri(): string;\n    /**\n     * @hidden This method is not meant to be used directly. It is called by the JS constructor.\n     * Validates a directory path.\n     */\n    validatePath(): void;\n    /**\n     * Retrieves text from the file.\n     * @returns A promise that resolves to the contents of the file as string.\n     */\n    text(): Promise<string>;\n    /**\n     * Retrieves text from the file.\n     * @returns The contents of the file as string.\n     */\n    textSync(): string;\n    /**\n     * Retrieves content of the file as base64.\n     * @returns A promise that resolves to the contents of the file as a base64 string.\n     */\n    base64(): Promise<string>;\n    /**\n     * Retrieves content of the file as base64.\n     * @returns The contents of the file as a base64 string.\n     */\n    base64Sync(): string;\n    /**\n     * Retrieves byte content of the entire file.\n     * @returns A promise that resolves to the contents of the file as a `Uint8Array`.\n     */\n    bytes(): Promise<Uint8Array<ArrayBuffer>>;\n    /**\n     * Retrieves byte content of the entire file.\n     * @returns The contents of the file as a `Uint8Array`.\n     */\n    bytesSync(): Uint8Array;\n    /**\n     * Writes content to the file.\n     * @param content The content to write into the file.\n     */\n    write(content: string | Uint8Array, options?: FileWriteOptions): void;"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 310
+    },
+    {
+      "id": "NATIVE-LIST",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/FileSystemDirectory.kt",
+      "sha256": "f483f3d348bcb2f710316f7a0d37d9b8431155827ab73986c5a644eb4cb8e6e2",
+      "ranges": [
+        [
+          77,
+          94
+        ],
+        [
+          108,
+          125
+        ]
+      ],
+      "claim": "create validates permission and returns actual child URI; list validates read/type and obtains provider identities.",
+      "snippets": [
+        {
+          "startLine": 77,
+          "endLine": 94,
+          "sha256": "492d8e343502bf7166c9b38cbb963c6a4bc981bc9fa732cf7393893976392e47",
+          "text": "  fun createFile(mimeType: String?, fileName: String): FileSystemFile {\n    validateType()\n    validatePermission(FilePermissionService.Permission.WRITE)\n    validateChildTarget(fileName)\n    val newFile = file.createFile(mimeType ?: \"text/plain\", fileName)\n      ?: throw UnableToCreateException(\"file could not be created\")\n    return FileSystemFile(newFile.uri)\n  }\n\n  fun createDirectory(fileName: String): FileSystemDirectory {\n    validateType()\n    validatePermission(FilePermissionService.Permission.WRITE)\n    validateChildTarget(fileName)\n    val newDirectory = file.createDirectory(fileName)\n      ?: throw UnableToCreateException(\"directory could not be created\")\n    return FileSystemDirectory(newDirectory.uri)\n  }\n"
+        },
+        {
+          "startLine": 108,
+          "endLine": 125,
+          "sha256": "bb5b2bb620e4bc23aad5560241159a9b4ff6e132035ba314d63f390d67806033",
+          "text": "  fun listAsRecords(): List<Map<String, Any>> {\n    validateType()\n    validatePermission(FilePermissionService.Permission.READ)\n    return file.listFilesAsUnified().map {\n      val uriString = it.uri.toString()\n      val isDir = it.isDirectory()\n      mapOf(\n        \"isDirectory\" to isDir,\n        \"uri\" to if (isDir) {\n          if (uriString.endsWith(\"/\")) uriString else \"$uriString/\"\n        } else {\n          uriString\n        }\n      )\n    }\n  }\n\n  fun asString(): String {"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 133
+    },
+    {
+      "id": "SAF",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/unifiedfile/SAFDocumentFile.kt",
+      "sha256": "4d04766295466cdad4f31b65da344f3e83720df3d85e468e849aa67aebf562e2",
+      "ranges": [
+        [
+          12,
+          23
+        ],
+        [
+          39,
+          56
+        ],
+        [
+          74,
+          88
+        ]
+      ],
+      "claim": "DocumentFile create/delete/list; streams use contentResolver with w/wa. No atomic rename, no fsync/exclusive transaction.",
+      "snippets": [
+        {
+          "startLine": 39,
+          "endLine": 56,
+          "sha256": "5a162d7e061acbd3746debdca5aa053ce9a915d338f49168ca32227490c08f14",
+          "text": "  override fun createFile(mimeType: String, displayName: String): UnifiedFileInterface? {\n    val documentFile = documentFile?.createFile(mimeType, displayName)\n    return documentFile?.uri?.let { SAFDocumentFile(context, it) }\n  }\n\n  override fun createDirectory(displayName: String): UnifiedFileInterface? {\n    val documentFile = documentFile?.createDirectory(displayName)\n    return documentFile?.uri?.let { SAFDocumentFile(context, it) }\n  }\n\n  override fun delete(): Boolean = documentFile?.delete() == true\n\n  override fun deleteRecursively(): Boolean = documentFile?.deleteRecursively() == true\n\n  override fun listFilesAsUnified(): List<UnifiedFileInterface> =\n    documentFile?.listFiles()?.map { SAFDocumentFile(context, it.uri) } ?: emptyList()\n\n  override val type: String?"
+        },
+        {
+          "startLine": 74,
+          "endLine": 88,
+          "sha256": "3fc94f86f070d29a58fc09f77c99ed714a3e3cbcdc2056c7dc0a672726f8bbdd",
+          "text": "\n  override fun outputStream(append: Boolean): OutputStream {\n    val mode = if (append) \"wa\" else \"w\"\n    return context.contentResolver.openOutputStream(uri, mode)\n      ?: throw IllegalStateException(\"Unable to open output stream for URI: $uri\")\n  }\n\n  override fun inputStream(): InputStream {\n    return context.contentResolver.openInputStream(uri)\n      ?: throw IllegalStateException(\"Unable to open input stream for URI: $uri\")\n  }\n\n  override fun openFileDescriptor(mode: String): ParcelFileDescriptor? =\n    runCatching { context.contentResolver.openFileDescriptor(uri, mode) }.getOrNull()\n"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 121
+    },
+    {
+      "id": "NATIVE-WRITE",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/FileSystemFile.kt",
+      "sha256": "e211078de3cac83c12f8cb6c7f6776ac41d0c23979347098004c9199d0685332",
+      "ranges": [
+        [
+          76,
+          85
+        ]
+      ],
+      "claim": "write returns after outputStream.use closes; exceptions and partial effects are possible.",
+      "snippets": [
+        {
+          "startLine": 76,
+          "endLine": 85,
+          "sha256": "ba07beb39c21eff2bcb590436378b74f91025f318a5d8a023ecda81e212c1248",
+          "text": "  fun write(content: String, append: Boolean = false) {\n    validateType()\n    validatePermission(FilePermissionService.Permission.WRITE)\n    if (!exists) {\n      create()\n    }\n    file.outputStream(append).use { outputStream ->\n      outputStream.write(content.toByteArray())\n    }\n  }"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 208
+    },
+    {
+      "id": "RENAME",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/FileSystemPath.kt",
+      "sha256": "7f48065941d10aefd8789cd16d94b4095f1d7613332af4c4769695a83f2d0d23",
+      "ranges": [
+        [
+          189,
+          202
+        ]
+      ],
+      "claim": "rename uses javaFile; it is not a SAF archive operation.",
+      "snippets": [
+        {
+          "startLine": 189,
+          "endLine": 202,
+          "sha256": "535c7d3804416f236241676b73eea58eafe27cf59a4180b0fc3a6f01b641ef1a",
+          "text": "  fun rename(newName: String) {\n    validateType()\n    validatePermission(FilePermissionService.Permission.WRITE)\n    validateFileSystemChildName(newName)\n    val parent = javaFile.parentFile\n      ?: throw UnableToCreateException(\"parent directory does not exist\")\n    // Use canonical paths only for containment checks, so symlinks and aliases cannot escape the parent.\n    val parentCanonicalPath = parent.canonicalPath\n    val newFile = File(parent, newName)\n    if (newFile.canonicalFile.parentFile?.canonicalPath != parentCanonicalPath) {\n      throw UnableToCreateException(\"child path escapes parent directory\")\n    }\n    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n      javaFile.toPath().moveTo(newFile.toPath())"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 235
+    },
+    {
+      "id": "GRANT",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/legacy/FileSystemLegacyModule.kt",
+      "sha256": "d37324798c4bf1630df407522e31a01d81be21db8e09c6f34d2e92cf581ff7a4",
+      "ranges": [
+        [
+          723,
+          740
+        ]
+      ],
+      "claim": "persistable flags come from actual activity result. No guarantee permission remains valid forever.",
+      "snippets": [
+        {
+          "startLine": 723,
+          "endLine": 740,
+          "sha256": "e57e99f878d889be5b3d3ec001dc6e65862ae41cfd4f5ab453871c0d3546d04b",
+          "text": "    OnActivityResult { _, (requestCode, resultCode, data) ->\n      if (requestCode == DIR_PERMISSIONS_REQUEST_CODE && dirPermissionsRequest != null) {\n        val result = Bundle()\n        if (resultCode == Activity.RESULT_OK && data != null) {\n          val treeUri = data.data\n          val takeFlags = (\n            data.flags\n              and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)\n            )\n          treeUri?.let {\n            appContext.throwingActivity.contentResolver.takePersistableUriPermission(it, takeFlags)\n          }\n          result.putBoolean(\"granted\", true)\n          result.putString(\"directoryUri\", treeUri.toString())\n        } else {\n          result.putBoolean(\"granted\", false)\n        }\n        dirPermissionsRequest?.resolve(result)"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 1145
+    },
+    {
+      "id": "JAVA-COLLISION",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/src/main/java/expo/modules/filesystem/unifiedfile/JavaFile.kt",
+      "sha256": "f6d653cfe8fe28f9307f87d7ebeb7de2b140a363a0110850d5f47f68f9ddcdb7",
+      "ranges": [
+        [
+          23,
+          30
+        ]
+      ],
+      "claim": "createNewFile boolean is ignored; create return alone cannot prove exclusive creation on local JavaFile.",
+      "snippets": [
+        {
+          "startLine": 23,
+          "endLine": 30,
+          "sha256": "162b17980c03774aaeae19df9455ec76392a001b9f1e5be2380adbede810838c",
+          "text": "  override val parentFile: UnifiedFileInterface?\n    get() = super<File>.parentFile?.toUri()?.let { JavaFile(it) }\n\n  override fun createFile(mimeType: String, displayName: String): UnifiedFileInterface? {\n    val childFile = File(this, displayName)\n    childFile.createNewFile()\n    return JavaFile(childFile.toUri())\n  }"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 98
+    },
+    {
+      "id": "IOS-CREATE",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/ios/FileSystemModule.swift",
+      "sha256": "2c9ea852ccaf3d0d14813d9728f5ca8da064c7d9a37549143e06d704fc390240",
+      "ranges": [
+        [
+          331,
+          336
+        ]
+      ],
+      "claim": "Directory createFile calls file.create default options.",
+      "snippets": [
+        {
+          "startLine": 331,
+          "endLine": 336,
+          "sha256": "c08129589291ed87bc2c05aa16bf463ee3965378bd747ab25127d1cc2790d744",
+          "text": "      Function(\"createFile\") { (directory, name: String, content: String?) in\n        let file = FileSystemFile(url: directory.url.appendingPathComponent(name))\n        try file.create(CreateOptions())\n        return file\n      }\n"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 417
+    },
+    {
+      "id": "IOS-WRITE",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/ios/FileSystemFile.swift",
+      "sha256": "dcb1133f8020ab21832d9d83163a6c69c8bac83ec681b1a853a7589d294a5802",
+      "ranges": [
+        [
+          20,
+          35
+        ],
+        [
+          87,
+          95
+        ]
+      ],
+      "claim": "Create removes path after validation; write is atomically:false. No race-proof no-clobber claim.",
+      "snippets": [
+        {
+          "startLine": 20,
+          "endLine": 35,
+          "sha256": "cd83bb109be889d9a306c86a0395891fb7bfabcfb0850d7b4afd8150d377a123",
+          "text": "  func create(_ options: CreateOptions) throws {\n    try withCorrectTypeAndScopedAccess(permission: .write) {\n      try validateCanCreate(options)\n      do {\n        if options.intermediates {\n          try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)\n        }\n        try? FileManager.default.removeItem(atPath: url.path)\n        FileManager.default.createFile(atPath: url.path, contents: nil)\n      } catch {\n        throw UnableToCreateException(error.localizedDescription)\n      }\n    }\n  }\n\n  override var exists: Bool {"
+        },
+        {
+          "startLine": 87,
+          "endLine": 95,
+          "sha256": "5544b1eead1d33fd9a5646508a8a59282e2e86051626747c485314a2ac1e0beb",
+          "text": "  func write(_ content: String, append: Bool = false) throws {\n    try withCorrectTypeAndScopedAccess(permission: .write) {\n      if append, let data = content.data(using: .utf8) {\n        try writeAppending(data)\n      } else {\n        try content.write(to: url, atomically: false, encoding: .utf8) // TODO: better error handling\n      }\n    }\n  }"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 175
+    },
+    {
+      "id": "IOS-LIST",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/ios/FileSystemDirectory.swift",
+      "sha256": "2ba3adca0ade7a5d5c51eb9916631e62df17c8cd3e5dbc32d22600a0bd30782f",
+      "ranges": [
+        [
+          63,
+          74
+        ]
+      ],
+      "claim": "Listing uses scoped read access. No iOS permission-lifetime qualification.",
+      "snippets": [
+        {
+          "startLine": 63,
+          "endLine": 74,
+          "sha256": "3754eb5a2d25078aa6c026a199e6bc12ae795c61bc783d72e290664b01e0e96c",
+          "text": "  // Internal only function\n  func listAsRecords() throws -> [[String: Any]] {\n    try withCorrectTypeAndScopedAccess(permission: .read) {\n    var contents: [[String: Any]] = []\n\n    let items = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)\n      for item in items {\n        contents.append([\"isDirectory\": item.hasDirectoryPath, \"uri\": item.absoluteString])\n      }\n      return contents\n    }\n  }"
+        }
+      ],
+      "verifiedBytes": true,
+      "lineCount": 112
+    },
+    {
+      "id": "PORT",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement-types.ts",
+      "sha256": "c4ec4c109f5ee8bf9613998c36a9f0e1a9ebd705f3f02f4fbe30a922f839b14e",
+      "ranges": [
+        [
+          1,
+          23
+        ],
+        [
+          78,
+          120
+        ]
+      ],
+      "rangeSha256": [
+        "13bb7cd593e499391c2263e67ae6cc00f36b8af3d0415f6b4021ff17fc89785f",
+        "1c79b0ac3f8ba8e3270f605845b073a6e54754af87b0e4fe12fbf2992345e30f"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 120
+    },
+    {
+      "id": "ADAPTER",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/platform.ts",
+      "sha256": "ec3abb576a9b352e2788f0a4a6f28439473b8e71c7deabf75c542a47bc236d56",
+      "ranges": [
+        [
+          138,
+          199
+        ],
+        [
+          265,
+          275
+        ]
+      ],
+      "rangeSha256": [
+        "666cf9db7b60aa109bf043c1b0e79b0fc00e329fe1e3aa46215e1682f0668670",
+        "9936bb75e8b0e86806be3d02abbfe32333d23a97a14dcb5eeb68e92972581631"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 275
+    },
+    {
+      "id": "ACK",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/confirmed-backup.ts",
+      "sha256": "b4cf50fee160ae1a3ab112f3c576576f28733aedc829883a72ca0e3feb97ff18",
+      "ranges": [
+        [
+          29,
+          86
+        ]
+      ],
+      "rangeSha256": [
+        "2f64d2d9994cdf2c49d3276075403431ee97e2787590c6956819f28a96d5ce1d"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 259
+    },
+    {
+      "id": "WRITER",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/recoverable-write.ts",
+      "sha256": "87247b8d4d578f92593cfa1c8e8d648b23432e4767548b817cc21a83cc9582cd",
+      "ranges": [
+        [
+          27,
+          48
+        ],
+        [
+          74,
+          105
+        ]
+      ],
+      "rangeSha256": [
+        "79311390db7891460b1db16bbb2327f9d973e60e1051edb2b76a950f42ff2765",
+        "724ecdc3c00569bf6157a608883a01218e9da231b6928dbbc75378e89dd65f6b"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 110
+    },
+    {
+      "id": "RESERVED",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/replacement.ts",
+      "sha256": "2c1e032244c7fd65e998c3bbabb2ea8217f804ec6bd9704414d4d137db1177e5",
+      "ranges": [
+        [
+          63,
+          100
+        ],
+        [
+          562,
+          598
+        ],
+        [
+          608,
+          639
+        ]
+      ],
+      "rangeSha256": [
+        "8c99c855b71337a33e005dc8bc2e6200f65f1a60a791261bf66c0664f098fc5c",
+        "87a06d7bf37e9fed8c769acb3fb4e99953ca6bb5149c7313f9af7eae96b63a04",
+        "a2db0c7a80ac50a573ded30dfac58f8deb323bcb9d55ebfa00f13eff23be919b"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 889
+    },
+    {
+      "id": "INTENT",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/atomicity.ts",
+      "sha256": "520cd0b6dc9a191ba44869cef749edd1dc7016f9c455467704b8d4c6bffce175",
+      "ranges": [
+        [
+          67,
+          96
+        ]
+      ],
+      "rangeSha256": [
+        "a29f0dd15e41d447013bdb44c70d2da3b64c2394b1ec02a0c5d8a6eb8af37c26"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 305
+    },
+    {
+      "id": "OLDCALLER",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "sha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "ranges": [
+        [
+          245,
+          260
+        ]
+      ],
+      "rangeSha256": [
+        "4d116bf6e249dcd91ec6d49333ef50f862be99795995708965ff898638bb46ef"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 3763
+    },
+    {
+      "id": "EXPORT",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/serializer.ts",
+      "sha256": "ce918159ac4ce3eac59002fa7cbc64af2f4fa91e1919d0531ded7fe977b0fe2c",
+      "ranges": [
+        [
+          17,
+          56
+        ],
+        [
+          85,
+          115
+        ]
+      ],
+      "rangeSha256": [
+        "8fb8438520625580ecccd59edf7b3757a7e23adfdece8251f5ac617b36cf863f",
+        "985f769c28a90dcc7ecc89fd717ce3f23474145b51ec481f9d3b288488aa54fe"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 142
+    },
+    {
+      "id": "FIXTURE",
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "apps/mobile/src/services/backup/r1-atdd-fixtures.ts",
+      "sha256": "5e5c59f0da0e758dacb2aad7f4809f48e9e0457528c2923c08cf8ea09ef5607c",
+      "ranges": [
+        [
+          8,
+          18
+        ]
+      ],
+      "rangeSha256": [
+        "4ae4d9c4e4086d8d0932f067c72476ebef6d5e1ffbb58ec2ec658d12375753d5"
+      ],
+      "verifiedBytes": true,
+      "lineCount": 53
+    },
+    {
+      "id": "ANDROIDX-DECLARATION",
+      "path": "/workspace/node_modules/.pnpm/expo-file-system@57.0.2_expo@57.0.12_react-native@0.86.2_@babel+core@7.29.7_supports-co_79ff63933f3a820f685801023f1a5c2c/node_modules/expo-file-system/android/build.gradle",
+      "sha256": "95f2bc1effa157e6e10b399a36b8676c5e6198ad86f9071716dd7204c6e90b42",
+      "ranges": [
+        [
+          24,
+          29
+        ]
+      ],
+      "lineCount": 36,
+      "verifiedBytes": true,
+      "claim": "api dependency declaration documentfile1.1.0, not resolved binary"
+    }
+  ],
+  "claims": "Observed call/return/close only; no exclusive create or complete inventory inference",
+  "network": "not performed; frozen installed sources verified"
+}

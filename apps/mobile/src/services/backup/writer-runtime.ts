@@ -19,17 +19,54 @@ import { createSnapshotWriterCore, type SnapshotWriterCore } from "./queue.ts";
 
 let current: SnapshotWriterCore | null = null;
 
+type SettlementSubscription = { observer: () => void; detach: () => void };
+const settlementSubscriptions = new Set<SettlementSubscription>();
+const noDetachment = () => undefined;
+
+function attachSettlementSubscriptions(core: SnapshotWriterCore): void {
+	for (const subscription of settlementSubscriptions) {
+		subscription.detach();
+		subscription.detach = core.observeSettlement?.(subscription.observer) ?? noDetachment;
+	}
+}
+
 /** THE process-level snapshot writer (lazily created on first access). */
 export function getSnapshotWriterRuntime(): SnapshotWriterCore {
 	if (current === null) {
 		current = createSnapshotWriterCore();
+		attachSettlementSubscriptions(current);
 	}
 	return current;
+}
+
+/**
+ * Subscribe without constructing a writer merely because Settings mounted.
+ * If work starts later, the lazy core inherits every live observer; an
+ * unsubscription suppresses both the registry entry and the core listener.
+ */
+export function observeSnapshotWriterSettlement(observer: () => void): () => void {
+	const subscription: SettlementSubscription = { observer, detach: noDetachment };
+	settlementSubscriptions.add(subscription);
+	if (current) subscription.detach = current.observeSettlement?.(observer) ?? noDetachment;
+	let active = true;
+	return () => {
+		if (!active) return;
+		active = false;
+		settlementSubscriptions.delete(subscription);
+		subscription.detach();
+		subscription.detach = noDetachment;
+	};
 }
 
 /** Test-lane seam swap (the setStoreRuntime precedent): null resets to lazy. */
 export function setSnapshotWriterRuntime(core: SnapshotWriterCore | null): void {
 	current = core;
+	if (current) {
+		attachSettlementSubscriptions(current);
+		return;
+	}
+	for (const subscription of settlementSubscriptions) subscription.detach();
+	settlementSubscriptions.clear();
 }
 
 /**

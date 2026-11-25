@@ -130,7 +130,7 @@ jest.mock("../src/services/backup/restore-flow.ts", () => ({
 	createRestoreFlow: jest.fn(),
 }));
 
-import { createRestoreFlow } from "../src/services/backup/restore-flow.ts";
+import { createRestoreFlow, type RestoreRunOutcome } from "../src/services/backup/restore-flow.ts";
 
 /**
  * M5/F047/F048: the user-level interaction seam — one fresh config-stateless
@@ -206,9 +206,7 @@ type RestorePickScript = Array<
 	| { outcome: "gate"; currentCount: number; fileCount: number; backupDate: string }
 	| "hold"
 >;
-type RestoreConfirmScript = Array<
-	{ outcome: "succeeded"; restoredCount: number } | { outcome: "failed" } | "hold"
->;
+type RestoreConfirmScript = Array<RestoreRunOutcome | "hold">;
 
 function armRestoreFlowDouble(
 	picks: RestorePickScript,

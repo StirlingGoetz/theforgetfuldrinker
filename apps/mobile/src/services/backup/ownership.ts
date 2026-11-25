@@ -83,3 +83,121 @@ export async function verifySnapshotTargetOwnership(
 	}
 	return { status: "clear" };
 }
+
+/** Explicit selection can leave only these missing-history copies untouched in a new namespace.
+ * This predicate is read-only and never manufactures original deletion authority. */
+export async function classifySelectedOldAmbiguity(
+	documents: import("./replacement-types.ts").SnapshotDocuments,
+	context: import("./replacement-types.ts").ReplacementContext,
+	fingerprint: string,
+): Promise<boolean> {
+	const { parseReplacementJournal, sameContent, isCompleteSnapshot, utf8Length } = await import(
+		"./replacement-journal.ts"
+	);
+	const { admitOldJournal } = await import("./replacement-authority.ts");
+	const { readConfirmedRecord } = await import("./confirmed-backup.ts");
+	const { REPLACEMENT_JOURNAL_PREFIX, REPLACEMENT_AUTHORITY_PREFIX, REPLACEMENT_NAMES } =
+		await import("./replacement-types.ts");
+	const raw = await context.meta.get(REPLACEMENT_JOURNAL_PREFIX + fingerprint);
+	const k = await context.meta.get(REPLACEMENT_AUTHORITY_PREFIX + fingerprint);
+	if (raw === null || k !== null) return false;
+	const j = parseReplacementJournal(raw, fingerprint, documents.reference);
+	try {
+		admitOldJournal(j);
+		return false;
+	} catch {
+		/* Only the closed deficits below are selectable. */
+	}
+	const { F, P, T } = j.roles;
+	const source = j.source;
+	if (j.bookkeeping || j.phase === "completed" || !source || (j.phase === "established" && !F))
+		return false;
+	let deficit = false;
+	if (P) {
+		if (j.phase === "prepared" || !sameContent(P, source)) return false;
+		if (P.creatorOperationId !== j.operationId) deficit = true;
+	}
+	if (
+		T &&
+		(T.creatorOperationId !== j.operationId ||
+			!sameContent(T, j.candidate) ||
+			["prepared", "protecting", "protected"].includes(j.phase))
+	)
+		return false;
+	if (F) {
+		if (F.creatorOperationId === j.operationId) {
+			if (
+				!["promoting", "repairing", "established", "needs-recovery"].includes(j.phase) ||
+				(!sameContent(F, j.candidate) && !sameContent(F, source))
+			)
+				return false;
+		} else {
+			if (JSON.stringify(F) !== JSON.stringify(source)) return false;
+			if (["established", "needs-recovery"].includes(j.phase)) deficit = true;
+			else if (!["prepared", "protecting", "protected", "staging", "staged"].includes(j.phase))
+				return false;
+		}
+	}
+	if (
+		!deficit ||
+		(source.name !== REPLACEMENT_NAMES.F &&
+			source.creatorOperationId !== null &&
+			!Object.values(j.roles).some((r) => JSON.stringify(r) === JSON.stringify(source)))
+	)
+		return false;
+	const c = await readConfirmedRecord(context.meta, context.crypto);
+	if (
+		c?.operationId === j.operationId &&
+		(c.fingerprint !== fingerprint ||
+			JSON.stringify(c.final) !== JSON.stringify(F) ||
+			!c.candidate ||
+			!sameContent(c.candidate, j.candidate))
+	)
+		return false;
+	const inventory = await documents.list();
+	const names = Object.values(REPLACEMENT_NAMES);
+	const expected = Object.values(j.roles).filter(
+		(r): r is NonNullable<typeof source> => r !== null,
+	);
+	if (!expected.some((r) => r.uri === source.uri)) {
+		if (inventory.some((d) => d.name === source.name && d.uri === source.uri))
+			expected.push(source);
+		else if (
+			source.name !== REPLACEMENT_NAMES.F ||
+			!P ||
+			!sameContent(P, source) ||
+			!["promoting", "repairing", "established", "needs-recovery"].includes(j.phase)
+		)
+			return false;
+	}
+	const seen = new Set<string>();
+	for (const d of inventory) {
+		if (
+			d.name === "forgetfuldrinker-backup-proof.txt" ||
+			names.some((name) => d.name.startsWith(name) && d.name !== name)
+		)
+			return false;
+		if (!names.includes(d.name as never)) continue;
+		if (d.kind !== "file" || seen.has(d.name)) return false;
+		seen.add(d.name);
+		const receipt = expected.find((r) => r.name === d.name && r.uri === d.uri);
+		if (!receipt || inventory.filter((item) => item.uri === d.uri).length !== 1) return false;
+		const text = await documents.read(d);
+		if (
+			!isCompleteSnapshot(text) ||
+			utf8Length(text) !== receipt.byteLength ||
+			(await context.crypto.sha256(text)) !== receipt.sha256
+		)
+			return false;
+	}
+	if (
+		!expected.every((r) =>
+			inventory.some((d) => d.name === r.name && d.uri === r.uri && d.kind === "file"),
+		)
+	)
+		return false;
+	return (
+		(await context.meta.get(REPLACEMENT_JOURNAL_PREFIX + fingerprint)) === raw &&
+		(await context.meta.get(REPLACEMENT_AUTHORITY_PREFIX + fingerprint)) === null
+	);
+}

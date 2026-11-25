@@ -1,0 +1,137 @@
+{
+  "status": "UNEXECUTED proposal; no native/ATDD/adoption credit",
+  "productionSeam": {
+    "engine": "apps/mobile/modules/project015-backup-tree/android/src/main/java/expo/modules/project015backuptree/StrictTreeQueryCore.kt",
+    "androidBinding": "apps/mobile/modules/project015-backup-tree/android/src/main/java/expo/modules/project015backuptree/StrictTreeQuery.kt",
+    "resources": "Production generic enumerate<C>(openRaw,closeRaw,adaptCursor,uriForId,interrupt,observer) acquires the RAW cursor and installs finally before adapting it. Android supplies raw Cursor and raw.close; JVM tests supply fake raw cursor and the same owner/traversal code. Android Bundle/Cursor API binding is separately source-bound and later compiled/device-qualified, never claimed from pure fakes."
+  },
+  "nativePureTests": {
+    "files": [
+      "apps/mobile/modules/project015-backup-tree/android/src/test/java/expo/modules/project015backuptree/StrictTreeQueryCoreTest.kt"
+    ],
+    "framework": "JUnit4 @Test and org.junit.Assert from junit:junit:4.13.2, local testDebugUnitTest; ordinary fake StrictCursor and open function. No Robolectric, MockK, androidx.test, instrument runner or new framework dependency.",
+    "cases": [
+      {
+        "id": "EG-J01",
+        "scope": "query returns null versus real zero-row cursor; only latter succeeds",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J02",
+        "scope": "query throws SecurityException/other exception, no cursor/no invented close",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J03",
+        "scope": "iteration throws before first row/after a valid row/after last row instead of false; acquired cursor closes and no result escapes",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J04",
+        "scope": "required column absent including empty cursor, wrong/null/blank ID/name/MIME, throwing metadata/getType/getString/URI constructor; no partial result",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J05",
+        "scope": "pre/post extras: loading absent/false good, true/null/nonboolean bad; ERROR/INFO present blank/null/nonstring bad, extras retrieval/decoding failure bad; A01 truth-preserving partial-availability prefix/control matrix below (both before/after checks)",
+        "status": "UNEXECUTED",
+        "a01PlannedControls": [
+          "UNEXECUTED: ENTER before getExtras: bundleAvailable=null; loading/error/info all present:null/rawType:unavailable/value:null. getExtras THROW retains unknown availability, never observed absence.",
+          "UNEXECUTED: actual null getExtras return uses bundleAvailable=false and unknown slots; actual non-null return uses true. Neither authorizes success without complete required observations.",
+          "UNEXECUTED: real Bundle; loading.containsKey RETURN false; error.containsKey THROW before presence known; info unread. Aggregate THROW keeps loading absent, error/info unknown and bundleAvailable=true.",
+          "UNEXECUTED: for each loading/error/info key and both before/after points, containsKey THROW or get THROW after earlier observed fields; successful containsKey true before get THROW/CUT retains present:true/rawType:unavailable/value:null; earlier actual values remain exact and later unread slots unknown.",
+          "UNEXECUTED: genuine terminal decoding CUT at pre-collection, after containsKey and after earlier get returns. Preserve actual prefix, no synthetic returns/close or disposed continuation; exact independent terminal ledger. Separate continuing interruption/unwind requires one actual acquired-cursor close attempt.",
+          "UNEXECUTED: schema-valid truthful ENTER/THROW/CUT aggregates PLUS every actual primitive with unique paired callIds/parent links, immutable snapshots/ordinals/hash links, exact producer=capture=audit counts; no aggregate-only or primitive-only substitute.",
+          "UNEXECUTED: each throwing decoding/retrieval path after cursor acquisition has exactly one real close attempt including close-throw secondary-error variant; strict-list THROW/no partial/default [] inventory/no dependent absence/J/K/L/S/C/raw-success authority.",
+          "UNEXECUTED: false-absence/false-null substitution, observed other mislabeled unavailable, loss of earlier presence/value, bundle true replaced with false/null, omitted aggregate/primitive, fabricated close/return after cut MUST fail exact strict audit. Structurally legal lies are rejected against actual independent producer records."
+        ]
+      },
+      {
+        "id": "EG-J06",
+        "scope": "close throws after empty/nonempty otherwise successful traversal: rejection; primary+close throw preserves primary and secondary, no successful inventory",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J07",
+        "scope": "interrupted before open/during traversal/before publication; acquired cursor closes, interrupt flag preserved/restored by test; no timeout-as-cancel",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J08",
+        "scope": "all exact opaque IDs, untrimmed names, directory MIME and File URI mapping; duplicate names/IDs/URIs preserved for rejecting downstream controls; no filename URI",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J09",
+        "scope": "throwing observation/adapter initialization after acquired cursor still reaches close; no success/cleanup fiction",
+        "status": "UNEXECUTED"
+      },
+      {
+        "id": "EG-J10",
+        "scope": "sequential calls really re-open and cannot return last successful inventory after second uncertainty; successful empty distinct from stale result",
+        "status": "UNEXECUTED"
+      }
+    ],
+    "wrapper": "scripts/dev/test-backup-enumeration-native.sh",
+    "wrapperImplementation": "New project truncated wrapper sources scripts/dev/lib-filter.sh; run_capped around generated apps/mobile/android/gradlew :project015-backup-tree:testDebugUnitTest --tests expo.modules.project015backuptree.StrictTreeQueryCoreTest --rerun-tasks --console=plain and authoritative XML parser in same capped operation. Parse ONLY new selected TEST-expo.modules.project015backuptree.StrictTreeQueryCoreTest.xml, require current-run produced report, positive tests, zero failures/errors/skips and every EG-J case represented. --rerun-tasks plus remove only that selected old report before task; report/fixtures owned by wrapper. Echo anchored Tests/Test Suites counters. No broad report accumulation or zero-work green. Fail precondition if native prebuild absent; never silently run prebuild/install. Temporary logs/XML summaries/interrupt gates restored on all exits; persistent evidence deliberately retained under assigned artifact path.",
+    "limitations": "Pure production core tests do not execute Android ContentResolver/Bundle/Expo registration; compile and AVD bindings below remain necessary."
+  },
+  "typescriptRenderTests": {
+    "newFiles": [
+      "apps/mobile/src/services/backup/r1-run11-enumeration.render.test.tsx",
+      "apps/mobile/src/services/backup/r1-run11-enumeration.test-helper.ts"
+    ],
+    "commands": [
+      "scripts/dev/test-unit.sh --render --filter=mobile"
+    ],
+    "responsibility": "Existing Jest29.7/jest-expo57.0.4 roots src/app and *.render.test.tsx discover new suite. Inject exact module mock and real production platform helper; assert strict grant equality, zero Directory.list/readSAFDirectoryAsync fallback in production, reject missing/malformed module results, no pre-query cached [] and actual returned URI passed to File. Test query failure at acquisition, probe, retained allocation/receipt, original zero occupant, remove-clear, L/S checkpoint and success bookkeeping boundaries with independent prestate snapshots: no dependent effects/checkpoint/time/C, old Settings held. Rejected promises remain failed; UI unmount does not free slot or launch second native call.",
+    "preserveOriginalCases": "All six findings+22 exact progress producers/faults/counters/control branches/successors and F/P/T audits remain frozen. Native-core cases are additive, not a substitute. Original6/22 objects are unchanged in composite proof-matrix.json.",
+    "exactMockOnlyEdits": [
+      "apps/mobile/src/services/backup/platform.android.render.test.tsx",
+      "apps/mobile/src/services/backup/platform.render.test.tsx",
+      "apps/mobile/src/services/backup/r1-confirmed-backup.render.test.tsx",
+      "apps/mobile/app/settings-r1-run9.render.test.tsx",
+      "apps/mobile/app/settings-r1-security.render.test.tsx",
+      "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts",
+      "apps/mobile/src/services/backup/r1-matrix-native.test-helper.ts",
+      "apps/mobile/src/services/backup/r1-run9.test-helper.ts"
+    ],
+    "mockEditBoundary": "Only add strict-module mock registration/observation around existing URI-keyed backing provider. The host strict mock uses each existing fixture list transport exactly once at its original before/after/fault boundary, with its exact original array and handle data; map that actual fixture result to native-shaped rows without deduping/replacing bytes. This is explicitly HOST model of finite inventory, never actual native-module evidence. Existing original list events/counters and original assertions remain exact; do not forge native cursor/close events for this host path. New cursor controls run production Kotlin core separately. If any original semantic counter/outcome changes under added work, stop and return exact incompatibility; this packet grants no assertion amendment.",
+    "counterChecks": "Positive authoritative Jest+Turbo totals; original producer ordinal/hash->original audit bijection plus separately audited strict-boundary events. No import-order/hoist regression: @jest/globals before mocked earlier-alphabetical module per root."
+  },
+  "nativeBuildAndAVD": {
+    "buildCommands": [
+      "expo prebuild --platform android --no-install",
+      "gradlew assembleDebug"
+    ],
+    "execution": "Later explicitly dispatched capped native build operation in devcontainer; generated Android output not tracked. Inspect installed autolinker resolved Android project/class plus build merged registration and exact APK hash; cache/package source does not prove installed runtime. Do not run these directly as unwrapped tests.",
+    "newLane": "scripts/dev/test-e2e.sh backup-enumeration (add exact case) -> scripts/e2e/run-backup-enumeration-device.sh; current smoke is NOT R1/cut coverage.",
+    "requiredRunnerEdits": [
+      "scripts/dev/test-e2e.sh",
+      "scripts/e2e/run-backup-enumeration-device.sh",
+      "scripts/gates/lib/check-device-test-cleanup.mjs"
+    ],
+    "device": "Pixel_9_Pro_XL_015 only; dynamic check-local-project-adb.py --resolve on ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 and explicit serial/re-proven AVD per mutation; verify loopback bridge too. No physical Pixel, fixed serial, shared adb start/kill or AVD lifecycle.",
+    "controls": [
+      "Actual selected tree grant and exact APK/native module/provider package/version/build/owned placement; finite synchronous local provider separately bound.",
+      "Nonempty exact IDs/names/kinds/URIs plus genuine empty scratch tree; compare actual queried child handle with File(uri), text+raw bytes; no filename path.",
+      "Actual grant loss/unavailability rejects before any dependent document/J/K/L/S/C/success write; reacquisition is a fresh explicit selection, not automated privilege repair. Loading/query/null/iteration/metadata/close fault injections are pure core proof unless a separately admitted native harness actually produces them; no host-to-device relabel.",
+      "Actual collision: independently freeze incumbent bytes/URI, conforming create-new returns distinct handle or fails/renames; preserve wrong name/duplicate/known occupant; no clobber credit from post-check.",
+      "Genuine writer interruption produces independently frozen A/B; same EXACT grant Q then ordinary R, cold reopen; both A/B retained, no ordinary rollover archives. Separate singleton healthy auto retry without selected descriptor. Original F/P/T controls and exact Settings/readablev1 remain."
+    ],
+    "selfCleaning": "Runner registers existing device-cleanup.sh immediately after ownership proof and before mutation; every green/red/signal exit restores empty app baseline, exact owned reverse mapping and only its own synthetic files/grants/artifacts. Preserve user/provider files; scratch tree is test-owned. Failure to restore is named red, never skip-green. Never revoke/repair shared grants or ADB lifecycle. Gate registry adds exactly this covered runner; gate semantics/Actions pause unchanged.",
+    "evidenceLimits": "Actual returned promise plus exact bound source proves normal close-return sequence; no separate native cursor close event is claimed unless genuinely captured at that callsite. Real native out-of-band state unavailable stays unavailable, never fixture data."
+  },
+  "noOriginalOutcomeAmendment": true,
+  "allEventControls": [
+    "Drop/duplicate/reorder/unknown/misparent/cross-grant/source-misbind event must fail audit.",
+    "Forge exhausted/close-return on a thrown/null/partial/cut path must fail; omit failing row/extras/close must fail.",
+    "RETURN [] on any uncertain branch fails even if later writer refused; blanket native refusal never satisfies positive Q/R.",
+    "All original legacy events still hit frozen F/P/T auditor; exact old producer/fault/counter/projection obligations not filtered.",
+    "UNEXECUTED A01: validate truthful ENTER/THROW/CUT partial aggregates under all three equal schema constraints, and exact primitive/aggregate bijection at both extras checks; unavailable is no absence/success authority.",
+    "UNEXECUTED A01 negative controls: substitute false-absence/null/other for unknown slots, erase proven containsKey=true/earlier values, falsify bundle availability, omit aggregate or primitives, return []/partial inventory or dependent success after incomplete extras; every plant must fail named strict auditor with positive authoritative counts.",
+    "UNEXECUTED A01 close controls: one actual close attempt per acquired-cursor retrieval/decoding THROW or continuing interruption; real close RETURN/THROW and primary/suppressed errors. True process cut admits only the actual terminal prefix, no fabricated finally/close or credit."
+  ],
+  "admission": "Fresh independent final-byte scope/design/table/test-map/observer/DOX admission before ATDD or any product/test change; no execution or approval in this leaf.",
+  "dependencyScope": "dependency-scope-evidence.json is normative; explicit JUnit4.13.2 AND transitive plugin/core/build/test graph belong to independent scope/dependency review. Source-derived tasks are PLANNED; DG1–DG6 actual module/task/resolution/security/build/test/runtime receipts remain missing."
+}

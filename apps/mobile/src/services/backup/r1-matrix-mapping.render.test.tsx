@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, jest, test } from "@jest/globals";
+import { actualAck } from "./r1-accepted-amendment.test-helper.ts";
 import { R1_F, R1_P, R1_T, r1Bytes } from "./r1-atdd-fixtures.ts";
 import { createR1MatrixScenario, type R1MatrixCase } from "./r1-matrix.test-helper.ts";
 
@@ -172,11 +173,44 @@ describe("R1 bounded scaffold mapping proofs (no full-matrix claim)", () => {
 							persisted,
 							"actual row separates unrecorded from persisted/unacknowledged receipt",
 						);
-						assert.equal(
-							proof.documents.find((doc) => doc.uri === uri)?.bytes,
-							"",
-							"uncertain checkpoint does not write F",
-						);
+						if (variant === "effect-then-throw") {
+							assert.equal(proof.injectionCount, 1);
+							const attempted = proof.acceptedEvents.find(
+								(e) =>
+									e.op === "set" &&
+									e.stage === "enter" &&
+									e.key?.startsWith("backup_replacement_journal:") &&
+									JSON.parse(e.value!).roles.F?.uri === uri,
+							)!;
+							assert.ok(attempted);
+							const thrown = proof.acceptedEvents.find(
+								(e) => e.callId === attempted.callId && e.stage === "throw",
+							)!;
+							assert.ok(thrown);
+							const write = proof.acceptedEvents.find(
+								(e) => e.op === "write" && e.stage === "before" && e.uri === uri,
+							)!;
+							assert.ok(write);
+							const ack = actualAck(
+								proof.acceptedEvents,
+								attempted.key!,
+								attempted.value!,
+								write.ordinal,
+							);
+							assert.ok(thrown.ordinal < ack.entered.ordinal);
+							assert.equal(
+								proof.checkpoints.some((point) => point.raw === attempted.value),
+								false,
+								"original collector still misses this after-throw ACK",
+							);
+							assert.equal(proof.documents.find((doc) => doc.uri === uri)?.bytes, r1Bytes("B"));
+						} else {
+							assert.equal(
+								proof.documents.find((doc) => doc.uri === uri)?.bytes,
+								"",
+								"uncertain checkpoint does not write F",
+							);
+						}
 					}
 					await scenario.reopenAndRetry();
 				} finally {

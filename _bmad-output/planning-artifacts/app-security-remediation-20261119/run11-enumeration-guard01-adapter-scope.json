@@ -1,0 +1,101 @@
+{
+  "status": "PROPOSED; independent final-byte admission pending",
+  "baseScope": {
+    "path": "scope-supplement.md",
+    "rule": "Thirteen base production paths preserved; only exact additions below extend scope. No other repair."
+  },
+  "newProductionAndBuildSurfaces": [
+    {
+      "path": "apps/mobile/src/services/backup/platform.ts",
+      "change": "Android list/childFor/exactDocument use awaited strict helper; every secondary resolution fresh; non-SAF branch unchanged."
+    },
+    {
+      "path": "apps/mobile/src/services/backup/android-strict-tree.ts",
+      "change": "New Android-only lazy import, validate native exact-shape grant/rows/types and MIME-kind/real URI coherence; map to existing SnapshotDocument without losing raw observed result; no cache/fallback."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/package.json",
+      "exactConfig": {
+        "name": "project015-backup-tree",
+        "version": "1.0.0",
+        "private": true,
+        "main": "index.ts"
+      },
+      "change": "Local autolinking package identity only; no dependencies/peerDependencies/workspace importer."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/expo-module.config.json",
+      "exactConfig": {
+        "platforms": [
+          "android"
+        ],
+        "android": {
+          "name": "project015-backup-tree",
+          "modules": [
+            "expo.modules.project015backuptree.Project015BackupTreeModule"
+          ]
+        }
+      },
+      "change": "Android only; installed autolinker default android path; no config plugin or iOS entry."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/index.ts",
+      "change": "Only listChildrenStrict(grant:string):Promise<StrictInventory>, lazily resolves requireNativeModule from existing expo; native name Project015BackupTree. Exact return types per EG-AD2."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/android/build.gradle",
+      "change": "plugins com.android.library + expo-module-gradle-plugin; namespace expo.modules.project015backuptree; installed plugin supplies Kotlin/core/SDK conventions; testImplementation junit:junit:4.13.2 ONLY. No new runtime dependency, repository, SDK override, instrumentation framework or packaging change."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/android/src/main/AndroidManifest.xml",
+      "change": "Empty library manifest; no permissions, services, providers, activities or exported components."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/android/src/main/java/expo/modules/project015backuptree/Project015BackupTreeModule.kt",
+      "change": "ModuleDefinition Name Project015BackupTree; non-coroutine AsyncFunction listChildrenStrict(String); require current appContext.reactContext and call StrictTreeQuery; no user callbacks/event emitter/new scheduler."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/android/src/main/java/expo/modules/project015backuptree/StrictTreeQuery.kt",
+      "change": "Production Android ContentResolver/DocumentsContract binding passes raw query:()->Cursor?, closeRaw:{it.close()}, adaptCursor and real URI builder into generic production core. No wrapping/column/extras/observer work occurs between acquisition and ownership. Typed raw Bundle decoding and actual Cursor field types remain explicit Android binding work."
+    },
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/android/src/main/java/expo/modules/project015backuptree/StrictTreeQueryCore.kt",
+      "change": "Production pure generic enumerate<C>(openRaw,closeRaw,adaptCursor,uriForId,interrupt,observer) owns raw nullable acquisition, installs finally BEFORE adaptCursor, validates/traverses/stages, closes raw in finally then publishes. Android supplies Cursor directly with raw.close; tests supply a fake raw cursor. No Android/RN/store imports or copied test algorithm."
+    }
+  ],
+  "dependencyDelta": {
+    "appPackageJson": false,
+    "pnpmLock": false,
+    "appJson": false,
+    "runtimeDependencies": "No explicit new library; inherited Expo plugin coordinates and new native module are EXPLICIT graph review scope in dependency-scope-evidence.json, not an empty-runtime-delta claim.",
+    "nativeTestOnly": [
+      "junit:junit:4.13.2"
+    ],
+    "basis": "Exact coordinate already declared by installed expo-file-system/core; artifacts not found in checked cache. No download/install performed; later resolution is not pre-proven.",
+    "transitiveReview": "JUnit4.13.2 declared Hamcrest-core1.3 + installed plugin/core/build frontiers; full selected transitive closure pending actual future resolution and independent exact delta review.",
+    "resolvedNewModuleGraph": null
+  },
+  "newDOX": [
+    {
+      "path": "apps/mobile/modules/project015-backup-tree/AGENTS.md",
+      "source": "native-child-AGENTS.md",
+      "parent": "AGENTS.md",
+      "index": "Supplemental direct Child DOX Index in appended root contract; original root exact prefix preserved."
+    }
+  ],
+  "testScope": [
+    "enumeration-test-plan.json"
+  ],
+  "scriptsGateOwner": "scripts/gates/AGENTS.md remains unchanged; only existing cleanup registry admits new runner, no shared gate rule change.",
+  "forbidden": [
+    "app.json change",
+    "mobile package dependencies/lock change",
+    "Expo package patch",
+    "generated apps/mobile/android tracked edit",
+    "native write/delete/picker",
+    "iOS module/pod/config",
+    "new permission/provider or device lifecycle",
+    "workflow enablement",
+    "acceptance amendment"
+  ]
+}

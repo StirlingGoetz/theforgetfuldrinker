@@ -14,6 +14,7 @@ async function cleanupChildScratch(
 	scratch: string,
 ) {
 	let reapFailure: unknown;
+	let removalFailure: unknown;
 	try {
 		if (!isClosed()) {
 			stop();
@@ -21,20 +22,23 @@ async function cleanupChildScratch(
 		}
 	} catch (error) {
 		reapFailure = error;
-		throw error;
 	} finally {
 		child.removeAllListeners();
 		child.stderr?.removeAllListeners();
 		try {
 			rmSync(scratch, { recursive: true, force: true });
 		} catch (error) {
-			throw new AggregateError(
-				reapFailure === undefined ? [error] : [reapFailure, error],
-				"R2-CLEANUP-SCRATCH-REMOVAL-FAILED",
-				{ cause: reapFailure ?? error },
-			);
+			removalFailure = error;
 		}
 	}
+	if (removalFailure !== undefined) {
+		throw new AggregateError(
+			reapFailure === undefined ? [removalFailure] : [reapFailure, removalFailure],
+			"R2-CLEANUP-SCRATCH-REMOVAL-FAILED",
+			{ cause: reapFailure ?? removalFailure },
+		);
+	}
+	if (reapFailure !== undefined) throw reapFailure;
 }
 
 await describe("R2 SQLite cleanup interruption ownership", { concurrency: false }, () => {
@@ -55,13 +59,21 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 					process.execPath,
 					[
 						"--experimental-strip-types",
-						fileURLToPath(new URL("./restore-security-cleanup.test.worker.ts", import.meta.url)),
+						fileURLToPath(
+							new URL("./restore-security-cleanup.test.worker.ts", import.meta.url).href,
+						),
 					],
 					{ env, detached: true, stdio: ["ignore", "ignore", "pipe", "ipc"] },
 				);
 				let stderr = "",
 					result:
-						| { cleanup: boolean; scratch: string; drains: number; destroyed: number; outcome: string }
+						| {
+								cleanup: boolean;
+								scratch: string;
+								drains: number;
+								destroyed: number;
+								outcome: string;
+						  }
 						| undefined,
 					readyScratch: string | undefined,
 					closed = false,
@@ -125,12 +137,12 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 					assert.equal(result.scratch, readyScratch, "R2-CLEANUP-SAME-EXACT-SCRATCH");
 					assert.equal(result.drains, 1, "R2-CLEANUP-JOINED-ONE-DRAIN");
 					assert.equal(result.destroyed, 1, "R2-CLEANUP-JOINED-ONE-DESTROY");
-					assert.equal(result.outcome, failure ? "rejected" : "fulfilled", "R2-CLEANUP-JOINED-OUTCOME");
 					assert.equal(
-						existsSync(result.scratch),
-						false,
-						"R2-CLEANUP-EXACT-RESOURCE-GONE",
+						result.outcome,
+						failure ? "rejected" : "fulfilled",
+						"R2-CLEANUP-JOINED-OUTCOME",
 					);
+					assert.equal(existsSync(result.scratch), false, "R2-CLEANUP-EXACT-RESOURCE-GONE");
 					assert.deepEqual(readdirSync(scratch), [], "R2-CLEANUP-NO-LEFTOVERS");
 					if (failure) assert.match(stderr, /R2-SQLITE-CLEANUP-FAILED/, "R2-CLEANUP-FAILURE-NAMED");
 					const pid = child.pid;
@@ -187,7 +199,8 @@ await describe("R2 SQLite cleanup interruption ownership", { concurrency: false 
 		try {
 			await assert.rejects(
 				cleanup,
-				(error: unknown) => error === spawnFailure && (error as NodeJS.ErrnoException).code === "ENOENT",
+				(error: unknown) =>
+					error === spawnFailure && (error as NodeJS.ErrnoException).code === "ENOENT",
 				"R2-CLEANUP-SPAWN-ERROR-ORIGINAL-FAILURE",
 			);
 			assert.equal(child.pid, undefined, "R2-CLEANUP-SPAWN-ERROR-NO-PROCESS");

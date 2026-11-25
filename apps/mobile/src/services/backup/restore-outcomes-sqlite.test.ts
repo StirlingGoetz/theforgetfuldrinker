@@ -1,5 +1,7 @@
-// R3 executable ATDD. Existing exports only; behavioral failures are expected
-// until the separately assigned implementation lands. No device/native claim.
+// R3 executable ATDD over the implemented restore contract: record-owned flags
+// are replaced by parameterized statements inside the guarded entries/draft FIFO
+// transaction BEFORE COMMIT (a flag failure => precommit-unchanged), and the flow
+// never calls meta.set/delete. Existing exports only. No device/native claim.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, type TestContext, test } from "node:test";

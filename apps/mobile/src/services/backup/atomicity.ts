@@ -90,6 +90,7 @@ export type SnapshotWritePorts = {
 	replacementCrypto?: ReplacementCrypto;
 	/** Acquisition proof executes under the same writer slot, after recovery. */
 	proveFolder?: boolean;
+	selectedFolderContinuation?: import("./replacement-types.ts").SelectedFolderContinuation;
 };
 
 /** Best-effort temp cleanup: a failed cleanup never masks the original failure. */
