@@ -59,6 +59,12 @@ export const POLICY_KEYS = POLICY.map(([key]) => key);
 export const POLICY_TEXT = POLICY.map(([, value]) => value);
 
 // SHA256 of EVERY unchanged assigned-source string cell, including its key.
-export const UNCHANGED_COPY_COUNT = 220;
+// R5-P14 re-pin after the main merge added exactly seven approved cells (220 -> 227):
+// entryDetailDeleteLabel, entryDetailDeleteIcon, entryDeleteConfirmTitle,
+// entryDeleteKeepAction, entryDeleteConfirmAction, errorEntryWriteDelete,
+// errorEntryWriteDeleteAction. Approved by the 2026-11-06 delete-logged-pour
+// contract and byte-pinned as CPIN-delete-pour in strings/content.test.ts.
+// Zero removals, zero value changes; all 220 pre-existing cells stay byte-identical.
+export const UNCHANGED_COPY_COUNT = 227;
 export const UNCHANGED_COPY_SHA256 =
-	"aff098b5cc096396ae11106c462c488b9cb4b1530fe26cac691fa94516d9fcb0";
+	"3da5f9432c12ad86b8a4c82379cb3664539f1567b4c2faf4f753c6d197e168cc";

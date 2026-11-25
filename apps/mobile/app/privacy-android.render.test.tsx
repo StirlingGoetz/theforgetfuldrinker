@@ -12,7 +12,17 @@ jest.mock("react-native", () => {
 	// RN's installed iOS Platform.select closes over iOS; OS assignment alone cannot change it.
 	jest
 		.spyOn(actual.Platform, "select")
-		.mockImplementation((options) => options.android ?? options.native ?? options.default);
+		.mockImplementation(
+			(options: {
+				android?: unknown;
+				ios?: unknown;
+				macos?: unknown;
+				native?: unknown;
+				web?: unknown;
+				windows?: unknown;
+				default?: unknown;
+			}) => options.android ?? options.native ?? options.default,
+		);
 	return actual;
 });
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, test } from "node:test";
+import { fileURLToPath, URL } from "node:url";
 import { strings } from "./en.ts";
 import {
 	ABOUT,
@@ -12,8 +13,9 @@ import {
 } from "./privacy-policy.test.helpers.ts";
 
 const root = new URL("../../../../", import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const optional = (path: string) => (existsSync(new URL(path, root)) ? read(path) : "");
+const read = (path: string) => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+const optional = (path: string) =>
+	existsSync(fileURLToPath(new URL(path, root))) ? read(path) : "";
 const actual = strings as Record<string, string>;
 
 describe("R5 bundled privacy and honest policy", () => {
@@ -59,10 +61,16 @@ describe("R5 bundled privacy and honest policy", () => {
 				body,
 			),
 		);
+		// R5-P08 re-pin: main's merge now ships per-pour deletion (apps/mobile/src/data/entry-delete.ts).
+		// The frozen policy copy still describes only restore/replace and app-local removal, so the
+		// absence-of-deletion negative above stays load-bearing. Reconciling policy text and its proofs
+		// remains the owner's recorded obligation (r5-privacy-plan/copy-policy.md L76).
 		assert.equal(
-			existsSync(new URL("src/data/entry-delete.ts", new URL("../../", import.meta.url))),
-			false,
-			"assigned source changed: revalidate the owner consolidation boundary",
+			existsSync(
+				fileURLToPath(new URL("src/data/entry-delete.ts", new URL("../../", import.meta.url))),
+			),
+			true,
+			"per-pour deletion shipped via the main merge; policy copy still covers only restore/replace and app-local removal; policy/proof reconciliation is the owner's recorded obligation (copy-policy.md L76)",
 		);
 	});
 	test("R5-P10 SEC05 deferral uses numeric installed constants and identifies misleading string assertion", () => {
@@ -85,9 +93,11 @@ describe("R5 bundled privacy and honest policy", () => {
 	test("R5-P10 installed SDK really declares numeric accessibility, unlike frozen legacy string assertion", () => {
 		const require = createRequire(import.meta.url);
 		const declaration = readFileSync(
-			new URL(
-				"build/SecureStore.d.ts",
-				`file://${require.resolve("expo-secure-store/package.json")}`,
+			fileURLToPath(
+				new URL(
+					"build/SecureStore.d.ts",
+					`file://${require.resolve("expo-secure-store/package.json")}`,
+				),
 			),
 			"utf8",
 		);

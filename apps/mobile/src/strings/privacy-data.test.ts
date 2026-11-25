@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { fileURLToPath, URL } from "node:url";
 import { composeSharePayload, type SharePayloadOptions } from "@forgetfuldrinker/domain";
 import {
 	decidePalateState,
@@ -74,7 +75,9 @@ function options(): SharePayloadOptions {
 
 describe("R5 privacy claim behavior proofs", () => {
 	test("R5-P01 SQLCipher configuration retained; key never enters full-file envelope", () => {
-		const config = JSON.parse(readFileSync(new URL("../../app.json", import.meta.url), "utf8"));
+		const config = JSON.parse(
+			readFileSync(fileURLToPath(new URL("../../app.json", import.meta.url)), "utf8"),
+		);
 		assert.deepEqual(
 			config.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === "expo-sqlite"),
 			["expo-sqlite", { useSQLCipher: true }],
