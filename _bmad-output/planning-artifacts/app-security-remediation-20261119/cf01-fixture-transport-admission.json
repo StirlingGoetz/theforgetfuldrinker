@@ -1,0 +1,147 @@
+{
+  "kind": "Proposed exact CF01 fixture-transport exception; fresh independent full-target judgment required",
+  "source": {
+    "commit": "583609976f4f917763d43469f88d50cf6b9433df",
+    "tree": "5e1ca91df34698f31cba35babcb8cf8d5c53a228",
+    "rootPrefixSha256": "405dd1f39b0df766669000e232d55a5d7ac70abf47d3e7adf364a0bf7d1fd5fb",
+    "rootPrefixBytes": 197524
+  },
+  "authority": "Existing user-authorized R1 delivery and explicit case-bounded fixture-transport correction. No new business decision or oracle waiver; run11 same-folder user receipt remains 5bbbcecbaec1354dc1d954cca1d8140c23c058a5e11e0757f25b12f5b854d063.",
+  "authorSource": "0af02ca661c0f52378f7773b38fac80524539c41",
+  "authorProposalSha256": "9807461ca375735ab5144916333acb232a4dd762dcb9b999d39e2737b88a66a3",
+  "authorManifestSha256": "f2a996501bbeee77dc77dec95f880fde6f346082a1837e1c6421f6b8da8d5fff",
+  "completePatchSha256": "d26f849bfbe87bd64cd4d235c530ec3262200783245d6bcc6933f6e1bdc48aa1",
+  "authorArchive": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/archive-map.json",
+    "sha256": "fb07adddd79dd348d0898b7554e0d821cc84ea8dbd537d4a7230a0dbb4699a26",
+    "bytes": 15969
+  },
+  "authorProposal": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/proposal.json",
+    "sha256": "9807461ca375735ab5144916333acb232a4dd762dcb9b999d39e2737b88a66a3",
+    "bytes": 5299
+  },
+  "authorManifest": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/manifest.json",
+    "sha256": "f2a996501bbeee77dc77dec95f880fde6f346082a1837e1c6421f6b8da8d5fff",
+    "bytes": 7550
+  },
+  "completePatch": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/CF01-complete-caller-closure.PROPOSAL.patch",
+    "sha256": "d26f849bfbe87bd64cd4d235c530ec3262200783245d6bcc6933f6e1bdc48aa1",
+    "bytes": 8506
+  },
+  "causalArchive": {
+    "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/oldmatrix-authority-diagnosis/archive-map.json",
+    "sha256": "9e59824de050c4bfd04203cfcfb740453baaba93a8e044e6ceb528c93c36f176",
+    "bytes": 2088733
+  },
+  "reanchor": "All five old helper blobs independently equal their exact 58360997 committed blobs; first3 Settings/DOX changes do not overlap these five paths. This is scoped dependency proof, not whole-input equivalence or execution credit.",
+  "exactHelpers": [
+    {
+      "path": "apps/mobile/src/services/backup/r1-matrix.test-helper.ts",
+      "oldSha256": "2997eff80f9c84c50e45ddbf91b41f19c4b1b879f1c9280b807de807711b4e44",
+      "newSha256": "646e3ad6dd6d7cb7654776ac775e6d8c12fe5aeef7407e27b4fe8eac6ea8637d",
+      "patchSha256": "4d6cc6d59c1fd6fbbbea2a7aadb40ea1e905f8eb0b2765b4334997ecf120ab1d"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/r1-run11-enumeration.test-helper.ts",
+      "oldSha256": "82d2376874ff4c866bc716371ea0eadd53685b2618d4201214932054a1313262",
+      "newSha256": "5727d0d2e393a0f9ff7387e61266c7a7d9240280d21f69f3b9f74c50b5f5a2d2",
+      "patchSha256": "ae82188ca34c22f8b7e3a2d5b3c4f7d0a51184d70a409e11b0bf740165821f70"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/r1-run11-fixtures.test-helper.ts",
+      "oldSha256": "f5bbf075291986d007da10708447f04985009f1d58dbe343311d99109dcbe5bc",
+      "newSha256": "27aa9333a4d0493d00fde14553c04f2f6947b3f7779f7a0d60151a45e0b30a52",
+      "patchSha256": "3a20186405e025d145af3222083cde5269f4ec67c6fc98420c2851ec930803f2"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/r1-run9.test-helper.ts",
+      "oldSha256": "9afe25278bebde4ab498c6780fa0df5b35e009fbe8b9fe30c42f3fed47eb57c0",
+      "newSha256": "5232069cef01d9c3544c1e3ba9f1302b5d24d6def0b9a454177c1c297e6e8cf8",
+      "patchSha256": "a0e6dfd8e4d0f14cbd1daa0e0c38b52436c774d9991a832ab47bdaef9890f3aa"
+    },
+    {
+      "path": "apps/mobile/src/services/backup/r1-saf-native.test-helper.ts",
+      "oldSha256": "505fb16f3d2a6cef0cf5a2f55d374b47d18443bb54b4f79379314bda45ce149b",
+      "newSha256": "c9aa74685ba4333d4fad666fbe98242aa2bb214af26125584e1e2e0c998fbb1e",
+      "patchSha256": "4bd95479543b9f4e7b4692f3e7234a8e4e3f873c267fd97bcf3b0280c5539759"
+    }
+  ],
+  "proofArtifacts": [
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/caller-closure-census.json",
+      "sha256": "58e48fb8a4968ef90513c81c6e4385a28518405a19523673645379fbde014bd2",
+      "bytes": 13338
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/affected-suite-closure.json",
+      "sha256": "eae571a3700de90240e0c416b4c8eb20d0d8f553af8e918c5564e52a3d755df6",
+      "bytes": 19675
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/protected-invariants.json",
+      "sha256": "10dd9d3d263fbaf6b82b69f0816aade7b404526786eded55e2fabc388d922d4d",
+      "bytes": 10837
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/source-necessity-and-sdk-invariants.json",
+      "sha256": "39f3ecd48657b5adf3e3b99753277c9a290c5c2aa53995461e7aec183fce198c",
+      "bytes": 4180
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/case-specific-scope-effects.json",
+      "sha256": "038e386ebe3980c545301238473a4584101fe483021cad741241e9ca4dbd2889",
+      "bytes": 56189
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/future-capped-proof-plan.json",
+      "sha256": "9d45c2e059e34ea4bc40a33633f98ccbc04651b2e7565acc167fc0afd0cb7d90",
+      "bytes": 17781
+    },
+    {
+      "path": ".git/implementation-loop-015-evidence-archives/app-security-remediation-20261119/run14/cf01-author/static-tool-receipt.json",
+      "sha256": "d42b238c90b5b273c26e20fc58c4efc5791bbaa4c2a0241f7cee746d51e41d4b",
+      "bytes": 3567
+    }
+  ],
+  "closure": {
+    "definitionAndConsumerFiles": 13,
+    "externalConsumerFiles": 12,
+    "actualLoadCalls": 27,
+    "modifiedFiles": 5,
+    "affectedFullSuites": 25
+  },
+  "counts": {
+    "distinctOriginalFailuresAcrossFourFamilies": 5,
+    "causeFamilies": 4,
+    "selectedExecutions": 11,
+    "selectedPass": 5,
+    "selectedFail": 6,
+    "otherOriginalCasesUnproved": 75,
+    "transportFixedCount": null,
+    "newExecutionCredit": 0
+  },
+  "mandatoryProofs": [
+    "Before adoption, fresh independent exact judgment binds full root/admission, complete patch, every helper old/new hash, complete 13-file/27-call census and 25-suite closure, preserved custom factories and all safety limits.",
+    "Prove each new fixture and reopen selects its own finite or explicitly supplied strict SDK. Capture genuine provider/fault operation identities; cached factory presence and module identity alone are insufficient.",
+    "Reproduce the witnessed pristine/primed sequence with original fault criteria, and verify fault occurrence and active mock selection without forced-factory observer contamination. Preserve fullName identities and all historical REDs.",
+    "Execute existing alias, duplicate, wrong-identity, partial-list, changed-known-copy and enumeration failure/substitute/inside-transport controls through their original explicit factories; preserve raw returned inventories and self-cleaning.",
+    "Execute all 25 full affected suites through capped wrappers on clean exact source. Report selected/pending/unreached cases and every remaining failure separately; CF02/CF03/CF04 and the 75 unproved original cases receive no borrowed acceptance.",
+    "Verify preserved assertion/lifecycle/native primitive/fault/provider-return obligations dynamically where exercised; 938 protected assertion-call ASTs and four custom factory ASTs are static preservation evidence only.",
+    "Run exact included TypeScript and affected formatter/lint/build checks. Bind clean source/input/tool/env receipts, actual fixture destruction and no pending owned calls on every exit.",
+    "Record changed candidate readiness fingerprint and explicit dependency-proven receipt reuse. Native old0af/APK3e evidence stays old-source evidence; no new native/canonical/release claim or counter reset."
+  ],
+  "excluded": [
+    "Production edits",
+    "Original criterion or oracle adaptation",
+    "CF02 RED-only diagnostic guard",
+    "CF03 first-transfer/repeated-checkpoint assertion proposal",
+    "CF04 retained-event audit exemption",
+    "Settlement grants/store ordering",
+    "Generic mock clearing or framework redesign",
+    "Unknown/name-only acquisition or foreign cleanup"
+  ],
+  "dox": "Root owns the five helper paths and this planning record; no child boundary/index change. Exact prior root prefix is preserved; all prior admissions and history remain binding."
+}

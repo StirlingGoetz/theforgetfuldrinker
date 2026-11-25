@@ -1,0 +1,394 @@
+{
+  "status": "proposal, no self-approval",
+  "sections": [
+    {
+      "independentSection": 1,
+      "originalTitle": "Input retention binding",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 22
+      },
+      "assignmentSections": [
+        1
+      ],
+      "revisedArtifacts": [
+        "architecture-decision.md Authority and scope",
+        "input-verification.json",
+        "primary-documentation.json"
+      ],
+      "revisedRows": [
+        "VD00"
+      ],
+      "disposition": "Correct literal373 supplement bound as OUTER direction/newUserMessage:false;5bbb remains sole new product decision. Stale8c unverified; frozen old packet untouched.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 2,
+      "originalTitle": "Actual provider capability",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 24
+      },
+      "assignmentSections": [
+        2
+      ],
+      "revisedArtifacts": [
+        "provider-envelope.md PE1\u2013PE6",
+        "primary-documentation.json retrievedExcerpts",
+        "api-bindings.json",
+        "provider-qualification-plan.json"
+      ],
+      "revisedRows": [
+        "PE00",
+        "PE01"
+      ],
+      "disposition": "Primary NEW stable document-ID SAF contract verified with exact excerpt digests and installed delegation hashes. Requested-name exclusivity is not assumed. G-PROVIDER remains exact resolved/listing/native qualification task, no universal no-external-actor prerequisite/blanket refusal credit.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-PROVIDER: exact bounded installed/listing/provider/native qualification",
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 3,
+      "originalTitle": "Retaining owned complete generations",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 28
+      },
+      "assignmentSections": [
+        9
+      ],
+      "revisedArtifacts": [
+        "private-protocol.md L0\u2013L9",
+        "instrumentation.md IA1\u2013IA5"
+      ],
+      "revisedRows": [
+        "CP01",
+        "CP02",
+        "CP03",
+        "LP00",
+        "LP01",
+        "LP02",
+        "LP03",
+        "LP04",
+        "LP05",
+        "LP06",
+        "LP07",
+        "DR00",
+        "DR01",
+        "DR08"
+      ],
+      "disposition": "Closed two-member copy barrier, full L cross-product, safe revisions, exact failed-put ack and cold copied/release reconciliation; supplements valid original K only.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 4,
+      "originalTitle": "Ordinary rollover amplification",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 32
+      },
+      "assignmentSections": [
+        9
+      ],
+      "revisedArtifacts": [
+        "architecture-decision.md AD-1",
+        "private-protocol.md L0,L6\u2013L9",
+        "settings-and-witnesses.md W4"
+      ],
+      "revisedRows": [
+        "CP00",
+        "CP07",
+        "CP08",
+        "CP11",
+        "LP11"
+      ],
+      "disposition": "Retain interrupted A/B once; later successful ordinary Q/R/further P rollovers allocate no archives. New separate conflict retires bounded metadata without deleting old archives.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 5,
+      "originalTitle": "Old already-absent target compatibility",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 36
+      },
+      "assignmentSections": [
+        3
+      ],
+      "revisedArtifacts": [
+        "private-protocol.md D0",
+        "settings-and-witnesses.md W4"
+      ],
+      "revisedRows": [
+        "DR04",
+        "DR05",
+        "DR06",
+        "DR07",
+        "DR09",
+        "DR10",
+        "DR11"
+      ],
+      "disposition": "Original armed-absent/clear paths remain admitted; pending-remove absence refuses; fragments/duplicates unchanged; no reconstructed historical B or new archive demand for completed effect.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 6,
+      "originalTitle": "Explicit namespace admission and automatic retry",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 40
+      },
+      "assignmentSections": [
+        4,
+        7
+      ],
+      "revisedArtifacts": [
+        "private-protocol.md S0\u2013S2,S7\u2013S9",
+        "settings-and-witnesses.md W2,W3"
+      ],
+      "revisedRows": [
+        "AC00",
+        "AC01",
+        "AC02",
+        "AC03",
+        "AC04",
+        "AC05",
+        "AC06",
+        "AC07",
+        "AC08",
+        "SP07",
+        "SP08"
+      ],
+      "disposition": "Real native setup pre-enqueue divergence explicitly addressed under existing singleton slot. Actual same-grant per-enqueue descriptor, narrow OB historical classes, first scheduled ports/coalescing ownership; generic/auto never gains selection. Unknown/out-of-class original occupants honestly refuse.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 7,
+      "originalTitle": "Namespaced proof lost-create handling",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 44
+      },
+      "assignmentSections": [
+        5
+      ],
+      "revisedArtifacts": [
+        "private-protocol.md P0\u2013P4",
+        "instrumentation.md IS3"
+      ],
+      "revisedRows": [
+        "PP00",
+        "PP01",
+        "PP02",
+        "PP03",
+        "PP04",
+        "PP05",
+        "PP06",
+        "PP07",
+        "PP08",
+        "PP09"
+      ],
+      "disposition": "Durable S probe.INTENT before actual create; actual returned receipt ACK before write; every uncertain/lost-return/cold prefix explicit. No invented event; new same-G selection may relinquish only exact valid lost-create state.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 8,
+      "originalTitle": "Bounded namespace/version dispatch and allocation",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 48
+      },
+      "assignmentSections": [
+        6
+      ],
+      "revisedArtifacts": [
+        "private-protocol.md V0\u2013V5,S3\u2013S9",
+        "instrumentation.md IS2"
+      ],
+      "revisedRows": [
+        "VD02",
+        "SP00",
+        "SP01",
+        "SP02",
+        "SP03",
+        "SP04",
+        "SP05",
+        "SP06",
+        "SP09",
+        "SP10",
+        "SP11",
+        "SP13"
+      ],
+      "disposition": "Exact five S prefixes and strict third/mixed/extra rejection; J2/K2 preserve original events/max-six receipts; C2 historical, v1 strict/readable unchanged; string decimal allocation only. No provider effects pending S.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 9,
+      "originalTitle": "Additive instrumentation versus original outcomes",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 52
+      },
+      "assignmentSections": [
+        8
+      ],
+      "revisedArtifacts": [
+        "instrumentation.md I0\u2013IS4",
+        "observation-schema.json",
+        "assertion-amendment-manifest.json"
+      ],
+      "revisedRows": [
+        "VD00",
+        "VD02",
+        "LP00",
+        "LP07",
+        "DR00",
+        "SP05",
+        "PP00",
+        "CU00"
+      ],
+      "disposition": "Closed immutable real-call/effect/return/error/cut capture, raw UTF8 independent, full K/L/source/survivor validation, exact bijection and strict positive new-class assertions. Zero original outcome amendments; all original faults/counters/controls retained. N04/N05 are progress witnesses, never stopping rationale.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 10,
+      "originalTitle": "A/B\u2192Q\u2192ordinary R and independent auto",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 58
+      },
+      "assignmentSections": [
+        10
+      ],
+      "revisedArtifacts": [
+        "settings-and-witnesses.md W1\u2013W4",
+        "proof-matrix.json"
+      ],
+      "revisedRows": [
+        "CP01",
+        "CP12",
+        "DR00",
+        "AC01",
+        "AC02",
+        "AC04",
+        "SP12"
+      ],
+      "disposition": "Distinct real interruption/new selected trace, real-save singleton auto trace, old ambiguous exact-grant selected-space trace, ordinary R and cold reopen. Independent pre-cut A/B oracle; each A/B deletion/corruption plant must fail positive witness. All22 original stable IDs/names/full-source refs preserved.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 11,
+      "originalTitle": "Settings truth and v1 export readability",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 62
+      },
+      "assignmentSections": [
+        11
+      ],
+      "revisedArtifacts": [
+        "settings-and-witnesses.md W5,W6",
+        "private-protocol.md V4,V5",
+        "proof-matrix.json exactSettingsOracles"
+      ],
+      "revisedRows": [
+        "CU00",
+        "CU01",
+        "CU02",
+        "CU03",
+        "CU04",
+        "CU05",
+        "CU06",
+        "CU07"
+      ],
+      "disposition": "Exact prior C folder/time at EVERY L/S/probe/raw/C prefix; one exact current own Q utterance and silent R/auto/recovery/observer. All lifetime/lock/store/version/failed-panel controls; unchanged payload-v1/record-owned export allowlist.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    },
+    {
+      "independentSection": 12,
+      "originalTitle": "Root adoption",
+      "originalSource": {
+        "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/design-validation01/validation-decisions.md",
+        "sha256": "c5249a94cd43cf300aa3f9265312814b69887ea06a8104892eb2f85426810afe",
+        "line": 68
+      },
+      "assignmentSections": [
+        12
+      ],
+      "revisedArtifacts": [
+        "scope-supplement.md",
+        "root-append.md",
+        "root-proposed.md",
+        "adoption-map.json",
+        "validator-index.json"
+      ],
+      "revisedRows": [
+        "VD00"
+      ],
+      "disposition": "Exact source73 root prefix plus new append/full hash and ALL normative document targets including instrumentation/schema/provider evidence. Fresh exact independent approval required before adoption/ATDD; old run9 immutable. No current root/child/index/product/test edit.",
+      "status": "REVISED PROPOSAL; independent acceptance pending",
+      "execution": "UNEXECUTED",
+      "unresolved": [
+        "G-ADMISSION: fresh independent final-byte admission"
+      ]
+    }
+  ],
+  "originalFindings": "6 OPEN",
+  "originalProgressObligations": "22 OPEN",
+  "completedRemediationWaves": 2,
+  "rulings": 0
+}

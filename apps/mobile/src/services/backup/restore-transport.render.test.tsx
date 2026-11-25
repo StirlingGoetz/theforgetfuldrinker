@@ -40,7 +40,8 @@ jest.unstable_mockModule("expo-document-picker", () => ({
 beforeAll(async () => {
 	try {
 		const boundary = await import("expo-file-system");
-		if (boundary.File !== BoundaryFile) throw new Error("R2-WRONG-FILE-DOUBLE");
+		if ((boundary.File as unknown) !== (BoundaryFile as unknown))
+			throw new Error("R2-WRONG-FILE-DOUBLE");
 	} catch (error) {
 		throw new Error(
 			`R2-TRANSPORT-BOUNDARY-LOADER: require Jest ESM mocks and --experimental-vm-modules; code=${(error as { code?: string }).code ?? "unavailable"}`,

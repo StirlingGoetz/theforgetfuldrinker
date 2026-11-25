@@ -1,0 +1,327 @@
+{
+  "status": "A01 REPAIRED EXACT COMPOSITE PROPOSAL; AFFECTED INDEPENDENT RE-ADMISSION PENDING",
+  "sourceHead": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+  "baseBundle": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01-bundle.json",
+    "sha256": "ab7454f8a61c1b90ef945b87d6e71a47da54499b4e27d90fd98968e40d4ae77f",
+    "payloadsImmutable": true
+  },
+  "root": {
+    "prefix": {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "AGENTS.md",
+      "bytes": 182746,
+      "sha256": "31523f4c05b8535310c6165980356b02151fb20bd56183d06ad4dbaef024b1f3"
+    },
+    "append": {
+      "path": "root-append.md",
+      "sha256": "0967d8312b9f3fbca7cdbb3169f4de48bcf8908eb320b95294aed9f9f5a27e5d",
+      "bytes": 9241
+    },
+    "full": {
+      "path": "root-proposed.md",
+      "sha256": "a374dc0ddc76a8c0d62e6d26eefaec5dd0105f005b201724a4984c3007792da1",
+      "bytes": 191987,
+      "target": "AGENTS.md"
+    },
+    "exactPrefix": true,
+    "adopted": false
+  },
+  "documents": [
+    {
+      "path": "architecture-decision.md",
+      "sha256": "98d71711aff208976a5507b29fee9e06835f24222b301150d17e309624a6eb87",
+      "bytes": 6373,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/architecture-decision.md",
+      "selection": "revised-full",
+      "baseSha256": "723b4a68dc9dbddf61612ffe3392c2b2bdfb8f6b756dc09c5b781e08bd1d3b27",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-architecture-decision.md"
+    },
+    {
+      "path": "private-protocol.md",
+      "sha256": "2644f9d4f520cbca2f18fc9bf6251d87f181e6951bc2d85889c9dc51b35672a6",
+      "bytes": 29780,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/private-protocol.md",
+      "selection": "revised-full",
+      "baseSha256": "2d9ad79c2b896e313050644cdba74b6dfc88bd56456b1a2c115703f4d58a0557",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-private-protocol.md"
+    },
+    {
+      "path": "provider-envelope.md",
+      "sha256": "4a1040340c2bc01bacc1eb85fc8e8e3341bb292f1a26d4c93181e28755823c73",
+      "bytes": 5227,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/provider-envelope.md",
+      "selection": "revised-full",
+      "baseSha256": "8a7bade71c72cc283e845e1625076eea8fc37c2a1b7ecf98d5fb2270f61b883f",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-envelope.md"
+    },
+    {
+      "path": "primary-documentation.json",
+      "sha256": "a60afd84e3ff14a95dbf3f091aab67925a96d9c508b2f5382a92c9a267ff2311",
+      "bytes": 4339,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/primary-documentation.json",
+      "selection": "unchanged-base",
+      "baseSha256": "a60afd84e3ff14a95dbf3f091aab67925a96d9c508b2f5382a92c9a267ff2311",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-primary-documentation.json"
+    },
+    {
+      "path": "provider-qualification-plan.json",
+      "sha256": "4ea0a49318901563f5c1578545361a9c9a7667274b8d461473251a224203bc99",
+      "bytes": 3639,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/provider-qualification-plan.json",
+      "selection": "revised-full",
+      "baseSha256": "6762c614a8c0fae20ccf555166ccc7323eb063a3b34702a2685d4aacdb398c1a",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-qualification-plan.json"
+    },
+    {
+      "path": "api-bindings.json",
+      "sha256": "16952b2db13efc67a60625f06c37851f585523444cc7517bc6c936efb81c43ce",
+      "bytes": 24720,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/api-bindings.json",
+      "selection": "unchanged-base",
+      "baseSha256": "16952b2db13efc67a60625f06c37851f585523444cc7517bc6c936efb81c43ce",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-api-bindings.json"
+    },
+    {
+      "path": "state-transitions.json",
+      "sha256": "7affb91e24db5bcd01886391f74f840edf3b712d1921730937fd95f26a86ef0b",
+      "bytes": 73893,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/state-transitions.json",
+      "selection": "revised-full",
+      "baseSha256": "44235fd3902468f184aae9462bdba62364a662149316787d26d6b00a47046a18",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.json"
+    },
+    {
+      "path": "state-transitions.md",
+      "sha256": "0733ec3e25c47bcabc07bfb933c93e9ae947ec1cba97f45b37984d436cf47bc2",
+      "bytes": 13749,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/state-transitions.md",
+      "selection": "revised-full",
+      "baseSha256": "a8fc3e0154c8415e5f86c6959a7843ec480df5ce2444b626711ce820e0966b07",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.md"
+    },
+    {
+      "path": "instrumentation.md",
+      "sha256": "8bbb4b8d619a6bba49df63ceda01c60cf3b7aebf5829cf0d5558dbbb6467eede",
+      "bytes": 21689,
+      "sourcePath": "instrumentation.md",
+      "selection": "a01-repaired-full",
+      "baseSha256": "ab5c3b46e1c4110f52d0eff62d9aed43e97dad3f3403d149d98831e3b835cfaa",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-instrumentation.md",
+      "previousCompositeSha256": "6b25f4343a65690eaf4689afb663244e90645a480da5058e6fd4319a16422e4e"
+    },
+    {
+      "path": "observation-schema.json",
+      "sha256": "31d1c34d6fe241569ade4aa7ab3253ded677cb117db59c8ade1aba0e412f2268",
+      "bytes": 117929,
+      "sourcePath": "observation-schema.json",
+      "selection": "a01-repaired-full",
+      "baseSha256": "3d33d9e1a0626d5f68b53b12d2b6c205984c7377294be79e10434b7192be610e",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-observation-schema.json",
+      "previousCompositeSha256": "9c476ed678fcabd43d9da2965953f5188ea86233b4bbfb1dc99b3ce8486e1736"
+    },
+    {
+      "path": "settings-and-witnesses.md",
+      "sha256": "8e2ef3f914ae1fb8f0ea00a1840f1c244700b44b0140f07dddcb993e13b8f143",
+      "bytes": 8201,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/settings-and-witnesses.md",
+      "selection": "unchanged-base",
+      "baseSha256": "8e2ef3f914ae1fb8f0ea00a1840f1c244700b44b0140f07dddcb993e13b8f143",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-settings-and-witnesses.md"
+    },
+    {
+      "path": "scope-supplement.md",
+      "sha256": "2a9778c6157aae9e0c6d9a158a8c544dd53cf49041f3c95fe8b128350ef88c61",
+      "bytes": 8125,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/scope-supplement.md",
+      "selection": "revised-full",
+      "baseSha256": "9cc9d0f9444ba9ec595f00b62f2769e4c63828c7e24e642b7aa60abebc38caec",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-revision01-scope-supplement.md"
+    },
+    {
+      "path": "proof-matrix.json",
+      "sha256": "ac37e5ea192a6c52bf344771ea36abd7ac1e20c7c5d0966889fc86aa0318e99c",
+      "bytes": 31189,
+      "sourcePath": "proof-matrix.json",
+      "selection": "a01-repaired-full",
+      "baseSha256": "e771eb499d1e9087f04fa8d343bce9de2907f06b4cf661fc75e9cb828b0c0ed9",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-proof-matrix.json",
+      "previousCompositeSha256": "cc6d6db82f35bf8e277c539e00cf7e2e1a84d816392a0f9d83eef202a9559873"
+    },
+    {
+      "path": "assertion-amendment-manifest.json",
+      "sha256": "1131a1fe3c26032d351dc738828e0da2d69ae938b7368162891fde431829ea2b",
+      "bytes": 6332,
+      "sourcePath": "assertion-amendment-manifest.json",
+      "selection": "a01-repaired-full",
+      "baseSha256": "c1f1c629c0b21c5b03901f4630c96c9d304e7026709d34c51f7065acbc1bad1e",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-assertion-amendment-manifest.json",
+      "previousCompositeSha256": "bbf2f6ba70ef894b288aab99885365bd862a30164ee442ec450e4b93ad94d618"
+    },
+    {
+      "path": "disposition-crosswalk.json",
+      "sha256": "758c9676be13d2ecfc2f65fb0095564ae8c8089cef232a4ecf89530c09805bb0",
+      "bytes": 14549,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/disposition-crosswalk.json",
+      "selection": "unchanged-base",
+      "baseSha256": "758c9676be13d2ecfc2f65fb0095564ae8c8089cef232a4ecf89530c09805bb0",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-disposition-crosswalk.json"
+    },
+    {
+      "path": "source-bindings.json",
+      "sha256": "39223b38c0bf3741e8e69fdfe6e96d47904b113305dd50bf614eb80a6c40f2da",
+      "bytes": 6539,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/source-bindings.json",
+      "selection": "unchanged-base",
+      "baseSha256": "39223b38c0bf3741e8e69fdfe6e96d47904b113305dd50bf614eb80a6c40f2da",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-source-bindings.json"
+    },
+    {
+      "path": "historical-pointer-bindings.json",
+      "sha256": "5294220e398003ca297f88f2320fe527282fb0b3a979336e8055c5e99a754c05",
+      "bytes": 3600,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/historical-pointer-bindings.json",
+      "selection": "unchanged-base",
+      "baseSha256": "5294220e398003ca297f88f2320fe527282fb0b3a979336e8055c5e99a754c05",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-historical-pointer-bindings.json"
+    },
+    {
+      "path": "input-verification.json",
+      "sha256": "e1df1c7c999a802eacee5bb58c8f99cce87450bc6870fc880f407b298864cb42",
+      "bytes": 2264,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/architecture-revision01/input-verification.json",
+      "selection": "unchanged-base",
+      "baseSha256": "e1df1c7c999a802eacee5bb58c8f99cce87450bc6870fc880f407b298864cb42",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-revision01-input-verification.json"
+    },
+    {
+      "path": "enumeration-addendum.md",
+      "sha256": "bf38e40cc9f32a171dfd968bda1b3526cfef2383a39d45d6b136bc6c3167e5f1",
+      "bytes": 10378,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/enumeration-addendum.md",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-addendum.md"
+    },
+    {
+      "path": "adapter-scope.json",
+      "sha256": "7e889e25ff5252573ef277f782b1a22325311e51675e9f62067a2e0420b5645d",
+      "bytes": 5620,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/adapter-scope.json",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-adapter-scope.json"
+    },
+    {
+      "path": "enumeration-test-plan.json",
+      "sha256": "911a7b1fa6547a8c453efca6e1563257912e549b267e17fdf419e1ff3fd6c2a5",
+      "bytes": 14938,
+      "sourcePath": "enumeration-test-plan.json",
+      "selection": "a01-repaired-full",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-test-plan.json",
+      "previousCompositeSha256": "042f85914b50b2e83970cb98f5858e5fb0b3ba29cf9187775d36e5627c2909aa"
+    },
+    {
+      "path": "dependency-scope-evidence.json",
+      "sha256": "e02ea0d37e43656688d6dd88fbbea33d7d4e4233ce4866285f03c03fa8415f35",
+      "bytes": 10664,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/dependency-scope-evidence.json",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-dependency-scope-evidence.json"
+    },
+    {
+      "path": "installed-source-bindings.json",
+      "sha256": "c1a135cacb7af6b1cebefea23e430d718910c114d424851412bd075fb87b1844",
+      "bytes": 22882,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/installed-source-bindings.json",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-installed-source-bindings.json"
+    },
+    {
+      "path": "primary-section-bindings.json",
+      "sha256": "ecdd065f954fad9e9bf935e8e6298d19a89e18592ea490b1e3649b2fcbd25ea1",
+      "bytes": 4804,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/primary-section-bindings.json",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-primary-section-bindings.json"
+    },
+    {
+      "path": "transition-amendments.json",
+      "sha256": "0912361a7b8ca5e7925f4d2e28715c228303e4edca77eab64a05a4272ea48eee",
+      "bytes": 735,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/transition-amendments.json",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-transition-amendments.json"
+    },
+    {
+      "path": "native-child-AGENTS.md",
+      "sha256": "8d3e7381744410765020aad832405d59e5d8e976f42aa4bc09d52a9317b830b0",
+      "bytes": 2027,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/native-child-AGENTS.md",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "apps/mobile/modules/project015-backup-tree/AGENTS.md"
+    },
+    {
+      "path": "AGP-unit-test-task.selected.javap.txt",
+      "sha256": "c8289fd2c124768a044687f36984f7006bc2c0edc83515dff1f74a560207e1ee",
+      "bytes": 252,
+      "sourcePath": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/AGP-unit-test-task.selected.javap.txt",
+      "selection": "new-bounded-addendum",
+      "proposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-enumeration-guard01-AGP-task.selected.javap.txt"
+    }
+  ],
+  "unchangedAuthorities": [
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-settings-decision.md",
+      "sha256": "2a3501a3cbb594351b5dfbc25386240cd9732ec43c36a34f30f318f041ef1487"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-state-transitions.md",
+      "sha256": "f4b62254e602567527227a8bcf01fa57da3e9f10aa2a4a2a4d70c10bfdfa9fd9"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/planning-artifacts/app-security-remediation-20261119/run9-private-authority-scope-supplement.md",
+      "sha256": "9a7a795bb176a7e6ce93a3d84a185ae18de14e40c0a06a4b0ac2be4347e42218"
+    },
+    {
+      "commit": "73b612f22eb11e9752e1606a5cbee8333c52633e",
+      "path": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run9-authority-test-map.json",
+      "sha256": "26d324fc4f9ac22b9e07b1adce773b1c3e5114db280dac6f1f5e3c9554d88efd"
+    }
+  ],
+  "priorPackets": "Original validator/review/source qualification archives retain original bytes/hashes and approval attribution; this map never rewrites them. Existing source73 root is the sole exact prefix.",
+  "selectionRule": "Choose sourcePath+sha256 for EVERY destination, not an old base hash for a revised full document. Unchanged payloads remain referenced in place; no copy of matrices/history.",
+  "newSourceQualification": {
+    "bundle": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/provider-qualification01-bundle.json",
+    "sha256": "0d998c8a8becbce4590f00c5e2def3022e79fd9d10bd34bdc11dbc562c867565"
+  },
+  "selfProposedDestination": "_bmad-output/test-artifacts/r1-atdd-app-security-remediation-20261119/run11-a01-repair01-adoption-map.json",
+  "selfHashBinding": "External full-hash manifest; no recursive self-hash",
+  "scope": "Base13 paths + exact adapter/build/test/mock/wrapper/runner/cleanup-registry additions only. Source-derived dependency graph frontier independent review, then future exact resolved delta review; no silent runtime/lock/app config delta/security waiver.",
+  "approval": null,
+  "adopted": false,
+  "requiredBeforeProductOrATDD": "Parent reconciles/closes actual worker; fresh independent affected exact-byte A01 re-admission using unchanged accepted-gate reuse. Only after admission may parent proceed with directly authorized ATDD/adoption; all future execution obligations retained.",
+  "doxPass": {
+    "rootPrefixPreserved": true,
+    "newChildProposed": "apps/mobile/modules/project015-backup-tree/AGENTS.md",
+    "supplementalRootIndexProposed": true,
+    "existingGateAndSecurityDOXUnchanged": "Existing shared rules and source security dispositions unaffected. Actual root/children intentionally unchanged because this leaf writes proposals only. New child Verification intentionally empty until actual check exists.",
+    "noRepoOrPrimaryWrites": true
+  },
+  "previousComposite": {
+    "path": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/adoption-map.json",
+    "sha256": "7dbaa7de0549b89419b0987f0a945ff13add740ad7ccdc3599337017cd88a914",
+    "bundle": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01-bundle.json",
+    "bundleSha256": "c3f7099889c03ff1244dd67da0f97e156741110f307a49f33d85d69c33aa81ab",
+    "immutable": true
+  },
+  "sourceResolution": {
+    "relativeSourcePath": "Resolve beside this adoption-map.json, including after exact-byte parent archival; copy replacement payloads together.",
+    "rootPayloadSources": {
+      "root-proposed.md": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/root-proposed.md",
+      "root-append.md": "/workspace/.git/implementation-loop-015/app-security-remediation-20261119/run11/enumeration-guard01/root-append.md"
+    },
+    "normativeDestinationRule": "Every selected proposedDestination is the durable adoption target; absolute archived sources bind unchanged bytes, portable relative sources bind full new bytes. No original archive is overwritten."
+  }
+}

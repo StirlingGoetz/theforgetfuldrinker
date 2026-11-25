@@ -698,17 +698,23 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		}
 	});
 
-	test("4.5-C06 [P1] negative inventory (4.6 re-pin — Edit/Share are the SANCTIONED action-bar actions, C01 pins the exact inventory; load-bearing as the body lands): no delete action, no other action surface, no custom long-press copy handler, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {
+	test("4.5-C06 [P1] negative inventory (delete-logged-pour re-pin, 2026-11-06: Delete is now the SANCTIONED third action-bar action — C01 pins the exact three-action inventory; the prior 'no delete action' byte is superseded): no delete surface OUTSIDE the action bar, no other action surface, no custom long-press copy handler, no loading chatter, no percentages, no raw codes, no fabricated announcements", async () => {
 		const view = await renderFound(FULL_ROW);
 		// 4.6 re-pin (explicit reason): Edit/Share exist ONLY as the action bar's
-		// exactly-two actions (C01 pins the frozen labels/glyphs; C06 pins the
-		// pressable census) — no Delete and no third action surface may exist.
+		// actions (C01 pins the frozen labels/glyphs; C06 pins the pressable
+		// census) — no second Share/Edit surface may exist. Story
+		// delete-logged-pour RE-PIN (explicit 2026-11-06 reason): Delete joins
+		// the SAME sanctioned set as the bar's LAST action — exactly the three
+		// action-bar actions, and the delete word renders at the bar's seam
+		// ONLY (never a second delete surface: no row swipe, no Edit-page
+		// delete, no inline affordance).
 		// Counted through the deduplicated RNTL query surface (the raw
 		// UNSAFE_queryAllByProps walk also visits RN host duplicates of the DS
 		// Pressables — same scaffold-oracle correction class as C01).
-		expect(screen.queryByText("Delete")).toBeNull();
-		expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-		expect(screen.queryAllByTestId(/^action-bar-action-(share|edit)$/)).toHaveLength(2);
+		expect(screen.queryAllByTestId(/^action-bar-action-(share|edit|delete)$/)).toHaveLength(3);
+		const deleteTexts = screen.queryAllByText(/delete/i);
+		expect(deleteTexts).toHaveLength(1);
+		expect(screen.getByTestId("action-bar-action-delete-label").props.children).toMatch(/delete/i);
 		// No long-press copy handler anywhere (the OS notes-copy path is the
 		// notes Text's own selectable seam — 4.6-C07).
 		for (const node of textNodes(view)) {
@@ -754,6 +760,12 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 // load-bearing membership proof).
 const ACTION_SHARE_LABEL = strings.entryDetailShareLabel;
 const ACTION_EDIT_LABEL = strings.entryDetailEditLabel;
+// Story delete-logged-pour (2026-11-06 founder request): the action
+// inventory is now exactly THREE — Delete is the bar's LAST action (the
+// entry-actions render suite pins the full three-action inventory; the
+// 4.5-C06 re-pin above carries the explicit reason).
+const ACTION_DELETE_LABEL = strings.entryDetailDeleteLabel;
+const ACTION_DELETE_ICON = strings.entryDetailDeleteIcon;
 const ACTION_SHARE_ICON = strings.entryDetailShareIcon;
 const ACTION_EDIT_ICON = strings.entryDetailEditIcon;
 // Fictional id whose encoded form exercises encodeURIComponent (R46-3).

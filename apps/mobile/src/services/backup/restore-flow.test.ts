@@ -367,7 +367,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		}
 	});
 
-	test("7.5-UNIT-002 C45-7 [P0] the record-owned meta EXACT-SET replacement after the commit: present keys upserted, absent keys deleted (the ADDITIVE MetaStore.delete seam), device-local keys NEVER touched — RED: the planned flow module is absent", async () => {
+	test("7.5-UNIT-002 C45-7 [P0] the record-owned meta EXACT-SET replacement inside the guarded entries/draft FIFO transaction BEFORE COMMIT: present keys upserted, absent keys deleted by parameterized statements (never the flow calling meta.set/delete), device-local keys NEVER touched", async () => {
 		const flow = await plannedFlowModule();
 		// Arm 1 — the snapshot carries the flag: the device's stale value is
 		// upserted to the snapshot's value; the device-local keys survive.
@@ -438,7 +438,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		}
 	});
 
-	test("7.5-UNIT-002 C45-8 [P0] a meta-write failure is observed + counted SILENTLY — the restore stays committed, no new ERR code, never an error surface — RED: the planned flow module is absent", async () => {
+	test("7.5-UNIT-002 C45-8 [P0] a record-owned flag statement failure inside the guarded transaction rolls the whole replacement back before COMMIT (precommit-unchanged), observed SILENTLY, no new ERR code, never an error surface, and the flow never calls meta.set/delete", async () => {
 		const flow = await plannedFlowModule();
 		const h = buildFlowHarness();
 		h.scriptValidate(validSnapshot());

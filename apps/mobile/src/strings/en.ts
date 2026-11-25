@@ -12,7 +12,9 @@
 // sentence) are deliberately NOT seeded here — those epics externalize their own copy
 // through this scaffold; no invented copy.
 // Seeded cell ↔ locked-code mapping (for the epics that raise them):
-// ERR_ENTRY_WRITE_FAILED → errorEntryWriteLog / errorEntryWriteEdit(+Action),
+// ERR_ENTRY_WRITE_FAILED → errorEntryWriteLog / errorEntryWriteEdit(+Action) /
+// errorEntryWriteDelete(+Action) (the 2026-11-06 delete surface — the delete
+// seam reuses the locked code, the copy names the rollback truth),
 // ERR_ENTRY_NOT_FOUND → errorEntryNotFound(+Action), ERR_PALATE_DERIVE_FAILED →
 // errorPalateDerive(+Action), ERR_SHARE_COMPOSE_FAILED → errorShareCompose(+Action),
 // ERR_RESTORE_INVALID → errorRestoreInvalidSentence, ERR_STORE_READ_FAILED →
@@ -111,6 +113,21 @@ export const strings = {
 	entryDetailEditLabel: "Edit",
 	entryDetailShareIcon: "↑",
 	entryDetailEditIcon: "✎",
+
+	// Story delete-logged-pour (2026-11-06 founder request; spec
+	// spec-delete-logged-pour.md) — the detail action bar's THIRD action
+	// (Delete, LAST after Share and Edit) plus the ONE OS-native confirm.
+	// ADDITIVE ONLY: the 4.6 frozen Share/Edit cells above stay byte-identical;
+	// the confirm cells are NEW keys (never a reuse or reword of the 3.8
+	// logDiscard* or 4.8 entryEditDiscard* cells). The action-bar label and the
+	// confirm's destructive verb share the byte "Delete" under distinct keys —
+	// the sanctioned same-word/distinct-surface repeat (the sharePreviewEdit
+	// "Edit" precedent; NFR-9 binds one code per surface, not byte coincidence).
+	entryDetailDeleteLabel: "Delete",
+	entryDetailDeleteIcon: "🗑",
+	entryDeleteConfirmTitle: "Delete this pour?",
+	entryDeleteKeepAction: "Keep it",
+	entryDeleteConfirmAction: "Delete",
 
 	// Story 2.4 placeholder body lines (one short line each; values DEV-final under
 	// the voice rules — no 'Oops', no '!', no bare OK/Cancel, no brand names, no
@@ -429,6 +446,16 @@ export const strings = {
 	errorEntryWriteLog: "Couldn't save — free up space and tap again.",
 	errorEntryWriteEdit: "Couldn't save. Your changes are still here.",
 	errorEntryWriteEditAction: "Try again",
+
+	// ERR_ENTRY_WRITE_FAILED — the delete surface (2026-11-06 founder request):
+	// the full-page Quiet Error arm after a failed destructive delete. The
+	// guarded transaction rolled back fully, so the copy names that truth —
+	// the pour is still saved. ADDITIVE ONLY; the four cells above stay
+	// byte-identical. The "Try again" value repeats the sanctioned
+	// same-word/distinct-surface cells (logEntryWriteRetryAction /
+	// errorEntryWriteEditAction / errorStoreReadAction / errorTaxonomyLoadAction).
+	errorEntryWriteDelete: "Couldn't delete. Your pour is still saved.",
+	errorEntryWriteDeleteAction: "Try again",
 
 	// ERR_ENTRY_NOT_FOUND — 4.3 Detail / 4.4 Edit.
 	errorEntryNotFound: "This entry can't be found.",

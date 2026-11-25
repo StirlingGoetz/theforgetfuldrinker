@@ -54,8 +54,14 @@ export function makeR1Saf(
 	let hits = 0;
 	let fired = 0;
 	const createdBytes: string[] = [];
-	const seed = (input: Pick<R1Document, "name" | "bytes"> & Partial<R1Document>) => {
-		const uri = input.uri ?? `${R1_REFERENCE.uri}/document/fixture-${++sequence}`;
+	const seed = (
+		input: Pick<R1Document, "name" | "bytes"> & Partial<R1Document> & { parentUri?: string },
+	) => {
+		// A creation belongs to the exact directory that performed it. The default
+		// parent keeps every historical root-grant URI byte-identical; a second
+		// selected folder therefore mints children under its own real tree.
+		const parent = input.parentUri ?? R1_REFERENCE.uri;
+		const uri = input.uri ?? `${parent}/document/fixture-${++sequence}`;
 		const doc: R1Document = {
 			uri,
 			name: input.name,
@@ -249,9 +255,9 @@ export function makeR1Saf(
 				actualName += ".json";
 				fired++;
 			}
-			const doc = seed({ name: actualName, bytes: "", mime });
+			const doc = seed({ name: actualName, bytes: "", mime, parentUri: this.uri });
 			if (matched && fault?.variant === "duplicate-name") {
-				seed({ name: actualName, bytes: "", mime });
+				seed({ name: actualName, bytes: "", mime, parentUri: this.uri });
 				fired++;
 			}
 			event("create", name, doc.uri, "after");
@@ -299,7 +305,42 @@ export function makeR1Saf(
 	};
 }
 
-export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
+/** Host finite-provider transport; each caller supplies its own backing fixture. */
+export function r1FiniteProviderModule(saf: ReturnType<typeof makeR1Saf>, name: string) {
+	if (name !== "Project015BackupTree") throw new Error("unexpected native module");
+	return {
+		listChildrenStrict: async (grant: string) => ({
+			grant,
+			children: new saf.NativeDirectory(grant).list().map((handle) => {
+				const raw = saf.documents.get(handle.uri);
+				// Preserve the original malformed-metadata plant at this admitted
+				// host transport boundary; do not turn it into an incidental TypeError.
+				if (
+					typeof (handle as { name?: unknown }).name !== "string" ||
+					typeof handle.uri !== "string" ||
+					!raw
+				)
+					throw new Error("backup document metadata unavailable");
+				return {
+					documentId: decodeURIComponent(handle.uri.split("/document/")[1]!),
+					name: raw.name,
+					uri: handle.uri,
+					mimeType: raw.mime,
+					kind: raw.kind,
+				};
+			}),
+		}),
+	};
+}
+
+export type R1StrictTransportFactory = (saf: ReturnType<typeof makeR1Saf>) => {
+	requireNativeModule(name: string): unknown;
+};
+
+export function loadR1Production(
+	saf: ReturnType<typeof makeR1Saf>,
+	strictTransportFactory?: R1StrictTransportFactory,
+) {
 	let modules!: {
 		platform: typeof import("./platform.ts");
 		atomicity: typeof import("./atomicity.ts");
@@ -313,6 +354,14 @@ export function loadR1Production(saf: ReturnType<typeof makeR1Saf>) {
 	};
 	jest.resetModules();
 	jest.isolateModules(() => {
+		jest.doMock("expo", () =>
+			strictTransportFactory
+				? strictTransportFactory(saf)
+				: {
+						__r1FiniteProviderDefault: true,
+						requireNativeModule: (name: string) => r1FiniteProviderModule(saf, name),
+					},
+		);
 		jest.doMock("expo-file-system", () => ({
 			Directory: saf.NativeDirectory,
 			File: saf.NativeFile,

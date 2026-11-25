@@ -162,6 +162,15 @@ export const schemas = {
 		reason: choice(["json", "schema"]),
 	}),
 	"review-resume": obj({ ...binding, id: id, newWorker: str(), stopped: stopped }),
+	"review-supersede": obj({
+		...binding,
+		head: sha,
+		wave: id,
+		reviewers: arr(obj({ id: id, worker: str() }), 1),
+		reason: str(1500),
+		evidence: artifact,
+		stopped: nullable(stopped),
+	}),
 	"review-submit": obj({ ...binding, packet: review }),
 	aggregate: obj({ ...binding }),
 	receipt: obj({

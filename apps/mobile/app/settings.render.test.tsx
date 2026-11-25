@@ -95,10 +95,30 @@ jest.mock("../src/services/backup/platform.ts", () => ({
 	createFolderPickerPort: jest.fn(),
 	// 7.1 DEV scaffold correction (recorded): the page binds the picked reference
 	// through the production binding's file-port factory, so the platform mock
-	// factory must expose the same specifier's full consumed surface. The bare
-	// jest.fn() returns undefined in arms that never arm it — harmless, because
-	// the mocked proof/queue doubles ignore their port arguments.
-	createFolderFilePort: jest.fn(),
+	// factory must expose the same specifier's full consumed surface.
+	// Generic legacy-injected transport; each arm keeps its own proof/writer faults.
+	// snapshotDocuments is deliberately absent: this does not model the native adapter.
+	createFolderFilePort: jest.fn((): import("../src/services/backup/ports.ts").FileSystemPort => {
+		const files = new Map<string, string>();
+		return {
+			write: async (name: string, content: string) => {
+				files.set(name, content);
+			},
+			read: async (name: string) => {
+				if (!files.has(name)) throw new Error(`Synthetic file missing: ${name}`);
+				return files.get(name)!;
+			},
+			delete: async (name: string) => {
+				files.delete(name);
+			},
+			exists: async (name: string) => files.has(name),
+			rename: async (from: string, to: string) => {
+				if (!files.has(from)) throw new Error(`Synthetic file missing: ${from}`);
+				files.set(to, files.get(from)!);
+				files.delete(from);
+			},
+		};
+	}),
 }));
 
 // Remediation wave 1 (recorded seam migration): the page consumes THE
@@ -151,7 +171,7 @@ jest.mock("../src/services/backup/restore-flow.ts", () => ({
 	createRestoreFlow: jest.fn(),
 }));
 
-import { createRestoreFlow } from "../src/services/backup/restore-flow.ts";
+import { createRestoreFlow, type RestoreRunOutcome } from "../src/services/backup/restore-flow.ts";
 
 /**
  * M5/F047/F048: the user-level interaction seam — one fresh config-stateless
@@ -227,9 +247,7 @@ type RestorePickScript = Array<
 	| { outcome: "gate"; currentCount: number; fileCount: number; backupDate: string }
 	| "hold"
 >;
-type RestoreConfirmScript = Array<
-	{ outcome: "succeeded"; restoredCount: number } | { outcome: "failed" } | "hold"
->;
+type RestoreConfirmScript = Array<RestoreRunOutcome | "hold">;
 
 function armRestoreFlowDouble(
 	picks: RestorePickScript,

@@ -6,6 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { AccessibilityInfo, Platform } from "react-native";
 import { createDraftRuntime, type StoreRuntime } from "../src/data/connection.ts";
 import { setStoreRuntime } from "../src/data/runtime-access.ts";
+import * as bookkeepingModule from "../src/services/backup/bookkeeping.ts";
+import * as confirmedModule from "../src/services/backup/confirmed-backup.ts";
+import type { MetaBookkeepingPort } from "../src/services/backup/ports.ts";
+import { saveAcceptedEvidence } from "../src/services/backup/r1-accepted-amendment.test-helper.ts";
 import {
 	R1_F,
 	R1_PROOF,
@@ -14,6 +18,7 @@ import {
 	r1Deferred,
 } from "../src/services/backup/r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
+import { r1FiniteProviderModule as mockR1FiniteProviderModule } from "../src/services/backup/r1-saf-native.test-helper.ts";
 import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "../src/services/backup/restore-decisions.ts";
 import {
@@ -28,6 +33,10 @@ let mockGrant: { granted: false } | { granted: true; directoryUri: string } = {
 	directoryUri: R1_REFERENCE.uri,
 };
 const mockPicker = jest.fn(async () => mockGrant);
+jest.mock("expo", () => ({
+	__r1FiniteProviderDefault: true,
+	requireNativeModule: (name: string) => mockR1FiniteProviderModule(mockSaf, name),
+}));
 jest.mock("expo-file-system", () => ({
 	Directory: mockSaf.NativeDirectory,
 	File: mockSaf.NativeFile,
@@ -43,6 +52,14 @@ const pageOperations: Promise<void>[] = [];
 const pageTokens = new Map<object, ReturnType<typeof r1Deferred<void>>>();
 let trackedPageSets = new WeakSet<Set<object>>();
 beforeEach(() => {
+	// Each test owns its Settings transport. Isolated service fixtures may bind
+	// their own finite provider; restore this page fixture at its next boundary.
+	const transport = jest.requireMock("expo") as {
+		requireNativeModule(name: string): ReturnType<typeof mockR1FiniteProviderModule>;
+	};
+	jest
+		.spyOn(transport, "requireNativeModule")
+		.mockImplementation((name) => mockR1FiniteProviderModule(mockSaf, name));
 	trackedPageSets = new WeakSet();
 	mockSaf.reopen();
 	mockSaf.documents.clear();
@@ -306,6 +323,67 @@ describe("R1 actual-adapter Settings committed announcement proofs", () => {
 	}
 });
 
+describe("R1-REMOUNT committed writer state reconciles a later live mount", () => {
+	for (const operation of ["setup", "change"] as const) {
+		test(`R1-REMOUNT/${operation}: silent persisted convergence without a second picker, proof, snapshot or tap`, async () => {
+			const observer = observePageOperation();
+			const path = await announcementPath(operation);
+			const entered = r1Deferred<void>();
+			const released = r1Deferred<void>();
+			mockSaf.setReadGate({ name: R1_PROOF, entered, released });
+			let remount: ReturnType<typeof page> | null = null;
+			try {
+				await act(async () => {
+					path.press();
+					await entered.promise;
+				});
+				await path.view.unmountAsync();
+				observer.markDead();
+				// Keep the dead mount's already-created forwarding setters observable,
+				// without misclassifying the replacement mount's live setters as dead.
+				observer.restore();
+				remount = page();
+				await act(async () => {});
+				if (operation === "setup") {
+					expect(screen.queryByText(strings.settingsBackupStatusTitle)).toBeNull();
+					expect(
+						screen.getByRole("button", { name: strings.settingsBackupChooseFolderCta }),
+					).toBeTruthy();
+				} else {
+					expect(screen.getByText("Folder: backup-fixture")).toBeTruthy();
+				}
+				await act(async () => {
+					released.resolve();
+					await Promise.allSettled([...pending]);
+				});
+				expect((await pending.at(-1)) as { status: string }).toMatchObject({ status: "committed" });
+				const expectedName = operation === "setup" ? "backup-fixture" : "TruthfulNewBackups";
+				expect(await screen.findByText(`Folder: ${expectedName}`)).toBeTruthy();
+				expect(screen.getByText(strings.settingsBackupStatusTitle)).toBeTruthy();
+				expect(await store.meta.get("backup_last_timestamp")).toBe(R1_TIMES.B);
+				const expectedOperations = operation === "setup" ? 1 : 2;
+				expect(mockPicker).toHaveBeenCalledTimes(expectedOperations);
+				expect(getSnapshotWriterRuntime().enqueueCount()).toBe(expectedOperations);
+				expect(
+					mockSaf.events.filter(
+						(event) => event.op === "create" && event.name === R1_PROOF && event.stage === "before",
+					),
+				).toHaveLength(expectedOperations);
+				expect(observer.late).toEqual([]);
+				expect(path.announce).not.toHaveBeenCalled();
+			} finally {
+				released.resolve();
+				mockSaf.setReadGate(null);
+				await act(async () => {
+					await Promise.allSettled([...pending]);
+				});
+				remount?.unmount();
+				observer.restore();
+			}
+		});
+	}
+});
+
 describe("R1 Settings composition / real services and actual SAF adapter", () => {
 	for (const key of [
 		"backup_folder_reference",
@@ -336,6 +414,65 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 					}
 					return await get(k);
 				});
+				const acceptedFailure = key !== "backup_auto_configured" && acknowledgement !== "exact";
+				let writerSettled = false;
+				const writer = getSnapshotWriterRuntime();
+				if (acceptedFailure) {
+					const enqueue = jest.mocked(writer.enqueue).getMockImplementation()!;
+					jest.spyOn(writer, "enqueue").mockImplementation((ports, request) => {
+						const result = enqueue(ports, request);
+						void result.then(() => {
+							writerSettled = true;
+						});
+						return result;
+					});
+				}
+				const trace: Array<Record<string, unknown>> = [];
+				const capture = (caller: string, datum: Record<string, unknown>) => {
+					trace.push({ seq: trace.length + 1, caller, writerSettled, ...datum });
+				};
+				const observing = (meta: MetaBookkeepingPort, caller: string): MetaBookkeepingPort => ({
+					get: async (k) => {
+						capture(caller, { op: "get", stage: "enter", key: k, stack: new Error().stack });
+						try {
+							const value = await meta.get(k);
+							capture(caller, { op: "get", stage: "return", key: k, value });
+							return value;
+						} catch (error) {
+							capture(caller, { op: "get", stage: "throw", key: k, error: String(error) });
+							throw error;
+						}
+					},
+					set: async (k, value) => {
+						capture(caller, { op: "set", stage: "enter", key: k, value });
+						try {
+							await meta.set(k, value);
+							capture(caller, { op: "set", stage: "return", key: k });
+						} catch (error) {
+							capture(caller, { op: "set", stage: "throw", key: k, error: String(error) });
+							throw error;
+						}
+					},
+				});
+				if (acceptedFailure) {
+					const actualPut = bookkeepingModule.putBackupBookkeeping;
+					jest
+						.spyOn(bookkeepingModule, "putBackupBookkeeping")
+						.mockImplementation((meta, k, value) =>
+							actualPut(observing(meta, `writer-ack:${k}`), k, value),
+						);
+					const actualConfirmed = confirmedModule.readConfirmedBackup;
+					let readId = 0;
+					jest.spyOn(confirmedModule, "readConfirmedBackup").mockImplementation((meta, crypto) => {
+						const caller = `confirmed-reader:${++readId}`;
+						capture(caller, {
+							op: "readConfirmedBackup",
+							stage: "enter",
+							stack: new Error().stack,
+						});
+						return actualConfirmed(observing(meta, caller), crypto);
+					});
+				}
 				page();
 				await act(async () => {
 					fireEvent.press(
@@ -357,7 +494,62 @@ describe("R1 Settings composition / real services and actual SAF adapter", () =>
 				);
 				const put = calls.indexOf(`set:${key}`);
 				expect(calls[put + 1]).toBe(`get:${key}`);
-				expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(1);
+				if (acceptedFailure) {
+					const observed = trace.filter(
+						(e) =>
+							e.op === "get" &&
+							e.stage === "enter" &&
+							e.key === key &&
+							(e.seq as number) >
+								(trace.find((e) => e.op === "set" && e.stage === "enter" && e.key === key)!
+									.seq as number),
+					);
+					expect(observed).toHaveLength(3);
+					expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(
+						observed.length,
+					);
+					expect(observed.map((e) => e.caller)).toEqual([
+						`writer-ack:${key}`,
+						"confirmed-reader:2",
+						"confirmed-reader:2",
+					]);
+					expect(observed.map((e) => e.writerSettled)).toEqual([false, true, true]);
+					expect(String(observed[0]!.stack)).toMatch(/bookkeeping\.ts/);
+					const writerReads = trace.filter(
+						(e) => e.caller === `writer-ack:${key}` && e.op === "get",
+					);
+					expect(writerReads.map((e) => e.stage)).toEqual([
+						"enter",
+						acknowledgement === "mismatch" ? "return" : "throw",
+					]);
+					if (acknowledgement === "mismatch") expect(writerReads[1]!.value).toBeNull();
+					else expect(String(writerReads[1]!.error)).toMatch(/secondary read failure/);
+					for (const event of observed.slice(1)) {
+						expect(String(event.stack)).toMatch(/confirmed-backup\.ts/);
+						const returned = trace.find(
+							(e) =>
+								e.caller === event.caller &&
+								e.key === key &&
+								e.stage === "return" &&
+								(e.seq as number) > (event.seq as number),
+						);
+						expect(returned).toBeDefined();
+						expect(returned!.value).toBe(await get(key));
+					}
+					const reader = trace.filter((e) => e.caller === "confirmed-reader:2" && e.op === "get");
+					expect(reader.filter((e) => e.stage === "enter").at(-1)!.key).toBe(
+						"backup_last_confirmed",
+					);
+					expect(reader.at(-1)).toMatchObject({
+						key: "backup_last_confirmed",
+						stage: "return",
+						value: null,
+					});
+					expect(await get("backup_last_confirmed")).toBeNull();
+					saveAcceptedEvidence("settings-original", { key, acknowledgement, calls, trace, result });
+				} else {
+					expect(calls.slice(put + 1).filter((c) => c === `get:${key}`)).toHaveLength(1);
+				}
 				if (committed) {
 					// The actual SAF picker derives its display name from the returned grant URI.
 					expect(await get("backup_folder_reference")).toBe(
