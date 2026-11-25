@@ -74,6 +74,9 @@ export function createR1Sqlite() {
 		async getAllAsync(sql: string, params: never) {
 			return db.prepare(sql).all(...(params as unknown as never[]));
 		},
+		async isInTransactionAsync() {
+			return db.isTransaction;
+		},
 	};
 	const readEntries = createBackupSnapshotReader({
 		queryRows: async (sql, params) => db.prepare(sql).all(...(params as never[])),

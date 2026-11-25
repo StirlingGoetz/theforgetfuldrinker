@@ -4,7 +4,7 @@
 // founder-ruled ownership split documented at schema.ts). Ownership is by key
 // naming; this module pre-creates nothing.
 //
-// L1 recording-double suite: zero imports; the exec/query seams are injected
+// L1 recording-double seam: pure key authority only; exec/query are injected
 // (the real driver binds at the composition root, through the single-writer
 // seam per AD-4/AD-14).
 
@@ -21,14 +21,15 @@ export const META_SEED_ROWS: readonly MetaSeedRow[] = [];
  * runtime by the boot composition — never a seed row (registry split documented at schema.ts). */
 export const TAXONOMY_VERSIONS_KEY = "taxonomy_versions";
 
+// Data-layer compatibility export shared by atomic restore and snapshots.
+export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./record-owned-snapshot-meta.ts";
+
 export interface MetaStore {
 	set(key: string, value: string): Promise<void>;
 	get(key: string): Promise<string | null>;
 	/**
-	 * Story 7.5 (FR-48; the transition table's R9 row) — the ADDITIVE direct-PK
-	 * delete seam: the restore's record-owned meta EXACT-set replacement deletes
-	 * the record-owned keys a restored record no longer carries (an absent flag
-	 * is the restored record's truth). Direct dispatch exactly like `set` — a
+	 * Direct-PK delete seam. Restore's atomic record-flag replacement uses raw
+	 * transaction SQL instead. Direct dispatch exactly like `set` — a
 	 * single-statement write outside any transaction, never transaction-wrapped,
 	 * never executed inside a FIFO job (the standing meta rule). Idempotent on an
 	 * absent key.

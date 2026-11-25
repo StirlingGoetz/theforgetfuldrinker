@@ -151,7 +151,8 @@ await describe("R2 real migrated SQLite admission", { concurrency: false }, () =
 		const result = await h.flow.confirmRestore();
 		await h.s.queueIdle();
 		await h.s.untilCoreSettled();
-		assert.equal(result.outcome, "succeeded", "R2-T25-EXPLICIT-CONFIRM");
+		// R3: acknowledged COMMIT and matching count use the verified result tag.
+		assert.equal(result.outcome, "committed-verified", "R2-T25-EXPLICIT-CONFIRM");
 		assert.equal(
 			JSON.stringify(await h.readRows()) === JSON.stringify(rows),
 			true,

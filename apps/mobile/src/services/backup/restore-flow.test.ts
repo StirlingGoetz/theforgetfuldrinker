@@ -1,3 +1,4 @@
+// R3-S01/S06/S08: verified outcome requires resolved COMMIT and matching actual count; retained case identities.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createSnapshotWriterCore } from "./queue.ts";
@@ -57,7 +58,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 				"the {m} count READ is taken AFTER the file validates",
 			);
 			const outcome = await instance.confirmRestore();
-			assert.equal(outcome.outcome, "succeeded", "the idle-drain restore commits");
+			assert.equal(outcome.outcome, "committed-verified", "the idle-drain restore commits");
 			// The drain preceded the replace: the sentinel was the ONLY writer
 			// run (one snapshot read + one write), and the replace job is the
 			// FOURTH FIFO job: R1 isolates the sentinel read, timestamp put and
@@ -146,7 +147,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			h.releaseWriterGate();
 			await runA;
 			const outcome = await confirmPromise;
-			assert.equal(outcome.outcome, "succeeded");
+			assert.equal(outcome.outcome, "committed-verified");
 			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
 			assert.equal(
 				snapshotReads,
@@ -195,7 +196,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			await runA;
 			await runB;
 			const outcome = await confirmPromise;
-			assert.equal(outcome.outcome, "succeeded");
+			assert.equal(outcome.outcome, "committed-verified");
 			const snapshotReads = h.events.filter((event) => event === "snapshot-read").length;
 			assert.equal(
 				snapshotReads,
@@ -220,7 +221,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			const outcome = await instance.confirmRestore();
 			assert.equal(
 				outcome.outcome,
-				"succeeded",
+				"committed-verified",
 				"a rejected settle is caught + mapped quiescent — the replace proceeds",
 			);
 			assert.equal(
@@ -259,7 +260,15 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			await instance.confirmRestore();
 			assert.deepEqual(
 				sqlShapes(h),
-				["BEGIN", "DELETE-ENTRIES", "INSERT-ENTRY", "INSERT-ENTRY", "DELETE-DRAFT", "COMMIT"],
+				[
+					"BEGIN",
+					"DELETE-ENTRIES",
+					"INSERT-ENTRY",
+					"INSERT-ENTRY",
+					"DELETE-DRAFT",
+					"UPSERT-RECORD-META",
+					"COMMIT",
+				],
 				"the ONE replace transaction: BEGIN → DELETE all → INSERT each (stored timestamps verbatim) → DELETE draft → COMMIT",
 			);
 			// The INSERT params carry the STORED logged_at/activity_at VERBATIM.
@@ -358,7 +367,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		}
 	});
 
-	test("7.5-UNIT-002 C45-7 [P0] the record-owned meta EXACT-SET replacement after the commit: present keys upserted, absent keys deleted (the ADDITIVE MetaStore.delete seam), device-local keys NEVER touched — RED: the planned flow module is absent", async () => {
+	test("7.5-UNIT-002 C45-7 [P0] the record-owned meta EXACT-SET replacement inside the guarded entries/draft FIFO transaction BEFORE COMMIT: present keys upserted, absent keys deleted by parameterized statements (never the flow calling meta.set/delete), device-local keys NEVER touched", async () => {
 		const flow = await plannedFlowModule();
 		// Arm 1 — the snapshot carries the flag: the device's stale value is
 		// upserted to the snapshot's value; the device-local keys survive.
@@ -429,7 +438,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 		}
 	});
 
-	test("7.5-UNIT-002 C45-8 [P0] a meta-write failure is observed + counted SILENTLY — the restore stays committed, no new ERR code, never an error surface — RED: the planned flow module is absent", async () => {
+	test("7.5-UNIT-002 C45-8 [P0] a record-owned flag statement failure inside the guarded transaction rolls the whole replacement back before COMMIT (precommit-unchanged), observed SILENTLY, no new ERR code, never an error surface, and the flow never calls meta.set/delete", async () => {
 		const flow = await plannedFlowModule();
 		const h = buildFlowHarness();
 		h.scriptValidate(validSnapshot());
@@ -443,13 +452,13 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			const outcome = await instance.confirmRestore();
 			assert.equal(
 				outcome.outcome,
-				"succeeded",
-				"a meta-write failure never fails the committed restore",
+				"precommit-unchanged",
+				"R3-S02: atomic meta failure rolls replacement back before COMMIT",
 			);
 			assert.equal(
-				instance.restoreFailureCount(),
+				h.statements.filter((statement) => /^ROLLBACK$/i.test(statement.sql)).length,
 				1,
-				"the meta failure is observed + counted silently (the 7.2 counter precedent)",
+				"R3-S02: meta failure requires acknowledged rollback",
 			);
 		} finally {
 			setSnapshotWriterRuntime(null);
@@ -505,7 +514,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			const instance = flow.createRestoreFlow(plannedFlowOptions(h));
 			await instance.pickAndValidate();
 			const outcome = await instance.confirmRestore();
-			assert.equal(outcome.outcome, "succeeded");
+			assert.equal(outcome.outcome, "committed-verified");
 			assert.equal(
 				h.writerEnqueues.length,
 				1,
@@ -530,7 +539,7 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 			const outcome = await instance.confirmRestore();
 			assert.equal(
 				outcome.outcome,
-				"succeeded",
+				"committed-verified",
 				"a failed final write never fails the committed restore",
 			);
 			assert.equal(
@@ -558,8 +567,8 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 				const outcome = await instance.confirmRestore();
 				assert.deepEqual(
 					outcome,
-					{ outcome: "succeeded", restoredCount: 6 },
-					"the success proof is the post-restore DATABASE count (never the file's entryCount echo)",
+					{ outcome: "committed-unverified", restoredCount: 6 },
+					"R3-S06: preserve actual mismatching count without claiming verified success",
 				);
 			} finally {
 				setSnapshotWriterRuntime(null);
@@ -578,8 +587,8 @@ describe("Story 7.5 restore flow over port doubles (7.5-UNIT-002)", () => {
 				const outcome = await instance.confirmRestore();
 				assert.equal(
 					outcome.outcome,
-					"failed",
-					"the proof cannot be claimed without the database reading it — a count-read failure is the failed-restore arm",
+					"committed-unverified",
+					"R3-S06: resolved COMMIT with throwing proof cannot claim unchanged",
 				);
 				assert.equal(
 					instance.restoreFailureCount(),

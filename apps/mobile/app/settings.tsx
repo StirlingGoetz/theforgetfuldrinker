@@ -143,7 +143,7 @@ import { strings } from "../src/strings/en.ts";
 // Story 7.5 (FR-47/FR-48; spec 5.1 OBJ-5.1-09/12/13/14/15): section 3 gains
 // its RESTORE portion. The `Restore from backup` control (the DS cta-button
 // page-action SECONDARY, `space-sm` below export, peer actions, one cluster)
-// renders in EVERY state — A, B, State E, and the temporary C/D overlays — at
+// renders in EVERY state, including all temporary restore overlays, at
 // the fixed position, NEVER hidden or disabled (FR-47/AC1); all three entry
 // paths (⚙ header, milestone suggestion, empty-catalog restore link) are the
 // EXISTING no-param `/settings` surfaces with identical behavior. Tap → the OS
@@ -153,17 +153,17 @@ import { strings } from "../src/strings/en.ts";
 // consult, a FIFO queued READ taken AFTER validation) → the confirmation gate
 // (the frozen verbatim {m}/{n}/{date} copy; [Restore] commits, [Cancel] is the
 // silent zero-write arm) → confirmed: the sentinel-settle drain into THE
-// snapshot-writer runtime, the ONE guarded FIFO replace transaction, the
-// session-external draft discard AFTER the commit, the record-owned meta
-// exact-set replacement (direct PK upserts + the ADDITIVE MetaStore.delete
-// seam; device-local keys never touched), the success proof = the post-restore
-// DATABASE count (never a file echo), and the post-restore snapshot enqueued
-// as the FINAL write when a folder is configured (unconfigured → silent end; a
+// snapshot-writer runtime, the ONE guarded FIFO entries/draft/record-meta
+// transaction, the session-external draft discard AFTER acknowledged COMMIT,
+// and the actual DATABASE count proof (never a file echo). Only matching proof
+// permits verified success and a configured FINAL snapshot (unconfigured → silent end; a
 // failed write = the 7.2 silence family). State C composes the DB-count proof
 // + "Backup from {date}" + [View my catalog] → /(tabs)/catalog with NO params;
-// State D is the ONE invalid panel ([Try another file] re-opens the picker;
+// State D is invalid/proved precommit unchanged ([Try another file] re-opens the picker;
 // the version arm carries the founder-ruled reason; ERR_RESTORE_INVALID never
-// rendered). During a restore run the page is single-operation for write
+// rendered). Unverified/unknown outcomes have distinct title/body panels,
+// existing Catalog/re-pick actions and no unchanged reassurance. During a
+// restore run the page is single-operation for write
 // actions (spinner on the invoked restore control, other write actions inert)
 // while the entry-point controls — Restore and Change folder — never disable:
 // a tap during an in-flight write queues behind it with a spinner on the
@@ -188,7 +188,7 @@ type BackupSectionState =
 
 /**
  * Story 7.5 — the section-3 RESTORE panel arms. The confirmation gate, the
- * State C success overlay, and the State D invalid overlay are TEMPORARY
+ * verified/invalid/uncertain overlays are TEMPORARY
  * page-local panels that replace the section 2–3 content while the restore
  * control itself stays present beneath (AC1 — never hidden in any state); the
  * panels exit via their primary button or the header back (R14).
@@ -196,7 +196,8 @@ type BackupSectionState =
 type RestorePanel =
 	| { kind: "gate"; currentCount: number; fileCount: number; backupDate: string }
 	| { kind: "success"; restoredCount: number; backupDate: string }
-	| { kind: "invalid"; reasonKey: string };
+	| { kind: "invalid"; reasonKey: string }
+	| { kind: "unverified" | "unknown" };
 
 /** Defensive narrowing for the decision seam's page-side consumption. */
 function isSetupDecision(value: unknown): value is SetupDecision {
@@ -958,8 +959,7 @@ export default function SettingsScreen() {
 				// THE store runtime's single-writer FIFO queue (the 7.5 lock face).
 				writeQueue: runtime.writeQueue,
 				database: runtime.database,
-				// The `StoreRuntime.meta` direct-PK seam with the ADDITIVE delete
-				// member (the R9 exact-set replacement; direct dispatch).
+				// Existing writer/bookkeeping meta; replacement owns raw atomic SQL.
 				meta: runtime.meta,
 				// The session-external draft discard act (the 3.8 machinery).
 				draft: runtime.draft,
@@ -1006,9 +1006,20 @@ export default function SettingsScreen() {
 	};
 
 	const commitInvalidPanel = (epoch: number, reasonKey: string): void => {
-		if (restoreEpochRef.current !== epoch) return; // superseded epoch — nothing commits
+		if (!pageAliveRef.current || restoreEpochRef.current !== epoch) return;
 		setRestorePanel({ kind: "invalid", reasonKey });
 		announceRestoreInvalid(reasonKey);
+	};
+
+	const uncertainRestoreCopy = (kind: "unverified" | "unknown") =>
+		kind === "unverified"
+			? [strings.settingsRestoreUnverifiedTitle, strings.settingsRestoreUnverifiedBody]
+			: [strings.settingsRestoreUnknownTitle, strings.settingsRestoreUnknownBody];
+
+	const commitUncertainPanel = (epoch: number, kind: "unverified" | "unknown"): void => {
+		if (!pageAliveRef.current || restoreEpochRef.current !== epoch) return;
+		setRestorePanel({ kind });
+		getAnnouncer().announce(uncertainRestoreCopy(kind).join(". "));
 	};
 
 	const runRestorePick = async (epoch: number, token: object): Promise<void> => {
@@ -1096,14 +1107,18 @@ export default function SettingsScreen() {
 	};
 
 	const runRestoreConfirm = async (epoch: number, token: object): Promise<void> => {
+		let committed = false;
 		try {
 			const flow = restoreFlowRef.current;
 			if (flow === null) throw new Error("restore flow unavailable");
 			const outcome = await flow.confirmRestore();
-			if (restoreEpochRef.current !== epoch) return; // superseded epoch
+			committed =
+				outcome.outcome === "committed-verified" || outcome.outcome === "committed-unverified";
+			if (!pageAliveRef.current || restoreEpochRef.current !== epoch) return;
 			setRestoreBusy(false);
 			restoreInFlightRef.current = false;
-			if (outcome.outcome === "succeeded") {
+			if (outcome.outcome === "canceled") return;
+			if (outcome.outcome === "committed-verified") {
 				setRestorePanel({
 					kind: "success",
 					restoredCount: outcome.restoredCount,
@@ -1112,18 +1127,20 @@ export default function SettingsScreen() {
 				announceRestoreSuccess(outcome.restoredCount, restoreBackupDateRef.current);
 				return;
 			}
-			// A proof failure: the restore itself may have committed but the proof
-			// cannot be claimed without the database reading it — the failed-
-			// restore surface family (the ONE State D panel, generic reason).
-			commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+			if (outcome.outcome === "precommit-unchanged") {
+				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+				return;
+			}
+			commitUncertainPanel(
+				epoch,
+				outcome.outcome === "committed-unverified" ? "unverified" : "unknown",
+			);
 		} catch {
-			// The replace transaction failed: the rollback restored the pre-
-			// restore truth (catalog intact, draft preserved) — the ONE honest
-			// invalid arm with the generic reason; manual retry only.
-			if (restoreEpochRef.current === epoch) {
+			// An unclassified escape supplies no authority to claim unchanged.
+			if (pageAliveRef.current && restoreEpochRef.current === epoch) {
 				setRestoreBusy(false);
 				restoreInFlightRef.current = false;
-				commitInvalidPanel(epoch, RESTORE_GENERIC_REASON_KEY);
+				commitUncertainPanel(epoch, committed ? "unverified" : "unknown");
 			}
 		} finally {
 			// The ownership lock releases ONLY this flow's token on EVERY settle
@@ -1138,7 +1155,7 @@ export default function SettingsScreen() {
 
 	const beginRestoreConfirm = (): void => {
 		// The gate is the ONLY write-authorization point: [Restore] commits the
-		// restore flow (drain → replace → discard → meta → proof → final write).
+		// restore flow (drain → atomic entries/draft/meta → discard → proof → final write).
 		// The confirm acquires its OWN lock token — a concurrently running
 		// change-folder flow keeps ITS token, so neither release can free the
 		// other's lock (the ownership-token fix for the concurrent-holder state
@@ -1413,8 +1430,30 @@ export default function SettingsScreen() {
 							testID="settings-restore-view-catalog"
 						/>
 					</View>
+				) : restorePanel.kind === "unverified" || restorePanel.kind === "unknown" ? (
+					<View testID={`settings-restore-${restorePanel.kind}`}>
+						<Text accessibilityRole="header" style={[styles.restorePanelTitle, styles.textPrimary]}>
+							{uncertainRestoreCopy(restorePanel.kind)[0]}
+						</Text>
+						<Text style={[styles.restorePanelBody, styles.textPrimary]}>
+							{uncertainRestoreCopy(restorePanel.kind)[1]}
+						</Text>
+						<CtaButton
+							variant="page-action"
+							label={strings.settingsRestoreViewCatalogLabel}
+							onPress={viewRestoredCatalog}
+							testID="settings-restore-view-catalog"
+						/>
+						<CtaButton
+							variant="page-action"
+							emphasis="secondary"
+							label={strings.settingsRestoreTryAnotherLabel}
+							onPress={tryAnotherFile}
+							testID="settings-restore-try-another"
+						/>
+					</View>
 				) : (
-					// Story 7.5 — State D, the ONE invalid/failure panel (R12; NFR-9 —
+					// Story 7.5 — State D, invalid/proved precommit unchanged (R12; NFR-9 —
 					// EXACTLY ONE surface for ERR_RESTORE_INVALID, the code itself
 					// never rendered): the plain reason (the version arm carries the
 					// founder-ruled reason) + the SEEDED sentence consumed verbatim +

@@ -1,3 +1,4 @@
+// R3-R02/R06/R07: retained verified/precommit fixtures use the four-outcome contract; no case identities changed.
 // UNIT-LEVEL (mocked expo-router + store bridges) — never cited as native navigation/routing proof.
 //
 // ATDD Story 2.4 — AC1 S2 drill-in chrome (settings) — Coverage Plan S2-drillin-chrome:
@@ -206,7 +207,9 @@ type RestorePickScript = Array<
 	| "hold"
 >;
 type RestoreConfirmScript = Array<
-	{ outcome: "succeeded"; restoredCount: number } | { outcome: "failed" } | "hold"
+	| { outcome: "committed-verified"; restoredCount: number }
+	| { outcome: "precommit-unchanged" }
+	| "hold"
 >;
 
 function armRestoreFlowDouble(
@@ -778,7 +781,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		mountRuntime(makeFakeMeta());
 		armRestoreFlowDouble(
 			[{ outcome: "gate", currentCount: 3, fileCount: 2, backupDate: GATE_DATE }],
-			[{ outcome: "succeeded", restoredCount: 2 }],
+			[{ outcome: "committed-verified", restoredCount: 2 }],
 		);
 		const successState = render(<Settings />);
 		await act(async () => {});

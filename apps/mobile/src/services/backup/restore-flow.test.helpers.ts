@@ -123,8 +123,9 @@ export type PlannedGateDecision =
 	| { outcome: "gate"; currentCount: number; fileCount: number; backupDate: string };
 
 export type PlannedRunOutcome =
-	| { outcome: "succeeded"; restoredCount: number }
-	| { outcome: "failed" };
+	| { outcome: "committed-verified"; restoredCount: number }
+	| { outcome: "committed-unverified"; restoredCount?: number }
+	| { outcome: "precommit-unchanged" | "outcome-unknown" | "canceled" };
 
 export type PlannedFlowOptions = {
 	pickFile: () => Promise<{ canceled: true } | { canceled: false; uri: string }>;
@@ -282,6 +283,9 @@ export function buildFlowHarness() {
 	let folderConfigured = false;
 	let writerGate: { promise: Promise<void>; release: () => void } | null = null;
 	let discardCalls = 0;
+	// R3-S01/S02: the recording driver models the atomic flag transaction;
+	// real migrated SQLite remains the decisive full-state oracle.
+	let transactionMeta: Map<string, string> | null = null;
 	// H1/F020 — the event-boundary LATCHES: waiters resolved when named event
 	// counts reach their targets (event-driven, never a timer).
 	const eventWaiters: Array<{ name: string; target: number; resolve: () => void }> = [];
@@ -309,6 +313,9 @@ export function buildFlowHarness() {
 	};
 
 	const database = {
+		async isInTransactionAsync(): Promise<boolean> {
+			return transactionMeta !== null;
+		},
 		async runAsync(sql: string, params: readonly unknown[]): Promise<unknown> {
 			if (/^BEGIN$/i.test(sql) && failBegin) {
 				events.push("sql:BEGIN-FAILED");
@@ -326,6 +333,27 @@ export function buildFlowHarness() {
 			}
 			if (failStatementIndex !== null && index >= failStatementIndex) {
 				throw new Error(`7.5 harness: statement #${index} fault (injected)`);
+			}
+			if (/^BEGIN$/i.test(sql)) transactionMeta = new Map(metaRows);
+			if (/^COMMIT$/i.test(sql)) transactionMeta = null;
+			if (/^ROLLBACK$/i.test(sql) && transactionMeta !== null) {
+				metaRows.clear();
+				for (const [key, value] of transactionMeta) metaRows.set(key, value);
+				transactionMeta = null;
+			}
+			if (/^(INSERT INTO|DELETE FROM) "meta"/i.test(sql)) {
+				if (failMetaSet) throw new Error("7.5 harness: meta write failure (injected)");
+				const key = params[0] as string;
+				if (/^INSERT/i.test(sql)) {
+					const value = params[1] as string;
+					metaRows.set(key, value);
+					metaSets.push({ key, value });
+					events.push(`meta:set:${key}`);
+				} else {
+					metaRows.delete(key);
+					metaDeletes.push(key);
+					events.push(`meta:delete:${key}`);
+				}
 			}
 			return undefined;
 		},
@@ -574,6 +602,8 @@ export function sqlShapes(h: FlowHarness): string[] {
 		if (/^DELETE FROM "entries"/i.test(statement.sql)) return "DELETE-ENTRIES";
 		if (/^INSERT INTO "entries"/i.test(statement.sql)) return "INSERT-ENTRY";
 		if (/^DELETE FROM "draft"/i.test(statement.sql)) return "DELETE-DRAFT";
+		if (/^INSERT INTO "meta"/i.test(statement.sql)) return "UPSERT-RECORD-META";
+		if (/^DELETE FROM "meta"/i.test(statement.sql)) return "DELETE-RECORD-META";
 		return `OTHER:${statement.sql}`;
 	});
 }

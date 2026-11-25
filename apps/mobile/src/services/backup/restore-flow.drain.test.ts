@@ -1,3 +1,4 @@
+// R3-S01/S06/S08: verified outcome requires resolved COMMIT and matching actual count; retained case identities.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { SnapshotWritePorts, SnapshotWriteRequest, SnapshotWriteResult } from "./atomicity.ts";
@@ -117,7 +118,7 @@ describe("Story 7.5 remediation wave 2: the bounded drain EXHAUSTION terminal le
 			const outcome = await confirmPromise;
 			assert.equal(
 				outcome.outcome,
-				"succeeded",
+				"committed-verified",
 				"the exhausted drain proceeds on best-effort quiescence — the replace STILL commits",
 			);
 			// The drain re-sentineled to exactly its bound: 4 sentinel enqueue
@@ -151,7 +152,15 @@ describe("Story 7.5 remediation wave 2: the bounded drain EXHAUSTION terminal le
 			// The replace still committed: the full guarded transaction shape.
 			assert.deepEqual(
 				sqlShapes(h),
-				["BEGIN", "DELETE-ENTRIES", "INSERT-ENTRY", "INSERT-ENTRY", "DELETE-DRAFT", "COMMIT"],
+				[
+					"BEGIN",
+					"DELETE-ENTRIES",
+					"INSERT-ENTRY",
+					"INSERT-ENTRY",
+					"DELETE-DRAFT",
+					"UPSERT-RECORD-META",
+					"COMMIT",
+				],
 				"the ONE replace transaction committed after the exhausted drain",
 			);
 			// THE EXHAUSTED RESIDUAL: the straggler's FIFO-riding DB read NEVER

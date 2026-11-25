@@ -34,13 +34,12 @@
 //     imports a store module — the ST1-2 purity fence holds; the import is
 //     layer-crossing latency, not a fork) → the session-external
 //     `discardDraft()` AFTER the commit (the raced-delivery heal; the discard
-//     belongs to the CONFIRMED record only) → the record-owned meta EXACT-set
-//     replacement AFTER the commit (direct PK upserts + the ADDITIVE
-//     `MetaStore.delete` seam OUTSIDE any transaction; device-local keys never
-//     touched; a meta-write failure is observed + counted SILENTLY and never
-//     unmakes the committed restore) → the success proof = a queued
-//     post-commit DATABASE count READ (never a file echo; a count-read failure
-//     is the failed-restore arm) → the post-restore snapshot enqueued as the
+//     belongs to the CONFIRMED record only). Exact-set record flags share the
+//     entries/draft transaction; device-local keys never participate. A queued
+//     post-commit DATABASE count matching the file proves verified success.
+//     A resolved COMMIT with missing/mismatching proof is unverified; a throwing
+//     COMMIT or failed rollback is unknown. Only proved precommit failure can
+//     claim unchanged. The post-restore snapshot is enqueued as the
 //     FINAL write (strictly AFTER commit+proof, the 7.2 timestamp-only shape,
 //     ports bound PER ENQUEUE) when a folder is configured — an unconfigured
 //     folder ends the flow silently and a failed final write is the 7.2
@@ -66,11 +65,7 @@ import {
 	type RestoreValidationDecision,
 	type ValidatedSnapshot,
 } from "./restore-decisions.ts";
-import {
-	RECORD_OWNED_SNAPSHOT_META_KEYS,
-	readRecordOwnedSnapshotMeta,
-	serializeSnapshot,
-} from "./serializer.ts";
+import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import type { DrainSnapshotWriterOutcome } from "./writer-runtime.ts";
 import { drainSnapshotWriterForRestore, getSnapshotWriterRuntime } from "./writer-runtime.ts";
 
@@ -79,8 +74,7 @@ import { drainSnapshotWriterForRestore, getSnapshotWriterRuntime } from "./write
  * here — the R2 row). */
 export type RestoreFilePick = { canceled: true } | { canceled: false; uri: string };
 
-/** The flow's injected meta seam: the `StoreRuntime.meta` direct-PK shape with
- * the ADDITIVE `delete` member (the R9 exact-set replacement). */
+/** The existing writer/bookkeeping meta seam; replacement uses raw atomic SQL. */
 export type RestoreMetaPort = {
 	get(key: string): Promise<string | null>;
 	set(key: string, value: string): Promise<void>;
@@ -118,8 +112,11 @@ export type RestoreFlowOptions = {
 	/** THE store runtime's single-writer FIFO queue (the 7.5 restore lock face). */
 	writeQueue: SnapshotFifoQueue;
 	/** The driver surface the replace transaction writes through. */
-	database: { runAsync(sql: string, params: never): Promise<unknown> };
-	/** The `StoreRuntime.meta` direct-PK seam with the ADDITIVE delete member. */
+	database: {
+		runAsync(sql: string, params: never): Promise<unknown>;
+		isInTransactionAsync?(): Promise<boolean>;
+	};
+	/** The writer/bookkeeping `StoreRuntime.meta` direct-PK seam. */
 	meta: RestoreMetaPort;
 	/** The session-external draft discard act (the 3.8 machinery's discard face). */
 	draft: { discardDraft: () => void };
@@ -137,13 +134,16 @@ export type RestorePickOutcome =
 	| { outcome: "gate"; currentCount: number; fileCount: number; backupDate: string };
 
 export type RestoreRunOutcome =
-	| { outcome: "succeeded"; restoredCount: number }
-	| { outcome: "failed" };
+	| { outcome: "precommit-unchanged" }
+	| { outcome: "committed-verified"; restoredCount: number }
+	| { outcome: "committed-unverified"; restoredCount?: number }
+	| { outcome: "outcome-unknown" }
+	| { outcome: "canceled" };
 
 export type RestoreFlow = {
 	pickAndValidate(): Promise<RestorePickOutcome>;
 	confirmRestore(): Promise<RestoreRunOutcome>;
-	/** The silent-failure counter (meta writes, proof reads, final writes —
+	/** The silent-failure counter (drain, proof reads, final writes —
 	 * never user-visible, nothing persisted). */
 	restoreFailureCount(): number;
 };
@@ -309,8 +309,8 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 	// sentinel/final-write enqueue — never shared identities. The queued run's
 	// DB read rides THE store FIFO (the 7.2 wave-1 rule — it can never execute
 	// inside an open save transaction). R1 also binds the raw meta/FIFO seam for
-	// isolated checkpoint/bookkeeping jobs. Record-flag reads/replacement and
-	// the current restore transaction/drain/proof semantics remain unchanged.
+	// isolated checkpoint/bookkeeping jobs. Restore flag replacement itself uses
+	// the raw driver inside the entries/draft transaction.
 	const buildWriterPorts = (): SnapshotWritePorts => ({
 		readEntries: async () => await writeQueue.enqueue(() => readEntries()),
 		serialize: serializeSnapshot,
@@ -371,43 +371,6 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 		}
 	};
 
-	const replaceRecordOwnedMeta = async (
-		recordMeta: Readonly<Record<string, string>>,
-	): Promise<void> => {
-		// The EXACT-set replacement (the R9 row): the device's record-owned meta
-		// becomes EXACTLY the snapshot's record-owned set. Present keys upsert;
-		// record-owned keys present on the device but absent from the snapshot
-		// are DELETED (an absent flag is the restored record's truth). Device-
-		// local keys are NEVER touched. Every write failure is observed + counted
-		// SILENTLY and never unmakes the committed restore (NFR-10; no new ERR
-		// code — ERR_RESTORE_INVALID is the invalid-FILE code, not a meta-failure
-		// code).
-		for (const key of RECORD_OWNED_SNAPSHOT_META_KEYS) {
-			const snapshotValue = recordMeta[key];
-			if (snapshotValue !== undefined) {
-				try {
-					await meta.set(key, snapshotValue);
-				} catch {
-					silentFailures += 1;
-				}
-				continue;
-			}
-			let present: string | null = null;
-			try {
-				present = await meta.get(key);
-			} catch {
-				silentFailures += 1;
-				continue;
-			}
-			if (present === null) continue;
-			try {
-				await meta.delete(key);
-			} catch {
-				silentFailures += 1;
-			}
-		}
-	};
-
 	const confirmRestore = async (): Promise<RestoreRunOutcome> => {
 		const snapshot = held;
 		if (snapshot === null) {
@@ -416,49 +379,58 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 			throw new TypeError("restore: confirmRestore requires a gate-accepted validated snapshot");
 		}
 		held = null;
-		// 1. DRAIN FIRST (the bound sentinel-settle quiescence seam — the
-		// settle-and-recheck drain loop): settle (resolved OR rejected)
-		// ⟹ quiescent ⟹ the replace cannot race a straggler writer. A rejected
-		// settle (and a bounded-loop exhaustion) is observed + counted SILENTLY
-		// (the 7.2 silence family; f3) — never surfaced, never a new ERR code.
-		const drain: DrainSnapshotWriterOutcome = await drainSnapshotWriterForRestore(
-			buildWriterPorts(),
-		);
-		silentFailures += drain.rejectedSettles + (drain.exhausted ? 1 : 0);
-		// 2. The ONE guarded FIFO replace transaction (consumed, never forked —
-		// the deferred dynamic import keeps this engine-core file free of static
-		// store imports; the ST1-2 census holds). EVERY failure in the window
-		// rolls the transaction back best-effort (the pre-restore catalog and the
-		// draft row are restored intact) and lands the failed-restore arm — the
-		// flow RESOLVES {outcome: "failed"} (the page's ONE State D surface);
-		// the discard belongs to the CONFIRMED record only, so the failed arm
-		// never reaches it.
-		const { runRestoreReplace } = await import("../../data/restore-replace.ts");
+		// Evidence is latched synchronously; cleanup cannot erase a COMMIT attempt.
+		const evidence = { phase: "not-started", commitAttempted: false, committed: false };
 		try {
-			await runRestoreReplace({
+			// Existing bounded drain stays outside the owned replacement FIFO job.
+			const drain: DrainSnapshotWriterOutcome = await drainSnapshotWriterForRestore(
+				buildWriterPorts(),
+			);
+			silentFailures += drain.rejectedSettles + (drain.exhausted ? 1 : 0);
+			const { runRestoreReplace } = await import("../../data/restore-replace.ts");
+			const replaced = await runRestoreReplace({
 				database,
 				writeQueue,
 				entries: snapshot.entries,
+				recordMeta: snapshot.recordMeta,
+				onPhase: (phase) => {
+					evidence.phase = phase;
+					if (phase === "commit-attempted") evidence.commitAttempted = true;
+					if (phase === "commit-resolved") evidence.committed = true;
+				},
 			});
+			if (replaced === "cancelled") return { outcome: "canceled" };
 		} catch {
-			return { outcome: "failed" };
+			if (evidence.committed) return { outcome: "committed-unverified" };
+			if (evidence.commitAttempted || evidence.phase === "rollback-failed") {
+				return { outcome: "outcome-unknown" };
+			}
+			if (
+				evidence.phase === "not-started" ||
+				evidence.phase === "begin-not-started" ||
+				evidence.phase === "rollback-resolved"
+			) {
+				return { outcome: "precommit-unchanged" };
+			}
+			return { outcome: "outcome-unknown" };
 		}
-		// 3. The session-external draft discard AFTER the commit (the R8 row: the
-		// raced-delivery heal; the FAILED arm never reaches this — the rollback
-		// preserved the row AND the pending tail).
-		draft.discardDraft();
-		// 4. The record-owned meta exact-set replacement AFTER the commit (the R9
-		// row; failures observed + counted silently).
-		await replaceRecordOwnedMeta(snapshot.recordMeta);
-		// 5. The success proof: the post-restore DATABASE count (never a file
-		// echo). A count-read failure is the failed-restore arm — the proof
-		// cannot be claimed without the database reading it.
+		// Only an acknowledged COMMIT reaches postcommit work. Its failures
+		// cannot undo the replacement or authorize the unchanged reassurance.
 		let restoredCount: number;
 		try {
+			draft.discardDraft();
 			restoredCount = await readCurrentCount();
 		} catch {
 			silentFailures += 1;
-			return { outcome: "failed" };
+			return { outcome: "committed-unverified" };
+		}
+		if (!Number.isSafeInteger(restoredCount) || restoredCount < 0) {
+			silentFailures += 1;
+			return { outcome: "committed-unverified" };
+		}
+		if (restoredCount !== snapshot.entryCount) {
+			silentFailures += 1;
+			return { outcome: "committed-unverified", restoredCount };
 		}
 		// 6. The post-restore fresh snapshot as the FINAL write (the R11 row):
 		// strictly AFTER commit+proof, the 7.2 timestamp-only shape, ports bound
@@ -481,7 +453,7 @@ export function createRestoreFlow(options: RestoreFlowOptions): RestoreFlow {
 				silentFailures += 1;
 			}
 		}
-		return { outcome: "succeeded", restoredCount };
+		return { outcome: "committed-verified", restoredCount };
 	};
 
 	return {

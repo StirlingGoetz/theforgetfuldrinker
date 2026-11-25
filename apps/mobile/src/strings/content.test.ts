@@ -352,3 +352,24 @@ describe("CPIN-delete-pour: the confirmed destructive delete copy cells", () => 
 		}
 	});
 });
+
+// R3-C01 / R3-AC5: additive approved cells only. Existing failure, gate,
+// verified-success and reassurance pins above/in structure.test.ts stay intact.
+await describe("R3-C01 approved restore uncertainty copy", () => {
+	for (const [key, expected] of Object.entries({
+		settingsRestoreUnverifiedTitle: "Restore applied",
+		settingsRestoreUnverifiedBody:
+			"Your backup was applied, but confirmation could not finish. View your catalog to check your record.",
+		settingsRestoreUnknownTitle: "Restore result unknown",
+		settingsRestoreUnknownBody:
+			"We couldn't confirm whether your backup was applied. View your catalog to check your record.",
+	})) {
+		test(`R3-C01/${key}-byte-exact-unique-no-digit-or-placeholder`, () => {
+			const actual = (strings as Readonly<Record<string, string>>)[key];
+			assert.equal(actual, expected, `R3-C01: approved frozen cell ${key}`);
+			assert.equal(ALL_VALUES().filter((value) => value === expected).length, 1);
+			assert.doesNotMatch(actual!, /(?<![\p{L}\p{N}])\p{N}+(?![\p{L}\p{N}])/u);
+			assert.doesNotMatch(actual!, /\{[^}]*\}|ERR_[A-Z_]+/u);
+		});
+	}
+});

@@ -549,6 +549,13 @@ export const strings = {
 		"This file isn't a valid backup, or it's from an older app version.",
 	settingsRestoreFailureVersionReason: "This backup was made by a different version of the app.",
 	settingsRestoreTryAnotherLabel: "Try another file",
+	// R3: only acknowledged COMMIT + matching database proof claims success.
+	settingsRestoreUnverifiedTitle: "Restore applied",
+	settingsRestoreUnverifiedBody:
+		"Your backup was applied, but confirmation could not finish. View your catalog to check your record.",
+	settingsRestoreUnknownTitle: "Restore result unknown",
+	settingsRestoreUnknownBody:
+		"We couldn't confirm whether your backup was applied. View your catalog to check your record.",
 
 	// Story 7.6 (FR-49; page-spec 5.1 L184–188 + the copy table OBJ-5.1-10/11,
 	// TEXT byte-frozen): section 4 ABOUT — the caps section label, the privacy

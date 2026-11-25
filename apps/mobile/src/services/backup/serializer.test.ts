@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { RECORD_OWNED_SNAPSHOT_META_KEYS as DATA_RECORD_OWNED_META_KEYS } from "../../data/meta.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
@@ -171,6 +172,11 @@ describe("Story 7.1 snapshot serializer acceptance (7.1-UNIT-005)", () => {
 		assert.deepEqual(stray, {});
 		// The pinned record-owned set names exactly the 5.5 record-owned key.
 		assert.deepEqual(RECORD_OWNED_SNAPSHOT_META_KEYS, ["milestone_backup_suggestion_dismissed"]);
+		assert.equal(
+			RECORD_OWNED_SNAPSHOT_META_KEYS,
+			DATA_RECORD_OWNED_META_KEYS,
+			"R3: serializer compatibility export consumes the data owner's exact allowlist object",
+		);
 	});
 
 	test("7.1-UNIT-005 V01-4 [P0] entries ride the dedicated read seam's authoritative order — full stored truth incl. nullable sliders/notes/price + flavor JSON + activity_at; never the byte-frozen CATALOG_SELECT", async () => {
