@@ -172,7 +172,7 @@ export function createManualExporter(options: ManualExporterOptions): ManualExpo
 	};
 
 	const run = async (): Promise<ExportOutcome> => {
-		let tempWritten = false;
+		let tempAttempted = false;
 		try {
 			// The run-time entries read rides THE FIFO: it dispatches only after
 			// every earlier job (any open save transaction) settles, so it can
@@ -180,8 +180,8 @@ export function createManualExporter(options: ManualExporterOptions): ManualExpo
 			const entries = await writeQueue.enqueue(() => readEntries());
 			const recordMeta = await readRecordMeta();
 			const bytes = serialize(entries, clock(), recordMeta);
+			tempAttempted = true;
 			const fileUri = await cacheTemp.write(SNAPSHOT_FINAL_FILE_NAME, bytes);
-			tempWritten = true;
 			const sheetAction = await share(fileUri, { mimeType: EXPORT_MIME_TYPE });
 			// Fail-closed outcome boundary: an unknown resolved shape throws
 			// TypeError here and lands the SAME calm arm as a rejection.
@@ -197,9 +197,9 @@ export function createManualExporter(options: ManualExporterOptions): ManualExpo
 			recordFailure(error);
 			return EXPORT_REJECTION_OUTCOME;
 		} finally {
-			// Best-effort temp cleanup after the sheet settles — never masks the
+			// Clean attempted writes, after any sheet settles — never masks the
 			// outcome (a cleanup failure is observed + counted, never rethrown).
-			if (tempWritten) {
+			if (tempAttempted) {
 				try {
 					await cacheTemp.delete(SNAPSHOT_FINAL_FILE_NAME);
 				} catch (cleanupError) {

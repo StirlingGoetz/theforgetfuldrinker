@@ -173,6 +173,7 @@ export async function securityScenario(t: TestContext) {
 		...base,
 		pickFile: async () => ({ canceled: false, uri: "r2-synthetic" }),
 		readFile: async () => text,
+		cleanupPickedCopy: async () => undefined,
 		validate: validateSnapshotFile,
 		readCurrentCount: async () => {
 			effects.count += 1;

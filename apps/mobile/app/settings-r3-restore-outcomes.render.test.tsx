@@ -91,6 +91,9 @@ function mockBindFlow(
 			mockPickCount++;
 			return await mockFixture!.options.pickFile!();
 		},
+		cleanupPickedCopy: async (uri) => {
+			await mockFixture!.options.cleanupPickedCopy!(uri);
+		},
 		readFile: async (uri) => {
 			mockFileReads++;
 			const read = mockFixture!.options.readFile;
