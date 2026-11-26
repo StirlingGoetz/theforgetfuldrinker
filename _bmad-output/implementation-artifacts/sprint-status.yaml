@@ -338,7 +338,7 @@ development_status:
   epic-7-retrospective: done
 
   epic-8: in-progress
-  8-1-establish-the-private-beta-account-and-audience-plan: ready-for-dev
+  8-1-establish-the-private-beta-account-and-audience-plan: done
   8-2-give-beta-users-a-working-feedback-route: backlog
   8-3-create-a-signed-android-store-build-with-durable-update-iden: backlog
   8-4-reconcile-the-passing-performance-evidence-with-release-auth: backlog

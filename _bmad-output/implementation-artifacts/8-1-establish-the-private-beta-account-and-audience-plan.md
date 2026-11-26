@@ -1,6 +1,6 @@
 # Story 8.1: Establish the private-beta account and audience plan
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -10,7 +10,7 @@ so that I can prepare the beta without accidental public distribution or account
 
 **Requirements:** BETA-FR1, BETA-FR2, BETA-FR5; BETA-NFR4, BETA-NFR5.
 **Source baseline:** `e021adc2defb59487575929d21d51b2cdc2917a2`.
-**Readiness date:** 2026-11-18. This status means the implementation brief is ready; it does not certify the acceptance criteria, authorize external submissions or claim beta delivery.
+**Readiness date:** 2026-11-18 (historical brief). **Preparation closeout:** 2026-11-26; AC1–AC5 are satisfied as preparation with named pending items, as recorded below. External submissions and beta delivery remain separate.
 
 ## Acceptance Criteria
 
@@ -22,17 +22,19 @@ so that I can prepare the beta without accidental public distribution or account
 
 ## Tasks / Subtasks
 
-- [ ] Record the dated account and audience plan with evidence provenance and unresolved items (AC1–AC5).
-- [ ] Reconcile Play account, device, policy and package observations through the root's HOST relay (AC1).
-  - [ ] Separate owner confirmation, explicit Console observations, absent tasks and observed package availability without treating it as registration.
-- [ ] Prepare the exact app/track values and action-time checkpoint without submitting it (AC2).
-  - [ ] Capture the live declaration wording and proposed answers for founder review; leave unreviewed declarations unaccepted.
-- [ ] Reconcile Expo owner, free entitlement and missing project linkage; name the pending project decision (AC3).
-- [ ] Confirm private tester/support inputs exist and are authorized, retaining only redacted evidence in Git (AC4).
-- [ ] Record deletion's external ownership and candidate prerequisite without taking over its delivery (AC5).
-- [ ] Complete the evidence-to-AC check, DOX pass and parent handoff; retain unresolved external decisions explicitly (AC1–AC5).
+- [x] Record the dated account and audience plan with evidence provenance and unresolved items (AC1–AC5).
+- [x] Reconcile Play account, device, policy and package observations through the root's HOST relay (AC1).
+  - [x] Separate owner confirmation, explicit Console observations, absent tasks and observed package availability without treating it as registration.
+- [x] Prepare the exact app/track values and action-time checkpoint without submitting it (AC2).
+  - [x] Record the relayed declaration wording and proposed unchecked answers; refreshed wording, factual certification and acceptance remain pending for later authorized Play operations.
+- [x] Confirm intended Expo owner/project, successful EAS authentication and Free entitlement through the latest root/HOST relay; name source linkage as pending Story 8.3 work (AC3).
+- [x] Confirm private tester/support inputs exist and are authorized, retaining only redacted evidence in Git (AC4).
+- [x] Record deletion's external ownership and candidate prerequisite without taking over its delivery; reviewed merge now recorded below (AC5).
+- [x] Reconcile evidence to AC1–AC5, complete the records-only DOX pass and prepare the parent handoff; retain downstream decisions explicitly.
 
-## Dev Notes
+## Dev Notes — historical 2026-11-18 readiness baseline
+
+The following dated brief and original worker record preserve intake provenance. The 2026-11-26 closeout below supersedes their pending preparation/status/project statements; historical observations are not fresh account checks.
 
 ### Deliverable and ownership
 
@@ -93,7 +95,7 @@ Complete the concrete plan and required independent review **before** the root p
 | Deletion remains unmerged or candidate/performance identity is unresolved (AC5) | Preserve independent preparation; hold the affected 8.3 candidate or 8.4 release decision with its existing owner. Do not duplicate deletion or reinterpret retained Pixel passes. |
 | Additional files or executable behavior become necessary (AC1–AC5) | Return the bounded gap to the story orchestrator before editing beyond this assignment. This readiness change has no executable behavior surface; no ATDD scaffold, state-transition table or product/device execution is applicable here. |
 
-All five ACs have an evidence source and a remaining-result boundary above; none is certified complete. Independent plan preparation and required reviews must finish before the root's action-time owner question. No app, Expo project, upload, release or invitation has been created by this preparation.
+At the 2026-11-18 readiness baseline, all five ACs had evidence and named boundaries but preparation was not yet accepted. No external creation was performed by that readiness worker. See the closeout for accepted preparation and the subsequently confirmed Expo project; no Play creation, upload, release or invitation is claimed.
 
 ### Existing system and preservation rules
 
@@ -146,8 +148,36 @@ Pinned task contract: `e021adc2:_bmad-output/planning-artifacts/implementation-l
 - `_bmad-output/implementation-artifacts/8-1-establish-the-private-beta-account-and-audience-plan.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 
-## Privacy repair provenance
+## Privacy repair provenance — historical
 
 Expo account identities remain private: `expo.latestIntakeObservation.owner` refers to the intended account in `/workspace/.git/private-beta-inputs/release-inputs.json`; combine that private field with the public proposed slug only at the authorized owner checkpoint. No account-qualified project identifier is published here.
 
 Source IDs and dependency hashes below identify sanitized counterparts of the original dated preparation. Original workflow, scope and unchanged-input statements describe those original executions; this six-document privacy correction does not rerun or recreate them. Original receipts and explicit old-to-new commit/tree/file-hash mappings remain privately bound in `/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/privacy-repair-map.json`. Independent source-and-outgoing-history revalidation and the parent's frozen-candidate integration remain required. No story status, task/AC completion, factual certification, external action or release approval follows from this repair.
+
+## Preparation closeout — 2026-11-26
+
+Story 8.1 preparation is **done** under its exact AC1–AC5 pending-permitted wording. Original PR **#747** accepted candidate `5d08b59577249ba4ba24ab299fb39ffbe81984b6` and landed at `d2995e7e55e4040685e81ebb95da92e31f40f93b`; these identities remain unchanged. This records-only closeout starts from `4210a6ce7138a27b4ced02a6361a7b6d5d21696d`. Root accepted the fresh independent Bacon applicability assessment; remediation waves **2**, rulings **2** are preserved.
+
+| AC | Completed preparation / exact downstream boundary |
+|---|---|
+| AC1 | Verified personal account, explicit account-policy observation, owner-confirmed device verification, absent web task and observed package availability retain distinct provenance. Package reservation/registration, refreshed setup/device/package checks and newly surfaced requirements remain named root/HOST external-action items; absence is not explicit verification. |
+| AC2 | Exact proposal recorded: **The Forgetful Drinker**, `com.forgetfuldrinker`, **App**, **en-US**, **Free**, intended **Internal testing** for invited friends only. Declaration wording and proposed unchecked answers/checkpoint are prepared. Actual Play creation is not an 8.1 prerequisite. No newer Play creation was observed; action-time declarations, legal/export determination, Play signing acceptance and public-policy decisions remain later authorized external operations, not signed-build prerequisites. No production/open/paid or broader audience enablement is claimed. |
+| AC3 | Latest authoritative root/HOST relay confirms the intended owner and existing `forgetfuldrinker` Expo project, UUID `f7dbbba7-2a25-4dbd-b21e-93980147d9d3`, and successful real EAS authentication. At submission planning the live Free allowance was **15 Android builds, 0 used; total 0/30**. Credentials remain HOST-only. Source linkage and a build artifact do not yet exist; linkage/build identity belongs to 8.3, with allowance/cost rechecked before build and no paid fallback implied. |
+| AC4 | One approved private Google Play identity (non-Gmail permitted) and authorized support inputs are prepared outside Git. No invitations were sent. App feedback proof, inbox arrival and tester installation/access remain downstream; this closeout does not auto-complete 8.2. |
+| AC5 | Independently reviewed per-pour deletion merge `040a1ebf17d32019b1ab9fb33bce30b7d17556a8` is an ancestor of the closeout base. Its reviewed merge was the named prerequisite before the 8.3 candidate, not an 8.1 prerequisite. No deletion worktree was duplicated or modified. R1–R5 are done per root relay; no other story status changes follow. |
+
+Future 8.3 authority covers **signed Android construction only**. No Play/upload/publish/payment/device action, invitation, iOS/TestFlight work or broader release claim is authorized by this closeout. Preserve the approved story sequence, recorded Pixel results and separate final-candidate/release qualification.
+
+### Validation evidence and limits
+
+Evidence directory (outside tracked content): `/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/release-20261125/signed-android/story8-1-recovery-01a21579/`:
+
+- `completion-applicability.md`: accepted preparation applicability, with named downstream boundaries.
+- `historical-snapshot-check.json`: fresh own-policy scanner **PASS** at historical landing `d2995e7e55e4040685e81ebb95da92e31f40f93b`, named main/HEAD snapshot with full reachable ancestry (881 commits). This does not reconstruct unknown original refs.
+- `current-policy-actualrefs-check.json`: separate clean **PASS** at `4210a6ce7138a27b4ced02a6361a7b6d5d21696d`, using its own policy and actual common-Git publishable refs. This is not a historical snapshot claim or a scan of this later bookkeeping commit.
+- `postmerge-targeted-red.json`: historical-policy/current-refs **4-hit RED** retained. Mixed-policy diagnostics are not historical proof; neither passing check erases that RED.
+- `postmerge-recovery-coverage.json`: original landed static **19** and unit **895**; integration **80 accounted** = **10** fresh prefix + **1** fresh ref-sensitive target + **68** identical-tree candidate reuses + **1 explicit prior-owner timing exception**. The exception is not a pass. No fresh full-integration or current full-suite green is claimed. The executed **75/10** unit-subset receipt retains its original provenance and scope. E2E remains nonapplicable to the original seven-document preparation delta under the frozen independent judgment, not fresh device evidence.
+
+This bookkeeping changes no source/runtime contract and reruns no full test, security or performance suite. Targeted record checks cover exactly three changed files, matching story/sprint `done`, all other sprint bytes including `action_items` unchanged, pending/no-claim copy and `git diff --check`; normal commit hooks remain enabled. DOX pass leaves root/child instructions and indexes unchanged: only existing records are reconciled, with no new durable rule, ownership or hierarchy.
+
+Registered bookkeeping worker `01a21589-b625-75d0-b6a8-fcf7e2d09905` (Godel), root `01a21579-07b2-7d42-8aa1-567407e3438e`, coordinator `01a21579-bf5a-7e91-b0e6-996708aea920`; worker-start **221**, telemetry **222**. Exactly one skill: `bmad-agent-devops`, PI documentation handoff using the established plan method. Frozen `primary-medium`, requested/configured `gpt-6.1-sol/medium`, qualified native **0.167.1** unchanged. Observed reasoning, quota and usage: `null`. Coordinator owns push/PR/merge/retirement; this leaf stops after its normal scoped commit.
