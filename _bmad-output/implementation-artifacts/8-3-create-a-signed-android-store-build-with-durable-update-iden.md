@@ -4,7 +4,7 @@ baseline_commit: 05840c82a6eb1ce31bc85f6324b212b89c49285c
 
 # Story 8.3: Create a signed Android store build with durable update identity
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -123,3 +123,23 @@ Registered worker `01a2170a-2431-7983-bed1-ee2a2c49e949`, rev296; request `priva
 
 - `_bmad-output/implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md` (new)
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` (8.3 readiness and timestamp only)
+
+### Static store configuration implementation — 2026-11-26
+
+- Registered worker `01a2171a-996e-7ac1-9767-d1b18e8f6f02`, rev310; Codex primary-medium `gpt-6.1-sol`/medium; observed telemetry null. Exactly one installed skill: `bmad-dev-story`, scoped by the registered assignment; no delegation or review.
+- Added static existing-project linkage and explicit beta/store/non-development/app-bundle profile with local versioning, no auto-increment, Node 24.18.0 and pnpm 11.28.2. Existing development/preview/production profiles and dependency graph preserved.
+- Plan B/C: app/runtime version 0.0.1, explicit Android codes 1/2, subject to HOST actual-history uniqueness confirmation. Separate committed B and C differ only in app.json versionCode; exact commits, trees, input hashes and results are bound in `/tmp/story83-author/host-ready.json`. No dynamic config/version injection.
+- Existing five workspace runtime packages export tracked src/index.ts; the local native module uses tracked index.ts/Kotlin/Gradle/Expo registration. No dist materialization is required by these entrypoints; no hook or package script change. HOST archive/build resolution remains pending.
+- Verification uses unchanged executed-RED checker `/tmp/story83-atdd/run.sh source` against committed B/C; separate GREEN is retained under `/tmp/story83-author/`. Original RED/assertions remain immutable. Additional bounded source/materialization/handoff checks use the project capped wrapper.
+- All five full ACs remain unfinished. Two fresh source reviews inspect both B/C and official schema/contract evidence; full step 8, test-quality, trace, security, risk and artifact reviews remain deferred until HOST evidence, without waiver/ruling/merge/done. No external/build/device action in this author phase.
+- DOX: appended only the durable static beta build contract to root; child indexes unchanged because no new owning boundary exists.
+
+### Implementation file list
+
+- `AGENTS.md`
+- `apps/mobile/app.json`
+- `apps/mobile/eas.json`
+- `_bmad-output/implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/infra-artifacts/private-beta-8-3-store-build-handoff.md`
+- `_bmad-output/infra-artifacts/private-beta-8-3-store-build-handoff.template.json`
