@@ -23,7 +23,8 @@
 			"channel": "beta",
 			"autoIncrement": false,
 			"node": "24.18.0",
-			"corepack": true,
+			"corepack": false,
+			"pnpm": "11.28.2",
 			"android": {
 				"buildType": "app-bundle",
 				"autoIncrement": false
