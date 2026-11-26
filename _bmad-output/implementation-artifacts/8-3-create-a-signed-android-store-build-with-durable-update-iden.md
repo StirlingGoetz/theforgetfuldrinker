@@ -54,6 +54,8 @@ Subsequent implementation adds an explicit `beta` store-distributed Android app-
 
 Expected later surfaces: `apps/mobile/app.json`, `apps/mobile/eas.json` and narrowly assigned handoff/control/check records. TEA/DevOps bound exact paths before implementation. This leaf changes none of them.
 
+Latest HOST steering: retain static `apps/mobile/app.json` and `eas.json`; add no dynamic product logic or version injection. Baseline and higher candidate may be separate independently reviewed static source revisions. HOST reports official isolated `eas-cli@27.10.0` ready and non-interactive remote upload-key generation supported; these are supplied HOST facts, not native tool observations. HOST owns key generation, authentication, builds and downloads. Planned HOST invocation with that isolated CLI is `build --platform android --profile <reviewed> --non-interactive --json --wait`, with no auto-submit. This is a future authorized HOST handoff command, not executed here. No new tooling/dependencies. Same-day Free 0/15 remains historical until the action-time recheck.
+
 ### Baseline, update identity and data preservation
 
 Freeze lower baseline B and higher candidate C with exact source revisions/input digests, app versions/runtime identities, unique explicit Android versionCodes C > B and compatible pre-Play test-install signing. HOST checks existing build/version history before allocating actual codes; no earlier public/Play release is assumed. Retain the baseline source recipe/delta and each AAB → derived APK/split tool/version/settings/output hash chain; an unrelated debug carrier is insufficient.
