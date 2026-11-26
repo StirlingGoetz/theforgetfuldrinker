@@ -4,7 +4,7 @@ baseline_commit: d3b2905c9cc971b4a6f0de4d0f54e2d26f969d96
 
 # Story 8.2: Give beta users a working feedback route
 
-Status: in-progress
+Status: review
 
 ## Story
 
@@ -25,6 +25,7 @@ Dependency: Story 8.1 support destination confirmed; its canonical record is don
 
 - [x] Create canonical readiness context and move only this sprint entry from backlog to ready-for-dev (AC1–AC3).
 - [x] Map prior R5 delivery and actual host composer/cancellation evidence without changing executable behavior (AC1–AC3).
+- [x] Reconcile existing implementation records through ready-for-dev → in-progress → review, preserving original evidence and recording the no-new-executable-surface ATDD/automation exception (AC1–AC3).
 - [ ] Parent validates dependency-proven evidence reuse and completes required independent review, acceptance and remaining lifecycle steps (AC1–AC3).
 - [ ] Parent reconciles story/sprint done only at verified merge close, then completes post-merge verification and retirement.
 
@@ -61,7 +62,7 @@ Fresh read-only Git comparison found identical raw `git ls-tree -r` manifests at
 
 ### Project Structure Notes
 
-Root `AGENTS.md` is the nearest owner; no child DOX covers these records. DOX pass leaves root instructions and both child indexes unchanged because no behavior, durable contract, ownership or hierarchy changes. No new boundary is created. Story status remains ready-for-dev; evidence sufficiency does not itself complete the story.
+Root `AGENTS.md` is the nearest owner; no child DOX covers these records. DOX pass leaves root instructions and both child indexes unchanged because no behavior, durable contract, ownership or hierarchy changes. No new boundary is created. Preparation entered ready-for-dev; the current lifecycle is recorded in Status. Evidence sufficiency does not itself complete the story.
 
 ### References
 
@@ -87,10 +88,16 @@ Private receipts H and B above; no new execution log or machine review packet cr
 
 - Context analysis completed within the registered bounded scope; canonical developer guide created. R5 product delivery reused, no product edit or new test execution.
 - Current readiness removes the earlier pending native composer/cancellation gap using H while retaining every original receipt.
+- Records reconciliation completed through separately committed in-progress and review states. H is the actual passing HOST composer/cancellation evidence; no HOST observation remains pending. Original R5 candidate/merge provenance and render 5,193/116, Node 1,120/172 and integration 92 results remain historical, with no fresh execution claim.
+- Only these two records changed. No new executable surface required ATDD or automation; no product, test, device, Metro, security, performance or infrastructure rerun occurred. Parent performs substantive deterministic record validation and independent frozen reviews/ruling; those tasks and merge close remain unchecked. DOX pass leaves root `AGENTS.md` and its index unchanged because contracts and hierarchy are unchanged.
 - No store, iOS, assistive-technology/spoken-output, representative-ARM, inbox-arrival, hosting, rollout or release claim. Existing Pixel performance results and release gates remain unchanged; invited free Android audience only.
 - Parent owns independent review, aggregation, required candidate validation, ruling, publishing, merge, done reconciliation and retirement. This leaf does not select another story.
 
 ### File List
 
-- `_bmad-output/implementation-artifacts/8-2-give-beta-users-a-working-feedback-route.md` (new readiness context).
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (only Story 8.2 backlog → ready-for-dev).
+- `_bmad-output/implementation-artifacts/8-2-give-beta-users-a-working-feedback-route.md` (canonical readiness context and implementation lifecycle reconciliation).
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (only Story 8.2 ready-for-dev → in-progress → review in this implementation phase).
+
+## Change Log
+
+- 2026-11-26: Reconciled existing R5 implementation records from ready-for-dev through committed in-progress to review; preserved HOST supersession and original evidence provenance. Independent review, acceptance and merge close remain parent-owned and unfinished.
