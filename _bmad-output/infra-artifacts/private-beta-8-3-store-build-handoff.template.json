@@ -14,14 +14,14 @@
       "tree": null,
       "appVersion": "0.0.1",
       "runtimeVersion": "0.0.1",
-      "versionCode": 7
+      "versionCode": 9
     },
     "candidate": {
       "commit": null,
       "tree": null,
       "appVersion": "0.0.1",
       "runtimeVersion": "0.0.1",
-      "versionCode": 8
+      "versionCode": 10
     },
     "inputHashes": null,
     "nativeInputManifestSha256": null,

@@ -12,14 +12,16 @@ import {
 	userEvent,
 	waitFor,
 } from "@testing-library/react-native";
-import { FlatList } from "react-native";
+import { FlatList, View } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import {
 	type ClaimIntentPayload,
 	setClaimIntent,
 	takeClaimIntent,
 } from "../../src/data/catalog-claim-intent.ts";
-import { readCatalogRows } from "../../src/data/catalog-read.ts";
+import { seedCatalogPerformanceCorpus } from "../../src/data/catalog-performance-device.ts";
+import { createCatalogPerformanceReceipt, readCatalogRows } from "../../src/data/catalog-read.ts";
+import { getStoreRuntime, setStoreRuntime } from "../../src/data/runtime-access.ts";
 import { tabTopScrollRegistry } from "../../src/navigation/scroll-registry.ts";
 import { strings } from "../../src/strings/en.ts";
 import { catalogRow } from "../../src/test-fixtures/catalog-row.ts";
@@ -30,6 +32,11 @@ jest.mock("../../src/data/catalog-read.ts", () => ({
 		"../../src/data/catalog-read.ts",
 	),
 	readCatalogRows: jest.fn(),
+	createCatalogPerformanceReceipt: jest.fn(
+		jest.requireActual<typeof import("../../src/data/catalog-read.ts")>(
+			"../../src/data/catalog-read.ts",
+		).createCatalogPerformanceReceipt,
+	),
 }));
 
 jest.mock("../../src/data/catalog-performance-device.ts", () => ({
@@ -52,11 +59,15 @@ const parameterNames = [
 const mockRead = jest.mocked(readCatalogRows);
 let view: ReturnType<typeof render> | undefined;
 let devDescriptor: PropertyDescriptor | undefined;
+let savedRuntime: ReturnType<typeof getStoreRuntime>;
 let savedIntent: ClaimIntentPayload | null;
 let savedTopScroll: (() => void) | null;
 
 beforeEach(() => {
 	devDescriptor = Object.getOwnPropertyDescriptor(globalThis, "__DEV__");
+	savedRuntime = getStoreRuntime();
+	jest.mocked(createCatalogPerformanceReceipt).mockClear();
+	jest.mocked(seedCatalogPerformanceCorpus).mockReset().mockResolvedValue(512);
 	savedIntent = takeClaimIntent();
 	savedTopScroll = tabTopScrollRegistry.topScrollFor("catalog");
 	__control.reset();
@@ -82,6 +93,9 @@ afterEach(async () => {
 				if (savedTopScroll !== null) {
 					tabTopScrollRegistry.registerTabTopScroll("catalog", savedTopScroll);
 				}
+				setStoreRuntime(savedRuntime);
+				jest.mocked(createCatalogPerformanceReceipt).mockClear();
+				jest.mocked(seedCatalogPerformanceCorpus).mockReset();
 				jest.restoreAllMocks();
 				mockRead.mockReset();
 				if (devDescriptor === undefined) Reflect.deleteProperty(globalThis, "__DEV__");
@@ -100,7 +114,7 @@ async function mountRoute(dev: boolean, params: Record<string, string>) {
 	__control.setParams(params);
 	view = render(<Catalog />);
 	await act(async () => __control.focus("root"));
-	await waitFor(() => expect(screen.getByText("Ardbeg Wee Beastie")).toBeTruthy());
+	await waitFor(() => expect(screen.getAllByText("Ardbeg Wee Beastie")[0]).toBeTruthy());
 }
 
 function listIds() {
@@ -216,4 +230,80 @@ describe("8.3 AC1 preservation controls", () => {
 			expect(takeClaimIntent()).toBeNull();
 		},
 	);
+});
+
+const benchmarkParams = {
+	catalogPerformanceAuthorization: "story-4.1-native-runner-v1",
+	catalogPerformanceSeed: "512",
+	catalogPerformanceTrial: "1",
+	catalogPerformanceRun: "1",
+};
+
+describe("8.3 AC1 ordinary store observation isolation", () => {
+	test.each([{}, benchmarkParams])(
+		"production params %j neither compute nor mount receipt or enable benchmark controls",
+		async (params) => {
+			const scroll = jest.spyOn(FlatList.prototype, "scrollToOffset").mockImplementation(() => {});
+			setStoreRuntime({ database: {}, writeQueue: {} } as never);
+			await mountRoute(false, params);
+			expect(jest.mocked(createCatalogPerformanceReceipt)).not.toHaveBeenCalled();
+			expect(screen.queryByTestId("catalog-performance-receipt")).toBeNull();
+			expect(screen.queryByTestId("catalog-performance-ready")).toBeNull();
+			expect(
+				screen.UNSAFE_getAllByType(View).filter((node) => node.props.corpusCount !== undefined),
+			).toEqual([]);
+			expect(seedCatalogPerformanceCorpus).not.toHaveBeenCalled();
+			expect(scroll).not.toHaveBeenCalled();
+		},
+	);
+
+	test("development ordinary Catalog still computes and mounts the actual receipt", async () => {
+		await mountRoute(true, {});
+		expect(createCatalogPerformanceReceipt).toHaveBeenCalledWith(
+			expect.objectContaining({ corpusCount: 2, frameDurationsMs: [] }),
+		);
+		expect(screen.getByTestId("catalog-performance-receipt").props.receipt).toEqual(
+			expect.objectContaining({ corpusCount: 2, status: "PRECONDITION-MISSING" }),
+		);
+		expect(seedCatalogPerformanceCorpus).not.toHaveBeenCalled();
+		expect(screen.queryByTestId("catalog-performance-ready")).toBeNull();
+	});
+
+	test("authorized development seed enables readiness and automatic scroll; production disables retained readiness", async () => {
+		const frames: FrameRequestCallback[] = [];
+		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+			frames.push(callback);
+			return frames.length;
+		});
+		jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+		jest.spyOn(console, "info").mockImplementation(() => {});
+		const scroll = jest.spyOn(FlatList.prototype, "scrollToOffset").mockImplementation(() => {});
+		setStoreRuntime({ database: {}, writeQueue: {} } as never);
+		mockRead.mockResolvedValue(
+			Array.from({ length: 512 }, (_, i) => catalogRow({ id: `bench-${i}` })),
+		);
+		await mountRoute(true, benchmarkParams);
+		await waitFor(() =>
+			expect(screen.getByTestId("catalog-performance-ready").props.corpusCount).toBe(512),
+		);
+		expect(seedCatalogPerformanceCorpus).toHaveBeenCalledWith(
+			getStoreRuntime(),
+			benchmarkParams.catalogPerformanceAuthorization,
+		);
+		await act(async () => {
+			for (const frame of frames.splice(0)) frame(0);
+		});
+		expect(scroll).toHaveBeenCalledWith({ offset: 1_200, animated: true });
+		expect(screen.getByTestId("catalog-performance-receipt").props.receipt.corpusCount).toBe(512);
+		jest.mocked(createCatalogPerformanceReceipt).mockClear();
+		Object.defineProperty(globalThis, "__DEV__", {
+			configurable: true,
+			writable: true,
+			value: false,
+		});
+		await act(async () => view?.rerender(<Catalog />));
+		expect(createCatalogPerformanceReceipt).not.toHaveBeenCalled();
+		expect(screen.queryByTestId("catalog-performance-ready")).toBeNull();
+		expect(screen.queryByTestId("catalog-performance-receipt")).toBeNull();
+	});
 });

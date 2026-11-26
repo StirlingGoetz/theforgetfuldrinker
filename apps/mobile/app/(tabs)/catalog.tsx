@@ -397,14 +397,16 @@ export default function CatalogScreen() {
 	const readError = readFailed;
 	const emptyCatalog = !readFailed && firstReadLanded && rows.length === 0;
 	const noResults = !readFailed && firstReadLanded && rows.length > 0 && visibleRows.length === 0;
-	const pendingReceipt = createCatalogPerformanceReceipt({
-		target,
-		platform: Platform.OS,
-		corpusCount: rows.length,
-		frameDurationsMs: [],
-	});
-	const performanceReceipt = pendingReceipt;
+	const performanceReceipt = __DEV__
+		? createCatalogPerformanceReceipt({
+				target,
+				platform: Platform.OS,
+				corpusCount: rows.length,
+				frameDurationsMs: [],
+			})
+		: null;
 	const performanceReady =
+		__DEV__ &&
 		catalogPerformanceAuthorization === CATALOG_PERFORMANCE_RUNNER_AUTHORIZATION &&
 		catalogPerformanceSeed === "512" &&
 		seededCorpusCount === 512 &&
@@ -583,7 +585,12 @@ export default function CatalogScreen() {
 				onMomentumScrollBegin={onMomentumScrollBegin}
 				onMomentumScrollEnd={onMomentumScrollEnd}
 			/>
-			<View testID="catalog-performance-receipt" {...({ receipt: performanceReceipt } as object)} />
+			{__DEV__ && (
+				<View
+					testID="catalog-performance-receipt"
+					{...({ receipt: performanceReceipt } as object)}
+				/>
+			)}
 		</View>
 	);
 }
