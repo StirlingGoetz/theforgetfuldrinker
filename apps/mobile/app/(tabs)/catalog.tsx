@@ -175,10 +175,11 @@ export default function CatalogScreen() {
 	// no-op while any performance parameter is on the route (read through a ref
 	// so the read runner's identity never depends on route params).
 	const performanceParamsActive =
-		catalogPerformanceAuthorization !== undefined ||
-		catalogPerformanceRun !== undefined ||
-		catalogPerformanceSeed !== undefined ||
-		catalogPerformanceTrial !== undefined;
+		__DEV__ &&
+		(catalogPerformanceAuthorization !== undefined ||
+			catalogPerformanceRun !== undefined ||
+			catalogPerformanceSeed !== undefined ||
+			catalogPerformanceTrial !== undefined);
 	const performanceParamsActiveRef = useRef(performanceParamsActive);
 	performanceParamsActiveRef.current = performanceParamsActive;
 

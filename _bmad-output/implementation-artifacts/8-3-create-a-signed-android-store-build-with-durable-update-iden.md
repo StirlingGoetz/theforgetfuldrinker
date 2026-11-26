@@ -143,3 +143,19 @@ Registered worker `01a2170a-2431-7983-bed1-ee2a2c49e949`, rev296; request `priva
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/infra-artifacts/private-beta-8-3-store-build-handoff.md`
 - `_bmad-output/infra-artifacts/private-beta-8-3-store-build-handoff.template.json`
+
+### Initial AC1 source completion — 2026-11-26
+
+- Registered worker `01a2173f-60d1-7141-b16d-eb7b4d1d7db6`, rev341; nondelegating Codex primary-medium `gpt-6.1-sol`/medium, observed telemetry null; exactly `bmad-dev-story`. Root-authorized writable task in REVIEW, correction attempt 1/1. Pre-existing MEDIUM/blocking css83-001 retains its origin; formal waves/rulings 0/0, formatting allowance unchanged.
+- Only production change: require __DEV__ in shared Catalog performanceParamsActive predicate. Preserve development suppression/drain and all 20 committed assertions/fixtures. Exact focused wrapper GREEN: 20 passed, one suite, one executed Turbo task, zero cached. Biome checked both Catalog files without fixes. Receipt: `_bmad-output/test-artifacts/story-8-3-ac1-source-completion-green.json`; private log `/tmp/story83-ac1-author/focused-green.log`.
+- Freeze new static B′/code1 then C′/code2 sharing the same guard/tests and records. Exact pair/trees/input digests/materialization are resolved by `/tmp/story83-ac1-author/host-ready.json`; app/runtime0.0.1/profilebeta/project/toolpins unchanged. Original planned B24af990d85e642b59364ac0039992cfdf9d73494/C0857829dac471ea0a1d8f2974bce9db74645a183 remain superseded planned source, never relabeled fixed/signed; original receipts preserved. Earlier implementation notes describe that historical pair.
+- Fresh code, DevOps and changed-test quality reviews are pending before HOST readiness. Signed AC1–AC5, full step8/security/risk/artifact/release/acceptance remain pending; no task acceptance/status/done transition or external/build/device action. Historical375ms/scroll evidence unchanged.
+- DOX pass: root and child indexes unchanged; existing Catalog continuity/development controls and beta static-source contract already govern the correction. No new durable workflow, API, ownership or child boundary.
+
+### Source-completion file list
+
+- `apps/mobile/app/(tabs)/catalog.tsx` (predicate only)
+- `apps/mobile/app.json` (new static code1/code2 pair)
+- `_bmad-output/test-artifacts/story-8-3-ac1-source-completion-green.json`
+- `_bmad-output/infra-artifacts/private-beta-8-3-store-build-handoff.md`
+- `_bmad-output/implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md`
