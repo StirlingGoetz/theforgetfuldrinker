@@ -1,0 +1,48 @@
+{
+	"kind": "dependency-change-receipt",
+	"story": "8.3-direct-mobile-dependency-source-continuation",
+	"recordedAt": "2026-11-26T19:42:38Z",
+	"baseCommit": "0e0e488c4974997ae9b83392ec079d39ed84a167",
+	"baseLockSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+	"candidateLockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+	"packageCount": 1008,
+	"snapshotCount": 1009,
+	"added": [],
+	"removed": [],
+	"importerDelta": {
+		"apps/mobile": {
+			"devDependencies": {
+				"babel-preset-expo": "57.0.6"
+			},
+			"dependencies": {
+				"expo-constants": "57.0.10",
+				"expo-linking": "57.0.5"
+			}
+		}
+	},
+	"graphDeltaNotes": [
+		"Exactly three manifest and nine lock importer insertions; packages and snapshots tail is byte-identical.",
+		"No version/resolution/policy/patch/other-importer change; transitive packages become directly declared."
+	],
+	"policyUnchanged": true,
+	"patchesUnchanged": true,
+	"statementsUnchanged": true,
+	"advisoryCoverageChanged": false,
+	"vexRebaseline": {
+		"document": "security/project015.openvex.json",
+		"versionAdvanced": 15,
+		"documentTimestamp": "2026-11-26T19:42:38Z",
+		"newLockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+		"patchSha256Unchanged": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71"
+	},
+	"evidence": {
+		"directRegression": "scripts/tests/story83-direct-mobile.test.cjs",
+		"privateReceipts": ".git/private-beta-build-host/direct-mobile-01a21953/author/",
+		"hostGradleProof": ".git/private-beta-build-host/mobile-babel-preset-20261126/host-gradle-patch.json"
+	},
+	"limitations": [
+		"Exact-source lock rebind only; no new advisory assessment, acceptance or suppression.",
+		"Preserve historical receipts and unrelated lock sentinels.",
+		"No signed AAB, full native/cloud build, binary equivalence or release qualification."
+	]
+}

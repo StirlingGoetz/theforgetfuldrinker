@@ -19,6 +19,7 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 - `dependency-change-maintenance-20261015.json` historically binds the four maintenance updates and exact React DOM 19.2.3 compatibility override. Existing audit findings remain visible; no new suppression or acceptance.
 - `dependency-change-story4-1-wave6.json` is historical: validate its graph/policy hashes at its explicit `candidateCommit`, never against a later merged graph. Current-source OpenVEX still binds the current exact lock and patch.
 - `dependency-change-mobile-branding-20261113.json` binds the user-requested SDK-57 `expo-splash-screen@57.0.11` addition and its exact ten-package additive graph; it adds no audit suppression and no native-readiness claim.
+- `dependency-change-story83-direct-mobile-20261126.json` binds three direct mobile importer references to already-frozen packages; OpenVEX v15 changes only document metadata and lock binding, preserving every mitigation statement and patch.
 - Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
 - Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
 - Do not add unsupported risk acceptance, blanket suppression, or new expiry exceptions.

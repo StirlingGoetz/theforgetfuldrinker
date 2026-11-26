@@ -2,8 +2,8 @@
 	"@context": "https://openvex.dev/ns/v0.2.0",
 	"@id": "urn:uuid:cf8f035c-2856-4658-b677-67bcaf70164d",
 	"author": "Project 015 source security maintenance",
-	"timestamp": "2026-11-13T01:47:33Z",
-	"version": 14,
+	"timestamp": "2026-11-26T19:42:38Z",
+	"version": 15,
 	"statements": [
 		{
 			"timestamp": "2026-09-05T05:24:45.099597+00:00",
@@ -40,7 +40,7 @@
 		"patchPath": "patches/image-size-1.2.1.patch",
 		"patchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71",
 		"lockPath": "pnpm-lock.yaml",
-		"lockSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+		"lockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
 		"regressionPath": "scripts/tests/source-security-regression.test.cjs",
 		"verification": "Run the project capped source-security suite against the frozen installed graph; retain negative-control evidence externally."
 	}
