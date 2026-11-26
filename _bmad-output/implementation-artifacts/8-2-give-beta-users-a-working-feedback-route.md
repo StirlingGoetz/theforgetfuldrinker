@@ -1,6 +1,10 @@
+---
+baseline_commit: d3b2905c9cc971b4a6f0de4d0f54e2d26f969d96
+---
+
 # Story 8.2: Give beta users a working feedback route
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -75,6 +79,9 @@ Registered worker `01a216d0-fe2f-77a1-bed8-9228b43d467d`; owner `01a216ca-7d6e-7
 ### Debug Log References
 
 Private receipts H and B above; no new execution log or machine review packet created. No loop-ledger writes.
+
+- 2026-11-26: registered implementation worker `01a216e0-1fa3-7743-8c8a-c4e9f64cae1f`, rev259, owner `01a216ca-7d6e-7693-8a93-521be9e87821`, epic root `01a216c8-7f3a-7ac0-86cf-bf53b1104ff1`. Codex primary-medium, requested/configured `gpt-6.1-sol` / medium; observed model/effort, usage, turns, quota and wall time null. Exactly one installed skill: `/workspace/.agents/skills/bmad-dev-story/SKILL.md`; nondelegating. Activation resolved English/expert with no prepend, append, persistent facts or completion hook.
+- Entered in-progress from ready-for-dev in both records at the captured baseline. Scope is lifecycle reconciliation of existing R5 delivery; parent retains evidence-reuse validation, independent review, ruling and merge close. No new executable surface: the authorized ATDD/automation exception applies; no test, device, Metro, infrastructure, security or performance execution occurred.
 
 ### Completion Notes List
 
