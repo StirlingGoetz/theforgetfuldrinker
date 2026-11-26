@@ -4,7 +4,7 @@ baseline_commit: d3b2905c9cc971b4a6f0de4d0f54e2d26f969d96
 
 # Story 8.2: Give beta users a working feedback route
 
-Status: review
+Status: done
 
 ## Story
 
@@ -26,8 +26,8 @@ Dependency: Story 8.1 support destination confirmed; its canonical record is don
 - [x] Create canonical readiness context and move only this sprint entry from backlog to ready-for-dev (AC1–AC3).
 - [x] Map prior R5 delivery and actual host composer/cancellation evidence without changing executable behavior (AC1–AC3).
 - [x] Reconcile existing implementation records through ready-for-dev → in-progress → review, preserving original evidence and recording the no-new-executable-surface ATDD/automation exception (AC1–AC3).
-- [ ] Parent validates dependency-proven evidence reuse and completes required independent review, acceptance and remaining lifecycle steps (AC1–AC3).
-- [ ] Parent reconciles story/sprint done only at verified merge close, then completes post-merge verification and retirement.
+- [x] Parent validates dependency-proven evidence reuse and completes required independent review, acceptance and remaining lifecycle steps (AC1–AC3).
+- [x] Parent reconciles story/sprint done after verified candidate merge and passing post-merge checks; final bookkeeping merge and retirement remain recorded in the private terminal ledger.
 
 ## Dev Notes
 
@@ -89,7 +89,7 @@ Private receipts H and B above; no new execution log or machine review packet cr
 - Context analysis completed within the registered bounded scope; canonical developer guide created. R5 product delivery reused, no product edit or new test execution.
 - Current readiness removes the earlier pending native composer/cancellation gap using H while retaining every original receipt.
 - Records reconciliation completed through separately committed in-progress and review states. H is the actual passing HOST composer/cancellation evidence; no HOST observation remains pending. Original R5 candidate/merge provenance and render 5,193/116, Node 1,120/172 and integration 92 results remain historical, with no fresh execution claim.
-- Only these two records changed. No new executable surface required ATDD or automation; no product, test, device, Metro, security, performance or infrastructure rerun occurred. Parent performs substantive deterministic record validation and independent frozen reviews/ruling; those tasks and merge close remain unchecked. DOX pass leaves root `AGENTS.md` and its index unchanged because contracts and hierarchy are unchanged.
+- Only these two records changed. No new executable surface required ATDD or automation; no product, test, device, Metro, security, performance or infrastructure rerun occurred. The implementation handoff left parent record validation, independent reviews/ruling and merge close unchecked; the verified merge close below records their subsequent completion. DOX pass leaves root `AGENTS.md` and its index unchanged because contracts and hierarchy are unchanged.
 - No store, iOS, assistive-technology/spoken-output, representative-ARM, inbox-arrival, hosting, rollout or release claim. Existing Pixel performance results and release gates remain unchanged; invited free Android audience only.
 - Parent owns independent review, aggregation, required candidate validation, ruling, publishing, merge, done reconciliation and retirement. This leaf does not select another story.
 
@@ -101,3 +101,11 @@ Private receipts H and B above; no new execution log or machine review packet cr
 ## Change Log
 
 - 2026-11-26: Reconciled existing R5 implementation records from ready-for-dev through committed in-progress to review; preserved HOST supersession and original evidence provenance. Independent review, acceptance and merge close remain parent-owned and unfinished.
+
+## Verified merge close
+
+- Candidate `1177505a520fb486df03c029cb79ef62e58916ea` merged in PR #768 as `49a4950cd19de43ea897945fca9f819dce2bdd80`; both parents and exact candidate ancestry were verified against refreshed `origin/main`.
+- Independent code/acceptance, test-quality and traceability reviews were clean; the independent project release judge accepted the exact candidate. No remediation wave was needed; one completed ruling.
+- Candidate and post-merge applicable records checks each passed 13 tests in one suite, with no failures or skips. Historical R5 and HOST evidence retains its original source, environment, commands and limits; no new full build, security, device or release qualification is claimed.
+- Private terminal review/validation/ruling archive: `.git/implementation-loop-015/private-google-play-beta-20261117/release-20261125/signed-android/story8-2-review-01a216ed/`. Mechanical done reconciliation is committed only after verified candidate merge; final branch/worktree retirement follows its bookkeeping merge.
+- Root `AGENTS.md` and Child DOX Index remain unchanged: this record reconciliation changes no durable product contract, ownership or hierarchy. Existing downstream store, inbox, iOS and release boundaries remain in force.
