@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { Clock, Duration, Effect, Fiber, Stream } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
-import { RequestExecutor } from "@opencode/ai/route/executor";
+import { RequestExecutor } from "@opencode/ai/route";
 import { model } from "./model.js";
 
 async function rateLimitServer(t, sendBody) {
@@ -32,7 +32,7 @@ async function rateLimitServer(t, sendBody) {
   };
 }
 
-// OpenCode 2.1.3 exposes a Web Response to its HTTP hooks, then rewraps it for the native executor.
+// OpenCode 2.3.2 exposes a Web Response to its HTTP hooks, then rewraps it for the native executor.
 function openCodeResponseHook(request, next) {
   return Effect.gen(function* () {
     const response = yield* next(request);
@@ -59,7 +59,7 @@ function readError(url, middleware, timeout) {
   return Effect.gen(function* () {
     const http = yield* RequestExecutor.Service;
     return yield* selected.route.transport.execute(
-      { request: HttpClientRequest.get(url), middleware }, { http: { timeout } }, { http },
+      { request: HttpClientRequest.get(url), middleware }, { timeout }, { http },
     );
   }).pipe(Effect.provide(RequestExecutor.fetchLayer), Effect.result);
 }

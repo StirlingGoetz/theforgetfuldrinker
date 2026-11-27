@@ -5,8 +5,8 @@ import { once } from "node:events";
 import { Effect, Fiber, Stream } from "effect";
 import { HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
-import { LLMClient, LLMRequest, Message, HttpOptions } from "@opencode/ai";
-import { RequestExecutor } from "@opencode/ai/route/executor";
+import { ai } from "@opencode/ai";
+import { LLMClient, RequestExecutor } from "@opencode/ai/route";
 import { model as nativeModel } from "@opencode/ai/providers/openai-compatible";
 import { model } from "./model.js";
 
@@ -24,9 +24,9 @@ const sse = [
     choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 2, completion_tokens: 4, total_tokens: 6 } },
 ].map((chunk) => "data: " + JSON.stringify(chunk) + "\n\n").join("") + "data: [DONE]\n\n";
 
-function request(selected, http = {}) {
-  return new LLMRequest({ model: selected, system: [], messages: [Message.user("fixture prompt")], tools: [],
-    http: new HttpOptions({ headerTimeout: 100, chunkTimeout: 1000, timeout: 2000, ...http }) });
+function request(selected, timeout = {}) {
+  return ai.request({ model: selected, prompt: "fixture prompt",
+    timeout: { headers: 100, chunk: 1000, total: 2000, ...timeout } });
 }
 function execute(input) {
   return LLMClient.stream(input).pipe(Stream.runCollect,
@@ -64,12 +64,12 @@ test("only the exact selector wraps the native transport", () => {
     assert.deepEqual(selected.route[key], native.route[key]);
   }
 });
-test("execution clones request/http and forwards all other arguments unchanged", async () => {
+test("execution clones request/timeout and forwards all other arguments unchanged", async () => {
   const native = nativeModel(modelID, settings("http://127.0.0.1/v1")).route.transport;
   const originalExecute = native.execute;
   const prepared = Object.freeze({ request: {}, framing: {} }), runtime = {}, options = {};
-  const input = Object.freeze({ marker: {}, http: Object.freeze({
-    headerTimeout: 100, chunkTimeout: 321, timeout: 654, headers: { sample: "value" }, body: { stream: true },
+  const input = Object.freeze({ marker: {}, http: { body: { stream: true } }, timeout: Object.freeze({
+    headers: 100, chunk: 321, total: 654,
   }) });
   let seen;
   try {
@@ -80,16 +80,16 @@ test("execution clones request/http and forwards all other arguments unchanged",
   assert.deepEqual(seen[0], { ...prepared, middleware: seen[0].middleware });
   assert.equal(typeof seen[0].middleware, "function");
   assert.equal(seen[2], runtime); assert.equal(seen[3], options);
-  assert.notEqual(seen[1], input); assert.notEqual(seen[1].http, input.http);
-  assert.deepEqual(seen[1], { ...input, http: { ...input.http, headerTimeout: false } });
-  assert.equal(input.http.headerTimeout, 100);
-  assert.equal(seen[1].http.headers, input.http.headers);
+  assert.notEqual(seen[1], input); assert.notEqual(seen[1].timeout, input.timeout);
+  assert.deepEqual(seen[1], { ...input, timeout: { ...input.timeout, headers: false } });
+  assert.equal(input.timeout.headers, 100);
+  assert.equal(seen[1].http, input.http);
   assert.equal(seen[1].http.body, input.http.body);
 });
 
 test("a queued Infinite request still streams after twenty minutes without a whole-request deadline", { timeout: 5000 }, async () => {
   const selected = model(modelID, settings("http://127.0.0.1/v1"));
-  const input = request(selected, { timeout: false });
+  const input = request(selected, { total: false });
   let attempts = 0;
   const executor = {
     execute(httpRequest) {
@@ -140,7 +140,7 @@ for (const [label, factory] of [
 test("whole-request budget still bounds header waiting", { timeout: 5000 }, async (t) => {
   const endpoint = await fixture(t, (_, res, _body, later) =>
     later(() => { res.writeHead(200, { "content-type": "text/event-stream" }); res.end(sse); }, 350));
-  await assert.rejects(Effect.runPromise(execute(request(model(modelID, settings(endpoint)), { timeout: 50 }))),
+  await assert.rejects(Effect.runPromise(execute(request(model(modelID, settings(endpoint)), { total: 50 }))),
     /Timed out waiting for response headers/);
 });
 test("time spent waiting for headers counts toward the whole streaming budget", { timeout: 5000 }, async (t) => {
@@ -151,12 +151,12 @@ test("time spent waiting for headers counts toward the whole streaming budget", 
       later(() => res.end(sse), 400);
     }, 400);
   });
-  const input = request(model(modelID, settings(endpoint)), { timeout: 650, chunkTimeout: 2000 });
+  const input = request(model(modelID, settings(endpoint)), { total: 650, chunk: 2000 });
   await assert.rejects(Effect.runPromise(execute(input)), /Timed out waiting for the response to complete/);
 });
 test("chunk deadline remains enforced after headers", { timeout: 5000 }, async (t) => {
   const endpoint = await fixture(t, (_, res) => { res.writeHead(200, { "content-type": "text/event-stream" }); res.flushHeaders(); });
-  await assert.rejects(Effect.runPromise(execute(request(model(modelID, settings(endpoint)), { chunkTimeout: 50 }))),
+  await assert.rejects(Effect.runPromise(execute(request(model(modelID, settings(endpoint)), { chunk: 50 }))),
     /Timed out waiting for response data/);
 });
 test("native HTTP errors remain classified with status and provider message", { timeout: 5000 }, async (t) => {
@@ -175,7 +175,7 @@ test("cancelling an unlimited header wait closes the in-flight HTTP request", { 
     res.once("close", closed.resolve);
     received.resolve();
   });
-  const input = request(model(modelID, settings(endpoint)), { timeout: false });
+  const input = request(model(modelID, settings(endpoint)), { total: false });
   const fiber = Effect.runFork(execute(input));
   await received.promise;
   await Effect.runPromise(Fiber.interrupt(fiber));

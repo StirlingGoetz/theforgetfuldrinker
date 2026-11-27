@@ -46,7 +46,7 @@ export function validateLock(manifest, lock) {
   for (const [name, version] of Object.entries(manifest.dependencies)) {
     requireCondition(exact.test(version), "Non-exact dependency: " + name);
   }
-  requireCondition(manifest.dependencies["@opencode/ai"] === "2.1.3", "Requalify before changing @opencode/ai 2.1.3");
+  requireCondition(manifest.dependencies["@opencode/ai"] === "2.3.2", "Requalify before changing @opencode/ai 2.3.2");
   for (const field of ["devDependencies", "optionalDependencies", "peerDependencies", "workspaces", "trustedDependencies", "scripts", "resolutions"]) {
     requireCondition(!Object.hasOwn(manifest, field), "Unsupported adapter manifest field: " + field);
   }
@@ -289,9 +289,9 @@ export async function verifyInstalledClosure(directory, snapshot) {
 export async function verifyCli(signal, executable = "opencode") {
   let result;
   try { result = await execute(executable, ["--version"], { signal, timeout: 10_000 }); }
-  catch { throw new Error("Could not verify installed OpenCode 2.1.3; requalify this adapter before use."); }
-  requireCondition(result.status === 0 && result.stdout.trim() === "opencode v2.1.3",
-    "OpenCode must be exactly 2.1.3; requalify this adapter before using a different CLI.");
+  catch { throw new Error("Could not verify installed OpenCode 2.3.2; requalify this adapter before use."); }
+  requireCondition(result.status === 0 && result.stdout.trim() === "opencode v2.3.2",
+    "OpenCode must be exactly 2.3.2; requalify this adapter before using a different CLI.");
 }
 
 async function initializeFactory(directory) {
@@ -402,7 +402,7 @@ export async function run(command, directory = toolDirectory, { signal } = {}) {
       } catch (error) {
         throw new Error(error.message + " Run node tools/opencode-infinite-header-timeout/verify-dependencies.mjs install from this checkout before its first gate.");
       }
-      console.log("Adapter runtime pointer, installed closure and OpenCode 2.1.3 factory are ready.");
+      console.log("Adapter runtime pointer, installed closure and OpenCode 2.3.2 factory are ready.");
     }
     if (command === "shape") console.log("Adapter dependencies: complete owned npm closure validated.");
   } finally {
