@@ -270,7 +270,7 @@ describe("8.3 AC1 ordinary store observation isolation", () => {
 	});
 
 	test("authorized development seed enables readiness and automatic scroll; production disables retained readiness", async () => {
-		const frames: FrameRequestCallback[] = [];
+		const frames: Parameters<typeof requestAnimationFrame>[0][] = [];
 		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
 			frames.push(callback);
 			return frames.length;
