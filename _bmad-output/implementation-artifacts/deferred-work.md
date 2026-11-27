@@ -31,3 +31,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-capture-flow-input-and-duplicate-defects.md`
   summary: Memoize `mergeDistilleryRows` and harden it against non-string inputs.
   evidence: Review finding (low): the picker re-merges the stable own/bundled arrays on every filter keystroke and calls `.trim()` without a type guard; the cost is trivial at current corpus sizes (34 bundled + own pins) and the props are typed/validated upstream, so this is optimisation/defensiveness only.
+- source_spec: `_bmad-output/implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md`
+  summary: Group the existing source-security regression cases under a named suite in future maintenance (tea-m4-security-regression-ungrouped; MEDIUM, pre-existing, nonblocking).
+  evidence: Story 8.3 quality packet `9bd329b5ad2eea4e832e4905b88a8a9450c969c6fecab6b189ec652f136f471a`, frozen source `04a3521064cab03cba3b943bf0bb7dd828dd0ae7`, and root consolidated-obligations.json retain severity MEDIUM, origin pre-existing and blocking false. The ungrouped organization predates Story 8.3; the file comment and OpenVEX v14-to-v15 metadata expectations did change. This advisory does not authorize restructuring `scripts/tests/source-security-regression.test.cjs` in this repair.

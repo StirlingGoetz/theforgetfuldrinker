@@ -1,0 +1,645 @@
+{
+  "schemaVersion": 1,
+  "story": "8.3",
+  "kind": "x3-baseline-decision",
+  "status": "HOST-targeted-PASS-formal-review-and-full-verification-pending",
+  "verificationHead": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+  "oldBaselineSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+  "newBaselineSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+  "immutableSources": {
+    "dependencyParent": "0e0e488c4974997ae9b83392ec079d39ed84a167",
+    "approvedDependencyCommit": "4a1a586ca32fe309d2d5540cc73e0949425d3014",
+    "signedB9": "bb6aa1c03074cbf1962b09bdbb9ccebf8c1f1251",
+    "signedC10": "8ea0ad61c538528c0a41841abe2ab0abc0483d94",
+    "verificationHead": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+    "historicalMain": "4bc883d3b253276483300db0f65461ffc99a5a37"
+  },
+  "sourceLockHashes": {
+    "dependencyParent": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+    "approvedDependencyCommit": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+    "signedB9": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+    "signedC10": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+    "verificationHead": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+    "historicalMain": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513"
+  },
+  "baselineByteProof": {
+    "priorPinMatchesFullImmutableParent": true,
+    "removingExactlyNineAuthorizedImporterLinesReconstructsEntireBaseline": true,
+    "historicalMainMatchesOldBaseline": true
+  },
+  "completeIntentionalDelta": {
+    "addedLines": 9,
+    "removedLines": 0,
+    "promotions": [
+      {
+        "name": "expo-constants",
+        "version": "57.0.10",
+        "section": "dependencies"
+      },
+      {
+        "name": "expo-linking",
+        "version": "57.0.5",
+        "section": "dependencies"
+      },
+      {
+        "name": "babel-preset-expo",
+        "version": "57.0.6",
+        "section": "devDependencies"
+      }
+    ],
+    "entireBaselineReconstructed": true
+  },
+  "tailByteProof": {
+    "packages": {
+      "oldSha256": "ae954c399ba4de5b510030269d37c45ded449377aa8f8c681ee0ae5884a60d01",
+      "newSha256": "ae954c399ba4de5b510030269d37c45ded449377aa8f8c681ee0ae5884a60d01",
+      "equal": true,
+      "bytes": 401516
+    },
+    "snapshots": {
+      "oldSha256": "2ef15dfda87efd9e716145bd5c9ac0e626aca37fc65347d38fd18405a43e5eba",
+      "newSha256": "2ef15dfda87efd9e716145bd5c9ac0e626aca37fc65347d38fd18405a43e5eba",
+      "equal": true,
+      "bytes": 196601
+    }
+  },
+  "authority": {
+    "type": "explicit-HOST-assignment",
+    "request": "private-google-play-beta-20261117",
+    "scope": "X3 literal/comment reconciliation and decision evidence only; no lock/runtime/dependency changes",
+    "independentRootProof": {
+      "sha256": "ee34081b31fe37dec950287d4172ea294595f947766c2e565ff991e739e4f455",
+      "receiptLabel": "independent-baseline-provenance",
+      "scope": "Independent full immutable parent/main and signed-source lock provenance at verificationHead"
+    }
+  },
+  "disposition": {
+    "R011": "Full immutable baseline and complete nine-line importer delta re-proven; HOST sensitivity controls passed: two equality positives, five actual hash refusals and one actual empty-lock refusal. No future dependency drift authorized.",
+    "checklist": "The two story-introduced MEDIUM findings have assessed test-only repairs and completed targeted HOST proof. Formal finding disposition, full required verification and acceptance remain pending.",
+    "oracleDecision": "Documented HOST-authorized literal update under the existing oracle rule. Whole-file equality assertion, diagnostic, non-empty guard and historical baseline comments preserved.",
+    "recordMechanism": "Parent binds this decision through existing loop context/artifact references; no alternate control state, formal ruling call, new owner approval or waiver."
+  },
+  "receipts": {
+    "authorProvenance": {
+      "sha256": "fcf2ac2f719558deb77f53843135d72f93d9f71006aae9ea8dcf587240eb2ca0",
+      "receiptLabel": "author-baseline-provenance",
+      "scope": "Full Git/source hashes, complete importer delta and byte-identical tails"
+    },
+    "fullLockDelta": {
+      "sha256": "d6dcb71fe68b5d7e0ba957851c7aec881eb09cc1a7d88feb89615a57eab0e5fc",
+      "receiptLabel": "complete-approved-lock-delta",
+      "scope": "Entire immutable dependency parent to verificationHead lockfile diff"
+    },
+    "targetedChecks": {
+      "sha256": "f2c0d1b3fe11df6843d3056d4da33a23e6545663e75d303b48301ae295baa791",
+      "receiptLabel": "native-targeted-checks",
+      "scope": "Historical native X3/direct-mobile/AST UNKNOWN attempts only; later HOST proof is separately bound."
+    },
+    "staticTextPreservation": {
+      "sha256": "ede43191d7084845eb1b79c656d7bfd7221ac976451b375635ceb8d6fa5b3310",
+      "receiptLabel": "direct-mobile-static-text-preservation",
+      "scope": "Exact inverse grouping reconstructs original04a source; no AST or execution claim"
+    },
+    "originalCodeReview": {
+      "sha256": "6e6afaedd791c2b4dcc9a468c20684afe320357f9976c3fb11b63535a520c07d",
+      "receiptLabel": "original-code-review",
+      "scope": "Frozen verificationHead X3 finding packet"
+    },
+    "originalQualityReview": {
+      "sha256": "9bd329b5ad2eea4e832e4905b88a8a9450c969c6fecab6b189ec652f136f471a",
+      "receiptLabel": "original-test-quality-review",
+      "scope": "Frozen verificationHead direct-mobile finding and pre-existing MEDIUM nonblocking security grouping advisory"
+    },
+    "originalDependencyReceipt": {
+      "path": "security/dependency-change-story83-direct-mobile-20261126.json",
+      "sha256": "189b9e65659a399cbad7bb0eae0fffa20214ca71875cde7a85120886023ec368"
+    },
+    "originalHostUnit": {
+      "sha256": "a79a7b49f38b8803a8f641a43f8a9d61121384c69d57fcb9af3149e9ef77bff1",
+      "counts": {
+        "tests": 1241,
+        "pass": 1240,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "result": "RED; sole failed oracle X3; historical, not rerun",
+      "receiptLabel": "original-HOST-unit-RED",
+      "scope": "Historical full unit at verificationHead; actual1241/1240/1, not a rerun"
+    },
+    "originalHostArchiveManifest": {
+      "sha256": "2177917686254ce843120f2a7b42b4e86ae47891f5b1ed40ee9874fd6f4825ef",
+      "receiptLabel": "original-HOST-unit-archive-manifest",
+      "scope": "Preserved original full-unit logs and provenance archive bindings"
+    }
+  },
+  "limits": [
+    "No completed remediation/acceptance/review or merge/release claim.",
+    "Signed B9/C10 source/artifacts immutable; verificationHead and later test-only repair HEAD are distinct; production equality is not same-archive or new signed-build proof.",
+    "Original HOST full-unit RED, native partial RED/cancellations, C10 TS2304 RED, separate 04a 19/19 build and warnings remain unchanged.",
+    "Full units only on normal HOST with offline frozen/cache guards; no full units executed here.",
+    "Full mandatory checks, risk/trace/DevOps/release review remain parent-owned at final frozen head.",
+    "RQ-4.1, historical Pixel evidence, 8.4/8.5/8.8, foreign worktrees and primary parked deferral edit untouched."
+  ],
+  "executionProvenance": {
+    "sourceHead": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+    "snapshot": "HEAD plus frozen dirty four-path proposal; not clean repair HEAD execution",
+    "executedCodeSha256": {
+      "apps/mobile/src/navigation/wiring-lockfile.test.ts": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+      "scripts/tests/story83-direct-mobile.test.cjs": "6deb20d3bfdef678a9275e76736d18937ab65354902a4d0ce3640920bace3a0c"
+    },
+    "executedDecisionSha256": "f0d429dab81ac37c0cbf4290419c5428c38d914f3cd34e001ffdd025ca76d3fd",
+    "recordCorrection": "Only documentation/record bytes change after the completed HOST run. Test bytes remain exactly those assessed and executed."
+  },
+  "historicalAttempts": {
+    "scope": "Original provisional snapshot and native attempts; superseded only for present targeted status, never relabeled green or deleted.",
+    "originalDecision": {
+      "receiptLabel": "original-provisional-decision",
+      "sha256": "f0d429dab81ac37c0cbf4290419c5428c38d914f3cd34e001ffdd025ca76d3fd"
+    },
+    "originalStatus": "provisional-UNKNOWN-pending-HOST-targeted-proof",
+    "originalDisposition": {
+      "R011": "Baseline byte identity and entire intentional delta independently re-proven before literal edit; negative sensitivity remains UNKNOWN. No attribution of new resolution drift.",
+      "checklist": "Two introduced MEDIUM items have a proposed bounded patch; both remain unverified pending HOST targeted execution and parent independent review.",
+      "oracleDecision": "Documented HOST-authorized literal update under the existing oracle rule. Whole-file equality assertion, diagnostic, non-empty guard and historical baseline comments preserved.",
+      "recordMechanism": "Parent binds this decision through existing loop context/artifact references; no alternate control state, formal ruling call, new owner approval or waiver."
+    },
+    "originalActualVerification": {
+      "X3": {
+        "status": "UNKNOWN",
+        "observedFileLevel": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "genuinePositive": 0,
+        "genuineHashNegative": 0,
+        "genuineEmptyGuardNegative": 0,
+        "reason": "No actual X3 subtest or diagnostic exposed; proof stopped before negatives.",
+        "plannedCases": {
+          "total": 8,
+          "positive": 2,
+          "hashRefusal": 5,
+          "emptyGuardRefusal": 1
+        },
+        "actualProvenCases": 0
+      },
+      "directMobile": {
+        "status": "UNKNOWN",
+        "genuineCases": null,
+        "requiredCases": 5,
+        "requiredSuites": 1,
+        "reason": "Native targeted run gave file-only ERR_TEST_FAILURE, before final template-whitespace preservation; final source not executed."
+      },
+      "AST": {
+        "status": "UNKNOWN",
+        "reason": "spawnSync git EPERM before parser. No AST equality claimed."
+      },
+      "cleanup": {
+        "taskScratchDirectoriesRemaining": 0,
+        "X3ChildProcessGroupAbsent": true
+      },
+      "hostTargetedAction": {
+        "sha256": "e23070ebfb921d1e81833f862d892eb0409a3144472f09e283c8bcd3aceaef8c",
+        "receiptLabel": "strict-HOST-targeted-action",
+        "scope": "Hash-guarded normal project-container HOST action for X3 sensitivity, SAME5 grouping and AST preservation; not executed"
+      },
+      "hostResults": null
+    },
+    "chronology": [
+      "Original full HOST unit at verificationHead RED: 1241 tests, 1240 passes, sole X3 failure.",
+      "Native failed/partial attempts and planned unexecuted HOST action retained in original snapshot.",
+      "Later hash-guarded HOST targeted action completed on the frozen dirty proposal.",
+      "Present record correction integrates completed receipts; no test rerun or new signed build."
+    ]
+  },
+  "actualVerification": {
+    "hostResults": {
+      "status": "PASS-targeted-only",
+      "executionSource": {
+        "sourceHead": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+        "snapshot": "HEAD plus frozen dirty four-path proposal; not clean repair HEAD execution",
+        "executedCodeSha256": {
+          "apps/mobile/src/navigation/wiring-lockfile.test.ts": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+          "scripts/tests/story83-direct-mobile.test.cjs": "6deb20d3bfdef678a9275e76736d18937ab65354902a4d0ce3640920bace3a0c"
+        },
+        "executedDecisionSha256": "f0d429dab81ac37c0cbf4290419c5428c38d914f3cd34e001ffdd025ca76d3fd",
+        "recordCorrection": "Only documentation/record bytes change after the completed HOST run. Test bytes remain exactly those assessed and executed."
+      },
+      "X3": {
+        "genuinePositive": 2,
+        "genuineHashNegative": 5,
+        "genuineEmptyGuardNegative": 1,
+        "actualProvenCases": 8,
+        "cases": [
+          {
+            "name": "approved-current",
+            "expectation": "positive",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+            "lockBytes": 415675,
+            "exit": 0,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 1,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "actual X3 equality passed",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-approved-current-raw",
+              "sha256": "61d228bf284c0400389ffc43afcc27e497b0ee4868604d4e80a378862631c38a"
+            }
+          },
+          {
+            "name": "historical-baseline-original-oracle",
+            "expectation": "positive",
+            "oracleSha256": "0defe1b281e7dde11848355910527944cb1f5f78962fc2be8e412675df228ff9",
+            "lockSha256": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+            "lockBytes": 414583,
+            "exit": 0,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 1,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "actual X3 equality passed",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-historical-baseline-original-oracle-raw",
+              "sha256": "bf995cd597039b2e2d585c7cc20b05534b8bdd64491cdef254414b23a62f358b"
+            }
+          },
+          {
+            "name": "historical-stale-pin-current-lock",
+            "expectation": "hash-refusal",
+            "oracleSha256": "0defe1b281e7dde11848355910527944cb1f5f78962fc2be8e412675df228ff9",
+            "lockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+            "lockBytes": 415675,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "whole-file hash mismatch at actual X3 assert.equal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-historical-stale-pin-current-lock-raw",
+              "sha256": "d5a9982192553dcf8358db3e3b6264ec45200115449512723f908d040a17ecaf"
+            }
+          },
+          {
+            "name": "unauthorized-lock-byte",
+            "expectation": "hash-refusal",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "23fb6bbbe7eda1590aa4d6648e9896dc8686ec2ff785f7b65ebbcddb1ede3026",
+            "lockBytes": 415676,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "whole-file hash mismatch at actual X3 assert.equal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-unauthorized-lock-byte-raw",
+              "sha256": "228b52717c52aaf68ae1e79b1b2c65d8d0e698665a4df440ce1f4676fd55aeb8"
+            }
+          },
+          {
+            "name": "unauthorized-importer",
+            "expectation": "hash-refusal",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "a519c5a13dfa541441cd8d0611994637f0e75e0238c91339eec0d7ff03096f34",
+            "lockBytes": 415675,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "whole-file hash mismatch at actual X3 assert.equal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-unauthorized-importer-raw",
+              "sha256": "bfe8af3544cda54065afe12289a7e6af2066ff01702f5b7dee2059ae88aaf30a"
+            }
+          },
+          {
+            "name": "unauthorized-package",
+            "expectation": "hash-refusal",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "87fb8359fc8b446afa2f3ce72276a1251fea63acec422f471253f8ebcf6437bd",
+            "lockBytes": 415675,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "whole-file hash mismatch at actual X3 assert.equal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-unauthorized-package-raw",
+              "sha256": "20d83e64a03598d9d90342a0ce5f5e2e3560228bad0189a5cb04c068973d4663"
+            }
+          },
+          {
+            "name": "unauthorized-snapshot",
+            "expectation": "hash-refusal",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "f1517fe4e0e88acbd6d827a21a209683d68393cd5ce342375e993f29be908639",
+            "lockBytes": 415675,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "whole-file hash mismatch at actual X3 assert.equal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-unauthorized-snapshot-raw",
+              "sha256": "5cb9a81cb3e78c5563936c20a716829e85e2fad84d85e5e8c935362103f2690c"
+            }
+          },
+          {
+            "name": "empty-lock-guard",
+            "expectation": "empty-guard",
+            "oracleSha256": "eadaab9ed117541f246d966d2d63a764923973b10a21d51fbf69728fb947b715",
+            "lockSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "lockBytes": 0,
+            "exit": 1,
+            "counts": {
+              "tests": 1,
+              "suites": 0,
+              "pass": 0,
+              "fail": 1,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "diagnosticCause": "actual non-empty guard refusal",
+            "status": "PASS",
+            "cleanup": {
+              "scratchAbsent": true,
+              "processGroupAbsent": true,
+              "errors": []
+            },
+            "rawReceipt": {
+              "receiptLabel": "HOST-X3-empty-lock-guard-raw",
+              "sha256": "555e3ad61f23a6d1741f12e7e1575c8ad37ba4779dc6c7399fdf0ad47d25375a"
+            }
+          }
+        ],
+        "interpretation": "Eight successful sensitivity controls; refusal controls intentionally exit nonzero. Not eight passing product assertions."
+      },
+      "directMobile": {
+        "status": "PASS",
+        "exit": 0,
+        "sourceSha256": "6deb20d3bfdef678a9275e76736d18937ab65354902a4d0ce3640920bace3a0c",
+        "counts": {
+          "tests": 5,
+          "suites": 1,
+          "pass": 5,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "identities": [
+          "DIRECT-APP babel-preset-expo: exact declaration and installed app-owned resolution",
+          "DIRECT-APP expo-constants: exact declaration and installed app-owned resolution",
+          "DIRECT-APP expo-linking: exact declaration and installed app-owned resolution",
+          "INSTALLED-SOURCE Router requires both native peers at SDK-compatible versions",
+          "ACTUAL-CONFIG Babel names the preset directly"
+        ],
+        "cleanup": "PASS: process group absent"
+      },
+      "AST": {
+        "sourceHead": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+        "beforeSha256": "68432f623987722eba4847bedba4184395e7344b900362c4bf470afedada1ddb",
+        "afterSha256": "6deb20d3bfdef678a9275e76736d18937ab65354902a4d0ce3640920bace3a0c",
+        "parser": "acorn@8.18.0",
+        "parserSha256": "fc3ed7b81e58464715d0291402892f22c3d86ea75302645a330390f85d8015c9",
+        "oldAstSha256": "c1b23303c5e8bf14c852bde81c291a6b6a8e9b5635b19aa385fa6af23493e492",
+        "newAstSha256": "29c248acbfbeb470ef70115dae6f3cd394b1aa6856bb6a20606e71f0127412a2",
+        "groupedStatementsAstSha256": "8cee99ef3469b804bd252973effe7ac44f01c350cd9f3a61a94b18f878a9cacb",
+        "originalStatementsAstSha256": "8cee99ef3469b804bd252973effe7ac44f01c350cd9f3a61a94b18f878a9cacb",
+        "allCaseBodiesLoopDataAndOrderAstEqual": true,
+        "allOtherStatementsEqualExceptDescribeImport": true,
+        "expectedActualCases": 5,
+        "executionEvidence": "UNKNOWN; AST equality is not execution evidence"
+      },
+      "cleanup": {
+        "originalExit": 0,
+        "originalFailure": null,
+        "afterGuard": "PASS",
+        "ownedDriverGroupsReapedAndAbsent": 3,
+        "allEightScratchDirectoriesAbsent": true,
+        "interruptionFaultPathExecutionClaimed": false
+      },
+      "receipts": {
+        "HOST-executed-action": {
+          "receiptLabel": "HOST-executed-action",
+          "sha256": "fc7c104538f3fab3818072181d7d2f0f1f1005282e56e01c6e71192bcff03c87"
+        },
+        "HOST-supervisor": {
+          "receiptLabel": "HOST-supervisor",
+          "sha256": "1df947ad87774636a7683706ef4f4a38b57bc022d89450edb520b18df6d28f1e"
+        },
+        "HOST-frozen-input-manifest": {
+          "receiptLabel": "HOST-frozen-input-manifest",
+          "sha256": "52d57f404e03c4c9d8dc6edc961c9fd9d8a2a5e4776e51df58944052c0b0bc93"
+        },
+        "HOST-X3-cases": {
+          "receiptLabel": "HOST-X3-cases",
+          "sha256": "3a9f9e05367c61031a4839a3021996695e1519e508c7ebef24d74014961fce4b"
+        },
+        "HOST-direct-mobile-result": {
+          "receiptLabel": "HOST-direct-mobile-result",
+          "sha256": "74f81a65c7b4409b18dde16194c7336116fb29a5525bf9cf2327f2531fa15895"
+        },
+        "HOST-AST-preservation": {
+          "receiptLabel": "HOST-AST-preservation",
+          "sha256": "2c277ce6160afb6642edfd00ca6d2ef78ecd51783ce8d5e909f36ff1ee7d9021"
+        },
+        "HOST-AST-raw": {
+          "receiptLabel": "HOST-AST-raw",
+          "sha256": "1a9fedd63945304a9e67b53ced7c67c01295ecbba4eb473ff41ee9cf644f7561"
+        },
+        "HOST-direct-mobile-raw": {
+          "receiptLabel": "HOST-direct-mobile-raw",
+          "sha256": "fadb1307febf90d2b2499b88ea973e788a7c8a4ed96f0bb27d5c5d2c08f55c5c"
+        }
+      }
+    }
+  },
+  "signedPairEvidence": {
+    "builds": [
+      {
+        "role": "baseline",
+        "versionCode": 9,
+        "source": "bb6aa1c03074cbf1962b09bdbb9ccebf8c1f1251",
+        "sourceTree": "b7a957e0ddcaf0028ad59a58049bb924f8b30b98",
+        "aabSha256": "9f54a41b903a73da0465397d4f2f56aea93696e3ff187e387d9467440b8e52c3",
+        "derivedApkSha256": "3c4ff87e09ddf9190111604602818c82d131f095980618362e9bf7884565ef94",
+        "bundledJavascriptSha256": "36b415ea5ff5fe491fbd8ae6720e44faf80a36c31ca6b0d702925ffa63f9f299"
+      },
+      {
+        "role": "candidate",
+        "versionCode": 10,
+        "source": "8ea0ad61c538528c0a41841abe2ab0abc0483d94",
+        "sourceTree": "88aa60675462e9c7e0ae64ddbd41b5cbcb022571",
+        "aabSha256": "49476fc3b62d499f4acfd75343a98cbbd6080da0ae623f08b387bfd0d0470ee5",
+        "derivedApkSha256": "d8650436fceed35b066eab68b9d616a11a58ab55e813285aec084f076063df41",
+        "bundledJavascriptSha256": "36b415ea5ff5fe491fbd8ae6720e44faf80a36c31ca6b0d702925ffa63f9f299"
+      }
+    ],
+    "receipts": [
+      {
+        "receiptLabel": "signed-pair-HOST-verification",
+        "sha256": "56f87dc883f3396f40d95c2a84416dd851225f77fc362f07ad641ac1a2c1c676"
+      },
+      {
+        "receiptLabel": "bundletool-validation",
+        "sha256": "d3525a660e4c145dc161186628e031b874b71f2a34cc4cf823d4f002ffd8705c"
+      },
+      {
+        "receiptLabel": "android-native-alignment",
+        "sha256": "2845205b99078c78717bc47dfd282ad2835f76ab51d9b39b32462123e0952068"
+      }
+    ],
+    "scope": "Existing HOST signed-artifact/static evidence only: bundletool validation/PAGE_ALIGNMENT_16K, derived APK 16KiB zip alignment, AAB/APK library byte equality and ELF64 checks. No SDK tool rerun or on-device compatibility/performance qualification.",
+    "signedSourceRelabeled": false,
+    "signing": {
+      "googleGeneratedKeyChoice": "owner-confirmed intent",
+      "enrollmentObserved": false,
+      "recoveryVerified": false,
+      "playInstallFingerprintObserved": false,
+      "identities": "Expo upload, derived QA APK and Google Play distribution identities are distinct."
+    },
+    "physicalPerformance": {
+      "source": "dd4b56845394c0eb5a082a72eb0d29886577640c",
+      "timeToInitialDisplayMs": 374.97701,
+      "fullyInteractive": "unmeasured",
+      "trialP95Ms": [
+        9.333488,
+        8.98772,
+        9.392609
+      ],
+      "trialMissPct": [
+        0.164204,
+        0.0,
+        0.0
+      ],
+      "verdict": "PASS declared session thresholds",
+      "candidateMeasured": false,
+      "scrollEvidence": "Historical declared-session thresholds only; never measured on this candidate."
+    },
+    "holds": [
+      "Physical candidate validation and representative ARM release qualification remain pending.",
+      "Signing enrollment, recovery and Play-delivered identity remain unproven.",
+      "No release, tester delivery, store submission or acceptance authorization."
+    ]
+  },
+  "historicalFullChecks": {
+    "source": "04a3521064cab03cba3b943bf0bb7dd828dd0ae7",
+    "fullUnit": {
+      "sha256": "a79a7b49f38b8803a8f641a43f8a9d61121384c69d57fcb9af3149e9ef77bff1",
+      "counts": {
+        "tests": 1241,
+        "pass": 1240,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "result": "RED; sole failed oracle X3; historical, not rerun",
+      "receiptLabel": "original-HOST-unit-RED",
+      "scope": "Historical full unit at verificationHead; actual1241/1240/1, not a rerun"
+    },
+    "lintTypecheckBuild": {
+      "command": "pnpm exec turbo run lint typecheck build --cache=local:w",
+      "result": "PASS",
+      "exit": 0,
+      "successfulTasks": 19,
+      "totalTasks": 19,
+      "cached": 0
+    },
+    "receipt": {
+      "receiptLabel": "historical-terminal-checks",
+      "sha256": "ca8e6df11ae23c2817e1c7bc8327914bfc0e6c9741697a575d58a0383e7758f1"
+    },
+    "scope": "Historical full-unit RED and separate 19/19 lint/typecheck/build PASS remain original results; targeted proof does not convert the full-unit run to green or become fresh execution at repair HEAD."
+  },
+  "pending": [
+    "Fresh exact-source full required checks on normal HOST, with positive authoritative counts.",
+    "Generated frozen clean-HEAD independent reviews and formal finding disposition.",
+    "Physical/signing/performance/release holds remain explicit; no waiver."
+  ]
+}
