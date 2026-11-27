@@ -94,9 +94,7 @@ gate note is a comment block; a future `bmad-sprint-planning` regeneration may d
 workflow preserves statuses + `action_items` only) — if it disappears, re-add the pointer during
 the next sprint plan; the record here stands regardless.
 
-License note: the repo carries **no LICENSE file while private** (default copyright; legitimate) —
-a deferred-with-trigger decision recorded in the report's plan-tier audit; the founder's license
-choice is a release-blocker when the repository goes public.
+The founder chose default copyright for the original application code on 2026-11-26. The same choice applies if the source later becomes public. No open-source license is granted for that code. The licenses covering bundled and historical third-party materials are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md). Repository visibility requires a separate owner decision.
 
 Scheduled hygiene note: the 2026-08-07-publish exclusion batch in `pnpm-workspace.yaml` must be
 pruned after 2026-08-14T20:56Z (all publish+7d complete by then; `test-supply-chain-ratchet.sh`
