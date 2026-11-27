@@ -50,7 +50,6 @@ Thumbs.db
 # --- Secret patterns (defense in depth; hook is the enforcement layer) ---
 *.pem
 *.key
-!**/fixtures/**/*.key
 *.keystore
 *.p12
 *.pfx
@@ -71,6 +70,32 @@ id_ed25519.*
 *credentials*.json
 *.secret
 secrets/
+
+# Android distribution files, operator credentials, and workstation configuration
+*.aab
+*.apk
+*.apks
+*.jks.*
+*.keystore.*
+key.properties
+key.properties.*
+keystore.properties
+keystore.properties.*
+local.properties
+adbkey
+service-account*.json
+*firebase-adminsdk*.json
+private-beta-inputs/
+private-beta-signing/
+release-inputs.json
+
+# Device-owned journal, SQLite sidecars, and plaintext backup/export files
+forgetfuldrinker.db
+forgetfuldrinker.db-wal
+forgetfuldrinker.db-shm
+forgetfuldrinker.db-journal
+forgetfuldrinker-backup.json
+forgetfuldrinker-backup.*.json
 
 # --- Tooling local state ---
 # BMAD-generated OpenCode command shims; post-create restores them from the
