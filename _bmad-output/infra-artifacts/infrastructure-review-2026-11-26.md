@@ -58,6 +58,33 @@ baseline: 05840c82a6eb1ce31bc85f6324b212b89c49285c
 | Medium, before enabling public contributions or workflows | Branch protection was off across all 39 branches. Some historical workflow definitions request writes or reference secrets. | Retain the verified Actions pause. At any later visibility or CI change, recheck branch policy, permission defaults, fork event handling, dependency alerts and the exact workflow allowed to deploy Pages. |
 | Addressed | Previously stageable Android artifacts, private inputs, keys in fixture directories and local tasting data could be committed by accident. | Narrow ignore rules now cover the identified names. Secret and personal-data hooks still provide independent enforcement. Arbitrarily renamed exports still require content review. |
 
+## Operational priorities and escalation
+
+**Security.** The critical package advisory requires dependency-owner review. Historical operational details and incomplete PR edits prevent source publication. The ignore rules and paused workflows address future accidental staging and execution.
+
+**Reliability.** Private recovery instructions and signed evidence depend on exact paths, source bytes or commit identities. Preserve the originals and verify a restore before considering a cutover. The verified private merge can be reversed independently.
+
+**Performance.** Source publication does not alter app startup or scrolling. Reuse the existing measurements under their recorded build limitations. No performance benchmarking is part of this remediation.
+
+**Cost.** The repository-wide Actions pause is in force. A website-only public GitHub Pages repository can host the approved documents on the free plan without changing the app repository's visibility. Any alternative involving paid private-repository hosting is an owner choice.
+
+### Owners, timing and impact
+
+The following estimates cover active effort and exclude waiting for GitHub or an owner decision. Time windows are relative to audit closure. Publication gates also apply if the proposed visibility change occurs later.
+
+| Finding | Owner and timing | Estimated effort and expected outcome | Architectural escalation |
+| --- | --- | --- | --- |
+| Critical dependency advisory | Dependency maintainer and security reviewer. Triage in the first week, before accepting a release impact assessment. | 1 to 2 days to reconcile PR 701 and verify the exact dependency graph, or provide an evidence-backed disposition. Build and device requalification is estimated separately if the graph changes. | Operational. Use the existing dependency and release-review processes. An advisory severity alone does not establish an architectural defect. |
+| Confidential historical files, refs and logs | Infrastructure owner. Preserve evidence now. Review the private file-and-ref map before any future source-publication decision. | 1 to 3 days for a feasibility assessment and a recovery rehearsal. A rewrite or provider purge needs its own estimate and owner approval. Keeps current recovery and signing evidence intact. | Significant. Consult the architect before any proposal that would change provenance or invalidate signed references. |
+| Incomplete hosted PR revisions | Repository owner and DevOps. Reconcile the 220 records before considering public source. | Allow half a day to a day once readable revisions are available. Reconcile the per-PR counts, scan privately, and document any remaining coverage limit. | Unclear. GitHub controls retention and accessibility. Keep the source private if the missing evidence cannot be resolved. |
+| Original and third-party licensing | Repository maintainer. Completed for the identified components at audit closure. Review new assets at intake. | About one hour to recheck the existing notices after an asset change. Preserves the chosen copyright and required attribution. | Operational. Escalate a disputed right to the owner before including the affected material. |
+| CI execution and contribution settings | Repository administrator. Pause enforced. Recheck within 30 days if a public source or CI change is proposed, and before enabling workflows. | 1 to 2 hours to review permissions, fork events and required checks. Limits exposure to unreviewed automation. | Operational. Existing repository controls cover the finding. |
+| Accidental staging of release or device files | Repository maintainer. Completed in PR 771. Extend the checks when a release introduces a new filename. | Less than one hour for a new pattern and positive and negative test cases. Protects private artifacts while preserving legitimate tracked files. | Operational. The reviewed ignore and commit controls address the known paths. |
+
+**Critical architectural escalation.** None identified at closure. An architecture review becomes necessary before altering the provenance model for a public-source migration. Day-to-day private Android beta work can continue under its existing signed-build gates.
+
+**BMAD integration.** Development impact is low for the landed controls. Product impact is concentrated on public-source hosting and the unresolved dependency assessment. Architecture impact is significant only for a future migration of historical evidence. At the next release review, DevOps owns the evidence update, the dependency owner owns PR 701 and the release owner decides on the exact signed build.
+
 ## Release and recovery plan
 
 1. Keep this private baseline and its restricted evidence until the owner resolves the remaining decisions. The aggregate report can travel with the source. Matched values, tester details and unredacted log archives do not belong in the report.
