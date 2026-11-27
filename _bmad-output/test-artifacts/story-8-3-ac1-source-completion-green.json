@@ -1,0 +1,104 @@
+{
+  "story": "8.3",
+  "criterion": "AC1",
+  "finding": "css83-001",
+  "origin": "pre-existing",
+  "severity": "MEDIUM",
+  "blocking": true,
+  "phase": "REVIEW",
+  "request": "private-google-play-beta-20261117",
+  "root": "01a216ec-57c8-7513-8d17-4d8ab3e50b4d",
+  "coordinator": "01a21708-9fa4-7e91-a551-5aa9e3903913",
+  "command": "scripts/dev/test-unit.sh --render --filter=mobile --force -- --runInBand --runTestsByPath 'app/(tabs)/catalog-release-params.render.test.tsx'",
+  "environment": {
+    "node": "v24.18.0",
+    "pnpm": "11.28.2",
+    "turbo": "2.11.7",
+    "jest": "29.7.0",
+    "rntl": "13.3.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "authorization": {
+    "path": "/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/story83-source/source-completion-authorization.json",
+    "sha256": "a1d7d6f6eae701d48d62384dae5fd081416a8e736666c27c0bfaa10b02b1a6a1"
+  },
+  "kind": "executed-focused-source-completion-green-receipt",
+  "semanticTask": "root-authorized initial AC1 source completion",
+  "status": "clean",
+  "result": "GREEN",
+  "worker": "01a2173f-60d1-7141-b16d-eb7b4d1d7db6",
+  "registrationRevision": 341,
+  "route": {
+    "executor": "Codex",
+    "role": "primary-medium",
+    "requestedModel": "gpt-6.1-sol",
+    "requestedEffort": "medium",
+    "observedModel": null,
+    "observedEffort": null,
+    "usage": null,
+    "turns": null,
+    "wallTime": null
+  },
+  "executionHead": "07703e1746a0a85a043965539dd2fdd1bb56567c",
+  "executionSource": "executionHead plus exact hashed predicate-only correction; app code2 at execution; subsequent B code1 and C code2 reuse identical Catalog/test inputs, not a fresh rerun claim",
+  "completedAt": "2026-11-26T09:49:04.461490+00:00",
+  "exitCode": 0,
+  "jest": {
+    "suitesTotal": 1,
+    "suitesPassed": 1,
+    "testsTotal": 20,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0
+  },
+  "turbo": {
+    "tasksTotal": 1,
+    "successful": 1,
+    "cached": 0
+  },
+  "inputsSha256": {
+    "apps/mobile/app/(tabs)/catalog-release-params.render.test.tsx": "dacd5852e0d38030647081b4d54208e6b1ddb2fbf45811ada57fd573d761204f",
+    "apps/mobile/app/(tabs)/catalog.tsx": "cdacc6c62bbef4746bc095b85bafbd0e638ef6708ebf846348527d4983fa9085",
+    "apps/mobile/src/data/catalog-claim-intent.ts": "a08d9dd3bef6162646b74bb52b69f708978125c368fc28307c2bc3108dab4cae",
+    "apps/mobile/src/__mocks__/expo-router.ts": "acd6f617f824f9d7b003291b5b1d820079436485e707af587155edc1ebc2356c",
+    "apps/mobile/src/test-fixtures/catalog-row.ts": "6da22ccb991c4d8a7a962d3d843fe24a57e41437f25c09bc29685e992fcd468d",
+    "apps/mobile/jest.config.js": "24416ac3059bac95c976082a360f263737cb7235efa9100b787c15a905504c98",
+    "scripts/dev/test-unit.sh": "ebaf406980714afb865753cf44bafe4b48bc34d815dcd36def663f8701c74ca8",
+    "pnpm-lock.yaml": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+    "package.json": "5a37075527cf9c78114c0b43c4454599d7f8564a81082bbc70e0caf71fe6eece",
+    "apps/mobile/package.json": "f57917cda8bac2c6a7f46a0355d349f46d7bb33de6e0794d197b797f3fb4d756",
+    "pnpm-workspace.yaml": "e03e785454c5a502c156e3306245cd82b67f4fe53580bc89386a8190cd77345d"
+  },
+  "logs": {
+    "/tmp/story83-ac1-author/focused-green.log": "d5ba870d8b996286e672192c991395ec9104931bf006d6a295fa4c987551d668",
+    "/tmp/story83-ac1-author/format.log": "89e7f11703bc002fbd332fc4b00dee4b6fb4fe6c51e4ba364d3b01fb13d6b3bc"
+  },
+  "frozenRed": {
+    "path": "_bmad-output/test-artifacts/story-8-3-ac1-source-completion-red.json",
+    "sha256": "e0f50a794a1de46b36b6d12dfc3671289ea117a0bdfa9541905023fbb6eea86d"
+  },
+  "counters": {
+    "sourceCompletionAttempt": 1,
+    "maximumAuthorizedAttempts": 1,
+    "formalRemediationWaves": 0,
+    "rulings": 0,
+    "oldFormatAllowance": "unchanged",
+    "greenExecutions": 1
+  },
+  "scope": "Only shared performanceParamsActive predicate gains __DEV__ AND; all 20 assertions and fixture bytes preserved; static source version pair and records updated.",
+  "sourcePair": {
+    "privateHandoff": "/tmp/story83-ac1-author/host-ready.json",
+    "baselineCode": 1,
+    "candidateCode": 2,
+    "appRuntimeVersion": "0.0.1",
+    "profile": "beta",
+    "supersedesPlannedOnly": [
+      "24af990d85e642b59364ac0039992cfdf9d73494",
+      "0857829dac471ea0a1d8f2974bce9db74645a183"
+    ]
+  },
+  "cleanup": "Renderer unmount/cleanup with finally restoration of DEV descriptor, router state, pending intent, scroll registration and mocks. All resources process-local; no device/store/connection/manual timer or deferred promise created.",
+  "dox": "Root AGENTS.md and child indexes unchanged: existing Catalog continuity/development controls and static-store contracts already govern this bounded correction; no new boundary or stable workflow.",
+  "pending": "Fresh code, DevOps and changed-test quality reviews before HOST readiness; signed AC1-AC5, full step8/security/risk/artifact/release/acceptance pending. Historical performance immutable."
+}

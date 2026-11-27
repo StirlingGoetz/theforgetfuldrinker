@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "request": "private-google-play-beta-20261117",
+  "story": "8.3",
+  "status": "pending-source-review-and-host-evidence",
+  "constructionAuthorized": false,
+  "releaseAuthorized": false,
+  "owner": "HOST and story coordinator",
+  "source": {
+    "head": null,
+    "tree": null,
+    "baseline": {
+      "commit": null,
+      "tree": null,
+      "appVersion": "0.0.1",
+      "runtimeVersion": "0.0.1",
+      "versionCode": 9
+    },
+    "candidate": {
+      "commit": null,
+      "tree": null,
+      "appVersion": "0.0.1",
+      "runtimeVersion": "0.0.1",
+      "versionCode": 10
+    },
+    "inputHashes": null,
+    "nativeInputManifestSha256": null,
+    "lockSha256": null,
+    "profile": "beta",
+    "environment": "production",
+    "resolvedSettings": null,
+    "resolvedSettingsSha256": null
+  },
+  "identity": {
+    "owner": "futurehack",
+    "slug": "forgetfuldrinker",
+    "projectId": "f7dbbba7-2a25-4dbd-b21e-93980147d9d3",
+    "package": "com.forgetfuldrinker"
+  },
+  "hostGates": {
+    "status": "pending",
+    "accountProjectObservation": null,
+    "freeAllowanceObservation": null,
+    "remainingAndroidBuilds": null,
+    "noChargeConfirmed": null,
+    "historyUniqueness": null,
+    "queuedBuildReconciliation": null,
+    "archiveEquivalence": null,
+    "frozenLockInstall": null,
+    "environmentReview": null,
+    "requiredLocalChecks": null
+  },
+  "actions": {
+    "hostOnly": [
+      "authenticate existing project",
+      "select/generate private remote upload key after authorization",
+      "build exact B/C",
+      "download and inspect own artifacts"
+    ],
+    "buildArgv": [
+      "eas",
+      "build",
+      "--platform",
+      "android",
+      "--profile",
+      "beta",
+      "--non-interactive",
+      "--json",
+      "--wait"
+    ],
+    "excluded": [
+      "auto-submit",
+      "Play upload",
+      "invite",
+      "device mutation",
+      "paid fallback",
+      "project creation",
+      "uninstall",
+      "clear-data"
+    ]
+  },
+  "signing": {
+    "upload": {
+      "certificateSha256": null,
+      "custodyPrivateRef": null,
+      "recoveryPrivateRef": null
+    },
+    "testInstall": {
+      "baselineCertificateSha256": null,
+      "candidateCertificateSha256": null,
+      "compatible": null
+    },
+    "playAppSigning": {
+      "status": "pending",
+      "certificateSha256": null,
+      "enrollmentPrivateRef": null
+    },
+    "mismatchAction": "hold installation; preserve data; inspect backup coverage; require explicit migration/isolation plan"
+  },
+  "artifacts": {
+    "baseline": {
+      "status": "pending",
+      "easBuildId": null,
+      "easStatus": null,
+      "builtAt": null,
+      "observedSourceSha": null,
+      "resolvedSettingsSha256": null,
+      "buildImage": null,
+      "archiveSha256": null,
+      "aab": {
+        "sha256": null,
+        "sizeBytes": null,
+        "privatePath": null
+      },
+      "binary": {
+        "package": null,
+        "versionName": null,
+        "versionCode": null,
+        "nonDebuggable": null,
+        "optimized": null,
+        "bundledJavaScript": null,
+        "ordinaryStoreAbsenceProof": {
+          "status": "pending",
+          "toolVersions": null,
+          "inputSha256": null,
+          "receipt": null,
+          "result": null
+        }
+      },
+      "derivedApk": {
+        "inputAabSha256": null,
+        "tool": null,
+        "toolVersion": null,
+        "settings": null,
+        "outputSha256": null,
+        "certificateSha256": null,
+        "receipt": null
+      }
+    },
+    "candidate": {
+      "status": "pending",
+      "easBuildId": null,
+      "easStatus": null,
+      "builtAt": null,
+      "observedSourceSha": null,
+      "resolvedSettingsSha256": null,
+      "buildImage": null,
+      "archiveSha256": null,
+      "aab": {
+        "sha256": null,
+        "sizeBytes": null,
+        "privatePath": null
+      },
+      "binary": {
+        "package": null,
+        "versionName": null,
+        "versionCode": null,
+        "nonDebuggable": null,
+        "optimized": null,
+        "bundledJavaScript": null,
+        "ordinaryStoreAbsenceProof": {
+          "status": "pending",
+          "toolVersions": null,
+          "inputSha256": null,
+          "receipt": null,
+          "result": null
+        }
+      },
+      "derivedApk": {
+        "inputAabSha256": null,
+        "tool": null,
+        "toolVersion": null,
+        "settings": null,
+        "outputSha256": null,
+        "certificateSha256": null,
+        "receipt": null
+      }
+    }
+  },
+  "play": {
+    "status": "pending-story-8.8",
+    "track": null,
+    "releaseId": null,
+    "installer": null,
+    "generatedSplitLineage": null
+  },
+  "reviews": {
+    "codeSourceBothRevisions": null,
+    "independentDevOpsBothRevisions": null,
+    "postHost": [
+      "full step 8",
+      "test quality",
+      "trace",
+      "security",
+      "risk",
+      "artifact review"
+    ],
+    "ruling": null
+  },
+  "receipts": {
+    "red": "_bmad-output/test-artifacts/story-8-3-atdd.md",
+    "green": null,
+    "materialization": null,
+    "ordinarySourceControls": null,
+    "host": null,
+    "originalProvenanceRequired": [
+      "command",
+      "environment",
+      "ABI when applicable",
+      "source",
+      "input hashes",
+      "time",
+      "authoritative counters",
+      "outcome",
+      "artifact pointer",
+      "cleanup result"
+    ]
+  },
+  "notApplicable": {
+    "serversClusters": "offline mobile bundle; no server deployment",
+    "backendNetworksTelemetryGitOps": "no backend/network/telemetry infrastructure introduced"
+  },
+  "pendingACs": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5"
+  ],
+  "nextAction": "two fresh independent source reviews of exact B/C; then HOST action-time gates under separate authorization"
+}

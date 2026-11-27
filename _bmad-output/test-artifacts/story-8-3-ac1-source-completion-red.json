@@ -1,0 +1,136 @@
+{
+  "kind": "executed-focused-atdd-red-receipt",
+  "story": "8.3",
+  "criterion": "AC1",
+  "finding": "css83-001",
+  "origin": "pre-existing",
+  "severity": "MEDIUM",
+  "blocking": true,
+  "phase": "REVIEW",
+  "semanticTask": "root-authorized initial AC1 source completion ATDD",
+  "status": "findings",
+  "result": "RED",
+  "worker": "01a21737-0ac3-75c3-baf9-ddbb266e97a9",
+  "registrationRevision": 338,
+  "request": "private-google-play-beta-20261117",
+  "root": "01a216ec-57c8-7513-8d17-4d8ab3e50b4d",
+  "coordinator": "01a21708-9fa4-7e91-a551-5aa9e3903913",
+  "route": {
+    "executor": "Codex",
+    "role": "primary-high",
+    "requestedModel": "gpt-6.1-sol",
+    "requestedEffort": "high",
+    "observedModel": null,
+    "observedEffort": null,
+    "usage": null,
+    "turns": null,
+    "wallTime": null
+  },
+  "sourceHead": "0857829dac471ea0a1d8f2974bce9db74645a183",
+  "executionSource": "sourceHead plus exact hashed test addition; production predicate unchanged",
+  "branch": "codex/8-3-store-build-20261126",
+  "worktree": "/workspace/.worktrees/agent-8-3-store-build-20261126",
+  "authorization": {
+    "path": "/workspace/.git/implementation-loop-015/private-google-play-beta-20261117/story83-source/source-completion-authorization.json",
+    "sha256": "a1d7d6f6eae701d48d62384dae5fd081416a8e736666c27c0bfaa10b02b1a6a1"
+  },
+  "command": "scripts/dev/test-unit.sh --render --filter=mobile --force -- --runInBand --runTestsByPath 'app/(tabs)/catalog-release-params.render.test.tsx'",
+  "environment": {
+    "node": "v24.18.0",
+    "pnpm": "11.28.2",
+    "turbo": "2.11.7",
+    "jest": "29.7.0",
+    "rntl": "13.3.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "executionCompletedAt": "2026-11-26T09:43:06.484146+00:00",
+  "exitCode": 1,
+  "jest": {
+    "suitesTotal": 1,
+    "suitesFailed": 1,
+    "testsTotal": 20,
+    "failed": 8,
+    "passed": 12,
+    "skipped": 0
+  },
+  "turbo": {
+    "tasksTotal": 1,
+    "successful": 0,
+    "cached": 0
+  },
+  "failedNames": [
+    "AC1 [P0] production catalogPerformanceAuthorization restores return-focus offset",
+    "AC1 [P0] production catalogPerformanceRun restores return-focus offset",
+    "AC1 [P0] production catalogPerformanceSeed restores return-focus offset",
+    "AC1 [P0] production catalogPerformanceTrial restores return-focus offset",
+    "AC1 [P0] production catalogPerformanceAuthorization applies query and All claim intent",
+    "AC1 [P0] production catalogPerformanceRun applies query and All claim intent",
+    "AC1 [P0] production catalogPerformanceSeed applies query and All claim intent",
+    "AC1 [P0] production catalogPerformanceTrial applies query and All claim intent"
+  ],
+  "passingControlNames": [
+    "AC1 [P0] ordinary route restores scroll with __DEV__=false",
+    "AC1 [P0] ordinary route restores scroll with __DEV__=true",
+    "AC1 [P0] ordinary route applies query and All claim with __DEV__=false",
+    "AC1 [P0] ordinary route applies query and All claim with __DEV__=true",
+    "AC1 [P0] development catalogPerformanceAuthorization suppresses return-focus restoration",
+    "AC1 [P0] development catalogPerformanceRun suppresses return-focus restoration",
+    "AC1 [P0] development catalogPerformanceSeed suppresses return-focus restoration",
+    "AC1 [P0] development catalogPerformanceTrial suppresses return-focus restoration",
+    "AC1 [P0] development catalogPerformanceAuthorization drains claim without applying it",
+    "AC1 [P0] development catalogPerformanceRun drains claim without applying it",
+    "AC1 [P0] development catalogPerformanceSeed drains claim without applying it",
+    "AC1 [P0] development catalogPerformanceTrial drains claim without applying it"
+  ],
+  "rootCause": "The existing shared performanceParamsActive predicate accepts any defined benchmark parameter with __DEV__ false. It skips the return-focus offset restore and drains but does not apply claim intent.",
+  "observedFailures": {
+    "returnFocus": "four tests: expected scrollToOffset call count 1; received 0",
+    "claimIntent": "four tests: expected query Ardbeg; received empty string; subsequent All/row-set assertions not reached"
+  },
+  "controls": "All four independent development parameters preserve suppression/drain behavior; ordinary routes restore/apply under both DEV values.",
+  "inputsSha256": {
+    "apps/mobile/app/(tabs)/catalog-release-params.render.test.tsx": "dacd5852e0d38030647081b4d54208e6b1ddb2fbf45811ada57fd573d761204f",
+    "apps/mobile/app/(tabs)/catalog.tsx": "40a52eb9555dae6b33387b7b6aa4f00c1a289d2fb8028a1908cc7acc339128cb",
+    "apps/mobile/src/data/catalog-claim-intent.ts": "a08d9dd3bef6162646b74bb52b69f708978125c368fc28307c2bc3108dab4cae",
+    "apps/mobile/src/__mocks__/expo-router.ts": "acd6f617f824f9d7b003291b5b1d820079436485e707af587155edc1ebc2356c",
+    "apps/mobile/src/test-fixtures/catalog-row.ts": "6da22ccb991c4d8a7a962d3d843fe24a57e41437f25c09bc29685e992fcd468d",
+    "apps/mobile/jest.config.js": "24416ac3059bac95c976082a360f263737cb7235efa9100b787c15a905504c98",
+    "scripts/dev/test-unit.sh": "ebaf406980714afb865753cf44bafe4b48bc34d815dcd36def663f8701c74ca8",
+    "pnpm-lock.yaml": "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513",
+    "package.json": "5a37075527cf9c78114c0b43c4454599d7f8564a81082bbc70e0caf71fe6eece",
+    "apps/mobile/package.json": "f57917cda8bac2c6a7f46a0355d349f46d7bb33de6e0794d197b797f3fb4d756",
+    "pnpm-workspace.yaml": "e03e785454c5a502c156e3306245cd82b67f4fe53580bc89386a8190cd77345d"
+  },
+  "logs": {
+    "/tmp/story83-ac1-atdd/red-focused.log": "b78f08c90204997ee88e2f92deaf32d5c5567833cbf444685490f415e060391d",
+    "/tmp/story83-ac1-atdd/red-jest.log": "c0ce40c904e594951c98d21e7ce0f0dfed985ee7fb91a9ed4cc7a4ae99bb519e",
+    "/tmp/story83-ac1-atdd/red-wrapper.log": "a5c74390ae2697ddc7bd2c858a42902a785be324e250a5a3e963dc1a5be1c77e",
+    "/tmp/story83-ac1-atdd/offline-install.log": "17add3f238486601ebb171c4f77ee88b7b91d083a70575d8f260fa697f3305b3"
+  },
+  "initialEnvironmentAttempt": {
+    "result": "not valid RED; Jest never started",
+    "log": "/tmp/story83-ac1-atdd/red-wrapper.log",
+    "reason": "No worktree modules; pnpm automatic install reached a read-only store"
+  },
+  "authorizedOfflineSetup": {
+    "command": "pnpm install --offline --frozen-lockfile --store-dir /workspace/.pnpm-store --package-import-method hardlink --ignore-scripts",
+    "exitCode": 0,
+    "packagesAdded": 887,
+    "downloaded": 0,
+    "frozenLockfileAndManifestsUnchanged": true
+  },
+  "cleanup": "Renderer unmount/cleanup with finally restoration of DEV descriptor, router state, pending intent, scroll registration and mocks. All resources process-local; no device/store/connection/manual timer or deferred promise created.",
+  "scope": "Tests, appended impact map, this receipt only; no source/config/version/dependency/old receipt edits.",
+  "boundaries": "Signed AAB/build/cert/update/full step 8 and full-story acceptance pending; historical physical/scroll performance and all security/native/release obligations unchanged.",
+  "dox": "Root AGENTS.md owns all changed paths; no applicable child. Existing contracts applied; root/child indexes intentionally unchanged.",
+  "counters": {
+    "sourceCompletionAttempt": 1,
+    "maximumAuthorizedAttempts": 1,
+    "formalRemediationWaves": 0,
+    "rulings": 0,
+    "oldFormatAllowance": "unchanged",
+    "validBehavioralExecutions": 1
+  },
+  "nextAction": "Engineer changes ONLY shared predicate to ignore benchmark params in production, preserves development behavior, reruns exact focused wrapper for GREEN; coordinator owns later review/progression."
+}

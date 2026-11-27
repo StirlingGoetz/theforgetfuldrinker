@@ -93,7 +93,13 @@ const REPO = join(import.meta.dirname, "../../../..");
 // additive package identities and no removed or changed existing package version.
 // security/dependency-change-mobile-branding-20261113.json binds the reviewed diff;
 // OpenVEX v14 and the settings lock fence bind these same bytes.
-const BASELINE_LOCK_SHA256 = "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513";
+// Re-baselined for HOST-authorized Story 8.3 direct-mobile promotions after
+// proving the immutable dependency parent matches the prior b3d3caa… pin.
+// The complete delta is nine importer insertions for three already-resolved
+// packages; the entire packages/snapshots tail is byte-identical. R-011 proof,
+// checklist disposition, authority and actual sensitivity receipts are bound in
+// _bmad-output/test-artifacts/story-8-3-x3-lockfile-baseline-decision.json.
+const BASELINE_LOCK_SHA256 = "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);
