@@ -1,11 +1,12 @@
 ---
-stepsCompleted: [1, 2]
+stepsCompleted: [1, 2, 3]
+workflow_completed: true
 reviewMode: yolo
 reviewDate: 2026-11-26
 reviewScope: Project 015 source publication readiness
 decision: keep-private
 ownerDecisions: [keep-private, protect-operational-details, default-copyright]
-finalReportValidation: pending
+finalReportValidation: accepted under owner-delegated decision authority
 baseline: 05840c82a6eb1ce31bc85f6324b212b89c49285c
 ---
 
