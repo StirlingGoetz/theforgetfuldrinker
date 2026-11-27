@@ -3,8 +3,8 @@ set -euo pipefail
 umask 077
 
 readonly ACTION="${1:-start}"
-readonly T3_BIN="/opt/t3/0.1.2/t3"
-readonly T3_VERSION="0.1.2"
+readonly T3_BIN="/opt/t3/0.1.11/t3"
+readonly T3_VERSION="0.1.11"
 readonly T3_HOST="0.0.0.0"
 readonly T3_PORT="3773"
 readonly T3_STATE_DIR="/home/node/.t3"

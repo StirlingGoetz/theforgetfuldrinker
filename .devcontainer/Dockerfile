@@ -25,11 +25,11 @@ ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.167.1
-ARG OPENCODE_VERSION=2.1.3
-ARG T3_VERSION=0.1.2
-ARG OPENCODE_AMD64_SHA512=5953bb4de6dd80070f9e8390dfdd27cb7a32aa9087e4ca4f53bea51d79a5dc6ff0273e902f18f3b105b62eb69b89ec20d38eb201e2a57fed673cf644945d6a3f
-ARG OPENCODE_ARM64_SHA512=4f0a3c9c2ccb6d00b98d9739a007a2cdede108f2926b06bfb429b637bb3a108a9e11c74f53b54040d622c8492b0b85210c993dd44a6996c8b33e0f1798709d98
+ARG CODEX_VERSION=0.171.0
+ARG OPENCODE_VERSION=2.3.2
+ARG T3_VERSION=0.1.11
+ARG OPENCODE_AMD64_SHA512=13db7151ce1f36dbee110522131f38878fdb77f2c965c007748bb4c9f6513fc28354fefd5a1ce111dec14dc909532bd651ce7c64ffe8fa77e07274d09ef7c983
+ARG OPENCODE_ARM64_SHA512=b78e19b96e4229a5a2452a78816503bab31fe1e7725f0fd2994b72d69462f36ef375ad13d916ad2968f82e73147b03422f4e4238b0753e983c45689cb3084569
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -217,13 +217,13 @@ RUN architecture="$(dpkg --print-architecture)" \
     && test "$(opencode --version)" = "opencode v${OPENCODE_VERSION}"
 
 # Complete native T3 bundle: no npm launcher, lifecycle scripts or writable downloader.
-COPY .devcontainer/tools/t3-native-packaging-review-v2.json /usr/local/share/t3-native-review.json
+COPY .devcontainer/tools/t3-native-packaging-0.1.11.json /usr/local/share/t3-native-review.json
 RUN set -eu; \
-    echo 'beb8b10bd365496bca765d03ed76b21fa3b4d7f84bf016a99a6a521aa39c73e7  /usr/local/share/t3-native-review.json' | sha256sum --check --strict; \
+    echo '40b9d73fd37087f36326cc8a10318c0177eadf5568f1f5c3d206bf31f8aaab6b  /usr/local/share/t3-native-review.json' | sha256sum --check --strict; \
     case "$(dpkg --print-architecture)" in amd64) t3_arch=x64 ;; arm64) t3_arch=arm64 ;; *) exit 1 ;; esac; \
     curl --fail --silent --show-error --location --proto '=https' --connect-timeout 30 --max-time 300 \
       "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${t3_arch}.tar.gz" -o /tmp/t3.tar.gz; \
-    python3 -c 'import hashlib,json,pathlib,sys,tarfile; version,arch=sys.argv[1:]; review=json.load(open("/usr/local/share/t3-native-review.json")); prefix=f"t3-{version}-linux-{arch}"; spec=next(a for a in review["artifacts"] if a["name"]==prefix+".tar.gz"); archive=pathlib.Path("/tmp/t3.tar.gz"); assert version==review["version"]=="0.1.2" and spec["ageEligible"]; assert archive.stat().st_size==spec["size"] and "sha256:"+hashlib.sha256(archive.read_bytes()).hexdigest()==spec["digest"]; t=tarfile.open(archive); members=t.getmembers(); assert 0<len(members)<=4000; assert len({m.name.rstrip("/") for m in members})==len(members); assert all((m.isfile() or m.isdir()) and not m.name.startswith("/") and ".." not in pathlib.PurePosixPath(m.name).parts and pathlib.PurePosixPath(m.name).parts[0]==prefix for m in members); assert sum(m.isfile() for m in members)==spec["regularFileCount"] and sum(m.size for m in members if m.isfile())==spec["expandedBytes"]; assert sorted({pathlib.PurePosixPath(m.name).parts[1] for m in members if len(pathlib.PurePosixPath(m.name).parts)>1})==spec["roots"]; t.extractall("/tmp/t3-release",filter="data"); root=pathlib.Path("/tmp/t3-release")/prefix; binary=root/"t3"; assert binary.stat().st_size==spec["nativeEntrypoint"]["bytes"] and hashlib.sha256(binary.read_bytes()).hexdigest()==spec["nativeEntrypoint"]["sha256"]; pathlib.Path("/opt/t3").mkdir(); root.rename("/opt/t3/"+version)' "${T3_VERSION}" "${t3_arch}"; \
+    python3 -c 'import hashlib,json,pathlib,sys,tarfile; version,arch=sys.argv[1:]; review=json.load(open("/usr/local/share/t3-native-review.json")); prefix=f"t3-{version}-linux-{arch}"; spec=next(a for a in review["artifacts"] if a["name"]==prefix+".tar.gz"); archive=pathlib.Path("/tmp/t3.tar.gz"); assert version==review["version"]=="0.1.11" and spec["ageEligible"]; assert archive.stat().st_size==spec["size"] and "sha256:"+hashlib.sha256(archive.read_bytes()).hexdigest()==spec["digest"]; t=tarfile.open(archive); members=t.getmembers(); assert 0<len(members)<=4000; assert len({m.name.rstrip("/") for m in members})==len(members); assert all((m.isfile() or m.isdir()) and not m.name.startswith("/") and ".." not in pathlib.PurePosixPath(m.name).parts and pathlib.PurePosixPath(m.name).parts[0]==prefix for m in members); assert sum(m.isfile() for m in members)==spec["regularFileCount"] and sum(m.size for m in members if m.isfile())==spec["expandedBytes"]; assert sorted({pathlib.PurePosixPath(m.name).parts[1] for m in members if len(pathlib.PurePosixPath(m.name).parts)>1})==spec["roots"]; t.extractall("/tmp/t3-release",filter="data"); root=pathlib.Path("/tmp/t3-release")/prefix; binary=root/"t3"; assert binary.stat().st_size==spec["nativeEntrypoint"]["bytes"] and hashlib.sha256(binary.read_bytes()).hexdigest()==spec["nativeEntrypoint"]["sha256"]; pathlib.Path("/opt/t3").mkdir(); root.rename("/opt/t3/"+version)' "${T3_VERSION}" "${t3_arch}"; \
     chown -R root:root /opt/t3; chmod -R u=rwX,go=rX /opt/t3; chmod -R a-w /opt/t3; \
     test -z "$(find /opt/t3 -xdev ! -type l -perm /0222 -print -quit)"; \
     mkdir /tmp/t3-check; \

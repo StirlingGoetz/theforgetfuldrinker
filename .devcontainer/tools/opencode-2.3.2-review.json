@@ -1,0 +1,88 @@
+{
+  "version": "2.3.2",
+  "cutoff": "2026-11-20T18:52:21Z",
+  "sourceCommit": "c0ad18b402eb2827fc1ee71c171b1177b3fc02d1",
+  "artifacts": [
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.3.2",
+      "published": "2026-11-18T01:22:50.636Z",
+      "url": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.3.2.tgz",
+      "integrity": "sha512-t44ZuW5CKaWiRSp4gWUDurMf4edyXw/SmUty1pRi827zda0T2RatKWj4LnMUewNCL05COLB1Ppg8RWicswhFaQ==",
+      "archiveBytes": 120536828,
+      "archiveSha256": "91a937129efdae8eb8c0c5018ae533f9f35117f26ffd9a4d1f7a5f9da1e69306",
+      "archiveSha512": "b78e19b96e4229a5a2452a78816503bab31fe1e7725f0fd2994b72d69462f36ef375ad13d916ad2968f82e73147b03422f4e4238b0753e983c45689cb3084569",
+      "expandedBytes": 247844071,
+      "regularFileCount": 2,
+      "payloads": {
+        "package/bin/opencode": {
+          "size": 247843832,
+          "sha256": "fc1ad8f2dffed8494e31265837f78d1e6ce5200f5c1c50e953cd9b63e607efdb",
+          "sha512": "5987766997128bca9ed9120bb42b547a8b99ca0d661c6365df698e4322dc31f10f0b434ea2408e475f227950a61a55c9a3bc4df1b075edad7ac072bea6a88ef1"
+        }
+      },
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "roots": [
+        "bin",
+        "package.json"
+      ]
+    },
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.3.2",
+      "published": "2026-11-18T01:24:48.493Z",
+      "url": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.3.2.tgz",
+      "integrity": "sha512-E9txUc4fNtvuEQUiEx84h4/bd/LJZcAHdIu0yfZRP8KDVP79WhzhEd7BTckJUyvWUc58ZP/o+nfgcnTQnvfJgw==",
+      "archiveBytes": 122084325,
+      "archiveSha256": "845468e35aa5a2b574945a0b96675e64c604f5279ced9aa7245068d8c0b6f6bb",
+      "archiveSha512": "13db7151ce1f36dbee110522131f38878fdb77f2c965c007748bb4c9f6513fc28354fefd5a1ce111dec14dc909532bd651ce7c64ffe8fa77e07274d09ef7c983",
+      "expandedBytes": 252848539,
+      "regularFileCount": 2,
+      "payloads": {
+        "package/bin/opencode": {
+          "size": 252848304,
+          "sha256": "e6543f6e5c39c40971ba38afd1819ac852c29ac735b5a89065d3d148d47f27ad",
+          "sha512": "aac7ba6e4e26f71282d0cddc11e1d5c51a7be38befa8c4373a21ec3683865cd79de492c41bf2d1f34cbf2cb46b181128ef39c8e48798c18d29ab20e2ba4e378e"
+        }
+      },
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "roots": [
+        "bin",
+        "package.json"
+      ]
+    },
+    {
+      "package": "@opencode/cli-linux-x64-baseline",
+      "version": "2.3.2",
+      "published": "2026-11-18T01:25:11.378Z",
+      "url": "https://registry.npmjs.org/@opencode/cli-linux-x64-baseline/-/cli-linux-x64-baseline-2.3.2.tgz",
+      "integrity": "sha512-c8f1PimJ0dtKcF1sF7I+BSsySOH6HzmELqEfDTduzqBG2OzBH6g1sPwC/R5LhTf6kfG7FeLH5UFr9ZTTlcRdEw==",
+      "archiveBytes": 122084352,
+      "archiveSha256": "e567dcdb1310dcae4e442077e0d508e10a80c1b996131a04dc9b978cdd26e5cd",
+      "archiveSha512": "73c7f53e2989d1db4a705d6c17b23e052b3248e1fa1f39842ea11f0d376ecea046d8ecc11fa835b0fc02fd1e4b8537fa91f1bb15e2c7e5416bf594d395c45d13",
+      "expandedBytes": 252848548,
+      "regularFileCount": 2,
+      "payloads": {
+        "package/bin/opencode": {
+          "size": 252848304,
+          "sha256": "e6543f6e5c39c40971ba38afd1819ac852c29ac735b5a89065d3d148d47f27ad",
+          "sha512": "aac7ba6e4e26f71282d0cddc11e1d5c51a7be38befa8c4373a21ec3683865cd79de492c41bf2d1f34cbf2cb46b181128ef39c8e48798c18d29ab20e2ba4e378e"
+        }
+      },
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "roots": [
+        "bin",
+        "package.json"
+      ]
+    }
+  ]
+}

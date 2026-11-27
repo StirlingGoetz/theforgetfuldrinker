@@ -107,7 +107,7 @@ cat >"${TMP}/fake-t3.c" <<'C'
 #include <sys/socket.h>
 #include <unistd.h>
 int main(int argc, char **argv) {
-  if (argc == 2 && !strcmp(argv[1], "--version")) { puts("t3 v0.1.2"); return 0; }
+  if (argc == 2 && !strcmp(argv[1], "--version")) { puts("t3 v0.1.11"); return 0; }
   if (argc < 2 || strcmp(argv[1], "start")) return 2;
   if (getenv("FAKE_HANG")) for (;;) pause();
   if (getenv("FAKE_CHILD_FILE") && fork()==0) {
@@ -129,7 +129,7 @@ int main(int argc, char **argv) {
     char request[4096]; read(client,request,sizeof(request));
     const char *id=getenv("FAKE_EMPTY_ID") ? "" : "test-environment";
     char body[256],response[512];
-    int size=snprintf(body,sizeof(body),"{\"environmentId\":\"%s\",\"serverVersion\":\"0.1.2\"}",id);
+    int size=snprintf(body,sizeof(body),"{\"environmentId\":\"%s\",\"serverVersion\":\"0.1.11\"}",id);
     int bytes=snprintf(response,sizeof(response),"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s",size,body);
     write(client,response,bytes); close(client);
   }
@@ -141,7 +141,7 @@ import http from 'node:http';
 const port = Number(process.argv[2]);
 http.createServer((request, response) => {
   response.setHeader('content-type', 'application/json');
-  response.end(JSON.stringify({environmentId: 'test-environment', serverVersion: '0.1.2'}));
+  response.end(JSON.stringify({environmentId: 'test-environment', serverVersion: '0.1.11'}));
 }).listen(port, '0.0.0.0');
 NODE
 

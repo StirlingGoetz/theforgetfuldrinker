@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "version": "0.171.0",
+  "sourceRelease": {
+    "sourceCommit": "ccf9be8cc458bd6b8336fe84d68d8893f2691a5e",
+    "tagObject": "295eca93394bb83a6ec8e0841033f3997f97fcbd",
+    "tag": "rust-v0.171.0",
+    "releaseUrl": "https://github.com/openai/codex/releases/tag/rust-v0.171.0"
+  },
+  "closure": {
+    "optionalDependencies": {
+      "@openai/codex-linux-x64": "npm:@openai/codex@0.171.0-linux-x64",
+      "@openai/codex-linux-arm64": "npm:@openai/codex@0.171.0-linux-arm64",
+      "@openai/codex-darwin-x64": "npm:@openai/codex@0.171.0-darwin-x64",
+      "@openai/codex-darwin-arm64": "npm:@openai/codex@0.171.0-darwin-arm64",
+      "@openai/codex-win32-x64": "npm:@openai/codex@0.171.0-win32-x64",
+      "@openai/codex-win32-arm64": "npm:@openai/codex@0.171.0-win32-arm64"
+    }
+  },
+  "packages": [
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-darwin-arm64",
+      "alias": "@openai/codex-darwin-arm64",
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "published": "2026-11-20T00:54:43.967Z",
+      "integrity": "sha512-hIYTkRUpuYpkVfTq4cpby0PXqhAVcIgE7f6FoyY1lt2RyARj3GXS1Can/dIYUBItVhXzhb98HYHZNzCX74QRlQ==",
+      "archive": {
+        "bytes": 157740951,
+        "sha256": "185e1c789e5fd528390c1a89a6968dca791e9aa3138db830d53afffdc9079ae3",
+        "launcherOrExecutable": {
+          "path": "package/vendor/aarch64-apple-darwin/bin/codex",
+          "sha256": "fc8d77cf7585aded2b9bc487dad29c4ee2f066123e4e76dd3b17653a8322ce42"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-darwin-x64",
+      "alias": "@openai/codex-darwin-x64",
+      "os": [
+        "darwin"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "published": "2026-11-20T01:00:21.484Z",
+      "integrity": "sha512-pwN5uNEKx/mZjwBEf/6CKq6SJMfJS5kruV3sJQAk7ebIPvC58Ote3CicIxETDZtjLj35rNv3PLPd7mHCg6hGPw==",
+      "archive": {
+        "bytes": 167908356,
+        "sha256": "05f9cf2fb4a88938df609759b73d8d649d5318a2088e78575888d480d63dd5f0",
+        "launcherOrExecutable": {
+          "path": "package/vendor/x86_64-apple-darwin/bin/codex",
+          "sha256": "0cc2c99ee61041ecde0c848f85861ea9cb6e45c5c136fd66383a7eb2198e307c"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-linux-arm64",
+      "alias": "@openai/codex-linux-arm64",
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "published": "2026-11-20T00:52:44.973Z",
+      "integrity": "sha512-9z17t4bbUJ9UCIb49O4PoA+ki+45q3rd8nZ8PeH6sYnlKkBld/Xpo/OS3h3Ti954+foshX4o7k5TCU8N7zzqQA==",
+      "archive": {
+        "bytes": 176542339,
+        "sha256": "26ae27788c7d962ae64321aba4673f918b99b40c4655246930bf962fa5b81b01",
+        "launcherOrExecutable": {
+          "path": "package/vendor/aarch64-unknown-linux-musl/bin/codex",
+          "sha256": "9ba12ec7712e2905b2ea00791f4ebddc9528629cc955d11d25272de445e10643"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-linux-x64",
+      "alias": "@openai/codex-linux-x64",
+      "os": [
+        "linux"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "published": "2026-11-20T00:52:02.002Z",
+      "integrity": "sha512-l66NZkQgdk2C3pbcfULDz42yEUB581MVA6I+Y43Wp4OIqEy73HCdmZ0GTjeAHY2ycuH4N00d9VsLrwT1jxshTw==",
+      "archive": {
+        "bytes": 172033439,
+        "sha256": "e13d67afb0533cc6160b5f4140e4ad07e2acd87adbaa081bbf69b82e90cf4e55",
+        "launcherOrExecutable": {
+          "path": "package/vendor/x86_64-unknown-linux-musl/bin/codex",
+          "sha256": "b76a027d6b210f9a8da7aaf321dd235c700f0ef7a794d4a5314b9af6c134f0f0"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-win32-arm64",
+      "alias": "@openai/codex-win32-arm64",
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "arm64"
+      ],
+      "published": "2026-11-20T00:58:14.406Z",
+      "integrity": "sha512-kkavDHtAkkNaYtO7eBw4IdBbE/PsWP+Ezp9JXcr/mBu/Cc7EevzFVIVC3sZYvWsF9xuvyjIUv9CKeN0LU0+N9Q==",
+      "archive": {
+        "bytes": 180594394,
+        "sha256": "f2ad5ad932b7f738c720568419d1e61587de58b95bca0984fc5ed049b2dda1f0",
+        "launcherOrExecutable": {
+          "path": "package/vendor/aarch64-pc-windows-msvc/bin/codex.exe",
+          "sha256": "33a3248aa0f0b31b69a987658915517b0faed6498956ad823396353845033730"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0-win32-x64",
+      "alias": "@openai/codex-win32-x64",
+      "os": [
+        "win32"
+      ],
+      "cpu": [
+        "x64"
+      ],
+      "published": "2026-11-20T00:57:33.425Z",
+      "integrity": "sha512-HKWBK25tLQxdEg6svw0CrBf+v0bQhRyF8EBVdNqeRxErqpfFa/dfSar6r3sJt6tyPqozOtgz2BH8B2G3n/+gnQ==",
+      "archive": {
+        "bytes": 193373309,
+        "sha256": "a58fc449075317821ac2895cd9b525af9c77c14585fe4e4f9bb5c18b475eaf99",
+        "launcherOrExecutable": {
+          "path": "package/vendor/x86_64-pc-windows-msvc/bin/codex.exe",
+          "sha256": "cefea4ffee1fff04983a99c0dda99944d8b380e891e740a28b32f4b815a6e0b7"
+        }
+      }
+    },
+    {
+      "name": "@openai/codex",
+      "version": "0.171.0",
+      "alias": null,
+      "os": [],
+      "cpu": [],
+      "published": "2026-11-20T00:51:29.762Z",
+      "integrity": "sha512-1IOFzL2Xg86tLdw6kDo3GoKbkQENgQi7TI6rlEvN132R7ngSw7SNOIQoTcnKzSZZ8kf9N9GynCweSoaFbqk2Eg==",
+      "archive": {
+        "bytes": 4897,
+        "sha256": "5cbb7da9a9b628fb560ee9249f33a5149c983da6aa05e5aaf1155b2c56b4f0ea",
+        "launcherOrExecutable": {
+          "path": "package/bin/codex.js",
+          "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073"
+        }
+      }
+    }
+  ]
+}
