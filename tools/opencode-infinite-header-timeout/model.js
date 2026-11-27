@@ -54,7 +54,10 @@ export function model(modelID, settings) {
               middleware: boundErrorBody(prepared.middleware, cancelled),
             }, {
               ...request,
-              http: { ...request.http, headerTimeout: false },
+              timeout: {
+                ...(typeof request.timeout === "object" ? request.timeout : { total: request.timeout }),
+                headers: false,
+              },
             }, runtime, options).pipe(Effect.onError(() => Deferred.succeed(cancelled, undefined)));
           });
         },

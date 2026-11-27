@@ -82,7 +82,7 @@ test("missing local SDK cannot fall back to an ancestor installation", async (t)
   await rm(join(root, "node_modules/@opencode/ai"), { recursive: true });
   const ancestor = join(dirname(root), "node_modules/@opencode/ai");
   await mkdir(ancestor, { recursive: true });
-  await writeFile(join(ancestor, "package.json"), JSON.stringify({ name: "@opencode/ai", version: "2.1.3" }));
+  await writeFile(join(ancestor, "package.json"), JSON.stringify({ name: "@opencode/ai", version: "2.3.2" }));
   await assert.rejects(verifyInstalledClosure(root, source), /ENOENT/);
 });
 test("SDK symlink escaping the local install and wrong installed version are rejected", async (t) => {
@@ -115,7 +115,7 @@ test("audit summary names bounded package/advisory identities without raw diagno
 });
 test("CLI readiness requires the exact installed native version", async (t) => {
   const root = await fixture(t), command = join(root, "bin/opencode");
-  for (const [output, expected] of [["opencode v2.1.3", true], ["opencode v2.1.4", false], ["unparseable", false]]) {
+  for (const [output, expected] of [["opencode v2.3.2", true], ["opencode v2.1.4", false], ["unparseable", false]]) {
     await writeFile(command, "#!" + process.execPath + "\nconsole.log(" + JSON.stringify(output) + ");\n", { mode: 0o755 });
     if (expected) await verifyCli(undefined, command);
     else await assert.rejects(verifyCli(undefined, command), /requalify/);
@@ -160,7 +160,7 @@ globalThis.fetch = async (url) => {
 };
 `);
   await writeFile(join(root, "model.js"), "export { model } from " + JSON.stringify(new URL("./model.js", import.meta.url).href) + ";");
-  await writeFile(join(root, "bin/opencode"), "#!" + process.execPath + "\nconsole.log(\"opencode v2.1.3\");\n", { mode: 0o755 });
+  await writeFile(join(root, "bin/opencode"), "#!" + process.execPath + "\nconsole.log(\"opencode v2.3.2\");\n", { mode: 0o755 });
   const fake = join(root, "bin/npm");
   await writeFile(fake, "#!" + process.execPath + "\n" + `import fs from "node:fs";
 const root=${JSON.stringify(root)}, mode=${JSON.stringify(behavior)};

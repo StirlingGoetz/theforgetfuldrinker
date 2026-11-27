@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Disable the independent response-header timer for `synthetic/infinite:small:vision` in native OpenCode 2.1.3. A supplied whole-request deadline still bounds the wait.
+Disable the independent response-header timer for `synthetic/infinite:small:vision` in native OpenCode 2.3.2. A supplied whole-request deadline still bounds the wait.
 
 ## Ownership
 
@@ -17,11 +17,11 @@ Disable the independent response-header timer for `synthetic/infinite:small:visi
 - Serialize setup with the exclusive checkout-local `.install.lock`; fail fast on an existing lock before touching its pointer. SIGTERM/SIGINT must abort and drain owned subprocess/network work, then clean temporary state and release the lock. Hard-kill recovery requires inspecting the owner first.
 - Reject tool-local `.npmrc`, snapshot manifest/lock bytes before validation and recheck them across verification, installation and immediately before publication.
 - Invalidate the owned runtime pointer before setup verification. Publish it atomically only after age/integrity/audit checks, frozen scriptless installation and successful local native factory initialization. On successful checkout installation, update only the timestamp of the native config that references this pointer. Do this after publication under the install lock so a running OpenCode watcher re-reads the reference. An unsafe or unavailable refresh target fails setup and removes the pointer. Read-only checks never notify the watcher. Rerun setup after creating or moving a checkout.
-- Readiness compares the installed hidden npm lock and every local package identity/realpath to the validated closure, loads the actual factory and requires installed OpenCode 2.1.3. Missing or ancestor-resolved dependencies fail.
+- Readiness compares the installed hidden npm lock and every local package identity/realpath to the validated closure, loads the actual factory and requires installed OpenCode 2.3.2. Missing or ancestor-resolved dependencies fail.
 - Keep exact SDK pins and the documented compatible gcp-metadata override. Requalify native loading and behavior after CLI/SDK changes.
 - Existing project age/audit gates cover this closure. Do not inherit application audit exceptions or accept unsupported ranges, missing/unowned entries, mutable sources or changed integrity.
 - Tests use loopback endpoints and dummy credentials. Native dummy CLI qualification isolates mutable XDG/data/state/cache/TMPDIR resources. Use private HOME/config for standalone isolation, or retain existing global config discovery when explicitly qualifying compaction composition. Separately authorized live checks may read credentials in memory; never log them or modify shared sessions.
-- Do not add a model-transform plugin: OpenCode 2.1.3 applies explicit provider-model config after external transforms, so it would silently restore the legacy factory.
+- Do not add a model-transform plugin: OpenCode 2.3.2 applies explicit provider-model config after external transforms, so it would silently restore the legacy factory.
 
 ## Work Guidance
 

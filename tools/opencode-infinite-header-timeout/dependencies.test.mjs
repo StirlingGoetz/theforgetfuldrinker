@@ -16,7 +16,7 @@ for (const [name, change] of [
   ["orphan package", (_, state) => { state.packages["node_modules/unowned"] = clone(state.packages[rowPath]); }],
   ["missing manifest identity", (state) => { delete state.name; }],
   ["package-name alias", (_, state) => { state.packages[rowPath].name = "other-package"; }],
-  ["nonexact direct", (state) => { state.dependencies["@opencode/ai"] = "^2.1.3"; }],
+  ["nonexact direct", (state) => { state.dependencies["@opencode/ai"] = "^2.3.2"; }],
   ["root importer drift", (_, state) => { state.packages[""].dependencies["@opencode/ai"] = "2.1.2"; }],
   ["manifest lifecycle", (state) => { state.scripts = { install: "false" }; }],
   ["custom registry", (_, state) => { state.packages[rowPath].resolved = "https://example.invalid/ai.tgz"; }],
@@ -33,11 +33,11 @@ for (const [name, change] of [
 }
 test("range checks handle caret zero boundaries and refuse unknown syntax", () => {
   for (const [version, range, expected] of [
-    ["2.9.0", "^2.1.3", true], ["2.1.2", "^2.1.3", false],
-    ["3.0.0", "^2.1.3", false], ["0.3.4", "^0.3.0", true],
+    ["2.9.0", "^2.3.2", true], ["2.1.2", "^2.3.2", false],
+    ["3.0.0", "^2.3.2", false], ["0.3.4", "^0.3.0", true],
     ["0.4.0", "^0.3.0", false], ["0.0.2", "^0.0.1", false],
     ["4.9.9", "4", true], ["5.0.0", "4", false],
-    ["2.1.3", "2.1.3", true], ["2.1.3", "*", false],
+    ["2.3.2", "2.3.2", true], ["2.3.2", "*", false],
   ]) assert.equal(satisfies(version, range), expected);
 });
 const rows = validateLock(manifest, lock).filter((row) => row.name === "@opencode/ai");
@@ -55,11 +55,11 @@ test("seven full days and exact official metadata pass", async () => {
   assert.equal(await verifyRegistry(rows, { now, fetchMetadata: async () => metadata() }), 1);
 });
 for (const [name, change] of [
-  ["underage by one millisecond", (value) => { value.time["2.1.3"] = new Date(now - 604_800_000 + 1).toISOString(); }],
+  ["underage by one millisecond", (value) => { value.time["2.3.2"] = new Date(now - 604_800_000 + 1).toISOString(); }],
   ["missing publication", (value) => { delete value.time; }],
-  ["changed integrity", (value) => { value.versions["2.1.3"].dist.integrity += "x"; }],
-  ["changed tarball", (value) => { value.versions["2.1.3"].dist.tarball = "https://registry.npmjs.org/other.tgz"; }],
-  ["changed graph", (value) => { value.versions["2.1.3"].dependencies = {}; }],
+  ["changed integrity", (value) => { value.versions["2.3.2"].dist.integrity += "x"; }],
+  ["changed tarball", (value) => { value.versions["2.3.2"].dist.tarball = "https://registry.npmjs.org/other.tgz"; }],
+  ["changed graph", (value) => { value.versions["2.3.2"].dependencies = {}; }],
 ]) {
   test("registry rejects " + name, async () => {
     const value = metadata(); change(value);
