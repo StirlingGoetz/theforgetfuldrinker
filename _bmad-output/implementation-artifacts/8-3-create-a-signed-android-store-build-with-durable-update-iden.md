@@ -4,7 +4,7 @@ baseline_commit: 05840c82a6eb1ce31bc85f6324b212b89c49285c
 
 # Story 8.3: Create a signed Android store build with durable update identity
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -27,20 +27,20 @@ Dependencies: 8.1 and 8.2 are done at the pinned base. Deletion merge `040a1ebf1
 
 5. **Given** the installed Infrastructure/DevOps module, **when** the release configuration is reviewed, **then** signing, access, artifact provenance, cost, recovery and promotion controls are assessed, **and** server/cloud/telemetry checklist items that do not apply to this offline mobile app are marked inapplicable with reasons rather than implemented.
 
-## Scope and unfinished acceptance
+## Initial readiness scope (historical)
 
-This leaf prepares the story specification and acceptance map only. Subsequent bounded repository delivery is the exact reviewed EAS store profile/source plus a machine HOST handoff. No credentials are needed for repository work. Authentication, credentials, signed construction and artifact downloads are exclusively HOST operations under their applicable authorization. No auth/build/upload/device/paid action occurs in this phase; no project duplication or dependency addition.
+The initial readiness leaf prepared the story specification and acceptance map only. Subsequent bounded repository delivery is the exact reviewed EAS store profile/source plus a machine HOST handoff. No credentials are needed for repository work. Authentication, credentials, signed construction and artifact downloads are exclusively HOST operations under their applicable authorization. No auth/build/upload/device/paid action occurs in this phase; no project duplication or dependency addition.
 
-All five full ACs remain unfinished. Source readiness is separately reviewable; no full-story acceptance, merge ruling, done transition or release claim is supported while signed AAB, signing, update and build provenance are unfinished. The coordinator owns progression and later evidence assessment.
+At initial readiness, all five full ACs remained unfinished. Source readiness was separately reviewable; no full-story acceptance, merge ruling, done transition or release claim is supported while signed AAB, signing, update and build provenance are unfinished. The coordinator owns progression and later evidence assessment.
 
 ## Tasks / Subtasks
 
 - [x] Create exact canonical ACs and bounded readiness map; move only 8.3 backlog → ready-for-dev.
-- [ ] TEA supplies story-specific risk/test brief from Epic 8 strategy (AC1–AC5).
-- [ ] DevOps assesses source/signing/access/provenance/cost/recovery/promotion design and justified inapplicable items (AC1–AC5).
-- [ ] Implement and independently review exact project linkage, store profile, version plan and validated machine HOST handoff (AC1–AC5 source portions).
-- [ ] HOST supplies authorized signed baseline/candidate artifacts, binary inspection and actual build/signing/provenance receipts (AC1–AC4).
-- [ ] Parent assesses complete evidence and remaining obligations before full-story ruling; Play delivery and actual Play-update proof remain 8.8.
+- [x] TEA supplies story-specific risk/test brief from Epic 8 strategy (AC1–AC5).
+- [x] DevOps assesses source/signing/access/provenance/cost/recovery/promotion design and justified inapplicable items (AC1–AC5).
+- [x] Implement and independently review exact project linkage, store profile, version plan and validated machine HOST handoff (AC1–AC5 source portions).
+- [x] HOST supplies authorized signed baseline/candidate artifacts, binary inspection and actual build/signing/provenance receipts (AC1–AC4).
+- [x] Parent assesses complete evidence and remaining obligations before full-story ruling; Play delivery and actual Play-update proof remain 8.8.
 
 ## Dev Notes
 
@@ -183,3 +183,34 @@ Registered worker `01a2170a-2431-7983-bed1-ee2a2c49e949`, rev296; request `priva
 - Focused regression RED: 3 failures/21 passes, 24 tests, 1 suite, 1 attempted Turbo task. Focused GREEN with original Catalog acceptance controls: 44 tests/2 suites/1 uncached successful Turbo task. Private exact-source confirmations, offline Hermes function proof, unchanged-input reuse and B9/C10 SHA/tree bindings belong to `.git/private-beta-build-host/catalog-observation-01a2199e/author/host-ready.json`; author staging is `/tmp/catalog83-author`. Local function proof is separate from replacement signed-artifact evidence.
 - Prepare B/code9 first and C/code10 with versionCode-only mutual delta; preserve every earlier pair. All five full ACs remain unfinished; no promotion, done transition, external/device execution, upload or release authorization.
 - File list: `apps/mobile/app/(tabs)/catalog.tsx`, `apps/mobile/app/(tabs)/catalog-release-params.render.test.tsx`, `apps/mobile/app.json`, owning root `AGENTS.md`, this continuation record and the handoff Markdown/template JSON. Other child DOX/indexes remain unchanged because their scopes/contracts are untouched.
+
+
+## Merge closeout
+
+Generated from the original independent acceptance and executed post-merge receipts. Earlier phase notes remain historical.
+
+```json
+{
+  "story": "8.3",
+  "pr": 770,
+  "status": "done",
+  "candidate": "243cfad4da5d7c6fa3e2c45b8f30cb152a23f014",
+  "merge": "b2bc15e1304e627afbe06f8badd1176854e60160",
+  "independentVerdict": "accept",
+  "judgmentSha256": "56cbeddf6678b268f536dab84f0878fc11bcc5219ba3f2eac2078b74ac0d75d3",
+  "completedRemediationWaves": 4,
+  "completedRulings": 1,
+  "postmerge": {
+    "lintTypeBuildTasks": 19,
+    "unitTests": 1241,
+    "renderTests": 5217,
+    "renderSuites": 117,
+    "localReleaseContractTests": 72,
+    "executionSha256": "926bfd07a7ff2b1693466a7f7846315f723518110abfc9d988daeef68eacb9c1",
+    "integrationTests": 80,
+    "integrationExecutionSha256": "35fbd64eeb7df43d7d9dd6a0c7202045d52421cf078cc182f9c44739af4bb819",
+    "smoke": "Seven assertions passed on the disposable emulator before merge. The accepted and merged trees are identical."
+  },
+  "scope": "Story8.3 signed-store-build identity only. Play operations, verified recovery-copy completion, public release and later performance qualification remain outside this acceptance."
+}
+```
