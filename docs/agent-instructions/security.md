@@ -1,5 +1,15 @@
 # Security Instructions
 
+## Publication hygiene
+
+Use fictional examples such as `journal.example.invalid` and `192.0.2.10` in new documentation. Write paths relative to the repository. When a command needs a real local setting, read it from a variable the operator supplies.
+
+Before committing, review the staged diff and the commit title and body. Before opening or updating a PR, review its description, including any pasted logs or screenshots. Keep real workstation names, personal paths, device identifiers, network addresses and backup locations in private records. In shared evidence, describe the role of the device or backup.
+
+### If the owner approves a history rewrite
+
+Coordinate a brief merge pause with contributors for the cutover. Before rewriting, verify each signed Android bundle against its private record of the version code, bundle SHA-256, build ID, original full Git commit and source tree. Confirm the original commits can be recovered from existing backups. Afterward, append the corresponding replacement commit to each record, retain the original build identity, and recheck the bundle digests and commit mapping before resuming merges.
+
 ## Seven-day dependency baseline
 
 `pnpm-workspace.yaml` keeps `minimumReleaseAge: 10080`. Never lower it, add a persistent exclusion, or bypass the frozen root lock. New direct versions remain exact. Native T3 installation remains separate from the application dependency graph.
