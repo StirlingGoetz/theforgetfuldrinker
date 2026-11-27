@@ -128,4 +128,119 @@ if (missing.length) { console.error("profiles missing channel: " + missing.join(
 ' "$REPO_ROOT/apps/mobile/eas.json" || FAILURES+=("eas.json build profiles must each carry a channel")
 fi
 
+# Local Story 8.3 contract: built-ins and installed app links only. In-memory
+# controls own no persistent state; process exit also destroys interrupted controls.
+# Official EAS schema/job and signed HOST proof remain a separate mandatory lane.
+node --no-global-search-paths - "$REPO_ROOT" <<'STORY83_LOCAL' || FAILURES+=("Story 8.3 local beta profile/direct-mobile contract")
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { createRequire } = require("node:module");
+const { test } = require("node:test");
+const app = path.join(process.argv[2], "apps/mobile");
+const read = (file) => JSON.parse(fs.readFileSync(path.join(app, file), "utf8"));
+const pins = [
+	["babel-preset-expo", "57.0.6", "devDependencies"],
+	["expo-constants", "57.0.10", "dependencies"],
+	["expo-linking", "57.0.5", "dependencies"],
+];
+const common = {
+	corepack: false, pnpm: "11.28.2", node: "24.18.0", distribution: "store",
+	developmentClient: false, autoIncrement: false, credentialsSource: "remote",
+	environment: "production", channel: "beta",
+};
+// This checks the reviewed explicit local shape, not official EAS resolution.
+function profile(cfg) {
+	const beta = cfg.build?.beta;
+	assert.ok(beta && typeof beta === "object", "beta: missing profile");
+	assert.equal(cfg.cli?.appVersionSource, "local", "cli.appVersionSource");
+	for (const [key, expected] of Object.entries(common)) {
+		assert.equal(beta[key], expected, `beta.${key}: explicit common value`);
+		assert.equal({ ...beta, ...beta.android }[key], expected, `android.${key}: effective value`);
+	}
+	assert.equal(beta.android?.buildType, "app-bundle", "android.buildType");
+	assert.equal(beta.android?.autoIncrement, false, "android.autoIncrement: explicit value");
+	for (const [scope, values] of [["beta", beta], ["android", beta.android]]) {
+		for (const key of ["extends", "env", "gradleCommand", "prebuildCommand", "config", "applicationArchivePath", "buildArtifactPaths"]) {
+			assert.equal(values?.[key], undefined, `${scope}.${key}: unreviewed override`);
+		}
+	}
+}
+function direct(manifest, name, version, section, observed) {
+	assert.equal(manifest[section]?.[name], version, `${name}: exact ${section} declaration`);
+	const other = section === "dependencies" ? "devDependencies" : "dependencies";
+	assert.equal(manifest[other]?.[name], undefined, `${name}: wrong-section declaration`);
+	assert.equal(observed.version, version, `${name}: installed version`);
+	assert.ok(observed.entry.startsWith(`${observed.direct}${path.sep}`), `${name}: app-owned resolution`);
+}
+const good = { cli: { appVersionSource: "local" }, build: { beta: {
+	...common, android: { buildType: "app-bundle", autoIncrement: false },
+} } };
+test("LOCAL-BETA actual parsed profile", () => profile(read("eas.json")));
+test("LOCAL-BETA synthetic reviewed positive", () => profile(good));
+test("LOCAL-BETA synthetic matching platform pins positive", () => {
+	const cfg = structuredClone(good);
+	Object.assign(cfg.build.beta.android, common);
+	profile(cfg);
+});
+// Every negative mutates exactly one property of the independent positive.
+const negatives = [
+	["missing beta", (c) => { delete c.build.beta; }, /beta: missing/],
+	["remote version source", (c) => { c.cli.appVersionSource = "remote"; }, /cli.appVersionSource/],
+	["APK", (c) => { c.build.beta.android.buildType = "apk"; }, /android.buildType/],
+	["missing Android autoIncrement", (c) => { delete c.build.beta.android.autoIncrement; }, /android.autoIncrement/],
+];
+for (const [key, value] of Object.entries(common)) {
+	const wrong = typeof value === "boolean" ? !value : "unreviewed";
+	negatives.push(
+		[`missing common ${key}`, (c) => { delete c.build.beta[key]; }, new RegExp(`beta\\.${key}`)],
+		[`wrong common ${key}`, (c) => { c.build.beta[key] = wrong; }, new RegExp(`beta\\.${key}`)],
+		[`defeating platform ${key}`, (c) => { c.build.beta.android[key] = wrong; }, new RegExp(`android\\.${key}`)],
+	);
+}
+for (const scope of ["beta", "android"]) {
+	for (const key of ["extends", "env", "gradleCommand", "prebuildCommand", "config", "applicationArchivePath", "buildArtifactPaths"]) {
+		negatives.push([`${scope} ${key} override`, (c) => {
+			(scope === "beta" ? c.build.beta : c.build.beta.android)[key] = key === "env" ? { SYNTHETIC: "true" } : "synthetic";
+		}, new RegExp(`${scope}\\.${key}`)]);
+	}
+}
+for (const [label, mutate, reason] of negatives) {
+	test(`LOCAL-BETA rejects ${label}`, () => {
+		const cfg = structuredClone(good);
+		mutate(cfg);
+		assert.throws(() => profile(cfg), reason);
+	});
+}
+const appRequire = createRequire(path.join(app, "package.json"));
+for (const [name, version, section] of pins) {
+	test(`LOCAL-DIRECT ${name} actual declaration and installed app link`, () => {
+		const directRoot = fs.realpathSync(path.join(app, "node_modules", name));
+		direct(read("package.json"), name, version, section, {
+			direct: directRoot,
+			entry: fs.realpathSync(appRequire.resolve(name)),
+			version: JSON.parse(fs.readFileSync(path.join(directRoot, "package.json"), "utf8")).version,
+		});
+	});
+	const fixture = { [section]: { [name]: version } };
+	const observed = { direct: "/synthetic/app-package", entry: "/synthetic/app-package/index.js", version };
+	test(`LOCAL-DIRECT ${name} synthetic positive`, () => direct(fixture, name, version, section, observed));
+	const other = section === "dependencies" ? "devDependencies" : "dependencies";
+	for (const [label, mutate, reason] of [
+		["missing declaration", (m) => { delete m[section][name]; }, /exact .* declaration/],
+		["range declaration", (m) => { m[section][name] = `^${version}`; }, /exact .* declaration/],
+		["duplicate wrong section", (m) => { m[other] = { [name]: version }; }, /wrong-section/],
+		["wrong installed version", (_, o) => { o.version = "0.0.0"; }, /installed version/],
+		["hoisted resolution", (_, o) => { o.entry = "/synthetic/hoist/index.js"; }, /app-owned/],
+		["prefix collision", (_, o) => { o.entry = "/synthetic/app-package-other/index.js"; }, /app-owned/],
+	]) {
+		test(`LOCAL-DIRECT ${name} rejects ${label}`, () => {
+			const m = structuredClone(fixture), o = structuredClone(observed);
+			mutate(m, o);
+			assert.throws(() => direct(m, name, version, section, o), reason);
+		});
+	}
+}
+STORY83_LOCAL
+
 summarize "release gate machinery (AC5)"

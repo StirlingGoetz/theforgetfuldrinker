@@ -655,7 +655,10 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // Re-pinned 2026-11-13 for the explicit icon/native-splash request through
 // security/dependency-change-mobile-branding-20261113.json: expo-splash-screen
 // 57.0.11 and its exact ten-package additive graph; OpenVEX v14 matches.
-const PINNED_LOCK_SHA256 = "b3d3caa17136833723a6933df52b41eed5568d8e20a8277fe202b4ebc1a8b513";
+// Story 8.3 receipt: _bmad-output/test-artifacts/story-8-3-x3-lockfile-baseline-decision.json.
+// Full immutable-parent bytes prove the prior pin; exactly nine approved importer
+// insertions promote three already-resolved packages. Packages/snapshots stay byte-identical.
+const PINNED_LOCK_SHA256 = "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {
