@@ -133,7 +133,7 @@ case "$1" in
       [[ "$release" == release ]] || exit 6
     fi
     probe="${!#}"
-    [[ "$probe" == *'/opt/t3/0.1.2/t3 --version'* && "$probe" == *'T3CODE_CLOUDFLARED_PATH=/hostile'* && "$probe" == *'sha256sum --check --strict'* && "$probe" == *'resource-monitor'* && "$probe" != *'node /opt/devcontainer-tools'* ]] || exit 3
+    [[ "$probe" == *'/opt/t3/0.1.11/t3 --version'* && "$probe" == *'T3CODE_CLOUDFLARED_PATH=/hostile'* && "$probe" == *'sha256sum --check --strict'* && "$probe" == *'resource-monitor'* && "$probe" != *'node /opt/devcontainer-tools'* ]] || exit 3
     [[ "${FAKE_PROBE_FAIL:-0}" != 1 ]] || exit 4
     echo 'native-t3-payload: pass'
     ;;

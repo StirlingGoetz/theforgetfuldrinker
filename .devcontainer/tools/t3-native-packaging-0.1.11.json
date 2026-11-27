@@ -1,0 +1,317 @@
+{
+  "version": "0.1.11",
+  "cutoff": "2026-11-20T18:52:21Z",
+  "artifacts": [
+    {
+      "name": "t3-0.1.11-linux-x64.tar.gz",
+      "published": "2026-11-20T07:38:00Z",
+      "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.11/t3-0.1.11-linux-x64.tar.gz",
+      "ageEligible": true,
+      "size": 185860354,
+      "digest": "sha256:2b691c07f5bcb5adea4a863d5324aae7db21bd6d82280cec7787836dcaa013e1",
+      "regularFileCount": 3752,
+      "memberCount": 3971,
+      "expandedBytes": 503601984,
+      "roots": [
+        "client",
+        "lib",
+        "node_modules",
+        "resource-monitor",
+        "t3"
+      ],
+      "nativeEntrypoint": {
+        "bytes": 171584640,
+        "sha256": "f13dd1f37eb2f719b41f45219b3800412799c80f724b022839b8a133e21aced1"
+      }
+    },
+    {
+      "name": "t3-0.1.11-linux-arm64.tar.gz",
+      "published": "2026-11-20T07:38:00Z",
+      "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.11/t3-0.1.11-linux-arm64.tar.gz",
+      "ageEligible": true,
+      "size": 176764278,
+      "digest": "sha256:7d90a5af032fe0988a616403e0f51a6cb68eff7ed7a84bc40999cc3997dffd71",
+      "regularFileCount": 3743,
+      "memberCount": 3961,
+      "expandedBytes": 480425675,
+      "roots": [
+        "client",
+        "lib",
+        "node_modules",
+        "resource-monitor",
+        "t3"
+      ],
+      "nativeEntrypoint": {
+        "bytes": 171379840,
+        "sha256": "0006f3ed819f7517205bf6a211b1df1e49b1479d31e1f43d4f42391453e3d5ac"
+      }
+    }
+  ],
+  "bundledPackages": [
+    {
+      "package": "@bufbuild/protobuf",
+      "version": "1.10.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-05-30T15:08:54.313Z"
+    },
+    {
+      "package": "@connectrpc/connect",
+      "version": "1.7.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-09-08T12:48:55.664Z"
+    },
+    {
+      "package": "@connectrpc/connect-web",
+      "version": "1.7.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-09-08T12:48:56.948Z"
+    },
+    {
+      "package": "@cursor/sdk",
+      "version": "1.3.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-11-03T23:02:13.090Z"
+    },
+    {
+      "package": "@cursor/sdk-linux-arm64",
+      "version": "1.3.1",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-11-03T22:58:33.717Z"
+    },
+    {
+      "package": "@cursor/sdk-linux-x64",
+      "version": "1.3.1",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-11-03T22:59:06.644Z"
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-arm64-gnu",
+      "version": "0.11.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-09-21T05:10:16.928Z"
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-arm64-musl",
+      "version": "0.11.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-09-21T05:10:20.655Z"
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-x64-gnu",
+      "version": "0.11.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-09-21T05:10:25.682Z"
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-x64-musl",
+      "version": "0.11.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-09-21T05:11:42.935Z"
+    },
+    {
+      "package": "@ff-labs/fff-node",
+      "version": "0.11.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-09-21T05:10:54.066Z"
+    },
+    {
+      "package": "@koromix/koffi-linux-arm64",
+      "version": "3.3.8",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-11-13T06:00:51.667Z"
+    },
+    {
+      "package": "@koromix/koffi-linux-x64",
+      "version": "3.3.8",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-11-13T06:00:55.045Z"
+    },
+    {
+      "package": "@napi-rs/keyring",
+      "version": "1.3.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-04-30T09:56:44.246Z"
+    },
+    {
+      "package": "@napi-rs/keyring-linux-arm64-gnu",
+      "version": "1.3.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-04-30T09:55:46.216Z"
+    },
+    {
+      "package": "@napi-rs/keyring-linux-x64-gnu",
+      "version": "1.3.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-04-30T09:56:14.831Z"
+    },
+    {
+      "package": "@statsig/client-core",
+      "version": "3.31.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-12-15T23:55:31.383Z"
+    },
+    {
+      "package": "@statsig/js-client",
+      "version": "3.31.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-12-15T23:55:35.146Z"
+    },
+    {
+      "package": "@transcribe-cpp/linux-arm64-cpu-vulkan",
+      "version": "0.4.1",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-10-22T14:18:37.481Z"
+    },
+    {
+      "package": "@transcribe-cpp/linux-x64-cpu-vulkan",
+      "version": "0.4.1",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-10-22T14:12:39.125Z"
+    },
+    {
+      "package": "@yuuang/ffi-rs-linux-arm64-gnu",
+      "version": "1.3.2",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-04-23T13:46:52.025Z"
+    },
+    {
+      "package": "@yuuang/ffi-rs-linux-x64-gnu",
+      "version": "1.3.2",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-04-23T13:46:56.717Z"
+    },
+    {
+      "package": "@yuuang/ffi-rs-linux-x64-musl",
+      "version": "1.3.2",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-04-23T13:46:58.329Z"
+    },
+    {
+      "package": "ffi-rs",
+      "version": "1.3.2",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-04-23T13:47:05.320Z"
+    },
+    {
+      "package": "koffi",
+      "version": "3.3.8",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-11-13T06:03:08.300Z"
+    },
+    {
+      "package": "node-addon-api",
+      "version": "7.1.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-07-12T10:15:07.595Z"
+    },
+    {
+      "package": "node-pty",
+      "version": "1.2.0-beta.15",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-08-03T22:51:53.992Z"
+    },
+    {
+      "package": "playwright-core",
+      "version": "1.64.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-14T11:54:58.323Z"
+    },
+    {
+      "package": "transcribe-cpp",
+      "version": "0.4.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-22T14:14:44.255Z"
+    },
+    {
+      "package": "undici",
+      "version": "8.12.4",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-11-05T08:55:59.361Z"
+    },
+    {
+      "package": "zod",
+      "version": "4.6.7",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-12T16:29:37.778Z"
+    }
+  ],
+  "nativeBuildProvenance": "No source-build attestation verified for the GitHub native archives. Archive SHA-256 matched the official GitHub assets."
+}

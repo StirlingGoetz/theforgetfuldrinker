@@ -15,10 +15,10 @@ import { demand, listModels, nativeIdPattern, NativeShutdownError, readTypedCata
 
 const project = fileURLToPath(new URL("../../", import.meta.url));
 const uid = process.getuid?.();
-const version = "0.167.1";
-const releaseCommit = "0a94398fa60c4fac0e7659e4213a0a36e613dd46";
-const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.167.1-review.json",
-	".devcontainer/tools/codex-0.167.1-admission.json", "scripts/implementation-loop-preflight.mjs",
+const version = "0.171.0";
+const releaseCommit = "ccf9be8cc458bd6b8336fe84d68d8893f2691a5e";
+const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.171.0-review.json",
+	".devcontainer/tools/codex-0.171.0-admission.json", ".devcontainer/tools/verify-codex-install.mjs", "scripts/implementation-loop-preflight.mjs",
 	"catalog", "stdio", "transport", "canary", "launch", "product",
 ].map((path) => path.includes("/") || path === "AGENTS.md" ? path : "scripts/dev/codex-loop-" + path + ".mjs");
 const selectedSlugs = [...new Set(frozenRoutes.map(({ model }) => model))].sort();
@@ -130,14 +130,14 @@ async function reviewedRuntime(cwd, signal) {
 		refresh.exactTuples.every((tuple) => tuple.observedAgeMilliseconds >= 7 * 86_400_000 &&
 			tuple.verifiedRegistrySignatures === 2 && tuple.verifiedAttestations === 2) &&
 		approval.compatibilityReceipt?.status === "PASS", "Codex release is missing its exact reviewed source admission");
-	const bound = record.installedBinding;
-	const { path: executable, observedSha256: nativeSha256 } = bound.nativeExecutable;
-	const { path: packageLauncher, observedSha256: packageLauncherSha256 } = bound.launcher;
-	demand(bound.platform === "linux-x64" &&
-		record.packages.find((tuple) => tuple.version === version + "-linux-x64")?.archive?.launcherOrExecutable?.sha256 === nativeSha256 &&
-		record.packages.find((tuple) => tuple.version === version)?.archive?.launcherOrExecutable?.sha256 === packageLauncherSha256 &&
-		approval.compatibilityReceipt.binarySha256 === nativeSha256 && approval.compatibilityReceipt.launcherSha256 === packageLauncherSha256,
-	"Runtime and launcher identities disagree with admitted archive bytes");
+	const { binarySha256: nativeSha256, launcherSha256: packageLauncherSha256 } = approval.compatibilityReceipt;
+	demand(record.packages.find((tuple) => tuple.version === version + "-linux-x64")?.archive?.launcherOrExecutable?.sha256 === nativeSha256 &&
+		record.packages.find((tuple) => tuple.version === version)?.archive?.launcherOrExecutable?.sha256 === packageLauncherSha256,
+		"Runtime and launcher identities disagree with admitted archive bytes");
+	const checked = spawnSync(process.execPath, [join(artifact, "verify-codex-install.mjs"), version,
+		"/home/node/.local/share/pnpm/bin/codex", "--paths"], { cwd, encoding: "utf8", timeout: 15_000, maxBuffer: 16_384 });
+	demand(checked.status === 0, "Installed pnpm launcher and native package differ from the admitted release");
+	const { executable, packageLauncher } = JSON.parse(checked.stdout);
 	await verifyExecutable(executable, nativeSha256, signal);
 	demand(await realpath(packageLauncher) === packageLauncher &&
 		sha256(await boundedFile(packageLauncher, 1024 * 1024)) === packageLauncherSha256, "Reviewed package launcher bytes changed");

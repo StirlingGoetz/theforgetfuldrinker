@@ -199,7 +199,7 @@ export async function withCodexStdio({ executable, cwd, selector, signal }, use)
 			clientInfo: { name: "project_015_loop", version: "1" },
 			capabilities: { experimentalApi: true },
 		});
-		demand(typeof initialized?.userAgent === "string" && /\b0\.167\.1\b/u.test(initialized.userAgent), "Unexpected native version");
+		demand(typeof initialized?.userAgent === "string" && /\b0\.171\.0\b/u.test(initialized.userAgent), "Unexpected native version");
 		send({ method: "initialized" });
 		const result = await Promise.race([use({ request, send, events, signal }), fault]);
 		demand(!failure && !pending.size && !buffer.length, "Native stdio ended with an incomplete exchange");

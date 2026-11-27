@@ -4,7 +4,7 @@ import { accessSync, constants, createReadStream, readFileSync, realpathSync, st
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 
-const [version, selectedShim] = process.argv.slice(2);
+const [version, selectedShim, output] = process.argv.slice(2);
 assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.equal(process.platform, "linux");
 
@@ -83,4 +83,5 @@ async function verifySha256(path, expected) {
 
 await verifySha256(launcher, launcherTuple.archive.launcherOrExecutable.sha256);
 await verifySha256(native, nativeTuple.archive.launcherOrExecutable.sha256);
-console.log("Reviewed Codex launcher and Linux " + process.arch + " executable: PASS");
+if (output === "--paths") console.log(JSON.stringify({ executable: native, packageLauncher: launcher }));
+else console.log("Reviewed Codex launcher and Linux " + process.arch + " executable: PASS");

@@ -1,0 +1,78 @@
+{
+  "version": "0.171.0",
+  "artifactReview": {
+    "path": "codex-0.171.0-review.json",
+    "sha256": "72ac4372e59bd49020c16ae2796343ec3ec64c6e1edffd0ffc7b69c5be522653"
+  },
+  "postCutoffRefresh": {
+    "checkedAt": "2026-11-27T18:52:21Z",
+    "sourceCommit": "ccf9be8cc458bd6b8336fe84d68d8893f2691a5e",
+    "completeClosureEligibleAt": "2026-11-27T01:00:21.484000+00:00",
+    "exactTuples": [
+      {
+        "version": "0.171.0-darwin-arm64",
+        "observedAgeMilliseconds": 669457033,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0-darwin-x64",
+        "observedAgeMilliseconds": 669119516,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0-linux-arm64",
+        "observedAgeMilliseconds": 669576027,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0-linux-x64",
+        "observedAgeMilliseconds": 669618998,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0-win32-arm64",
+        "observedAgeMilliseconds": 669246594,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0-win32-x64",
+        "observedAgeMilliseconds": 669287575,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.171.0",
+        "observedAgeMilliseconds": 669651238,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      }
+    ],
+    "verification": "Each package had both registry signatures verified with npm public keys and both Sigstore DSSE attestations verified against the exact package subject and SHA-512. The provenance required the GitHub Actions issuer, openai/codex rust-release.yml tag identity and exact peeled source commit."
+  },
+  "compatibilityReceipt": {
+    "status": "PASS",
+    "startedAt": "2026-11-27T18:58:38.604518Z",
+    "platform": "linux-x64",
+    "model": "gpt-6-astra",
+    "reasoningEffort": "xhigh",
+    "mode": "ephemeral read-only exec",
+    "command": "sha256sum nonce.txt",
+    "commandsCompleted": 1,
+    "replyMatched": true,
+    "turnCompleted": true,
+    "exit": 0,
+    "elapsedSeconds": 10.053,
+    "temporaryWorkspaceRemoved": true,
+    "launcherSha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "binarySha256": "b76a027d6b210f9a8da7aaf321dd235c700f0ef7a794d4a5314b9af6c134f0f0"
+  },
+  "decision": {
+    "preparationStatus": "ADMITTED for Project 015 source preparation",
+    "liveActivationApproved": false
+  }
+}

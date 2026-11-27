@@ -60,7 +60,7 @@ function canaryFixture(leafRoute, seed = 0) {
 	const rootTurn = oid(seed + 4);
 	const skillSha256 = "e".repeat(64);
 	const started = [rootRoute, storyRoute, leafRoute].map(({ model, effort }, depth, _routes) => ({
-		id: [epic, story, leaf][depth], cwd, cliVersion: "0.167.1", ephemeral: true, path: null,
+		id: [epic, story, leaf][depth], cwd, cliVersion: "0.171.0", ephemeral: true, path: null,
 		forkedFromId: null, parentThreadId: [null, epic, story][depth], model, reasoningEffort: effort,
 		modelProvider: "openai", agentRole: depth ? "default" : null, source: depth ? { subAgent: { thread_spawn: {
 			parent_thread_id: [null, epic, story][depth], depth, agent_role: "default",
@@ -162,7 +162,7 @@ async function fakeNative(t, behavior, requestCondition = "msg.method === 'check
 		"const send = (msg) => console.log(JSON.stringify(msg));",
 		"readline.createInterface({input:process.stdin}).on('line', line => {",
 		" const msg = JSON.parse(line);",
-		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.167.1' } });",
+		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.171.0' } });",
 		" if (" + requestCondition + ") { " + behavior + " }",
 		"});",
 	].join("\n"));
